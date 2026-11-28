@@ -379,6 +379,29 @@ fn an_unknown_schema_is_refused() {
 }
 
 #[test]
+fn records_carry_the_neutral_schema_id_and_the_previous_one_still_verifies() {
+    let (mut record, _) = captured();
+    assert_eq!(
+        member(&record, "schema").as_str(),
+        Some("calculation-evidence/1")
+    );
+    assert_eq!(evidence::SCHEMA, "calculation-evidence/1");
+    let previous = Json::str("lodgeit-calculation-evidence/1");
+    set(
+        member_mut(&mut record, "calculation"),
+        "schema",
+        previous.clone(),
+    );
+    redigest(&mut record);
+    assert_eq!(
+        findings(&record),
+        ["the calculation block names a different schema from the record"]
+    );
+    set(&mut record, "schema", previous);
+    assert!(findings(&record).is_empty());
+}
+
+#[test]
 fn a_record_round_trips_through_a_file() {
     let (record, _) = captured();
     let dir = tmp_dir("round-trip");
