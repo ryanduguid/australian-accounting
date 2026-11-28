@@ -381,9 +381,5 @@ fn refuses_a_sale_of_swapped_units_listed_before_the_swap() {
         .insert(0, sale("Coin B", "2025-11-15", "50", "3100.00"));
     let error = api::evaluate_coded("cgt-crypto", &input).unwrap_err();
     assert_eq!(error.code, "cgt_parcels.fact_conflict");
-    assert!(
-        error.message.contains("list the swap first"),
-        "{}",
-        error.message
-    );
+    assert!(error.message.contains("list the swap first"));
 }
