@@ -18,7 +18,7 @@ use std::process::{Command, Stdio};
 /// under `income` (an absent line as 0) and, given other taxable income,
 /// `resident_tax`, none of which `named` or the evaluator reads, so
 /// `tests/rental_property.rs` checks its workings instead.
-const DERIVED: [&str; 112] = [
+const DERIVED: [&str; 113] = [
     "fbt",
     "fbt-car-statutory",
     "fbt-car-operating-cost",
@@ -112,6 +112,7 @@ const DERIVED: [&str; 112] = [
     "gst-bad-debt",
     "tourist-refund",
     "cgt-cost-base-adjustments",
+    "cgt-crypto",
     "foreign-income-tax-offset",
     "fbt-instalment",
     "vic-property-taxes",
@@ -1181,6 +1182,37 @@ fn cases() -> Vec<(&'static str, Value)> {
             json!({"party": "supplier", "event": "written_off", "amount": "660.00",
                    "taxable_or_creditable": true, "cash_basis": false,
                    "special_rule": "none", "attributed": true, "taxable_proportion": "0.4",
+                   "year": "2025-26", "scope_confirmed": true}),
+        ),
+        // Crypto for an individual: a staking reward swapped, a personal use
+        // parcel's gain and loss disregarded, a chain split's nil cost base
+        // and a lost parcel's C1 loss.
+        (
+            "cgt-crypto",
+            json!({"entity": "individual", "identification": "first_in_first_out",
+                   "parcels": [{"parcel": "S", "asset": "Coin S", "acquired": "2025-08-01", "units": "10",
+                                "how": "income", "market_value": "500.00"},
+                               {"parcel": "P", "asset": "Coin P", "acquired": "2025-09-01", "units": "2",
+                                "how": "purchase", "acquisition_cost": "300.00", "incidental_costs": "1.50",
+                                "personal_use": true},
+                               {"parcel": "C", "asset": "Coin C", "acquired": "2017-08-01", "units": "4",
+                                "how": "chain_split"},
+                               {"parcel": "L", "asset": "Coin L", "acquired": "2024-01-10", "units": "1",
+                                "how": "purchase", "acquisition_cost": "900.00", "incidental_costs": "0.00"}],
+                   "disposals": [{"event": "swap", "asset": "Coin S", "date": "2025-10-01", "units": "10",
+                                  "capital_proceeds": "650.00", "incidental_costs": "2.00",
+                                  "received": {"parcel": "T", "asset": "Coin T", "units": "3",
+                                               "acquisition_cost": "650.00", "incidental_costs": "0.00"}},
+                                 {"event": "sale", "asset": "Coin P", "date": "2025-09-02", "units": "1",
+                                  "capital_proceeds": "200.00", "incidental_costs": "0.00"},
+                                 {"event": "sale", "asset": "Coin P", "date": "2025-09-03", "units": "1",
+                                  "capital_proceeds": "100.00", "incidental_costs": "0.00"},
+                                 {"event": "sale", "asset": "Coin C", "date": "2026-01-05", "units": "4",
+                                  "capital_proceeds": "80.00", "incidental_costs": "0.00"},
+                                 {"event": "lost_or_stolen", "asset": "Coin L", "date": "2026-03-01", "units": "1",
+                                  "capital_proceeds": "100.00", "incidental_costs": "0.00"}],
+                   "other_discount_capital_gains": "0.00", "other_capital_gains": "0.00",
+                   "other_capital_losses": "0.00", "prior_net_capital_losses": "0.00",
                    "year": "2025-26", "scope_confirmed": true}),
         ),
         // Cost base adjustments for a trust: a demerger without roll-over,
@@ -3227,7 +3259,7 @@ fn derive_refuses_what_it_does_not_explain() {
          annuity-withholding, voluntary-agreement-withholding, \
          rd-tax-offset, esic, \
          hire-purchase-schedule, chattel-mortgage-schedule, loan-transactions, \
-         lump-sum-arrears-tax-offset, income-tests, government-super-amounts, smsf-tax, business-capital-expenditure, balancing-adjustment, trade-in, foreign-purchaser-surcharge, dasp-tax, super-benefit-tax, super-withholding, gst-margin-scheme, transfer-duty, etp-tax-free-component, payroll-tax, payroll-tax-group, payroll-tax-monthly, land-tax, motor-vehicle-duty, insurance-duty, gst-food-retailer-sam, portable-lsl-levy, cgt-parcels, work-expenses, rental-property, gst-creditable-purpose-change, gst-annual-apportionment, gst-financial-acquisitions-threshold, gst-second-hand-goods, gst-bad-debt, tourist-refund, cgt-cost-base-adjustments, foreign-income-tax-offset, fbt-instalment, vic-property-taxes, defined-benefit-income-cap, \
+         lump-sum-arrears-tax-offset, income-tests, government-super-amounts, smsf-tax, business-capital-expenditure, balancing-adjustment, trade-in, foreign-purchaser-surcharge, dasp-tax, super-benefit-tax, super-withholding, gst-margin-scheme, transfer-duty, etp-tax-free-component, payroll-tax, payroll-tax-group, payroll-tax-monthly, land-tax, motor-vehicle-duty, insurance-duty, gst-food-retailer-sam, portable-lsl-levy, cgt-parcels, work-expenses, rental-property, gst-creditable-purpose-change, gst-annual-apportionment, gst-financial-acquisitions-threshold, gst-second-hand-goods, gst-bad-debt, tourist-refund, cgt-cost-base-adjustments, cgt-crypto, foreign-income-tax-offset, fbt-instalment, vic-property-taxes, defined-benefit-income-cap, \
          foreign-pension-upp, super-crystallisation, residential-vacancy-fee, break-even, hourly-rate, fixed-fee, staff-cost, age-pension, ftb-part-a, book-to-tax, ftb-part-b, rent-assistance, jobseeker-payment, disability-support-pension, carer-payment, not \"payg-gross-up\""
     );
 }
