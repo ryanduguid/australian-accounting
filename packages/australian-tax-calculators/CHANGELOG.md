@@ -4,6 +4,18 @@
 
 ### Added
 
+- `cgt-crypto` works out capital gains and losses on crypto assets for
+  2025-26 and 2026-27, from the ATO's crypto asset pages and ITAA 1997
+  ss 104-10, 104-20, 104-25, 108-20, 110-25, 116-20 and 118-10, read on
+  29 November 2026: sales and swaps (a swap's proceeds and the received
+  asset's cost at market value), lost or stolen assets (CGT event C1), an
+  original asset ended by a chain split (C2), a chain split's new asset at a
+  nil cost base, staking rewards and airdrops at their market value (and
+  `ordinary_income` for those that are income), and personal use assets'
+  losses, and gains on those costing $10,000 or less, disregarded. Parcels,
+  the discount and the net capital gain are worked as `cgt-parcels` works
+  them. `derive` covers it. `tests/cgt_crypto.rs` holds it to the ATO's
+  Katrina, Alex, Bobbi and Eloise examples.
 - `payroll-tax-group` works New South Wales, Tasmania and the Northern
   Territory from each Act's Sch 1 Pts 3 and 4, read on 27 November 2026:
   the group deduction claimed by the designated group employer, no member

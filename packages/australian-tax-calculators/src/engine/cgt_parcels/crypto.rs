@@ -146,11 +146,9 @@ fn read_holding(
 }
 
 /// A disposal, its event and, for a swap, the parcel it gives.
-fn read_dealing(
-    n: usize,
-    fields: &Map<String, Value>,
-    selected: bool,
-) -> Result<(Disposal, Event, Option<(Parcel, Facts)>)> {
+type Dealing = (Disposal, Event, Option<(Parcel, Facts)>);
+
+fn read_dealing(n: usize, fields: &Map<String, Value>, selected: bool) -> Result<Dealing> {
     let mut f = Fields::new(format!("disposal {n}"), fields);
     let event = match f.text("event")?.as_str() {
         "sale" => Event::Sale,

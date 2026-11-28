@@ -2318,6 +2318,43 @@ so the parts add up.
 | $1,000 cost and $100 costs of owning, sold for $1,050 | Worked by hand under ss 110-25(4) and 110-55(2) | Neither gain nor loss |
 | A company in 2026-27: a $100 parcel sold for nothing, $150 of other gains and $20 of earlier losses | Worked by hand under s 102-5(1) steps 1 and 2 | $30 net capital gain, nothing carried forward |
 
+## CGT crypto
+
+This worksheet was added on 29 November 2026. The ATO's crypto asset pages
+were read that day: 'How to work out and report CGT on crypto' (QC69952),
+'Crypto asset as a personal use asset' (QC69954: Michael's and Peter's
+examples; a gain is exempt for a personal use asset acquired for less than
+$10,000, and all its losses are disregarded), 'Crypto chain splits'
+(QC69953: Alex's, Bree's and Ming's examples), 'Keeping crypto records',
+'Crypto to crypto exchange or swap' (QC69949: Katrina's examples) and 'Loss
+or theft of crypto assets' (QC69951: Alex's example), each last updated
+22 June 2026, and 'Staking rewards and airdrops' (QC69950, last updated
+19 August 2026: Anastasia's, Bobbi's, Carlos's, Divina's and Eloise's
+examples, referring to Draft Taxation Ruling TR 2026/D1). ITAA 1997
+ss 104-10, 104-20, 104-25, 108-20, 110-25, 112-20, 115-25, 116-20 and 118-10
+were read on the ATO's legal database the same day. Where the personal use
+page says 'less than $10,000', s 118-10(3) says the first element of the cost
+base is '$10,000 or less'; the worksheet follows the Act. The airdrop cost
+base follows the ATO's page, not s 112-20, whose exception for an acquisition
+from something that is not a CGT event may otherwise apply; the warning says
+the page rests on a draft ruling. The worksheet otherwise works as
+[CGT parcels](#cgt-parcels) does, with the same apportioning and steps.
+
+`tests/cgt_crypto.rs` holds these cases.
+
+| Case | Source | Worksheet |
+| --- | --- | --- |
+| Katrina: 100 Coin A for $15,000 on 5 July 2025; 20 swapped on 15 November 2025 for 100 Coin B worth $6,000 | 'Crypto to crypto exchange or swap' | Proceeds $6,000, cost base $3,000, $3,000 gain (not discounted); 80 Coin A at $12,000 and 100 Coin B at $6,000 held |
+| Katrina: the same 20 Coin A for unlisted Coin D, valued by the $5,000 of Coin A given | 'Crypto to crypto exchange or swap' | $2,000 gain; Coin D at $5,000 |
+| Alex: 10 Bitcoin Cash from the 1 August 2017 split; 2 sold on 2 March 2026 for $1,260 | 'Crypto chain splits' | $1,260 discount capital gain, $630 net capital gain; 8 left at nil |
+| Alex: 2 Ethereum bought 10 January 2025 for $2,672; key found lost 21 May 2026 | 'Loss or theft of crypto assets' | $2,672 capital loss in 2025-26, carried forward |
+| Bobbi: 100,000 cooler coins at $0.001 for promoting them | 'Staking rewards and airdrops', example 2 (date and sale fabricated) | $100 ordinary income; half sold for $80 has a $50 cost base, $30 gain |
+| Eloise: 10,000 freebie coins at $0.05, not income | 'Staking rewards and airdrops', example 5 (date, $20 of costs and sale fabricated) | No ordinary income; $520 cost base, $120 loss on a $400 sale |
+| Ming: Bitcoin Cash with an $8,300 cost base ended by a split no chain continues | 'Crypto chain splits' (moved to 2025-26 dates, as 2018-19 is not worked) | $8,300 capital loss under CGT event C2 |
+| A personal use parcel costing $10,000.00, $10,000.01 and $20,000 | Worked by hand under ss 108-20(1) and 118-10(3) | $500 gain disregarded; $499.99 gain counted; $5,000 loss disregarded |
+| Compensation of $3,000 for lost Ethereum with a $2,672 cost base | Worked by hand under s 104-20(3) | $328 gain |
+| Staking rewards on 30 June and 1 July 2025, both sold on 30 June 2026 | Worked by hand | $60 ordinary income for 2025-26; neither gain discounted |
+
 ## CGT cost base adjustments
 
 This worksheet was added on 22 November 2026, and its sources were read that
@@ -7539,6 +7576,7 @@ year; the others refuse it and say what is missing.
 | CGT and rental deductions | Changed from 1 July 2027 by Act No. 49 of 2026 Schedules 1 and 2 (s 26-155) | ITAA 1997 s 26-155 (https://www.ato.gov.au/law/view/document?docid=PAC/19970038/26-155), 16:13 |
 | Balancing adjustment | Refused: CGT event K7 is a capital gain, which Schedule 1 to Act No. 49 of 2026 changes from 1 July 2027 | Act No. 49 of 2026 as made (https://www.legislation.gov.au/C2026A00049/asmade/text), read 18 November 2026 at 07:06; see [Balancing adjustment](#balancing-adjustment) |
 | CGT parcels | Refused: Schedule 1 to Act No. 49 of 2026 changes how capital gains are worked out from the income year that includes 1 July 2027 | Act No. 49 of 2026 as made (https://www.legislation.gov.au/C2026A00049/asmade/text), items 82 to 84, read 19 November 2026 at 14:40; see [CGT parcels](#cgt-parcels) |
+| CGT crypto | Refused: Schedule 1 to Act No. 49 of 2026 changes how capital gains are worked out from the income year that includes 1 July 2027 | As for CGT parcels, 29 November 2026 |
 | CGT cost base adjustments | Refused: Schedule 1 to Act No. 49 of 2026 changes how capital gains are worked out from the income year that includes 1 July 2027 | Act No. 49 of 2026 as made (https://www.legislation.gov.au/C2026A00049/asmade/text), Schedule 1 items 82 to 84, read 22 November 2026 at 14:16; see [CGT cost base adjustments](#cgt-cost-base-adjustments) |
 | Trade-in | Refused: the car limit for 2027-28 was not published, and CGT event K7 changes with Act No. 49 of 2026 | ATO 'Purchasing a motor vehicle' (last updated 3 June 2026, the 2026-27 limit only), read 18 November 2026 at 07:10; see [Trade-in](#trade-in) |
 | Rental property | Refused: s 26-155 (Act No. 49 of 2026) can quarantine residential rental deductions from 2027-28 | ITAA 1997 s 26-155 as the borrowing expenses worksheets read it, 19 November 2026; see [Rental property](#rental-property) |
