@@ -415,6 +415,31 @@ fn a_nil_remaining_term_is_refused_by_the_local_engine_not_divided() {
 }
 
 #[test]
+fn a_repayment_dated_outside_the_year_is_refused_locally_and_never_sent() {
+    // s 109E(1)(c) counts only what is paid during the current year.
+    for date in ["2025-06-30", "2026-07-01", "1 Dec 2025"] {
+        let stub = Stub::start();
+        let mut case = case("D7A-1-met-first-real-year");
+        case.repayments[1].date = date.to_owned();
+        let (verdict, values, reasons) = trial::run_local(&case).expect("the local side runs");
+        assert_eq!(verdict, "REFUSED", "{date}");
+        assert!(values.is_empty());
+        let expected =
+            format!("repayments[1].date {date} is not a date in 2025-26 (2025-07-01 to 2026-06-30)");
+        assert!(mentions(&reasons, &expected), "{date}");
+        let comparison = with_client(&stub, |client| trial::evaluate(&case, Some(client)))
+            .expect("a comparison");
+        assert_eq!(comparison.evaluation, Evaluation::LocalRefused);
+        assert_eq!(stub.request_count(), 0);
+    }
+    // Both ends of the year still count.
+    let mut case = case("D7A-1-met-first-real-year");
+    case.repayments[0].date = "2025-07-01".to_owned();
+    case.repayments[1].date = "2026-06-30".to_owned();
+    assert_ne!(trial::run_local(&case).expect("the local side runs").0, "REFUSED");
+}
+
+#[test]
 fn a_year_not_starting_on_1_july_is_refused_locally_and_never_sent() {
     // The local year of income runs 1 July to 30 June; a substituted
     // accounting period, or a start date belonging to another year, is

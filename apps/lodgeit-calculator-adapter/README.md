@@ -171,7 +171,9 @@ complies, a benefit is reportable or that a reviewer should sign anything.
   and never mapped onto the local engine's verdict. A case whose
   `income_year_start_date` is not 1 July of the mapped year of income is
   refused locally (`LOCAL_REFUSED`) and never sent: the local year runs 1 July
-  to 30 June, and a substituted accounting period is outside its scope.
+  to 30 June, and a substituted accounting period is outside its scope. A
+  repayment dated outside that year is refused the same way, because
+  s 109E(1)(c) counts only what is paid during the year of income.
   The comparison covers the minimum yearly repayment under s 109E(6), total
   repayments, shortfall and benchmark rate. It does not calculate or compare
   daily-balance interest under s 109E(7). For example, the provider returned

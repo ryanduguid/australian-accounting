@@ -20,6 +20,7 @@ use super::{Comparison, Evaluation, Money, compare_against, put};
 use crate::client::{Client, Outcome, Status};
 use crate::decimal::{Decimal, Signal};
 use crate::p;
+use crate::pydatetime::date_fromisoformat;
 use crate::pyjson::{self, DecodeError, Json};
 use crate::pyops::{Exc, R, S, conversion, decimal_signal, getitem, iterate, pts};
 use crate::pyvalue::str_points;
@@ -301,6 +302,37 @@ pub fn run_local(case: &Case) -> R<(String, Money, Vec<S>)> {
                 year.starts_on(),
                 "). The local engine's year of income runs from 1 July to 30 June; a \
                  substituted accounting period is outside its scope, so nothing is compared."
+            )],
+        ));
+    }
+    // s 109E(1)(c) counts only what is paid during the current year, so a
+    // repayment dated outside it is refused rather than added to the total.
+    let ends_on = format!("{}-06-30", year.start_year + 1);
+    let days = date_fromisoformat(&year.starts_on()).expect("1 July")
+        ..=date_fromisoformat(&ends_on).expect("30 June");
+    let within = |text: &str| date_fromisoformat(text).is_ok_and(|day| days.contains(&day));
+    if let Some((index, item)) = case
+        .repayments
+        .iter()
+        .enumerate()
+        .find(|(_, item)| !within(&item.date))
+    {
+        return Ok((
+            "REFUSED".into(),
+            Money::new(),
+            vec![p!(
+                "repayments[",
+                index.to_string(),
+                "].date ",
+                item.date,
+                " is not a date in ",
+                label,
+                " (",
+                year.starts_on(),
+                " to ",
+                ends_on,
+                "). Section 109E(1)(c) counts only what is paid during the year of income, \
+                 so nothing is compared."
             )],
         ));
     }
