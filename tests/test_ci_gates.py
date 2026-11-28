@@ -528,7 +528,7 @@ class ApplicationSelectionTests(unittest.TestCase):
                                          "tools/aus-accounting-connector/src/lib.rs",
                                          ".github/workflows/aus-accounting-connector.yml"),
             "calculators-npm": ("packages/australian-tax-calculators/src/api.rs",
-                                "packages/australian-tax-calculators/wasm/bin.js",
+                                "tools/payg-withholding-npm/bin.mjs",
                                 ".github/workflows/calculators-npm.yml"),
             "devcontainer": (".devcontainer/devcontainer.json", ".github/workflows/devcontainer.yml",
                              "uv.lock"),

@@ -11,13 +11,13 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { paygWithholding } from '../pkg/australian_tax_calculators_wasm.js';
+import { paygWithholding } from '../pkg/payg_withholding_npm.js';
 
 const CLI = process.env.CALCULATORS_CLI;
-assert.ok(CLI, 'set CALCULATORS_CLI to the native australian-tax-calculators executable');
-const BIN = fileURLToPath(new URL('../bin.js', import.meta.url));
+const BIN = fileURLToPath(new URL('../bin.mjs', import.meta.url));
 
 function native(args, input) {
+  assert.ok(CLI, 'set CALCULATORS_CLI to the native australian-tax-calculators executable');
   return spawnSync(CLI, ['payg-withholding', ...args], { input, encoding: 'utf8' });
 }
 
@@ -45,7 +45,7 @@ for (const [file, years] of [
   ['payg_withholding_sample_2024_26.csv', ['2024-25', '2025-26']],
 ]) {
   test(`every row of ${file} matches the ATO and the native command`, () => {
-    const [header, ...rows] = readFileSync(new URL(`../../tests/data/${file}`, import.meta.url), 'utf8').trim().split('\n');
+    const [header, ...rows] = readFileSync(new URL(`../../../packages/australian-tax-calculators/tests/data/${file}`, import.meta.url), 'utf8').trim().split('\n');
     assert.equal(header, 'period,earnings,scale1,scale2,scale3,scale5,scale6');
     assert.equal(rows.length, 144);
     let checked = 0;

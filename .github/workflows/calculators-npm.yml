@@ -1,6 +1,6 @@
 name: Calculators npm package
 
-# The PAYG withholding npm package in packages/australian-tax-calculators/wasm:
+# The PAYG withholding npm package in tools/payg-withholding-npm:
 # its Rust crate with full line coverage, then the WebAssembly build against the
 # native command line on the ATO's sample rows and a fixture set. Nothing here
 # publishes. Every pull request runs the workflow so calculators-npm-gates
@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths:
       - packages/australian-tax-calculators/**
+      - tools/payg-withholding-npm/**
       - .github/workflows/calculators-npm.yml
   workflow_dispatch:
   schedule:
@@ -46,6 +47,7 @@ jobs:
           # The push trigger's paths.
           CI_PATHS: |
             packages/australian-tax-calculators/**
+            tools/payg-withholding-npm/**
             .github/workflows/calculators-npm.yml
         run: python3 .github/ci/app_ci.py select calculators-npm >> "$GITHUB_OUTPUT"
 
@@ -57,7 +59,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: packages/australian-tax-calculators/wasm
+        working-directory: tools/payg-withholding-npm
     env:
       CARGO_BUILD_JOBS: '2'
       # The native command the package's tests compare with, built below.
@@ -81,14 +83,14 @@ jobs:
       - run: cargo llvm-cov report --lcov --output-path lcov.info
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: coverage-codecov-australian-tax-calculators-wasm
-          path: packages/australian-tax-calculators/wasm/lcov.info
+          name: coverage-codecov-payg-withholding-npm
+          path: tools/payg-withholding-npm/lcov.info
           if-no-files-found: error
           retention-days: 1
       # The command must match the wasm-bindgen version Cargo.toml pins.
       - run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
       - run: cargo build --locked --release --target wasm32-unknown-unknown
-      - run: wasm-bindgen --target nodejs --out-dir pkg target/wasm32-unknown-unknown/release/australian_tax_calculators_wasm.wasm
+      - run: wasm-bindgen --target nodejs --out-dir pkg target/wasm32-unknown-unknown/release/payg_withholding_npm.wasm
       - name: Build the native command the tests compare with
         working-directory: packages/australian-tax-calculators
         run: cargo build --locked
@@ -97,7 +99,7 @@ jobs:
         run: |
           set -euo pipefail
           npm pack
-          npx --yes --package ./payg-withholding-0.1.0.tgz payg-withholding \
+          npx --yes --ignore-scripts --package ./payg-withholding-0.1.0.tgz payg-withholding \
             --earnings 1500 --pay-period weekly --scale 2 --year 2026-27 --scope-confirmed > "$RUNNER_TEMP/npx.json"
           printf '%s' '{"earnings":"1500","pay_period":"weekly","scale":2,"year":"2026-27","scope_confirmed":true}' \
             | "$CALCULATORS_CLI" payg-withholding > "$RUNNER_TEMP/cli.json"
@@ -118,7 +120,7 @@ jobs:
           fallback: none
       # As in ci-rust.yml, an unmaintained crate fails only the scheduled run.
       - name: Audit Cargo lock
-        working-directory: packages/australian-tax-calculators/wasm
+        working-directory: tools/payg-withholding-npm
         run: |
           set -o pipefail
           cargo audit ${{ github.event_name == 'schedule' && '--deny warnings' || '--deny unsound --deny yanked' }} 2>&1 | tee "$RUNNER_TEMP/audit.log"
@@ -143,14 +145,14 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: coverage-codecov-australian-tax-calculators-wasm
+          name: coverage-codecov-payg-withholding-npm
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           use_oidc: true
           files: lcov.info
           disable_search: true
           fail_ci_if_error: true
-          flags: australian-tax-calculators-wasm
+          flags: payg-withholding-npm
 
   calculators-npm-gates:
     needs: [changes, package, dependency-audit]

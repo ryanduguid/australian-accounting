@@ -62,7 +62,6 @@ updates:
       - /packages/the-wip-tally
       - /packages/the-wip-tally/fuzz
       - /packages/australian-tax-calculators
-      - /packages/australian-tax-calculators/wasm
       - /packages/div7a-loan-review
       - /packages/div7a-loan-review/wasm
       - /packages/div7a-loan-review/fuzz
@@ -117,6 +116,15 @@ updates:
   # accounting-review-pipeline commit; updates also cover its locked crates.
   - package-ecosystem: cargo
     directory: /tools/fixture-screen
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+
+  # The PAYG withholding npm package's WebAssembly crate.
+  - package-ecosystem: cargo
+    directory: /tools/payg-withholding-npm
     schedule:
       interval: weekly
     cooldown:

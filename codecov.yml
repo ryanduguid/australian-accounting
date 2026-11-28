@@ -10,7 +10,7 @@ flag_management:
   individual_flags:
     - name: australian-tax-calculators
       carryforward: true
-    - name: australian-tax-calculators-wasm
+    - name: payg-withholding-npm
       carryforward: true
 coverage:
   round: down
@@ -46,12 +46,12 @@ coverage:
         flags:
           - australian-tax-calculators
       # The npm package's crate, measured whole by calculators-npm.yml.
-      australian-tax-calculators-wasm:
+      payg-withholding-npm:
         target: 100%
         threshold: 0%
         if_not_found: success
         flags:
-          - australian-tax-calculators-wasm
+          - payg-withholding-npm
     patch:
       default:
         informational: true

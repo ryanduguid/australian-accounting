@@ -4,9 +4,8 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 // npm runs a JavaScript entry point; the arguments, input and every decision go to the Rust build.
-'use strict';
-const { readFileSync } = require('node:fs');
-const { cli, readsStdin } = require('./pkg/australian_tax_calculators_wasm.js');
+import { readFileSync } from 'node:fs';
+import { cli, readsStdin } from './pkg/payg_withholding_npm.js';
 
 const args = process.argv.slice(2);
 const { code, stdout, stderr } = JSON.parse(cli(args, readsStdin(args) ? readFileSync(0) : new Uint8Array()));

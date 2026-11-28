@@ -13,7 +13,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "australian-tax-calculators-wasm"
+name = "payg-withholding-npm"
 version = "0.1.0"
 dependencies = [
  "australian-tax-calculators",
