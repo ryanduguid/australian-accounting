@@ -16,7 +16,7 @@ keeps the calculator release and MCP integration separate.
 
 </div>
 
-173 calculation worksheets for established facts; the sections below document
+178 calculation worksheets for established facts; the sections below document
 their inputs and `worksheet-catalogue` lists them. Callers must establish every scope
 condition before calculating. `personal-tax-estimate` composes the personal
 ones into one year's tax and levies, and `fbt-return` composes the FBT ones
@@ -257,6 +257,11 @@ booleans and counts, ages, days, quarters and scales are JSON integers.
 | `home-guarantee` | `stream`, `area`, `issue_date`, `property_value`, `loan_amount`, `borrowers`, `facts`, `year`, `scope_confirmed`; see [Home Guarantee Scheme](#home-guarantee-scheme) |
 | `age-pension` | `date`, `relationship`, `homeowner`, `ordinary_income`, `financial_assets`, `assets`, `facts`, `year`, `scope_confirmed`; see [Age pension](#age-pension) |
 | `ftb-part-a` | `children_under_13`, `children_13_plus`, `adjusted_taxable_income`, `income_support`, `energy_supplement`, `facts`, `year`, `scope_confirmed`; see [Family tax benefit Part A](#family-tax-benefit-part-a) |
+| `ftb-part-b` | `relationship`, `youngest_child_age`, `adjusted_taxable_income`, `partner_adjusted_taxable_income`, `income_support`, `grandparent`, `energy_supplement`, `facts`, `year`, `scope_confirmed`; see [Family tax benefit Part B](#family-tax-benefit-part-b) |
+| `rent-assistance` | `date`, `situation`, `fortnightly_rent`, `facts`, `year`, `scope_confirmed`; see [Rent assistance](#rent-assistance) |
+| `jobseeker-payment` | `date`, `situation`, `pharmaceutical_allowance`, `ordinary_income`, `partner`, `partner_income`, `facts`, `year`, `scope_confirmed`; see [Jobseeker payment](#jobseeker-payment) |
+| `disability-support-pension` | `date`, `relationship`, `homeowner`, `ordinary_income`, `financial_assets`, `assets`, `facts`, `year`, `scope_confirmed`; see [Disability support pension and carer payment](#disability-support-pension-and-carer-payment) |
+| `carer-payment` | `date`, `relationship`, `homeowner`, `ordinary_income`, `financial_assets`, `assets`, `facts`, `year`, `scope_confirmed`; see [Disability support pension and carer payment](#disability-support-pension-and-carer-payment) |
 | `salary-dividend` | `profit`, `base_rate_entity`, `salary`, `other_taxable_income`, `year`, `scope_confirmed`; see [Salary against dividends](#salary-against-dividends) |
 | `sole-trader-set-aside` | `business_income`, `business_expenses`, `wages`, `other_deductions`, `personal_super_deducted`, `small_business_offset`, `study_loan`, `hospital_cover`, `gst_registered`, `gst_credits`, `invoice`, `year`, `scope_confirmed`; see [Sole trader set-aside](#sole-trader-set-aside) |
 | `salary-packaging` | `residency`, `employer`, `salary`, `type_two_benefits`, `type_one_benefits`, `meal_entertainment`, `meal_entertainment_type_one`, `study_loan`, `hospital_cover`, `year`, `scope_confirmed`; see [Salary packaging](#salary-packaging) |
@@ -298,7 +303,7 @@ booleans and counts, ages, days, quarters and scales are JSON integers.
 | `impairment-test` | `cash_flows`, `discount_rate`, `assets`, `revalued`, `non_controlling_interest`, `year`, `scope_confirmed`; optional `terminal_value` and `fair_value_less_costs_of_disposal`; see [Impairment test](#impairment-test) |
 | `consolidation-eliminations` | `parent`, `subsidiaries`, `intra_group_balances`, `intra_group_transactions`, `unrealised_profits`, `tax_rate`, `acquired_in_period`, `fair_value_adjustments`, `previously_held_interest`, `ownership_changed`, `intra_group_dividends`, `year`, `scope_confirmed`; see [Consolidation eliminations](#consolidation-eliminations) |
 | `tofa-accruals` | `start`, `end`, `interval_months`, `financial_benefits`, `method`, `approximation_confirmed`, `accruals_chosen`, `entity_type`, `qualifying_security`, `threshold_failed_earlier`, `division_230_election`, `elections`, `year`, `scope_confirmed`; optional `aggregated_turnover`, `assets` and `financial_assets`; see [TOFA accruals](#tofa-accruals) |
-| `thin-capitalisation` | `test`, `entity_class`, `plantation_forestry_entity`, `special_purpose_entity`, `outward_investor_only`, `associate_inclusive_debt_deductions`, `debt_deductions`, `year`, `scope_confirmed`; by test, `interest_and_equivalent_income`, `taxable_income`, `division_40_43_deductions` and optional `franking_credits`, `associate_dividends`, `rd_notional_deductions`, `forestry_deductions`, `section_70_120_deductions`, `excess_tax_ebitda_amount`, `frt_disallowed_amounts` and the `gr_group_` figures; with an outward investor `average_australian_assets` and `average_total_assets`; see [Thin capitalisation](#thin-capitalisation) |
+| `thin-capitalisation` | `test`, `entity_class`, `plantation_forestry_entity`, `special_purpose_entity`, `outward_investor_only`, `associate_inclusive_debt_deductions`, `debt_deductions`, `year`, `scope_confirmed`; by test, `interest_and_equivalent_income`, `taxable_income`, `division_40_43_deductions` and optional `franking_credits`, `associate_dividends`, `rd_notional_deductions`, `forestry_deductions`, `section_70_120_deductions`, `excess_tax_ebitda_amount`, `frt_disallowed_amounts` and the `gr_group_` figures; with an outward investor `average_australian_assets` and `average_total_assets`; for a financial entity or ADI, `whole_year` and the `average_` figures its Subdivision uses, with `inward_investment_vehicle`, the worldwide or `statement_` figures and `audited_consolidated_statements` (financial entities), and `foreign_controlled_australian_entity`, the worldwide capital figures and `arm_length_capital_amount` (ADIs); see [Thin capitalisation](#thin-capitalisation) |
 | `debt-forgiveness` | `debts`, `tax_losses`, `net_capital_losses`, `expenditures`, `cost_bases`, `partnership`, `attributable_income`, `year`, `scope_confirmed`; see [Debt forgiveness](#debt-forgiveness) |
 | `leave-provisions` | `lines`, `defined_benefit_plan`, `plan_assets`, `year`, `scope_confirmed`; see [Leave provisions](#leave-provisions) |
 | `long-service-leave` | `jurisdiction`, `start`, `end`, `excluded_days`, `leave_taken`, `status`, `weekly_pay`, `year`, `scope_confirmed`; with `status` `ends`, `reason`; optionally `hours_per_week`; see [Long service leave](#long-service-leave) |
@@ -323,9 +328,9 @@ booleans and counts, ages, days, quarters and scales are JSON integers.
 | `charity-check` | `abns`, a list of 1 to 10,000 ABNs, and `as_at`, the check date; see [Charity check](#charity-check) |
 | `personal-tax-estimate` | `year`, `scope_confirmed`, `residency`, `taxable_income` or `assessable_labour_income` (then optional `other_assessable_income`, `work_related_deductions`, `other_deductions`), optional `tax_withheld` or, to work it out, one of `payg-withholding`, `study-loan-withholding` and `seniors-pensioners-withholding` with `pays_in_year` and optional `schedule-5-method-a`, for a resident from 2027-28 `net_labour_income` (required beside `taxable_income`), for a full-year resident `medicare-levy` and `medicare-levy-surcharge`, and for a part-year resident before 2027-28 `part_year_residency_months`, `eligible_pensioner` and `medicare-levy`; optional `seniors-pensioners-tax-offset`, `study-loan-repayment`, `division-293` and `private-health-insurance-rebate`; see [Personal tax estimate](#personal-tax-estimate) |
 | `fbt-return` | `employer`, `year_ended`, `scope_confirmed` and `benefits`, a list of objects each with `employee`, `command` (an FBT benefit worksheet), `input` (that worksheet's arguments), `gst_type` (`type_1` or `type_2`) and `excluded`, and for a not-for-profit employer `entertainment`; optionally `employer_kind`, `rebatable_days` and `employer_days`, and `instalments_reported`; see [FBT return](#fbt-return) |
-| `derive` | `command`, one of `fbt`, `fbt-car-statutory`, `fbt-car-operating-cost`, `fbt-loan`, `fbt-meal-entertainment`, `fbt-car-parking`, `fbt-debt-waiver`, `fbt-expense-payment`, `fbt-property`, `division-293`, `pension-minimum`, `payg-withholding`, `schedule-5-method-a`, `schedule-5-method-b-i`, `schedule-5-method-b-ii`, `termination-payment`, `unused-leave-payment`, `working-holiday-maker-withholding`, `study-loan-withholding`, `seniors-pensioners-withholding`, `quarterly-sg`, `borrowing-expenses`, `borrowing-expenses-schedule`, `resident-tax`, `foreign-resident-tax`, `low-income-tax-offset`, `seniors-pensioners-tax-offset`, `medicare-levy`, `medicare-levy-surcharge`, `division-296`, `contribution-caps`, `study-loan-repayment`, `capital-gains`, `main-residence`, `fbt-residual`, `fbt-housing`, `fbt-lafha`, `fbt-board`, `fbt-tax-exempt-body-entertainment`, `gst`, `depreciation`, `depreciation-low-value-pool`, `depreciation-small-business-pool`, `capital-works`, `instant-asset-write-off`, `deferred-tax`, `leave-provisions`, `thin-capitalisation`, `debt-forgiveness`, `horticulture-shearing-withholding`, `upward-variation-withholding`, `daily-casual-withholding`, `no-abn-withholding`, `entertainer-withholding`, `return-to-work-withholding`, `annuity-withholding`, `voluntary-agreement-withholding`, `rd-tax-offset`, `esic`, `hire-purchase-schedule`, `chattel-mortgage-schedule`, `loan-transactions`, `lump-sum-arrears-tax-offset`, `income-tests`, `government-super-amounts`, `smsf-tax`, `business-capital-expenditure`, `balancing-adjustment`, `trade-in`, `foreign-purchaser-surcharge`, `dasp-tax`, `super-benefit-tax`, `super-withholding`, `gst-margin-scheme`, `transfer-duty`, `etp-tax-free-component`, `payroll-tax`, `payroll-tax-group`, `payroll-tax-monthly`, `land-tax`, `motor-vehicle-duty`, `insurance-duty`, `gst-food-retailer-sam`, `portable-lsl-levy`, `cgt-parcels`, `work-expenses`, `rental-property`, `gst-creditable-purpose-change`, `gst-annual-apportionment`, `gst-financial-acquisitions-threshold`, `gst-second-hand-goods`, `gst-bad-debt`, `tourist-refund`, `cgt-cost-base-adjustments`, `foreign-income-tax-offset`, `fbt-instalment`, `vic-property-taxes`, `defined-benefit-income-cap`, `foreign-pension-upp`, `super-crystallisation`, `residential-vacancy-fee`, `break-even`, `hourly-rate`, `fixed-fee`, `staff-cost`, `age-pension`, `ftb-part-a` and `book-to-tax`, and `input`, that command's arguments; see [Derivations](#derivations) |
+| `derive` | `command`, one of `fbt`, `fbt-car-statutory`, `fbt-car-operating-cost`, `fbt-loan`, `fbt-meal-entertainment`, `fbt-car-parking`, `fbt-debt-waiver`, `fbt-expense-payment`, `fbt-property`, `division-293`, `pension-minimum`, `payg-withholding`, `schedule-5-method-a`, `schedule-5-method-b-i`, `schedule-5-method-b-ii`, `termination-payment`, `unused-leave-payment`, `working-holiday-maker-withholding`, `study-loan-withholding`, `seniors-pensioners-withholding`, `quarterly-sg`, `borrowing-expenses`, `borrowing-expenses-schedule`, `resident-tax`, `foreign-resident-tax`, `low-income-tax-offset`, `seniors-pensioners-tax-offset`, `medicare-levy`, `medicare-levy-surcharge`, `division-296`, `contribution-caps`, `study-loan-repayment`, `capital-gains`, `main-residence`, `fbt-residual`, `fbt-housing`, `fbt-lafha`, `fbt-board`, `fbt-tax-exempt-body-entertainment`, `gst`, `depreciation`, `depreciation-low-value-pool`, `depreciation-small-business-pool`, `capital-works`, `instant-asset-write-off`, `deferred-tax`, `leave-provisions`, `thin-capitalisation`, `debt-forgiveness`, `horticulture-shearing-withholding`, `upward-variation-withholding`, `daily-casual-withholding`, `no-abn-withholding`, `entertainer-withholding`, `return-to-work-withholding`, `annuity-withholding`, `voluntary-agreement-withholding`, `rd-tax-offset`, `esic`, `hire-purchase-schedule`, `chattel-mortgage-schedule`, `loan-transactions`, `lump-sum-arrears-tax-offset`, `income-tests`, `government-super-amounts`, `smsf-tax`, `business-capital-expenditure`, `balancing-adjustment`, `trade-in`, `foreign-purchaser-surcharge`, `dasp-tax`, `super-benefit-tax`, `super-withholding`, `gst-margin-scheme`, `transfer-duty`, `etp-tax-free-component`, `payroll-tax`, `payroll-tax-group`, `payroll-tax-monthly`, `land-tax`, `motor-vehicle-duty`, `insurance-duty`, `gst-food-retailer-sam`, `portable-lsl-levy`, `cgt-parcels`, `work-expenses`, `rental-property`, `gst-creditable-purpose-change`, `gst-annual-apportionment`, `gst-financial-acquisitions-threshold`, `gst-second-hand-goods`, `gst-bad-debt`, `tourist-refund`, `cgt-cost-base-adjustments`, `foreign-income-tax-offset`, `fbt-instalment`, `vic-property-taxes`, `defined-benefit-income-cap`, `foreign-pension-upp`, `super-crystallisation`, `residential-vacancy-fee`, `break-even`, `hourly-rate`, `fixed-fee`, `staff-cost`, `age-pension`, `ftb-part-a`, `book-to-tax`, `ftb-part-b`, `rent-assistance`, `jobseeker-payment`, `disability-support-pension` and `carer-payment`, and `input`, that command's arguments; see [Derivations](#derivations) |
 
-The 2 car commands, the 11 FBT benefit commands (`fbt-loan`, `fbt-meal-entertainment`, `fbt-car-parking`, `fbt-debt-waiver`, `fbt-expense-payment`, `fbt-property`, `fbt-residual`, `fbt-housing`, `fbt-lafha`, `fbt-board` and `fbt-tax-exempt-body-entertainment`), `main-residence`, `borrowing-expenses`, `borrowing-expenses-schedule`, `fuel-tax-credits`, `division-296`, `termination-payment`, `etp-tax-free-component`, `unused-leave-payment`, the 3 `schedule-5` commands, `working-holiday-maker-withholding`, `seniors-pensioners-withholding`, the 8 schedule withholding commands (`annuity-withholding`, `daily-casual-withholding`, `entertainer-withholding`, `horticulture-shearing-withholding`, `no-abn-withholding`, `return-to-work-withholding`, `upward-variation-withholding` and `voluntary-agreement-withholding`), `seniors-pensioners-tax-offset`, `medicare-levy-surcharge`, `foreign-resident-tax`, `payg-gross-up`, `hire-purchase-schedule`, `chattel-mortgage-schedule`, `loan-transactions`, `lump-sum-arrears-tax-offset`, `fbt-entertainment-classifier`, `fbt-meal-entertainment-register`, `fbt-minor-benefit-check`, `fhss`, `ppsr-timing`, `income-tests`, `business-capital-expenditure`, `balancing-adjustment`, `trade-in`, `gst-margin-scheme`, `gst-food-retailer-sam`, `transfer-duty`, `franking-account`, `wine-equalisation-tax`, `vic-property-taxes`, `luxury-car-tax`, `alcohol-excise`, `asic-fees`, `payroll-tax`, `payroll-tax-group`, `payroll-tax-monthly`, `land-tax`, `workers-compensation-premium`, `motor-vehicle-duty`, `insurance-duty`, `foreign-purchaser-surcharge`, `dasp-tax`, `super-benefit-tax`, `super-withholding`, `cgt-parcels`, `cgt-cost-base-adjustments`, `fbt-ev-exemption-check`, `sb-cgt-concessions`, `ato-interest-penalties`, `government-super-amounts`, `non-commercial-losses`, `small-business-income-offset`, `psi-test`, `first-home-owner-grant`, `help-to-buy`, `help-to-buy-review`, `home-guarantee`, `age-pension`, `ftb-part-a`, `payg-instalment`, `pcg-2021-4`, `rental-property`, `residency-tests`, `lodgment-required`, `deferred-tax`, `foreign-income-conversion`, `foreign-income-tax-offset`, `trading-stock`, `prepayments`, `minors-income`, `smsf-tax`, `fbt-instalment`, `ess-discount`, `help-indexation`, `defined-benefit-income-cap`, `foreign-pension-upp`, `scholarship-exemption`, `super-crystallisation`, `endorsement-review`, `leave-provisions`, `deferred-revenue`, `wip-lockup`, `super-projection`, `objection-deadline`, `lessee-lease`, `break-even`, `cash-forecast`, `hourly-rate`, `fixed-fee`, `staff-cost`, `impairment-test`, `book-to-tax`, `cgt-rollover`, `thin-capitalisation`, `debt-forgiveness`, `consolidation-eliminations` and `tofa-accruals` have no Python original; their arguments follow the same
+The 2 car commands, the 11 FBT benefit commands (`fbt-loan`, `fbt-meal-entertainment`, `fbt-car-parking`, `fbt-debt-waiver`, `fbt-expense-payment`, `fbt-property`, `fbt-residual`, `fbt-housing`, `fbt-lafha`, `fbt-board` and `fbt-tax-exempt-body-entertainment`), `main-residence`, `borrowing-expenses`, `borrowing-expenses-schedule`, `fuel-tax-credits`, `division-296`, `termination-payment`, `etp-tax-free-component`, `unused-leave-payment`, the 3 `schedule-5` commands, `working-holiday-maker-withholding`, `seniors-pensioners-withholding`, the 8 schedule withholding commands (`annuity-withholding`, `daily-casual-withholding`, `entertainer-withholding`, `horticulture-shearing-withholding`, `no-abn-withholding`, `return-to-work-withholding`, `upward-variation-withholding` and `voluntary-agreement-withholding`), `seniors-pensioners-tax-offset`, `medicare-levy-surcharge`, `foreign-resident-tax`, `payg-gross-up`, `hire-purchase-schedule`, `chattel-mortgage-schedule`, `loan-transactions`, `lump-sum-arrears-tax-offset`, `fbt-entertainment-classifier`, `fbt-meal-entertainment-register`, `fbt-minor-benefit-check`, `fhss`, `ppsr-timing`, `income-tests`, `business-capital-expenditure`, `balancing-adjustment`, `trade-in`, `gst-margin-scheme`, `gst-food-retailer-sam`, `transfer-duty`, `franking-account`, `wine-equalisation-tax`, `vic-property-taxes`, `luxury-car-tax`, `alcohol-excise`, `asic-fees`, `payroll-tax`, `payroll-tax-group`, `payroll-tax-monthly`, `land-tax`, `workers-compensation-premium`, `motor-vehicle-duty`, `insurance-duty`, `foreign-purchaser-surcharge`, `dasp-tax`, `super-benefit-tax`, `super-withholding`, `cgt-parcels`, `cgt-cost-base-adjustments`, `fbt-ev-exemption-check`, `sb-cgt-concessions`, `ato-interest-penalties`, `government-super-amounts`, `non-commercial-losses`, `small-business-income-offset`, `psi-test`, `first-home-owner-grant`, `help-to-buy`, `help-to-buy-review`, `home-guarantee`, `age-pension`, `ftb-part-a`, `ftb-part-b`, `rent-assistance`, `jobseeker-payment`, `disability-support-pension`, `carer-payment`, `payg-instalment`, `pcg-2021-4`, `rental-property`, `residency-tests`, `lodgment-required`, `deferred-tax`, `foreign-income-conversion`, `foreign-income-tax-offset`, `trading-stock`, `prepayments`, `minors-income`, `smsf-tax`, `fbt-instalment`, `ess-discount`, `help-indexation`, `defined-benefit-income-cap`, `foreign-pension-upp`, `scholarship-exemption`, `super-crystallisation`, `endorsement-review`, `leave-provisions`, `deferred-revenue`, `wip-lockup`, `super-projection`, `objection-deadline`, `lessee-lease`, `break-even`, `cash-forecast`, `hourly-rate`, `fixed-fee`, `staff-cost`, `impairment-test`, `book-to-tax`, `cgt-rollover`, `thin-capitalisation`, `debt-forgiveness`, `consolidation-eliminations` and `tofa-accruals` have no Python original; their arguments follow the same
 rules. `division-296` takes a negative amount in `total_super_earnings`, and `deferred-tax` and `book-to-tax` in `accounting_profit`. `main-residence` also takes dates as `YYYY-MM-DD` strings, lists of
 `{"start", "end"}` periods (with `"floor_area"` for income use) and `null`
 for no new home. `borrowing-expenses` takes `loan_start` as a `YYYY-MM-DD`
@@ -546,6 +551,9 @@ DI2026-157).
 | Home Guarantee Scheme | Guarantees issued 1 October 2025 to 26 November 2026; First Home Guarantee and Family Home Guarantee only; the area, lender and borrower eligibility stated; no place count, lender's credit decision or Regional First Home Buyer or New Home Guarantee |
 | Age pension | Each day from 20 September 2025 to 19 March 2027; Pension Rate Calculator A for a single person or both members of a pensioner couple, not blind, no transitional rate, no rent assistance, no work bonus, income stream or gifting rules applied to the stated figures |
 | Family tax benefit Part A | 2025-26 and 2026-27; a whole year's rate for a family with every child in its full care, no maintenance, rent assistance, newborn supplement or multiple birth allowance, and the immunisation and health check requirements met |
+| Family tax benefit Part B | 2025-26 and 2026-27; a whole year's rate for a family with every child in its full care, no parental leave pay, the general method (not clause 29A) and, for a youngest child of 16 to 18, senior secondary school |
+| Rent assistance | Each day from 1 July 2026 to 19 March 2027; Social Security Act Part 3.7 for Pension Rate Calculator A or Benefit Rate Calculator B, no dependent children, no veteran partner |
+| Jobseeker payment | Each day from 1 July 2026 to 19 March 2027; Benefit Rate Calculator B at 22 or over with a partner receiving no payment or a pension; no working credit, rent assistance, assets test, waiting period, compensation or exempt principal carer rate |
 | HELP indexation | 2019-20 to 2025-26 (1 June 2020 to 1 June 2026); one person's HELP debt under HESA Division 140 at the ATO's published factor, with the 2025 20% reduction; no location-preferred debtor, other study loans or processing time |
 | PCG 2021/4 | 2020-21 (the guideline's examples) and 2022-23 to 2026-27; an arrangement the operator says passes both gateways; the scorer's stated totals, or up to 6 resident adult individuals and companies with the tax paragraph 85 counts; no offsets, super, FBT, trusts or non-residents |
 | Notice period | Notice given from 27 March 2021 to 30 June 2027; one national system employee's minimum notice of termination under Fair Work Act 2009 s 117; s 123 exclusions, days not counted and the full rate of pay as stated; employees aged 45 in completed years refused; awards, agreements and contracts not covered |
@@ -560,7 +568,7 @@ DI2026-157).
 | Hourly rate and fixed fee | A period in 2020-21 to 2026-27; stated costs, profit, hours, rate and margin; GST at 10% (GST Act s 9-70) on a fee the operator has established is taxable |
 | Staff cost | 2021-22 to 2026-27; super stated or the super guarantee on a stated base (ATO tables 21, 23 and 24); payroll tax and workers compensation at stated rates; no Norfolk Island rate |
 | Impairment test | Reporting periods ending in 2020-21 to 2026-27; one asset or cash-generating unit with stated pre-tax cash flows, terminal value, pre-tax rate, fair value less costs of disposal, carrying amounts and floors; no revalued assets, goodwill with a non-controlling interest, reversals or deferred tax |
-| Thin capitalisation | 2023-24 to 2026-27; one company that is a general class investor, or not covered, at stated debt deductions, s 820-50(3)(b) amounts, tax EBITDA lines, GR group figures, third party debt conditions and carried amounts; no financial entities, ADIs, plantation forestry entities, trusts, partnerships, Subdivision 820-EAA or consolidated group transfers |
+| Thin capitalisation | 2023-24 to 2026-27; one company that is a general class investor, a financial entity or an ADI for the whole year, or not covered, at stated debt deductions, s 820-50(3)(b) amounts, tax EBITDA lines, GR group figures, third party debt conditions and carried amounts; no part-year financial entities or ADIs, no worked-out arm's length capital amounts, no plantation forestry entities, trusts, partnerships, Subdivision 820-EAA or consolidated group transfers |
 | Debt forgiveness | 2020-21 to 2026-27; one debtor's commercial debts forgiven in the year, at stated values, amounts offset, s 245-85 amounts, s 245-90 agreements and reducible amounts; no partnerships or attributable income |
 | Leave provisions | Reporting periods ending in 2020-21 to 2026-27; annual and long service leave only; established hours, rates, settlement expectations and rights to defer, and stated discount rate, salary growth and probabilities; no defined benefit plans, plan assets or on-costs |
 | Long service leave | Last days from 1 July 2020 to 30 June 2027 and not before each Act's text as read; one employee under a state or territory's general Act; established dates, excluded days, leave taken, reason and ordinary weekly pay; no award, agreement or portable scheme |
@@ -2918,8 +2926,8 @@ Tasmanian, ACT and Northern Territory Acts, Pay-roll Tax Assessment Act 2002
 determines a shortfall under $20 to be nil). Those 5 Acts reduce the refund by
 any other refund of payroll tax made for the year (s 83(4), in the ACT
 s 83(5)), so there `other_refunds` is required, nil if none. Queensland
-settles the tax and the levy apart. New South Wales's reconciliation is refused: its Act could not be
-read on 26 November 2026. The tests hold it to the examples
+settles the tax and the levy apart. New South Wales's s 83, read at AustLII
+on 27 November 2026, settles the year as Victoria's does. The tests hold it to the examples
 Revenue NSW, the Victorian and Tasmanian State Revenue Offices, the Queensland
 Revenue Office, RevenueWA and RevenueSA publish, and to examples worked from
 the ACT and Northern Territory Acts; see
@@ -2928,9 +2936,8 @@ the ACT and Northern Territory Acts; see
 ## Payroll tax grouping
 
 `payroll_tax_group` works out, from stated facts, the payroll tax group one
-employer belongs to for 2026-27 in Victoria, Queensland, Western Australia,
-South Australia or the ACT, its designated group employer and the group's
-single deduction. It takes:
+employer belongs to for 2026-27 in any state or territory, its designated
+group employer and the group's single deduction. It takes:
 
 - `jurisdiction` and `employer`, the person whose group is worked;
 - `persons`: each `id`, `taxable_wages` in the jurisdiction,
@@ -2940,7 +2947,9 @@ single deduction. It takes:
   `common_employees` (pairs), `controlling_interests` (holders, business,
   test and, where the test has one, percent), `voting_interests` (holders,
   corporation, percent), `exclusions` (persons under an exclusion order),
-  `designated_group_employers` and, in Queensland, `excess_deduction_order`;
+  `designated_group_employers`, in Queensland `excess_deduction_order` and, in
+  the Northern Territory, `annual_calculation_allowed` (the Commissioner's
+  written permission to calculate under Sch 1 cl 9);
 - `employed_all_year`, which must be `true`.
 
 Each Act's grouping Part joins related bodies corporate, an employer and the
@@ -2957,18 +2966,35 @@ designated group employer claims it; with none, no member does, except in
 Western Australia, where the Act gives it to the group. In Queensland a
 deduction above the employer's own wages is shared with the members in the
 stated order (nominated by the employer or determined by the commissioner),
-and refused when no order is stated; elsewhere such a case is refused. New South Wales is refused (its
-Act could not be read on 24 November 2026), as are Tasmania and the Northern
-Territory, whose group formulas are published only as images, and a South
-Australian group with no designated group employer. See
+and refused when no order is stated; elsewhere such a case is refused.
+
+In New South Wales, Tasmania and the Northern Territory a group with a
+designated group employer whose taxable and interstate wages are not more
+than the threshold has no member liable (`members_liable` is `false`; NSW and
+NT Sch 1 cl 8, Tas Sch 1 cl 9); with no designated group employer every member
+pays on its own wages. Above Tasmania's $2,000,000 top bracket threshold the
+designated group employer also deducts that threshold's share from its wages
+taxed at the higher rate (`top_bracket_deduction`, Sch 1 cl 9B(2)), refused
+when its wages are less. A Northern Territory group above its threshold with a
+designated group employer needs `annual_calculation_allowed: true` (Sch 1
+cl 9(1)(c)); otherwise Sch 2 cl 14 applies and it is refused. A group paying
+wages for only part of the year, and a South Australian group with no
+designated group employer, are refused. In these 3 jurisdictions each
+member's `interstate_wages` must be stated (`"0.00"` where it paid none), as
+GIW is the group's actual interstate wages (Sch 1 cl 7). A New South Wales
+group arising from former entities (s 74A) is not a stated fact this
+worksheet takes, so such a group is not worked. See
 [calculation evidence](docs/calculation-evidence.md#payroll-tax-group).
 
 ## Payroll tax monthly returns
 
 `payroll_tax_monthly` works out what one employer outside a group owes on one
-monthly return for a month of 2026-27 in Victoria, Queensland, Western
-Australia, South Australia, Tasmania, the ACT or the Northern Territory, as
-each Act's monthly provisions read. It takes:
+monthly return for a month of 2026-27 in New South Wales, Victoria,
+Queensland, Western Australia, South Australia, Tasmania, the ACT or the
+Northern Territory, as
+each Act's monthly provisions read (in New South Wales the actual-wages method
+of Sch 2 cll 2 and 3 only; the estimated method of cll 3B to 3D is not
+worked). It takes:
 
 - `jurisdiction` and `month` (`2026-07` to `2027-06`);
 - `taxable_wages` and `interstate_wages` paid or payable in the month;
@@ -2988,6 +3014,7 @@ each Act's monthly provisions read. It takes:
 
 | Jurisdiction | Monthly deduction | Rate, and any surcharge or levy |
 | --- | --- | --- |
+| New South Wales | The year's tax on the month's wages annualised by days, in the month's share of the year (Sch 2 cll 2 and 3) | 5.45% above $1,200,000 a year (Sch 1 cl 1) |
 | Victoria | $83,333 less (estimate - $3,000,000) / 12 x 50% (Sch 2 cl 5); with interstate wages, the cl 6(3) amount shared by the estimate | 4.85% or 1.2125%; 2 surcharges on the month's wages above $833,333, or above the estimate's share of $10 million / 12 (cl 4(3) and (4)) |
 | Queensland | Actual periodic deduction, $108,333 less $1 for every $7 of the month's wages above it; with interstate wages, or for a previous interstate wage payer, the fixed periodic deduction on the estimates (s 17) | 4.75%, or 4.95% above $541,666 in the month; the levy above the estimate's share of $10 million / 12 and $100 million / 12 (ss 43C to 43F) |
 | Western Australia | Nil tax to $83,333, a taper to $625,000, then none (ss 8, 11 and 12); an interstate employer deducts the amount the Commissioner nominated (s 15) | 5.5% |
@@ -2996,11 +3023,11 @@ each Act's monthly provisions read. It takes:
 | ACT | $145,833.33, shared by the estimate with interstate wages (Sch 2 ss 2.3 and 2.4; DI2026-151 s 5(b)) | DI2026-151 Table 2 by the month's total wages: 6.75% to 8.75% |
 | Northern Territory | The stated amount, at most $2,500,000 / 12 (Sch 2 cll 6 and 7) | 5.5% (s 7A(1)) |
 
-New South Wales is refused: its Act could not be read on 26 November 2026. So
-are a member of a group, an employer paying wages for only part of the year,
-June in Queensland (its last periodic return period, worked by the annual
-return), a Queensland regional employer, a Tasmanian employer with interstate
-wages (Sch 2 cl 3 annualises only the taxable wages), a Victorian month whose
+Refused: a member of a group, an employer paying wages for only part of the
+year, June in Queensland (its last periodic return period, worked by the
+annual return) and in New South Wales (incorporated into the annual return),
+a Queensland regional employer, a New South Wales or Tasmanian employer with
+interstate wages (Sch 2 cl 3 of each Act annualises only the taxable wages), a Victorian month whose
 cl 4(4) surcharge formula gives less than nil, a Western Australian
 nomination above the month's wages (s 15 does not say how a negative
 difference is treated), an ACT month whose total wages Table 2 gives no rate
@@ -4493,7 +4520,7 @@ it to the ATO's 6 examples; see
 ## Super crystallisation
 
 `super_crystallisation` works out the crystallised segment of a taxed
-superannuation interest just before 1 July 2007 (ITTPA 1997 s 307-225): the
+superannuation interest just before 1 July 2007 (ITAA 1997 s 307-225): the
 concessional, post-June 1994 invalidity and CGT exempt components and the
 undeducted contributions the fund holds, plus the pre-July 83 component under
 former ITAA 1936 s 27AA(1)(d), the lesser of the base times the eligible
@@ -4651,7 +4678,20 @@ fortnight (`ordinary_income`, combined for a couple) has deemed income from
 The amounts are the Social Security Guide's for each period from 20 September
 2025 to 19 March 2027, and it refuses dates outside them. `facts` must state
 `in_australia`, `not_blind`, `not_transitional` and `no_rent_assistance`, and
-for a couple `partner_pensioner`. `derive` explains each step. See
+for a couple `partner_pensioner`, each true. It must also state each of 6
+circumstances true or false. `armed_services_payment` (an armed services
+widow or widower paid a war widow's pension or the MRCA weekly amount or
+lump sum) limits the rate to $3,247.40 a year (s 1064(5)(d), (6) and (7)),
+and then `rate_before_november_1986` must be stated. `remote_area` adds the
+remote area allowance of s 1064-H2 (step 12(c)), and then `remote_area_child`
+must be stated. `pension_supplement_election` (s 1061VA) takes the minimum
+pension supplement amount out of the maximum rate (s 1064-BA4), on days from
+20 September 2026 only. `quarterly_energy_supplement` leaves the energy
+supplement out (s 1064-C2). True for `underage_de_facto` (s 1064(4)),
+`advance_deduction` (step 12(a) and (b)), `rate_before_november_1986`
+(s 1064(5)(c)) or `remote_area_child` (the allowance for each child) is
+refused with `age_pension.case_not_built`, as is an election beside the
+s 1064(5) to (7) limit. `derive` explains each step. See
 [calculation evidence](docs/calculation-evidence.md#government-schemes).
 
 ## Family tax benefit Part A
@@ -4669,6 +4709,95 @@ rate. `facts` must state `whole_year`, `no_maintenance`,
 `no_rent_assistance`, `no_newborn_or_multiple_birth` and `requirements_met`.
 It refuses a family with no child or more than 20 in all. `derive` explains each
 step. See
+[calculation evidence](docs/calculation-evidence.md#government-schemes).
+
+## Family tax benefit Part B
+
+`ftb-part-b` gives a family's annual FTB Part B rate for 2025-26 or 2026-27
+under the Family Assistance Act Schedule 1 Part 4. The rate is nil where the
+higher of the individual's and partner's adjusted taxable income is above the
+income limit, unless either receives an income support payment
+(`income_support`, clause 28B), or for a couple whose youngest FTB child is 13
+or over, unless the individual is that child's grandparent or great-grandparent
+(`grandparent`, clause 28D). Otherwise the maximum rate is the standard rate
+for `youngest_child_age` (under 5, or 5 or over), the FTB Part B supplement
+and, where `energy_supplement` is true, the energy supplement (Part B). A single
+individual gets the maximum rate; a couple's is reduced by 20% of the lower
+adjusted taxable income over the income free area, not below nil. `facts` must
+state `whole_year`, `no_parental_leave_pay` and `general_method`, and
+`senior_secondary` for a youngest child of 16 to 18. `derive` explains each
+step. See
+[calculation evidence](docs/calculation-evidence.md#government-schemes).
+
+## Rent assistance
+
+`rent-assistance` gives one fortnight's rent assistance on `date` under the
+Social Security Act 1991 Part 3.7 for a person without dependent children paid
+under Pension Rate Calculator A (age pension, disability support pension at 21
+or over, carer payment) or Benefit Rate Calculator B (jobseeker payment): 75
+cents for each dollar of `fortnightly_rent` over the rent threshold, up to the
+maximum rate for `situation` (`single`, `single_sharer` at two-thirds of the
+single maximum, `couple`, `couple_both_receive` at half the couple's amount,
+`illness_separated`, `respite_care`, `temporarily_separated` or
+`partner_in_gaol`). The thresholds and maximum rates are the Social Security
+Guide's and Services Australia's for each period from 1 July 2026 to 19 March
+2027, and it refuses dates outside them. `facts` must state
+`rate_calculator`, `pays_private_rent`, `no_dependent_children` and
+`partner_not_veteran`. Rate A is the Act's column 3 formula, (fortnightly
+rent - threshold) x 3/4, or x 3/8 for a couple both receiving it, read from the
+compilation's Word download. `couple` is a partner without a rent increased
+pension (s 1070W) for a payment under Pension Rate Calculator A, or without a
+rent increased benefit (s 1070X) under Benefit Rate Calculator B;
+`couple_both_receive` is the other. `derive` explains each step. See
+[calculation evidence](docs/calculation-evidence.md#government-schemes).
+
+## Jobseeker payment
+
+`jobseeker-payment` gives one fortnight's jobseeker payment on `date` under
+Benefit Rate Calculator B (Social Security Act 1991 s 1068): the maximum basic
+rate for `situation`, the energy supplement and, where
+`pharmaceutical_allowance` is true, pharmaceutical allowance, less the income
+reduction. `ordinary_income` (per fortnight) is reduced by 50% over $150 up to
+$256 and 60% above, or 40% over $150 for a `single_principal_carer`. With a
+`partner` receiving no payment (`not_receiving`, aged 22 or over), 60% of
+`partner_income` over the partner income free area is added; with a partner on
+a pension (`pension`) the couple's incomes are combined and halved instead. The
+rates are the Social Security Guide's and Services Australia's for each period
+from 1 July 2026 to 19 March 2027, and it refuses dates outside them;
+pharmaceutical allowance, indexed on 1 January, is refused from 1 January 2027.
+The working credit is out of scope and left out, as are rent assistance (see
+`rent-assistance`), the assets test, waiting periods, compensation, the exempt
+principal carer rate and a partner on a benefit or under 22. `facts` must state
+`qualified`, `no_working_credit`, `no_rent_assistance`, `assets_within_limit`,
+`no_adjustments` and `energy_fortnightly` (not paid quarterly energy
+supplement, point 1068-C1). `partnered` is Table B item 7: an illness separated
+couple or a partner in gaol is not worked. `derive` explains each step. See
+[calculation evidence](docs/calculation-evidence.md#government-schemes).
+
+## Disability support pension and carer payment
+
+`disability-support-pension` and `carer-payment` give one fortnight's rate of
+each on `date` under Pension Rate Calculator A, which s 1064(1) of the Social
+Security Act 1991 applies to age pension, to disability support pension of a
+person who has turned 21 or has a dependent child, and to carer payment. They
+take `age-pension`'s inputs and work its calculator with its dated amounts
+(the Social Security Guide's common pension rates are one table for all 3),
+so they give `age-pension`'s result for the same facts from 20 September 2025
+to 19 March 2027 and refuse dates outside it. They hold no amount of their
+own. What the Act treats differently is refused: disability support pension
+`facts` must state `aged_21_or_with_child` (the under-21 rates of Pension Rate
+Calculator D, s 1066A, are not worked), `not_blind` (s 1065) and
+`no_module_f_payment` (Module F spreads a leave or termination payment over an
+income maintenance period); carer payment `facts` must state
+`carer_payment_only` (carer allowance and carer supplement are other
+payments) and take no `not_blind`, as the blind receive carer payment under
+Calculator A too. Both must also state `in_australia`, `not_transitional`,
+`no_rent_assistance`, `no_quarterly_election` (points 1064-BA2 and C2),
+`no_armed_services_cap` (s 1064(5) to (7)), `no_underage_relationship`
+(s 1064(4)) and `no_adjustments` (the advance deductions and remote area
+allowance of step 12), and for a couple `partner_pensioner` (the partner's pension is also worked out
+under Calculator A). The care receiver's income and assets tests and every
+other qualification are yours to establish. `derive` explains each step. See
 [calculation evidence](docs/calculation-evidence.md#government-schemes).
 
 ## Salary against dividends
@@ -4778,7 +4907,9 @@ PSI page:
    not a personal services business unless a determination is in force
    (s 87-15(3));
 6. otherwise the unrelated clients test (2 or more unrelated payers won by
-   offers to the public, s 87-20), the employment test (others' principal
+   offers to the public, s 87-20, counting the rows with one `client` label,
+   or without labels one `source`, once, and refusing where rows sharing a
+   source decide it), the employment test (others' principal
    work at least 20% of the PSI by market value, or an apprentice for half the
    year, s 87-25) and the business premises test (all 4 conditions at all
    times, s 87-30): any one met makes a personal services business.
@@ -5949,13 +6080,62 @@ all year, debt deductions of the entity and its associate entities of
 $2 million or less (s 820-35), or an outward investor whose average Australian
 assets are at least 90% of its average total assets, associates' included
 (s 820-37); `exemption` names the provision. A test refuses the inputs it does
-not use. The command refuses financial entities (non-ADI) and ADIs, which
-keep Subdivisions 820-B to 820-E, Australian plantation forestry entities,
+not use. The command refuses a financial entity or ADI in its class for
+only part of the year (ss 820-120, 820-225, 820-330 and 820-420), Australian
+plantation forestry entities,
 which keep the older law (Act No. 23, 2024 Schedule 2 item 146), a negative
 GR group net third party interest expense, a GR group EBITDA of nil or less
 (s 820-46(3)(b)) and carried amounts in a year nothing is disallowed, which
-the sources read do not settle. See
-[calculation evidence](docs/calculation-evidence.md#thin-capitalisation).
+the sources read do not settle.
+
+A financial entity (non-ADI) or ADI in its class for the whole year
+(`whole_year` true) is tested under Subdivisions 820-B to 820-E from the
+average values it states (Subdivision 820-G). For a financial entity, `test`
+is `maximum_allowable_debt` or, by a choice under s 820-85(2C) or
+820-185(2C), `third_party_debt`; for an ADI it is `minimum_capital_amount`.
+
+```text
+financial entity (non-ADI), Subdivisions 820-B and 820-C
+adjusted_average_debt   = debt capital - associate entity debt
+                          (- controlled foreign entity debt, outward)
+                          + borrowed securities + cost-free debt capital      ss 820-85(3), 820-185(3)
+total_debt_amount       = max(assets - the step reductions - zero-capital, 0)
+                          x 15/16 + zero-capital + associate entity excess   ss 820-100(2), 820-200(2), 820-210(2)
+adjusted_on_lent_amount = max(assets - the step reductions - on-lent, 0) x 3/5
+                          + on-lent - associate entity debt
+                          + associate entity excess                          ss 820-100(3), 820-200(3), 820-210(3)
+safe_harbour            = min(total_debt_amount, adjusted_on_lent_amount)
+worldwide_gearing       = r / (1 + r) x total debt base + zero-capital
+                          + associate entity excess, r = worldwide debt
+                          / worldwide equity                                 ss 820-110, 820-111, 820-217, 820-219
+maximum_allowable_debt  = max(safe_harbour, worldwide_gearing if available)  ss 820-90, 820-190
+disallowed              = min(debt_deductions x excess_debt / average_debt,
+                              debt_deductions)                               ss 820-115(3), 820-220(3)
+ADI, Subdivisions 820-D and 820-E
+safe_harbour_capital    = 0.06 x risk-weighted assets
+                          (+ tier 1 prudential capital deductions, outward)  ss 820-310, 820-405
+worldwide_capital       = risk-weighted assets x group tier 1 capital
+                          / group risk-weighted assets + tier 1 deductions   s 820-320
+minimum_capital_amount  = least of safe harbour, worldwide (outward, not
+                          foreign controlled) and arm's length capital       ss 820-305, 820-400
+disallowed              = min(debt_deductions x capital_shortfall
+                              / average_debt, debt_deductions)               ss 820-325, 820-415
+```
+
+The worldwide gearing debt amount is not available where worldwide equity
+is nil or negative (s 820-90(1)(c)) or, on the statement figures, where
+statement worldwide equity or assets are nil or negative, there are no
+audited consolidated financial statements or average Australian assets are
+more than half of statement worldwide assets (ss 820-90(3) and 820-190(2)).
+The arm's length capital amount (ss 820-315 and 820-410) is a judgement the
+command does not make: it takes the amount the entity worked out. Where
+adjusted average debt exceeds the amounts worked out, or equity capital falls
+short of them, and an amount the maximum or minimum is taken from was not
+stated, the command refuses (`thin_capitalisation.amount_not_worked_out`)
+rather than estimate. Sections 820-90(1) and 820-190(1) no longer list an
+arm's length debt amount for a financial entity.
+
+See [calculation evidence](docs/calculation-evidence.md#thin-capitalisation).
 
 ## Debt forgiveness
 

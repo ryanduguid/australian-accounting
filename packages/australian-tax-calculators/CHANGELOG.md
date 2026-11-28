@@ -8,6 +8,25 @@
   for byte, as wheels of the PyPI distribution `australian-tax-calculators`,
   so `uvx australian-tax-calculators` runs this binary. The 1.x wheels hold no
   Python module: the 0.2.0 `austaxcalc` import API stays retired.
+- `payroll-tax-group` works New South Wales, Tasmania and the Northern
+  Territory from each Act's Sch 1 Pts 3 and 4, read on 27 November 2026:
+  the group deduction claimed by the designated group employer, no member
+  liable at or below the group threshold (`members_liable`), Tasmania's top
+  bracket deduction above $2,000,000 and, in the Northern Territory, the
+  Commissioner's permission under Sch 1 cl 9(1)(c)
+  (`annual_calculation_allowed`). New code:
+  `payroll_tax_group.nt_annual_unallowed`; removed:
+  `payroll_tax_group.act_unread` and `payroll_tax_group.formula_unread`.
+
+- `thin-capitalisation` now applies ITAA 1997 Subdivisions 820-B to 820-E:
+  a financial entity (non-ADI) by its maximum allowable debt (safe harbour
+  and worldwide gearing debt amounts) or its third party debt choice, and
+  an ADI by its minimum capital amount (safe harbour, worldwide and stated
+  arm's length capital amounts), for the whole year, from stated averages.
+  An amount the result turns on that was not stated is refused, never
+  estimated. General class results are unchanged. New codes:
+  `thin_capitalisation.amount_not_worked_out` and `part_year_not_built`;
+  `thin_capitalisation.entity_class_not_built` is retired.
 - `break-even`, `cash-forecast`, `hourly-rate`, `fixed-fee` and `staff-cost`
   mirror the site's break-even, 13-week cash, hourly, fixed fee and staff
   cost calculators and agree with every one of their vectors;
@@ -91,6 +110,44 @@
 
 ### Changed
 
+- `age-pension` now works Social Security Act 1991 s 1064(5)(d), (6) and (7)
+  (the $3,247.40 limit for an armed services widow or widower), step 12(c)
+  and Module H (remote area allowance), Module BA4 (an s 1061VA election, from
+  20 September 2026) and C2 (quarterly energy supplement), and refuses
+  s 1064(4), s 1064(5)(c), the step 12(a) and (b) advance deductions and the
+  allowance for a child with the new code `age_pension.case_not_built`.
+  Before, it gave the uncapped or unadjusted rate. `facts` must now state
+  `underage_de_facto`, `advance_deduction`, `armed_services_payment`,
+  `remote_area`, `pension_supplement_election` and
+  `quarterly_energy_supplement` true or false; a call without them is refused
+  with `age_pension.facts_not_stated`. With all 6 false every result is
+  unchanged. `disability-support-pension` and `carer-payment` keep refusing
+  these cases through their own facts and do not take the circumstances.
+
+- `luxury-car-tax` requires `supplied_in` on a refund line. It used to take
+  the tax period's year when the field was blank, so a car supplied before
+  1 July 2019 could take the $10,000 refund of ss 18-5(3) and 18-10(3) (as
+  substituted by Act No. 94 of 2019) instead of being refused: a refund is
+  claimed up to 4 years after the entitlement arises, so the tax period's
+  year does not show which refund applies. A refund line without it is now
+  refused with `input.missing_field`.
+- `psi-test` takes an optional `client` label on every payer, or none, for
+  the unrelated clients test (ITAA 1997 s 87-20(1)(a)): the operator's
+  statement of which payers are one entity or associates of each other. Rows
+  sharing a `source` were always counted as one client, so 2 payers that are
+  each an associate of a third entity, but not of each other, counted once.
+  Without client labels the count is unchanged, but where it decides the
+  outcome and 2 or more payers won by offers share a source the command now
+  refuses instead of returning 'not a personal services business'. New codes:
+  `psi_test.clients_invalid` and `psi_test.clients_needed`.
+- `payroll-tax-monthly` works New South Wales, from the Payroll Tax Act 2007
+  (NSW) Sch 1 and Sch 2 cll 2 and 3 as read at AustLII on 27 November 2026:
+  the year's tax on the month's wages annualised by days, in the month's
+  share. A New South Wales employer with interstate wages and June are
+  refused. `payroll-tax` reconciles a New South Wales year under its s 83, so
+  `other_refunds` is required there beside `periodic_tax`. Codes removed:
+  `payroll_tax_monthly.act_unread` and `payroll_tax.reconciliation_unread`.
+  No other jurisdiction's result changes.
 - `resident-tax` also takes 2019-20 to 2023-24, from Income Tax Rates Act 1986
   Schedule 7 Part I as in force in those years (compilations 54, 57 and 62).
   The Python 0.2.0 corpus's 2 refused 2023-24 inputs now give $8,286.75 and
@@ -109,6 +166,17 @@
   against the periodic returns: what remains payable and what is refunded,
   under each Act's annual adjustment. New code:
   `payroll_tax.reconciliation_unread` (New South Wales).
+
+### Fixed
+
+- `super-crystallisation` cites s 307-225 as ITAA 1997, not the ITTPA 1997;
+  its income stream refusal still cites ITTPA 1997 s 307-125.
+- `age-pension` refuses `rate_before_november_1986` stated without
+  `armed_services_payment` true, and `remote_area_child` without
+  `remote_area` true (`input.field_unknown`), instead of ignoring them.
+- `payroll-tax-monthly`'s `jurisdiction` input and README section name New
+  South Wales and its actual-wages method only; the input had said `nsw` is
+  refused.
 
 ## 1.4.0
 
@@ -454,7 +522,7 @@
   `commonwealth_payment_invalid`, `friendly_society_plan` and
   `payment_type_invalid`.
 - `super-crystallisation` works out a taxed super interest's crystallised
-  segment at 30 June 2007 (ITTPA 1997 s 307-225), with the pre-July 83
+  segment at 30 June 2007 (ITAA 1997 s 307-225), with the pre-July 83
   component under former ITAA 1936 s 27AA(1)(d). New codes:
   `super_crystallisation.components_exceed_value`, `dates_invalid`,
   `income_stream_before_july_2007` and `untaxed_source`.

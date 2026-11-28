@@ -20,7 +20,8 @@ exclude = ["packages/the-exchequer-tally", "packages/solomons-sword", "packages/
 # apps/aus-accounting-mcp declares exact pins on the 6 engines it consumes,
 # because a published distribution cannot depend on a path. Inside the
 # workspace lodgment-calendar resolves to its checked-out source instead. The
-# application takes gst-review 0.1.0 from PyPI until its separate Rust migration.
+# application takes gst-review's last Python release, 0.1.0, from PyPI; the
+# engine is now a Rust crate outside the workspace.
 # The pins stay authoritative for the published wheel; uv sources are development metadata
 # and are not written into built distributions.
 [tool.uv.sources]
@@ -42,7 +43,7 @@ dev = [
     "build>=1.6.1",
     # No `coverage` entry: `just test` runs pytest uninstrumented, and the
     # engines' coverage gates run through their own `dev` extras, which pin it.
-    "holidays>=0.108",
+    "holidays>=0.109",
     "jsonschema>=4.0",
     "pyright[nodejs]>=1.1.414",
     "nodejs-wheel-binaries>=24.19.0",

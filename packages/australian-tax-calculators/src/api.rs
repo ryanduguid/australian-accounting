@@ -155,6 +155,19 @@ macro_rules! cmd_args {
 }
 
 /// Command, the worksheet's parameters in the original order.
+/// The inputs of the 3 commands Pension Rate Calculator A works out.
+const PENSION_ARGS: &[(&str, Kind)] = &[
+    ("date", Raw),
+    ("relationship", Raw),
+    ("homeowner", Raw),
+    ("ordinary_income", Dec),
+    ("financial_assets", Dec),
+    ("assets", Dec),
+    ("facts", Json),
+    ("year", Raw),
+    ("scope_confirmed", Raw),
+];
+
 const COMMAND_ARGS: &[(&str, &[(&str, Kind)])] = &[
     (
         "gst",
@@ -1407,20 +1420,7 @@ const COMMAND_ARGS: &[(&str, &[(&str, Kind)])] = &[
             ("scope_confirmed", Raw),
         ],
     ),
-    (
-        "age-pension",
-        &[
-            ("date", Raw),
-            ("relationship", Raw),
-            ("homeowner", Raw),
-            ("ordinary_income", Dec),
-            ("financial_assets", Dec),
-            ("assets", Dec),
-            ("facts", Json),
-            ("year", Raw),
-            ("scope_confirmed", Raw),
-        ],
-    ),
+    ("age-pension", PENSION_ARGS),
     (
         "ftb-part-a",
         &[
@@ -1434,6 +1434,48 @@ const COMMAND_ARGS: &[(&str, &[(&str, Kind)])] = &[
             ("scope_confirmed", Raw),
         ],
     ),
+    (
+        "ftb-part-b",
+        &[
+            ("relationship", Raw),
+            ("youngest_child_age", Raw),
+            ("adjusted_taxable_income", Dec),
+            ("partner_adjusted_taxable_income", Dec),
+            ("income_support", Raw),
+            ("grandparent", Raw),
+            ("energy_supplement", Raw),
+            ("facts", Json),
+            ("year", Raw),
+            ("scope_confirmed", Raw),
+        ],
+    ),
+    (
+        "rent-assistance",
+        &[
+            ("date", Raw),
+            ("situation", Raw),
+            ("fortnightly_rent", Dec),
+            ("facts", Json),
+            ("year", Raw),
+            ("scope_confirmed", Raw),
+        ],
+    ),
+    (
+        "jobseeker-payment",
+        &[
+            ("date", Raw),
+            ("situation", Raw),
+            ("pharmaceutical_allowance", Raw),
+            ("ordinary_income", Dec),
+            ("partner", Raw),
+            ("partner_income", Dec),
+            ("facts", Json),
+            ("year", Raw),
+            ("scope_confirmed", Raw),
+        ],
+    ),
+    ("disability-support-pension", PENSION_ARGS),
+    ("carer-payment", PENSION_ARGS),
     (
         "salary-dividend",
         &[
@@ -2095,7 +2137,7 @@ pub fn commands() -> Vec<&'static str> {
 /// each line and class carries the authority for its row instead.
 /// `thin-capitalisation`'s optional inputs: those of tax EBITDA, the group
 /// ratio test, the assets threshold and the carry-forward.
-const THIN_CAPITALISATION_OPTIONAL: [(&str, Kind); 17] = [
+const THIN_CAPITALISATION_OPTIONAL: [(&str, Kind); 50] = [
     ("interest_and_equivalent_income", Dec),
     ("taxable_income", Dec),
     ("franking_credits", Dec),
@@ -2113,9 +2155,45 @@ const THIN_CAPITALISATION_OPTIONAL: [(&str, Kind); 17] = [
     ("gr_group_negative_member_ebitda", Json),
     ("average_australian_assets", Dec),
     ("average_total_assets", Dec),
+    ("whole_year", Raw),
+    ("inward_investment_vehicle", Raw),
+    ("foreign_controlled_australian_entity", Raw),
+    ("average_debt_capital", Dec),
+    ("average_associate_entity_debt", Dec),
+    ("average_pe_associate_entity_debt", Dec),
+    ("average_controlled_foreign_entity_debt", Dec),
+    ("average_borrowed_securities_amount", Dec),
+    ("average_cost_free_debt_capital", Dec),
+    ("average_assets", Dec),
+    ("average_excluded_equity_interests", Dec),
+    ("average_associate_entity_equity", Dec),
+    ("average_controlled_foreign_entity_equity", Dec),
+    ("average_non_debt_liabilities", Dec),
+    ("average_zero_capital_amount", Dec),
+    ("average_associate_entity_excess_amount", Dec),
+    ("average_on_lent_amount", Dec),
+    ("average_worldwide_debt", Dec),
+    ("average_worldwide_equity", Dec),
+    ("statement_worldwide_debt", Dec),
+    ("statement_worldwide_equity", Dec),
+    ("statement_worldwide_assets", Dec),
+    ("statement_average_australian_assets", Dec),
+    ("audited_consolidated_statements", Raw),
+    ("average_adi_equity_capital", Dec),
+    ("average_interest_free_pe_loans", Dec),
+    ("average_risk_weighted_assets", Dec),
+    ("average_tier_1_prudential_capital_deductions", Dec),
+    ("worldwide_capital_risk_weighted_assets", Dec),
+    (
+        "worldwide_capital_tier_1_prudential_capital_deductions",
+        Dec,
+    ),
+    ("group_average_tier_1_capital", Dec),
+    ("group_average_risk_weighted_assets", Dec),
+    ("arm_length_capital_amount", Dec),
 ];
 
-const DERIVED: [&str; 108] = [
+const DERIVED: [&str; 113] = [
     "fbt",
     "fbt-car-statutory",
     "fbt-car-operating-cost",
@@ -2224,6 +2302,11 @@ const DERIVED: [&str; 108] = [
     "age-pension",
     "ftb-part-a",
     "book-to-tax",
+    "ftb-part-b",
+    "rent-assistance",
+    "jobseeker-payment",
+    "disability-support-pension",
+    "carer-payment",
 ];
 
 /// `derive`: `{"command", "input"}` gives the command's result with the step
@@ -2700,6 +2783,11 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
             | "home-guarantee"
             | "age-pension"
             | "ftb-part-a"
+            | "ftb-part-b"
+            | "rent-assistance"
+            | "jobseeker-payment"
+            | "disability-support-pension"
+            | "carer-payment"
             | "psi-test"
             | "payg-instalment"
             | "pcg-2021-4"
@@ -3339,6 +3427,8 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
                 exclusions: exclusions?.as_ref(),
                 designated_group_employers: dges?.as_ref(),
                 excess_deduction_order: order?.as_ref(),
+                annual_calculation_allowed: optional(v, "annual_calculation_allowed", Raw)?
+                    .as_ref(),
                 employed_all_year: &a[3],
                 year: &a[4],
                 scope_confirmed: &a[5],
@@ -4492,17 +4582,24 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
             year: &a[7],
             scope_confirmed: &a[8],
         }),
-        "age-pension" => engine::age_pension(&engine::AgePensionArgs {
-            date: &a[0],
-            relationship: &a[1],
-            homeowner: &a[2],
-            ordinary_income: &a[3],
-            financial_assets: &a[4],
-            assets: &a[5],
-            facts: &a[6],
-            year: &a[7],
-            scope_confirmed: &a[8],
-        }),
+        "age-pension" | "disability-support-pension" | "carer-payment" => {
+            let args = engine::AgePensionArgs {
+                date: &a[0],
+                relationship: &a[1],
+                homeowner: &a[2],
+                ordinary_income: &a[3],
+                financial_assets: &a[4],
+                assets: &a[5],
+                facts: &a[6],
+                year: &a[7],
+                scope_confirmed: &a[8],
+            };
+            match command {
+                "age-pension" => engine::age_pension(&args),
+                "carer-payment" => engine::carer_payment(&args),
+                _ => engine::disability_support_pension(&args),
+            }
+        }
         "ftb-part-a" => engine::ftb_part_a(&engine::FtbPartAArgs {
             children_under_13: &a[0],
             children_13_plus: &a[1],
@@ -4512,6 +4609,37 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
             facts: &a[5],
             year: &a[6],
             scope_confirmed: &a[7],
+        }),
+        "ftb-part-b" => engine::ftb_part_b(&engine::FtbPartBArgs {
+            relationship: &a[0],
+            youngest_child_age: &a[1],
+            adjusted_taxable_income: &a[2],
+            partner_adjusted_taxable_income: &a[3],
+            income_support: &a[4],
+            grandparent: &a[5],
+            energy_supplement: &a[6],
+            facts: &a[7],
+            year: &a[8],
+            scope_confirmed: &a[9],
+        }),
+        "rent-assistance" => engine::rent_assistance(&engine::RentAssistanceArgs {
+            date: &a[0],
+            situation: &a[1],
+            fortnightly_rent: &a[2],
+            facts: &a[3],
+            year: &a[4],
+            scope_confirmed: &a[5],
+        }),
+        "jobseeker-payment" => engine::jobseeker_payment(&engine::JobseekerPaymentArgs {
+            date: &a[0],
+            situation: &a[1],
+            pharmaceutical_allowance: &a[2],
+            ordinary_income: &a[3],
+            partner: &a[4],
+            partner_income: &a[5],
+            facts: &a[6],
+            year: &a[7],
+            scope_confirmed: &a[8],
         }),
         "salary-dividend" => engine::owner_pay_split(&engine::SalaryDividendArgs {
             profit: &a[0],
@@ -5202,12 +5330,16 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
                 optional: given.each_ref().map(Option::as_ref),
             })
         }
-        "luxury-car-tax" => engine::luxury_car_tax(&engine::LctArgs {
-            lines: &a[0],
-            year: &a[1],
-            scope_confirmed: &a[2],
-        }),
-        _ => unreachable!("listed command"),
+        // The COMMAND_ARGS lookup above refuses every unlisted command, so the
+        // last listed one takes the catch-all arm.
+        _ => {
+            assert_eq!(command, "luxury-car-tax", "listed command");
+            engine::luxury_car_tax(&engine::LctArgs {
+                lines: &a[0],
+                year: &a[1],
+                scope_confirmed: &a[2],
+            })
+        }
     };
     let mut result = result.or_else(|e| refusal(e.code(), e.to_string()))?;
     engine::attach_source_quotes(command, v, &mut result);
@@ -5231,12 +5363,8 @@ mod tests {
                 (actual != expected).then(|| format!("{bits}: python {expected}, rust {actual}"))
             })
             .collect();
-        assert!(
-            wrong.is_empty(),
-            "{} wrong: {:?}",
-            wrong.len(),
-            &wrong[..wrong.len().min(10)]
-        );
+        let shown = &wrong[..wrong.len().min(10)];
+        assert!(wrong.is_empty(), "{} wrong: {shown:?}", wrong.len());
     }
 
     /// `takes` reads the catalogue's required inputs so that the FBT benefit
@@ -5268,5 +5396,15 @@ mod tests {
                 "{command} {extra:?}"
             );
         }
+    }
+
+    #[test]
+    fn float_repr_keeps_the_shortest_spelling_when_the_nearest_does_not_read_back() {
+        // 2**-1017: rounded to its shortest spelling's 16 digits, the exact value
+        // reads ...044e-307, which is not the same double.
+        let value = f64::from_bits(0x0060_0000_0000_0000);
+        assert_ne!(format!("{value:.15e}").parse::<f64>(), Ok(value));
+        assert_eq!(float_repr(value), "7.120236347223045e-307");
+        assert_eq!(float_repr(f64::NAN), "nan");
     }
 }
