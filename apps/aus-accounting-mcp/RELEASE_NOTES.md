@@ -1,3 +1,11 @@
+# Unreleased
+
+## Changed
+
+- `search_ato_rulings` and `read_ato_ruling` no longer return `corpus.non_endorsement`.
+  The ATO copyright notice each rulings run carries is still returned in
+  `corpus.reuse_notices`, and its condition still governs reuse.
+
 # v0.13.0
 
 ## Added
