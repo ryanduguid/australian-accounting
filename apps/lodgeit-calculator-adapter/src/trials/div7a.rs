@@ -20,7 +20,6 @@ use super::{Comparison, Evaluation, Money, compare_against, put};
 use crate::client::{Client, Outcome, Status};
 use crate::decimal::{Decimal, Signal};
 use crate::p;
-use crate::pydatetime::date_fromisoformat;
 use crate::pyjson::{self, DecodeError, Json};
 use crate::pyops::{Exc, R, S, conversion, decimal_signal, getitem, iterate, pts};
 use crate::pyvalue::str_points;
@@ -308,6 +307,7 @@ pub fn run_local(case: &Case) -> R<(String, Money, Vec<S>)> {
     // s 109E(1)(c) counts only what is paid during the current year, so a
     // repayment dated outside it is refused rather than added to the total.
     let ends_on = format!("{}-06-30", year.start_year + 1);
+    use crate::pydatetime::date_fromisoformat;
     let days = date_fromisoformat(&year.starts_on()).expect("1 July")
         ..=date_fromisoformat(&ends_on).expect("30 June");
     let within = |text: &str| date_fromisoformat(text).is_ok_and(|day| days.contains(&day));

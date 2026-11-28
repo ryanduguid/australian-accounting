@@ -424,8 +424,9 @@ fn a_repayment_dated_outside_the_year_is_refused_locally_and_never_sent() {
         let (verdict, values, reasons) = trial::run_local(&case).expect("the local side runs");
         assert_eq!(verdict, "REFUSED", "{date}");
         assert!(values.is_empty());
-        let expected =
-            format!("repayments[1].date {date} is not a date in 2025-26 (2025-07-01 to 2026-06-30)");
+        let expected = format!(
+            "repayments[1].date {date} is not a date in 2025-26 (2025-07-01 to 2026-06-30)"
+        );
         assert!(mentions(&reasons, &expected), "{date}");
         let comparison = with_client(&stub, |client| trial::evaluate(&case, Some(client)))
             .expect("a comparison");
@@ -436,7 +437,10 @@ fn a_repayment_dated_outside_the_year_is_refused_locally_and_never_sent() {
     let mut case = case("D7A-1-met-first-real-year");
     case.repayments[0].date = "2025-07-01".to_owned();
     case.repayments[1].date = "2026-06-30".to_owned();
-    assert_ne!(trial::run_local(&case).expect("the local side runs").0, "REFUSED");
+    assert_ne!(
+        trial::run_local(&case).expect("the local side runs").0,
+        "REFUSED"
+    );
 }
 
 #[test]
