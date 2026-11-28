@@ -1,0 +1,28 @@
+{
+  "name": "payg-withholding",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Australian PAYG withholding (Schedule 1) from the australian-tax-calculators Rust engine, compiled to WebAssembly",
+  "license": "AGPL-3.0-or-later",
+  "author": "Ryan Duguid",
+  "homepage": "https://github.com/ryanduguid/australian-accounting/tree/main/packages/australian-tax-calculators/wasm#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ryanduguid/australian-accounting.git",
+    "directory": "packages/australian-tax-calculators/wasm"
+  },
+  "keywords": ["payg", "withholding", "ato", "australia", "tax", "payroll", "webassembly"],
+  "main": "pkg/australian_tax_calculators_wasm.js",
+  "types": "pkg/australian_tax_calculators_wasm.d.ts",
+  "bin": {
+    "payg-withholding": "bin.js"
+  },
+  "files": ["bin.js", "pkg/", "NOTICE"],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "cargo build --locked --release --target wasm32-unknown-unknown && wasm-bindgen --target nodejs --out-dir pkg target/wasm32-unknown-unknown/release/australian_tax_calculators_wasm.wasm",
+    "test": "node --test --test-concurrency=1 tests/package.test.mjs"
+  }
+}

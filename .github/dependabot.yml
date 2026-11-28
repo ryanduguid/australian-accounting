@@ -62,6 +62,7 @@ updates:
       - /packages/the-wip-tally
       - /packages/the-wip-tally/fuzz
       - /packages/australian-tax-calculators
+      - /packages/australian-tax-calculators/wasm
       - /packages/div7a-loan-review
       - /packages/div7a-loan-review/wasm
       - /packages/div7a-loan-review/fuzz

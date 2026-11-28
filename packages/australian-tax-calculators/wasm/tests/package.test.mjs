@@ -1,0 +1,117 @@
+// Copyright 2026 Ryan Duguid
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional terms under AGPL-3.0 section 7(b): see NOTICE.
+
+// The npm package against the native command line: every row of the ATO's
+// published PAYG withholding samples, and the bin's output for a fixture set.
+// CALCULATORS_CLI names the native australian-tax-calculators executable.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { paygWithholding } from '../pkg/australian_tax_calculators_wasm.js';
+
+const CLI = process.env.CALCULATORS_CLI;
+assert.ok(CLI, 'set CALCULATORS_CLI to the native australian-tax-calculators executable');
+const BIN = fileURLToPath(new URL('../bin.js', import.meta.url));
+
+function native(args, input) {
+  return spawnSync(CLI, ['payg-withholding', ...args], { input, encoding: 'utf8' });
+}
+
+function npx(args, input = '') {
+  return spawnSync(process.execPath, [BIN, ...args], { input, encoding: 'utf8' });
+}
+
+function same(given, expected, what) {
+  assert.deepEqual(
+    { status: given.status, stdout: given.stdout, stderr: given.stderr },
+    { status: expected.status, stdout: expected.stdout, stderr: expected.stderr },
+    what,
+  );
+}
+
+test('require and import give the same export', () => {
+  const required = createRequire(import.meta.url)('..');
+  assert.equal(required.paygWithholding, paygWithholding);
+});
+
+// Published by the ATO on 17 June 2026 and 17 June 2024; the crate's own
+// tests check the native engine against the same files.
+for (const [file, years] of [
+  ['payg_withholding_sample_2026_27.csv', ['2026-27']],
+  ['payg_withholding_sample_2024_26.csv', ['2024-25', '2025-26']],
+]) {
+  test(`every row of ${file} matches the ATO and the native command`, () => {
+    const [header, ...rows] = readFileSync(new URL(`../../tests/data/${file}`, import.meta.url), 'utf8').trim().split('\n');
+    assert.equal(header, 'period,earnings,scale1,scale2,scale3,scale5,scale6');
+    assert.equal(rows.length, 144);
+    let checked = 0;
+    for (const line of rows) {
+      const [period, earnings, ...withheld] = line.split(',');
+      for (const [column, scale] of [1, 2, 3, 5, 6].entries()) {
+        for (const year of years) {
+          const input = JSON.stringify({ earnings, pay_period: period, scale, year, scope_confirmed: true });
+          const wasm = paygWithholding(input);
+          assert.equal(JSON.parse(wasm).amounts.withholding, `${withheld[column]}.00`, `${year} ${line} scale ${scale}`);
+          same({ status: 0, stdout: `${wasm}\n`, stderr: '' }, native([], input), `${year} ${line} scale ${scale}`);
+          checked += 1;
+        }
+      }
+    }
+    assert.equal(checked, 144 * 5 * years.length);
+  });
+}
+
+const WEEKLY = { earnings: '1500', pay_period: 'weekly', scale: 2, year: '2026-27', scope_confirmed: true };
+const STDIN = [
+  JSON.stringify(WEEKLY),
+  JSON.stringify({ ...WEEKLY, pay_period: 'quarterly', earnings: '19500.00', tax_offsets: '1200' }),
+  JSON.stringify({ ...WEEKLY, scale: 4, foreign_resident: true }),
+  JSON.stringify({ ...WEEKLY, medicare_adjustment_children: 2, earnings: '900' }),
+  JSON.stringify({ ...WEEKLY, pay_period: 'fortnightly', extra_pay_withholding: true }),
+  JSON.stringify({ ...WEEKLY, scope_confirmed: false }),
+  JSON.stringify({ ...WEEKLY, year: '2027-28' }),
+  JSON.stringify({ ...WEEKLY, earnings: 1500 }),
+  JSON.stringify({ ...WEEKLY, tfn_exempt: true }),
+  '{"earnings":"1500","earnings":"1600"}',
+  '[1500]',
+  '{',
+  '',
+];
+
+test('the bin gives the native command line its stdin input gives', () => {
+  for (const input of STDIN) {
+    for (const flags of [[], ['--refusal-json']]) {
+      same(npx(flags, input), native(flags, input), `${flags} ${input}`);
+    }
+  }
+});
+
+test('flags give what the same fields on stdin give', () => {
+  const cases = [
+    [['--earnings', '1500', '--pay-period', 'weekly', '--scale', '2', '--year', '2026-27', '--scope-confirmed'], WEEKLY],
+    [['--scope-confirmed', '--year', '2025-26', '--scale', '1', '--pay-period', 'monthly', '--earnings', '7200.50'],
+      { scope_confirmed: true, year: '2025-26', scale: 1, pay_period: 'monthly', earnings: '7200.50' }],
+    [['--earnings', '1500', '--pay-period', 'weekly', '--scale', '2', '--year', '2026-27'],
+      { earnings: '1500', pay_period: 'weekly', scale: 2, year: '2026-27' }],
+    [['--earnings', '1500', '--pay-period', 'weekly', '--scale', 'two', '--year', '2026-27', '--scope-confirmed'],
+      { ...WEEKLY, scale: 'two' }],
+  ];
+  for (const [args, fields] of cases) {
+    for (const flags of [[], ['--refusal-json']]) {
+      same(npx([...args, ...flags], 'ignored'), native(flags, JSON.stringify(fields)), args.join(' '));
+    }
+  }
+});
+
+test('a flag repeated, unknown or without its value prints the usage', () => {
+  for (const args of [['--gross', '1500'], ['--earnings'], ['--scale', '1', '--scale', '2']]) {
+    const run = npx(args);
+    assert.equal(run.status, 2, args.join(' '));
+    assert.equal(run.stdout, '');
+    assert.match(run.stderr, /^usage: payg-withholding /);
+  }
+});
