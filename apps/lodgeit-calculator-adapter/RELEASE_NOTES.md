@@ -11,6 +11,8 @@ First cut. Not released, not published, not tagged.
   reporting that never writes a snapshot.
 - Digest-bound evidence records that separate deterministic calculation content
   from observation metadata.
+  Records carry the schema id `calculation-evidence/1`; `verify` still reads
+  records written under the earlier id.
 - Comparison trials for Division 7A, one FBT benefit category, accounting
   depreciation and Fano, with evaluation outcomes that are deliberately not
   accounting-review states.
