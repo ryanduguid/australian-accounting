@@ -85,6 +85,28 @@ impl Event {
     }
 }
 
+fn how_of(f: &mut Fields) -> Result<How> {
+    Ok(match f.text("how")?.as_str() {
+        "purchase" => How::Purchase,
+        "income" => How::Income,
+        "airdrop" => How::Airdrop,
+        "chain_split" => How::ChainSplit,
+        _ => return f.invalid("how", "purchase, income, airdrop or chain_split"),
+    })
+}
+
+/// A parcel's first element and its cost base without costs of owning.
+fn costs(f: &mut Fields, how: How) -> Result<(Decimal, Decimal)> {
+    let (key, optional) = match how {
+        How::ChainSplit => return Ok((int(0), int(0))),
+        How::Purchase | How::Swap => ("acquisition_cost", false),
+        How::Income | How::Airdrop => ("market_value", true),
+    };
+    let first = f.amount(key, false)?;
+    let base = first.add(&f.amount("incidental_costs", optional)?)?;
+    Ok((first, base))
+}
+
 /// A parcel listed, or received in a swap made on `swapped_on`.
 fn read_holding(
     what: String,
@@ -96,32 +118,10 @@ fn read_holding(
     let security = f.text("asset")?;
     let (acquired, how) = match swapped_on {
         Some(day) => (day, How::Swap),
-        None => {
-            let acquired = f.date("acquired")?;
-            let how = match f.text("how")?.as_str() {
-                "purchase" => How::Purchase,
-                "income" => How::Income,
-                "airdrop" => How::Airdrop,
-                "chain_split" => How::ChainSplit,
-                _ => return f.invalid("how", "purchase, income, airdrop or chain_split"),
-            };
-            (acquired, how)
-        }
+        None => (f.date("acquired")?, how_of(&mut f)?),
     };
     let units = f.units("units")?;
-    let (first_element, base) = match how {
-        How::ChainSplit => (int(0), int(0)),
-        How::Purchase | How::Swap => {
-            let first = f.amount("acquisition_cost", false)?;
-            let base = first.add(&f.amount("incidental_costs", false)?)?;
-            (first, base)
-        }
-        How::Income | How::Airdrop => {
-            let first = f.amount("market_value", false)?;
-            let base = first.add(&f.amount("incidental_costs", true)?)?;
-            (first, base)
-        }
-    };
+    let (first_element, base) = costs(&mut f, how)?;
     let personal = match f.get("personal_use") {
         None => false,
         Some(Value::Bool(b)) => *b,
@@ -223,9 +223,10 @@ fn as_asset(mut row: Value) -> Value {
     row
 }
 
-/// The facts as the command passes them; see the README for each.
-pub fn cgt_crypto(args: &CgtParcelsArgs) -> Result<Value> {
-    let o = opening(args, KIND)?;
+/// The parcels, with those received in swaps, the disposals and their events.
+type Read = (Vec<Parcel>, Vec<Facts>, Vec<Disposal>, Vec<Event>);
+
+fn read_all(args: &CgtParcelsArgs, o: &Opening) -> Result<Read> {
     let (mut parcels, mut facts): (Vec<Parcel>, Vec<Facts>) = objects(args.parcels, "parcels")?
         .into_iter()
         .enumerate()
@@ -249,60 +250,73 @@ pub fn cgt_crypto(args: &CgtParcelsArgs) -> Result<Value> {
     }
     check_parcels(&parcels, &o.year, o.last)?;
     check_disposals(&disposals, &o.year, o.last)?;
-    let matching = Matching {
-        company: o.company,
-        first: o.first,
-        last: o.last,
-    };
-    let [numerator, denominator] = &o.fraction;
-    let (steps, pieces, held, disregarded) = precise(|| {
-        let (mut pieces, held) = matching.match_disposals(&parcels, &mut disposals)?;
-        let mut disregarded = Vec::new();
-        for piece in &mut pieces {
-            let i = parcels
-                .iter()
-                .position(|p| p.id == piece.parcel)
-                .expect("a matched parcel");
-            if let Some(swap) = facts[i].from_swap
-                && piece.date == parcels[i].acquired
-                && piece.disposal <= swap
-            {
-                return conflict(format!(
-                    "disposal {}: it takes units of parcel {}, which disposal {swap} receives in a swap on the same day; list the swap first.",
-                    piece.disposal, piece.parcel
-                ));
-            }
-            disregarded.push(personal_use(piece, &facts[i])?);
-        }
-        let mut steps = amount_steps(&pieces, &o.others, [numerator, denominator])?;
-        for s in &mut steps {
-            s.authority = match s.id.as_ref() {
-                "parcel_discount_gains" | "discount_gains" => PARCEL_DISCOUNT_GAINS,
-                "parcel_other_gains" | "other_gains" => PARCEL_OTHER_GAINS,
-                "parcel_losses" | "capital_losses" => PARCEL_LOSSES,
-                _ => s.authority,
-            };
-        }
-        let income: Vec<&Decimal> = parcels
+    Ok((parcels, facts, disposals, events))
+}
+
+/// A personal use gain or loss disregarded, as (amount, why).
+type Disregarded = Option<(Decimal, &'static str)>;
+
+/// Each piece's personal use gain or loss taken out, after refusing a piece
+/// that takes a swap's units before the swap on the same day.
+fn adjust(pieces: &mut [Piece], parcels: &[Parcel], facts: &[Facts]) -> Result<Vec<Disregarded>> {
+    let mut disregarded = Vec::new();
+    for piece in pieces {
+        let i = parcels
             .iter()
-            .zip(&facts)
-            .filter(|(p, f)| f.how == How::Income && p.acquired >= o.first)
-            .map(|(_, f)| &f.first_element)
-            .collect();
-        let (formula, sum) = total(&income)?;
-        steps.push(step("ordinary_income", ORDINARY_INCOME, &formula, &[], sum));
-        Ok((steps, pieces, held, disregarded))
-    })?;
-    let rates = vec![
-        rate("discount_numerator", numerator),
-        rate("discount_denominator", denominator),
-    ];
-    let mut out = derived_result(KIND, &o.year, steps, rates)?;
+            .position(|p| p.id == piece.parcel)
+            .expect("a matched parcel");
+        if let Some(swap) = facts[i].from_swap
+            && piece.date == parcels[i].acquired
+            && piece.disposal <= swap
+        {
+            return conflict(format!(
+                "disposal {}: it takes units of parcel {}, which disposal {swap} receives in a swap on the same day; list the swap first.",
+                piece.disposal, piece.parcel
+            ));
+        }
+        disregarded.push(personal_use(piece, &facts[i])?);
+    }
+    Ok(disregarded)
+}
+
+/// `cgt_parcels`' steps with the crypto events' authorities, and the year's
+/// ordinary income from parcels received as income.
+fn crypto_steps(
+    pieces: &[Piece],
+    parcels: &[Parcel],
+    facts: &[Facts],
+    o: &Opening,
+) -> Result<Vec<Step>> {
+    let [numerator, denominator] = &o.fraction;
+    let mut steps = amount_steps(pieces, &o.others, [numerator, denominator])?;
+    for s in &mut steps {
+        s.authority = match s.id.as_ref() {
+            "parcel_discount_gains" | "discount_gains" => PARCEL_DISCOUNT_GAINS,
+            "parcel_other_gains" | "other_gains" => PARCEL_OTHER_GAINS,
+            "parcel_losses" | "capital_losses" => PARCEL_LOSSES,
+            _ => s.authority,
+        };
+    }
+    let income: Vec<&Decimal> = parcels
+        .iter()
+        .zip(facts)
+        .filter(|(p, f)| f.how == How::Income && p.acquired >= o.first)
+        .map(|(_, f)| &f.first_element)
+        .collect();
+    let (formula, sum) = total(&income)?;
+    steps.push(step("ordinary_income", ORDINARY_INCOME, &formula, &[], sum));
+    Ok(steps)
+}
+
+fn match_rows(
+    pieces: &[Piece],
+    disregarded: &[Disregarded],
+    events: &[Event],
+) -> Result<Vec<Value>> {
     let mut rows = Vec::new();
-    for (piece, disregarded) in pieces.iter().zip(&disregarded) {
+    for (piece, disregarded) in pieces.iter().zip(disregarded) {
         let mut row = as_asset(piece_row(piece)?);
-        let n = piece.disposal;
-        row["event"] = json!(events[n - 1].text());
+        row["event"] = json!(events[piece.disposal - 1].text());
         row["personal_use"] = match disregarded {
             Some((amount, why)) => {
                 json!({"disregarded": cents(amount.clone())?.to_string(), "why": why})
@@ -311,7 +325,31 @@ pub fn cgt_crypto(args: &CgtParcelsArgs) -> Result<Value> {
         };
         rows.push(row);
     }
-    out["matches"] = Value::Array(rows);
+    Ok(rows)
+}
+
+/// The facts as the command passes them; see the README for each.
+pub fn cgt_crypto(args: &CgtParcelsArgs) -> Result<Value> {
+    let o = opening(args, KIND)?;
+    let (parcels, facts, mut disposals, events) = read_all(args, &o)?;
+    let matching = Matching {
+        company: o.company,
+        first: o.first,
+        last: o.last,
+    };
+    let (steps, pieces, held, disregarded) = precise(|| {
+        let (mut pieces, held) = matching.match_disposals(&parcels, &mut disposals)?;
+        let disregarded = adjust(&mut pieces, &parcels, &facts)?;
+        let steps = crypto_steps(&pieces, &parcels, &facts, &o)?;
+        Ok((steps, pieces, held, disregarded))
+    })?;
+    let [numerator, denominator] = &o.fraction;
+    let rates = vec![
+        rate("discount_numerator", numerator),
+        rate("discount_denominator", denominator),
+    ];
+    let mut out = derived_result(KIND, &o.year, steps, rates)?;
+    out["matches"] = Value::Array(match_rows(&pieces, &disregarded, &events)?);
     out["holdings"] = Value::Array(
         holding_rows(&parcels, &held)?
             .into_iter()
