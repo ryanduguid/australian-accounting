@@ -168,7 +168,7 @@ pub(super) fn read_parcel(n: usize, fields: &Map<String, Value>) -> Result<Parce
     })
 }
 
-fn read_picks(f: &mut Fields) -> Result<Vec<Pick>> {
+pub(super) fn read_picks(f: &mut Fields) -> Result<Vec<Pick>> {
     let what = f.what.clone();
     let bad = || {
         refuse(

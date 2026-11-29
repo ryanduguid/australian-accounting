@@ -5205,8 +5205,8 @@ mod stated;
 pub use luxury_car_tax::{LctArgs, luxury_car_tax};
 mod cgt_parcels;
 pub use cgt_parcels::{
-    CgtCostBaseArgs, CgtParcelsArgs, CgtRolloverArgs, cgt_cost_base_adjustments, cgt_parcels,
-    cgt_rollover,
+    CgtCostBaseArgs, CgtParcelsArgs, CgtRolloverArgs, cgt_cost_base_adjustments, cgt_crypto,
+    cgt_parcels, cgt_rollover,
 };
 
 /// One pay that includes an additional payment, as Schedule 5 (NAT 3348) reads it.
@@ -6706,7 +6706,7 @@ pub use pricing::{FixedFeeArgs, HourlyRateArgs, fixed_fee, hourly_rate};
 mod staff_cost;
 pub use staff_cost::{StaffCostArgs, staff_cost};
 
-const KINDS: [&str; 178] = [
+const KINDS: [&str; 179] = [
     "gst",
     "gst_margin_scheme",
     "gst_food_retailer_sam",
@@ -6716,6 +6716,7 @@ const KINDS: [&str; 178] = [
     "capital_gains",
     "main_residence",
     "cgt_parcels",
+    "cgt_crypto",
     "borrowing_expenses",
     "borrowing_expenses_schedule",
     "hire_purchase_schedule",
