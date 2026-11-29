@@ -208,8 +208,9 @@ in F2023L01284 s 4(b)) and 155-35. No ATO example was read; the tests take each
 turnover band at its boundary, the last day of each time limit and $75.
 
 The debit error time limit is 'within' a number of months 'after the due
-date', so its last day counts: 18 months after 28 February 2025 is 28 August
-2026. The value limit is 'less than', so a net sum equal to it fails (and
+date', so its last day counts. The months begin the day after the due date
+(Acts Interpretation Act 1901 s 36(1) item 6) and end under s 2G(2): 18 months
+after 28 February 2025 is 31 August 2026, after 21 January 2025 is 21 July 2026. The value limit is 'less than', so a net sum equal to it fails (and
 `net_debit_errors`, being debit error amounts less credit error amounts under s 4,
 may be negative). Section
 93-5(1)'s 4 years run from the day after the return's due day and end on the

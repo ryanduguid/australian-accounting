@@ -171,6 +171,18 @@ fn works(expenditure: &str, kind: &str, began: &str, first_used: &str) -> Value 
     item
 }
 
+/// A 10-place share's capital works: $696,655,478,180.13 x 0.9999999997 at
+/// 4% with 8,766 days of use before the year leaves 14.36 / 365 of it,
+/// $27,408,144,284.0149...; worked at 28 digits it showed $27,408,144,284.02.
+#[test]
+fn a_ten_place_shares_capital_works_are_exact() {
+    let item = works("696655478180.13", "building", "1986-01-01", "2001-07-01");
+    let input = with(json!({"ownership_share": "0.9999999997", "capital_works": [item]}));
+    let r = run(&input);
+    assert_eq!(r["capital_works"][0]["use_period_days"], 8766);
+    assert_eq!(r["amounts"]["capital_works"], "27408144284.01");
+}
+
 /// Example 29: $115,800 of construction expenditure on a house built in
 /// 1991, acquired on 20 July 2025: 2.5% for 346 days over 365, $2,744.
 #[test]
@@ -554,6 +566,14 @@ fn refusals() {
         code(&with(json!({"ownership_share": "1.01"}))),
         "rental_property.fact_invalid"
     );
+    // 35 places: 0.4999... of $1,000.01 is $500.00, but showed $500.01.
+    let wide = format!("0.{}", "9".repeat(11));
+    for share in ["0.49999999999999999999999999999999999", wide.as_str()] {
+        assert_eq!(
+            code(&with(json!({"ownership_share": share}))),
+            "rental_property.precision_exceeded"
+        );
+    }
     assert_eq!(
         code(&with(json!({"loans": {}}))),
         "rental_property.fact_invalid"

@@ -121,7 +121,9 @@ fn facts(args: &ErrorCorrectionArgs, year: &str) -> Result<Facts> {
     let debit = if is_debit {
         let (months, limit) = debit_limits(&money(args.current_gst_turnover)?)?;
         Some(DebitFacts {
-            time_limit: dates::add_months(due, months),
+            // Months 'after the due date' begin the next day (AIA s 36(1) item 6)
+            // and end under s 2G(2).
+            time_limit: dates::months_end(due + 1, months),
             value_limit: d(limit),
             net_debit_errors: signed_money(args.net_debit_errors)?,
             reckless: flag(args.reckless_or_intentional, "reckless_or_intentional")?,

@@ -181,6 +181,23 @@
 
 ### Fixed
 
+- `seniors-pensioners-withholding` lists among its sources the ATO's study
+  and training support loans weekly tax table for payments from 24 September
+  2025 to 30 June 2026, which its 2025-26 study loan component follows.
+- `fbt-meal-entertainment` no longer requires `register_years_expenditure`
+  when `year_ended` is the register's first valid year: s 37CD(3) compares
+  only later years with it, so there is nothing to give. An empty list is
+  still accepted; a later year still requires the list.
+- `rental-property` refuses an `ownership_share` of more than 10 decimal
+  places (new code: `rental_property.precision_exceeded`) and works capital
+  works in the 40-digit context. Within that bound each amount is exact to
+  the cent; a share of 35 places, 0.49999999999999999999999999999999999 of
+  $1,000.01, showed $500.01 of gross rent where it is $500.00, and a 10-place
+  share's capital works could show a cent over.
+- `gst-error-correction`'s debit error time limit begins the day after the
+  earlier return's due date (Acts Interpretation Act 1901 s 36(1) item 6) and
+  ends under s 2G(2): 18 months after 28 February 2025 is 31 August 2026, not
+  28 August.
 - `foreign-pension-upp`'s shared annuity works the whole dollars of the
   taxpayer's annuity times B - C over the whole annuity's times D, and
   `rental-property`'s loan interest works the interest times the rental
