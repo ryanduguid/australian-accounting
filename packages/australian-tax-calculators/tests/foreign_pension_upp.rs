@@ -112,10 +112,85 @@ fn a_shared_annuitys_half_cent_rounds_up() {
     );
     let out = run(&input);
     assert_eq!(amount(&out, "deductible_amount"), "963.92");
+    // $4,000.00 - $963.92.
+    assert_eq!(amount(&out, "assessable_amount"), "3036.08");
     assert_eq!(
         out["rates"]["relevant_share"],
         format!("0.{}", "2".repeat(40))
     );
+}
+
+fn in_cents(amount: &str) -> i128 {
+    amount.replace('.', "").parse().unwrap()
+}
+
+#[test]
+fn the_excluded_and_assessable_amounts_add_up_to_the_annuity() {
+    // Each deductible amount is a half cent, or a hair above one, so the
+    // excluded amount rounds up and the assessable amount is the rest.
+    let cases = [
+        // $4,000 / $18,000 x $34,700.94 / 8 = $963.915.
+        (
+            with(
+                formula("4000.00", "34700.94", "0.00", "term_years", "8"),
+                "total_annuity_derived",
+                json!("18000.00"),
+            ),
+            "963.92",
+            "3036.08",
+        ),
+        // $97,807,468,433 / $533,241,206,723 x $726,434,862,929.13 over
+        // 26,648,636,312,714.6419816213 years: a hair above $0.005.
+        (
+            with(
+                formula(
+                    "97807468433.14",
+                    "726434862929.13",
+                    "0.00",
+                    "term_years",
+                    "26648636312714.6419816213",
+                ),
+                "total_annuity_derived",
+                json!("533241206723.43"),
+            ),
+            "0.01",
+            "97807468433.13",
+        ),
+        // $100.01 / 2 = $50.005.
+        (
+            formula("1000.00", "100.01", "0.00", "term_years", "2"),
+            "50.01",
+            "949.99",
+        ),
+        // $100,000.10 / 20 = $5,000.005.
+        (
+            formula(
+                "12000.00",
+                "100000.10",
+                "0.00",
+                "life_expectation_factor",
+                "20",
+            ),
+            "5000.01",
+            "6999.99",
+        ),
+        // 25% of $6,000.02 = $1,500.005.
+        (
+            shortcut("dutch_svb_fallback", "6000.02"),
+            "1500.01",
+            "4500.01",
+        ),
+    ];
+    for (input, excluded, assessable) in cases {
+        let out = run(&input);
+        assert_eq!(amount(&out, "excluded_amount"), excluded, "{input}");
+        assert_eq!(amount(&out, "assessable_amount"), assessable, "{input}");
+        assert_eq!(
+            in_cents(excluded) + in_cents(assessable),
+            in_cents(input["annuity_derived"].as_str().unwrap()),
+            "{input}"
+        );
+    }
 }
 
 #[test]

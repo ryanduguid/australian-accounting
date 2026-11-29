@@ -197,6 +197,11 @@
   the cent, shared or not; a factor of 29 places, such as
   35.72520837128703652783015066747 years for $20,000 of $60,001 and
   $107,221.89, showed $1,000.42 where the amount is $1,000.41.
+- `foreign-pension-upp` rounds the excluded amount to the cent before taking
+  it from the annuity, on every method, so the excluded and assessable
+  amounts add up to the annuity: at an exact half cent both rounded up, so
+  $963.915 of a $4,000.00 annuity showed $963.92 excluded and $3,036.09
+  assessable, now $3,036.08.
 - `super-crystallisation` cites s 307-225 as ITAA 1997, not the ITTPA 1997;
   its income stream refusal still cites ITTPA 1997 s 307-125.
 - `age-pension` refuses `rate_before_november_1986` stated without

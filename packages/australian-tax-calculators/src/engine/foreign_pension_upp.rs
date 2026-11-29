@@ -249,15 +249,16 @@ fn uk_step(category: &Arg, annuity: &Decimal) -> Result<(Step, Vec<(String, Stri
 }
 
 /// The excluded amount, at most the annuity, and the assessable rest
-/// (s 27H(1)(a)).
+/// (s 27H(1)(a)). The excluded amount is rounded to the cent first, so the
+/// 2 add up to the annuity.
 fn excluded_steps(deductible: &Decimal, annuity: &Decimal) -> Result<[Step; 2]> {
-    let excluded = super::py_min(deductible.clone(), annuity.clone())?;
+    let excluded = super::cents(super::py_min(deductible.clone(), annuity.clone())?)?;
     let assessable = annuity.sub(&excluded)?;
     Ok([
         step(
             "excluded_amount",
             "ITAA 1936 s 27H(1)(a): the annuity is assessable excluding the deductible amount, which cannot exclude more than the annuity",
-            "min(deductible_amount, annuity_derived)",
+            "cents(min(deductible_amount, annuity_derived))",
             &[deductible, annuity],
             excluded.clone(),
         ),
