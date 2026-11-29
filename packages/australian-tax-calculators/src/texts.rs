@@ -5494,6 +5494,10 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "The annuity was not derived for the whole income year, which s 27H(2) does not apportion.",
     ),
     (
+        "foreign_pension_upp.precision_exceeded",
+        "relevant_number's years has more than 10 decimal places or 27 significant digits.",
+    ),
+    (
         "foreign_pension_upp.relevant_number_invalid",
         "relevant_number is not a term of years or a life expectation factor above 0.",
     ),

@@ -181,6 +181,27 @@
 
 ### Fixed
 
+- `foreign-pension-upp`'s shared annuity works the whole dollars of the
+  taxpayer's annuity times B - C over the whole annuity's times D, and
+  `rental-property`'s loan interest works the interest times the rental
+  principal and days available over the whole principal times days held,
+  each divided last, not through the share's 40-digit quotient (the pension)
+  or 2 successive 28-digit quotients (the loan interest; it now divides once
+  in the 40-digit context), which left an exact half cent a cent low: 2/9 of
+  $34,700.94 over 8 years is now $963.92, not $963.91. The relevant share
+  shown is unchanged.
+- `foreign-pension-upp` refuses a relevant number whose `years` has more than
+  10 decimal places or 27 significant digits (new code:
+  `foreign_pension_upp.precision_exceeded`). Within that bound, which the
+  Life Tables' 2 places sit well inside, the deductible amount is exact to
+  the cent, shared or not; a factor of 29 places, such as
+  35.72520837128703652783015066747 years for $20,000 of $60,001 and
+  $107,221.89, showed $1,000.42 where the amount is $1,000.41.
+- `foreign-pension-upp` rounds the excluded amount to the cent before taking
+  it from the annuity, on every method, so the excluded and assessable
+  amounts add up to the annuity: at an exact half cent both rounded up, so
+  $963.915 of a $4,000.00 annuity showed $963.92 excluded and $3,036.09
+  assessable, now $3,036.08.
 - `super-crystallisation` cites s 307-225 as ITAA 1997, not the ITTPA 1997;
   its income stream refusal still cites ITTPA 1997 s 307-125.
 - `age-pension` refuses `rate_before_november_1986` stated without
@@ -195,6 +216,25 @@
   which left a whole-dollar deduction just under it and the return amount a
   dollar short: a third of $300.00 now gives $100, not $99. The percentage
   shown is unchanged.
+- 5 workings divided before they multiplied, so a result on an exact half
+  cent (or, for `entertainer-withholding`, 50 cents) could show one cent or
+  dollar low; each now divides last: `hire-purchase-schedule`'s credit on
+  the interest and its journals' period shares ($1,263.00 of interest at
+  5.5% is now $6.32, not $6.31), `wine-equalisation-tax`'s average
+  wholesale price ($1,000.01 x 3 / 6 is now $500.01, not $500.00),
+  `entertainer-withholding`'s daily amount for several performances a day
+  ($11 x 3 / 6 is now $6, not $5) and `fbt-entertainment-classifier`'s
+  register method GST credit ($1.90 at 55% is now $0.10, not $0.09). Two
+  working texts change to match: `credit_on_interest` is now
+  'total_interest x creditable_purpose / 11' and `daily_withholding` is now
+  'dollars(weekly_withholding x performances_per_day / performances_per_week)'.
+- 4 more workings multiplied by a stored quotient, so a result on an exact
+  half cent could show one cent low; each now divides last, and its working
+  text names the operands in that order: `trade-in`'s decreasing adjustment
+  ($33,003.30 with $5,500 of a $6,000 credit is now $250.03, not $250.02)
+  and the replacement's input tax credit ($2,335.50 at 33% is now $70.07,
+  not $70.06), and `thin-capitalisation`'s group ratio earnings limit and
+  worldwide capital amount (1/22 of $20,900.11 is now $950.01, not $950.00).
 
 ## 1.4.0
 
