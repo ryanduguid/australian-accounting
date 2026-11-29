@@ -341,6 +341,8 @@ and use `--amount-column` if it picked the wrong period.
   use them only as a guide where the expense applies to the business.
 - Activity statement benchmarks are not covered. The ATO has not produced them since
   1 July 2017.
+- Input benchmarks for trades, an expected income range from the labour and
+  materials used on domestic work, are not covered.
 - It reads a profit and loss. It does not read a tax return, so it cannot see the
   W1 label, the salary and wages code, or anything else that only exists at lodgement.
   Pass `--w1` if you want the ATO's W1 rule applied to the labour ratio.
