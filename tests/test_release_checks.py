@@ -78,6 +78,101 @@ CONNECTOR_CHECKS = [
 ]
 
 
+# release-australian-tax-calculators.yml as reviewed: code lines only, each
+# action pin written @<sha>.
+CALCULATORS_RELEASE = r"""name: Release australian-tax-calculators
+on:
+  push:
+    tags: ["australian-tax-calculators/v*"]
+permissions:
+  contents: read
+concurrency:
+  group: release-australian-tax-calculators-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  release:
+    permissions:
+      actions: read # Read main's runs for the release commit's required checks.
+      attestations: write # Record provenance and SBOM attestations for release assets.
+      contents: write # Create the draft release, upload assets and publish it.
+      id-token: write # Obtain the OIDC identity required to sign attestations.
+    uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@<sha>
+    with:
+      artifact-stem: australian-tax-calculators
+      required-checks: |
+        .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
+        .github/workflows/ci.yml: australian-tax-calculators / check (ubuntu-latest)
+        .github/workflows/ci.yml: australian-tax-calculators / check (windows-latest)
+        .github/workflows/ci.yml: australian-tax-calculators / check (macos-latest)
+        .github/workflows/ci.yml: australian-tax-calculators / dependency-audit
+        .github/workflows/boundaries.yml: boundaries
+        .github/workflows/codeql.yml: Analyze Rust
+        .github/workflows/codeql.yml: codeql-gates
+      source-directory: packages/australian-tax-calculators
+      tag-prefix: australian-tax-calculators
+  pypi:
+    name: publish to PyPI
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi-australian-tax-calculators
+      url: https://pypi.org/p/australian-tax-calculators
+    permissions:
+      attestations: read # Verify the release assets' attestations.
+      contents: read # Download the published release assets.
+      id-token: write # Mint the OIDC token PyPI Trusted Publishing verifies.
+    steps:
+      - name: Check out the wheel script and the release-policy pin
+        uses: actions/checkout@<sha>
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/ci/calculators_wheel.py
+            .github/workflows/release-australian-tax-calculators.yml
+          sparse-checkout-cone-mode: false
+      - name: Wrap the attested release executables in wheels
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#australian-tax-calculators/v}"
+          policy="$(sed -n 's/.*release-binary\.yml@\([0-9a-f]\{40\}\)$/\1/p' .github/workflows/release-australian-tax-calculators.yml)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$policy" =~ ^[0-9a-f]{40}$ ]]
+          archives=("australian-tax-calculators-$version-x86_64-unknown-linux-musl.tar.gz"
+                    "australian-tax-calculators-$version-x86_64-pc-windows-msvc.zip")
+          pins=(--repo "$GITHUB_REPOSITORY" --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA"
+                --signer-workflow ryanduguid/release-policy/.github/workflows/release-binary.yml
+                --signer-digest "$policy")
+          mkdir dist "$RUNNER_TEMP/assets"
+          cd "$RUNNER_TEMP/assets"
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --pattern SHA256SUMS --pattern "${archives[0]}" --pattern "${archives[1]}"
+          gh attestation verify SHA256SUMS "${pins[@]}"
+          sha256sum --check --ignore-missing --strict SHA256SUMS
+          for archive in "${archives[@]}"; do
+            gh attestation verify "$archive" "${pins[@]}"
+            python3 -I "$GITHUB_WORKSPACE/.github/ci/calculators_wheel.py" "$archive" "$GITHUB_WORKSPACE/dist"
+          done
+      - name: Publish to PyPI via trusted publishing
+        uses: pypa/gh-action-pypi-publish@<sha>
+      - name: Read the published wheels back from PyPI
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#australian-tax-calculators/v}"
+          (cd dist && sha256sum ./*.whl | sed 's|  \./|  |') | sort > built
+          for _ in $(seq 30); do
+            if curl -fsS "https://pypi.org/pypi/australian-tax-calculators/$version/json" -o pypi.json \
+              && jq -r '.urls[] | "\(.digests.sha256)  \(.filename)"' pypi.json | sort | diff built -; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "PyPI does not list exactly the built wheels for $version" >&2
+          exit 1"""
+
 class ReleaseChecksTests(unittest.TestCase):
     def test_every_release_caller_requires_its_component_checks(self) -> None:
         workflows = ROOT / ".github" / "workflows"
@@ -136,68 +231,21 @@ class ReleaseChecksTests(unittest.TestCase):
         notes = (directory / "RELEASE_NOTES.md").read_text(encoding="utf-8")
         self.assertTrue(notes.startswith(f"# v{version}\n"))
 
-    def test_the_calculators_pypi_job_publishes_only_verified_tagged_assets(self) -> None:
+    def test_the_calculators_release_workflow_is_the_reviewed_text(self) -> None:
         # The pypi job publishes from a tag only, through trusted publishing, and
         # wraps only assets whose attestations and sums it has verified first.
+        # Patterns let an added step, job, shell or quoted key through, so the
+        # workflow's code (comments and blank lines dropped) must equal the
+        # reviewed text, with each action pinned to a full commit SHA. Any edit
+        # to it needs a deliberate edit to CALCULATORS_RELEASE.
         text = (
             ROOT / ".github" / "workflows" / "release-australian-tax-calculators.yml"
         ).read_text(encoding="utf-8")
-        self.assertNotIn("secrets.", text)
-        self.assertNotIn("continue-on-error", text)
-        # A comment or a blank line never holds a safeguard, so neither can hide one.
         code = "\n".join(
             line for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")
         )
-        self.assertIn(
-            '\non:\n  push:\n    tags: ["australian-tax-calculators/v*"]\n'
-            "permissions:\n  contents: read\nconcurrency:\n",
-            code,
-        )
-        jobs = re.findall(r"(?m)^  ([\w-]+):$", code.split("\njobs:\n", 1)[1])
-        self.assertEqual(jobs, ["release", "pypi"])
-        uses = re.findall(r"(?m)^\s*(?:-\s+)?uses\s*:\s*(\S+)", code)
-        self.assertEqual(len(uses), 3)
-        for action in uses:
-            self.assertRegex(action, r"@[0-9a-f]{40}$")
-        job = code.split("\n  pypi:\n", 1)[1]
-        self.assertIn("\n    needs: release\n", job)
-        self.assertIsNone(re.search(r"(?m)^    if\s*:", job), "the pypi job runs only on success")
-        self.assertIn("\n      name: pypi-australian-tax-calculators\n", job)
-        block = job.split("\n    permissions:\n", 1)[1].split("\n    steps:\n", 1)[0]
-        permissions = dict(
-            line.split("#", 1)[0].strip().split(": ", 1) for line in block.splitlines()
-        )
-        self.assertEqual(
-            permissions, {"attestations": "read", "contents": "read", "id-token": "write"}
-        )
-        # The publish step is its pinned action alone: no inputs, so no password.
-        self.assertRegex(
-            job,
-            r"\n      - name: Publish to PyPI via trusted publishing\n"
-            r"        uses: pypa/gh-action-pypi-publish@[0-9a-f]{40} # v\S+\n      - ",
-        )
-        wrap = job.split("- name: Wrap the attested release executables in wheels\n", 1)[1]
-        wrap = wrap.split("\n      - ", 1)[0].split("run: |\n", 1)[1]
-        for pin in (
-            "--signer-workflow ryanduguid/release-policy/.github/workflows/release-binary.yml",
-            '--source-digest "$GITHUB_SHA"',
-            '--signer-digest "$policy"',
-        ):
-            self.assertIn(pin, wrap)
-        lines = [line.strip() for line in wrap.splitlines()]
-        self.assertEqual(lines[0], "set -euo pipefail")
-        # Whole lines, in order: a verification cannot lose its pins or turn non-fatal.
-        order = [
-            'gh attestation verify SHA256SUMS "${pins[@]}"',
-            "sha256sum --check --ignore-missing --strict SHA256SUMS",
-            'gh attestation verify "$archive" "${pins[@]}"',
-            'python3 -I "$GITHUB_WORKSPACE/.github/ci/calculators_wheel.py" "$archive" '
-            '"$GITHUB_WORKSPACE/dist"',
-        ]
-        for line in order:
-            self.assertIn(line, lines)
-        positions = [lines.index(line) for line in order]
-        self.assertEqual(positions, sorted(positions))
+        pinned = re.sub(r"@[0-9a-f]{40}(?: # v\S+)?$", "@<sha>", code, flags=re.MULTILINE)
+        self.assertEqual(pinned, CALCULATORS_RELEASE)
 
     def test_the_mcp_release_runs_its_demo_against_the_pypi_pins(self) -> None:
         # The workspace runs the checked-out engines, so only an install outside
