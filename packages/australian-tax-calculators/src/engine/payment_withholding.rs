@@ -136,9 +136,10 @@ fn entertainer_steps(
             .mul(&week)?
             .add(&d("0.99"))?;
         let (a, b, weekly) = weekly_formula(&x, rows)?;
+        // Divide last: 50 cents then stays exact.
         let daily = weekly
-            .div(&week)?
             .mul(&day)?
+            .div(&week)?
             .quantize(0, Rounding::HalfUp)?;
         let table = if threshold { "A" } else { "B" };
         let steps = vec![
@@ -159,8 +160,8 @@ fn entertainer_steps(
             step(
                 "daily_withholding",
                 "Schedule 3, 'Using a formula', step 3: divided by the performances for the week, times the performances per day, rounded to the nearest dollar",
-                "dollars(weekly_withholding / performances_per_week x performances_per_day)",
-                &[&weekly, &week, &day],
+                "dollars(weekly_withholding x performances_per_day / performances_per_week)",
+                &[&weekly, &day, &week],
                 daily,
             ),
         ];

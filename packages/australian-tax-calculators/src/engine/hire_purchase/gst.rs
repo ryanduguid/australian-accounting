@@ -380,9 +380,9 @@ pub(super) fn worked(
     steps.push(step(
         "credit_on_interest",
         ON_INTEREST,
-        "total_interest / 11 x creditable_purpose",
+        "total_interest x creditable_purpose / 11",
         &[interest, purpose],
-        interest.div(&int(11))?.mul(purpose)?,
+        interest.mul(purpose)?.div(&int(11))?,
     ));
     Ok(Some(Worked {
         steps,
