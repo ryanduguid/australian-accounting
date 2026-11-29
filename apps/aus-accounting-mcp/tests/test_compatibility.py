@@ -74,6 +74,7 @@ def test_compatibility_record_matches_published_server_and_engine_owned_fields()
                 assert engine["version"] == tax.CALCULATORS_VERSION
             else:
                 # A pending release uses source builds. Keep the published pair.
+                assert engine["version"] == "1.4.0"
                 version_file = root.parents[1] / "packages" / name / "VERSION"
                 assert version_file.read_text(encoding="utf-8").strip() == tax.CALCULATORS_VERSION
             continue
