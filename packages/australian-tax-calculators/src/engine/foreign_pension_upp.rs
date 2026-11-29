@@ -185,12 +185,14 @@ fn formula_step(o: &[Option<&Arg>; 7], annuity: &Decimal) -> Result<(Step, Vec<(
             // times D, divided last: through the 40-digit share an exact half
             // cent, such as 2/9 of $34,700.94 over 8 years, $963.915, fell
             // just under it and showed $963.91. Each amount is at most 1e12
-            // to the cent; with a relevant number of at most 27 digits and
-            // t <= 10 decimal places (the life tables give 2) both products
-            // are exact, and the quotient's error, under 1e-15 over the
-            // denominator, is less than its distance from any half cent it
-            // is not, at least 5e-5 over the denominator times 10^t: the
-            // cents come out exact.
+            // to the cent; for realistic inputs, a relevant number of at most
+            // 27 digits and t <= 10 decimal places (the life tables give 2),
+            // both products are exact, and the quotient's error, under 1e-15
+            // over the denominator, is less than its distance from any half
+            // cent it is not, at least 5e-5 over the denominator times 10^t:
+            // the cents come out exact. This is not enforced: the input takes
+            // up to 30 decimal places, and the bound is only checked to 12
+            // places at the largest amounts.
             let value = own.mul(&net)?.div(&whole.mul(&years)?)?;
             let total = money(total.expect("shared"))?;
             let step = step(

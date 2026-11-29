@@ -346,12 +346,9 @@ fn interest(loans: &Arg, held: &Held) -> Result<(Step, Vec<Value>)> {
         // at most the interest, is off by under 1e-27, whilst one that is
         // not a half cent lies at least 1e-19 from one: the cents are exact.
         let deduction = precise(|| {
-            Ok(cents(
-                charged
-                    .mul(&rental)?
-                    .mul(&available)?
-                    .div(&whole.mul(&days)?)?,
-            )?)
+            let product = charged.mul(&rental)?.mul(&available)?;
+            let deduction = cents(product.div(&whole.mul(&days)?)?)?;
+            Ok(deduction)
         })?;
         terms.push(format!(
             "cents({charged} x {rental} x {} / ({whole} x {}))",

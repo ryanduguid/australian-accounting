@@ -185,8 +185,9 @@
   taxpayer's annuity times B - C over the whole annuity's times D, and
   `rental-property`'s loan interest works the interest times the rental
   principal and days available over the whole principal times days held,
-  each divided last, not through a 40-digit quotient, which left an exact
-  half cent a cent low: 2/9 of $34,700.94 over 8 years is now $963.92, not
+  each divided last, not through the share's 40-digit quotient (the pension)
+  or 2 successive 28-digit quotients (the loan interest; it now divides once
+  in the 40-digit context), which left an exact half cent a cent low: 2/9 of $34,700.94 over 8 years is now $963.92, not
   $963.91. The relevant share shown is unchanged.
 - `super-crystallisation` cites s 307-225 as ITAA 1997, not the ITTPA 1997;
   its income stream refusal still cites ITTPA 1997 s 307-125.
