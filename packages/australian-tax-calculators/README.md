@@ -16,9 +16,9 @@ keeps the calculator release and MCP integration separate.
 
 </div>
 
-The default branch has 179 calculation worksheets for established facts; the
-released 1.4.0 serves 148 of them. The sections below document their inputs and
-`worksheet-catalogue` lists them. Callers must establish every scope
+179 calculation worksheets for established facts, 148 of them in the released
+1.4.0; the sections below document their inputs and `worksheet-catalogue` lists
+them. Callers must establish every scope
 condition before calculating. `personal-tax-estimate` composes the personal
 ones into one year's tax and levies, and `fbt-return` composes the FBT ones
 into an employer's FBT return.
