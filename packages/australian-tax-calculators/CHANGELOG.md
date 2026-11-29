@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.0.0
+
 ### Added
 
 - `cgt-crypto` works out capital gains and losses on crypto assets for
@@ -18,8 +20,8 @@
   Katrina, Alex, Bobbi and Eloise examples.
 - The release also publishes its x86_64 Linux and Windows executables, byte
   for byte, as wheels of the PyPI distribution `australian-tax-calculators`,
-  so `uvx australian-tax-calculators` runs this binary. The 1.x wheels hold no
-  Python module: the 0.2.0 `austaxcalc` import API stays retired.
+  so `uvx australian-tax-calculators` runs this binary. The wheels contain the
+  executable. The Python `austaxcalc` import API ended with 0.2.0.
 - `payroll-tax-group` works New South Wales, Tasmania and the Northern
   Territory from each Act's Sch 1 Pts 3 and 4, read on 27 November 2026:
   the group deduction claimed by the designated group employer, no member
@@ -202,6 +204,13 @@
   amounts add up to the annuity: at an exact half cent both rounded up, so
   $963.915 of a $4,000.00 annuity showed $963.92 excluded and $3,036.09
   assessable, now $3,036.08.
+- `franking-account` returns the actual franking balance and deferred R&D
+  debit in `rollover`. It also accepts `prior_year_refund_fdt` to credit
+  additional deficit tax on the date the liability arises. The return
+  workings continue to include refunds deemed under s 205-50.
+- `payroll-tax-group` now reports no member liable in Victoria, South Australia
+  and the ACT for the modelled whole-year groups with a designated group
+  employer at or below the group threshold.
 - `super-crystallisation` cites s 307-225 as ITAA 1997, not the ITTPA 1997;
   its income stream refusal still cites ITTPA 1997 s 307-125.
 - `age-pension` refuses `rate_before_november_1986` stated without

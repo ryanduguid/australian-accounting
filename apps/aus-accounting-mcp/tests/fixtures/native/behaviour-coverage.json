@@ -17,7 +17,7 @@
     "tests/test_as_at.py": "d7562daf82bd1af17259e162da9ecea9363ae0f484dc4039df832abe72df67a8",
     "tests/test_aus_accounting_mcp.py": "e1ef1cf7f11a2e17829f44d9091e7d02e575f09dda403430468bdd5d7152a6ed",
     "tests/test_cli.py": "279cd82e9a2fd72cba8612970676f3c9c49a90ee286476cfac1a263960f1d8fb",
-    "tests/test_compatibility.py": "acf0541dfb1d353498555d7bad50113ab2830ad207d35fb65436a343d39e55d9",
+    "tests/test_compatibility.py": "4a29192d0c9fbdcd81fc0ab9246b0a8a4461e467306dab9556e8cf243ce6c93b",
     "tests/test_conformance_cases.py": "1fd1be33180132aa5e2dbf9a0d176beed1700eb0c643b0bd807c5b054b7985d4",
     "tests/test_corpus.py": "ca93fb12c9a01550ca05bafd0eb62e2ee95af245fa12cc5f9a43222716d7da2c",
     "tests/test_data_freshness.py": "aad872ff82b6153181553bbedf9084d1c614df8b1377db550028879b21c584b2",
@@ -47,7 +47,7 @@
     "tests/test_payday_scope.py": "b56f787000ce684545f5a98ea4ff53fa0c60df1ef3d5d52e5b9eef4c79ff7f90",
     "tests/test_registry_preflight.py": "420900486e19bb53b01e8d8cb0c34d8711deca0400b13752243d417224c4efda",
     "tests/test_repository_guidance.py": "23677ba560a4811014c57e21aa94fba1f3b2fdf3bfd5698e8bff2590009d2a3b",
-    "tests/test_resources.py": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+    "tests/test_resources.py": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
     "tests/test_reviewed_rates.py": "0b989210abdb46a119fa348b6ef5582cca4a8f3138112b760cc2964539afcc46",
     "tests/test_rulings.py": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
     "tests/test_search_relevance.py": "077fd534af5ebfd08968ce1b28cb0e80c41266353343832a435b27d4df489983",
@@ -780,7 +780,7 @@
     {
       "original": "tests/test_compatibility.py:27",
       "function": "test_compatibility_record_matches_published_server_and_engine_owned_fields",
-      "source_sha256": "acf0541dfb1d353498555d7bad50113ab2830ad207d35fb65436a343d39e55d9",
+      "source_sha256": "4a29192d0c9fbdcd81fc0ab9246b0a8a4461e467306dab9556e8cf243ce6c93b",
       "status": "retained-python-distribution",
       "proofs": [
         "PY",
@@ -2753,7 +2753,7 @@
     {
       "original": "tests/test_resources.py:54",
       "function": "test_every_boundary_paragraph_is_also_in_the_public_disclaimer",
-      "source_sha256": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "RS",
@@ -2763,7 +2763,7 @@
     {
       "original": "tests/test_resources.py:66",
       "function": "test_disclaimer_resource_carries_the_facade_and_every_engine_boundary",
-      "source_sha256": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "RS",
@@ -2773,7 +2773,7 @@
     {
       "original": "tests/test_resources.py:82",
       "function": "test_div7a_scope_resource_is_the_refusal_the_tool_returns",
-      "source_sha256": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "RS",
@@ -2783,7 +2783,7 @@
     {
       "original": "tests/test_resources.py:100",
       "function": "test_scope_distinguishes_supported_reviews_from_unsupported_tax_calculations",
-      "source_sha256": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "RS",
@@ -2793,7 +2793,7 @@
     {
       "original": "tests/test_resources.py:113",
       "function": "test_benchmark_years_resource_reports_the_shipped_years_and_provenance",
-      "source_sha256": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "RS",
@@ -2803,7 +2803,7 @@
     {
       "original": "tests/test_resources.py:132",
       "function": "test_component_versions_resource_matches_the_installed_distributions",
-      "source_sha256": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "adapted",
       "proofs": [
         "RS",
@@ -2815,7 +2815,7 @@
     {
       "original": "tests/test_resources.py:142",
       "function": "test_payday_coverage_resource_uses_the_loaded_engine_tables",
-      "source_sha256": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "adapted",
       "proofs": [
         "RS",
@@ -2826,7 +2826,7 @@
     {
       "original": "tests/test_resources.py:168",
       "function": "test_component_versions_resource_preserves_identity_and_published_pins",
-      "source_sha256": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "retained-python-distribution",
       "proofs": [
         "PY",
@@ -2838,7 +2838,7 @@
     {
       "original": "tests/test_resources.py:186",
       "function": "test_a_missing_distribution_reports_null_rather_than_a_guess",
-      "source_sha256": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "adapted",
       "proofs": [
         "RS",
@@ -2849,7 +2849,7 @@
     {
       "original": "tests/test_resources.py:200",
       "function": "test_each_prompt_renders_a_workflow_without_inventing_facts",
-      "source_sha256": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "P",
@@ -2859,7 +2859,7 @@
     {
       "original": "tests/test_resources.py:216",
       "function": "test_prompt_arguments_are_optional_so_a_host_can_show_them_unfilled",
-      "source_sha256": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "P",
@@ -2869,7 +2869,7 @@
     {
       "original": "tests/test_resources.py:227",
       "function": "test_supplied_prompt_arguments_reach_the_rendered_text",
-      "source_sha256": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "P",
@@ -2879,7 +2879,7 @@
     {
       "original": "tests/test_resources.py:249",
       "function": "test_prompts_preserve_the_unknown_and_refusal_language",
-      "source_sha256": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "P",
@@ -2889,7 +2889,7 @@
     {
       "original": "tests/test_resources.py:312",
       "function": "test_stdio_clients_can_list_and_read_every_prompt_and_resource",
-      "source_sha256": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "D",
@@ -2900,7 +2900,7 @@
     {
       "original": "tests/test_resources.py:316",
       "function": "test_the_benchmark_prompt_names_every_input_the_tool_cannot_run_without",
-      "source_sha256": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "PROMPT"
@@ -2909,7 +2909,7 @@
     {
       "original": "tests/test_resources.py:340",
       "function": "test_the_instructions_name_the_guardrail_guide_and_its_outcome_classes",
-      "source_sha256": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "D",
@@ -2919,7 +2919,7 @@
     {
       "original": "tests/test_resources.py:375",
       "function": "test_scope_reports_which_retrieval_folders_are_configured",
-      "source_sha256": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "W",
@@ -5462,7 +5462,7 @@
     {
       "original": "tests/test_resources.py:360",
       "function": "test_the_instructions_keep_a_differing_figure_beside_the_tool_figure",
-      "source_sha256": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "D"

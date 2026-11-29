@@ -1,6 +1,6 @@
 # Australian tax calculators
 
-Australian Tax Calculators 1.4.0 is a standalone Rust binary with a JSON
+Australian Tax Calculators is a standalone Rust binary with a JSON
 stdin interface. It replaces the Python `austaxcalc` import API. The MCP
 server through 0.9.0 used the 0.2.0 Python package from PyPI. Later versions
 run the calculator executable and require the exact version they were
@@ -16,9 +16,8 @@ keeps the calculator release and MCP integration separate.
 
 </div>
 
-179 calculation worksheets for established facts, 148 of them in the released
-1.4.0; the sections below document their inputs and `worksheet-catalogue` lists
-them. Callers must establish every scope
+179 calculation worksheets for established facts. The sections below document
+their inputs and `worksheet-catalogue` lists them. Callers must establish every scope
 condition before calculating. `personal-tax-estimate` composes the personal
 ones into one year's tax and levies, and `fbt-return` composes the FBT ones
 into an employer's FBT return.
@@ -88,15 +87,13 @@ Other platforms build from source, as under Build and check. `australian-tax-cal
 runs both commands each week, and with the archive or `SHA256SUMS` altered in
 transit, which they must refuse.
 
-From the release after 1.4.0, the release workflow also publishes the same 2
+The 2.0.0 release workflow also publishes the same 2
 executables, byte for byte, as wheels of the PyPI distribution
 `australian-tax-calculators` for x86_64 Linux and Windows, so
-`uvx australian-tax-calculators` or `pip install australian-tax-calculators`
+`uvx australian-tax-calculators==2.0.0` or `pip install australian-tax-calculators==2.0.0`
 installs the `australian-tax-calculators` command with the released SHA-256
 that the MCP server checks. The job verifies the release's attestations and
-`SHA256SUMS` before it builds them. On other platforms these commands find no
-1.x wheel and can fall back to the retired Python 0.2.0, so build from source
-there.
+`SHA256SUMS` before it builds them. Build from source on other platforms.
 
 ## Use
 
@@ -111,7 +108,7 @@ echo '{"amount": "1100.00", "gst_inclusive": true, "scope_confirmed": true, "yea
 ```
 
 ```json
-{"ok":true,"engine":"australian-tax-calculators","engine_version":"1.4.0","calculation":"gst","period":"2025-26","amounts":{"gst":"100.00","exclusive":"1000.00","inclusive":"1100.00"},"rates":{"gst_rate":"0.10"},"scope":"One ordinary taxable supply at 10%, already classified by the operator. Excludes mixed supplies, exemptions, margin schemes, adjustments, tax invoice rounding across line items, input-credit entitlement and BAS preparation.","sources":["https://smallbusiness.taxsuperandyou.gov.au/goods-and-services-tax/fast-facts"],"source_checked":"2026-09-10","warnings":["Operator-confirmed facts and scope; eligibility is not independently verified.","Worksheet only, not advice, an assessment or a lodgment. Obtain human review."]}
+{"ok":true,"engine":"australian-tax-calculators","engine_version":"2.0.0","calculation":"gst","period":"2025-26","amounts":{"gst":"100.00","exclusive":"1000.00","inclusive":"1100.00"},"rates":{"gst_rate":"0.10"},"scope":"One ordinary taxable supply at 10%, already classified by the operator. Excludes mixed supplies, exemptions, margin schemes, adjustments, tax invoice rounding across line items, input-credit entitlement and BAS preparation.","sources":["https://smallbusiness.taxsuperandyou.gov.au/goods-and-services-tax/fast-facts"],"source_checked":"2026-09-10","warnings":["Operator-confirmed facts and scope; eligibility is not independently verified.","Worksheet only, not advice, an assessment or a lodgment. Obtain human review."]}
 ```
 
 Amounts come back as quoted decimal strings rather than numbers, so an amount
@@ -2714,7 +2711,16 @@ unless s 203-20 exempts the entity or the Commissioner permitted the
 percentage. The R&D deferral reduces later PAYG instalment and income tax
 credits (s 205-15(4)). A refund paid in the 3 months after the year's end that
 would put the account into deficit, or further into it, is taken into the year
-(s 205-50(2)).
+(s 205-50(2)) when working out franking deficit tax.
+
+To start the following year's worksheet, copy `rollover.opening_balance` and
+`rollover.rd_deferred_debit_brought_forward` into the corresponding inputs.
+These are the actual amounts at year end, before deeming any later refunds.
+Enter each refund on the date it was received, including its refundable R&D
+part. Enter any additional franking deficit tax arising from a prior-year
+refund as `prior_year_refund_fdt` on the date the liability arises
+(s 205-15(1) item 5). The worksheet already credits any actual opening
+deficit on the first day of the year.
 
 The deficit at the year's end is the franking deficit tax. The year's offset
 is that tax less 30% of the part attributable to item 1, 2, 3, 5 and 6 debits
