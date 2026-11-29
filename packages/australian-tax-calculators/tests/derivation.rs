@@ -1524,6 +1524,12 @@ fn cases() -> Vec<(&'static str, Value)> {
     cases
 }
 
+/// The `nth` case of `command` in `cases()`, counting from 0.
+fn case(command: &'static str, nth: usize) -> (&'static str, Value) {
+    let found = cases().into_iter().filter(|(c, _)| *c == command).nth(nth);
+    found.unwrap_or_else(|| panic!("no case {nth} of {command}"))
+}
+
 /// Unused leave cases beside the catalogue's Schedule 7 example (Norman): each
 /// branch of the reason, the accrual parts, the $300 limit and no TFN.
 const LEAVE: [&str; 5] = [
@@ -2222,7 +2228,7 @@ fn every_corpus_case_of_a_derived_command_is_explained_or_refused_alike() {
 
 #[test]
 fn a_step_value_changed_without_its_amount_is_caught() {
-    let (command, input) = &cases()[0];
+    let (command, input) = &case("fbt", 0);
     let doc = derive(command, input);
     assert!(problems(&doc).is_empty());
     let mut edited = doc.clone();
@@ -2278,7 +2284,7 @@ fn only_the_very_large_component_may_hide_a_negative_value() {
 #[test]
 fn the_ato_examples_show_their_operands() {
     // The statutory formula for the taxable values in the ATO's MantCo example.
-    let doc = derive("fbt", &cases()[1].1);
+    let doc = derive("fbt", &case("fbt", 1).1);
     let working = |doc: &Value, i: usize| doc["steps"][i]["working"].as_str().unwrap().to_string();
     assert!(working(&doc, 0).starts_with(concat!(
         "type_one_value x (fbt_rate + 0.10) / ((1 - fbt_rate) x (1 + 0.10) x fbt_rate)",
@@ -2296,7 +2302,7 @@ fn the_ato_examples_show_their_operands() {
     );
     assert_eq!(doc["steps"][6]["value"], "21453.15");
     // Item 23A example 6: $32,000 for 274 of 365 days.
-    let doc = derive("fbt-car-statutory", &cases()[5].1);
+    let doc = derive("fbt-car-statutory", &case("fbt-car-statutory", 0).1);
     assert_eq!(
         working(&doc, 1),
         "cents(base_value x statutory_percentage x days_available / days_in_year) \
@@ -2304,7 +2310,10 @@ fn the_ato_examples_show_their_operands() {
     );
     assert_eq!(doc["steps"][1]["authority"], "FBTAA s 9(1)");
     // ¶3-020: s 10(5) takes the lower statutory formula value.
-    let doc = derive("fbt-car-operating-cost", &cases()[10].1);
+    let doc = derive(
+        "fbt-car-operating-cost",
+        &case("fbt-car-operating-cost", 0).1,
+    );
     assert_eq!(
         working(&doc, 2),
         "running_costs + lease_charges + deemed_depreciation + deemed_interest \
@@ -2317,7 +2326,7 @@ fn the_ato_examples_show_their_operands() {
     );
     assert_eq!(doc["steps"][8]["authority"], "FBTAA s 10(5)");
     // Division 293, Jan: $240,000 and $15,000 give $5,000 taxed at 15%.
-    let doc = derive("division-293", &cases()[15].1);
+    let doc = derive("division-293", &case("division-293", 0).1);
     assert_eq!(
         working(&doc, 1),
         "max(0, combined_income_and_contributions - threshold) \
@@ -2328,7 +2337,7 @@ fn the_ato_examples_show_their_operands() {
         "taxable_contributions x rate = 5000.00 x 0.15 = 750.0000"
     );
     // Thavi a year on: $250,000 at 5% for 181 of 365 days, rounded to $6,200.
-    let doc = derive("pension-minimum", &cases()[20].1);
+    let doc = derive("pension-minimum", &case("pension-minimum", 1).1);
     assert!(
         working(&doc, 1).starts_with(
             "account_balance_used x percentage_factor x days / days_in_year \
@@ -2342,7 +2351,7 @@ fn the_ato_examples_show_their_operands() {
         ["6198.63", "6200.00"]
     );
     // A full year is cl 1(1)'s formula alone: account balance x percentage factor.
-    let doc = derive("pension-minimum", &cases()[19].1);
+    let doc = derive("pension-minimum", &case("pension-minimum", 0).1);
     assert_eq!(
         working(&doc, 1),
         "account_balance_used x percentage_factor = 600000.00 x 0.05 = 30000.0000"
@@ -2352,26 +2361,26 @@ fn the_ato_examples_show_their_operands() {
 /// Each branch's final amount, as its provision sets it.
 #[test]
 fn each_branch_gives_the_amount_its_source_sets() {
-    let amount = |case: usize, id: &str| {
-        let (command, input) = &cases()[case];
+    let amount = |command, nth, id: &str| {
+        let (command, input) = &case(command, nth);
         derive(command, input)["result"]["amounts"][id].clone()
     };
     // s 293-20(1): $220,000 does not exceed $250,000; $325,000 exceeds it by
     // $75,000, so the lesser is the $25,000 of contributions, taxed at 15%.
-    assert_eq!(amount(16, "division_293_tax"), "0.00");
-    assert_eq!(amount(17, "division_293_tax"), "3750.00");
+    assert_eq!(amount("division-293", 1, "division_293_tax"), "0.00");
+    assert_eq!(amount("division-293", 2, "division_293_tax"), "3750.00");
     // s 293-20(2): nil low tax contributions, so no taxable contributions.
-    assert_eq!(amount(18, "taxable_contributions"), "0.00");
+    assert_eq!(amount("division-293", 3, "taxable_contributions"), "0.00");
     // cl 4: started on 1 June, so nothing is required.
-    assert_eq!(amount(21, "minimum_payment"), "0.00");
+    assert_eq!(amount("pension-minimum", 2, "minimum_payment"), "0.00");
     // cl 5: $4,005 ends in an exact $5, so it rounds up to $4,010.
-    assert_eq!(amount(22, "minimum_payment"), "4010.00");
+    assert_eq!(amount("pension-minimum", 3, "minimum_payment"), "4010.00");
 }
 
 #[test]
 fn each_step_cites_the_provision_its_branch_applies() {
-    let authority = |case: usize, id: &str| {
-        let (command, input) = &cases()[case];
+    let authority = |command, nth, id: &str| {
+        let (command, input) = &case(command, nth);
         let doc = derive(command, input);
         let steps = doc["steps"].as_array().unwrap();
         let step = steps.iter().find(|s| s["id"] == id).unwrap();
@@ -2379,34 +2388,68 @@ fn each_step_cites_the_provision_its_branch_applies() {
     };
     // s 8A exempts an electric car; a car it does not exempt keeps its s 9 or
     // s 10 value.
-    assert_eq!(authority(5, "taxable_value"), "FBTAA s 9(1)");
-    assert_eq!(authority(9, "taxable_value"), "FBTAA s 8A");
-    assert_eq!(authority(10, "taxable_value"), "FBTAA s 10(2) and (5)");
-    assert_eq!(authority(13, "taxable_value"), "FBTAA s 8A");
+    assert_eq!(
+        authority("fbt-car-statutory", 0, "taxable_value"),
+        "FBTAA s 9(1)"
+    );
+    assert_eq!(
+        authority("fbt-car-statutory", 4, "taxable_value"),
+        "FBTAA s 8A"
+    );
+    assert_eq!(
+        authority("fbt-car-operating-cost", 0, "taxable_value"),
+        "FBTAA s 10(2) and (5)"
+    );
+    assert_eq!(
+        authority("fbt-car-operating-cost", 3, "taxable_value"),
+        "FBTAA s 8A"
+    );
     // s 9(1) gives the statutory formula value that s 10(5) compares.
     assert_eq!(
-        authority(10, "statutory_formula_taxable_value"),
+        authority(
+            "fbt-car-operating-cost",
+            0,
+            "statutory_formula_taxable_value"
+        ),
         "FBTAA s 9(1) and s 10(5)"
     );
     // s 10(3)(a)(iii) deems depreciation and interest for an owned car only.
     let owned = "FBTAA s 11(1), (1AA) and (1A)";
     let leased = "FBTAA s 10(3)(a)(iii): owned cars only, so nil for a leased car";
-    assert_eq!(authority(10, "deemed_depreciation"), owned);
+    assert_eq!(
+        authority("fbt-car-operating-cost", 0, "deemed_depreciation"),
+        owned
+    );
     // An owned car with a nil depreciated value is still an owned car.
-    assert_eq!(authority(11, "deemed_depreciation"), owned);
-    assert_eq!(authority(13, "deemed_depreciation"), leased);
-    assert_eq!(authority(13, "deemed_interest"), leased);
+    assert_eq!(
+        authority("fbt-car-operating-cost", 1, "deemed_depreciation"),
+        owned
+    );
+    assert_eq!(
+        authority("fbt-car-operating-cost", 3, "deemed_depreciation"),
+        leased
+    );
+    assert_eq!(
+        authority("fbt-car-operating-cost", 3, "deemed_interest"),
+        leased
+    );
     // SISR Schedule 7 cl 3 pro-rates only a part year, and cl 4 removes the
     // minimum for a pension started in the year's last 30 days.
     let before_rounding = "minimum_before_rounding";
-    assert_eq!(authority(19, before_rounding), "SISR Schedule 7 cl 1(1)");
     assert_eq!(
-        authority(20, before_rounding),
+        authority("pension-minimum", 0, before_rounding),
+        "SISR Schedule 7 cl 1(1)"
+    );
+    assert_eq!(
+        authority("pension-minimum", 1, before_rounding),
         "SISR Schedule 7 cl 1(1) and cl 3"
     );
-    assert_eq!(authority(21, before_rounding), "SISR Schedule 7 cl 4");
     assert_eq!(
-        authority(15, "division_293_tax"),
+        authority("pension-minimum", 2, before_rounding),
+        "SISR Schedule 7 cl 4"
+    );
+    assert_eq!(
+        authority("division-293", 0, "division_293_tax"),
         "Superannuation (Sustaining the Superannuation Contribution Concession) Imposition Act 2013 s 5"
     );
 }
@@ -3157,26 +3200,26 @@ fn a_refused_input_gets_the_commands_own_refusal() {
         assert_eq!(derived.unwrap_err(), plain);
         plain.code
     };
-    let mut input = cases()[0].1.clone();
+    let mut input = case("fbt", 0).1;
     input["scope_confirmed"] = json!(false);
     assert_eq!(refused("fbt", input), "scope.not_confirmed");
-    let mut input = cases()[5].1.clone();
+    let mut input = case("fbt-car-statutory", 0).1;
     input["days_available"] = json!(366);
     assert_eq!(
         refused("fbt-car-statutory", input),
         "input.day_count_invalid"
     );
-    let mut input = cases()[10].1.clone();
+    let mut input = case("fbt-car-operating-cost", 0).1;
     input["lease_charges"] = json!("1.00");
     assert_eq!(
         refused("fbt-car-operating-cost", input),
         "fbt_car.cost_basis_conflict"
     );
     assert_eq!(refused("fbt", json!([])), "input.not_object");
-    let mut input = cases()[15].1.clone();
+    let mut input = case("division-293", 0).1;
     input["low_tax_contributions"] = json!("0.001");
     assert_eq!(refused("division-293", input), "input.amount_invalid");
-    let mut input = cases()[19].1.clone();
+    let mut input = case("pension-minimum", 0).1;
     input["days"] = json!(0);
     assert_eq!(refused("pension-minimum", input), "input.day_count_invalid");
     let mut input = payg(PAYG[7].1);
@@ -3233,7 +3276,7 @@ fn derive_refuses_what_it_does_not_explain() {
         );
     }
     // A key derive does not take is refused, not ignored.
-    let (command, input) = &cases()[0];
+    let (command, input) = &case("fbt", 0);
     let extra = json!({"command": command, "input": input, "steps": false});
     assert_eq!(code(extra), "input.field_unknown");
     let request = json!({"command": "payg-gross-up", "input": {}});
@@ -3286,7 +3329,7 @@ fn the_binary_derives_and_refuses_with_a_code() {
             String::from_utf8(out.stdout).unwrap(),
         )
     };
-    let (command, input) = &cases()[5];
+    let (command, input) = &case("fbt-car-statutory", 0);
     let envelope = json!({"command": command, "input": input}).to_string();
     let (code, out) = run(&["derive"], &envelope);
     assert_eq!(code, 0);
