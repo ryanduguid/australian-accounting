@@ -200,6 +200,10 @@ fn refusals_name_what_is_not_covered_or_cannot_exist() {
         assert!(error.contains(message), "{changes}: {error}");
     }
     assert_eq!(refusal(&json!([])), "request must be one JSON object");
+    assert_eq!(
+        evaluate("bas-checklists", &base()).unwrap_err(),
+        "unknown JSON command: 'bas-checklists'"
+    );
 }
 
 #[test]
