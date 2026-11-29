@@ -2159,8 +2159,8 @@ fn problems(doc: &Value) -> Vec<String> {
     found
 }
 
-#[test]
-fn every_derived_amount_is_recomputed_from_its_working() {
+/// The cases above and each derived command's catalogue example.
+fn every_case() -> Vec<(&'static str, Value)> {
     let catalogue = api::evaluate("worksheet-catalogue", &json!({})).unwrap();
     let mut cases = cases();
     for command in DERIVED {
@@ -2168,7 +2168,42 @@ fn every_derived_amount_is_recomputed_from_its_working() {
         facts.as_object_mut().unwrap().remove("kind");
         cases.push((command, facts));
     }
-    for (command, input) in cases {
+    cases
+}
+
+#[test]
+fn the_readme_names_every_function_a_working_uses() {
+    let readme = include_str!("../README.md");
+    let mut used = std::collections::BTreeSet::new();
+    for (command, input) in every_case() {
+        let doc = derive(command, &input);
+        for working in doc["steps"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| &s["working"])
+        {
+            let working = working.as_str().unwrap();
+            for (at, _) in working.match_indices('(') {
+                let head =
+                    working[..at].trim_end_matches(|c: char| c.is_ascii_alphanumeric() || c == '_');
+                used.insert(working[head.len()..at].to_string());
+            }
+        }
+    }
+    used.remove("");
+    assert!(used.contains("cents"), "{used:?}");
+    for name in used {
+        assert!(
+            readme.contains(&format!("`{name}`")),
+            "README's notation omits {name}"
+        );
+    }
+}
+
+#[test]
+fn every_derived_amount_is_recomputed_from_its_working() {
+    for (command, input) in every_case() {
         let doc = derive(command, &input);
         assert_eq!(doc["format"], "australian-tax-calculators/derivation/1");
         assert_eq!(doc["input"], input);
