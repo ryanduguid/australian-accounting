@@ -5613,7 +5613,9 @@ Choices the Act leaves to the reader:
   relevant number other than a term of years or one life are the
   Commissioner's and are refused.
 - The D11 shortcuts were found for 2025-26 only; earlier years use `formula`.
-- The amount is kept to the cent; the Act gives no rounding rule.
+- The amount is kept to the cent; the Act gives no rounding rule. The
+  excluded amount is rounded to the cent before it is taken from the
+  annuity, so the excluded and assessable amounts add up to the annuity.
 
 ## Scholarship exemption
 

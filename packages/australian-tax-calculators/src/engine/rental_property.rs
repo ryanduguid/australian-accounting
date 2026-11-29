@@ -24,7 +24,8 @@ mod capital_works;
 
 use super::{
     Arg, Result, Step, borrowing_expenses_schedule, cents, date_arg, derived_result,
-    finite_between, flag, int, money, rate, refuse, resident_tax, scope, step, whole_dollars,
+    finite_between, flag, int, money, precise, rate, refuse, resident_tax, scope, step,
+    whole_dollars,
 };
 use crate::dates;
 use crate::decimal::{Decimal, Rounding};
@@ -336,16 +337,21 @@ fn interest(loans: &Arg, held: &Held) -> Result<(Step, Vec<Value>)> {
     let mut total = int(0);
     for (i, value) in list(loans, "loans")?.iter().enumerate() {
         let (charged, rental, whole) = at(&format!("loan {}", i + 1), loan(value))?;
-        let deduction = cents(
-            charged
-                .mul(&rental)?
-                .div(&whole)?
-                .mul(&available)?
-                .div(&days)?,
-        );
-        let deduction = deduction?;
+        // The interest times the rental principal and the days available,
+        // over the whole principal times the days held, divided last in the
+        // 40-digit context: worked as 2 quotients, an exact half cent such as
+        // $16,213.30 x 43/48 x 60/365, $2,387.575, fell just under it and
+        // showed $2,387.57. Each amount is at most 1e12 to the cent and the
+        // days at most 366, so both products are exact, and the quotient,
+        // at most the interest, is off by under 1e-27, whilst one that is
+        // not a half cent lies at least 1e-19 from one: the cents are exact.
+        let deduction = precise(|| {
+            let product = charged.mul(&rental)?.mul(&available)?;
+            let deduction = cents(product.div(&whole.mul(&days)?)?)?;
+            Ok(deduction)
+        })?;
         terms.push(format!(
-            "cents({charged} x {rental} / {whole} x {} / {})",
+            "cents({charged} x {rental} x {} / ({whole} x {}))",
             held.available, held.days
         ));
         rows.push(json!({

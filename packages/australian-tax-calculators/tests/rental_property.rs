@@ -96,6 +96,17 @@ fn example_12_apportions_a_mixed_use_loan() {
     assert_eq!(amount(&part, "interest"), "2295.08");
 }
 
+/// $16,213.30 x 43,000 / 48,000 x 60 / 365 is $2,387.575 exactly; worked as
+/// 2 quotients it showed $2,387.57.
+#[test]
+fn a_loans_half_cent_of_interest_rounds_up() {
+    let input = with(json!({"days_available": 60, "loans": [{
+        "interest": "16213.30", "principal_for_rental": "43000.00",
+        "principal_total": "48000.00", "redrawn_in_year": false,
+    }]}));
+    assert_eq!(amount(&input, "interest"), "2387.58");
+}
+
 fn borrowing(start: &str, end: &str, repaid: Value, amount: &str, using: Value) -> Value {
     json!([{
         "borrowing_expenses": amount, "loan_start": start, "loan_term_end": end,
