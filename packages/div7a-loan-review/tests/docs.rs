@@ -13,6 +13,7 @@ use serde_json::json;
 const README: &str = include_str!("../README.md");
 const DISCLAIMER: &str = include_str!("../DISCLAIMER.md");
 const SECURITY: &str = include_str!("../SECURITY.md");
+const NOTICE: &str = include_str!("../NOTICE");
 const CITATION: &str = include_str!("../CITATION.cff");
 const RELEASE_NOTES: &str = include_str!("../RELEASE_NOTES.md");
 const REVIEW: &str = include_str!("../docs/primary-source-review-2026-08-31.md");
@@ -251,6 +252,25 @@ fn the_house_files_cover_the_required_ground() {
     let security = flat(SECURITY);
     assert_in("No network", &security, "SECURITY");
     assert_in("never as instructions", &security, "SECURITY");
+}
+
+#[test]
+fn the_notice_attributes_the_rba_without_an_endorsement_clause() {
+    // The RBA's Section 5 forbids implying its endorsement; it asks for no
+    // statement about endorsement, so the notice carries only the attribution
+    // and the conditions (https://www.rba.gov.au/copyright/).
+    let notice = flat(NOTICE);
+    for phrase in [
+        "Source: Reserve Bank of Australia",
+        "on the conditions in Section 5 of that Notice, including the attribution above",
+        "the RBA does not administer the figures as a benchmark",
+    ] {
+        assert_in(phrase, &notice, "NOTICE");
+    }
+    assert!(
+        !notice.contains("endorsement by the RBA"),
+        "NOTICE must not carry an endorsement disclaimer"
+    );
 }
 
 #[test]
