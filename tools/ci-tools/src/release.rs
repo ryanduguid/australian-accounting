@@ -147,10 +147,12 @@ enum Token {
     DryRun {
         explicit: bool,
     },
-    /// `-h`, or `-h` followed by more characters (valid only if they are all `h`).
+    /// `-h`, `--help` or an abbreviation; argparse refused some forms with more after them.
     Help {
         valid: bool,
     },
+    /// `--=…`, which could be either long option.
+    Ambiguous,
     Unknown,
 }
 
@@ -181,18 +183,20 @@ pub fn run(args: &[String], host: &mut dyn Host, out: &mut dyn Write, err: &mut 
 /// argparse's reading of `components` (one or more) and `--dry-run`, with its
 /// abbreviations, `--`, `=` forms and the order in which it reported errors.
 fn parse(args: &[String]) -> Result<Parsed, String> {
-    let mut tokens = Vec::with_capacity(args.len());
     let mut dashes = false;
-    for arg in args {
-        tokens.push(if dashes {
-            Token::Positional
-        } else if arg == "--" {
-            dashes = true;
-            Token::Dashes
-        } else {
-            token(arg)?
-        });
-    }
+    let tokens: Vec<Token> = args
+        .iter()
+        .map(|arg| {
+            if dashes {
+                Token::Positional
+            } else if arg == "--" {
+                dashes = true;
+                Token::Dashes
+            } else {
+                token(arg)
+            }
+        })
+        .collect();
     let (mut components, mut extras, mut dry_run) = (None, Vec::new(), false);
     let mut index = 0;
     while index < args.len() {
@@ -200,6 +204,12 @@ fn parse(args: &[String]) -> Result<Parsed, String> {
             Token::Help { valid: true } => return Ok(Parsed::Help),
             Token::Help { valid: false } | Token::DryRun { explicit: true } => {
                 return Err(format!("{}: ignored explicit argument", args[index]));
+            }
+            Token::Ambiguous => {
+                return Err(format!(
+                    "ambiguous option: {} could match --help, --dry-run",
+                    args[index]
+                ));
             }
             Token::DryRun { explicit: false } => dry_run = true,
             Token::Unknown => extras.push(args[index].as_str()),
@@ -234,49 +244,44 @@ fn parse(args: &[String]) -> Result<Parsed, String> {
     Ok(Parsed::Release(components, dry_run))
 }
 
-fn token(arg: &str) -> Result<Token, String> {
+fn token(arg: &str) -> Token {
     if !arg.starts_with('-') || arg == "-" {
-        return Ok(Token::Positional);
+        return Token::Positional;
+    }
+    if !arg.starts_with("--") {
+        // argparse read `-hh`, `-hx` and `-h x` as help (the rest as more short
+        // options, ignored once help runs) and refused `-h=x` and `-h-x`.
+        return match arg.strip_prefix("-h") {
+            Some(rest) => Token::Help {
+                valid: !rest.trim_start_matches('h').starts_with(['=', '-']),
+            },
+            None if looks_negative(arg) || arg.contains(' ') => Token::Positional,
+            None => Token::Unknown,
+        };
     }
     let (name, explicit) = match arg.split_once('=') {
         Some((name, _)) => (name, true),
         None => (arg, false),
     };
-    if !arg.starts_with("--") {
-        // argparse read `-hh` as -h twice; `-hx`, `-h=x` and `-h x` failed on the rest.
-        return Ok(match arg.strip_prefix("-h") {
-            Some(rest) => Token::Help {
-                valid: rest.chars().all(|c| c == 'h'),
-            },
-            None if is_negative_number(arg) || arg.contains(' ') => Token::Positional,
-            None => Token::Unknown,
-        });
-    }
     let matches: Vec<&str> = ["--dry-run", "--help"]
         .into_iter()
         .filter(|option| option.starts_with(name))
         .collect();
     match matches[..] {
-        [_, _] => Err(format!(
-            "ambiguous option: {arg} could match --dry-run, --help"
-        )),
-        ["--dry-run"] => Ok(Token::DryRun { explicit }),
-        [_] => Ok(Token::Help { valid: !explicit }),
-        _ if arg.contains(' ') => Ok(Token::Positional),
-        _ => Ok(Token::Unknown),
+        [_, _] => Token::Ambiguous,
+        ["--dry-run"] => Token::DryRun { explicit },
+        [_] => Token::Help { valid: !explicit },
+        _ if arg.contains(' ') => Token::Positional,
+        _ => Token::Unknown,
     }
 }
 
-/// argparse's `^-\d+$|^-\d*\.\d+$`, where `$` also matched before a final
-/// newline; `\d` is any Unicode decimal digit there and ASCII here.
-fn is_negative_number(arg: &str) -> bool {
+/// argparse's `-\.?\d` at the start: a negative number is a positional
+/// argument. `\d` is a Unicode decimal digit there; here any numeric character.
+fn looks_negative(arg: &str) -> bool {
     let number = &arg[1..];
-    let number = number.strip_suffix('\n').unwrap_or(number);
-    let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
-    match number.split_once('.') {
-        None => !number.is_empty() && digits(number),
-        Some((whole, fraction)) => digits(whole) && !fraction.is_empty() && digits(fraction),
-    }
+    let number = number.strip_prefix('.').unwrap_or(number);
+    number.chars().next().is_some_and(char::is_numeric)
 }
 
 struct Plan {
@@ -448,6 +453,12 @@ impl Releaser<'_> {
                 "{component}: no pyproject.toml under packages/ or apps/"
             ));
         };
+        // Python's tomllib refused a byte order mark.
+        if pyproject.starts_with('\u{feff}') {
+            return Err(format!(
+                "{component}: pyproject.toml is not TOML: it starts with a byte order mark"
+            ));
+        }
         let pyproject: Value = toml::from_str(&pyproject).map_err(|error| {
             format!(
                 "{component}: pyproject.toml is not TOML: {}",

@@ -25,7 +25,7 @@ Intended differences, each pinned by a test in `tests/rate_expiry.rs`:
 
 Replaces `.github/ci/release.py`; `just release` runs it with `cargo run --locked --quiet -- release` from this directory. It runs the same checks in the same order, runs the same `git` and `gh` commands with the same arguments (each as an argument vector, never through a shell), reads the same PyPI page, polls and waits as often and as long, and prints the same stdout lines and `release: ` refusal lines. Exit codes are unchanged: 0 released (or, with `--dry-run`, would be), 1 a refusal, 2 a usage error. Like the script, it reads every file it checks from `main`'s head commit through `git show`, so the state of the working tree does not matter.
 
-The command line is read as argparse read it: `--dry-run` anywhere before or after the components (but not between them), its abbreviations (`--d`, `--dry`), `--` before components that start with `-`, `-1`-style numbers and arguments with a space as components, and `-h`, `--help` and their abbreviations as help.
+The command line is read as Python 3.14's and 3.15's argparse read it: `--dry-run` before or after the components but not between them, its abbreviations (`--d`, `--dry`), `--` before components that start with `-`, arguments that start with `-` and a digit (or `-.` and a digit) or hold a space as components, `-h`, `--help`, their abbreviations and `-h` followed by other letters as help, and the same refusals (`--dry-run=…`, `-h=…`, `-h-…`, `--=…`, unknown options, components after `--dry-run`), each at the same point in the command line.
 
 The parity run gave both the same scenarios through fake `git` and `gh` on PATH, with PyPI's answer and the clock taken from the scenario, and compared exit code, stdout, stderr and the order of every `git`, `gh`, PyPI and sleep call. PARITY_SUMMARY
 
@@ -33,8 +33,13 @@ Intended differences, each pinned by a test in `tests/release.rs`:
 
 - Where Python raised an exception and printed a traceback, the command prints one `release: ` line; the exit code (1) and the commands run before it are the same. That covers a pyproject that is not TOML or lacks `project`, `name` or `version`, a version that is not a string, a GitHub answer that is not JSON or lacks a key the script read, a value of a type the script could not use, output from `git` or `gh` that is not UTF-8, `git` or `gh` missing, and PyPI unreachable. After a tag is pushed, such a line also names the components left untagged, as every other refusal there does.
 - Help and usage errors are worded for `ci-tools release`; their exit codes (0 and 2) and the command lines that reach them are argparse's, and neither runs anything.
-- TOML 1.1 syntax in a pyproject is read (Python 3.15's `tomllib` reads it too; 3.14's did not).
-- DIFF_EXTRA
+- TOML 1.1 syntax in a pyproject (a `\e` escape, a trailing comma in an inline table) is read, as Python 3.15's `tomllib` reads it; under Python 3.14 the script failed on it. `just release` ran the script under the repository's `.python-version`, 3.15.
+- A GitHub answer holding `NaN` or `Infinity`, which Python's `json` read and GitHub's API does not send, is refused as not JSON.
+- A pyproject `name` that is a TOML date is shown in TOML's form, `{'$__toml_private_datetime': '1979-05-27'}`, where Python showed `datetime.date(1979, 5, 27)`; both refuse it.
+- In a refusal, a character outside Latin-1 that Python's `repr` escaped (such as U+2028) is shown as itself, and an argument that is not UTF-8 is shown with U+FFFD where Python showed `\udcff`.
+- A component that starts with `-` and a numeric character other than a decimal digit (such as `-²`) is read as a component (exit 1 at the name check) where argparse called it an unknown option (exit 2).
+- A float in a refusal is shown in Rust's form (`100000000000000000000.0` where Python showed `1e+20`); GitHub sends integers there.
+- PyPI's 30-second limit covers the whole request rather than each socket wait.
 
 ## Helpers still in Python
 

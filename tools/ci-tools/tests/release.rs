@@ -404,6 +404,8 @@ fn refuses_a_name_that_is_not_a_component() {
         ("new\nline\r", "'new\\nline\\r'"),
         ("\u{1}\u{7f}\u{a0}\u{ad}", "'\\x01\\x7f\\xa0\\xad'"),
         ("é", "'é'"),
+        // Python's repr escaped this one as ' '.
+        ("a\u{2028}", "'a\u{2028}'"),
         ("a_b", "'a_b'"),
     ] {
         refuses(
@@ -492,6 +494,15 @@ fn refuses_a_pyproject_that_cannot_be_read() {
         (
             "[project]\nname = \"solomons-sword\"\n",
             "an answer has no 'version'",
+        ),
+        (
+            "\u{feff}[project]\nname = \"solomons-sword\"\nversion = \"0.3.3\"\n",
+            "solomons-sword: pyproject.toml is not TOML: it starts with a byte order mark",
+        ),
+        // Python showed `datetime.date(1979, 5, 27)`; both refuse.
+        (
+            "[project]\nname = 1979-05-27\nversion = \"0.3.3\"\n",
+            "solomons-sword: pyproject name is {'$__toml_private_datetime': '1979-05-27'}",
         ),
     ] {
         refuses(
@@ -1282,6 +1293,16 @@ fn refuses_a_release_run_answer_of_an_unexpected_shape() {
 }
 
 #[test]
+fn refuses_json_that_python_alone_read() {
+    // Python's json module read NaN and Infinity; GitHub's API never sends them.
+    refuses(
+        |f| f.immutable = r#"{"enabled": true, "x": NaN}"#.into(),
+        "immutable-releases answered something that is not JSON",
+        &["--dry-run", "solomons-sword"],
+    );
+}
+
+#[test]
 fn takes_a_toml_1_1_pyproject() {
     // Python 3.14's tomllib read TOML 1.0 and failed on this; Python 3.15's reads it.
     let mut fake = Fake::new();
@@ -1347,6 +1368,9 @@ fn reads_the_command_line_as_argparse_did() {
         (&["--dry-run", "-1.5"], "'-1.5'"),
         (&["--dry-run", "-.5"], "'-.5'"),
         (&["--dry-run", "-7\n"], "'-7\\n'"),
+        (&["--dry-run", "-1."], "'-1.'"),
+        (&["--dry-run", "-1x"], "'-1x'"),
+        (&["--dry-run", "-١"], "'-١'"),
         (&["--dry-run", "-x y"], "'-x y'"),
         (&["--dry-run", "--x y"], "'--x y'"),
         (&["--dry-run", "-"], "'-'"),
@@ -1368,8 +1392,12 @@ fn reads_the_command_line_as_argparse_did() {
         &["--he"],
         &["--h"],
         &["-hh"],
+        &["-hx"],
+        &["-hhx"],
+        &["-h x"],
         &["a", "-h", "--bogus"],
         &["-h", "--dry-run=x"],
+        &["-h", "--=x"],
     ];
     for args in helps {
         let (code, out, err, calls) = parsed(args);
@@ -1398,13 +1426,18 @@ fn reads_the_command_line_as_argparse_did() {
         ),
         (&["--dry=1", "a"], "--dry=1: ignored explicit argument"),
         (&["--help=1"], "--help=1: ignored explicit argument"),
-        (&["-hx"], "-hx: ignored explicit argument"),
+        (&["-h-x"], "-h-x: ignored explicit argument"),
         (&["-h=x"], "-h=x: ignored explicit argument"),
-        (&["-h x"], "-h x: ignored explicit argument"),
+        (&["-hh=x"], "-hh=x: ignored explicit argument"),
         (
             &["--=x", "-h"],
-            "ambiguous option: --=x could match --dry-run, --help",
+            "ambiguous option: --=x could match --help, --dry-run",
         ),
+        (
+            &["a", "--="],
+            "ambiguous option: --= could match --help, --dry-run",
+        ),
+        (&["-.", "a"], "unrecognized arguments: -."),
         (&["a", "--bogus"], "unrecognized arguments: --bogus"),
         (&["-x", "a"], "unrecognized arguments: -x"),
         (&["---dry-run", "a"], "unrecognized arguments: ---dry-run"),
