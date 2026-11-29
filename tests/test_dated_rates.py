@@ -256,7 +256,6 @@ class DatedRateTests(unittest.TestCase):
                 self.assertEqual(Decimal(row["max_contributions_base"]), (base // 10) * 10)
 
 
-
 ACT_SHORT_NAMES = {"Income Tax Assessment Act 1997": "ITAA 1997"}
 
 
