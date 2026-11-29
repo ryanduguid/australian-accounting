@@ -142,12 +142,26 @@ class ReleaseChecksTests(unittest.TestCase):
         text = (
             ROOT / ".github" / "workflows" / "release-australian-tax-calculators.yml"
         ).read_text(encoding="utf-8")
-        trigger = text.split("\non:\n", 1)[1].split("\n\n", 1)[0]
-        self.assertEqual(trigger, '  push:\n    tags: ["australian-tax-calculators/v*"]')
         self.assertNotIn("secrets.", text)
-        job = text.split("\n  pypi:\n", 1)[1]
-        self.assertIsNone(re.search(r"(?m)^  \S", job), "the pypi job must be the last job")
+        self.assertNotIn("continue-on-error", text)
+        # A comment or a blank line never holds a safeguard, so neither can hide one.
+        code = "\n".join(
+            line for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")
+        )
+        self.assertIn(
+            '\non:\n  push:\n    tags: ["australian-tax-calculators/v*"]\n'
+            "permissions:\n  contents: read\nconcurrency:\n",
+            code,
+        )
+        jobs = re.findall(r"(?m)^  ([\w-]+):$", code.split("\njobs:\n", 1)[1])
+        self.assertEqual(jobs, ["release", "pypi"])
+        uses = re.findall(r"(?m)^\s*(?:-\s+)?uses\s*:\s*(\S+)", code)
+        self.assertEqual(len(uses), 3)
+        for action in uses:
+            self.assertRegex(action, r"@[0-9a-f]{40}$")
+        job = code.split("\n  pypi:\n", 1)[1]
         self.assertIn("\n    needs: release\n", job)
+        self.assertIsNone(re.search(r"(?m)^    if\s*:", job), "the pypi job runs only on success")
         self.assertIn("\n      name: pypi-australian-tax-calculators\n", job)
         block = job.split("\n    permissions:\n", 1)[1].split("\n    steps:\n", 1)[0]
         permissions = dict(
@@ -156,28 +170,33 @@ class ReleaseChecksTests(unittest.TestCase):
         self.assertEqual(
             permissions, {"attestations": "read", "contents": "read", "id-token": "write"}
         )
-        uses = re.findall(r"(?m)^\s*(?:- )?uses: (\S+)", job)
-        self.assertEqual(len(uses), 2)
-        for action in uses:
-            self.assertRegex(action, r"@[0-9a-f]{40}$")
-        publish = job.split("uses: pypa/gh-action-pypi-publish@", 1)[1].split("\n      - ", 1)[0]
-        self.assertNotIn("with:", publish)
+        # The publish step is its pinned action alone: no inputs, so no password.
+        self.assertRegex(
+            job,
+            r"\n      - name: Publish to PyPI via trusted publishing\n"
+            r"        uses: pypa/gh-action-pypi-publish@[0-9a-f]{40} # v\S+\n      - ",
+        )
         wrap = job.split("- name: Wrap the attested release executables in wheels\n", 1)[1]
-        wrap = wrap.split("\n      - ", 1)[0]
+        wrap = wrap.split("\n      - ", 1)[0].split("run: |\n", 1)[1]
         for pin in (
             "--signer-workflow ryanduguid/release-policy/.github/workflows/release-binary.yml",
             '--source-digest "$GITHUB_SHA"',
             '--signer-digest "$policy"',
         ):
             self.assertIn(pin, wrap)
+        lines = [line.strip() for line in wrap.splitlines()]
+        self.assertEqual(lines[0], "set -euo pipefail")
+        # Whole lines, in order: a verification cannot lose its pins or turn non-fatal.
         order = [
-            "gh attestation verify SHA256SUMS",
-            "sha256sum --check",
-            'gh attestation verify "$archive"',
-            "calculators_wheel.py",
+            'gh attestation verify SHA256SUMS "${pins[@]}"',
+            "sha256sum --check --ignore-missing --strict SHA256SUMS",
+            'gh attestation verify "$archive" "${pins[@]}"',
+            'python3 -I "$GITHUB_WORKSPACE/.github/ci/calculators_wheel.py" "$archive" '
+            '"$GITHUB_WORKSPACE/dist"',
         ]
-        positions = [wrap.find(step) for step in order]
-        self.assertNotIn(-1, positions)
+        for line in order:
+            self.assertIn(line, lines)
+        positions = [lines.index(line) for line in order]
         self.assertEqual(positions, sorted(positions))
 
     def test_the_mcp_release_runs_its_demo_against_the_pypi_pins(self) -> None:
