@@ -122,6 +122,15 @@ updates:
       default-days: 7
     open-pull-requests-limit: 1
 
+  # The commands the workflows run.
+  - package-ecosystem: cargo
+    directory: /tools/ci-tools
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+
   # The PAYG withholding npm package's WebAssembly crate.
   - package-ecosystem: cargo
     directory: /tools/payg-withholding-npm
