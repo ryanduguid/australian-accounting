@@ -4,6 +4,10 @@
 
 ### Added
 
+- The release also publishes its x86_64 Linux and Windows executables, byte
+  for byte, as wheels of the PyPI distribution `australian-tax-calculators`,
+  so `uvx australian-tax-calculators` runs this binary. The 1.x wheels hold no
+  Python module: the 0.2.0 `austaxcalc` import API stays retired.
 - `payroll-tax-group` works New South Wales, Tasmania and the Northern
   Territory from each Act's Sch 1 Pts 3 and 4, read on 27 November 2026:
   the group deduction claimed by the designated group employer, no member
