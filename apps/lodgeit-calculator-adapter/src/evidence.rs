@@ -19,7 +19,10 @@ use crate::pyos::{OsError, Style};
 use crate::pypath::PyPath;
 use crate::pyvalue::{py_eq, repr, str_points, type_name, utf8_strict_error};
 
-pub const SCHEMA: &str = "lodgeit-calculation-evidence/1";
+pub const SCHEMA: &str = "calculation-evidence/1";
+/// The id records carried before the neutral rename. `verify` still reads it,
+/// as the review pipeline does, so existing evidence files keep verifying.
+const PREVIOUS_SCHEMA: &str = "lodgeit-calculation-evidence/1";
 pub const MAX_LABEL: usize = 120;
 /// `str(Status.COMPUTED)`.
 const COMPUTED: &str = "COMPUTED";
@@ -327,13 +330,16 @@ pub fn verify(record: &Json) -> R<Vec<S>> {
             type_name(record)
         ))]);
     }
-    if !is_str(record.get("schema"), SCHEMA) {
+    let Some(schema) = [SCHEMA, PREVIOUS_SCHEMA]
+        .into_iter()
+        .find(|id| is_str(record.get("schema"), id))
+    else {
         let schema = record.get("schema").unwrap_or(&Json::Null);
         findings.push(formatted(schema, SCHEMA_REPR_LIMIT, || {
             crate::p!("unknown evidence schema ", repr(schema))
         })?);
         return Ok(findings);
-    }
+    };
     let Some(calculation @ Json::Object(_)) = record.get("calculation") else {
         findings.push(pts("no calculation block"));
         return Ok(findings);
@@ -359,7 +365,7 @@ pub fn verify(record: &Json) -> R<Vec<S>> {
             )
         })?);
     }
-    if !is_str(calculation.get("schema"), SCHEMA) {
+    if !is_str(calculation.get("schema"), schema) {
         findings.push(pts(
             "the calculation block names a different schema from the record",
         ));
@@ -447,13 +453,13 @@ mod tests {
 
     #[test]
     fn a_record_is_checked_against_its_own_digest() {
-        let calculation = r#"{"schema": "lodgeit-calculation-evidence/1", "label": "a-1", "call": {"status": "COMPUTED"}, "upstream": {"manifest": 1, "advisory": 0}, "provider": {}, "validation": {"accepted": false}}"#;
+        let calculation = r#"{"schema": "calculation-evidence/1", "label": "a-1", "call": {"status": "COMPUTED"}, "upstream": {"manifest": 1, "advisory": 0}, "provider": {}, "validation": {"accepted": false}}"#;
         let digest = digest_of(
             &pyjson::loads_standard(&format!(r#"{{"calculation": {calculation}}}"#)).unwrap(),
         )
         .unwrap();
         let record = format!(
-            r#"{{"schema": "lodgeit-calculation-evidence/1", "calculation_sha256": "{digest}", "calculation": {calculation}}}"#
+            r#"{{"schema": "calculation-evidence/1", "calculation_sha256": "{digest}", "calculation": {calculation}}}"#
         );
         assert_eq!(
             findings(&record),
@@ -470,7 +476,7 @@ mod tests {
             findings(r#"{"schema": null}"#),
             ["unknown evidence schema None"]
         );
-        let nan = r#"{"schema": "lodgeit-calculation-evidence/1", "calculation": {"x": NaN}}"#;
+        let nan = r#"{"schema": "calculation-evidence/1", "calculation": {"x": NaN}}"#;
         assert_eq!(
             findings(nan),
             [

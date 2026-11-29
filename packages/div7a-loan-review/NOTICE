@@ -29,9 +29,9 @@ licence and permits its reproduction for personal or commercial use on the
 conditions in Section 5 of that Notice: the RBA is attributed as above, no
 endorsement by the RBA of this software or any use of it is stated or
 implied, the RBA does not administer the figures as a benchmark, and the
-Notice's disclaimers apply. The RBA has not endorsed this software. Nothing
-here alters the figures; the engine applies them to the Division 7A
-benchmark interest rate as the Income Tax Assessment Act 1936 defines it.
+Notice's disclaimers apply. Nothing here alters the figures; the engine
+applies them to the Division 7A benchmark interest rate as the Income Tax
+Assessment Act 1936 defines it.
 
 Decimal, text, CSV, JSON, path and argparse compatibility helpers are
 adapted from The WIP Tally and Australian Tax Calculators in this repository,
@@ -51,9 +51,8 @@ The verdict is licensed under Creative Commons Attribution 4.0 International,
 https://creativecommons.org/licenses/by/4.0/, the default stated in the bounty's terms; neither
 the verdict nor its registry entry names another licence. Changes: edge cases
 paraphrased, split or merged, with new fabricated figures and this repository's
-findings added. The verdict reviewed LodgeiT's calculator, not this code, and
-neither the reviewer nor LodgeiT endorses this work. The licence's disclaimer
-of warranties applies.
+findings added. The verdict reviewed LodgeiT's calculator, not this code. The
+licence's disclaimer of warranties applies.
 
 Versions released before this change keep the licences they were released with,
 including any future grants under those terms.
