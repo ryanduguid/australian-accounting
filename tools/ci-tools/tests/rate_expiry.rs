@@ -420,23 +420,23 @@ fn a_usage_error_exits_2() {
         ),
         (
             &["rate-expiry", "--today", " 2030-03-01"][..],
-            "is not a YYYY-MM-DD date",
+            "\" 2030-03-01\" is not a YYYY-MM-DD date",
         ),
         (
             &["rate-expiry", "--today", "+2030-03-01"][..],
-            "is not a YYYY-MM-DD date",
+            "\"+2030-03-01\" is not a YYYY-MM-DD date",
         ),
         (
             &["rate-expiry", "--today", "20300301"][..],
-            "is not a YYYY-MM-DD date",
+            "\"20300301\" is not a YYYY-MM-DD date",
         ),
         (
             &["rate-expiry", "--today", "0000-01-01"][..],
-            "is not a YYYY-MM-DD date",
+            "\"0000-01-01\" is not a YYYY-MM-DD date",
         ),
         (
             &["rate-expiry", "--today=2030-3-1"][..],
-            "is not a YYYY-MM-DD date",
+            "\"2030-3-1\" is not a YYYY-MM-DD date",
         ),
         (
             &["rate-expiry", "--table="][..],
