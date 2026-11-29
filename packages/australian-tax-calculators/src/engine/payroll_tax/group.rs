@@ -129,7 +129,7 @@ const ACT: Act = Act {
     deduction: "Payroll Tax Act 2011 (ACT) Sch 1 s 1.7 and s 1.9(2) (current republication, read 24 November 2026): GTW / (GTW + GIW) x TA, worked on the group's taxable and interstate wages",
     claim: "Payroll Tax Act 2011 (ACT) Sch 1 s 1.9(2) and (3): only the designated group employer deducts ([TW - [GTW / (GTW + GIW) x TA]] x R); each other member pays TW x R",
     none: "Payroll Tax Act 2011 (ACT) Sch 1 Pt 1.4: with no designated group employer each member pays TW x R, so no member deducts",
-    nil: "Payroll Tax Act 2011 (ACT) Sch 1 s 1.8 (republication R20, read 30 November 2026): the group's taxable and interstate wages are not more than the group threshold amount (TA x C / FY), so no member is liable to pay payroll tax for the year",
+    nil: "Payroll Tax Act 2011 (ACT) Sch 1 s 1.8 (republication R20, read 30 November 2026): the group's taxable and interstate wages are not more than the group threshold amount (TA x C / FY, TA $1,750,000 under DI2026-151 s 5(a)), so no member is liable to pay payroll tax for the year",
     giw_stated: false,
 };
 const NSW: Act = Act {
@@ -344,6 +344,9 @@ fn group_steps(
     let (mut steps, wages) = wage_steps(f, members)?;
     let floored = claims && !act.nil.is_empty();
     if wages.australian.is_zero() {
+        if floored {
+            nil_stated(f, members, act)?;
+        }
         steps.push(step("group_deduction", NO_WAGES, "0", &[], int(0)));
         return Ok(((steps, Vec::new()), !floored));
     }
@@ -362,6 +365,7 @@ fn group_steps(
     let under = !wages.australian.gt(&threshold)?;
     steps.push(base);
     if floored && under {
+        nil_stated(f, members, act)?;
         steps.push(step("group_deduction", act.nil, "0", &[], int(0)));
         return Ok(((steps, worked.rates), false));
     }
@@ -386,14 +390,38 @@ fn group_steps(
 /// `act.giw_stated` a member's omitted interstate wages are refused, not taken
 /// as nil.
 fn giw_stated(f: &Facts, members: &[usize], act: &Act) -> Result<()> {
-    for &p in members.iter().filter(|_| act.giw_stated) {
+    if !act.giw_stated {
+        return Ok(());
+    }
+    let why = format!(
+        "{} Sch 1 cl 7 counts the group's actual interstate wages (GIW)",
+        act.name
+    );
+    interstate_stated(f, members, &why)
+}
+
+/// The `nil` clause frees the group only on its actual interstate wages, so
+/// an omitted figure is refused before no member is found liable.
+fn nil_stated(f: &Facts, members: &[usize], act: &Act) -> Result<()> {
+    // Each `nil` text is the Act's name, then the clause, then '(' or ':'.
+    let clause = act.nil[act.name.len()..].split(['(', ':']).next();
+    let why = format!(
+        "{} {} frees the group only when its taxable and interstate wages (GIW, the group's actual interstate wages) are not more than the group threshold amount",
+        act.name,
+        clause.unwrap_or_default().trim()
+    );
+    interstate_stated(f, members, &why)
+}
+
+/// Refuses the first member whose interstate wages are not stated.
+fn interstate_stated(f: &Facts, members: &[usize], why: &str) -> Result<()> {
+    for &p in members {
         let id = f.persons[p].id.as_str();
         if !f.persons[p].interstate_stated {
             return refuse(
                 "payroll_tax_group.fact_invalid",
                 format!(
-                    "{id}'s interstate_wages is not stated: {} Sch 1 cl 7 counts the group's actual interstate wages (GIW), so state \"0.00\" where a member paid none.",
-                    act.name
+                    "{id}'s interstate_wages is not stated: {why}, so state \"0.00\" where a member paid none."
                 ),
             );
         }
