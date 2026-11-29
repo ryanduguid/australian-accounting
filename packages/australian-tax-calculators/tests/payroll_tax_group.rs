@@ -414,6 +414,56 @@ fn tasmania_works_both_thresholds() {
     assert!(at["amounts"].get("top_bracket_deduction").is_none());
 }
 
+/// Payroll Tax Act 2007 (Vic) Sch 1 cl 8, Payroll Tax Act 2009 (SA) Sch 1
+/// cl 8 and Payroll Tax Act 2011 (ACT) Sch 1 s 1.8, read on 30 November 2026:
+/// a group with a designated group employer whose taxable and interstate
+/// wages are not more than TA ($1,000,000, $1,500,000 and $1,750,000) has no
+/// member liable. A cent over, the group deduction applies again.
+#[test]
+fn victoria_south_australia_and_the_act_free_a_group_under_its_threshold() {
+    let dge = json!(["A"]);
+    let vic = "Payroll Tax Act 2007 (Vic) Sch 1 cl 8";
+    let sa = "Payroll Tax Act 2009 (SA) Sch 1 cl 8";
+    let act = "Payroll Tax Act 2011 (ACT) Sch 1 s 1.8";
+    for (place, a, b, clause) in [
+        ("vic", "500000.00", "400000.00", vic),
+        ("vic", "600000.00", "400000.00", vic),
+        ("sa", "300000.00", "900000.00", sa),
+        ("sa", "1000000.00", "400000.00", sa),
+        ("sa", "1000000.00", "500000.00", sa),
+        ("act", "1000000.00", "500000.00", act),
+        ("act", "1000000.00", "750000.00", act),
+    ] {
+        let under = pair(place, a, b, "0", dge.clone());
+        let result = run(&under);
+        assert_eq!(amount(&result, "group_deduction"), "0.00", "{under}");
+        assert_eq!(result["members_liable"], false, "{under}");
+        assert!(authority(&under, "group_deduction").starts_with(clause));
+    }
+    for (place, a, b) in [
+        ("vic", "600000.01", "400000.00"),
+        ("act", "1000000.01", "750000.00"),
+    ] {
+        let over = pair(place, a, b, "0", dge.clone());
+        assert_eq!(code(&over), "payroll_tax_group.dge_wages_below_deduction");
+    }
+    let over = run(&pair("sa", "1000000.01", "500000.00", "0", dge.clone()));
+    assert_eq!(amount(&over, "group_deduction"), "600000.00");
+    assert_eq!(over["members_liable"], true);
+    // With no designated group employer each member pays on its own wages.
+    let none = run(&pair("vic", "500000.00", "400000.00", "0", json!([])));
+    assert_eq!(none["members_liable"], true);
+    // Victoria, South Australia and the ACT still take an omitted interstate
+    // figure as nil.
+    let v = with(
+        input("vic", "A", wages(&[("A", "500000.00"), ("B", "400000.00")])),
+        "related_bodies_corporate",
+        json!([["A", "B"]]),
+    );
+    let v = with(v, "designated_group_employers", dge);
+    assert_eq!(run(&v)["members_liable"], false);
+}
+
 /// Sch 1 cl 7: GIW is the group's actual interstate wages, so a member's
 /// omitted interstate wages are refused; a stated nil is worked.
 #[test]
