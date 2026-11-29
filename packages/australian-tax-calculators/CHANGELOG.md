@@ -189,6 +189,12 @@
 - `payroll-tax-monthly`'s `jurisdiction` input and README section name New
   South Wales and its actual-wages method only; the input had said `nsw` is
   refused.
+- `work-expenses`' log book method works the deduction as the car expenses
+  times business over total kilometres (the log book's own, when `log_book`
+  is given), not through the business use percentage kept to 40 digits,
+  which left a whole-dollar deduction just under it and the return amount a
+  dollar short: a third of $300.00 now gives $100, not $99. The percentage
+  shown is unchanged.
 - 5 workings divided before they multiplied, so a result on an exact half
   cent (or, for `entertainer-withholding`, 50 cents) could show one cent or
   dollar low; each now divides last: `hire-purchase-schedule`'s credit on
