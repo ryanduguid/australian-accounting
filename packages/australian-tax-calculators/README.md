@@ -363,9 +363,12 @@ Benefits) Act 1999 or the A New Tax System (Goods and Services Tax) Act 1999
 or Regulations 2025 for the seniors and pensioners tax offset. `working` is the
 formula, the same formula on the values it used and its unrounded result. Each
 name in a formula is an input, a rate in `result.rates` or an earlier step,
-whose unrounded result it carries; `x` multiplies, `min` takes the lower, `max`
-the higher, `cents` and `dollars` round half up and `dollars_up` rounds up to
-the dollar. When Medicare Levy Act s 8(3) shares the family reduction, the
+whose unrounded result it carries; `x` multiplies, `/` divides, `+` and `-` add
+and subtract, brackets group, `min` takes the lower, `max` the higher, `cents`
+and `dollars` round half up, `cents_down` and `floor` round down to the cent and
+the dollar, `dollars_up` rounds up to the dollar, `dollars_half_down` rounds to
+the dollar with half down, `tens` rounds to 10 cents, up when more than 5 cents
+remain, and `nil_below_20` gives nil under $20. When Medicare Levy Act s 8(3) shares the family reduction, the
 reductions are worked times family income and divided by it once, so the
 working carries `x family_income` and `/ family_income`. `value` is the amount, the
 result rounded half up to cents. The worksheet records each step beside its
