@@ -136,6 +136,50 @@ class ReleaseChecksTests(unittest.TestCase):
         notes = (directory / "RELEASE_NOTES.md").read_text(encoding="utf-8")
         self.assertTrue(notes.startswith(f"# v{version}\n"))
 
+    def test_the_calculators_pypi_job_publishes_only_verified_tagged_assets(self) -> None:
+        # The pypi job publishes from a tag only, through trusted publishing, and
+        # wraps only assets whose attestations and sums it has verified first.
+        text = (
+            ROOT / ".github" / "workflows" / "release-australian-tax-calculators.yml"
+        ).read_text(encoding="utf-8")
+        trigger = text.split("\non:\n", 1)[1].split("\n\n", 1)[0]
+        self.assertEqual(trigger, '  push:\n    tags: ["australian-tax-calculators/v*"]')
+        self.assertNotIn("secrets.", text)
+        job = text.split("\n  pypi:\n", 1)[1]
+        self.assertIsNone(re.search(r"(?m)^  \S", job), "the pypi job must be the last job")
+        self.assertIn("\n    needs: release\n", job)
+        self.assertIn("\n      name: pypi-australian-tax-calculators\n", job)
+        block = job.split("\n    permissions:\n", 1)[1].split("\n    steps:\n", 1)[0]
+        permissions = dict(
+            line.split("#", 1)[0].strip().split(": ", 1) for line in block.splitlines()
+        )
+        self.assertEqual(
+            permissions, {"attestations": "read", "contents": "read", "id-token": "write"}
+        )
+        uses = re.findall(r"(?m)^\s*(?:- )?uses: (\S+)", job)
+        self.assertEqual(len(uses), 2)
+        for action in uses:
+            self.assertRegex(action, r"@[0-9a-f]{40}$")
+        publish = job.split("uses: pypa/gh-action-pypi-publish@", 1)[1].split("\n      - ", 1)[0]
+        self.assertNotIn("with:", publish)
+        wrap = job.split("- name: Wrap the attested release executables in wheels\n", 1)[1]
+        wrap = wrap.split("\n      - ", 1)[0]
+        for pin in (
+            "--signer-workflow ryanduguid/release-policy/.github/workflows/release-binary.yml",
+            '--source-digest "$GITHUB_SHA"',
+            '--signer-digest "$policy"',
+        ):
+            self.assertIn(pin, wrap)
+        order = [
+            "gh attestation verify SHA256SUMS",
+            "sha256sum --check",
+            'gh attestation verify "$archive"',
+            "calculators_wheel.py",
+        ]
+        positions = [wrap.find(step) for step in order]
+        self.assertNotIn(-1, positions)
+        self.assertEqual(positions, sorted(positions))
+
     def test_the_mcp_release_runs_its_demo_against_the_pypi_pins(self) -> None:
         # The workspace runs the checked-out engines, so only an install outside
         # it proves the engines the published wheel pins. 0.2.9 shipped a quick
