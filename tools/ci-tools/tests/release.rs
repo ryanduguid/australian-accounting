@@ -1613,7 +1613,13 @@ fn sleeps_for_the_seconds_asked() {
 fn reads_no_file_or_environment_value() {
     // The release reads files only from main's commit, through git, and no
     // token or other environment value: gh holds its own login.
-    let source = include_str!("../src/release.rs");
+    let source = [
+        include_str!("../src/release/mod.rs"),
+        include_str!("../src/release/args.rs"),
+        include_str!("../src/release/check.rs"),
+        include_str!("../src/release/python.rs"),
+    ]
+    .concat();
     for forbidden in [
         "std::env",
         "env::var",
@@ -1623,7 +1629,10 @@ fn reads_no_file_or_environment_value() {
         "option_env!",
         "env!(",
     ] {
-        assert!(!source.contains(forbidden), "release.rs uses {forbidden}");
+        assert!(
+            !source.contains(forbidden),
+            "the release module uses {forbidden}"
+        );
     }
     let main = include_str!("../src/main.rs");
     assert!(

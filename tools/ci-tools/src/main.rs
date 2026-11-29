@@ -11,7 +11,7 @@ use ci_tools::release::{self, PYPI, System};
 fn main() -> ExitCode {
     // The arguments only choose a table, a date or the components to release;
     // the release checks every one before it tags anything.
-    // nosemgrep: rust.lang.security.args.args
+    // nosemgrep: rust.lang.security.args.args, rust.lang.security.args-os.args-os
     let args: Vec<String> = std::env::args_os()
         .skip(1)
         .map(|arg| arg.to_string_lossy().into_owned())
