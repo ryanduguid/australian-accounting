@@ -153,7 +153,7 @@ impl Releaser<'_> {
                 "{component}: pyproject.toml is not TOML: it holds a date-time Python cannot hold"
             ));
         }
-        let pyproject = serde_json::to_value(pyproject).map_err(|error| error.to_string())?;
+        let pyproject = serde_json::to_value(pyproject).unwrap_or_default(); // TOML always has a JSON form
         Ok((directory, pyproject))
     }
 

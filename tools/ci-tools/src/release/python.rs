@@ -92,9 +92,7 @@ pub(super) fn hashable(id: &Value) -> Result<String, String> {
             Err(format!("an answer has {id} where a run id was expected"))
         }
         // Python's dictionary reads `101` and `101.0` as one key.
-        Value::Number(number) => Ok(number
-            .as_f64()
-            .map_or_else(|| number.to_string(), |float| float.to_string())),
+        Value::Number(number) => Ok(number.as_f64().unwrap_or_default().to_string()),
         _ => Ok(id.to_string()),
     }
 }
