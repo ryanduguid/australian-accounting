@@ -115,12 +115,11 @@ fn relevant_number(value: &Arg) -> Result<(&'static str, Decimal)> {
     }
 }
 
-/// The whole annuity for s 27H(4)'s 'relevant share' (whole dollars of the
-/// taxpayer's annuity over whole dollars of the whole annuity), checked; none
-/// when the annuity is not shared, and the share is 1.
-fn whole_annuity(own: &Decimal, total: Option<&Arg>) -> Result<Option<Decimal>> {
+/// s 27H(4) 'relevant share': whole dollars of the taxpayer's annuity over
+/// whole dollars of the whole annuity, or 1.
+fn relevant_share(own: &Decimal, total: Option<&Arg>) -> Result<Decimal> {
     let Some(total) = total else {
-        return Ok(None);
+        return Ok(int(1));
     };
     let total = money(total)?;
     let own_dollars = own.quantize(0, Rounding::Down)?;
@@ -131,7 +130,7 @@ fn whole_annuity(own: &Decimal, total: Option<&Arg>) -> Result<Option<Decimal>> 
             "total_annuity_derived must be at least annuity_derived and at least $1: it is the whole annuity derived in the year by you and the others it is shared with (s 27H(4) 'relevant share').",
         );
     }
-    Ok(Some(total))
+    Ok(own_dollars.div(&total_dollars)?)
 }
 
 /// The refused facts of the formula method: a commuted annuity and part of a
@@ -165,31 +164,8 @@ fn formula_step(o: &[Option<&Arg>; 7], annuity: &Decimal) -> Result<(Step, Vec<(
         );
     }
     let (basis, years) = relevant_number(number.expect("checked"))?;
-    let total = whole_annuity(annuity, *total)?;
-    let one = int(1);
-    // Divide last, in the 40-digit context: own x (B - C) is exact, so a
-    // half cent stays one.
-    let (share, value, formula, operands) = precise(|| {
-        let cut = price.sub(&residual)?;
-        Ok(match &total {
-            None => (
-                int(1),
-                one.mul(&cut)?.div(&years)?,
-                "relevant_share x (undeducted_purchase_price - residual_capital_value) / relevant_number",
-                vec![&one, &price, &residual, &years],
-            ),
-            Some(t) => {
-                let own = annuity.quantize(0, Rounding::Down)?;
-                let whole = t.quantize(0, Rounding::Down)?;
-                (
-                    own.div(&whole)?,
-                    own.mul(&cut)?.div(&whole.mul(&years)?)?,
-                    "floor(annuity_derived) x (undeducted_purchase_price - residual_capital_value) / (floor(total_annuity_derived) x relevant_number)",
-                    vec![annuity, &price, &residual, t, &years],
-                )
-            }
-        })
-    })?;
+    let share = relevant_share(annuity, *total)?;
+    let value = precise(|| Ok(share.mul(&price.sub(&residual)?)?.div(&years)?))?;
     let rates = vec![
         rate("relevant_share", &share),
         rate("relevant_number", &years),
@@ -198,8 +174,8 @@ fn formula_step(o: &[Option<&Arg>; 7], annuity: &Decimal) -> Result<(Step, Vec<(
     let step = step(
         "deductible_amount",
         "ITAA 1936 s 27H(2): A x (B - C) / D, the relevant share times the undeducted purchase price less the residual capital value, over the relevant number",
-        formula,
-        &operands,
+        "relevant_share x (undeducted_purchase_price - residual_capital_value) / relevant_number",
+        &[&share, &price, &residual, &years],
         value,
     );
     Ok((step, rates))

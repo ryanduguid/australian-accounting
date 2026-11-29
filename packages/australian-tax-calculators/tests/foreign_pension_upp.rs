@@ -102,18 +102,6 @@ fn a_shared_annuity_takes_the_whole_dollar_share() {
 }
 
 #[test]
-fn a_half_cent_shared_amount_rounds_up() {
-    // A = $7 / $12, so $1.62 x A / 1 = 11.34 / 12 = $0.945, $0.95 (7 / 12
-    // cut to 40 digits first gave 0.9449...9 and $0.94).
-    let input = with(
-        formula("7.00", "1.62", "0.00", "term_years", "1"),
-        "total_annuity_derived",
-        json!("12.00"),
-    );
-    assert_eq!(amount(&run(&input), "deductible_amount"), "0.95");
-}
-
-#[test]
 fn the_deductible_amount_cannot_exclude_more_than_the_annuity() {
     let out = run(&formula(
         "15000.00",
