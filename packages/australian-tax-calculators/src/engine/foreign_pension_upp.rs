@@ -110,16 +110,35 @@ fn relevant_number(value: &Arg) -> Result<(&'static str, Decimal)> {
         _ => None,
     };
     match years {
-        Some(y) if y.is_finite() && y.gt(&int(0))? => Ok((basis, y)),
+        Some(y) if y.is_finite() && y.gt(&int(0))? => {
+            // Exact to the cent within this cap (the Life Tables give 2
+            // places). With D of t <= 10 places and at most 27 digits, the
+            // own whole dollars x (B - C), N, at most 28 digits, and the
+            // whole annuity's whole dollars W x D, at most 40, are exact, and
+            // W x D x 10^t is an integer below 1e39, so a quotient q that is
+            // not a half cent lies at least 1 / (200 W D 10^t) from one. The
+            // one 40-digit division moves q at most 5e-40 q, and
+            // 5e-40 q x 200 W D 10^t = 1e-37 N 10^t <= 1e-3 at the largest
+            // amounts: the error is under a thousandth of that distance.
+            // Unshared, the own and whole dollars are 1.
+            if y.exponent() < -10 || y.adjusted() - y.exponent() + 1 > 27 {
+                return refuse(
+                    "foreign_pension_upp.precision_exceeded",
+                    "relevant_number's years must have at most 10 decimal places and 27 significant digits, as written: beyond that the 40-digit working precision can miss the exact cent.",
+                );
+            }
+            Ok((basis, y))
+        }
         _ => bad(),
     }
 }
 
 /// s 27H(4) 'relevant share': whole dollars of the taxpayer's annuity over
-/// whole dollars of the whole annuity, or 1.
-fn relevant_share(own: &Decimal, total: Option<&Arg>) -> Result<Decimal> {
+/// whole dollars of the whole annuity, given as that pair; none when the
+/// annuity is not shared and the share is 1.
+fn relevant_share(own: &Decimal, total: Option<&Arg>) -> Result<Option<[Decimal; 2]>> {
     let Some(total) = total else {
-        return Ok(int(1));
+        return Ok(None);
     };
     let total = money(total)?;
     let own_dollars = own.quantize(0, Rounding::Down)?;
@@ -130,7 +149,7 @@ fn relevant_share(own: &Decimal, total: Option<&Arg>) -> Result<Decimal> {
             "total_annuity_derived must be at least annuity_derived and at least $1: it is the whole annuity derived in the year by you and the others it is shared with (s 27H(4) 'relevant share').",
         );
     }
-    Ok(own_dollars.div(&total_dollars)?)
+    Ok(Some([own_dollars, total_dollars]))
 }
 
 /// The refused facts of the formula method: a commuted annuity and part of a
@@ -164,20 +183,44 @@ fn formula_step(o: &[Option<&Arg>; 7], annuity: &Decimal) -> Result<(Step, Vec<(
         );
     }
     let (basis, years) = relevant_number(number.expect("checked"))?;
-    let share = relevant_share(annuity, *total)?;
-    let value = precise(|| Ok(share.mul(&price.sub(&residual)?)?.div(&years)?))?;
+    let net = price.sub(&residual)?;
+    let authority = "ITAA 1936 s 27H(2): A x (B - C) / D, the relevant share times the undeducted purchase price less the residual capital value, over the relevant number";
+    let (share, step) = match relevant_share(annuity, *total)? {
+        None => {
+            let share = int(1);
+            let value = net.div(&years)?;
+            let step = step(
+                "deductible_amount",
+                authority,
+                "relevant_share x (undeducted_purchase_price - residual_capital_value) / relevant_number",
+                &[&share, &price, &residual, &years],
+                value,
+            );
+            (share, step)
+        }
+        Some([own, whole]) => {
+            // The share's whole dollars times B - C, over the whole annuity's
+            // times D, divided last: through the 40-digit share an exact half
+            // cent, such as 2/9 of $34,700.94 over 8 years, $963.915, fell
+            // just under it and showed $963.91. `relevant_number`'s cap
+            // keeps this exact to the cent.
+            let value = own.mul(&net)?.div(&whole.mul(&years)?)?;
+            let total = money(total.expect("shared"))?;
+            let step = step(
+                "deductible_amount",
+                authority,
+                "floor(annuity_derived) x (undeducted_purchase_price - residual_capital_value) / (floor(total_annuity_derived) x relevant_number)",
+                &[annuity, &price, &residual, &total, &years],
+                value,
+            );
+            (own.div(&whole)?, step)
+        }
+    };
     let rates = vec![
         rate("relevant_share", &share),
         rate("relevant_number", &years),
         rate("relevant_number_basis", basis),
     ];
-    let step = step(
-        "deductible_amount",
-        "ITAA 1936 s 27H(2): A x (B - C) / D, the relevant share times the undeducted purchase price less the residual capital value, over the relevant number",
-        "relevant_share x (undeducted_purchase_price - residual_capital_value) / relevant_number",
-        &[&share, &price, &residual, &years],
-        value,
-    );
     Ok((step, rates))
 }
 
@@ -206,15 +249,16 @@ fn uk_step(category: &Arg, annuity: &Decimal) -> Result<(Step, Vec<(String, Stri
 }
 
 /// The excluded amount, at most the annuity, and the assessable rest
-/// (s 27H(1)(a)).
+/// (s 27H(1)(a)). The excluded amount is rounded to the cent first, so the
+/// 2 add up to the annuity.
 fn excluded_steps(deductible: &Decimal, annuity: &Decimal) -> Result<[Step; 2]> {
-    let excluded = super::py_min(deductible.clone(), annuity.clone())?;
+    let excluded = super::cents(super::py_min(deductible.clone(), annuity.clone())?)?;
     let assessable = annuity.sub(&excluded)?;
     Ok([
         step(
             "excluded_amount",
             "ITAA 1936 s 27H(1)(a): the annuity is assessable excluding the deductible amount, which cannot exclude more than the annuity",
-            "min(deductible_amount, annuity_derived)",
+            "cents(min(deductible_amount, annuity_derived))",
             &[deductible, annuity],
             excluded.clone(),
         ),
