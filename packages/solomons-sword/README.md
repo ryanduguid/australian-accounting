@@ -83,8 +83,12 @@ Amounts are non-negative strings with at most 2 decimal places; facts are
   trust is a s 99A(2) kind and the Commissioner's opinion is stated (the
   resident scale with the threshold for an estate whose deceased died less than
   3 years before year end, otherwise without it and limited by Rates Act s 14).
-  Tax is worked on each amount in dollars and cents, as the Rates Act sets no
-  whole-dollar rounding, and rounded half up to the cent. The calculators'
+  Tax is worked on each amount in dollars and cents, as the Rates Act rounds
+  neither the income taxed nor the tax to whole dollars (it rounds only the
+  phase-out limits in ss 13(10) and 14(3) down to the dollar, and counts whole
+  dollars of income only in the s 12(4), (7) and (8) formulae for averaging
+  and s 94 income, which this command does not compute), and rounded half up
+  to the cent. The calculators'
   `resident-tax` differs on input: it takes an individual's established
   whole-dollar taxable income and refuses cents
   (`input.amount_not_whole_dollars`), whilst a share here is a computed
