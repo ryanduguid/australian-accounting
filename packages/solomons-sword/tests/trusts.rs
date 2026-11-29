@@ -398,7 +398,7 @@ fn trustee_section_99a_rate_and_section_99_discretion() {
 
 #[test]
 fn trustee_taxes_a_share_in_dollars_and_cents() {
-    // The Rates Act applies its rates to the amount with no whole-dollar rounding;
+    // The Rates Act rounds neither the income taxed nor the tax to whole dollars;
     // tax is rounded half up to the cent.
     let b = one(
         2025,
