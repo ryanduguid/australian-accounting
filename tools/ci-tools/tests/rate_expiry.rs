@@ -181,7 +181,10 @@ fn the_equals_forms_are_read_as_argparse_read_them() {
         &["rate-expiry", "--today=2030-03-30", "--table=gic"],
     );
     assert_eq!(code, 1);
-    assert!(out.contains("2030-03-31, 1 day(s) after 2030-03-30."), "{out}");
+    assert!(
+        out.contains("2030-03-31, 1 day(s) after 2030-03-30."),
+        "{out}"
+    );
 }
 
 #[test]
@@ -233,14 +236,20 @@ fn the_holiday_end_is_the_first_matching_covers_to() {
         ),
         // Python's literal_eval read a trailing comma and underscores in a number.
         ("COVERS_TO = date(2030, 12, 31,)\n", "2030-12-31"),
-        ("COVERS_TO = date(2_030, 11, 30)  # to (Nov)\n", "2030-11-30"),
+        (
+            "COVERS_TO = date(2_030, 11, 30)  # to (Nov)\n",
+            "2030-11-30",
+        ),
         // A keyword at the top level skips the call, as Python skipped it.
         (
             "COVERS_TO = date(2029, month=1, day=1)\nCOVERS_TO = date(2030, 1, 30)\n",
             "2030-01-30",
         ),
         // A syntax error elsewhere in holidays.py is not seen (PORTING.md).
-        ("HOLIDAYS = {\nCOVERS_TO = date(2030, 12, 31)\n", "2030-12-31"),
+        (
+            "HOLIDAYS = {\nCOVERS_TO = date(2030, 12, 31)\n",
+            "2030-12-31",
+        ),
     ] {
         write(root.path(), HOLIDAYS, source);
         let (code, out, err) = run(root.path(), &["rate-expiry", "--table", "holidays"]);
@@ -294,9 +303,21 @@ fn an_unreadable_table_fails_and_names_it() {
             "COVERS_TO = date(2030, 1_2, 3__1)\n",
             "is not a valid date",
         ),
-        (HOLIDAYS, "COVERS_TO = date(0, 1, 1)\n", "is not a valid date"),
-        (HOLIDAYS, "COVERS_TO = date(10000, 1, 1)\n", "is not a valid date"),
-        (HOLIDAYS, "COVERS_TO = date(+2030, 1, 1)\n", "is not a valid date"),
+        (
+            HOLIDAYS,
+            "COVERS_TO = date(0, 1, 1)\n",
+            "is not a valid date",
+        ),
+        (
+            HOLIDAYS,
+            "COVERS_TO = date(10000, 1, 1)\n",
+            "is not a valid date",
+        ),
+        (
+            HOLIDAYS,
+            "COVERS_TO = date(+2030, 1, 1)\n",
+            "is not a valid date",
+        ),
         // Python read these; the line reader refuses them (PORTING.md).
         (
             HOLIDAYS,
