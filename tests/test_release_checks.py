@@ -4,6 +4,7 @@
 
 """Require the reviewed component checks before a release can publish."""
 
+import difflib
 import re
 import tomllib
 import unittest
@@ -78,17 +79,31 @@ CONNECTOR_CHECKS = [
 ]
 
 
-# release-australian-tax-calculators.yml as reviewed: code lines only, each
-# action pin written @<sha>.
+# release-australian-tax-calculators.yml as reviewed, whole and exact, except
+# that each pin Dependabot maintains reads @<sha> # v<version>.
 CALCULATORS_RELEASE = r"""name: Release australian-tax-calculators
+
+# Binary release for packages/australian-tax-calculators. The namespaced tag
+# australian-tax-calculators/vX.Y.Z selects exactly this crate: the reusable
+# release-policy workflow binds the tag, the crate directory, VERSION, the
+# literal Cargo.toml version, the RELEASE_NOTES.md header, Cargo.lock and the
+# main commit before it builds the Linux and Windows executables, attests them
+# and publishes the immutable GitHub release. The pypi job then wraps those 2
+# attested executables, byte for byte, in wheels of the PyPI distribution
+# australian-tax-calculators through its trusted publisher. Nothing goes to
+# crates.io.
+
 on:
   push:
     tags: ["australian-tax-calculators/v*"]
+
 permissions:
   contents: read
+
 concurrency:
   group: release-australian-tax-calculators-${{ github.ref }}
   cancel-in-progress: false
+
 jobs:
   release:
     permissions:
@@ -96,7 +111,7 @@ jobs:
       attestations: write # Record provenance and SBOM attestations for release assets.
       contents: write # Create the draft release, upload assets and publish it.
       id-token: write # Obtain the OIDC identity required to sign attestations.
-    uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@<sha>
+    uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@ca5492bd09693be9e1fd47d980e2740ef8daf023
     with:
       artifact-stem: australian-tax-calculators
       required-checks: |
@@ -110,6 +125,7 @@ jobs:
         .github/workflows/codeql.yml: codeql-gates
       source-directory: packages/australian-tax-calculators
       tag-prefix: australian-tax-calculators
+
   pypi:
     name: publish to PyPI
     needs: release
@@ -124,13 +140,14 @@ jobs:
       id-token: write # Mint the OIDC token PyPI Trusted Publishing verifies.
     steps:
       - name: Check out the wheel script and the release-policy pin
-        uses: actions/checkout@<sha>
+        uses: actions/checkout@<sha> # v<version>
         with:
           persist-credentials: false
           sparse-checkout: |
             .github/ci/calculators_wheel.py
             .github/workflows/release-australian-tax-calculators.yml
           sparse-checkout-cone-mode: false
+
       - name: Wrap the attested release executables in wheels
         env:
           GH_TOKEN: ${{ github.token }}
@@ -155,8 +172,10 @@ jobs:
             gh attestation verify "$archive" "${pins[@]}"
             python3 -I "$GITHUB_WORKSPACE/.github/ci/calculators_wheel.py" "$archive" "$GITHUB_WORKSPACE/dist"
           done
+
       - name: Publish to PyPI via trusted publishing
-        uses: pypa/gh-action-pypi-publish@<sha>
+        uses: pypa/gh-action-pypi-publish@<sha> # v<version>
+
       - name: Read the published wheels back from PyPI
         shell: bash
         run: |
@@ -171,7 +190,13 @@ jobs:
             sleep 10
           done
           echo "PyPI does not list exactly the built wheels for $version" >&2
-          exit 1"""
+          exit 1
+"""
+# The only form Dependabot rewrites: a full commit SHA and its version comment.
+ACTION_PIN = re.compile(
+    r"^( *(?:- )?uses: [^\s@]+)@[0-9a-f]{40} # v[0-9]+(?:\.[0-9]+)*$", re.MULTILINE
+)
+
 
 class ReleaseChecksTests(unittest.TestCase):
     def test_every_release_caller_requires_its_component_checks(self) -> None:
@@ -234,31 +259,30 @@ class ReleaseChecksTests(unittest.TestCase):
     def test_the_calculators_release_workflow_is_the_reviewed_text(self) -> None:
         # The pypi job publishes from a tag only, through trusted publishing, and
         # wraps only assets whose attestations and sums it has verified first.
-        # Patterns let an added step, job, shell or quoted key through, so the
-        # workflow's code (comments and blank lines dropped) must equal the
-        # reviewed text, with each action pinned to a full commit SHA. Any edit
-        # to it needs a deliberate edit to CALCULATORS_RELEASE.
+        # GitHub reads every byte of the file (a '#' line in a run block is
+        # script, and its ${{ }} is expanded), and the triggers, permissions,
+        # concurrency and the other job shape the pypi job too, so the whole file
+        # must equal the reviewed text. Only a Dependabot pin bump is tolerated.
+        # The release-policy pin has no version comment, so it is compared as is.
         # Only printable ASCII, tab and newline: bash splits lines at a newline
         # alone, so a CR, U+2028, NEL, form feed or no-break space could hide a command.
-        self.maxDiff = None
         data = (
             ROOT / ".github" / "workflows" / "release-australian-tax-calculators.yml"
         ).read_bytes()
         stray = sorted({byte for byte in data if not (32 <= byte < 127 or byte in (9, 10))})
         self.assertEqual(stray, [], "the workflow holds bytes other than printable ASCII, tab and newline")
-        code = "\n".join(
-            line
-            for line in data.decode("ascii").split("\n")
-            if line.strip() and not line.lstrip().startswith("#")
-        )
-        self.assertNotIn("@<sha>", code, "an action must be pinned to a full 40-character commit SHA")
-        pinned = re.sub(r"@[0-9a-f]{40}(?: # v\S+)?$", "@<sha>", code, flags=re.MULTILINE)
-        self.assertEqual(
-            pinned,
-            CALCULATORS_RELEASE,
-            "release-australian-tax-calculators.yml differs from the reviewed text: "
-            "review the change, then update CALCULATORS_RELEASE in this file to match",
-        )
+        text = data.decode("ascii")
+        self.assertNotIn("<sha>", text, "an action must be pinned to a full 40-character commit SHA")
+        pinned = ACTION_PIN.sub(r"\1@<sha> # v<version>", text)
+        if pinned != CALCULATORS_RELEASE:
+            diff = difflib.unified_diff(
+                CALCULATORS_RELEASE.split("\n"), pinned.split("\n"), "reviewed", "workflow", lineterm=""
+            )
+            self.fail(
+                "release-australian-tax-calculators.yml differs from the reviewed text: "
+                "review the change, then update CALCULATORS_RELEASE in this file to match\n"
+                + "\n".join(diff)
+            )
 
     def test_the_mcp_release_runs_its_demo_against_the_pypi_pins(self) -> None:
         # The workspace runs the checked-out engines, so only an install outside
