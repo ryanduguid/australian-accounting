@@ -6,7 +6,7 @@ use lodgment_calendar::{api, cli};
 use std::io::{Read, Write};
 mod json_input;
 
-fn run_api(command: &str) -> cli::Outcome {
+fn run_api(command: &str, render: fn(&serde_json::Value) -> String) -> cli::Outcome {
     let mut bytes = vec![];
     if let Err(e) = std::io::stdin().take((8 << 20) + 1).read_to_end(&mut bytes) {
         return (2, String::new(), format!("error: {e}\n"));
@@ -19,7 +19,7 @@ fn run_api(command: &str) -> cli::Outcome {
             .and_then(|v| api::evaluate(command, &v))
     };
     match result {
-        Ok(value) => (0, format!("{value}\n"), String::new()),
+        Ok(value) => (0, render(&value), String::new()),
         Err(e) => (2, String::new(), format!("error: {e}\n")),
     }
 }
@@ -35,7 +35,12 @@ fn main() {
     // being lossily decoded into a command name.
     let args = command_words();
     let (code, out, err) = match args.as_slice() {
-        [command] if api::COMMANDS.contains(&command.as_str()) => run_api(command),
+        [command] if api::COMMANDS.contains(&command.as_str()) => {
+            run_api(command, |value| format!("{value}\n"))
+        }
+        [command, flag] if command == "bas-checklist" && flag == "--text" => {
+            run_api(command, api::checklist_text)
+        }
         _ => cli::run(&args),
     };
     let mut stdout = std::io::stdout().lock();

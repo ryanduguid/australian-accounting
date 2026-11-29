@@ -6,18 +6,21 @@
 use crate::{CHECKED, Payment, Rule, VERSION, data, fbt, holidays, returns, statements};
 use serde_json::{Map, Value, json};
 
+mod checklist;
 mod rows;
 
-pub const COMMANDS: &[&str] = &["due-dates"];
+pub use checklist::{OBLIGATIONS, READ, SCHEMA, text as checklist_text};
+pub const COMMANDS: &[&str] = &["due-dates", "bas-checklist"];
 
 pub fn evaluate(command: &str, value: &Value) -> Result<Value, String> {
-    if command != "due-dates" {
-        return Err(format!(
+    match command {
+        "due-dates" => due_dates(value),
+        "bas-checklist" => checklist::bas_checklist(value),
+        _ => Err(format!(
             "unknown JSON command: {}",
             repr(&Value::String(command.into()))
-        ));
+        )),
     }
-    due_dates(value)
 }
 
 fn repr(v: &Value) -> String {

@@ -1,0 +1,143 @@
+{
+  "request": {
+    "period_end": "2026-12-31",
+    "reporting_cycle": "monthly",
+    "accounting_basis": "accruals",
+    "gst_reporting_method": "full",
+    "obligations": [
+      "payg_withholding",
+      "fuel_tax_credits",
+      "wine_equalisation_tax"
+    ],
+    "payg_instalment_method": null,
+    "entity_type": "company",
+    "channel": "bas_agent"
+  },
+  "period": "2026-12",
+  "due_date": {
+    "status": "DETERMINED",
+    "rule_id": "AS-M-DEC-AGENT",
+    "nominal_due_date": "2027-02-21",
+    "due_date": "2027-02-22"
+  },
+  "items": [
+    {
+      "id": "GST-LABELS-FULL",
+      "labels": [
+        "G1",
+        "G2",
+        "G3",
+        "G10",
+        "G11",
+        "1A",
+        "1B"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/goods-and-services-tax-gst/gst-reporting-methods"
+    },
+    {
+      "id": "GST-FULL-METHOD",
+      "labels": [
+        "G1"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/choose-a-method-to-complete-your-bas"
+    },
+    {
+      "id": "GST-BASIS-ACCRUALS",
+      "labels": [
+        "G1",
+        "1A",
+        "1B"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/identify-your-accounting-basis"
+    },
+    {
+      "id": "GST-RECONCILE-1A",
+      "labels": [
+        "1A"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-5-summary"
+    },
+    {
+      "id": "GST-RECONCILE-1B",
+      "labels": [
+        "1B"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-5-summary"
+    },
+    {
+      "id": "GST-TAX-INVOICE",
+      "labels": [
+        "1B"
+      ],
+      "source": "https://www.ato.gov.au/law/view/document?docid=PAC/19990055/29-10"
+    },
+    {
+      "id": "GST-CHECK",
+      "labels": [],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-6-check"
+    },
+    {
+      "id": "PAYGW-LABELS",
+      "labels": [
+        "W1",
+        "W2",
+        "W3",
+        "W4",
+        "W5"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/pay-as-you-go-payg-withholding"
+    },
+    {
+      "id": "PAYGW-RECONCILE-W1",
+      "labels": [
+        "W1",
+        "W2"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/pay-as-you-go-payg-withholding"
+    },
+    {
+      "id": "PAYGW-RECONCILE-W5",
+      "labels": [
+        "W2",
+        "W3",
+        "W4",
+        "W5",
+        "4"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/pay-as-you-go-payg-withholding"
+    },
+    {
+      "id": "FTC-LABELS",
+      "labels": [
+        "7D",
+        "7C"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/fuel-tax-credits/how-to-complete-your-activity-statement-labels"
+    },
+    {
+      "id": "FTC-TIMING-ACCRUALS",
+      "labels": [
+        "7D"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/fuel-tax-credits/how-to-complete-your-activity-statement-labels"
+    },
+    {
+      "id": "WET-LABELS",
+      "labels": [
+        "1C",
+        "1D"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/wine-equalisation-tax-wet"
+    },
+    {
+      "id": "RECORDS",
+      "labels": [],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-6-check"
+    },
+    {
+      "id": "LODGE-AND-PAY",
+      "labels": [],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-6-check"
+    }
+  ]
+}

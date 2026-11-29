@@ -17,7 +17,7 @@ pub fn run(args: &[String]) -> Outcome {
         [flag] if ["--help", "-h"].contains(&flag.as_str()) => (0, help(), String::new()),
         [flag] if flag == "--api-help" => (
             0,
-            "JSON stdin command: due-dates\nSee README.md for the schema.\n".into(),
+            "JSON stdin commands: due-dates, bas-checklist\nSee README.md and NATIVE.md for the schemas.\n".into(),
             String::new(),
         ),
         [flag] if flag == "--version" => (
@@ -28,7 +28,7 @@ pub fn run(args: &[String]) -> Outcome {
         _ => (
             2,
             String::new(),
-            "error: expected due-dates with one JSON object on stdin; see --help\n".into(),
+            "error: expected due-dates or bas-checklist with one JSON object on stdin; see --help\n".into(),
         ),
     }
 }
@@ -39,6 +39,6 @@ const LICENCE_NOTICE: &str = "\n\
 
 fn help() -> String {
     format!(
-        "lodgment-calendar: cited Australian lodgment program dates\n\nUsage: lodgment-calendar due-dates < input.json\nDates use YYYY-MM-DD. Unknown facts and incomplete holiday coverage remain UNKNOWN.\nPreparation aid only. Confirm each client's dates with the ATO and obtain human review.\n{LICENCE_NOTICE}"
+        "lodgment-calendar: cited Australian lodgment program dates\n\nUsage: lodgment-calendar due-dates < input.json\n       lodgment-calendar bas-checklist [--text] < input.json\nDates use YYYY-MM-DD. Unknown facts and incomplete holiday coverage remain UNKNOWN.\nbas-checklist lists the labels, checks, records and due date for one 2026-27 BAS period,\neach with its source. It asks for and stores no client name, ABN, TFN or figure.\nPreparation aid only. Confirm each client's dates with the ATO and obtain human review.\n{LICENCE_NOTICE}"
     )
 }

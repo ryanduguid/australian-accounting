@@ -62,6 +62,74 @@ The output retains every field documented in README.md. `engine_version` identif
 the native crate. Rule data and the source review date of 31 October 2026 match the
 Python source; this port does not constitute a new review of ATO law or publications.
 
+## BAS preparation checklist
+
+`bas-checklist` lists what to prepare for one monthly or quarterly BAS in the 2026-27
+program year: the labels that apply, the checks to make against the records before
+lodging, the records to keep and the period's due date from `due-dates`. Each item cites
+the ATO page or Act section it comes from, that page's last-updated date and the date it
+was read (30 November 2026). It is native only; the Python library has no equivalent.
+
+```sh
+./target/release/lodgment-calendar bas-checklist < request.json
+./target/release/lodgment-calendar bas-checklist --text < request.json
+```
+
+```json
+{
+  "period_end": "2026-12-31",
+  "reporting_cycle": "quarterly",
+  "accounting_basis": "accruals",
+  "gst_reporting_method": "full",
+  "obligations": ["payg_withholding", "payg_instalments", "fuel_tax_credits"],
+  "payg_instalment_method": "rate",
+  "entity_type": "trust",
+  "channel": "tax_agent",
+  "facts": {"lodges_electronically": true, "previous_statement_lodged_electronically": true,
+            "includes_monthly_payg_obligation": false}
+}
+```
+
+| Field | Values |
+| --- | --- |
+| `period_end` | The last day of a month (monthly) or of a quarter (quarterly), 31 July 2026 to 30 June 2027 |
+| `reporting_cycle` | `monthly` or `quarterly` |
+| `accounting_basis` | `cash` or `accruals` |
+| `gst_reporting_method` | `simpler_bas` or `full` |
+| `obligations` | Any of `payg_withholding`, `payg_instalments`, `fbt_instalments`, `fuel_tax_credits`, `wine_equalisation_tax` and `luxury_car_tax`; `[]` for GST alone |
+| `payg_instalment_method` | `amount` or `rate`, with `payg_instalments` only |
+| `entity_type`, `channel`, `facts` | As for `due-dates`; they settle the due date |
+
+GST registration is assumed: an activity statement without GST is an instalment
+activity statement, which this command does not cover. The output (schema
+`bas-checklist/1`) holds the normalised `request`, the `due-dates` `period` id, the
+period's `due_dates` rows, the `weekend_and_holiday_rule` with its sources, the ordered
+`items` (`id`, `obligation`, `step`, `labels`, `text`, `source`), `not_covered`,
+`privacy` and `warnings`. Obligations come out in the order above whatever order they
+are given in.
+
+It refuses, naming the reason: annual GST reporting and GST instalments; PAYG or FBT
+instalments on a monthly BAS; a `period_end` that is not a month or quarter end in the
+2026-27 program year; an obligation listed twice or not in the list; an instalment
+method without instalments; and any field it does not know. It asks for and stores no
+client name, ABN, TFN or figure, and it takes, computes and checks no amount.
+
+| Items | Source (page updated) |
+| --- | --- |
+| Simpler BAS and full reporting labels | ATO, GST reporting methods (15 April 2021) |
+| Calculation worksheet or accounts method | ATO, Choose a method to complete your full BAS (14 September 2026) |
+| Cash and accruals timing | ATO, Identify your accounting basis (14 September 2026) |
+| 1A and 1B checks | ATO, Step 5: Summary (9 September 2026) |
+| Checks before lodging, record keeping | ATO, Step 6: Check (9 September 2026) |
+| W1 to W5, 4 | ATO, Pay as you go (PAYG) withholding (1 May 2025) |
+| T1 to T11, 5A, 5B | ATO, PAYG instalments – how to complete your activity statement (9 January 2023) |
+| F1 to F4, 6A, 6B | ATO, Fringe benefits tax (FBT) instalment (1 May 2025) |
+| 7C, 7D and their timing | ATO, How to complete your activity statement labels, fuel tax credits (1 May 2025) |
+| 1C, 1D | ATO, Wine equalisation tax (WET) (1 May 2025) |
+| 1E, 1F | ATO, Luxury car tax (LCT) (1 May 2025) |
+| Tax invoice held before claiming 1B, for purchases over $82.50 including GST | A New Tax System (Goods and Services Tax) Act 1999 sections 29-10(3) and 29-80(1) (the $75 regulation amount is $82.50 including GST: ATO, When you can claim a GST credit, 14 September 2026) |
+| Weekend and public holiday rule | ATO, Lodgment and payment dates on weekends or public holidays (1 July 2026); Taxation Administration Act 1953 Schedule 1 section 388-52 (lodging) and section 8AAZMB (paying), with 'business day' as defined in section 8AAZMB(2) and Income Tax Assessment Act 1997 section 995-1(1) |
+
 ## Verification
 
 ```sh
