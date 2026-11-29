@@ -182,6 +182,38 @@ fn decreasing_adjustment_is_capped() {
     assert_eq!(amounts(&run(&input), keys), ["1000.00", "10000.00"]);
 }
 
+/// Results on an exact half cent round up. The decreasing adjustment on
+/// $33,003.30 with $5,500 of a $6,000 credit is 33,003.30 x 500 / (11 x
+/// 6,000) = 16,501,650 / 66,000 = $250.025, $250.03 (1 - 5,500 / 6,000 cut to
+/// 40 digits gave 250.0249...9 and $250.02). The credit on a $2,335.50
+/// replacement at 33% is 2,335.50 x 0.33 / 11 = 770.715 / 11 = $70.065,
+/// $70.07 (2,335.50 / 11 first gave $70.06).
+#[test]
+fn half_cent_adjustments_and_credits_round_up() {
+    let mut input = json!({
+        "cost": "6000.60", "asset": "other",
+        "years": [{"income_year": "2025-26", "decline_in_value": "1000.00", "deduction": "166.67"}],
+        "trade_in_allowance": "33003.30", "trade_in_taxable": true,
+        "adjusted_input_tax_credit": "5500.00", "full_input_tax_credit": "6000.00",
+        "replacement_price": "2335.50", "replacement_asset": "other",
+        "replacement_creditable_acquisition": true, "creditable_purpose": "0.33",
+        "arms_length": true, "involuntary_disposal": false,
+        "year": "2025-26", "scope_confirmed": true,
+    });
+    let keys = ["decreasing_adjustment", "replacement_input_tax_credit"];
+    assert_eq!(amounts(&run(&input), keys), ["250.03", "70.07"]);
+
+    // A passenger car under the limit with no luxury car tax takes the car arm:
+    // 2,335.50 x 0.33 / 11 = 770.715 / 11 = 70.065 exactly, so $70.07. Dividing
+    // by 11 first leaves 212.3181...18 x 0.33 = 70.0649...94, $70.06.
+    input["replacement_asset"] = json!("passenger_car");
+    input["replacement_luxury_car_tax"] = json!("0.00");
+    assert_eq!(
+        amounts(&run(&input), ["replacement_input_tax_credit"]),
+        ["70.07"]
+    );
+}
+
 /// A trade-in that is not a taxable supply has no GST to take off.
 #[test]
 fn a_trade_in_that_is_not_taxable_keeps_the_whole_allowance() {
