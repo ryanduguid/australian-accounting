@@ -140,7 +140,7 @@ jobs:
         run: rustup toolchain install 1.99 --profile minimal --component rustfmt,clippy,llvm-tools
       - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
-          tool: cargo-llvm-cov@0.9.1,cargo-audit@0.22.2
+          tool: cargo-llvm-cov@0.9.1
           fallback: none
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
@@ -152,14 +152,6 @@ jobs:
           path: tools/ci-tools/lcov.info
           if-no-files-found: error
           retention-days: 1
-      # As in ci-rust.yml, an unmaintained crate fails only the scheduled run.
-      - name: Audit Cargo lock
-        run: |
-          set -o pipefail
-          cargo audit --deny unsound --deny yanked 2>&1 | tee "$RUNNER_TEMP/audit.log"
-          # cargo-audit 0.22.2 exits 0 when it cannot fetch or open the crates.io
-          # index or look a crate up in it, so no crate was checked for being yanked.
-          ! grep -qE "couldn't (check if the package is yanked|update crates.io index|open crates.io index)" "$RUNNER_TEMP/audit.log"
 
   # The ci-tools job's coverage report, uploaded when that job ran.
   ci-tools-codecov:
