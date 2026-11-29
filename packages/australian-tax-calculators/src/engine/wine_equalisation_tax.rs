@@ -89,7 +89,7 @@ fn taxable_value(dealing: &Dealing) -> Result<(Decimal, &'static str, &'static s
             sold,
             price,
         } => (
-            cents(&price.div(sold)?.mul(quantity)?)?,
+            cents(&price.mul(quantity)?.div(sold)?)?,
             "average_wholesale_price",
             AVERAGE,
         ),
