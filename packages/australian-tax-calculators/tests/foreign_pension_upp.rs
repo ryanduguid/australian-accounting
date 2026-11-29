@@ -102,6 +102,23 @@ fn a_shared_annuity_takes_the_whole_dollar_share() {
 }
 
 #[test]
+fn a_shared_annuitys_half_cent_rounds_up() {
+    // A = $4,000 / $18,000, so $34,700.94 x A / 8 = $963.915 exactly; worked
+    // through the share kept to 40 digits it showed $963.91.
+    let input = with(
+        formula("4000.00", "34700.94", "0.00", "term_years", "8"),
+        "total_annuity_derived",
+        json!("18000.00"),
+    );
+    let out = run(&input);
+    assert_eq!(amount(&out, "deductible_amount"), "963.92");
+    assert_eq!(
+        out["rates"]["relevant_share"],
+        format!("0.{}", "2".repeat(40))
+    );
+}
+
+#[test]
 fn the_deductible_amount_cannot_exclude_more_than_the_annuity() {
     let out = run(&formula(
         "15000.00",
