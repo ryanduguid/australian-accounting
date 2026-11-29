@@ -202,6 +202,10 @@
   amounts add up to the annuity: at an exact half cent both rounded up, so
   $963.915 of a $4,000.00 annuity showed $963.92 excluded and $3,036.09
   assessable, now $3,036.08.
+- `franking-account` returns the actual franking balance and deferred R&D
+  debit in `rollover`. It also accepts `prior_year_refund_fdt` to credit
+  additional deficit tax on the date the liability arises. The return
+  workings continue to include refunds deemed under s 205-50.
 - `super-crystallisation` cites s 307-225 as ITAA 1997, not the ITTPA 1997;
   its income stream refusal still cites ITTPA 1997 s 307-125.
 - `age-pension` refuses `rate_before_november_1986` stated without

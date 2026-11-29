@@ -2714,7 +2714,16 @@ unless s 203-20 exempts the entity or the Commissioner permitted the
 percentage. The R&D deferral reduces later PAYG instalment and income tax
 credits (s 205-15(4)). A refund paid in the 3 months after the year's end that
 would put the account into deficit, or further into it, is taken into the year
-(s 205-50(2)).
+(s 205-50(2)) when working out franking deficit tax.
+
+To start the following year's worksheet, copy `rollover.opening_balance` and
+`rollover.rd_deferred_debit_brought_forward` into the corresponding inputs.
+These are the actual amounts at year end, before deeming any later refunds.
+Enter each refund on the date it was received, including its refundable R&D
+part. Enter any additional franking deficit tax arising from a prior-year
+refund as `prior_year_refund_fdt` on the date the liability arises
+(s 205-15(1) item 5). The worksheet already credits any actual opening
+deficit on the first day of the year.
 
 The deficit at the year's end is the franking deficit tax. The year's offset
 is that tax less 30% of the part attributable to item 1, 2, 3, 5 and 6 debits

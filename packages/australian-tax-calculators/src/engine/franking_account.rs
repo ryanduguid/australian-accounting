@@ -56,7 +56,7 @@ struct EventType {
     item: &'static str,
 }
 
-const EVENT_TYPES: [EventType; 17] = [
+const EVENT_TYPES: [EventType; 18] = [
     credit("payg_instalment", "ITAA 1997 s 205-15(1) item 1"),
     credit("income_tax_paid", "ITAA 1997 s 205-15(1) item 2"),
     credit(
@@ -70,6 +70,10 @@ const EVENT_TYPES: [EventType; 17] = [
     credit(
         "tax_offset_refund_excess_paid",
         "ITAA 1997 s 205-15(1) item 4A",
+    ),
+    credit(
+        "prior_year_refund_fdt",
+        "ITAA 1997 s 205-15(1) item 5: additional franking deficit tax from a prior-year refund",
     ),
     credit("exploration_credit", "ITAA 1997 s 205-15(1) item 7"),
     credit("dmt_paid", "ITAA 1997 s 205-15(1) item 9"),
@@ -509,7 +513,12 @@ pub fn franking_year(a: &FrankingArgs) -> Result<Value> {
     let mut periods = periods(&facts);
     let worked = benchmark(&dists, &facts, &mut periods)?;
     let lines = year_lines(&opening, &events, &dists, &worked, &facts, &mut rd_pool)?;
-    let before_refunds = deficit(&balance(&opening, &lines)?)?;
+    let year_end_balance = balance(&opening, &lines)?;
+    let before_refunds = deficit(&year_end_balance)?;
+    let rollover = json!({
+        "opening_balance": shown(&year_end_balance)?,
+        "rd_deferred_debit_brought_forward": shown(&rd_pool)?,
+    });
     let mut account = Account {
         lines,
         rd_pool,
@@ -539,6 +548,7 @@ pub fn franking_year(a: &FrankingArgs) -> Result<Value> {
     if facts.private && t.fdt.gt(&int(0))? && dists.iter().any(|x| x.late_statement) {
         late_statement_warning(&mut out);
     }
+    out["rollover"] = rollover;
     Ok(out)
 }
 
