@@ -226,12 +226,12 @@ fn share_fields(
     };
     if let Some(share) = share {
         let (credit, deductible) = precise(|| {
-            let gst = if line.includes_gst {
-                cost.div(&int(11))?
+            // Divide last: an exact half cent then stays exact.
+            let credit = if line.includes_gst {
+                cents(cost.mul(&share)?.div(&int(11))?)?
             } else {
                 int(0)
             };
-            let credit = cents(gst.mul(&share)?)?;
             Ok((credit.clone(), cents(cost.mul(&share)?)?.sub(&credit)?))
         })?;
         out["deductible"] = json!(render(&deductible)?);
