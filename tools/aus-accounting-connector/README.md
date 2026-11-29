@@ -103,7 +103,7 @@ release. The tarball holds `build/worker/`, `wrangler.deploy.toml` (this
 Worker `aus-accounting-connector-test` on `duguid.com.au/mcp-test*`, with the
 same bundle and limits, its own limiter namespace and no storage. No workflow
 deploys it or holds a Cloudflare token. Deploy from the unpacked tarball with
-`npx wrangler@4.162.0 deploy --config wrangler.test.toml` (or
+`npx wrangler@4.169.1 deploy --config wrangler.test.toml` (or
 `wrangler.deploy.toml`), without `--no-bundle`: that flag uploads only
 `shim.mjs`, 0.16 KiB, and leaves out the WebAssembly.
 Deploying needs a separate approval and Ryan's own Cloudflare sign-in;
