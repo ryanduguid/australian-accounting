@@ -238,14 +238,27 @@ class ReleaseChecksTests(unittest.TestCase):
         # workflow's code (comments and blank lines dropped) must equal the
         # reviewed text, with each action pinned to a full commit SHA. Any edit
         # to it needs a deliberate edit to CALCULATORS_RELEASE.
-        text = (
+        # Only printable ASCII, tab and newline: bash splits lines at a newline
+        # alone, so a CR, U+2028, NEL, form feed or no-break space could hide a command.
+        self.maxDiff = None
+        data = (
             ROOT / ".github" / "workflows" / "release-australian-tax-calculators.yml"
-        ).read_text(encoding="utf-8")
+        ).read_bytes()
+        stray = sorted({byte for byte in data if not (32 <= byte < 127 or byte in (9, 10))})
+        self.assertEqual(stray, [], "the workflow holds bytes other than printable ASCII, tab and newline")
         code = "\n".join(
-            line for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")
+            line
+            for line in data.decode("ascii").split("\n")
+            if line.strip() and not line.lstrip().startswith("#")
         )
+        self.assertNotIn("@<sha>", code, "an action must be pinned to a full 40-character commit SHA")
         pinned = re.sub(r"@[0-9a-f]{40}(?: # v\S+)?$", "@<sha>", code, flags=re.MULTILINE)
-        self.assertEqual(pinned, CALCULATORS_RELEASE)
+        self.assertEqual(
+            pinned,
+            CALCULATORS_RELEASE,
+            "release-australian-tax-calculators.yml differs from the reviewed text: "
+            "review the change, then update CALCULATORS_RELEASE in this file to match",
+        )
 
     def test_the_mcp_release_runs_its_demo_against_the_pypi_pins(self) -> None:
         # The workspace runs the checked-out engines, so only an install outside
