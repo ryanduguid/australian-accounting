@@ -21,11 +21,25 @@ Intended differences, each pinned by a test in `tests/rate_expiry.rs`:
   - A matching line inside a string at column 0 would be read, and a bracket inside a string in the call can end the call early, so the line is skipped. The table has neither.
 - No argument abbreviations (`--tab` for `--table`).
 
+## `ci-tools release`
+
+Replaces `.github/ci/release.py`; `just release` runs it with `cargo run --locked --quiet -- release` from this directory. It runs the same checks in the same order, runs the same `git` and `gh` commands with the same arguments (each as an argument vector, never through a shell), reads the same PyPI page, polls and waits as often and as long, and prints the same stdout lines and `release: ` refusal lines. Exit codes are unchanged: 0 released (or, with `--dry-run`, would be), 1 a refusal, 2 a usage error. Like the script, it reads every file it checks from `main`'s head commit through `git show`, so the state of the working tree does not matter.
+
+The command line is read as argparse read it: `--dry-run` anywhere before or after the components (but not between them), its abbreviations (`--d`, `--dry`), `--` before components that start with `-`, `-1`-style numbers and arguments with a space as components, and `-h`, `--help` and their abbreviations as help.
+
+The parity run gave both the same scenarios through fake `git` and `gh` on PATH, with PyPI's answer and the clock taken from the scenario, and compared exit code, stdout, stderr and the order of every `git`, `gh`, PyPI and sleep call. PARITY_SUMMARY
+
+Intended differences, each pinned by a test in `tests/release.rs`:
+
+- Where Python raised an exception and printed a traceback, the command prints one `release: ` line; the exit code (1) and the commands run before it are the same. That covers a pyproject that is not TOML or lacks `project`, `name` or `version`, a version that is not a string, a GitHub answer that is not JSON or lacks a key the script read, a value of a type the script could not use, output from `git` or `gh` that is not UTF-8, `git` or `gh` missing, and PyPI unreachable. After a tag is pushed, such a line also names the components left untagged, as every other refusal there does.
+- Help and usage errors are worded for `ci-tools release`; their exit codes (0 and 2) and the command lines that reach them are argparse's, and neither runs anything.
+- TOML 1.1 syntax in a pyproject is read (Python 3.15's `tomllib` reads it too; 3.14's did not).
+- DIFF_EXTRA
+
 ## Helpers still in Python
 
 | Helper | Why it stays for now |
 |---|---|
-| `release.py` | No constraint; next to port, as `ci-tools release`. |
 | `check_orphan_tests.py` | No constraint; ported after `app_ci.py`, which it imports. |
 | `check_gates.py` | No constraint; planned as one shared gate command for this and other repositories, then used here. |
 | `rust_crates.py` | An open pull request changes it; ported after that merges. |
