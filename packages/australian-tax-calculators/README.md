@@ -4548,7 +4548,10 @@ or annuity's undeducted purchase price (ITAA 1936 s 27H) and the assessable
 rest. `formula` (2007-08 to 2026-27) works s 27H(2), A x (B - C) / D, from the
 purchase price, the residual capital value, a term of years or the life
 expectation factor the operator reads from the prescribed Life Tables, and a
-shared annuity's whole dollar share. `uk_state_pension` and
+shared annuity's whole dollar share. The relevant number's `years` may have
+at most 10 decimal places and 27 significant digits (the Life Tables give 2
+places), within which the amount is exact to the cent; a longer one is refused
+(`foreign_pension_upp.precision_exceeded`). `uk_state_pension` and
 `dutch_svb_fallback` follow the ATO's 2026 D11 instructions (2025-26 only):
 8% of a category A or B widow's UK State Pension, nil for C or D, and 25% of a
 Dutch SVB pension whose amount cannot be determined. It refuses a commuted

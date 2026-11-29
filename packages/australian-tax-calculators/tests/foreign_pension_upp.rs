@@ -262,3 +262,71 @@ fn only_a_term_of_years_or_one_life_is_a_relevant_number() {
     );
     assert_eq!(amount(&run(&long), "deductible_amount"), "100.00");
 }
+
+fn shared(annuity: &str, total: &str, price: &str, years: &str) -> Value {
+    with(
+        formula(annuity, price, "0.00", "life_expectation_factor", years),
+        "total_annuity_derived",
+        json!(total),
+    )
+}
+
+#[test]
+fn a_relevant_number_is_capped_at_10_places_and_27_digits() {
+    // At the edge: 10 places, $963.915 as at 8 years, so $963.92.
+    let ten = run(&shared("4000.00", "18000.00", "34700.94", "8.0000000000"));
+    assert_eq!(amount(&ten, "deductible_amount"), "963.92");
+    // 27 digits: $1,000,000,000,000 / 1e16 years is $0.0001, so nil.
+    let wide = run(&formula(
+        "100.00",
+        "1000000000000.00",
+        "0.00",
+        "term_years",
+        "10000000000000000.0000000000",
+    ));
+    assert_eq!(amount(&wide, "deductible_amount"), "0.00");
+    assert_eq!(amount(&wide, "assessable_amount"), "100.00");
+    // One place over, one digit over, and inputs that showed a cent high
+    // (exact: $1,000.41, $1,017.49, $0.10 and $1,000,000,000.01).
+    for input in [
+        shared("4000.00", "18000.00", "34700.94", "8.00000000000"),
+        formula(
+            "100.00",
+            "1000000000000.00",
+            "0.00",
+            "term_years",
+            "100000000000000000.0000000000",
+        ),
+        shared(
+            "20000.00",
+            "60001.00",
+            "107221.89",
+            "35.72520837128703652783015066747",
+        ),
+        shared(
+            "20000.00",
+            "60001.00",
+            "13182.23",
+            "4.318452113549562469396822606499",
+        ),
+        shared(
+            "999999999989.00",
+            "999999999999.00",
+            "160004999999.84",
+            "1523857142840.38047619047619",
+        ),
+        formula(
+            "1.00",
+            "1407407408.91",
+            "0.00",
+            "term_years",
+            "1.407407408888888888866666666667",
+        ),
+    ] {
+        assert_eq!(
+            code(&input),
+            "foreign_pension_upp.precision_exceeded",
+            "{input}"
+        );
+    }
+}

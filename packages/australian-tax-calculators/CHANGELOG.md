@@ -187,8 +187,16 @@
   principal and days available over the whole principal times days held,
   each divided last, not through the share's 40-digit quotient (the pension)
   or 2 successive 28-digit quotients (the loan interest; it now divides once
-  in the 40-digit context), which left an exact half cent a cent low: 2/9 of $34,700.94 over 8 years is now $963.92, not
-  $963.91. The relevant share shown is unchanged.
+  in the 40-digit context), which left an exact half cent a cent low: 2/9 of
+  $34,700.94 over 8 years is now $963.92, not $963.91. The relevant share
+  shown is unchanged.
+- `foreign-pension-upp` refuses a relevant number whose `years` has more than
+  10 decimal places or 27 significant digits (new code:
+  `foreign_pension_upp.precision_exceeded`). Within that bound, which the
+  Life Tables' 2 places sit well inside, the deductible amount is exact to
+  the cent, shared or not; a factor of 29 places, such as
+  35.72520837128703652783015066747 years for $20,000 of $60,001 and
+  $107,221.89, showed $1,000.42 where the amount is $1,000.41.
 - `super-crystallisation` cites s 307-225 as ITAA 1997, not the ITTPA 1997;
   its income stream refusal still cites ITTPA 1997 s 307-125.
 - `age-pension` refuses `rate_before_november_1986` stated without

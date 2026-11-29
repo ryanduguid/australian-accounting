@@ -110,7 +110,25 @@ fn relevant_number(value: &Arg) -> Result<(&'static str, Decimal)> {
         _ => None,
     };
     match years {
-        Some(y) if y.is_finite() && y.gt(&int(0))? => Ok((basis, y)),
+        Some(y) if y.is_finite() && y.gt(&int(0))? => {
+            // Exact to the cent within this cap (the Life Tables give 2
+            // places). With D of t <= 10 places and at most 27 digits, the
+            // own whole dollars x (B - C), N, at most 28 digits, and the
+            // whole annuity's whole dollars W x D, at most 40, are exact, and
+            // W x D x 10^t is an integer below 1e39, so a quotient q that is
+            // not a half cent lies at least 1 / (200 W D 10^t) from one. The
+            // one 40-digit division moves q at most 5e-40 q, and
+            // 5e-40 q x 200 W D 10^t = 1e-37 N 10^t <= 1e-3 at the largest
+            // amounts: the error is under a thousandth of that distance.
+            // Unshared, the own and whole dollars are 1.
+            if y.exponent() < -10 || y.adjusted() - y.exponent() + 1 > 27 {
+                return refuse(
+                    "foreign_pension_upp.precision_exceeded",
+                    "relevant_number's years must have at most 10 decimal places and 27 significant digits, as written: beyond that the 40-digit working precision can miss the exact cent.",
+                );
+            }
+            Ok((basis, y))
+        }
         _ => bad(),
     }
 }
@@ -184,15 +202,8 @@ fn formula_step(o: &[Option<&Arg>; 7], annuity: &Decimal) -> Result<(Step, Vec<(
             // The share's whole dollars times B - C, over the whole annuity's
             // times D, divided last: through the 40-digit share an exact half
             // cent, such as 2/9 of $34,700.94 over 8 years, $963.915, fell
-            // just under it and showed $963.91. Each amount is at most 1e12
-            // to the cent; for realistic inputs, a relevant number of at most
-            // 27 digits and t <= 10 decimal places (the life tables give 2),
-            // both products are exact, and the quotient's error, under 1e-15
-            // over the denominator, is less than its distance from any half
-            // cent it is not, at least 5e-5 over the denominator times 10^t:
-            // the cents come out exact. This is not enforced: the input takes
-            // up to 30 decimal places, and the bound is only checked to 12
-            // places at the largest amounts.
+            // just under it and showed $963.91. `relevant_number`'s cap
+            // keeps this exact to the cent.
             let value = own.mul(&net)?.div(&whole.mul(&years)?)?;
             let total = money(total.expect("shared"))?;
             let step = step(
