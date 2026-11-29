@@ -24,12 +24,11 @@ row records, with the workbook's SHA-256 recorded beside it.
 Source: Reserve Bank of Australia 2026.
 
 The RBA's Copyright and Disclaimer Notice (https://www.rba.gov.au/copyright/,
-read 20 September 2026) excludes Financial Data from its Creative Commons
+read 29 November 2026) excludes Financial Data from its Creative Commons
 licence and permits its reproduction for personal or commercial use on the
-conditions in Section 5 of that Notice: the RBA is attributed as above, no
-endorsement by the RBA of this software or any use of it is stated or
-implied, the RBA does not administer the figures as a benchmark, and the
-Notice's disclaimers apply. Nothing here alters the figures; the engine
+conditions in Section 5 of that Notice, including the attribution above;
+the RBA does not administer the figures as a benchmark, and the Notice's
+disclaimers apply. Nothing here alters the figures; the engine
 applies them to the Division 7A benchmark interest rate as the Income Tax
 Assessment Act 1936 defines it.
 
