@@ -418,6 +418,18 @@ fn clients_get_no_fringe_benefit_under_an_election() {
 }
 
 #[test]
+fn a_half_cent_register_credit_rounds_up() {
+    // $1.90 at a 55% register percentage: the credit is 1.90 x 0.55 / 11 =
+    // 1.045 / 11 = $0.095, $0.10 half up (dividing by 11 first gave
+    // 0.0949...9 and $0.09); the deduction cents(1.045) - 0.10 = $0.95.
+    let clients = line(json!({"cost": "1.90", "occasion": "business_meal",
+        "attendees": {"others": 2}}));
+    let register = json!({"method": "12_week_register", "income_tax_register_percentage": "55"});
+    let result = classify(json!([clients]), register).unwrap();
+    assert_eq!(outcomes(&result), [row("others", "none", "0.95", "0.10")]);
+}
+
+#[test]
 fn accommodation_or_travel_follows_the_food_or_drinks_occasion() {
     // ITAA 1997 s 32-10(1)(b) and FBTAA s 37AD(b): accommodation or travel
     // is entertainment only when to do with entertainment by way of food or

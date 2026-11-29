@@ -189,6 +189,15 @@
 - `payroll-tax-monthly`'s `jurisdiction` input and README section name New
   South Wales and its actual-wages method only; the input had said `nsw` is
   refused.
+- 5 workings divided before they multiplied, so a result on an exact half
+  cent (or, for `entertainer-withholding`, 50 cents) could show one cent or
+  dollar low; each now divides last: `hire-purchase-schedule`'s credit on
+  the interest and its journals' period shares ($1,263.00 of interest at
+  5.5% is now $6.32, not $6.31), `wine-equalisation-tax`'s average
+  wholesale price ($1,000.01 x 3 / 6 is now $500.01, not $500.00),
+  `entertainer-withholding`'s daily amount for several performances a day
+  ($11 x 3 / 6 is now $6, not $5) and `fbt-entertainment-classifier`'s
+  register method GST credit ($1.90 at 55% is now $0.10, not $0.09).
 
 ## 1.4.0
 
