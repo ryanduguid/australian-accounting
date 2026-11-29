@@ -499,6 +499,23 @@ fn refuses_a_pyproject_that_cannot_be_read() {
             "\u{feff}[project]\nname = \"solomons-sword\"\nversion = \"0.3.3\"\n",
             "solomons-sword: pyproject.toml is not TOML: it starts with a byte order mark",
         ),
+        // TOML allows year 0000 and second 60; Python's `datetime` holds neither.
+        (
+            "[project]\nname = \"solomons-sword\"\nversion = \"0.3.3\"\nd = 0000-01-01\n",
+            "it holds a date-time Python cannot hold",
+        ),
+        (
+            "[project]\nname = \"solomons-sword\"\nversion = \"0.3.3\"\nd = 2020-01-01T23:59:60Z\n",
+            "it holds a date-time Python cannot hold",
+        ),
+        (
+            "[project]\nname = \"solomons-sword\"\nversion = \"0.3.3\"\n[tool]\nd = [[12:00:60]]\n",
+            "it holds a date-time Python cannot hold",
+        ),
+        (
+            "[project]\nname = \"solomons-sword\"\nversion = \"0.3.3\"\n[[tool.x]]\nd = 0000-12-31T00:00:00\n",
+            "it holds a date-time Python cannot hold",
+        ),
         // Python showed `datetime.date(1979, 5, 27)`; both refuse.
         (
             "[project]\nname = 1979-05-27\nversion = \"0.3.3\"\n",
@@ -1313,6 +1330,43 @@ fn takes_a_toml_1_1_pyproject() {
     assert_eq!(release(&mut fake, &["--dry-run", "solomons-sword"]).0, 0);
 }
 
+#[test]
+fn takes_the_date_times_python_holds() {
+    let mut fake = Fake::new();
+    fake.file(
+        "packages/solomons-sword/pyproject.toml",
+        "[project]\nname = \"solomons-sword\"\nversion = \"0.3.3\"\na = 0001-01-01\nb = 9999-12-31T23:59:59.999999Z\nc = 00:00:59\nd = [2020-02-29T12:00:00+23:59]\n",
+    );
+    assert_eq!(release(&mut fake, &["--dry-run", "solomons-sword"]).0, 0);
+}
+
+#[test]
+fn reads_one_run_listed_under_two_spellings_of_its_id_once() {
+    // Python's dictionary read `101` and `101.0` as one key.
+    let ci = ".github/workflows/ci.yml";
+    let run = |id: &str, path: &str| {
+        format!(
+            r#"{{"id": {id}, "path": "{path}", "head_sha": "{SHA}", "event": "push", "head_branch": "main", "html_url": "u"}}"#
+        )
+    };
+    let listing = format!(
+        r#"{{"total_count": 3, "workflow_runs": [{}, {}, {}]}}"#,
+        run("101", ci),
+        run("101.0", ci),
+        run("102", ".github/workflows/boundaries.yml")
+    );
+    let mut fake = Fake::new();
+    fake.answer(&runs_listing(), done(&listing));
+    assert_eq!(release(&mut fake, &["--dry-run", "solomons-sword"]).0, 0);
+    let asked = |id: &str| {
+        fake.calls
+            .iter()
+            .filter(|call| call.last().unwrap().contains(&format!("runs/{id}/jobs")))
+            .count()
+    };
+    assert_eq!((asked("101"), asked("101.0")), (1, 0));
+}
+
 // The command line, read as argparse read it.
 
 fn parsed(args: &[&str]) -> (u8, String, String, Vec<Vec<String>>) {
@@ -1621,9 +1675,8 @@ fn reads_no_file_or_environment_value() {
     ]
     .concat();
     for forbidden in [
-        "std::env",
-        "env::var",
-        "std::fs",
+        "env::",
+        "fs::",
         "File::",
         "read_to_string",
         "option_env!",
@@ -1673,18 +1726,34 @@ fn the_command_runs_release_from_its_name() {
             .unwrap()
             .starts_with("release: gh could not run: ")
     );
-    // A name that is not UTF-8 is read lossily and refused as a name.
+    // A name that is not UTF-8 is read lossily and refused as a name: stub git
+    // and gh answer the checks that come before it.
     #[cfg(unix)]
     {
         use std::os::unix::ffi::OsStrExt;
+        use std::os::unix::fs::PermissionsExt;
+        let bin = tempfile::tempdir().unwrap();
+        for program in ["git", "gh"] {
+            let path = bin.path().join(program);
+            std::fs::write(
+                &path,
+                "#!/bin/sh\ncase \"$1\" in\n  ls-remote) echo \"aaaa refs/heads/main\";;\n  api) echo '{\"enabled\": true}';;\nesac\n",
+            )
+            .unwrap();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
         let name = std::ffi::OsStr::from_bytes(b"\xff");
         let out = Command::new(command)
             .arg("release")
             .arg("--")
             .arg(name)
-            .env("PATH", "")
+            .env("PATH", bin.path())
             .output()
             .unwrap();
         assert_eq!(out.status.code(), Some(1));
+        assert_eq!(
+            String::from_utf8(out.stderr).unwrap(),
+            "release: '\u{fffd}' is not a component name\n"
+        );
     }
 }

@@ -142,12 +142,18 @@ impl Releaser<'_> {
                 "{component}: pyproject.toml is not TOML: it starts with a byte order mark"
             ));
         }
-        let pyproject = toml::from_str(&pyproject).map_err(|error| {
+        let pyproject: toml::Value = toml::from_str(&pyproject).map_err(|error| {
             format!(
                 "{component}: pyproject.toml is not TOML: {}",
                 error.message()
             )
         })?;
+        if beyond_python(&pyproject) {
+            return Err(format!(
+                "{component}: pyproject.toml is not TOML: it holds a date-time Python cannot hold"
+            ));
+        }
+        let pyproject = serde_json::to_value(pyproject).map_err(|error| error.to_string())?;
         Ok((directory, pyproject))
     }
 
@@ -206,6 +212,20 @@ impl Releaser<'_> {
                 plan.component, plan.version
             )),
         }
+    }
+}
+
+/// A date-time `datetime` cannot hold: year 0000 or second 60, which TOML allows
+/// and Python's `tomllib` refused.
+fn beyond_python(value: &toml::Value) -> bool {
+    match value {
+        toml::Value::Datetime(at) => {
+            at.date.is_some_and(|date| date.year == 0)
+                || at.time.is_some_and(|time| time.second == Some(60))
+        }
+        toml::Value::Array(items) => items.iter().any(beyond_python),
+        toml::Value::Table(table) => table.values().any(beyond_python),
+        _ => false,
     }
 }
 
