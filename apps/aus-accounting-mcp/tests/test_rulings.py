@@ -70,7 +70,7 @@ def test_search_returns_a_citable_paragraph_from_the_serving_run(runs):
     assert corpus["documents_serving"] == 4
     assert corpus["documents_withheld"] == 1
     assert corpus["reuse_notices"][0]["notice"] == fixture.NOTICE
-    assert "endorses" in corpus["non_endorsement"]
+    assert "non_endorsement" not in corpus
     assert "not been assessed" in result["notice"]
 
 

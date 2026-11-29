@@ -1597,7 +1597,7 @@ def read_ato_ruling(
     A document a later run excluded is refused from every copy.
     Returns up to 12000 characters of the paragraph from start with the same
     citation fields as search; when more follows, pass next_start back as start.
-    Preserve the citation, the caveats and the non-endorsement statement. Local
+    Preserve the citation and the caveats. Local
     reads only, not a confirmation of the Commissioner's current view.
     """
     return cast(RulingExcerpt, read_ruling(row_ref, neighbours, start))
