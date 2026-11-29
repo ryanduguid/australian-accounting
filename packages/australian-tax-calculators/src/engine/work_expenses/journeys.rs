@@ -52,6 +52,8 @@ struct Journey {
 pub(super) struct LogBook {
     days: i64,
     pub(super) percentage: Decimal,
+    /// The journeys' kilometres and the period's, the percentage's terms.
+    pub(super) kilometres: [Decimal; 2],
     journeys: usize,
     steps: Vec<Step>,
 }
@@ -192,6 +194,7 @@ impl LogBook {
         Ok(Self {
             days,
             percentage,
+            kilometres: [business, total],
             journeys: journeys.len(),
             steps,
         })
