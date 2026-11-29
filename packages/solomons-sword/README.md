@@ -83,8 +83,13 @@ Amounts are non-negative strings with at most 2 decimal places; facts are
   trust is a s 99A(2) kind and the Commissioner's opinion is stated (the
   resident scale with the threshold for an estate whose deceased died less than
   3 years before year end, otherwise without it and limited by Rates Act s 14).
-  Tax is worked on each amount in dollars and cents, as the Rates Act sets no
-  whole-dollar rounding, and rounded half up to the cent. Medicare levy,
+  Tax is worked on each amount in dollars and cents and rounded half up to the
+  cent, as the Rates Act rounds neither the income taxed nor the tax to whole
+  dollars. The calculators'
+  `resident-tax` differs on input: it takes an individual's established
+  whole-dollar taxable income and refuses cents
+  (`input.amount_not_whole_dollars`), whilst a share here is a computed
+  amount, so it keeps its cents. Medicare levy,
   offsets and credits are not computed. Refused: non-resident
   trust estates, part-year residents, beneficiaries under 18 (Div 6AA), s 95A(2)
   deemed entitlements, s 97A and s 97(3) beneficiaries, capital gains and
