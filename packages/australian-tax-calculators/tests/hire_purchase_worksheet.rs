@@ -414,9 +414,11 @@ fn albert_s_second_freezer() {
 /// exactly 10% a month, so $631.50 of interest a month. Over 2 months at 5.5%
 /// creditable purpose it is 1,263.00 x 0.055 / 11 = 69.465 / 11 = $6.315,
 /// $6.32 half up; dividing by 11 first gave 6.3149...9 and $6.31. Over 3
-/// months at 11%: 1,894.50 x 0.11 / 11 = $18.945, $18.95; the first month's
-/// share 631.50 x 0.11 / 11 = $6.315, $6.32; the second month's 1,263.00 x
-/// 0.11 / 11 = $12.63 to date, so $6.31; the last the rest, $6.32.
+/// months the journals share it out as the credit to date less the last:
+/// 631.50 x 0.055 / 11 = $3.1575, $3.16; 1,263.00 x 0.055 / 11 = $6.315,
+/// $6.32 to date, so $3.16; the whole 1,894.50 x 0.055 / 11 = $9.4725,
+/// $9.47, so the last is $3.15. Dividing first cut the second month's figure
+/// to date to $6.31, giving 3.16, 3.15 and 3.16.
 #[test]
 fn a_half_cent_credit_on_the_interest_rounds_up() {
     let gst = |purpose: &str| {
@@ -430,8 +432,8 @@ fn a_half_cent_credit_on_the_interest_rounds_up() {
     let r = run(facts(2, "0.055")).unwrap();
     assert_eq!(interest(&r), ["631.50", "631.50"]);
     assert_eq!(amount(&r, "credit_on_interest"), "6.32");
-    let r = run(facts(3, "0.11")).unwrap();
-    assert_eq!(amount(&r, "credit_on_interest"), "18.95");
+    let r = run(facts(3, "0.055")).unwrap();
+    assert_eq!(amount(&r, "credit_on_interest"), "9.47");
     let deferred: Vec<String> = r["journals"]["periods"]
         .as_array()
         .unwrap()
@@ -442,9 +444,9 @@ fn a_half_cent_credit_on_the_interest_rounds_up() {
     assert_eq!(
         deferred,
         [
-            "deferred_interest_gst 6.32 0.00",
-            "deferred_interest_gst 6.31 0.00",
-            "deferred_interest_gst 6.32 0.00",
+            "deferred_interest_gst 3.16 0.00",
+            "deferred_interest_gst 3.16 0.00",
+            "deferred_interest_gst 3.15 0.00",
         ]
     );
 }

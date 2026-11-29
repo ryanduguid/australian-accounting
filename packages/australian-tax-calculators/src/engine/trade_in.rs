@@ -228,15 +228,18 @@ fn sale_gst(allowance: &Decimal, credits: Option<&[Decimal; 2]>) -> Result<[Step
         );
         return Ok([gst_step, nil]);
     }
-    let share = int(1).sub(&adjusted.div(full)?)?;
-    let adjustment = py_min(gst.mul(&share)?, full.sub(adjusted)?)?;
+    // Divide last, once, in the 40-digit context: each product has at most
+    // 30 digits, so a result on a half cent is exact.
+    let cut = full.sub(adjusted)?;
+    let over = int(11).mul(full)?;
+    let adjustment = py_min(allowance.mul(&cut)?, over.mul(&cut)?)?.div(&over)?;
     Ok([
         gst_step,
         step(
             "decreasing_adjustment",
             DECREASING,
-            "min(trade_in_gst x (1 - adjusted_input_tax_credit / full_input_tax_credit), full_input_tax_credit - adjusted_input_tax_credit)",
-            &[&gst, adjusted, full, full, adjusted],
+            "min(trade_in_allowance x (full_input_tax_credit - adjusted_input_tax_credit), 11 x full_input_tax_credit x (full_input_tax_credit - adjusted_input_tax_credit)) / (11 x full_input_tax_credit)",
+            &[allowance, full, adjusted, full, full, adjusted, full],
             adjustment,
         ),
     ])
@@ -312,12 +315,24 @@ fn replacement_steps(new: &Replacement, car_limit: &Decimal) -> Result<[Step; 4]
     let full = full_credit(new, car_limit)?;
     let credit = match &new.creditable_purpose {
         None => step("replacement_input_tax_credit", NO_CREDIT, "0", &[], int(0)),
+        // Divide last: the credit's base x extent is exact in the 40-digit
+        // context, so a result on a half cent is exact.
+        Some(extent) if new.car => {
+            let base = py_min(new.price.sub(&new.luxury_car_tax)?, car_limit.clone())?;
+            step(
+                "replacement_input_tax_credit",
+                PART_CREDIT,
+                "min(replacement_price - replacement_luxury_car_tax, car_limit) x creditable_purpose / 11",
+                &[&new.price, &new.luxury_car_tax, car_limit, extent],
+                base.mul(extent)?.div(&int(11))?,
+            )
+        }
         Some(extent) => step(
             "replacement_input_tax_credit",
             PART_CREDIT,
-            "replacement_full_input_tax_credit x creditable_purpose",
-            &[&full.value, extent],
-            full.value.mul(extent)?,
+            "replacement_price x creditable_purpose / 11",
+            &[&new.price, extent],
+            new.price.mul(extent)?.div(&int(11))?,
         ),
     };
     let [ignoring, cost] = cost_steps(new, &credit.value, car_limit)?;

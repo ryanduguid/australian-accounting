@@ -422,6 +422,10 @@ fn a_half_cent_register_credit_rounds_up() {
     // $1.90 at a 55% register percentage: the credit is 1.90 x 0.55 / 11 =
     // 1.045 / 11 = $0.095, $0.10 half up (dividing by 11 first gave
     // 0.0949...9 and $0.09); the deduction cents(1.045) - 0.10 = $0.95.
+    // The cent follows the engine's rule, exact arithmetic then cents half
+    // up: GST Act s 69-5(1) ('to the extent') and FBTAA s 37CB set no
+    // rounding for a class's share. Rounding the line's GST first (s 9-90(1),
+    // $0.17) would give $0.0935, $0.09.
     let clients = line(json!({"cost": "1.90", "occasion": "business_meal",
         "attendees": {"others": 2}}));
     let register = json!({"method": "12_week_register", "income_tax_register_percentage": "55"});

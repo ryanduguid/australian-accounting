@@ -203,7 +203,19 @@
   wholesale price ($1,000.01 x 3 / 6 is now $500.01, not $500.00),
   `entertainer-withholding`'s daily amount for several performances a day
   ($11 x 3 / 6 is now $6, not $5) and `fbt-entertainment-classifier`'s
-  register method GST credit ($1.90 at 55% is now $0.10, not $0.09).
+  register method GST credit ($1.90 at 55% is now $0.10, not $0.09). Two
+  working texts change to match: `credit_on_interest` is now
+  'total_interest x creditable_purpose / 11' and `daily_withholding` is now
+  'dollars(weekly_withholding x performances_per_day / performances_per_week)'.
+- 5 more workings multiplied by a stored quotient, so a result on an exact
+  half cent could show one cent low; each now divides last, and its working
+  text names the operands in that order: `trade-in`'s decreasing adjustment
+  ($33,003.30 with $5,500 of a $6,000 credit is now $250.03, not $250.02)
+  and the replacement's input tax credit ($2,335.50 at 33% is now $70.07,
+  not $70.06), `thin-capitalisation`'s group ratio earnings limit and
+  worldwide capital amount (1/22 of $20,900.11 is now $950.01, not $950.00)
+  and `foreign-pension-upp`'s deductible amount on a shared annuity ($1.62 x
+  7 / 12 is now $0.95, not $0.94).
 
 ## 1.4.0
 
