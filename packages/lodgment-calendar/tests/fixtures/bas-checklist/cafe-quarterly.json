@@ -1,0 +1,112 @@
+{
+  "request": {
+    "period_end": "2026-09-30",
+    "reporting_cycle": "quarterly",
+    "accounting_basis": "cash",
+    "gst_reporting_method": "simpler_bas",
+    "obligations": [
+      "payg_withholding",
+      "payg_instalments"
+    ],
+    "payg_instalment_method": "amount",
+    "entity_type": "company",
+    "channel": "self"
+  },
+  "period": "2026-27 Q1",
+  "due_date": {
+    "status": "DETERMINED",
+    "rule_id": "AS-Q-ONLINE",
+    "nominal_due_date": "2026-11-11",
+    "due_date": "2026-11-11"
+  },
+  "items": [
+    {
+      "id": "GST-LABELS-SIMPLER",
+      "labels": [
+        "G1",
+        "1A",
+        "1B"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/goods-and-services-tax-gst/gst-reporting-methods"
+    },
+    {
+      "id": "GST-BASIS-CASH",
+      "labels": [
+        "G1",
+        "1A",
+        "1B"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/identify-your-accounting-basis"
+    },
+    {
+      "id": "GST-RECONCILE-1A",
+      "labels": [
+        "1A"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-5-summary"
+    },
+    {
+      "id": "GST-RECONCILE-1B",
+      "labels": [
+        "1B"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-5-summary"
+    },
+    {
+      "id": "GST-CHECK",
+      "labels": [],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-6-check"
+    },
+    {
+      "id": "PAYGW-LABELS",
+      "labels": [
+        "W1",
+        "W2",
+        "W3",
+        "W4",
+        "W5"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/pay-as-you-go-payg-withholding"
+    },
+    {
+      "id": "PAYGW-RECONCILE-W1",
+      "labels": [
+        "W1",
+        "W2"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/pay-as-you-go-payg-withholding"
+    },
+    {
+      "id": "PAYGW-RECONCILE-W5",
+      "labels": [
+        "W2",
+        "W3",
+        "W4",
+        "W5"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/pay-as-you-go-payg-withholding"
+    },
+    {
+      "id": "PAYGI-AMOUNT",
+      "labels": [
+        "T7",
+        "T8",
+        "T9",
+        "T4",
+        "5A",
+        "5B"
+      ],
+      "source": "https://www.ato.gov.au/forms-and-instructions/payg-instalments-how-to-complete-your-activity-statement"
+    },
+    {
+      "id": "RECORDS",
+      "labels": [],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-6-check"
+    },
+    {
+      "id": "LODGE-AND-PAY",
+      "labels": [],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-6-check"
+    }
+  ]
+}

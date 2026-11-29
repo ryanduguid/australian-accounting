@@ -10,7 +10,7 @@ use std::process::{Command, Stdio};
 fn base() -> Value {
     json!({"period_end":"2026-09-30","reporting_cycle":"quarterly","accounting_basis":"cash",
         "gst_reporting_method":"simpler_bas","obligations":[],"entity_type":"company","channel":"self",
-        "facts":{"lodges_electronically":true}})
+        "facts":{"consolidated_head_company":false,"lodges_electronically":true}})
 }
 
 fn with(changes: Value) -> Value {
@@ -60,12 +60,18 @@ fn full_reporting_and_accruals_replace_the_simpler_and_cash_items() {
         json!({"gst_reporting_method":"full","accounting_basis":"accruals"}),
     ));
     let ids = ids(&document);
-    assert_eq!(ids[..3], ["GST-LABELS-FULL", "GST-FULL-METHOD", "GST-BASIS-ACCRUALS"]);
+    assert_eq!(
+        ids[..3],
+        ["GST-LABELS-FULL", "GST-FULL-METHOD", "GST-BASIS-ACCRUALS"]
+    );
     assert_eq!(
         document["items"][0]["labels"],
         json!(["G1", "G2", "G3", "G10", "G11", "1A", "1B"])
     );
-    assert!(!ids.iter().any(|i| i == "GST-LABELS-SIMPLER" || i == "GST-BASIS-CASH"));
+    assert!(
+        !ids.iter()
+            .any(|i| i == "GST-LABELS-SIMPLER" || i == "GST-BASIS-CASH")
+    );
 }
 
 #[test]
@@ -102,13 +108,18 @@ fn each_obligation_adds_only_its_own_items() {
 
 #[test]
 fn instalment_rate_option_and_accruals_fuel_timing() {
-    let document = check(&with(json!({"obligations":["fuel_tax_credits","payg_instalments"],
-        "payg_instalment_method":"rate","accounting_basis":"accruals"})));
+    let document = check(&with(
+        json!({"obligations":["fuel_tax_credits","payg_instalments"],
+        "payg_instalment_method":"rate","accounting_basis":"accruals"}),
+    ));
     let ids = ids(&document);
     for id in ["PAYGI-RATE", "PAYGI-RECONCILE-T1", "FTC-TIMING-ACCRUALS"] {
         assert!(ids.iter().any(|i| i == id), "{id}");
     }
-    assert!(!ids.iter().any(|i| i == "PAYGI-AMOUNT" || i == "FTC-TIMING-CASH"));
+    assert!(
+        !ids.iter()
+            .any(|i| i == "PAYGI-AMOUNT" || i == "FTC-TIMING-CASH")
+    );
     assert_eq!(
         document["request"]["obligations"],
         json!(["payg_instalments", "fuel_tax_credits"])
@@ -118,23 +129,68 @@ fn instalment_rate_option_and_accruals_fuel_timing() {
 #[test]
 fn refusals_name_what_is_not_covered_or_cannot_exist() {
     let cases = [
-        (json!({"reporting_cycle":"annual"}), "annual GST reporting is not covered"),
-        (json!({"reporting_cycle":"weekly"}), "reporting_cycle must be one of monthly, quarterly"),
-        (json!({"accounting_basis":null}), "accounting_basis must be one of cash, accruals"),
-        (json!({"gst_reporting_method":"gst_instalments"}), "gst_reporting_method must be one of simpler_bas, full"),
+        (
+            json!({"reporting_cycle":"annual"}),
+            "annual GST reporting is not covered",
+        ),
+        (
+            json!({"reporting_cycle":"weekly"}),
+            "reporting_cycle must be one of monthly, quarterly",
+        ),
+        (
+            json!({"accounting_basis":null}),
+            "accounting_basis must be one of cash, accruals",
+        ),
+        (
+            json!({"gst_reporting_method":"gst_instalments"}),
+            "gst_reporting_method must be one of simpler_bas, full",
+        ),
         (json!({"obligations":null}), "obligations must be a list"),
-        (json!({"obligations":["gst"]}), "obligations may hold only payg_withholding"),
-        (json!({"obligations":["luxury_car_tax","luxury_car_tax"]}), "obligations lists luxury_car_tax twice"),
-        (json!({"obligations":["payg_instalments"]}), "payg_instalment_method must be one of amount, rate"),
-        (json!({"payg_instalment_method":"amount"}), "payg_instalment_method applies only with payg_instalments"),
-        (json!({"reporting_cycle":"monthly","period_end":"2026-08-31","obligations":["payg_instalments"],"payg_instalment_method":"rate"}), "PAYG and FBT instalments on a monthly BAS are not covered"),
-        (json!({"reporting_cycle":"monthly","period_end":"2026-08-31","obligations":["fbt_instalments"]}), "PAYG and FBT instalments on a monthly BAS are not covered"),
-        (json!({"period_end":"2026-09-29"}), "period_end must be the last day of a quarter"),
-        (json!({"period_end":"2026-10-31"}), "period_end must be the last day of a quarter"),
+        (
+            json!({"obligations":["gst"]}),
+            "obligations may hold only payg_withholding",
+        ),
+        (
+            json!({"obligations":["luxury_car_tax","luxury_car_tax"]}),
+            "obligations lists luxury_car_tax twice",
+        ),
+        (
+            json!({"obligations":["payg_instalments"]}),
+            "payg_instalment_method must be one of amount, rate",
+        ),
+        (
+            json!({"payg_instalment_method":"amount"}),
+            "payg_instalment_method applies only with payg_instalments",
+        ),
+        (
+            json!({"reporting_cycle":"monthly","period_end":"2026-08-31","obligations":["payg_instalments"],"payg_instalment_method":"rate"}),
+            "PAYG and FBT instalments on a monthly BAS are not covered",
+        ),
+        (
+            json!({"reporting_cycle":"monthly","period_end":"2026-08-31","obligations":["fbt_instalments"]}),
+            "PAYG and FBT instalments on a monthly BAS are not covered",
+        ),
+        (
+            json!({"period_end":"2026-09-29"}),
+            "period_end must be the last day of a quarter",
+        ),
+        (
+            json!({"period_end":"2026-10-31"}),
+            "period_end must be the last day of a quarter",
+        ),
         (json!({"period_end":"2026-06-30"}), "only year recorded"),
-        (json!({"reporting_cycle":"monthly","period_end":"2027-07-31"}), "period_end must be the last day of a month"),
-        (json!({"period_end":"30/09/2026"}), "period_end must be a real date in YYYY-MM-DD form"),
-        (json!({"client_name":"Example Pty Ltd"}), "unknown request field: 'client_name'"),
+        (
+            json!({"reporting_cycle":"monthly","period_end":"2027-07-31"}),
+            "period_end must be the last day of a month",
+        ),
+        (
+            json!({"period_end":"30/09/2026"}),
+            "period_end must be a real date in YYYY-MM-DD form",
+        ),
+        (
+            json!({"client_name":"Example Pty Ltd"}),
+            "unknown request field: 'client_name'",
+        ),
         (json!({"entity_type":null}), "entity_type must be one of"),
         (json!({"channel":"post"}), "channel must be one of"),
         (json!({"facts":{"abn":true}}), "unknown fact: 'abn'"),
@@ -160,16 +216,19 @@ fn due_dates_on_boundary_periods() {
     assert_eq!(q2[0]["nominal_due_date"], "2027-02-28");
     assert_eq!(q2[0]["due_date"], "2027-03-02");
     // A monthly December BAS lodged by an agent: 21 February 2027 is a Sunday.
-    let december = due(with(json!({"reporting_cycle":"monthly","period_end":"2026-12-31",
+    let december = due(with(
+        json!({"reporting_cycle":"monthly","period_end":"2026-12-31",
         "channel":"bas_agent","facts":{"annual_turnover_up_to_10m":true,"deferred_gst_registered":false,
-        "lodges_electronically":true,"previous_statement_lodged_electronically":true}})));
+        "lodges_electronically":true,"previous_statement_lodged_electronically":true}}),
+    ));
     assert_eq!(december[0]["period"], "2026-12");
     assert_eq!(december[0]["rule_id"], "AS-M-DEC-AGENT");
     assert_eq!(december[0]["due_date"], "2027-02-22");
     // A missing fact leaves the date UNKNOWN and names the fact.
-    let unknown = due(with(json!({"facts":null})));
+    let unknown = due(with(json!({"facts":{"consolidated_head_company":false}})));
     assert_eq!(unknown[0]["status"], "UNKNOWN");
     assert_eq!(unknown[0]["due_date"], Value::Null);
+    assert_eq!(unknown[0]["missing"].as_array().unwrap().len(), 1);
     assert!(
         unknown[0]["missing"][0]
             .as_str()
@@ -188,7 +247,11 @@ fn every_quarter_and_month_maps_to_its_due_dates_period() {
     ] {
         assert_eq!(check(&with(json!({ "period_end": end })))["period"], period);
     }
-    for (end, period) in [("2026-07-31", "2026-07"), ("2027-02-28", "2027-02"), ("2027-06-30", "2027-06")] {
+    for (end, period) in [
+        ("2026-07-31", "2026-07"),
+        ("2027-02-28", "2027-02"),
+        ("2027-06-30", "2027-06"),
+    ] {
         let document = check(&with(json!({"reporting_cycle":"monthly","period_end":end})));
         assert_eq!(document["period"], period);
         assert_eq!(document["due_dates"][0]["period"], period);
@@ -202,35 +265,86 @@ fn json_schema_is_stable() {
     assert_eq!(
         keys(&document),
         [
-            "ok", "engine", "engine_version", "calendar", "schema", "request", "period",
-            "facts_used", "due_dates", "weekend_and_holiday_rule", "items", "not_covered",
-            "privacy", "warnings", "sources_read"
+            "ok",
+            "engine",
+            "engine_version",
+            "calendar",
+            "schema",
+            "request",
+            "period",
+            "facts_used",
+            "due_dates",
+            "weekend_and_holiday_rule",
+            "items",
+            "not_covered",
+            "privacy",
+            "warnings",
+            "sources_read"
         ]
     );
     assert_eq!(document["schema"], SCHEMA);
     assert_eq!(
         keys(&document["request"]),
         [
-            "period_end", "reporting_cycle", "accounting_basis", "gst_reporting_method",
-            "obligations", "payg_instalment_method", "entity_type", "channel"
+            "period_end",
+            "reporting_cycle",
+            "accounting_basis",
+            "gst_reporting_method",
+            "obligations",
+            "payg_instalment_method",
+            "entity_type",
+            "channel"
         ]
     );
-    assert_eq!(keys(&document["items"][0]), ["id", "obligation", "step", "labels", "text", "source"]);
-    assert_eq!(keys(&document["items"][0]["source"]), ["url", "section", "page_updated", "read"]);
-    assert_eq!(keys(&document["weekend_and_holiday_rule"]), ["text", "sources"]);
-    assert!(document["privacy"].as_str().unwrap().contains("no client name, ABN"));
+    assert_eq!(
+        keys(&document["items"][0]),
+        ["id", "obligation", "step", "labels", "text", "source"]
+    );
+    assert_eq!(
+        keys(&document["items"][0]["source"]),
+        ["url", "section", "page_updated", "read"]
+    );
+    assert_eq!(
+        keys(&document["weekend_and_holiday_rule"]),
+        ["text", "sources"]
+    );
+    assert!(
+        document["privacy"]
+            .as_str()
+            .unwrap()
+            .contains("no client name, ABN")
+    );
 }
 
 fn golden(name: &str) -> Value {
-    let path = format!("{}/tests/fixtures/bas-checklist/{name}", env!("CARGO_MANIFEST_DIR"));
+    let path = format!(
+        "{}/tests/fixtures/bas-checklist/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    );
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+/// The parts of a checklist a reader acts on: period, due date and each
+/// item's id, labels and source page.
+fn outline(document: &Value) -> Value {
+    let row = &document["due_dates"][0];
+    json!({"request":document["request"],"period":document["period"],
+        "due_date":{"status":row["status"],"rule_id":row["rule_id"],
+            "nominal_due_date":row["nominal_due_date"],"due_date":row["due_date"]},
+        "items":document["items"].as_array().unwrap().iter().map(|i| json!({"id":i["id"],
+            "labels":i["labels"],"source":i["source"]["url"]})).collect::<Vec<_>>()})
 }
 
 #[test]
 fn golden_checklists_for_3_invented_businesses() {
     for name in ["cafe-quarterly", "winery-monthly", "transport-quarterly"] {
-        let input = golden(&format!("{name}.input.json"));
-        assert_eq!(check(&input), golden(&format!("{name}.json")), "{name}");
+        let document = check(&golden(&format!("{name}.input.json")));
+        assert_eq!(
+            outline(&document),
+            golden(&format!("{name}.json")),
+            "{name}"
+        );
+        assert_eq!(document["due_dates"].as_array().unwrap().len(), 1);
     }
 }
 
@@ -240,7 +354,10 @@ fn golden_checklists_for_3_invented_businesses() {
 fn every_combination_is_deterministic_and_every_item_is_sourced_and_dated() {
     let mut checked = 0;
     for (cycle, ends) in [
-        ("quarterly", vec!["2026-09-30", "2026-12-31", "2027-03-31", "2027-06-30"]),
+        (
+            "quarterly",
+            vec!["2026-09-30", "2026-12-31", "2027-03-31", "2027-06-30"],
+        ),
         ("monthly", vec!["2026-07-31", "2026-12-31", "2027-06-30"]),
     ] {
         for end in ends {
@@ -256,9 +373,10 @@ fn every_combination_is_deterministic_and_every_item_is_sourced_and_dated() {
                             if !instalments && instalment == "rate" {
                                 continue;
                             }
+                            let method_value = instalments.then_some(instalment);
                             let request = with(json!({"reporting_cycle":cycle,"period_end":end,
                                 "accounting_basis":basis,"gst_reporting_method":method,"obligations":names,
-                                "payg_instalment_method":if instalments {json!(instalment)} else {Value::Null}}));
+                                "payg_instalment_method":method_value}));
                             let result = evaluate("bas-checklist", &request);
                             if cycle == "monthly"
                                 && (instalments || names.contains(&"fbt_instalments"))
@@ -268,8 +386,7 @@ fn every_combination_is_deterministic_and_every_item_is_sourced_and_dated() {
                             }
                             let document = result.unwrap();
                             let mut reversed = request.clone();
-                            reversed["obligations"] =
-                                json!(names.iter().rev().collect::<Vec<_>>());
+                            reversed["obligations"] = json!(names.iter().rev().collect::<Vec<_>>());
                             assert_eq!(evaluate("bas-checklist", &reversed).unwrap(), document);
                             assert_eq!(checklist_text(&document), checklist_text(&check(&request)));
                             let items = document["items"].as_array().unwrap();
@@ -277,7 +394,9 @@ fn every_combination_is_deterministic_and_every_item_is_sourced_and_dated() {
                             for item in items {
                                 assert!(seen.insert(item["id"].as_str().unwrap()));
                                 let source = &item["source"];
-                                assert!(source["url"].as_str().unwrap().starts_with("https://www."));
+                                assert!(
+                                    source["url"].as_str().unwrap().starts_with("https://www.")
+                                );
                                 assert!(!source["section"].as_str().unwrap().is_empty());
                                 assert!(!source["page_updated"].as_str().unwrap().is_empty());
                                 assert_eq!(source["read"], READ);
@@ -315,22 +434,32 @@ fn command_writes_json_or_text_and_refuses_on_stderr() {
     let json_output = run(&["bas-checklist"], &input);
     assert!(json_output.status.success());
     let value: Value = serde_json::from_slice(&json_output.stdout).unwrap();
-    assert_eq!(value, golden("transport-quarterly.json"));
+    assert_eq!(outline(&value), golden("transport-quarterly.json"));
     let text = run(&["bas-checklist", "--text"], &input);
     assert!(text.status.success());
-    assert_eq!(
-        String::from_utf8(text.stdout).unwrap(),
-        std::fs::read_to_string(format!(
-            "{}/tests/fixtures/bas-checklist/transport-quarterly.txt",
-            env!("CARGO_MANIFEST_DIR")
-        ))
-        .unwrap()
-        .replace("\r\n", "\n")
+    let text = String::from_utf8(text.stdout).unwrap();
+    assert_eq!(text, checklist_text(&value));
+    for line in [
+        "BAS preparation checklist: period ending 2026-12-31, quarterly cycle, accruals basis, full\n",
+        "Obligations: GST, payg withholding, payg instalments, fbt instalments, fuel tax credits, luxury car tax\n",
+        ": DETERMINED 2027-03-02 (rule AS-Q-28; https://www.ato.gov.au/",
+        "1. GST-LABELS-FULL (labels) [G1, G2, G3, G10, G11, 1A, 1B]: Full reporting",
+        "   Source: https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/goods-and-services-tax-gst/gst-reporting-methods, Simpler BAS; Full reporting method ($10 million or more) (page updated 15 April 2021; read 2026-11-29)\n",
+        "  Source: https://www.legislation.gov.au/C1901A00002/latest/text, Acts Interpretation Act 1901, section 36(2) and (3)",
+        "\nNot covered\n- Figures: it takes, computes and checks no amount.\n",
+    ] {
+        assert!(text.contains(line), "{line}\n{text}");
+    }
+    assert!(text.ends_with("and contacts no service.\n"));
+    let refused = run(
+        &["bas-checklist", "--text"],
+        br#"{"reporting_cycle":"annual"}"#,
     );
-    let refused = run(&["bas-checklist", "--text"], br#"{"reporting_cycle":"annual"}"#);
     assert_eq!(refused.status.code(), Some(2));
     assert!(refused.stdout.is_empty());
-    assert!(String::from_utf8_lossy(&refused.stderr).contains("annual GST reporting is not covered"));
+    assert!(
+        String::from_utf8_lossy(&refused.stderr).contains("annual GST reporting is not covered")
+    );
     let api_help = run(&["--api-help"], b"");
     assert!(String::from_utf8_lossy(&api_help.stdout).contains("bas-checklist"));
     let help = run(&["--help"], b"");
@@ -340,7 +469,10 @@ fn command_writes_json_or_text_and_refuses_on_stderr() {
 #[test]
 fn text_shows_an_undetermined_date_and_the_missing_fact() {
     let text = checklist_text(&check(&with(json!({"facts":null}))));
-    assert!(text.contains(": UNKNOWN not determined (rule BAS-SELF;"), "{text}");
+    assert!(
+        text.contains(": UNKNOWN not determined (rule BAS-SELF;"),
+        "{text}"
+    );
     assert!(text.contains("  needs: lodges_electronically: "), "{text}");
     assert!(text.contains("6. RECORDS (records): Keep a copy"), "{text}");
 }

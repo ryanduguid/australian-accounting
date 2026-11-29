@@ -1,0 +1,175 @@
+{
+  "request": {
+    "period_end": "2026-12-31",
+    "reporting_cycle": "quarterly",
+    "accounting_basis": "accruals",
+    "gst_reporting_method": "full",
+    "obligations": [
+      "payg_withholding",
+      "payg_instalments",
+      "fbt_instalments",
+      "fuel_tax_credits",
+      "luxury_car_tax"
+    ],
+    "payg_instalment_method": "rate",
+    "entity_type": "trust",
+    "channel": "tax_agent"
+  },
+  "period": "2026-27 Q2",
+  "due_date": {
+    "status": "DETERMINED",
+    "rule_id": "AS-Q-28",
+    "nominal_due_date": "2027-02-28",
+    "due_date": "2027-03-02"
+  },
+  "items": [
+    {
+      "id": "GST-LABELS-FULL",
+      "labels": [
+        "G1",
+        "G2",
+        "G3",
+        "G10",
+        "G11",
+        "1A",
+        "1B"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/goods-and-services-tax-gst/gst-reporting-methods"
+    },
+    {
+      "id": "GST-FULL-METHOD",
+      "labels": [
+        "G1"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/choose-a-method-to-complete-your-bas"
+    },
+    {
+      "id": "GST-BASIS-ACCRUALS",
+      "labels": [
+        "G1",
+        "1A",
+        "1B"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/identify-your-accounting-basis"
+    },
+    {
+      "id": "GST-RECONCILE-1A",
+      "labels": [
+        "1A"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-5-summary"
+    },
+    {
+      "id": "GST-RECONCILE-1B",
+      "labels": [
+        "1B"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-5-summary"
+    },
+    {
+      "id": "GST-CHECK",
+      "labels": [],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-6-check"
+    },
+    {
+      "id": "PAYGW-LABELS",
+      "labels": [
+        "W1",
+        "W2",
+        "W3",
+        "W4",
+        "W5"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/pay-as-you-go-payg-withholding"
+    },
+    {
+      "id": "PAYGW-RECONCILE-W1",
+      "labels": [
+        "W1",
+        "W2"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/pay-as-you-go-payg-withholding"
+    },
+    {
+      "id": "PAYGW-RECONCILE-W5",
+      "labels": [
+        "W2",
+        "W3",
+        "W4",
+        "W5"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/pay-as-you-go-payg-withholding"
+    },
+    {
+      "id": "PAYGI-RATE",
+      "labels": [
+        "T1",
+        "T2",
+        "T3",
+        "T4",
+        "T11",
+        "5A"
+      ],
+      "source": "https://www.ato.gov.au/forms-and-instructions/payg-instalments-how-to-complete-your-activity-statement"
+    },
+    {
+      "id": "PAYGI-RECONCILE-T1",
+      "labels": [
+        "T1"
+      ],
+      "source": "https://www.ato.gov.au/forms-and-instructions/payg-instalments-how-to-complete-your-activity-statement"
+    },
+    {
+      "id": "FBT-LABELS",
+      "labels": [
+        "F1",
+        "6A"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/fringe-benefits-tax-fbt-instalment"
+    },
+    {
+      "id": "FBT-VARY",
+      "labels": [
+        "F2",
+        "F3",
+        "F4",
+        "6A",
+        "6B"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/fringe-benefits-tax-fbt-instalment"
+    },
+    {
+      "id": "FTC-LABELS",
+      "labels": [
+        "7D",
+        "7C"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/fuel-tax-credits/how-to-complete-your-activity-statement-labels"
+    },
+    {
+      "id": "FTC-TIMING-ACCRUALS",
+      "labels": [
+        "7D"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/fuel-tax-credits/how-to-complete-your-activity-statement-labels"
+    },
+    {
+      "id": "LCT-LABELS",
+      "labels": [
+        "1E",
+        "1F"
+      ],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/luxury-car-tax-lct"
+    },
+    {
+      "id": "RECORDS",
+      "labels": [],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-6-check"
+    },
+    {
+      "id": "LODGE-AND-PAY",
+      "labels": [],
+      "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-6-check"
+    }
+  ]
+}

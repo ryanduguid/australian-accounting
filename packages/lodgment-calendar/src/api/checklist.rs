@@ -345,7 +345,8 @@ const NOT_COVERED: [&str; 8] = [
     "Withholder size and how often a withholder must report, less common GST transactions, and corrections of an earlier BAS.",
     "Lodging or paying.",
 ];
-const PRIVACY: &str = "It asks for and stores no client name, ABN, TFN or figure, and contacts no service.";
+const PRIVACY: &str =
+    "It asks for and stores no client name, ABN, TFN or figure, and contacts no service.";
 
 pub(super) fn bas_checklist(v: &Value) -> Result<Value, String> {
     let object = v.as_object().ok_or("request must be one JSON object")?;
@@ -372,7 +373,10 @@ pub(super) fn bas_checklist(v: &Value) -> Result<Value, String> {
         return Err("payg_instalment_method applies only with payg_instalments".into());
     };
     if cycle == "monthly" && (instalments || has("fbt_instalments")) {
-        return Err("PAYG and FBT instalments on a monthly BAS are not covered: use a quarterly period".into());
+        return Err(
+            "PAYG and FBT instalments on a monthly BAS are not covered: use a quarterly period"
+                .into(),
+        );
     }
     let period = period(&v["period_end"], cycle)?;
     let calendar = due_dates(&json!({"obligation":"bas","financial_year":"2026-27",
@@ -420,8 +424,9 @@ pub(super) fn bas_checklist(v: &Value) -> Result<Value, String> {
     }
     items.extend(&CLOSE);
 
-    let ordered: Vec<&str> = OBLIGATIONS.into_iter().filter(|o| has(o)).collect();
-    Ok(json!({"ok":true,"engine":"lodgment-calendar","engine_version":VERSION,
+    let ordered: Vec<&str> = OBLIGATIONS.into_iter().filter(|&o| has(o)).collect();
+    Ok(
+        json!({"ok":true,"engine":"lodgment-calendar","engine_version":VERSION,
         "calendar":"bas_preparation_checklist","schema":SCHEMA,
         "request":{"period_end":v["period_end"],"reporting_cycle":cycle,"accounting_basis":basis,
             "gst_reporting_method":method,"obligations":ordered,"payg_instalment_method":instalment_method,
@@ -431,7 +436,8 @@ pub(super) fn bas_checklist(v: &Value) -> Result<Value, String> {
             "sources":[cite(&WEEKEND),cite(&AIA)]},
         "items":items.iter().map(|(id,obligation,step,labels,text,source)|json!({"id":id,"obligation":obligation,
             "step":step,"labels":labels,"text":text,"source":cite(source)})).collect::<Vec<_>>(),
-        "not_covered":NOT_COVERED,"privacy":PRIVACY,"warnings":data()["warnings"],"sources_read":READ}))
+        "not_covered":NOT_COVERED,"privacy":PRIVACY,"warnings":data()["warnings"],"sources_read":READ}),
+    )
 }
 
 fn obligations(value: &Value) -> Result<Vec<&str>, String> {
