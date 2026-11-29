@@ -47,6 +47,7 @@ fn gst_only_checklist_has_the_simpler_bas_labels_checks_and_records() {
             "GST-BASIS-CASH",
             "GST-RECONCILE-1A",
             "GST-RECONCILE-1B",
+            "GST-TAX-INVOICE",
             "GST-CHECK",
             "RECORDS",
             "LODGE-AND-PAY"
@@ -448,8 +449,9 @@ fn command_writes_json_or_text_and_refuses_on_stderr() {
         "Obligations: GST, payg withholding, payg instalments, fbt instalments, fuel tax credits, luxury car tax\n",
         ": DETERMINED 2027-03-02 (rule AS-Q-28; https://www.ato.gov.au/",
         "1. GST-LABELS-FULL (labels) [G1, G2, G3, G10, G11, 1A, 1B]: Full reporting",
-        "   Source: https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/goods-and-services-tax-gst/gst-reporting-methods, Simpler BAS; Full reporting method ($10 million or more) (page updated 15 April 2021; read 2026-11-29)\n",
-        "  Source: https://www.legislation.gov.au/C1901A00002/latest/text, Acts Interpretation Act 1901, section 36(2) and (3)",
+        "   Source: https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/goods-and-services-tax-gst/gst-reporting-methods, Simpler BAS; Full reporting method ($10 million or more) (page updated 15 April 2021; read 2026-11-30)\n",
+        "  Source: https://www.ato.gov.au/law/view/document?docid=PAC/19530001/Sch1-388-52, Taxation Administration Act 1953, Schedule 1, section 388-52 (page updated not shown; read 2026-11-30)
+",
         "\nNot covered\n- Figures: it takes, computes and checks no amount.\n",
     ] {
         assert!(text.contains(line), "{line}\n{text}");
@@ -478,5 +480,102 @@ fn text_shows_an_undetermined_date_and_the_missing_fact() {
         "{text}"
     );
     assert!(text.contains("  needs: lodges_electronically: "), "{text}");
-    assert!(text.contains("6. RECORDS (records): Keep a copy"), "{text}");
+    assert!(text.contains("7. RECORDS (records): Keep a copy"), "{text}");
+}
+
+fn item<'a>(document: &'a Value, id: &str) -> &'a Value {
+    document["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| i["id"] == id)
+        .unwrap_or_else(|| panic!("{id}"))
+}
+
+fn item_text<'a>(document: &'a Value, id: &str) -> &'a str {
+    item(document, id)["text"].as_str().unwrap()
+}
+
+#[test]
+fn labels_conditions_and_the_business_day_rule_follow_their_sources() {
+    let document = check(&with(
+        json!({"gst_reporting_method":"full","obligations":["payg_withholding",
+        "payg_instalments","fbt_instalments","fuel_tax_credits"],"payg_instalment_method":"rate"}),
+    ));
+    let rule = &document["weekend_and_holiday_rule"];
+    let urls: Vec<&str> = rule["sources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["url"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        urls[1..],
+        [
+            "https://www.ato.gov.au/law/view/document?docid=PAC/19530001/Sch1-388-52",
+            "https://www.ato.gov.au/law/view/document?docid=PAC/19530001/8AAZMB",
+            "https://www.ato.gov.au/law/view/document?docid=PAC/19970038/995-1"
+        ]
+    );
+    assert_eq!(
+        rule["sources"][3]["section"],
+        "Income Tax Assessment Act 1997, section 995-1(1), 'business day'"
+    );
+    let text = rule["text"].as_str().unwrap();
+    assert!(text.contains("a public holiday for the whole of any state, the Australian Capital Territory or the Northern Territory"));
+    assert!(!text.contains("Acts Interpretation"));
+    assert!(
+        item_text(&document, "PAYGW-RECONCILE-W1")
+            .ends_with("only the amount withheld goes at W4.")
+    );
+    let w5 = item(&document, "PAYGW-RECONCILE-W5");
+    assert_eq!(w5["labels"], json!(["W2", "W3", "W4", "W5", "4"]));
+    assert!(
+        w5["text"]
+            .as_str()
+            .unwrap()
+            .ends_with("then copy W5 to 4 in the summary.")
+    );
+    let check_text = item_text(&document, "GST-CHECK");
+    assert!(
+        check_text.contains("mark under G1 whether amounts are GST-exclusive or GST-inclusive")
+    );
+    assert!(check_text.ends_with("work out whether a payment is due or a refund is owed."));
+    assert!(
+        item_text(&document, "GST-FULL-METHOD")
+            .ends_with("requires the Yes box (amounts include GST).")
+    );
+    let invoice = item(&document, "GST-TAX-INVOICE");
+    assert_eq!(invoice["labels"], json!(["1B"]));
+    assert_eq!(
+        invoice["source"]["url"],
+        "https://www.ato.gov.au/law/view/document?docid=PAC/19990055/29-10"
+    );
+    assert_eq!(
+        invoice["source"]["section"],
+        "A New Tax System (Goods and Services Tax) Act 1999, section 29-10(3)"
+    );
+    let rate = item(&document, "PAYGI-RATE");
+    assert_eq!(
+        rate["labels"],
+        json!(["T1", "T2", "T3", "T4", "T11", "5A", "5B"])
+    );
+    assert!(
+        rate["text"]
+            .as_str()
+            .unwrap()
+            .ends_with("which may be claimed at 5B.")
+    );
+    assert!(
+        item_text(&document, "FBT-VARY")
+            .contains("F3 the varied amount for the quarter (0 if nil or negative)")
+    );
+    assert!(
+        item_text(&document, "FTC-LABELS")
+            .ends_with("Enter 0 at 7D and 7C if there is nothing to report.")
+    );
+    assert!(item_text(&document, "LODGE-AND-PAY").ends_with("by the due date above."));
+    assert!(document["not_covered"].as_array().unwrap().contains(&json!(
+        "Deferred GST on imports: the amount pre-filled at 7A and its credit at 1B."
+    )));
 }

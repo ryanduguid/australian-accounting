@@ -53,6 +53,13 @@
       "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-5-summary"
     },
     {
+      "id": "GST-TAX-INVOICE",
+      "labels": [
+        "1B"
+      ],
+      "source": "https://www.ato.gov.au/law/view/document?docid=PAC/19990055/29-10"
+    },
+    {
       "id": "GST-CHECK",
       "labels": [],
       "source": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-6-check"
@@ -82,7 +89,8 @@
         "W2",
         "W3",
         "W4",
-        "W5"
+        "W5",
+        "4"
       ],
       "source": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/pay-as-you-go-payg-withholding"
     },

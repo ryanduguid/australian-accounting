@@ -12,7 +12,7 @@ use jiff::civil::Date;
 use serde_json::{Value, json};
 
 /// The date every source below was read.
-pub const READ: &str = "2026-11-29";
+pub const READ: &str = "2026-11-30";
 pub const SCHEMA: &str = "bas-checklist/1";
 
 /// Obligations a BAS can carry besides GST, in checklist order.
@@ -84,7 +84,7 @@ pub(super) fn bas_checklist(v: &Value) -> Result<Value, String> {
             "gst_reporting_method":request.method,"obligations":ordered,"payg_instalment_method":request.instalment,
             "entity_type":calendar["request"]["entity_type"],"channel":calendar["request"]["channel"]},
         "period":period,"facts_used":calendar["facts_used"],"due_dates":due,
-        "weekend_and_holiday_rule":{"text":WEEKEND_RULE,"sources":[cite(&WEEKEND),cite(&AIA)]},
+        "weekend_and_holiday_rule":{"text":WEEKEND_RULE,"sources":[cite(&WEEKEND),cite(&LODGE_DAY),cite(&PAY_DAY),cite(&BUSINESS_DAY)]},
         "items":items,"not_covered":NOT_COVERED,"privacy":PRIVACY,"warnings":data()["warnings"],"sources_read":READ}),
     )
 }

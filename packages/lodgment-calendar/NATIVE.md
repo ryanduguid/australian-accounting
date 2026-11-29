@@ -58,13 +58,17 @@ equivalent of the original holiday helper for callers that need its skipped days
 and unresolved reason. It takes `day`, optional replacement `holidays` and optional
 `covers_to`; the replacement mapping does not imply complete coverage.
 
+The output retains every field documented in README.md. `engine_version` identifies
+the native crate. Rule data and the source review date of 31 October 2026 match the
+Python source; this port does not constitute a new review of ATO law or publications.
+
 ## BAS preparation checklist
 
 `bas-checklist` lists what to prepare for one monthly or quarterly BAS in the 2026-27
 program year: the labels that apply, the checks to make against the records before
 lodging, the records to keep and the period's due date from `due-dates`. Each item cites
 the ATO page or Act section it comes from, that page's last-updated date and the date it
-was read (29 November 2026). It is native only; the Python library has no equivalent.
+was read (30 November 2026). It is native only; the Python library has no equivalent.
 
 ```sh
 ./target/release/lodgment-calendar bas-checklist < request.json
@@ -117,17 +121,14 @@ client name, ABN, TFN or figure, and it takes, computes and checks no amount.
 | Cash and accruals timing | ATO, Identify your accounting basis (14 September 2026) |
 | 1A and 1B checks | ATO, Step 5: Summary (9 September 2026) |
 | Checks before lodging, record keeping | ATO, Step 6: Check (9 September 2026) |
-| W1 to W5 | ATO, Pay as you go (PAYG) withholding (1 May 2025) |
+| W1 to W5, 4 | ATO, Pay as you go (PAYG) withholding (1 May 2025) |
 | T1 to T11, 5A, 5B | ATO, PAYG instalments – how to complete your activity statement (9 January 2023) |
 | F1 to F4, 6A, 6B | ATO, Fringe benefits tax (FBT) instalment (1 May 2025) |
 | 7C, 7D and their timing | ATO, How to complete your activity statement labels, fuel tax credits (1 May 2025) |
 | 1C, 1D | ATO, Wine equalisation tax (WET) (1 May 2025) |
 | 1E, 1F | ATO, Luxury car tax (LCT) (1 May 2025) |
-| Weekend and public holiday rule | ATO, Lodgment and payment dates on weekends or public holidays (1 July 2026); Acts Interpretation Act 1901 section 36(2) and (3), Compilation No. 39 (28 March 2026) |
-
-The output retains every field documented in README.md. `engine_version` identifies
-the native crate. Rule data and the source review date of 31 October 2026 match the
-Python source; this port does not constitute a new review of ATO law or publications.
+| Tax invoice held before claiming 1B | A New Tax System (Goods and Services Tax) Act 1999 section 29-10(3) |
+| Weekend and public holiday rule | ATO, Lodgment and payment dates on weekends or public holidays (1 July 2026); Taxation Administration Act 1953 Schedule 1 section 388-52 (lodging) and section 8AAZMB (paying), with 'business day' as defined in section 8AAZMB(2) and Income Tax Assessment Act 1997 section 995-1(1) |
 
 ## Verification
 

@@ -6,8 +6,8 @@ registered tax and BAS agents. Each date carries its rule, the ATO page it comes
 the date that page was checked. A date that depends on a fact you did not supply, or that
 the ATO pages leave open, comes back `UNKNOWN` with the missing condition named.
 
-The native Rust candidate provides a standalone `lodgment-calendar due-dates` command
-and JSON library API. See [the native interface and checks](NATIVE.md).
+The native Rust candidate provides standalone `lodgment-calendar due-dates` and
+`lodgment-calendar bas-checklist` commands and a JSON library API. See [the native interface and checks](NATIVE.md).
 
 The published Python distribution `lodgment-calendar`, import package `lodgmentcalendar`,
 remains the supported library whilst the MCP consumer is being ported. The examples below

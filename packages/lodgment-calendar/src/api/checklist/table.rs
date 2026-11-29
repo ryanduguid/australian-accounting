@@ -76,10 +76,27 @@ pub(super) const WEEKEND: Source = Source {
     section: "Approach to weekends and public holidays",
     updated: "1 July 2026",
 };
-pub(super) const AIA: Source = Source {
-    url: "https://www.legislation.gov.au/C1901A00002/latest/text",
-    section: "Acts Interpretation Act 1901, section 36(2) and (3)",
-    updated: "Compilation No. 39, compilation date 28 March 2026",
+/// The legal database shows no last-updated date for a section.
+const LAW_UNDATED: &str = "not shown";
+pub(super) const TAX_INVOICE: Source = Source {
+    url: "https://www.ato.gov.au/law/view/document?docid=PAC/19990055/29-10",
+    section: "A New Tax System (Goods and Services Tax) Act 1999, section 29-10(3)",
+    updated: LAW_UNDATED,
+};
+pub(super) const LODGE_DAY: Source = Source {
+    url: "https://www.ato.gov.au/law/view/document?docid=PAC/19530001/Sch1-388-52",
+    section: "Taxation Administration Act 1953, Schedule 1, section 388-52",
+    updated: LAW_UNDATED,
+};
+pub(super) const PAY_DAY: Source = Source {
+    url: "https://www.ato.gov.au/law/view/document?docid=PAC/19530001/8AAZMB",
+    section: "Taxation Administration Act 1953, section 8AAZMB",
+    updated: LAW_UNDATED,
+};
+pub(super) const BUSINESS_DAY: Source = Source {
+    url: "https://www.ato.gov.au/law/view/document?docid=PAC/19970038/995-1",
+    section: "Income Tax Assessment Act 1997, section 995-1(1), 'business day'",
+    updated: LAW_UNDATED,
 };
 
 /// The ATO pages a `Source` names by a short path sit under one of 3 roots.
@@ -130,7 +147,7 @@ pub(super) const FULL_LABELS: [Item; 2] = [
         "gst",
         "labels",
         &["G1"],
-        "Use the calculation worksheet method or the accounts method. Mark under G1 whether amounts include GST, and complete every other GST label on that same basis.",
+        "Use the calculation worksheet method or the accounts method. Mark under G1 whether amounts include GST, and complete every other GST label on that same basis. The calculation worksheet method requires the Yes box (amounts include GST).",
         &FULL,
     ),
 ];
@@ -150,7 +167,7 @@ pub(super) const ACCRUALS: Item = (
     "Accruals basis: include GST, GST credits, sales, purchases and importations in the earlier of the period in which any payment was received or made and the period in which an invoice was issued or received.",
     &BASIS,
 );
-pub(super) const GST_CHECKS: [Item; 3] = [
+pub(super) const GST_CHECKS: [Item; 4] = [
     (
         "GST-RECONCILE-1A",
         "gst",
@@ -168,11 +185,19 @@ pub(super) const GST_CHECKS: [Item; 3] = [
         &SUMMARY,
     ),
     (
+        "GST-TAX-INVOICE",
+        "gst",
+        "reconcile",
+        &["1B"],
+        "Claim at 1B only credits for which you hold a tax invoice when you lodge. A credit without one belongs to the first BAS lodged once you hold it, unless the Commissioner has determined that no tax invoice is needed.",
+        &TAX_INVOICE,
+    ),
+    (
         "GST-CHECK",
         "gst",
         "reconcile",
         &[],
-        "Before lodging: fill in the GST labels that apply, check the calculations, check amounts were transferred correctly from the records and carry every other section's totals to the summary.",
+        "Before lodging: fill in the GST labels that apply, check the calculations, check amounts were transferred correctly from the records, mark under G1 whether amounts are GST-exclusive or GST-inclusive, carry every other section's totals to the summary and work out whether a payment is due or a refund is owed.",
         &CHECK,
     ),
 ];
@@ -190,15 +215,15 @@ pub(super) const WITHHOLDING: [Item; 3] = [
         "payg_withholding",
         "reconcile",
         &["W1", "W2"],
-        "Agree W1 to the gross payments subject to withholding in the payroll records, including payments from which nothing was withheld, and W2 to the amounts withheld from them. Payments withheld from for want of an ABN belong at W4, not W1.",
+        "Agree W1 to the gross payments subject to withholding in the payroll records, including payments from which nothing was withheld, and W2 to the amounts withheld from them. Leave out of W1 payments from which an amount was withheld because no ABN was quoted; only the amount withheld goes at W4.",
         &PAYGW,
     ),
     (
         "PAYGW-RECONCILE-W5",
         "payg_withholding",
         "reconcile",
-        &["W2", "W3", "W4", "W5"],
-        "Check that W5 equals W2 + W4 + W3 and leaves out W1.",
+        &["W2", "W3", "W4", "W5", "4"],
+        "Check that W5 equals W2 + W4 + W3 and leaves out W1, then copy W5 to 4 in the summary.",
         &PAYGW,
     ),
 ];
@@ -215,8 +240,8 @@ pub(super) const INSTALMENT_RATE: [Item; 2] = [
         "PAYGI-RATE",
         "payg_instalments",
         "labels",
-        &["T1", "T2", "T3", "T4", "T11", "5A"],
-        "Instalment rate option: enter T1 instalment income (0 if none); T2 shows the rate. Enter T3 and T4 only to vary the rate. T11 is T1 multiplied by T2, or by T3 when varied, and 5A is T11.",
+        &["T1", "T2", "T3", "T4", "T11", "5A", "5B"],
+        "Instalment rate option: enter T1 instalment income (0 if none); T2 shows the rate. Enter T3 and T4 only to vary the rate. T11 is T1 multiplied by T2, or by T3 when varied, and 5A is T11. A varied rate below T2 may give a credit for earlier instalments of the year, which may be claimed at 5B.",
         &PAYGI,
     ),
     (
@@ -242,7 +267,7 @@ pub(super) const FBT_ITEMS: [Item; 2] = [
         "fbt_instalments",
         "labels",
         &["F2", "F3", "F4", "6A", "6B"],
-        "To vary: enter F2 estimated FBT for the year ending 31 March, F3 the varied amount for the quarter and F4 the reason code, then copy F3 to 6A. A negative amount may be claimed at 6B, without a minus sign. Instalments below 90% of the year's actual liability may attract a penalty.",
+        "To vary: enter F2 estimated FBT for the year ending 31 March, F3 the varied amount for the quarter (0 if nil or negative) and F4 the reason code, then copy F3 to 6A. A negative amount may be claimed at 6B, without a minus sign. Instalments below 90% of the year's actual liability may attract a penalty.",
         &FBT,
     ),
 ];
@@ -251,7 +276,7 @@ pub(super) const FUEL_LABELS: Item = (
     "fuel_tax_credits",
     "labels",
     &["7D", "7C"],
-    "Claim the period's fuel tax credits at 7D, including adjustments that increase the entitlement. Use 7C only to reduce a credit claimed earlier.",
+    "Claim the period's fuel tax credits at 7D, including adjustments that increase the entitlement. Use 7C only to reduce a credit claimed earlier. Enter 0 at 7D and 7C if there is nothing to report.",
     &FUEL,
 );
 pub(super) const FUEL_CASH: Item = (
@@ -300,21 +325,22 @@ pub(super) const CLOSE: [Item; 2] = [
         "all",
         "lodge",
         &[],
-        "Lodge the original BAS and pay any amount owing by the due date below.",
+        "Lodge the original BAS and pay any amount owing by the due date above.",
         &CHECK,
     ),
 ];
 
-pub(super) const NOT_COVERED: [&str; 8] = [
+pub(super) const NOT_COVERED: [&str; 9] = [
     "Figures: it takes, computes and checks no amount.",
     "Whether a registration, obligation, reporting method or accounting basis applies: each is taken as given.",
     "Annual GST reporting, the annual GST return and GST instalments.",
     "Activity statements without GST (instalment activity statements).",
     "PAYG or FBT instalments on a monthly BAS, and deferred BAS payers.",
     "Periods outside the 2026-27 program year and substituted accounting periods.",
+    "Deferred GST on imports: the amount pre-filled at 7A and its credit at 1B.",
     "Withholder size and how often a withholder must report, less common GST transactions, and corrections of an earlier BAS.",
     "Lodging or paying.",
 ];
 pub(super) const PRIVACY: &str =
     "It asks for and stores no client name, ABN, TFN or figure, and contacts no service.";
-pub(super) const WEEKEND_RULE: &str = "A due date on a Saturday, Sunday or public holiday moves to the next business day. The ATO treats a public holiday for the whole of any state or territory as moving the date for every taxpayer; the due dates above apply its 2026 and 2027 holiday tables.";
+pub(super) const WEEKEND_RULE: &str = "A BAS due on a day that is not a business day may be lodged, and the amount owing paid, on the first business day after. A business day is any day other than a Saturday, a Sunday or a public holiday for the whole of any state, the Australian Capital Territory or the Northern Territory, so such a holiday moves the date for every taxpayer; the due dates above apply the 2026 and 2027 holiday tables.";
