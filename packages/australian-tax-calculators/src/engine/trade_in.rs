@@ -315,8 +315,9 @@ fn replacement_steps(new: &Replacement, car_limit: &Decimal) -> Result<[Step; 4]
     let full = full_credit(new, car_limit)?;
     let credit = match &new.creditable_purpose {
         None => step("replacement_input_tax_credit", NO_CREDIT, "0", &[], int(0)),
-        // Divide last: the credit's base x extent is exact in the 40-digit
-        // context, so a result on a half cent is exact.
+        // Divide last, in the 40-digit context: a base of at most 1e12 to the
+        // cent times an extent of up to 26 significant digits is exact, so a
+        // result on a half cent is exact.
         Some(extent) if new.car => {
             let base = py_min(new.price.sub(&new.luxury_car_tax)?, car_limit.clone())?;
             step(
