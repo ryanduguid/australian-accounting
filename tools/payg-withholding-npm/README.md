@@ -36,7 +36,7 @@ echo '{"earnings":"1500","pay_period":"weekly","scale":2,"year":"2026-27","scope
 ```
 
 A refusal prints `error: <message>` on stderr and exits 2; `--refusal-json` also
-prints `{"ok": false, "code", "message"}` on stdout.
+prints `{"ok": false, "code": "<code>", "message": "<message>"}` on stdout.
 
 From code:
 

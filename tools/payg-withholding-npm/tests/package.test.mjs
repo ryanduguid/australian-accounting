@@ -6,7 +6,8 @@
 // published PAYG withholding samples, and the bin's output for a fixture set.
 // CALCULATORS_CLI names the native australian-tax-calculators executable.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
@@ -80,6 +81,7 @@ const STDIN = [
   '[1500]',
   '{',
   '',
+  Buffer.from([0x7b, 0x22, 0xff, 0x22, 0x3a, 0x31, 0x7d]), // an object key that is not UTF-8
 ];
 
 test('the bin gives the native command line its stdin input gives', () => {
@@ -99,6 +101,8 @@ test('flags give what the same fields on stdin give', () => {
       { earnings: '1500', pay_period: 'weekly', scale: 2, year: '2026-27' }],
     [['--earnings', '1500', '--pay-period', 'weekly', '--scale', 'two', '--year', '2026-27', '--scope-confirmed'],
       { ...WEEKLY, scale: 'two' }],
+    [['--earnings', '--year', '--pay-period', 'weekly', '--scale', '2', '--year', '2026-27', '--scope-confirmed'],
+      { ...WEEKLY, earnings: '--year' }],
   ];
   for (const [args, fields] of cases) {
     for (const flags of [[], ['--refusal-json']]) {
@@ -114,4 +118,20 @@ test('a flag repeated, unknown or without its value prints the usage', () => {
     assert.equal(run.stdout, '');
     assert.match(run.stderr, /^usage: payg-withholding /);
   }
+});
+
+test('an input over 8 MiB is refused without waiting for its end', { timeout: 60_000 }, async () => {
+  const big = Buffer.alloc((8 << 20) + 1, ' ');
+  const child = spawn(process.execPath, [BIN, '--refusal-json']);
+  child.stdin.on('error', () => {});
+  child.stdin.write(big); // and the pipe stays open
+  const output = [child.stdout, child.stderr].map(async (stream) => {
+    stream.setEncoding('utf8');
+    let text = '';
+    for await (const chunk of stream) text += chunk;
+    return text;
+  });
+  const [[status], stdout, stderr] = await Promise.all([once(child, 'close'), ...output]);
+  child.stdin.destroy();
+  same({ status, stdout, stderr }, native(['--refusal-json'], big), 'over 8 MiB');
 });

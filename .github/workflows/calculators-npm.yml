@@ -98,8 +98,8 @@ jobs:
       - name: Run npx from the packed tarball against the native command
         run: |
           set -euo pipefail
-          npm pack
-          npx --yes --ignore-scripts --package ./payg-withholding-0.1.0.tgz payg-withholding \
+          tarball="$(npm pack --silent)"
+          npx --yes --ignore-scripts --package "./$tarball" payg-withholding \
             --earnings 1500 --pay-period weekly --scale 2 --year 2026-27 --scope-confirmed > "$RUNNER_TEMP/npx.json"
           printf '%s' '{"earnings":"1500","pay_period":"weekly","scale":2,"year":"2026-27","scope_confirmed":true}' \
             | "$CALCULATORS_CLI" payg-withholding > "$RUNNER_TEMP/cli.json"

@@ -15,7 +15,7 @@ const USAGE: &str = "usage: payg-withholding [--refusal-json] < input.json
        payg-withholding --earnings AMOUNT --pay-period PERIOD --scale N --year YYYY-YY --scope-confirmed [--refusal-json]
 ";
 
-/// The result for the JSON `input`, or `{"ok": false, "code", "message"}` for a
+/// The result for the JSON `input`, or `{"ok": false, "code": "<code>", "message": "<message>"}` for a
 /// refusal: the command line's stdout under `--refusal-json`, without its newline.
 #[wasm_bindgen(js_name = paygWithholding)]
 pub fn payg_withholding(input: &str) -> String {
@@ -32,10 +32,12 @@ pub fn reads_stdin(args: Vec<String>) -> bool {
 }
 
 /// `{"code", "stdout", "stderr"}` for the command line run on `args`, with
-/// `stdin` read only when `readsStdin(args)` is true, and `\n` line endings.
+/// `stdin` read only when `readsStdin(args)` is true, and `newline` line endings
+/// (the host's, as the command line writes them).
 #[wasm_bindgen]
-pub fn cli(args: Vec<String>, stdin: &[u8]) -> String {
+pub fn cli(args: Vec<String>, stdin: &[u8], newline: &str) -> String {
     let (code, stdout, stderr) = run(&args, stdin);
+    let [stdout, stderr] = [stdout, stderr].map(|text| text.replace('\n', newline));
     json!({"code": code, "stdout": stdout, "stderr": stderr}).to_string()
 }
 
@@ -187,10 +189,24 @@ mod tests {
         let (code, out, err) = run(&args("--refusal-json"), unconfirmed.as_bytes());
         assert_eq!((code, err.as_str()), (2, message));
         assert_eq!(out, format!("{}\n", payg_withholding(unconfirmed)));
-        let reply: Value = serde_json::from_str(&cli(vec![], WEEKLY.as_bytes())).unwrap();
+        let reply: Value = serde_json::from_str(&cli(vec![], WEEKLY.as_bytes(), "\n")).unwrap();
         assert_eq!(
             reply,
             json!({"code": 0, "stdout": format!("{}\n", payg_withholding(WEEKLY)), "stderr": ""})
+        );
+    }
+
+    #[test]
+    fn the_command_lines_output_takes_the_hosts_line_endings() {
+        let reply: Value =
+            serde_json::from_str(&cli(args("--refusal-json"), b"[1]", "\r\n")).unwrap();
+        assert_eq!(
+            reply,
+            json!({
+                "code": 2,
+                "stdout": format!("{}\r\n", payg_withholding("[1]")),
+                "stderr": "error: input must be a JSON object\r\n",
+            })
         );
     }
 
