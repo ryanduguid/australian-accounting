@@ -899,7 +899,8 @@ class GateWiringTests(unittest.TestCase):
                 self.assertIn("AU_ACCOUNTING_PARITY_ENGINES: ${{ needs.crates.outputs.parity-engines }}", parity)
         owner = (WORKFLOWS / "boundaries.yml").read_text(encoding="utf-8")
         self.assertIn("run: uv run --locked --group dev pytest", owner)
-        self.assertIn("needs: [boundaries, root-checks, fixture-screen]", owner)
+        self.assertIn("needs: [boundaries, root-checks, fixture-screen, ci-tools]", owner)
+        self.assertIn("run: cargo llvm-cov --locked --fail-under-lines 100", job_block(owner, "ci-tools"))
         self.assertIn("run: cargo test --locked --release", job_block(owner, "fixture-screen"))
 
     def test_every_gate_runs_the_check_on_its_own_workflow_and_needs_every_job(self) -> None:

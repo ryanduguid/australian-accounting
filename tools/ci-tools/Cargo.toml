@@ -1,0 +1,19 @@
+[package]
+name = "ci-tools"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Checks the repository's workflows run"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/ryanduguid/australian-accounting"
+publish = false
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+# Not a member of any parent workspace.
+[workspace]
