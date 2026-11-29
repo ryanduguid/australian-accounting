@@ -400,21 +400,61 @@ fn months_from_the_31st_end_on_each_month_s_last_day() {
     assert_eq!(dates(&r, 3), ["2027-03-31", "2027-04-30", "2027-04-30"]);
 }
 
+/// The refusal code for the agreement with `overrides`.
+fn code(overrides: Value) -> &'static str {
+    let mut input = json!({
+        "amount_financed": "45000.00", "instalment": "850.00", "instalments": 60,
+        "balloon": "5000.00", "timing": "in_arrears", "start_date": "2026-07-15",
+        "year": "2026-27", "scope_confirmed": true,
+    });
+    for (k, v) in overrides.as_object().unwrap() {
+        input[k] = v.clone();
+    }
+    api::evaluate_coded("hire-purchase-schedule", &input)
+        .unwrap_err()
+        .code
+}
+
+/// With 2 faults the earlier check's refusal wins: scope, nil amounts, the
+/// balloon, the term, the timing, the start date, then the implicit rate.
+#[test]
+fn refusals_fire_in_the_order_the_inputs_are_checked() {
+    for (overrides, first) in [
+        (
+            json!({"interest_rate": "0.08", "scope_confirmed": false}),
+            "input.field_unknown",
+        ),
+        (
+            json!({"scope_confirmed": false, "amount_financed": "0.00"}),
+            "scope.not_confirmed",
+        ),
+        (
+            json!({"amount_financed": "0.00", "balloon": "-1.00"}),
+            "hire_purchase.amount_nil",
+        ),
+        (
+            json!({"balloon": "-1.00", "instalments": 0}),
+            "input.amount_invalid",
+        ),
+        (
+            json!({"instalments": 0, "timing": "monthly"}),
+            "hire_purchase.instalments_unsupported",
+        ),
+        (
+            json!({"timing": "monthly", "start_date": "2027-07-01"}),
+            "input.timing_invalid",
+        ),
+        (
+            json!({"start_date": "2027-07-01", "instalment": "10.00", "balloon": "0.00"}),
+            "hire_purchase.start_outside_year",
+        ),
+    ] {
+        assert_eq!(code(overrides.clone()), first, "{overrides}");
+    }
+}
+
 #[test]
 fn a_rate_or_term_outside_the_worksheet_is_refused_with_its_code() {
-    let code = |overrides: Value| {
-        let mut input = json!({
-            "amount_financed": "45000.00", "instalment": "850.00", "instalments": 60,
-            "balloon": "5000.00", "timing": "in_arrears", "start_date": "2026-07-15",
-            "year": "2026-27", "scope_confirmed": true,
-        });
-        for (k, v) in overrides.as_object().unwrap() {
-            input[k] = v.clone();
-        }
-        api::evaluate_coded("hire-purchase-schedule", &input)
-            .unwrap_err()
-            .code
-    };
     // Payments totalling less than the amount financed imply a negative rate.
     assert_eq!(
         code(json!({"instalment": "10.00", "balloon": "0.00"})),

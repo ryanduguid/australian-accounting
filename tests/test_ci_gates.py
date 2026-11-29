@@ -26,6 +26,7 @@ CHECK = ROOT / ".github/ci/check_gates.py"
 GATES = {
     "aus-accounting-connector.yml": "aus-accounting-connector-gates",
     "boundaries.yml": "boundaries-gates",
+    "calculators-npm.yml": "calculators-npm-gates",
     "ci.yml": "tests-gates",
     "ci-lodgeit-adapter.yml": "lodgeit-gates",
     "ci-package.yml": "gates",
@@ -526,6 +527,9 @@ class ApplicationSelectionTests(unittest.TestCase):
                                          "packages/div7a-loan-review/src/api.rs",
                                          "tools/aus-accounting-connector/src/lib.rs",
                                          ".github/workflows/aus-accounting-connector.yml"),
+            "calculators-npm": ("packages/australian-tax-calculators/src/api.rs",
+                                "tools/payg-withholding-npm/bin.mjs",
+                                ".github/workflows/calculators-npm.yml"),
             "devcontainer": (".devcontainer/devcontainer.json", ".github/workflows/devcontainer.yml",
                              "uv.lock"),
             "glama-badges": ("tools/glama-badge-server/src/main.rs",

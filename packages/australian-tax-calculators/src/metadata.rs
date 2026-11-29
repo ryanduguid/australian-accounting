@@ -1241,7 +1241,7 @@ pub fn supported_periods(kind: &str) -> Vec<&'static str> {
         // refused as for balancing_adjustment, and its car limit is not yet
         // published.
         "trade_in" => vec!["2025-26", "2026-27"],
-        "cgt_parcels" => vec!["2025-26", "2026-27"],
+        "cgt_parcels" | "cgt_crypto" => vec!["2025-26", "2026-27"],
         // ITAA 1997 s 104-107A took its present form for 2018-19 (Act No. 15
         // of 2019, Sch 1 items 3 to 5); the other provisions applied are older.
         // 2027-28 is refused as for cgt_parcels.
@@ -1801,6 +1801,10 @@ pub fn source_review(kind: &str) -> (&'static str, &'static str) {
         "luxury_car_tax" => (
             "2026-11-19",
             "A New Tax System (Luxury Car Tax) Act 1999 ss 5-15, 5-20, 7-15, 9-5, 9-15, 15-20, 15-25, 15-30, 18-5, 18-10, 25-1 and 27-1 at the ATO's legal database, with their history notes (ss 18-5(3) and 18-10(3) substituted by Act No. 94 of 2019 for cars supplied or imported from 1 July 2019), and compilation 27 (1 April 2025) at the Federal Register of Legislation; Treasury Laws Amendment (Tax Incentives and Integrity) Act 2025 (No. 29, 2025) Schedule 1 (the 3.5 litre fuel-efficient rating from 1 July 2025 and item 4's continued 7 litre rating); Luxury Car Tax Imposition (General) Act 1999 and (Customs) Act 1999 s 4 (33%); the ATO's 'Luxury car tax rate and thresholds' (QC38161, 1 June 2026), 'Working out the LCT on a sale' (QC22107, 1 June 2026), 'Working out the LCT on an import' (QC22108, 1 June 2026), 'Luxury car tax credits and refunds' (QC39467, 16 July 2025) and the BAS page 'Luxury car tax (LCT)' (QC33694, 1 May 2025); 'Instructions for completing your BAS' (QC17458, 14 September 2026)",
+        ),
+        "cgt_crypto" => (
+            "2026-11-29",
+            "ITAA 1997 ss 104-10, 104-20, 104-25, 108-20, 110-25, 115-25, 116-20 and 118-10 at the ATO's legal database, read on 29 November 2026, with the provisions cgt_parcels applies (compilation 264, 21 May 2026, the text for 2025-26 and 2026-27 under Act No. 49 of 2026 Schedule 1 items 82 to 84); the ATO's 'How to work out and report CGT on crypto', 'Crypto asset as a personal use asset', 'Crypto chain splits', 'Keeping crypto records', 'Crypto to crypto exchange or swap' and 'Loss or theft of crypto assets' (each last updated 22 June 2026: Katrina's, Alex's and Michael's examples) and 'Staking rewards and airdrops' (last updated 19 August 2026: Bobbi's and Eloise's examples)",
         ),
         "cgt_parcels" => (
             "2026-11-19",
@@ -6230,6 +6234,40 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
             "lines",
             "list of 1 to 1,000 objects, the tax period's luxury car tax lines, each with kind and its inputs: sale (a taxable supply of a luxury car, s 5-10) or importation (a taxable importation, s 7-5) with luxury_car_tax_value (AUD, the value including GST and customs duty but not luxury car tax: s 5-20 for a sale, s 7-15(2) for an importation), fuel_consumption_litres_per_100km (the combined rating under the national road vehicle standards, a decimal string from 0 to 100 with at most 2 decimal places, or null for none), used_before_1_july_2025 (boolean, required only for a car rated above 3.5 and at most 7 litres supplied or imported from 1 July 2025: true where, before that day, an entity supplied or imported the car and it was used in Australia other than for a quotable purpose) and, for a sale, lct_previously_payable (AUD, optional: luxury car tax payable on an earlier supply or importation of the car, s 5-15(2)); price_adjustment (an adjustment event on an earlier sale, ss 15-20 and 15-25) with supplied_in (the financial year of the sale, 2012-13 to the tax period's), corrected_luxury_car_tax_value, the car's rating facts, lct_previously_payable (optional) and previously_attributed_lct (AUD, the luxury car tax previously attributed to the supply); change_of_use_increasing (a car supplied under quote, or one on whose supply a s 15-30(1) decreasing adjustment arose, then used other than for a quotable purpose, s 15-30(3) and (4)) with supplied_in, luxury_car_tax_value, the rating facts and lct_previously_payable (optional); change_of_use_decreasing (s 15-30(1)) with lct_payable_on_supply (AUD); and refund (s 18-5 or 18-10) with claimant (primary_producer or tourism_operator), refund_eligible_car (boolean), lct_borne (AUD) and supplied_in (the financial year the car was supplied or imported, 2019-20 to the tax period's)",
         )],
+        "cgt_crypto" => vec![
+            (
+                "entity",
+                "individual, trust, complying_superannuation_entity or company (not a life insurance company): the entity that made the gains (ITAA 1997 ss 115-10 and 115-100)",
+            ),
+            (
+                "identification",
+                "first_in_first_out (the earliest acquired parcel of the security first) or selected (each disposal lists its parcels, as TD 33 para 4 accepts)",
+            ),
+            (
+                "parcels",
+                "list of 1 to 1,000 objects, each with parcel (a unique name), asset (the same text for the same crypto asset), acquired (YYYY-MM-DD; not after the year), units (a decimal string above 0, at most 6dp), how and personal_use (optional JSON boolean, default false: the operator establishes that the parcel was kept or used mainly for personal use or enjoyment when disposed of, ITAA 1997 s 108-20(2)); how is purchase with acquisition_cost (AUD, the money paid or the market value of other property given, s 110-25(2)) and incidental_costs (AUD, such as exchange fees, s 110-35), income (a staking reward or an airdrop for goods or services) or airdrop (an airdrop that is not income), each with market_value (AUD, when received) and optionally incidental_costs, or chain_split (a new asset from a chain split, with a nil cost base and no cost facts)",
+            ),
+            (
+                "disposals",
+                "list of 1 to 1,000 objects, each with event (sale, swap, lost_or_stolen or chain_split_ended), asset, date (YYYY-MM-DD: a sale's or swap's contract date, s 104-10(3); for lost_or_stolen the first compensation or, with none, when the loss was discovered, s 104-20(2); for chain_split_ended the split; not after the year), units, capital_proceeds (AUD: the money and market value received, s 116-20(1); for a swap the market value of the crypto asset received, or of the one given where that cannot be valued; for lost_or_stolen the compensation; 0.00 for none) and incidental_costs (AUD); for selected identification also parcels, a list of objects each with parcel and units, adding up to the disposal's units; for a swap also received, an object with parcel, asset, units, acquisition_cost (AUD, the market value of the crypto asset given, s 110-25(2)(b)), incidental_costs and optionally personal_use, acquired on the swap's day",
+            ),
+            (
+                "other_discount_capital_gains",
+                "AUD, the year's other discount capital gains, before losses and the discount; 0.00 for a company",
+            ),
+            (
+                "other_capital_gains",
+                "AUD, the year's other capital gains that are not discount capital gains",
+            ),
+            (
+                "other_capital_losses",
+                "AUD, the year's other capital losses, none from collectables or personal use assets",
+            ),
+            (
+                "prior_net_capital_losses",
+                "AUD, net capital losses of earlier years not yet applied, none from collectables",
+            ),
+        ],
         "cgt_parcels" => vec![
             (
                 "entity",
@@ -8237,6 +8275,30 @@ pub fn examples(kind: &str) -> Vec<(&'static str, Example)> {
                     r#"[{"kind": "sale", "luxury_car_tax_value": "88000.00", "fuel_consumption_litres_per_100km": "8.5"}]"#,
                 ),
             ),
+        ],
+        // The ATO's Katrina ('Crypto to crypto exchange or swap', 22 June
+        // 2026): 20 of her 100 Coin A, bought for $15,000, swapped for 100
+        // Coin B worth $6,000.
+        "cgt_crypto" => vec![
+            ("year", Text("2025-26")),
+            ("entity", Text("individual")),
+            ("identification", Text("first_in_first_out")),
+            (
+                "parcels",
+                Json(
+                    r#"[{"parcel": "A1", "asset": "Coin A", "acquired": "2025-07-05", "units": "100", "how": "purchase", "acquisition_cost": "15000.00", "incidental_costs": "0.00"}]"#,
+                ),
+            ),
+            (
+                "disposals",
+                Json(
+                    r#"[{"event": "swap", "asset": "Coin A", "date": "2025-11-15", "units": "20", "capital_proceeds": "6000.00", "incidental_costs": "0.00", "received": {"parcel": "B1", "asset": "Coin B", "units": "100", "acquisition_cost": "6000.00", "incidental_costs": "0.00"}}]"#,
+                ),
+            ),
+            ("other_discount_capital_gains", Text("0.00")),
+            ("other_capital_gains", Text("0.00")),
+            ("other_capital_losses", Text("0.00")),
+            ("prior_net_capital_losses", Text("0.00")),
         ],
         // The ATO's Kathleen (question 18 of the 2026 supplement, examples 1
         // to 4), her collectables left out.
