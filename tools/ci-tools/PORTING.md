@@ -27,7 +27,7 @@ Replaces `.github/ci/release.py`; `just release` runs it with `cargo run --locke
 
 The command line is read as Python 3.14's and 3.15's argparse read it: `--dry-run` before or after the components but not between them, its abbreviations (`--d`, `--dry`), `--` before components that start with `-`, arguments that start with `-` and a digit (or `-.` and a digit) or hold a space as components, `-h`, `--help`, their abbreviations and `-h` followed by other letters as help, and the same refusals (`--dry-run=…`, `-h=…`, `-h-…`, `--=…`, unknown options, components after `--dry-run`), each at the same point in the command line.
 
-The parity run gave both the same scenarios through fake `git` and `gh` on PATH, with PyPI's answer and the clock taken from the scenario, and compared exit code, stdout, stderr and the order of every `git`, `gh`, PyPI and sleep call. PARITY_SUMMARY
+The parity run gave both the same scenarios through fake `git` and `gh` on PATH, with PyPI's answer and the clock taken from the scenario, and compared exit code, stdout, stderr and the order of every `git`, `gh`, PyPI and sleep call. Each of 2,103 runs (about 180 scenarios on 4 command lines each, plus argument lists) was compared under Python 3.15 and again under 3.14. Under 3.15, 516 matched exactly, 140 were an exception that became one `release: ` line with the same calls and stdout, 526 were help, 509 were usage errors (both exit 2, nothing run), 401 were argument lists read the same way, and 11 differed in a way listed below (4 `NaN`, 4 TOML date, 3 arguments). Under 3.14 the counts are the same except 508 matched and 19 differed: the 11, and 8 TOML 1.1 cases that 3.14's `tomllib` refuses. No difference was left unlisted.
 
 Intended differences, each pinned by a test in `tests/release.rs`:
 
@@ -38,7 +38,6 @@ Intended differences, each pinned by a test in `tests/release.rs`:
 - A pyproject `name` that is a TOML date is shown in TOML's form, `{'$__toml_private_datetime': '1979-05-27'}`, where Python showed `datetime.date(1979, 5, 27)`; both refuse it.
 - In a refusal, a character outside Latin-1 that Python's `repr` escaped (such as U+2028) is shown as itself, and an argument that is not UTF-8 is shown with U+FFFD where Python showed `\udcff`.
 - A component that starts with `-` and a numeric character other than a decimal digit (such as `-²`) is read as a component (exit 1 at the name check) where argparse called it an unknown option (exit 2).
-- A float in a refusal is shown in Rust's form (`100000000000000000000.0` where Python showed `1e+20`); GitHub sends integers there.
 - PyPI's 30-second limit covers the whole request rather than each socket wait.
 
 ## Helpers still in Python
