@@ -208,6 +208,9 @@
   debit in `rollover`. It also accepts `prior_year_refund_fdt` to credit
   additional deficit tax on the date the liability arises. The return
   workings continue to include refunds deemed under s 205-50.
+- `payroll-tax-group` now reports no member liable in Victoria, South Australia
+  and the ACT for the modelled whole-year groups with a designated group
+  employer at or below the group threshold.
 - `super-crystallisation` cites s 307-225 as ITAA 1997, not the ITTPA 1997;
   its income stream refusal still cites ITTPA 1997 s 307-125.
 - `age-pension` refuses `rate_before_november_1986` stated without
