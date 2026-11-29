@@ -17,7 +17,7 @@ use std::process::{Command, Stdio};
 /// `tests/payroll_tax.rs`, `tests/payroll_tax_monthly.rs`, `tests/land_tax.rs`, `tests/workers_compensation_premium.rs`, `tests/motor_vehicle_duty.rs`, `tests/insurance_duty.rs`, `tests/transfer_duty.rs`,
 /// `tests/foreign_purchaser_surcharge.rs`, `tests/gst_food_retailer_sam.rs`,
 /// `tests/gst_margin_scheme.rs`,
-/// `tests/cgt_parcels.rs`, `tests/cgt_cost_base_adjustments.rs`,
+/// `tests/cgt_parcels.rs`, `tests/cgt_cost_base_adjustments.rs`, `tests/cgt_crypto.rs`,
 /// `tests/division_296.rs`,
 /// `tests/termination_payment.rs`, `tests/etp_tax_free_component.rs`, `tests/unused_leave_payment.rs`, `tests/schedule_5.rs`,
 /// `tests/working_holiday_maker.rs`, `tests/seniors_pensioners.rs`,
@@ -52,7 +52,7 @@ use std::process::{Command, Stdio};
 /// `tests/foreign_pension_upp.rs`, `tests/scholarship_exemption.rs`,
 /// `tests/super_crystallisation.rs` and `tests/endorsement_review.rs` cover them, as `tests/transfer_balance.rs` covers
 /// `transfer-balance` and `excess-contributions`.
-const NEW_KINDS: [(&str, &str); 164] = [
+const NEW_KINDS: [(&str, &str); 165] = [
     ("defined-benefit-income-cap", "defined_benefit_income_cap"),
     ("foreign-pension-upp", "foreign_pension_upp"),
     ("scholarship-exemption", "scholarship_exemption"),
@@ -115,6 +115,7 @@ const NEW_KINDS: [(&str, &str); 164] = [
     ("asic-fees", "asic_fees"),
     ("cgt-parcels", "cgt_parcels"),
     ("cgt-cost-base-adjustments", "cgt_cost_base_adjustments"),
+    ("cgt-crypto", "cgt_crypto"),
     ("cgt-rollover", "cgt_rollover"),
     ("sb-cgt-concessions", "sb_cgt_concessions"),
     ("work-expenses", "work_expenses"),
