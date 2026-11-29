@@ -4,6 +4,7 @@
 
 """Require the reviewed component checks before a release can publish."""
 
+import difflib
 import re
 import tomllib
 import unittest
@@ -78,6 +79,125 @@ CONNECTOR_CHECKS = [
 ]
 
 
+# release-australian-tax-calculators.yml as reviewed, whole and exact, except
+# that each pin Dependabot maintains reads @<sha> # v<version>.
+CALCULATORS_RELEASE = r"""name: Release australian-tax-calculators
+
+# Binary release for packages/australian-tax-calculators. The namespaced tag
+# australian-tax-calculators/vX.Y.Z selects exactly this crate: the reusable
+# release-policy workflow binds the tag, the crate directory, VERSION, the
+# literal Cargo.toml version, the RELEASE_NOTES.md header, Cargo.lock and the
+# main commit before it builds the Linux and Windows executables, attests them
+# and publishes the immutable GitHub release. The pypi job then wraps those 2
+# attested executables, byte for byte, in wheels of the PyPI distribution
+# australian-tax-calculators through its trusted publisher. Nothing goes to
+# crates.io.
+
+on:
+  push:
+    tags: ["australian-tax-calculators/v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-australian-tax-calculators-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    permissions:
+      actions: read # Read main's runs for the release commit's required checks.
+      attestations: write # Record provenance and SBOM attestations for release assets.
+      contents: write # Create the draft release, upload assets and publish it.
+      id-token: write # Obtain the OIDC identity required to sign attestations.
+    uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@ca5492bd09693be9e1fd47d980e2740ef8daf023
+    with:
+      artifact-stem: australian-tax-calculators
+      required-checks: |
+        .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
+        .github/workflows/ci.yml: australian-tax-calculators / check (ubuntu-latest)
+        .github/workflows/ci.yml: australian-tax-calculators / check (windows-latest)
+        .github/workflows/ci.yml: australian-tax-calculators / check (macos-latest)
+        .github/workflows/ci.yml: australian-tax-calculators / dependency-audit
+        .github/workflows/boundaries.yml: boundaries
+        .github/workflows/codeql.yml: Analyze Rust
+        .github/workflows/codeql.yml: codeql-gates
+      source-directory: packages/australian-tax-calculators
+      tag-prefix: australian-tax-calculators
+
+  pypi:
+    name: publish to PyPI
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi-australian-tax-calculators
+      url: https://pypi.org/p/australian-tax-calculators
+    permissions:
+      attestations: read # Verify the release assets' attestations.
+      contents: read # Download the published release assets.
+      id-token: write # Mint the OIDC token PyPI Trusted Publishing verifies.
+    steps:
+      - name: Check out the wheel script and the release-policy pin
+        uses: actions/checkout@<sha> # v<version>
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/ci/calculators_wheel.py
+            .github/workflows/release-australian-tax-calculators.yml
+          sparse-checkout-cone-mode: false
+
+      - name: Wrap the attested release executables in wheels
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#australian-tax-calculators/v}"
+          policy="$(sed -n 's/.*release-binary\.yml@\([0-9a-f]\{40\}\)$/\1/p' .github/workflows/release-australian-tax-calculators.yml)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$policy" =~ ^[0-9a-f]{40}$ ]]
+          archives=("australian-tax-calculators-$version-x86_64-unknown-linux-musl.tar.gz"
+                    "australian-tax-calculators-$version-x86_64-pc-windows-msvc.zip")
+          pins=(--repo "$GITHUB_REPOSITORY" --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA"
+                --signer-workflow ryanduguid/release-policy/.github/workflows/release-binary.yml
+                --signer-digest "$policy")
+          mkdir dist "$RUNNER_TEMP/assets"
+          cd "$RUNNER_TEMP/assets"
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --pattern SHA256SUMS --pattern "${archives[0]}" --pattern "${archives[1]}"
+          gh attestation verify SHA256SUMS "${pins[@]}"
+          sha256sum --check --ignore-missing --strict SHA256SUMS
+          for archive in "${archives[@]}"; do
+            gh attestation verify "$archive" "${pins[@]}"
+            python3 -I "$GITHUB_WORKSPACE/.github/ci/calculators_wheel.py" "$archive" "$GITHUB_WORKSPACE/dist"
+          done
+
+      - name: Publish to PyPI via trusted publishing
+        uses: pypa/gh-action-pypi-publish@<sha> # v<version>
+
+      - name: Read the published wheels back from PyPI
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#australian-tax-calculators/v}"
+          (cd dist && sha256sum ./*.whl | sed 's|  \./|  |') | sort > built
+          for _ in $(seq 30); do
+            if curl -fsS "https://pypi.org/pypi/australian-tax-calculators/$version/json" -o pypi.json \
+              && jq -r '.urls[] | "\(.digests.sha256)  \(.filename)"' pypi.json | sort | diff built -; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "PyPI does not list exactly the built wheels for $version" >&2
+          exit 1
+"""
+# The only form Dependabot rewrites: a full commit SHA and its version comment.
+ACTION_PIN = re.compile(
+    r"^( *(?:- )?uses: [^\s@]+)@[0-9a-f]{40} # v[0-9]+(?:\.[0-9]+)*$", re.MULTILINE
+)
+
+
 class ReleaseChecksTests(unittest.TestCase):
     def test_every_release_caller_requires_its_component_checks(self) -> None:
         workflows = ROOT / ".github" / "workflows"
@@ -135,6 +255,34 @@ class ReleaseChecksTests(unittest.TestCase):
         version = tomllib.loads((directory / "Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]
         notes = (directory / "RELEASE_NOTES.md").read_text(encoding="utf-8")
         self.assertTrue(notes.startswith(f"# v{version}\n"))
+
+    def test_the_calculators_release_workflow_is_the_reviewed_text(self) -> None:
+        # The pypi job publishes from a tag only, through trusted publishing, and
+        # wraps only assets whose attestations and sums it has verified first.
+        # GitHub reads every byte of the file (a '#' line in a run block is
+        # script, and its ${{ }} is expanded), and the triggers, permissions,
+        # concurrency and the other job shape the pypi job too, so the whole file
+        # must equal the reviewed text. Only a Dependabot pin bump is tolerated.
+        # The release-policy pin has no version comment, so it is compared as is.
+        # Only printable ASCII, tab and newline: bash splits lines at a newline
+        # alone, so a CR, U+2028, NEL, form feed or no-break space could hide a command.
+        data = (
+            ROOT / ".github" / "workflows" / "release-australian-tax-calculators.yml"
+        ).read_bytes()
+        stray = sorted({byte for byte in data if not (32 <= byte < 127 or byte in (9, 10))})
+        self.assertEqual(stray, [], "the workflow holds bytes other than printable ASCII, tab and newline")
+        text = data.decode("ascii")
+        self.assertNotIn("<sha>", text, "an action must be pinned to a full 40-character commit SHA")
+        pinned = ACTION_PIN.sub(r"\1@<sha> # v<version>", text)
+        if pinned != CALCULATORS_RELEASE:
+            diff = difflib.unified_diff(
+                CALCULATORS_RELEASE.split("\n"), pinned.split("\n"), "reviewed", "workflow", lineterm=""
+            )
+            self.fail(
+                "release-australian-tax-calculators.yml differs from the reviewed text: "
+                "review the change, then update CALCULATORS_RELEASE in this file to match\n"
+                + "\n".join(diff)
+            )
 
     def test_the_mcp_release_runs_its_demo_against_the_pypi_pins(self) -> None:
         # The workspace runs the checked-out engines, so only an install outside
