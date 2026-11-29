@@ -80,7 +80,7 @@ pub(super) const WEEKEND: Source = Source {
 const LAW_UNDATED: &str = "not shown";
 pub(super) const TAX_INVOICE: Source = Source {
     url: "https://www.ato.gov.au/law/view/document?docid=PAC/19990055/29-10",
-    section: "A New Tax System (Goods and Services Tax) Act 1999, section 29-10(3)",
+    section: "A New Tax System (Goods and Services Tax) Act 1999, sections 29-10(3) and 29-80(1)",
     updated: LAW_UNDATED,
 };
 pub(super) const LODGE_DAY: Source = Source {
@@ -189,7 +189,7 @@ pub(super) const GST_CHECKS: [Item; 4] = [
         "gst",
         "reconcile",
         &["1B"],
-        "Claim at 1B only credits for which you hold a tax invoice when you lodge. A credit without one belongs to the first BAS lodged once you hold it, unless the Commissioner has determined that no tax invoice is needed.",
+        "Claim at 1B a GST credit on a purchase of more than $82.50 (including GST) only if you hold a tax invoice for it when you lodge. Without one, the credit belongs to the first BAS lodged once you hold it, unless the Commissioner has determined that no tax invoice is needed.",
         &TAX_INVOICE,
     ),
     (

@@ -127,7 +127,7 @@ client name, ABN, TFN or figure, and it takes, computes and checks no amount.
 | 7C, 7D and their timing | ATO, How to complete your activity statement labels, fuel tax credits (1 May 2025) |
 | 1C, 1D | ATO, Wine equalisation tax (WET) (1 May 2025) |
 | 1E, 1F | ATO, Luxury car tax (LCT) (1 May 2025) |
-| Tax invoice held before claiming 1B | A New Tax System (Goods and Services Tax) Act 1999 section 29-10(3) |
+| Tax invoice held before claiming 1B, for purchases over $82.50 including GST | A New Tax System (Goods and Services Tax) Act 1999 sections 29-10(3) and 29-80(1) (the $75 regulation amount is $82.50 including GST: ATO, When you can claim a GST credit, 14 September 2026) |
 | Weekend and public holiday rule | ATO, Lodgment and payment dates on weekends or public holidays (1 July 2026); Taxation Administration Act 1953 Schedule 1 section 388-52 (lodging) and section 8AAZMB (paying), with 'business day' as defined in section 8AAZMB(2) and Income Tax Assessment Act 1997 section 995-1(1) |
 
 ## Verification
