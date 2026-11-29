@@ -122,6 +122,15 @@ updates:
       default-days: 7
     open-pull-requests-limit: 1
 
+  # The PAYG withholding npm package's WebAssembly crate.
+  - package-ecosystem: cargo
+    directory: /tools/payg-withholding-npm
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+
   # The Worker's Miniflare and Wrangler test harness. Its package.json
   # overrides are keyed to the pinned Miniflare and to Undici below 7.30.1, so
   # a bump drops what no longer applies; check the README's override note.

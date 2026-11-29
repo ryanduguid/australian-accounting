@@ -1051,8 +1051,7 @@ Every paragraph from an edited version of private advice carries the caveat that
 nobody can rely on it. A paragraph the ATO did not number carries a caveat that
 its label is a position, not an ATO pinpoint. Each result's `corpus` block counts
 runs and documents served and withheld, gives the fetch-date range and the reuse
-notices with the runs that carry them, and states that neither the ATO nor the
-Commonwealth endorses the server or its rows.
+notices with the runs that carry them, and says how results are ordered.
 
 ### Limits and currency
 
