@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-"""Pin dated figures that more than one copy keeps, and the table expiry warnings.
+"""Pin dated figures that more than one copy keeps.
+
+tools/ci-tools tests the table expiry warnings (`ci-tools rate-expiry`).
 
 The 2026-27 concessional cap sits in payday-super-checker's rates.json and in
 australian-tax-calculators' metadata.rs, and the maximum contributions base is
@@ -16,15 +18,11 @@ tests/test_shared_blocks.py.
 from __future__ import annotations
 
 import ast
-import contextlib
 import csv
-import importlib.util
-import io
 import json
 import re
-import tempfile
 import unittest
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
@@ -203,15 +201,6 @@ def _dataset_pairs() -> list[tuple[str, Decimal, Decimal | None]]:
     return pairs
 
 
-def _load_expiry_check():
-    path = ROOT / ".github" / "ci" / "check_rate_expiry.py"
-    spec = importlib.util.spec_from_file_location("check_rate_expiry", path)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
 # The weekdays the ATO's lodgment program lists that the payday table counts as
 # business days, because SGAA 1992 s 6(1) needs a public holiday for the whole of
 # a State or Territory. The payday README and its 15 August 2026 source review
@@ -266,74 +255,6 @@ class DatedRateTests(unittest.TestCase):
                 base = Decimal(row["concessional_cap"]) * 100 / Decimal(row["charge_percentage"])
                 self.assertEqual(Decimal(row["max_contributions_base"]), (base // 10) * 10)
 
-    def test_the_gic_warning_fires_inside_28_days_only(self) -> None:
-        check = _load_expiry_check()
-        end = check.last_known()
-        for days_before, code in ((95, 0), (28, 0), (27, 1), (16, 1)):
-            today = (end - timedelta(days=days_before)).isoformat()
-            with self.subTest(days_before=days_before):
-                out = io.StringIO()
-                with contextlib.redirect_stdout(out):
-                    self.assertEqual(check.main(["--today", today, "--table", "gic"]), code)
-                if code:
-                    self.assertIn("gic_rates.json", out.getvalue())
-
-    def test_the_business_day_warning_fires_inside_28_days_only(self) -> None:
-        check = _load_expiry_check()
-        end = check.business_days_end()
-        for days_before, code in ((95, 0), (28, 0), (27, 1), (16, 1)):
-            today = (end - timedelta(days=days_before)).isoformat()
-            with self.subTest(days_before=days_before):
-                out = io.StringIO()
-                with contextlib.redirect_stdout(out):
-                    self.assertEqual(check.main(["--today", today, "--table", "business-days"]),
-                                     code)
-                if code:
-                    self.assertIn("business_days.json", out.getvalue())
-
-    def test_the_business_day_end_is_verified_until(self) -> None:
-        # verified_until, not the last listed holiday: later rows are provisional and
-        # extend no deadline.
-        check = _load_expiry_check()
-        with tempfile.TemporaryDirectory() as directory:
-            table = Path(directory) / "business_days.json"
-            table.write_text(json.dumps({
-                "verified_until": "2030-06-30",
-                "non_business_days": [{"date": "2030-12-25", "provisional": True}],
-            }), encoding="utf-8")
-            self.assertEqual(check.business_days_end(table).isoformat(), "2030-06-30")
-
-    def test_the_holiday_warning_fires_inside_28_days_only(self) -> None:
-        check = _load_expiry_check()
-        end = check.holidays_end()
-        for days_before, code in ((95, 0), (28, 0), (27, 1), (16, 1)):
-            today = (end - timedelta(days=days_before)).isoformat()
-            with self.subTest(days_before=days_before):
-                out = io.StringIO()
-                with contextlib.redirect_stdout(out):
-                    self.assertEqual(check.main(["--today", today, "--table", "holidays"]), code)
-                if code:
-                    self.assertIn("holidays.py", out.getvalue())
-
-    def test_the_holiday_end_is_the_tables_covers_to(self) -> None:
-        # COVERS_TO, not the last listed holiday: roll() settles no weekday past it.
-        check = _load_expiry_check()
-        with tempfile.TemporaryDirectory() as directory:
-            table = Path(directory) / "holidays.py"
-            table.write_text("HOLIDAYS = {date(2030, 1, 1): 'x'}\n"
-                             "COVERS_TO = date(2030, 6, 30)\n", encoding="utf-8")
-            self.assertEqual(check.holidays_end(table).isoformat(), "2030-06-30")
-            table.write_text("COVERS_TO = max(HOLIDAYS)\n", encoding="utf-8")
-            with self.assertRaises(ValueError):
-                check.holidays_end(table)
-
-    def test_every_table_is_checked_by_default(self) -> None:
-        # A table that starts expiring fails the scheduled run, which passes no --table.
-        check = _load_expiry_check()
-        today = (check.holidays_end() - timedelta(days=1)).isoformat()
-        with contextlib.redirect_stdout(io.StringIO()) as out:
-            self.assertEqual(check.main(["--today", today]), 1)
-        self.assertIn("holidays.py", out.getvalue())
 
 
 ACT_SHORT_NAMES = {"Income Tax Assessment Act 1997": "ITAA 1997"}
