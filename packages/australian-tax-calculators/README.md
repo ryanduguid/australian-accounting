@@ -1,6 +1,6 @@
 # Australian tax calculators
 
-Australian Tax Calculators 1.4.0 is a standalone Rust binary with a JSON
+Australian Tax Calculators is a standalone Rust binary with a JSON
 stdin interface. It replaces the Python `austaxcalc` import API. The MCP
 server through 0.9.0 used the 0.2.0 Python package from PyPI. Later versions
 run the calculator executable and require the exact version they were
@@ -16,9 +16,8 @@ keeps the calculator release and MCP integration separate.
 
 </div>
 
-179 calculation worksheets for established facts, 148 of them in the released
-1.4.0; the sections below document their inputs and `worksheet-catalogue` lists
-them. Callers must establish every scope
+179 calculation worksheets for established facts. The sections below document
+their inputs and `worksheet-catalogue` lists them. Callers must establish every scope
 condition before calculating. `personal-tax-estimate` composes the personal
 ones into one year's tax and levies, and `fbt-return` composes the FBT ones
 into an employer's FBT return.
@@ -88,15 +87,13 @@ Other platforms build from source, as under Build and check. `australian-tax-cal
 runs both commands each week, and with the archive or `SHA256SUMS` altered in
 transit, which they must refuse.
 
-From the release after 1.4.0, the release workflow also publishes the same 2
+The 2.0.0 release workflow also publishes the same 2
 executables, byte for byte, as wheels of the PyPI distribution
 `australian-tax-calculators` for x86_64 Linux and Windows, so
-`uvx australian-tax-calculators` or `pip install australian-tax-calculators`
+`uvx australian-tax-calculators==2.0.0` or `pip install australian-tax-calculators==2.0.0`
 installs the `australian-tax-calculators` command with the released SHA-256
 that the MCP server checks. The job verifies the release's attestations and
-`SHA256SUMS` before it builds them. On other platforms these commands find no
-1.x wheel and can fall back to the retired Python 0.2.0, so build from source
-there.
+`SHA256SUMS` before it builds them. Build from source on other platforms.
 
 ## Use
 
