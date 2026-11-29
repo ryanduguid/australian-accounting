@@ -1,0 +1,53 @@
+australian-tax-calculators
+Copyright 2026 Ryan Duguid
+
+Licensed under the GNU Affero General Public License, version 3 or (at your option) any later version; see LICENSE
+
+Additional terms under section 7 of the GNU Affero General Public License,
+version 3
+
+Under section 7(b), you must preserve attribution identifying Ryan Duguid as
+the author of his material retained in a covered work, either in that
+material or in the Appropriate Legal Notices displayed by works containing
+it. The attribution may be reworded to reflect modifications. Ryan Duguid
+asks, but does not require, that it link to https://github.com/ryanduguid/australian-accounting.
+
+Decimal and text compatibility helpers are adapted from The WIP Tally in this
+repository, which adapted them from The Exchequer Tally's port of
+accounting-review-pipeline/packages/elizabeth-anne-alexander (Apache-2.0),
+Copyright 2026 Ryan Duguid. Reference checkout revision at reuse:
+01d1e83352708c43029c0f229fc22aa929767b49.
+
+Cases in tests/data/lodgeit-verdict-cases.json are adapted from a reviewer
+verdict on LodgeiT's FBT car calculators:
+bounty-05-fbt-car-statutory-vs-operating, by Sami Charaf, FIPA + Tax Agent (TPB),
+dated 19 July 2026, published by LodgeiT at
+https://lodgeit.org/bounties/registry/bounty-05-fbt-car-statutory-vs-operating/sami-charaf.yml
+(SHA-256 a8fd916641f6fedecb49ae06b6e05e7297d2eb6fbe86c2e1b65a5366562b90ad).
+
+The verdict is licensed under Creative Commons Attribution 4.0 International,
+https://creativecommons.org/licenses/by/4.0/, the default stated in the bounty's terms; neither
+the verdict nor its registry entry names another licence. Changes: edge cases
+paraphrased, split or merged, with new fabricated figures and this repository's
+findings added. The verdict reviewed LodgeiT's calculator, not this code. The
+licence's disclaimer of warranties applies.
+
+data/dgr-register.jsonl contains deductible gift recipient entries from the
+ABN Bulk Extract of 11 November 2026, (c) Australian Business Register (ABR)
+for the Commonwealth of Australia, published by the Australian Business
+Register at https://data.gov.au/data/dataset/abn-bulk-extract and licensed
+under Creative Commons Attribution 3.0 Australia,
+https://creativecommons.org/licenses/by/3.0/au/. Changes: only ABNs with DGR
+entries are kept, with their ABN status, names and DGR entries, in another
+format.
+
+data/acnc-register.jsonl contains data from the ACNC Register of Australian
+charities of 22 November 2026, (c) Commonwealth of Australia (Australian
+Charities and Not-for-profits Commission), published at
+https://data.gov.au/data/dataset/acnc-register and licensed under Creative
+Commons Attribution 3.0 Australia, https://creativecommons.org/licenses/by/3.0/au/.
+Changes: only the ABN, legal name, registration date and subtype columns of
+charities with an ABN are kept, in another format.
+
+Versions released before this change keep the licences they were released with,
+including any future grants under those terms.
