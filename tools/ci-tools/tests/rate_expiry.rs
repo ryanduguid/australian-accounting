@@ -174,6 +174,17 @@ fn the_last_option_given_wins() {
 }
 
 #[test]
+fn the_equals_forms_are_read_as_argparse_read_them() {
+    let root = checkout();
+    let (code, out, _) = run(
+        root.path(),
+        &["rate-expiry", "--today=2030-03-30", "--table=gic"],
+    );
+    assert_eq!(code, 1);
+    assert!(out.contains("2030-03-31, 1 day(s) after 2030-03-30."), "{out}");
+}
+
+#[test]
 fn the_business_day_end_is_verified_until() {
     // verified_until, not the last listed holiday: later rows are provisional.
     let root = checkout();
@@ -220,6 +231,16 @@ fn the_holiday_end_is_the_first_matching_covers_to() {
             "COVERS_TO == date(2029, 1, 1)\nCOVERS_TO = date(2030, 1, 31)\n",
             "2030-01-31",
         ),
+        // Python's literal_eval read a trailing comma and underscores in a number.
+        ("COVERS_TO = date(2030, 12, 31,)\n", "2030-12-31"),
+        ("COVERS_TO = date(2_030, 11, 30)  # to (Nov)\n", "2030-11-30"),
+        // A keyword at the top level skips the call, as Python skipped it.
+        (
+            "COVERS_TO = date(2029, month=1, day=1)\nCOVERS_TO = date(2030, 1, 30)\n",
+            "2030-01-30",
+        ),
+        // A syntax error elsewhere in holidays.py is not seen (PORTING.md).
+        ("HOLIDAYS = {\nCOVERS_TO = date(2030, 12, 31)\n", "2030-12-31"),
     ] {
         write(root.path(), HOLIDAYS, source);
         let (code, out, err) = run(root.path(), &["rate-expiry", "--table", "holidays"]);
@@ -251,6 +272,42 @@ fn an_unreadable_table_fails_and_names_it() {
             "COVERS_TO = date(YEAR, 2, 1)\n",
             "COVERS_TO = date(YEAR, 2, 1) is not a valid date",
         ),
+        // The first call without keywords is taken, as Python took it, even
+        // when a nested call or a comparison makes it unreadable.
+        (
+            HOLIDAYS,
+            "COVERS_TO = date(int(\"2030\"), 12, 31)\nCOVERS_TO = date(2030, 6, 30)\n",
+            "COVERS_TO = date(int(\"2030\"), 12, 31) is not a valid date",
+        ),
+        (
+            HOLIDAYS,
+            "COVERS_TO = date(2030 == 1, 1, 1)\nCOVERS_TO = date(2030, 6, 30)\n",
+            "COVERS_TO = date(2030 == 1, 1, 1) is not a valid date",
+        ),
+        (
+            HOLIDAYS,
+            "COVERS_TO = date(2030, 06, 30)\n",
+            "COVERS_TO = date(2030, 06, 30) is not a valid date",
+        ),
+        (
+            HOLIDAYS,
+            "COVERS_TO = date(2030, 1_2, 3__1)\n",
+            "is not a valid date",
+        ),
+        (HOLIDAYS, "COVERS_TO = date(0, 1, 1)\n", "is not a valid date"),
+        (HOLIDAYS, "COVERS_TO = date(10000, 1, 1)\n", "is not a valid date"),
+        (HOLIDAYS, "COVERS_TO = date(+2030, 1, 1)\n", "is not a valid date"),
+        // Python read these; the line reader refuses them (PORTING.md).
+        (
+            HOLIDAYS,
+            "COVERS_TO = (date(2030, 12, 31))\n",
+            "no 'COVERS_TO = date(year, month, day)' assignment",
+        ),
+        (
+            HOLIDAYS,
+            "COVERS_TO = date(\n    2030, 12, 31)\n",
+            "no 'COVERS_TO = date(year, month, day)' assignment",
+        ),
         (GIC, "{", "not JSON"),
         (GIC, "{}", "no \"quarters\" list"),
         (GIC, r#"{"quarters": []}"#, "\"quarters\" is empty"),
@@ -263,6 +320,27 @@ fn an_unreadable_table_fails_and_names_it() {
             GIC,
             r#"{"quarters": [{"to": "31/03/2030"}]}"#,
             "\"31/03/2030\" is not a YYYY-MM-DD date",
+        ),
+        // Exactly YYYY-MM-DD: chrono alone took the first 2, Python the last 2.
+        (
+            GIC,
+            r#"{"quarters": [{"to": "2030-3-31"}]}"#,
+            "\"2030-3-31\" is not a YYYY-MM-DD date",
+        ),
+        (
+            BUSINESS_DAYS,
+            r#"{"verified_until": " 2030-06-30"}"#,
+            "is not a YYYY-MM-DD date",
+        ),
+        (
+            GIC,
+            r#"{"quarters": [{"to": "20300331"}]}"#,
+            "is not a YYYY-MM-DD date",
+        ),
+        (
+            GIC,
+            r#"{"quarters": [{"to": "2030-W13-7"}]}"#,
+            "is not a YYYY-MM-DD date",
         ),
         (BUSINESS_DAYS, "{}", "no \"verified_until\" date"),
         (
@@ -314,6 +392,42 @@ fn a_usage_error_exits_2() {
         (
             &["rate-expiry", "--today", "2030-02-30"][..],
             "\"2030-02-30\" is not a YYYY-MM-DD date",
+        ),
+        (
+            &["rate-expiry", "--today", "2030-3-1"][..],
+            "\"2030-3-1\" is not a YYYY-MM-DD date",
+        ),
+        (
+            &["rate-expiry", "--today", " 2030-03-01"][..],
+            "is not a YYYY-MM-DD date",
+        ),
+        (
+            &["rate-expiry", "--today", "+2030-03-01"][..],
+            "is not a YYYY-MM-DD date",
+        ),
+        (
+            &["rate-expiry", "--today", "20300301"][..],
+            "is not a YYYY-MM-DD date",
+        ),
+        (
+            &["rate-expiry", "--today", "0000-01-01"][..],
+            "is not a YYYY-MM-DD date",
+        ),
+        (
+            &["rate-expiry", "--today=2030-3-1"][..],
+            "is not a YYYY-MM-DD date",
+        ),
+        (
+            &["rate-expiry", "--table="][..],
+            "--table: invalid choice:  (choose",
+        ),
+        (
+            &["rate-expiry", "--tables=gic"][..],
+            "unrecognised argument: --tables=gic",
+        ),
+        (
+            &["rate-expiry", "--help=x"][..],
+            "unrecognised argument: --help=x",
         ),
         (&["rate-expiry", "--table"][..], "--table needs a name"),
         (

@@ -28,7 +28,7 @@
 use std::io::Write;
 use std::path::Path;
 
-use chrono::NaiveDate;
+use chrono::{Datelike, NaiveDate};
 use serde_json::Value;
 
 /// A table fails the check when fewer days than this are left.
@@ -121,18 +121,23 @@ fn parse(args: &[String]) -> Result<(Option<NaiveDate>, Option<&'static Table>),
     let (mut today, mut only) = (None, None);
     let mut args = args.iter();
     while let Some(arg) = args.next() {
-        match arg.as_str() {
+        // argparse also took `--today=VALUE` and `--table=VALUE`.
+        let (flag, inline) = match arg.split_once('=') {
+            Some((flag, value)) if flag == "--today" || flag == "--table" => (flag, Some(value)),
+            _ => (arg.as_str(), None),
+        };
+        let mut value = |why: &str| {
+            inline
+                .or_else(|| args.next().map(String::as_str))
+                .ok_or_else(|| Stop::Usage(why.into()))
+        };
+        match flag {
             "-h" | "--help" => return Err(Stop::Help),
             "--today" => {
-                let value = args
-                    .next()
-                    .ok_or_else(|| Stop::Usage("--today needs a date".into()))?;
-                today = Some(date(value).map_err(Stop::Usage)?);
+                today = Some(date(value("--today needs a date")?).map_err(Stop::Usage)?);
             }
             "--table" => {
-                let value = args
-                    .next()
-                    .ok_or_else(|| Stop::Usage("--table needs a name".into()))?;
+                let value = value("--table needs a name")?;
                 only = Some(TABLES.iter().find(|t| t.name == value).ok_or_else(|| {
                     Stop::Usage(format!(
                         "--table: invalid choice: {value} (choose from business-days, gic, holidays)"
@@ -177,9 +182,23 @@ fn rate_expiry(
     Ok(status)
 }
 
+/// Exactly 4 digits, '-', 2 digits, '-', 2 digits, as a Python `date`
+/// (years 1 to 9999). chrono alone also takes `2030-3-1`, a leading space or a sign.
 fn date(text: &str) -> Result<NaiveDate, String> {
-    NaiveDate::parse_from_str(text, "%Y-%m-%d")
-        .map_err(|e| format!("{text:?} is not a YYYY-MM-DD date: {e}"))
+    let shaped = text.len() == 10
+        && text.bytes().enumerate().all(|(i, b)| match i {
+            4 | 7 => b == b'-',
+            _ => b.is_ascii_digit(),
+        });
+    shaped
+        .then(|| NaiveDate::parse_from_str(text, "%Y-%m-%d").ok())
+        .flatten()
+        .and_then(python_date)
+        .ok_or_else(|| format!("{text:?} is not a YYYY-MM-DD date"))
+}
+
+fn python_date(date: NaiveDate) -> Option<NaiveDate> {
+    (1..=9999).contains(&date.year()).then_some(date)
 }
 
 fn json(text: &str) -> Result<Value, String> {
@@ -214,38 +233,85 @@ fn business_days_end(text: &str) -> Result<NaiveDate, String> {
         .and_then(date)
 }
 
-/// The first top-level `COVERS_TO = date(...)` line with positional arguments,
-/// which must then be a valid year, month and day.
+/// The first top-level `COVERS_TO = date(...)` line without keyword arguments,
+/// which must then be a valid year, month and day written as decimal literals.
 fn holidays_end(text: &str) -> Result<NaiveDate, String> {
     let args = text
         .lines()
         .filter_map(covers_to_args)
-        .find(|args| !args.contains('='))
+        .find(|args| !top_level(args).any(is_keyword))
         .ok_or("no 'COVERS_TO = date(year, month, day)' assignment")?;
-    let parts: Vec<&str> = args.split(',').map(str::trim).collect();
+    let inner = args.trim_end();
+    let parts: Vec<&str> = top_level(inner.strip_suffix(',').unwrap_or(inner)).collect();
     let ymd = match parts[..] {
-        [year, month, day] => year
-            .parse()
-            .ok()
-            .zip(month.parse().ok())
-            .zip(day.parse().ok()),
+        [year, month, day] => int(year)
+            .and_then(|year| i32::try_from(year).ok())
+            .zip(int(month))
+            .zip(int(day)),
         _ => None,
     };
     ymd.and_then(|((year, month), day)| NaiveDate::from_ymd_opt(year, month, day))
+        .and_then(python_date)
         .ok_or_else(|| format!("COVERS_TO = date({args}) is not a valid date"))
 }
 
+/// The arguments of `COVERS_TO = date(...)` up to the matching ')', when only
+/// a comment or `;` follows it.
 fn covers_to_args(line: &str) -> Option<&str> {
     let call = line
         .strip_prefix("COVERS_TO")?
         .trim_start()
         .strip_prefix('=')?
-        .trim_start();
-    let (args, rest) = call
+        .trim_start()
         .strip_prefix("date")?
         .trim_start()
-        .strip_prefix('(')?
-        .split_once(')')?;
-    let rest = rest.trim_start();
-    (rest.is_empty() || rest.starts_with('#') || rest.starts_with(';')).then_some(args)
+        .strip_prefix('(')?;
+    let mut depth = 0;
+    let end = call.find(|c| {
+        match c {
+            '(' => depth += 1,
+            ')' if depth == 0 => return true,
+            ')' => depth -= 1,
+            _ => {}
+        }
+        false
+    })?;
+    let rest = call[end + 1..].trim_start();
+    (rest.is_empty() || rest.starts_with('#') || rest.starts_with(';')).then_some(&call[..end])
+}
+
+/// `args` split at the commas outside brackets, each part trimmed.
+fn top_level(args: &str) -> impl Iterator<Item = &str> {
+    let mut depth = 0;
+    args.split(move |c| {
+        match c {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            ',' => return depth == 0,
+            _ => {}
+        }
+        false
+    })
+    .map(str::trim)
+}
+
+/// `name=value`, which Python's check skipped; `==` is a comparison.
+fn is_keyword(arg: &str) -> bool {
+    let rest = arg.trim_start_matches(|c: char| c.is_alphanumeric() || c == '_');
+    rest.len() < arg.len()
+        && rest
+            .trim_start()
+            .strip_prefix('=')
+            .is_some_and(|value| !value.starts_with('='))
+}
+
+/// A Python decimal integer literal: digits with single underscores between
+/// them and no leading zero unless every digit is zero.
+fn int(literal: &str) -> Option<u32> {
+    let digits = literal.replace('_', "");
+    let well_formed = literal
+        .split('_')
+        .all(|group| !group.is_empty() && group.bytes().all(|b| b.is_ascii_digit()))
+        && (!digits.starts_with('0') || digits.bytes().all(|b| b == b'0'));
+    well_formed.then(|| digits.parse().ok()).flatten()
 }
