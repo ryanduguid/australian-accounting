@@ -327,6 +327,12 @@ crates.io. Only `australian-tax-calculators` uses it, under
 `australian-tax-calculators/v*` tags; install the other crates from source as
 above.
 
+For Node.js, the calculators' `payg-withholding` worksheet builds as an npm
+package from the same Rust engine compiled to WebAssembly, with output identical
+to the command's on every row of the ATO's published withholding samples; see
+[its README](tools/payg-withholding-npm/README.md). It is not on
+the npm registry yet.
+
 ## Working in a component
 
 Change into the component directory and use the commands its own `README.md`,

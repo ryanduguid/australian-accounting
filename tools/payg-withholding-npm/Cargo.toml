@@ -1,0 +1,27 @@
+[package]
+name = "payg-withholding-npm"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "WebAssembly build of the PAYG withholding worksheet for Node.js"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+australian-tax-calculators = { path = "../../packages/australian-tax-calculators" }
+serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
+# The wasm-bindgen command that writes pkg/ must be this exact version.
+wasm-bindgen = "=0.2.130"
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = "s"
+panic = "abort"
+strip = true
+
+# Not a member of any parent workspace.
+[workspace]

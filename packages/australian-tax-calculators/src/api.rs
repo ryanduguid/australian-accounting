@@ -317,6 +317,21 @@ const COMMAND_ARGS: &[(&str, &[(&str, Kind)])] = &[
         ],
     ),
     (
+        "cgt-crypto",
+        &[
+            ("entity", Raw),
+            ("identification", Raw),
+            ("parcels", Json),
+            ("disposals", Json),
+            ("other_discount_capital_gains", Dec),
+            ("other_capital_gains", Dec),
+            ("other_capital_losses", Dec),
+            ("prior_net_capital_losses", Dec),
+            ("year", Raw),
+            ("scope_confirmed", Raw),
+        ],
+    ),
+    (
         "cgt-rollover",
         &[
             ("rollover", Raw),
@@ -2193,7 +2208,7 @@ const THIN_CAPITALISATION_OPTIONAL: [(&str, Kind); 50] = [
     ("arm_length_capital_amount", Dec),
 ];
 
-const DERIVED: [&str; 113] = [
+const DERIVED: [&str; 114] = [
     "fbt",
     "fbt-car-statutory",
     "fbt-car-operating-cost",
@@ -2288,6 +2303,7 @@ const DERIVED: [&str; 113] = [
     "gst-bad-debt",
     "tourist-refund",
     "cgt-cost-base-adjustments",
+    "cgt-crypto",
     "foreign-income-tax-offset",
     "fbt-instalment",
     "vic-property-taxes",
@@ -2862,6 +2878,7 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
             | "franking-account"
             | "cgt-parcels"
             | "cgt-cost-base-adjustments"
+            | "cgt-crypto"
             | "cgt-rollover"
             | "help-indexation"
             | "defined-benefit-income-cap"
@@ -3062,6 +3079,18 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
                 scope_confirmed: &a[4],
             })
         }
+        "cgt-crypto" => engine::cgt_crypto(&engine::CgtParcelsArgs {
+            entity: &a[0],
+            identification: &a[1],
+            parcels: &a[2],
+            disposals: &a[3],
+            other_discount_capital_gains: &a[4],
+            other_capital_gains: &a[5],
+            other_capital_losses: &a[6],
+            prior_net_capital_losses: &a[7],
+            year: &a[8],
+            scope_confirmed: &a[9],
+        }),
         "cgt-rollover" => engine::cgt_rollover(&engine::CgtRolloverArgs {
             rollover: &a[0],
             facts: &a[1],
