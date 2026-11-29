@@ -1,7 +1,16 @@
-# Unreleased
+# v0.14.0
 
 ## Changed
 
+- The Python MCP and the Claude Desktop bundle use Australian Tax Calculators
+  2.0.0 and serve its 179 worksheet kinds. If you installed the calculator
+  separately, install 2.0.0 before running the new MCP. The server verifies
+  the exact version and executable digest.
+- The franking worksheet returns the actual balance and deferred R&D debit
+  to carry into the next year. It accepts a dated
+  `prior_year_refund_fdt` when the operator has established additional
+  deficit tax on a late refund. See the [calculator release notes](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.0.0)
+  for the required input changes in existing worksheets.
 - `search_ato_rulings` and `read_ato_ruling` no longer return `corpus.non_endorsement`.
   The ATO copyright notice each rulings run carries is still returned in
   `corpus.reuse_notices`, and its condition still governs reuse.

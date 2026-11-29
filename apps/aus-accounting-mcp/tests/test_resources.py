@@ -190,9 +190,8 @@ def test_component_versions_resource_preserves_identity_and_published_pins() -> 
         assert engine["version"] == _version(engine["distribution"])
     for engine in record["engines"]:
         if engine["distribution"] == tax.CALCULATORS:
-            # The source build can be ahead of the published executable pin.
-            if tax.RELEASED_DIGESTS:
-                assert engine["version"] == tax.CALCULATORS_VERSION
+            # An executable, not a requirement: the adapter pins its version.
+            assert engine["version"] == tax.CALCULATORS_VERSION
             assert not any(pin.startswith(tax.CALCULATORS) for pin in requirements)
         else:
             assert f"{engine['distribution']}=={engine['version']}" in requirements
