@@ -101,7 +101,7 @@ const FACTS: [(&str, &str); 8] = [
     ),
     (
         "participating_jurisdiction",
-        "the property is in a participating or cooperating State or a Territory (Act ss 10 and 15)",
+        "the property is in a participating State or a Territory (Act s 10)",
     ),
 ];
 

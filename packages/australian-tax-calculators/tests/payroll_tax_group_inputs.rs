@@ -14,9 +14,9 @@ fn group(changes: Value) -> Value {
         "jurisdiction": "vic", "employer": "A", "employed_all_year": true,
         "year": "2026-27", "scope_confirmed": true,
         "persons": [
-            {"id": "A", "taxable_wages": "500000.00"},
-            {"id": "B", "taxable_wages": "400000.00"},
-            {"id": "C", "taxable_wages": "300000.00"},
+            {"id": "A", "taxable_wages": "500000.00", "interstate_wages": "0"},
+            {"id": "B", "taxable_wages": "400000.00", "interstate_wages": "0"},
+            {"id": "C", "taxable_wages": "300000.00", "interstate_wages": "0"},
         ],
         "common_employees": [["A", "B"], ["A", "C"]],
     });
@@ -41,7 +41,7 @@ fn malformed_persons_are_refused() {
     for (persons, message) in [
         (json!(["A"]), "Each of persons must be an object."),
         (
-            json!([{"taxable_wages": "1.00"}]),
+            json!([{"taxable_wages": "1.00", "interstate_wages": "0"}]),
             "Each person needs an id string.",
         ),
         (
@@ -118,9 +118,9 @@ fn an_unrelated_pair_does_not_bar_an_exclusion() {
 #[test]
 fn a_group_without_wages_has_a_nil_deduction() {
     let persons = json!([
-        {"id": "A", "taxable_wages": "0.00"},
-        {"id": "B", "taxable_wages": "0.00"},
-        {"id": "C", "taxable_wages": "0.00"},
+        {"id": "A", "taxable_wages": "0.00", "interstate_wages": "0"},
+        {"id": "B", "taxable_wages": "0.00", "interstate_wages": "0"},
+        {"id": "C", "taxable_wages": "0.00", "interstate_wages": "0"},
     ]);
     let result = run(&group(json!({"persons": persons})));
     assert_eq!(result["amounts"]["group_deduction"], "0.00");
@@ -145,10 +145,10 @@ fn an_excess_order_must_be_a_list() {
 #[test]
 fn another_groups_designated_employer_is_passed_over() {
     let persons = json!([
-        {"id": "A", "taxable_wages": "2000000.00"},
-        {"id": "B", "taxable_wages": "400000.00"},
-        {"id": "C", "taxable_wages": "300000.00"},
-        {"id": "D", "taxable_wages": "200000.00"},
+        {"id": "A", "taxable_wages": "2000000.00", "interstate_wages": "0"},
+        {"id": "B", "taxable_wages": "400000.00", "interstate_wages": "0"},
+        {"id": "C", "taxable_wages": "300000.00", "interstate_wages": "0"},
+        {"id": "D", "taxable_wages": "200000.00", "interstate_wages": "0"},
     ]);
     let input = group(json!({
         "persons": persons,

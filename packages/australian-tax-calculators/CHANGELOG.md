@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Changed
+
+- `payroll-tax-group` refuses a group member whose `interstate_wages` is
+  omitted in every jurisdiction (`payroll_tax_group.fact_invalid`), as each
+  Act works the group's result on its actual interstate wages; state
+  `"0.00"` where a member paid none. Victoria, Queensland, Western
+  Australia, South Australia and the ACT took an omission as nil, which
+  could find no member liable where a stated figure made the group liable
+  with a $0.00 deduction.
+
+### Fixed
+
+- `help-to-buy`'s `participating_jurisdiction` fact now reads 'a
+  participating State or a Territory (Act s 10)': Help to Buy Act 2024
+  s 15 only administers arrangements in a cooperating State entered before
+  it stopped participating, and s 17 bars new ones there.
+
 ## 2.0.0
 
 ### Added
