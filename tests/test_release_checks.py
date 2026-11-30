@@ -112,7 +112,7 @@ jobs:
       attestations: write # Record provenance and SBOM attestations for release assets.
       contents: write # Create the draft release, upload assets and publish it.
       id-token: write # Obtain the OIDC identity required to sign attestations.
-    uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@ca5492bd09693be9e1fd47d980e2740ef8daf023
+    uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@c804e3f9ddfbb9ca86963680ea52d1f97ce6c4be
     with:
       artifact-stem: australian-tax-calculators
       required-checks: |
@@ -367,6 +367,23 @@ class ReleaseChecksTests(unittest.TestCase):
         )
         job = text.split("\n  published-pins:\n", 1)[1].split("\n  release:\n", 1)[0]
         self.assertLess(job.index("readme_pins(Path"), job.index("uv build --wheel"))
+
+    def test_calculators_consumers_verify_the_adapters_signer(self) -> None:
+        # Both run only on tags, so a broken read would first show at a release.
+        adapter = ROOT / "apps" / "aus-accounting-mcp" / "aus_accounting_mcp" / "adapters" / "tax.py"
+        self.assertEqual(
+            len(re.findall(r'(?m)^CALCULATORS_SIGNER = "[0-9a-f]{40}"$', adapter.read_text(encoding="utf-8"))),
+            1,
+        )
+        read = """policy="$(sed -n 's/^CALCULATORS_SIGNER = "\\([0-9a-f]\\{40\\}\\)"$/\\1/p' "$adapter")\""""
+        for consumer in (
+            ".github/workflows/release-aus-accounting-mcp.yml",
+            "apps/aus-accounting-mcp/scripts/stage_bundle_calculators.sh",
+        ):
+            with self.subTest(consumer=consumer):
+                text = (ROOT / consumer).read_text(encoding="utf-8")
+                for line in (read, '[[ "$commit" =~ ^[0-9a-f]{40}$ ]]', '--signer-digest "$policy")'):
+                    self.assertEqual(text.count(line), 1, line)
 
     def test_registry_readback_runs_after_publish_with_read_only_permissions(self) -> None:
         text = (ROOT / ".github" / "workflows" / "publish-mcp.yml").read_text(encoding="utf-8")
