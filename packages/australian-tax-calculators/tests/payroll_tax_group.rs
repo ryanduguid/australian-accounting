@@ -567,9 +567,7 @@ fn interstate_wages_must_be_stated() {
         assert_eq!(err.code, "payroll_tax_group.fact_invalid");
         assert!(
             err.message
-                .starts_with(&format!("B's interstate_wages is not stated: {clause} ")),
-            "{}",
-            err.message
+                .starts_with(&format!("B's interstate_wages is not stated: {clause} "))
         );
         assert!(
             err.message
