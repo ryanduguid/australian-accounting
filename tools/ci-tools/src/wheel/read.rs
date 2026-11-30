@@ -251,44 +251,8 @@ fn directory(bytes: &[u8]) -> Result<(Vec<Entry>, i64), String> {
 
 /// The data of `entry`, read and checked as Python's `ZipFile.read` did.
 fn extract(bytes: &[u8], entry: &Entry, entries: &[Entry], start: i64) -> Result<Vec<u8>, String> {
-    let at = usize::try_from(entry.offset).map_err(|_| "negative member offset")?;
-    let header = take(bytes, at, 30);
-    if header.len() != 30 {
-        return Err("Truncated file header".into());
-    }
-    if !header.starts_with(b"PK\x03\x04") {
-        return Err("Bad magic number for file header".into());
-    }
-    let (name, extra) = (u16_at(header, 26) as usize, u16_at(header, 28) as usize);
-    let local = take(bytes, at + 30, name);
-    let local_utf8 = u16_at(header, 6) & 0x800 != 0;
-    if local_utf8 && std::str::from_utf8(local).is_err() {
-        return Err("the member's header name is not UTF-8".into());
-    }
-    let same_decoding = entry.raw.is_ascii() || local_utf8 == (entry.flags & 0x800 != 0);
-    if local != entry.raw || !same_decoding {
-        return Err("File name in directory and header differ".into());
-    }
-    if entry.flags & 0x61 != 0 {
-        return Err("encrypted or patched members are not read".into());
-    }
-    let data = at + 30 + name + extra;
-    // Python 3.12 and later refuse a member that runs into the next one.
-    let next = entries
-        .iter()
-        .map(|e| e.offset)
-        .filter(|&o| o > entry.offset)
-        .min();
-    let tied = entries
-        .iter()
-        .take_while(|e| !std::ptr::eq(*e, entry))
-        .any(|e| e.offset == entry.offset);
-    let limit = if tied {
-        entry.offset
-    } else {
-        next.unwrap_or(start)
-    };
-    if data as i64 + entry.packed as i64 > limit {
+    let data = local_data(bytes, entry)?;
+    if data as i64 + entry.packed as i64 > limit(entry, entries, start) {
         return Err("Overlapped entries (possible zip bomb)".into());
     }
     let packed = usize::try_from(entry.packed).unwrap_or(usize::MAX);
@@ -317,6 +281,51 @@ fn extract(bytes: &[u8], entry: &Entry, entries: &[Entry], start: i64) -> Result
         ));
     }
     Ok(out)
+}
+
+/// Where `entry`'s data starts, once its local header matches its record.
+fn local_data(bytes: &[u8], entry: &Entry) -> Result<usize, String> {
+    let at = usize::try_from(entry.offset).map_err(|_| "negative member offset")?;
+    let header = take(bytes, at, 30);
+    if header.len() != 30 {
+        return Err("Truncated file header".into());
+    }
+    if !header.starts_with(b"PK\x03\x04") {
+        return Err("Bad magic number for file header".into());
+    }
+    let (name, extra) = (u16_at(header, 26) as usize, u16_at(header, 28) as usize);
+    let local = take(bytes, at + 30, name);
+    let local_utf8 = u16_at(header, 6) & 0x800 != 0;
+    if local_utf8 && std::str::from_utf8(local).is_err() {
+        return Err("the member's header name is not UTF-8".into());
+    }
+    let same_decoding = entry.raw.is_ascii() || local_utf8 == (entry.flags & 0x800 != 0);
+    if local != entry.raw || !same_decoding {
+        return Err("File name in directory and header differ".into());
+    }
+    if entry.flags & 0x61 != 0 {
+        return Err("encrypted or patched members are not read".into());
+    }
+    Ok(at + 30 + name + extra)
+}
+
+/// Where `entry`'s data must end: Python 3.12 and later refuse a member that
+/// runs into the next one, and a second record for the same header has no room.
+fn limit(entry: &Entry, entries: &[Entry], start: i64) -> i64 {
+    let tied = entries
+        .iter()
+        .take_while(|e| !std::ptr::eq(*e, entry))
+        .any(|e| e.offset == entry.offset);
+    let next = entries
+        .iter()
+        .map(|e| e.offset)
+        .filter(|&o| o > entry.offset)
+        .min();
+    if tied {
+        entry.offset
+    } else {
+        next.unwrap_or(start)
+    }
 }
 
 /// Raw deflate `data`: the output and whether the stream ended.
