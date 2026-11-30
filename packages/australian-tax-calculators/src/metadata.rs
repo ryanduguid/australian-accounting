@@ -2248,7 +2248,7 @@ pub fn source_review(kind: &str) -> (&'static str, &'static str) {
         ),
         "gst_error_correction" => (
             "2026-11-24",
-            "F2023L01284 ss 4, 6, 7 and 8 (as made, read on the Federal Register of Legislation); TAA 1953 Sch 1 ss 105-65 and 155-35(2); GST Act Division 93, compilation 96 (C2026C00081, from 1 January 2026)",
+            "F2023L01284 ss 4, 6, 7 and 8 (as made, read on the Federal Register of Legislation); TAA 1953 Sch 1 ss 105-65 and 155-35(2); GST Act Division 93, compilation 96 (C2026C00081, from 1 January 2026); Acts Interpretation Act 1901 ss 2G and 36, compilation 39, applied by Legislation Act 2003 s 13(1)(a)",
         ),
         "gst_credit_time_limit" => (
             "2026-11-24",
@@ -3076,7 +3076,7 @@ pub fn library_evidence(kind: &str) -> [(&'static str, &'static str); 4] {
         ),
         "gst_error_correction" => (
             "A New Tax System (Goods and Services Tax) (Correcting GST Errors) Determination 2023",
-            "Sections 4, 6, 7 and 8 and the s 7 table of debit error time and value limits by current GST turnover; no ATO example was read",
+            "Sections 4, 6, 7 and 8 and the s 7 table of debit error time and value limits by current GST turnover; the ATO's 'Types of GST errors' examples (last updated 14 September 2026) give the 18-month day without the s 36(2) move",
             "2023-09-06",
             "2026-11-24",
         ),
@@ -3171,6 +3171,10 @@ pub fn library_evidence(kind: &str) -> [(&'static str, &'static str); 4] {
 /// Inputs a worksheet takes but does not require, with their units.
 pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
     match kind {
+        "gst_error_correction" => vec![(
+            "holidays",
+            "list of at most 100 YYYY-MM-DD dates: holidays under Acts Interpretation Act 1901 s 36(3) where the return may be lodged. For debit errors only. Default none",
+        )],
         "resident_tax" => vec![
             (
                 "part_year_residency_months",
@@ -5018,7 +5022,7 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "register_years_expenditure",
-                "list of AUD decimal strings, 12_week_register only and required there: the employer's total meal entertainment expenses, excluding amounts employees paid as for meal_entertainment_expenditure (FBTAA ss 37AB and 37CB(3)), for each FBT year from register_first_year to the year before year_ended, oldest first, so empty when they are the same year; the register ceased to be valid at the end of a year whose expenses were more than 20% higher than its first valid year's (s 37CD(3))",
+                "list of AUD decimal strings, 12_week_register only and required there when year_ended is after register_first_year: the employer's total meal entertainment expenses, excluding amounts employees paid as for meal_entertainment_expenditure (FBTAA ss 37AB and 37CB(3)), for each FBT year from register_first_year to the year before year_ended, oldest first; omit it, or give it empty, when they are the same year; the register ceased to be valid at the end of a year whose expenses were more than 20% higher than its first valid year's (s 37CD(3))",
             ),
         ],
         "fbt_car_parking" => vec![

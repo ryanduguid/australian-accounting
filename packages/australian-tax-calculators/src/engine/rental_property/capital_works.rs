@@ -12,7 +12,7 @@
 
 use serde_json::{Map, Value, json};
 
-use super::super::{Result, cents, d, int, refuse};
+use super::super::{Result, cents, d, int, precise, refuse};
 use super::{Held, Year, amount, at, conflict, date, invalid, item, item_flag, list};
 use crate::dates;
 use crate::decimal::Decimal;
@@ -112,21 +112,26 @@ fn use_days(first_used: i64, held: &Held, year: &Year) -> i64 {
 /// The undeducted construction expenditure at the year's start and the
 /// deduction for the days used, no more than it (ss 43-15(1), 43-210 and
 /// 43-235).
+///
+/// Worked in the 40-digit context: a portion of up to 25 digits (an amount
+/// times a 10-place share) times the rate and days runs past 28 digits.
 fn limited(portion: &Decimal, rate: &Decimal, used: i64, spent: i64) -> Result<(Decimal, Decimal)> {
-    let written = portion.mul(rate)?.mul(&int(spent))?.div(&int(365))?;
-    let undeducted = if written.gt(portion)? {
-        int(0)
-    } else {
-        portion.sub(&written)?
-    };
-    let full = portion.mul(rate)?.mul(&int(used))?.div(&int(365))?;
-    let deduction = cents(if full.lt(&undeducted)? {
-        full
-    } else {
-        undeducted.clone()
-    });
-    let deduction = deduction?;
-    Ok((undeducted, deduction))
+    precise(|| {
+        let written = portion.mul(rate)?.mul(&int(spent))?.div(&int(365))?;
+        let undeducted = if written.gt(portion)? {
+            int(0)
+        } else {
+            portion.sub(&written)?
+        };
+        let full = portion.mul(rate)?.mul(&int(used))?.div(&int(365))?;
+        let deduction = cents(if full.lt(&undeducted)? {
+            full
+        } else {
+            undeducted.clone()
+        });
+        let deduction = deduction?;
+        Ok((undeducted, deduction))
+    })
 }
 
 /// One item's deduction, its formula and its row.

@@ -4934,23 +4934,27 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
                 scope_confirmed: &a[11],
             })
         }
-        "gst-error-correction" => engine::gst_error_correction(&engine::ErrorCorrectionArgs {
-            error_kind: &a[0],
-            earlier_period_start: &a[1],
-            earlier_return_due: &a[2],
-            lodged: &a[3],
-            current_gst_turnover: &a[4],
-            net_debit_errors: &a[5],
-            within_period_of_review: &a[6],
-            compliance_activity: &a[7],
-            commissioner_permits: &a[8],
-            already_corrected: &a[9],
-            reckless_or_intentional: &a[10],
-            credit_ceased_under_division_93: &a[11],
-            unrefundable_under_section_105_65: &a[12],
-            year: &a[13],
-            scope_confirmed: &a[14],
-        }),
+        "gst-error-correction" => {
+            let holidays = optional(v, "holidays", Json)?;
+            engine::gst_error_correction(&engine::ErrorCorrectionArgs {
+                error_kind: &a[0],
+                earlier_period_start: &a[1],
+                earlier_return_due: &a[2],
+                lodged: &a[3],
+                current_gst_turnover: &a[4],
+                net_debit_errors: &a[5],
+                within_period_of_review: &a[6],
+                compliance_activity: &a[7],
+                commissioner_permits: &a[8],
+                already_corrected: &a[9],
+                reckless_or_intentional: &a[10],
+                credit_ceased_under_division_93: &a[11],
+                unrefundable_under_section_105_65: &a[12],
+                holidays: holidays.as_ref(),
+                year: &a[13],
+                scope_confirmed: &a[14],
+            })
+        }
         "gst-credit-time-limit" => engine::gst_credit_time_limit(&engine::CreditTimeLimitArgs {
             supply_value: &a[0],
             return_due: &a[1],
