@@ -284,8 +284,8 @@ fn directory(bytes: &[u8]) -> Result<(Vec<Entry>, i64), String> {
 }
 
 /// The data of `entry`, read and checked as Python's `ZipFile.read` did.
-/// A member whose header another record shares, or that is said to expand
-/// past `LIMIT`, is refused.
+/// A member whose header another record shares, or that is declared or
+/// expands past `LIMIT`, is refused.
 fn extract(bytes: &[u8], entry: &Entry, entries: &[Entry], start: i64) -> Result<Vec<u8>, String> {
     if entries.iter().filter(|e| e.offset == entry.offset).count() > 1 {
         return Err("two directory records share one member header".into());
@@ -312,9 +312,12 @@ fn extract(bytes: &[u8], entry: &Entry, entries: &[Entry], start: i64) -> Result
     }
     let (mut out, ended) = match entry.method {
         0 => (available.to_vec(), false),
-        8 => inflate(available, size)?,
+        8 => inflate(available)?,
         _ => return Err(format!("compression method {} is not read", entry.method)),
     };
+    if out.len() > LIMIT {
+        return Err("a member is larger than 256 MiB".into());
+    }
     // Python reads a short member on until its stream or its declared size ends.
     if short && !ended && out.len() < size {
         return Err("unexpected end of data".into());
@@ -357,9 +360,10 @@ fn local_data(bytes: &[u8], entry: &Entry) -> Result<usize, String> {
     Ok(at + 30 + name + extra)
 }
 
-/// Raw deflate `data`: the output and whether the stream ended. It stops once
-/// the output passes `size`, as Python stopped at the member's declared size.
-fn inflate(data: &[u8], size: usize) -> Result<(Vec<u8>, bool), String> {
+/// Raw deflate `data`: the output and whether the stream ended. As Python
+/// did, it inflates the whole stream whatever size the member declares, so a
+/// fault anywhere refuses it; it stops only once the output passes `LIMIT`.
+fn inflate(data: &[u8]) -> Result<(Vec<u8>, bool), String> {
     let mut inflater = Decompress::new(false);
     let mut out = Vec::new();
     loop {
@@ -372,7 +376,7 @@ fn inflate(data: &[u8], size: usize) -> Result<(Vec<u8>, bool), String> {
         if status == Status::StreamEnd {
             return Ok((out, true));
         }
-        if out.len() > size || (inflater.total_in(), inflater.total_out()) == before {
+        if out.len() > LIMIT || (inflater.total_in(), inflater.total_out()) == before {
             return Ok((out, false));
         }
     }

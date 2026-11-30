@@ -10,8 +10,8 @@ use std::path::PathBuf;
 use std::process::Command;
 
 use ci_tools::wheel::run;
-use flate2::Compression;
 use flate2::write::{DeflateEncoder, GzEncoder};
+use flate2::{Compress, Compression, FlushCompress};
 use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 
@@ -301,12 +301,51 @@ fn refuses_an_archive_that_expands_past_256_mib() {
         &wrap(WINDOWS, &with_directory(&body, &directory, 3)),
         "a member is larger than 256 MiB",
     );
-    // A deflate member is read only to its declared size, as Python read it.
-    let (body, mut directory) = zip_parts(&release_zip());
-    set(&mut directory, 0, 24, 1000);
-    set(&mut directory, 0, 16, crc32(&executable()[..1000]));
-    let run = wrap(WINDOWS, &with_directory(&body, &directory, 3));
+    // As in Python, a whole deflate stream is read and then cut to the
+    // member's declared size: a valid stream longer than declared is taken.
+    let start = &executable()[..1000];
+    let run = deflated(&sync_deflate(&executable()), start);
     assert_eq!(run.code, 0, "{}", run.err);
+    // A fault after the declared size is still found (block type 3).
+    let mut stream = sync_deflate(&executable());
+    stream.push(0x07);
+    refused(
+        &deflated(&stream, start),
+        "Error -3 while decompressing data",
+    );
+    // A small declared size does not let a stream expand past the limit.
+    let mut stream = sync_deflate(&vec![0; 1 << 20]).repeat(257);
+    stream.extend([0x03, 0x00]);
+    refused(
+        &deflated(&stream, &[0; 1000]),
+        "a member is larger than 256 MiB",
+    );
+}
+
+/// `data` as raw deflate ending in a sync flush: no final block, so copies
+/// can be joined.
+fn sync_deflate(data: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(data.len() + 4096);
+    let mut compress = Compress::new(Compression::default(), false);
+    compress
+        .compress_vec(data, &mut out, FlushCompress::Sync)
+        .unwrap();
+    assert_eq!(compress.total_in(), data.len() as u64);
+    out
+}
+
+/// A Windows archive whose executable is the raw deflate `stream`, declared
+/// as `start`'s size with `start`'s CRC.
+fn deflated(stream: &[u8], start: &[u8]) -> Run {
+    let mut members = release_zip();
+    members[0].data = stream.to_vec();
+    members[0].method = 0;
+    let (mut body, mut directory) = zip_parts(&members);
+    body[8] = 8;
+    set(&mut directory, 0, 10, 8);
+    set(&mut directory, 0, 16, crc32(start));
+    set(&mut directory, 0, 24, start.len() as u32);
+    wrap(WINDOWS, &with_directory(&body, &directory, 3))
 }
 
 #[test]
