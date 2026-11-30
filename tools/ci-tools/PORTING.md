@@ -21,6 +21,27 @@ Intended differences, each pinned by a test in `tests/rate_expiry.rs`:
   - A matching line inside a string at column 0 would be read, and a bracket inside a string in the call can end the call early, so the line is skipped. The table has neither.
 - No argument abbreviations (`--tab` for `--table`).
 
+## `ci-tools calculators-wheel`
+
+Replaces `.github/ci/calculators_wheel.py`. `release-australian-tax-calculators.yml` builds this crate in its `wheels` job, which runs `ci-tools calculators-wheel ARCHIVE OUT_DIR` on each attested release archive and hands the wheels to the `pypi` job as an artifact. The `pypi` job, the only one holding the PyPI OIDC token, now checks out and builds nothing: it downloads the wheels, checks that the download holds exactly the 2 wheels the `wheels` job built (their SHA-256, passed as job outputs), publishes them and reads their digests back from PyPI.
+
+- Same arguments, the same wheel file names, the same printed path and exit codes: 0 with the wheel's path on stdout, 1 for anything else. A name refusal prints the same `not a release platform archive: <name>` line.
+- The wheel is the Python script's byte for byte: the same entries in the same order, the same metadata, `WHEEL` file (its `Generator` still names `calculators_wheel.py`, so a rebuilt release matches what PyPI holds), `RECORD` hashes, fixed 1980-01-01 timestamps, modes, ZIP headers and deflate output. Deflate runs through the zlib bundled with `libz-sys` (feature `static`), so the bytes no longer depend on the runner: the Python script's output did, as CPython linked to zlib-ng writes other bytes (a CPython 3.14.10 build linked to zlib-ng did).
+- Shown on 30 November 2026: from the 2.0.0 release archives this command writes both wheels PyPI holds for 2.0.0 (SHA-256 `4dc7b69c…` and `deb1375c…`), as CPython 3.9.25 and 3.15.0 (zlib 1.3.1 and 1.3.2) do. `tests/calculators_wheel.rs` pins the SHA-256 that CPython 3.15.0 gave for its fixture members. A differential run of 3,000 generated cases (names, versions, tar formats, gzip and zip variants, duplicates, missing members, links, unsafe names, corrupt archives, gzip streams cut short, tars cut short inside a whole gzip stream, 416 deflate members declared smaller than, as large as or larger than their stream's output, some with an invalid or extra tail, existing and missing output directories) against CPython 3.15.0 gave 1,061 with the same exit code, output and wheel bytes, 1,474 that both refused (Python with a traceback) and 465 that Python took and this command refuses, each in a class listed below (extra fields 93, gzip stream 108, names held twice 129, unsafe names 83, links 23, bzip2 or LZMA 26, long-name or PAX headers 3). None was taken by this command and refused by Python, and no wheel differed.
+
+Intended differences, each pinned by a test in `tests/calculators_wheel.rs`. Every one refuses (exit 1) where Python went on, or changes only a message:
+
+- A refusal prints one `ci-tools: <archive>: <reason>` line instead of a traceback; the usage message is one line.
+- A version must be ASCII digits; Python's `\d` also took other Unicode decimal digits.
+- Tar: long-name, PAX and sparse headers (types `L`, `K`, `S`, `x`, `X`, `g`) are refused anywhere in the archive, and a member that is a link is refused where Python read its target. As in Python, a member whose data or padding runs past the end of the tar is refused, wanted or not. Header numbers must be octal digits or positive base-256 within 64 bits; Python's `int()` also took underscores, `0o` and a sign. As in Python, a bad first header refuses the archive and a bad later one ends it.
+- Gzip: the whole stream is decoded and checked first. Python stopped reading at the tar end blocks, so it could pass a stream cut short, a bad checksum or bytes after the archive data.
+- Zip: ZIP64, extra fields and bzip2, LZMA or Zstandard members are refused, and so is a member whose directory and local-header names differ in bytes but decode to the same text. Python 3.12's check for overlapping members is kept. A wanted member whose local header another directory record also names is refused, whichever record comes first; Python took it in both orders.
+- Either archive: a wanted name held more than once is refused (Python took the last), and so is any member name that is absolute (a leading `/` or `\`, or a drive letter) or holds a `..` part (Python ignored such names; no path is built from one).
+- Size: a tar that expands past 256 MiB and a zip member declared or expanding past 256 MiB are refused; a release archive holds about 21 MB. As in Python, a deflate member's whole stream is read and then cut to its declared size, so a fault anywhere in the stream refuses it.
+- The wheel is refused where Python would have written a ZIP64 record (a member past about 2 GiB).
+- A leading `//` in OUT_DIR prints as `/`, and a file name that is not UTF-8 shows U+FFFD in the refusal, where Python showed surrogate escapes.
+- The ZIP entries say they were made on Unix on every platform; Python on Windows said MS-DOS. The release job runs on Linux.
+
 ## `ci-tools release`
 
 Replaces `.github/ci/release.py`; `just release` runs it with `cargo run --locked --quiet -- release` from this directory. It runs the same checks in the same order, runs the same `git` and `gh` commands with the same arguments (each as an argument vector, never through a shell), reads the same PyPI page, polls and waits as often and as long, and prints the same stdout lines and `release: ` refusal lines. Exit codes are unchanged: 0 released (or, with `--dry-run`, would be), 1 a refusal, 2 a usage error. Like the script, it reads every file it checks from `main`'s head commit through `git show`, so the state of the working tree does not matter.
@@ -54,6 +75,5 @@ Intended differences (a test in `tests/release.rs` pins each, except the refusal
 | `rust_crates.py` | An open pull request changes it; ported after that merges. |
 | `select_package.py` | An open pull request changes its tests and callers; ported after that merges. |
 | `app_ci.py` | An open pull request changes its callers; ported after that merges. |
-| `calculators_wheel.py` | Kept as recorded in its docstring: the PyPI publishing job runs only standard-library code. A port changes that job's trust boundary; the owner decides. |
 
 The shell, PowerShell and Node helpers stay in those languages: they test the install steps users run and load the WebAssembly build in Node.
