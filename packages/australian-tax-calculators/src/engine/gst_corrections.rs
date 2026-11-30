@@ -15,6 +15,7 @@
 use serde_json::{Value, json};
 
 use super::gst_adjustments::{condition, failing};
+use super::objection_deadline::{lodgeable, lodgment_holidays};
 use super::{Arg, Result, d, date_arg, flag, money, refuse, result, scope, signed_money};
 use crate::dates;
 use crate::decimal::Decimal;
@@ -39,6 +40,7 @@ pub struct ErrorCorrectionArgs<'a> {
     pub reckless_or_intentional: &'a Arg,
     pub credit_ceased_under_division_93: &'a Arg,
     pub unrefundable_under_section_105_65: &'a Arg,
+    pub holidays: Option<&'a Arg>,
     pub year: &'a Arg,
     pub scope_confirmed: &'a Arg,
 }
@@ -75,7 +77,7 @@ const COMPLIANCE: &str = "F2023L01284 s 6(d): at lodgment the error is not about
 const ONCE: &str =
     "F2023L01284 s 6(e): you have not corrected the error, to any extent, in another tax period";
 const NOT_RECKLESS: &str = "F2023L01284 s 7(a): a debit error not the result of recklessness as to, or intentional disregard of, a GST law";
-const TIME: &str = "F2023L01284 s 7(b): the debit error is corrected in a GST return lodged within the debit error time limit for your current GST turnover (18 months after the earlier return's due date under $20 million, 12 months otherwise)";
+const TIME: &str = "F2023L01284 s 7(b): the debit error is corrected in a GST return lodged within the debit error time limit for your current GST turnover (18 months after the earlier return's due date under $20 million, 12 months otherwise). AIA s 36(2) moves a weekend or stated holiday cutoff to the next available day";
 const VALUE: &str = "F2023L01284 s 7(c): the net sum of the debit errors is less than the debit error value limit for your current GST turnover";
 
 struct DebitFacts {
@@ -120,8 +122,11 @@ fn facts(args: &ErrorCorrectionArgs, year: &str) -> Result<Facts> {
     }
     let debit = if is_debit {
         let (months, limit) = debit_limits(&money(args.current_gst_turnover)?)?;
+        let holidays = lodgment_holidays(args.holidays, "gst_error_correction.fact_invalid")?;
         Some(DebitFacts {
-            time_limit: dates::add_months(due, months),
+            // Months 'after the due date' begin the next day (AIA s 36(1) item 6)
+            // and end under s 2G(2).
+            time_limit: lodgeable(dates::months_end(due + 1, months), &holidays),
             value_limit: d(limit),
             net_debit_errors: signed_money(args.net_debit_errors)?,
             reckless: flag(args.reckless_or_intentional, "reckless_or_intentional")?,

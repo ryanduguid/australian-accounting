@@ -30,6 +30,8 @@
 
 pub mod wheel;
 
+pub mod release;
+
 use std::io::Write;
 use std::path::Path;
 

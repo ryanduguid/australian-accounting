@@ -450,19 +450,39 @@ pub fn fbt_meal_entertainment(
         )];
         return derived_result(kind, &period, steps, vec![rate("split_share", &share)]);
     }
-    let names = [
+    // s 37CD(3) compares a later year with the first valid year, so in that
+    // year there are no earlier years to give.
+    let earlier = "register_years_expenditure";
+    let has_earlier = given.iter().any(|(n, _)| n == earlier);
+    let mut names = vec![
         "meal_entertainment_expenditure",
         "register_fringe_benefits_value",
         "register_meal_entertainment_value",
         "register_first_year",
-        "register_years_expenditure",
     ];
-    let [expenditure, benefits, total, first, earlier] = take(given, command, &when, names)?;
-    let (expenditure, benefits, total) = (money(expenditure)?, money(benefits)?, money(total)?);
+    if has_earlier {
+        names.push(earlier);
+    }
+    let input = named(given, command, &when, &names)?;
+    let (expenditure, benefits, total) = (
+        money(input("meal_entertainment_expenditure"))?,
+        money(input("register_fringe_benefits_value"))?,
+        money(input("register_meal_entertainment_value"))?,
+    );
     let year: i64 = year.parse().expect("FBT year");
+    let first = input("register_first_year");
     register_year(first, year, "s 37CD")?;
     let first = first.int().flatten().expect("checked first year");
-    register_still_valid(earlier, first, year)?;
+    if has_earlier {
+        register_still_valid(input(earlier), first, year)?;
+    } else if first != year {
+        return refuse(
+            "input.missing_field",
+            format!(
+                "{earlier} is required{when} when year_ended is after register_first_year (FBTAA s 37CD(3))"
+            ),
+        );
+    }
     if total.is_zero() || benefits.gt(&total)? {
         return refuse(
             "fbt_meal_entertainment.register_values_invalid",
