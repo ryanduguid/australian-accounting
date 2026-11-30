@@ -5944,7 +5944,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "help_to_buy.facts_not_stated",
-        "An eligibility fact (Program Directions ss 17 and 20, Act ss 10 and 15) was not stated true.",
+        "An eligibility fact (Program Directions ss 17 and 20, Act s 10) was not stated true.",
     ),
     (
         "help_to_buy.percentage_invalid",

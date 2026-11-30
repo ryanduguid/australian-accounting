@@ -54,11 +54,9 @@ struct Act {
     /// Where the Act frees every member when a group with a DGE is under its
     /// threshold, the clause that says so.
     nil: &'static str,
-    /// Whether each member's interstate wages must be stated: GIW is the
-    /// group's actual interstate wages (Sch 1 cl 7). Victoria, South Australia
-    /// and the ACT take an omitted figure as nil, as they did before their
-    /// `nil` clause was worked.
-    giw_stated: bool,
+    /// The provision that works the group's result on its members' actual
+    /// interstate wages, so each member's figure must be stated.
+    giw: &'static str,
 }
 
 const HARMONISED: [&str; 7] = [
@@ -78,7 +76,7 @@ const VIC: Act = Act {
     claim: "Payroll Tax Act 2007 (Vic) Sch 1 cl 9A(3) and 9B(3): only the designated group employer deducts the deductible amount ([TW - D] x R); each other member pays TW x R (cl 9A(4), 9B(4))",
     none: "Payroll Tax Act 2007 (Vic) Sch 1 Pt 4 cl 12: with no designated group employer each member pays TW x R, so no member deducts",
     nil: "Payroll Tax Act 2007 (Vic) Sch 1 cl 8 (authorised version 041, read 30 November 2026): the group's taxable and interstate wages are not more than the group threshold amount (TA x C / FY, TA $1,000,000), so no member is liable to pay payroll tax for the year",
-    giw_stated: false,
+    giw: "Sch 1 cl 1 counts the group's actual interstate wages (GIW)",
 };
 const QLD: Act = Act {
     name: "Payroll Tax Act 1971 (Qld)",
@@ -95,7 +93,7 @@ const QLD: Act = Act {
     claim: "Payroll Tax Act 1971 (Qld) s 33, annual payroll tax amount, and s 45: the DGE deducts up to its own annual wages; any more is the excess deduction",
     none: "Payroll Tax Act 1971 (Qld) ss 32 and 33 give the annual deduction to the DGE alone (the Queensland Revenue Office's 'Payroll tax deductions': 'only the designated group employer (DGE) can claim a deduction'), so with none no member deducts",
     nil: "",
-    giw_stated: false,
+    giw: "s 33 works the annual deduction on the group's taxable and interstate wages",
 };
 const WA: Act = Act {
     name: "Pay-roll Tax Assessment Act 2002 (WA)",
@@ -112,7 +110,7 @@ const WA: Act = Act {
     claim: "",
     none: "",
     nil: "",
-    giw_stated: false,
+    giw: "s 17(2) works the group's tax on its Australian taxable wages, its taxable and interstate wages",
 };
 const SA: Act = Act {
     name: "Payroll Tax Act 2009 (SA)",
@@ -121,7 +119,7 @@ const SA: Act = Act {
     claim: "Payroll Tax Act 2009 (SA) Sch 1 cl 9(2) and (3): only the designated group employer deducts; each other member pays TW x R",
     none: "",
     nil: "Payroll Tax Act 2009 (SA) Sch 1 cl 8 (version 31.3.2026, read 30 November 2026): the group's taxable and interstate wages are not more than the group threshold amount (TA x C / FY, TA $1,500,000), so no member is liable to pay payroll tax for the year",
-    giw_stated: false,
+    giw: "Sch 1 cl 7 counts the group's actual interstate wages (GIW)",
 };
 const ACT: Act = Act {
     name: "Payroll Tax Act 2011 (ACT)",
@@ -130,7 +128,7 @@ const ACT: Act = Act {
     claim: "Payroll Tax Act 2011 (ACT) Sch 1 s 1.9(2) and (3): only the designated group employer deducts ([TW - [GTW / (GTW + GIW) x TA]] x R); each other member pays TW x R",
     none: "Payroll Tax Act 2011 (ACT) Sch 1 Pt 1.4: with no designated group employer each member pays TW x R, so no member deducts",
     nil: "Payroll Tax Act 2011 (ACT) Sch 1 s 1.8 (republication R20, read 30 November 2026): the group's taxable and interstate wages are not more than the group threshold amount (TA x C / FY, TA $1,750,000 under DI2026-151 s 5(a)), so no member is liable to pay payroll tax for the year",
-    giw_stated: false,
+    giw: "Sch 1 s 1.7 counts the group's actual interstate wages (GIW)",
 };
 const NSW: Act = Act {
     name: "Payroll Tax Act 2007 (NSW)",
@@ -139,7 +137,7 @@ const NSW: Act = Act {
     claim: "Payroll Tax Act 2007 (NSW) Sch 1 cl 9(2) and (3): only the designated group employer deducts ([TW - [GTW / (GTW + GIW) x TA x C / FY]] x R); each other member pays TW x R",
     none: "Payroll Tax Act 2007 (NSW) Sch 1 Pt 4 cl 12: with no designated group employer each member pays TW x R, so no member deducts",
     nil: "Payroll Tax Act 2007 (NSW) Sch 1 cl 8: the group's taxable and interstate wages are not more than the group threshold amount (TA x C / FY), so no member is liable to pay payroll tax for the year",
-    giw_stated: true,
+    giw: "Sch 1 cl 7 counts the group's actual interstate wages (GIW)",
 };
 const TAS: Act = Act {
     name: "Payroll Tax Act 2008 (Tas)",
@@ -148,7 +146,7 @@ const TAS: Act = Act {
     claim: "Payroll Tax Act 2008 (Tas) Sch 1 cl 8(2) and 9B(2): above the subsequent threshold (TTB x C / FY) the designated group employer pays [TTB - TA] x GTW / (GTW + GIW) x C / FY x R1 + [TW - GTW / (GTW + GIW) x TTB x C / FY] x R2. top_bracket_deduction is the top bracket threshold's share, GTW / (GTW + GIW) x TTB x C / FY, taken from the employer's wages taxed at R2; it is not the cl 9B(2) tax, which this worksheet does not work",
     none: "Payroll Tax Act 2008 (Tas) Sch 1 Pt 4 cl 12: with no designated group employer each member pays TW x R2, so no member deducts",
     nil: "Payroll Tax Act 2008 (Tas) Sch 1 cl 9: the group's taxable and interstate wages are not more than the initial threshold (TA x C / FY, cl 8(1)), so no member is liable to pay payroll tax for the year",
-    giw_stated: true,
+    giw: "Sch 1 cl 7 counts the group's actual interstate wages (GIW)",
 };
 const NT: Act = Act {
     name: "Payroll Tax Act 2009 (NT)",
@@ -157,7 +155,7 @@ const NT: Act = Act {
     claim: "",
     none: "Payroll Tax Act 2009 (NT) Sch 1 Pt 4 cl 12: with no designated group employer each member pays TW x R, so no member deducts",
     nil: "Payroll Tax Act 2009 (NT) Sch 1 cl 8: the group's taxable and interstate wages are not more than the group threshold amount (TA x C / FY), so no member is liable to pay payroll tax for the year",
-    giw_stated: true,
+    giw: "Sch 1 cl 7 counts the group's actual interstate wages (GIW)",
 };
 
 const BASES: [&str; 5] = [
@@ -344,9 +342,6 @@ fn group_steps(
     let (mut steps, wages) = wage_steps(f, members)?;
     let floored = claims && !act.nil.is_empty();
     if wages.australian.is_zero() {
-        if floored {
-            nil_stated(f, members, act)?;
-        }
         steps.push(step("group_deduction", NO_WAGES, "0", &[], int(0)));
         return Ok(((steps, Vec::new()), !floored));
     }
@@ -365,7 +360,6 @@ fn group_steps(
     let under = !wages.australian.gt(&threshold)?;
     steps.push(base);
     if floored && under {
-        nil_stated(f, members, act)?;
         steps.push(step("group_deduction", act.nil, "0", &[], int(0)));
         return Ok(((steps, worked.rates), false));
     }
@@ -386,42 +380,17 @@ fn group_steps(
     Ok(((steps, worked.rates), true))
 }
 
-/// GIW is the group's actual interstate wages (Sch 1 cl 7), so where
-/// `act.giw_stated` a member's omitted interstate wages are refused, not taken
-/// as nil.
+/// Each Act works the group's result on its members' actual interstate wages
+/// (`act.giw`), so a member's omitted figure is refused, not taken as nil.
 fn giw_stated(f: &Facts, members: &[usize], act: &Act) -> Result<()> {
-    if !act.giw_stated {
-        return Ok(());
-    }
-    let why = format!(
-        "{} Sch 1 cl 7 counts the group's actual interstate wages (GIW)",
-        act.name
-    );
-    interstate_stated(f, members, &why)
-}
-
-/// The `nil` clause frees the group only on its actual interstate wages, so
-/// an omitted figure is refused before no member is found liable.
-fn nil_stated(f: &Facts, members: &[usize], act: &Act) -> Result<()> {
-    // Each `nil` text is the Act's name, then the clause, then '(' or ':'.
-    let clause = act.nil[act.name.len()..].split(['(', ':']).next();
-    let why = format!(
-        "{} {} frees the group only when its taxable and interstate wages (GIW, the group's actual interstate wages) are not more than the group threshold amount",
-        act.name,
-        clause.unwrap_or_default().trim()
-    );
-    interstate_stated(f, members, &why)
-}
-
-/// Refuses the first member whose interstate wages are not stated.
-fn interstate_stated(f: &Facts, members: &[usize], why: &str) -> Result<()> {
     for &p in members {
         let id = f.persons[p].id.as_str();
         if !f.persons[p].interstate_stated {
             return refuse(
                 "payroll_tax_group.fact_invalid",
                 format!(
-                    "{id}'s interstate_wages is not stated: {why}, so state \"0.00\" where a member paid none."
+                    "{id}'s interstate_wages is not stated: {} {}, so state \"0.00\" where a member paid none.",
+                    act.name, act.giw
                 ),
             );
         }
@@ -609,14 +578,14 @@ fn worked_steps(
 }
 
 /// Refuses a group whose members paid wages for only part of the year.
-fn part_year(args: &PayrollTaxGroupArgs, act: &Act) -> Result<()> {
+fn part_year(args: &PayrollTaxGroupArgs, (place, act): (&str, &Act)) -> Result<()> {
     if flag(args.employed_all_year, "employed_all_year")? {
         return Ok(());
     }
     let mut why = String::from(
         "A group whose members paid wages for only part of the year is not worked: each Act scales the group's threshold by the days on which a member paid wages (C / FY)",
     );
-    if act.giw_stated {
+    if matches!(place, "nsw" | "tas" | "nt") {
         why.push_str(&format!(
             ", and C is not an input ({} Sch 1 cl 7)",
             act.name
@@ -628,7 +597,7 @@ fn part_year(args: &PayrollTaxGroupArgs, act: &Act) -> Result<()> {
 pub fn payroll_tax_group(args: &PayrollTaxGroupArgs) -> Result<Value> {
     let year = scope(args.scope_confirmed, args.year, KIND)?;
     let (place, act) = act(args.jurisdiction.text())?;
-    part_year(args, act)?;
+    part_year(args, (place, act))?;
     let allowed = nt_allowed(place, args.annual_calculation_allowed)?;
     let (f, index, employer) = gather(args)?;
     let excluded = named(&index, args.exclusions, "exclusions")?;

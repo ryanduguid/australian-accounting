@@ -6110,7 +6110,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
             ("employer", "the person id whose group is worked"),
             (
                 "persons",
-                "list of objects: id, taxable_wages (AUD, in the jurisdiction), interstate_wages (AUD), each nil when absent, and carries_on_business (boolean, whether the person carries on a business of its own; required for a person who holds a controlling interest alone)",
+                "list of objects: id, taxable_wages (AUD, in the jurisdiction, nil when absent), interstate_wages (AUD, required for each member of the group, \"0.00\" where it paid none, and nil when absent for a person outside it), and carries_on_business (boolean, whether the person carries on a business of its own; required for a person who holds a controlling interest alone)",
             ),
             (
                 "employed_all_year",
@@ -7275,7 +7275,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
             ("applicants", "single, single_parent or joint (s 19)"),
             ("taxable_income", "AUD, whole dollars from 0: taxable income on the most recent notice of assessment, the 2 applicants' combined for joint (s 19)"),
             ("application_date", "date, YYYY-MM-DD, within year and no later than 2026-11-26: the day of application, whose financial year sets the threshold"),
-            ("facts", "object of booleans, each your statement, not tested: citizen, financial_capacity, principal_residence, no_other_assistance, no_property_interest, costs_covered, sole_owners and participating_jurisdiction (ss 17 and 20; Act ss 10 and 15), every one required true"),
+            ("facts", "object of booleans, each your statement, not tested: citizen, financial_capacity, principal_residence, no_other_assistance, no_property_interest, costs_covered, sole_owners and participating_jurisdiction (ss 17 and 20; Act s 10), every one required true"),
         ],
         "help_to_buy_review" => vec![
             ("applicants", "single, single_parent or joint (s 34)"),
@@ -8183,7 +8183,7 @@ pub fn examples(kind: &str) -> Vec<(&'static str, Example)> {
             (
                 "persons",
                 Json(
-                    r#"[{"id": "A", "taxable_wages": "1000000.00"}, {"id": "B", "taxable_wages": "400000.00"}]"#,
+                    r#"[{"id": "A", "taxable_wages": "1000000.00", "interstate_wages": "0.00"}, {"id": "B", "taxable_wages": "400000.00", "interstate_wages": "0.00"}]"#,
                 ),
             ),
             ("related_bodies_corporate", Json(r#"[["A", "B"]]"#)),
