@@ -43,13 +43,13 @@ fn amount(result: &Value, key: &str) -> String {
 
 fn wages(list: &[(&str, &str)]) -> Value {
     list.iter()
-        .map(|(id, w)| json!({"id": id, "taxable_wages": w}))
+        .map(|(id, w)| json!({"id": id, "taxable_wages": w, "interstate_wages": "0"}))
         .collect()
 }
 
 fn holders(list: &[(&str, &str)]) -> Value {
     list.iter()
-        .map(|(id, w)| json!({"id": id, "taxable_wages": w, "carries_on_business": w != &"0"}))
+        .map(|(id, w)| json!({"id": id, "taxable_wages": w, "interstate_wages": "0", "carries_on_business": w != &"0"}))
         .collect()
 }
 
@@ -453,18 +453,6 @@ fn victoria_south_australia_and_the_act_free_a_group_under_its_threshold() {
     // With no designated group employer each member pays on its own wages.
     let none = run(&pair("vic", "500000.00", "400000.00", "0", json!([])));
     assert_eq!(none["members_liable"], true);
-    // No member is found liable on interstate wages nobody stated.
-    let v = with(
-        input("vic", "A", wages(&[("A", "500000.00"), ("B", "400000.00")])),
-        "related_bodies_corporate",
-        json!([["A", "B"]]),
-    );
-    let v = with(v, "designated_group_employers", dge);
-    let err = api::evaluate_coded("payroll-tax-group", &v).unwrap_err();
-    assert_eq!(err.code, "payroll_tax_group.fact_invalid");
-    assert!(err.message.starts_with(
-        "A's interstate_wages is not stated: Payroll Tax Act 2007 (Vic) Sch 1 cl 8 frees"
-    ));
 }
 
 /// Victoria, A $500,000 (designated) and B $400,000 with $2,000,000 paid
@@ -504,16 +492,88 @@ fn the_nil_clause_needs_every_members_interstate_wages() {
         .unwrap()
         .remove("interstate_wages");
     let err = api::evaluate_coded("payroll-tax-group", &idle).unwrap_err();
-    assert!(
-        err.message
-            .contains("Payroll Tax Act 2011 (ACT) Sch 1 s 1.8 frees")
-    );
+    assert!(err.message.starts_with(
+        "A's interstate_wages is not stated: Payroll Tax Act 2011 (ACT) Sch 1 s 1.7 counts"
+    ));
 }
 
-/// Sch 1 cl 7: GIW is the group's actual interstate wages, so a member's
-/// omitted interstate wages are refused; a stated nil is worked.
+/// Each Act works the group's result on its members' actual interstate
+/// wages, so an omitted figure is refused in every jurisdiction and a stated
+/// one, nil included, is worked. A $600,000 (designated) and B $300,000, B
+/// with $5,000,000 paid interstate: Victoria's deduction is nil from
+/// $5,000,000 (cl 7A), so the group is liable with none; Queensland's
+/// $1,300,000 - $4,600,000 / 7 = $642,857.14 x 900,000 / 5,900,000 =
+/// $98,062.95 (s 33); Western Australia's $1,000,000 - $4,900,000 x 2 / 13 =
+/// $246,153.85 x 900,000 / 5,900,000 = $37,548.89 (s 17(3A)). South
+/// Australia, A $900,000 and B $500,000: $600,000 x 1,400,000 / 6,400,000 =
+/// $131,250.00 (Sch 1 cl 9(2)); the ACT, A $1,000,000 and B $700,000:
+/// $1,750,000 x 1,700,000 / 6,700,000 = $444,029.85 (Sch 1 s 1.9(2)). Left
+/// blank, each of these groups was found free of tax or given the whole
+/// threshold.
 #[test]
 fn interstate_wages_must_be_stated() {
+    for (place, a, b, clause, deduction, liable) in [
+        (
+            "vic",
+            "600000.00",
+            "300000.00",
+            "Payroll Tax Act 2007 (Vic) Sch 1 cl 1",
+            "0.00",
+            json!(true),
+        ),
+        (
+            "qld",
+            "600000.00",
+            "300000.00",
+            "Payroll Tax Act 1971 (Qld) s 33",
+            "98062.95",
+            Value::Null,
+        ),
+        (
+            "wa",
+            "600000.00",
+            "300000.00",
+            "Pay-roll Tax Assessment Act 2002 (WA) s 17(2)",
+            "37548.89",
+            Value::Null,
+        ),
+        (
+            "sa",
+            "900000.00",
+            "500000.00",
+            "Payroll Tax Act 2009 (SA) Sch 1 cl 7",
+            "131250.00",
+            json!(true),
+        ),
+        (
+            "act",
+            "1000000.00",
+            "700000.00",
+            "Payroll Tax Act 2011 (ACT) Sch 1 s 1.7",
+            "444029.85",
+            json!(true),
+        ),
+    ] {
+        let stated = pair(place, a, b, "5000000.00", json!(["A"]));
+        let result = run(&stated);
+        assert_eq!(amount(&result, "group_deduction"), deduction, "{stated}");
+        assert_eq!(result["members_liable"], liable, "{stated}");
+        let mut blank = stated;
+        blank["persons"][1]
+            .as_object_mut()
+            .unwrap()
+            .remove("interstate_wages");
+        let err = api::evaluate_coded("payroll-tax-group", &blank).unwrap_err();
+        assert_eq!(err.code, "payroll_tax_group.fact_invalid");
+        assert!(
+            err.message
+                .starts_with(&format!("B's interstate_wages is not stated: {clause} "))
+        );
+        assert!(
+            err.message
+                .ends_with(", so state \"0.00\" where a member paid none.")
+        );
+    }
     for place in ["nsw", "tas", "nt"] {
         let mut v = pair(place, "2000000.00", "1000000.00", "0.00", json!([]));
         assert_eq!(run(&v)["members_liable"], true);
@@ -525,6 +585,13 @@ fn interstate_wages_must_be_stated() {
         assert_eq!(err.code, "payroll_tax_group.fact_invalid");
         assert!(err.message.contains("Sch 1 cl 7"));
     }
+    // A person outside the group needs no figure.
+    let mut v = pair("vic", "600000.00", "300000.00", "0", json!(["A"]));
+    v["persons"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id": "C", "taxable_wages": "100000.00"}));
+    assert_eq!(run(&v)["group"], json!(["A", "B"]));
 }
 
 /// Payroll Tax Act 2009 (NT) Sch 1 cl 7: AD = $2,500,000 - ($5,000,000 -

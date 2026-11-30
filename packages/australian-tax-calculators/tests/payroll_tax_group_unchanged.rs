@@ -33,7 +33,15 @@ fn every_other_jurisdiction_keeps_its_group_result() {
     let cases: Vec<Value> = serde_json::from_str(text).unwrap();
     assert_eq!(cases.len(), 43);
     for case in &cases {
-        let got = match api::evaluate_coded("payroll-tax-group", &case["input"]) {
+        // Since 30 November 2026 a member's omitted interstate wages are
+        // refused; the stated nil gives the result main gave for the omission.
+        let mut input = case["input"].clone();
+        for person in input["persons"].as_array_mut().unwrap() {
+            if person.get("interstate_wages").is_none() {
+                person["interstate_wages"] = json!("0.00");
+            }
+        }
+        let got = match api::evaluate_coded("payroll-tax-group", &input) {
             Ok(result) => json!({"ok": result}),
             Err(e) => json!({"err": e.code}),
         };
