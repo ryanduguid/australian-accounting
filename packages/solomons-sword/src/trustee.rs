@@ -382,13 +382,16 @@ fn line(
     Ok((l, t))
 }
 
-const STEPS: [&str; 6] = [
+const NOT_COMPUTED: &str = "Medicare levy other than on a part assessed under s 99A (on a s 98 share, under s 99, or for a trust estate under a will or intestacy), tax offsets and credits";
+
+const STEPS: [&str; 7] = [
     "Division 6 percentage: each beneficiary's present entitlement as a share of the income of the trust estate; the trustee has the rest, or 100% when that income is nil (s 95(1)).",
     "Each share of net income is net income times the Division 6 percentage, rounded half up to the cent; cents left over go to the largest shares first.",
     "A resident beneficiary not under a legal disability, or a resident trustee beneficiary, is assessed on the share itself (s 97(1); s 95B).",
     "The trustee is assessed on the share of an adult beneficiary under a legal disability (s 98(1)), a non-resident individual or company beneficiary (s 98(2A), (3)), or a trustee beneficiary whose trustee is non-resident (s 98(4)).",
     "The part to which no beneficiary is presently entitled is taxed at 45% under s 99A, or under s 99 only where the trust is a s 99A(2) kind and the Commissioner's opinion that s 99A would be unreasonable is stated.",
-    "Tax is income tax at the Income Tax Rates Act 1986 rates on the amount in dollars and cents, as that Act rounds neither the income taxed nor the tax to whole dollars, rounded half up to the cent. Medicare levy, tax offsets and credits are not computed.",
+    "Tax is income tax at the Income Tax Rates Act 1986 rates on the amount in dollars and cents, as that Act rounds neither the income taxed nor the tax to whole dollars, rounded half up to the cent. Tax offsets and credits are not computed.",
+    "Medicare levy on the part assessed under s 99A is 2% of it (ITAA 1936 s 251S(1)(c); Medicare Levy Act 1986 s 6(3), 2% from 2014-15), rounded half up to the cent, in addition to the tax (s 251S(2)); the small-income relief of s 7(3) and (4) reaches s 99 only. It assumes the trust estate is not a deceased person's, which s 251S(1)(c) leaves out: for one under a will or intestacy, and for a s 98 share or a s 99 part, the levy is not computed.",
 ];
 
 fn resident_trust(v: &Value) -> Result<()> {
@@ -443,12 +446,35 @@ pub fn evaluate(v: &Value) -> Result<Value> {
     } else {
         Some(trustee_portion(v, shares[n].equals(&net)?)?)
     };
-    let (rest, t) = line(fy, portion.as_ref(), &shares[n], &w[n])?;
+    let (mut rest, t) = line(fy, portion.as_ref(), &shares[n], &w[n])?;
     total = total.add(&t)?;
+    let levy = section_99a_levy(v, portion.as_ref(), &shares[n])?;
+    rest["medicare_levy"] = levy.as_ref().map_or(Value::Null, amount);
+    let with_levy = match &levy {
+        Some(l) => amount(&total.add(l)?),
+        None => Value::Null,
+    };
     Ok(
         json!({"financial_year": fy, "trust_residency": "resident", "net_income": amount(&net),
         "income_of_trust_estate": amount(&income), "beneficiaries": out,
         "no_beneficiary_presently_entitled": rest, "total_trustee_tax": amount(&total),
-        "not_computed": "Medicare levy, tax offsets and credits", "steps": STEPS}),
+        "section_99a_medicare_levy": rest["medicare_levy"].clone(),
+        "total_trustee_tax_and_section_99a_levy": with_levy,
+        "not_computed": NOT_COMPUTED, "steps": STEPS}),
     )
+}
+
+/// Medicare levy on the part assessed under s 99A: 2% (ITAA 1936 s 251S(1)(c);
+/// Medicare Levy Act 1986 s 6(3)), with no small-income relief, as s 7(3) and (4)
+/// reach s 99 only. Nil with no such part. `None` under s 99, or for a trust
+/// estate under a will or intestacy, which may be a deceased person's estate
+/// that s 251S(1)(c) leaves out.
+fn section_99a_levy(v: &Value, a: Option<&Assessment>, share: &Decimal) -> Result<Option<Decimal>> {
+    let Some(a) = a else {
+        return Ok(Some(d("0")));
+    };
+    if !a.provision.starts_with("s 99A") || section_99a_2_kind(v)? == Some("will_or_intestacy") {
+        return Ok(None);
+    }
+    Ok(Some(cents(&share.mul(&d("0.02"))?)?))
 }

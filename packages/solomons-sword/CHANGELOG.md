@@ -6,6 +6,11 @@
   (ss 97, 98, 99, 99A with the Income Tax Rates Act 1986 rates) and
   `trust-loss-tests` (Schedule 2F tests for a prior-year tax loss) for 2024-25
   to 2026-27.
+- `trustee-assessment` adds the Medicare levy on the part assessed under s 99A
+  (ITAA 1936 s 251S(1)(c); Medicare Levy Act 1986 s 6(3), 2%) as
+  `medicare_levy`, `section_99a_medicare_levy` and
+  `total_trustee_tax_and_section_99a_levy`; `total_trustee_tax` stays income
+  tax alone.
 - Relicensed Ryan Duguid's code under AGPL-3.0-or-later with section 7(b) attribution terms.
 
 ## 1.0.0 (unreleased)
