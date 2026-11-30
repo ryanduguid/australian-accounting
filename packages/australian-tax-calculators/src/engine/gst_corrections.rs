@@ -15,6 +15,7 @@
 use serde_json::{Value, json};
 
 use super::gst_adjustments::{condition, failing};
+use super::objection_deadline::{lodgeable, lodgment_holidays};
 use super::{Arg, Result, d, date_arg, flag, money, refuse, result, scope, signed_money};
 use crate::dates;
 use crate::decimal::Decimal;
@@ -75,7 +76,7 @@ const COMPLIANCE: &str = "F2023L01284 s 6(d): at lodgment the error is not about
 const ONCE: &str =
     "F2023L01284 s 6(e): you have not corrected the error, to any extent, in another tax period";
 const NOT_RECKLESS: &str = "F2023L01284 s 7(a): a debit error not the result of recklessness as to, or intentional disregard of, a GST law";
-const TIME: &str = "F2023L01284 s 7(b): the debit error is corrected in a GST return lodged within the debit error time limit for your current GST turnover (18 months after the earlier return's due date under $20 million, 12 months otherwise)";
+const TIME: &str = "F2023L01284 s 7(b): the debit error is corrected in a GST return lodged within the debit error time limit for your current GST turnover (18 months after the earlier return's due date under $20 million, 12 months otherwise). AIA s 36(2) moves a weekend or stated holiday cutoff to the next available day";
 const VALUE: &str = "F2023L01284 s 7(c): the net sum of the debit errors is less than the debit error value limit for your current GST turnover";
 
 struct DebitFacts {
@@ -92,7 +93,7 @@ struct Facts {
     lodged: i64,
 }
 
-fn facts(args: &ErrorCorrectionArgs, year: &str) -> Result<Facts> {
+fn facts(args: &ErrorCorrectionArgs, year: &str, holidays: Option<&Arg>) -> Result<Facts> {
     let is_debit = match args.error_kind.text() {
         Some("debit") => true,
         Some("credit") => false,
@@ -120,10 +121,11 @@ fn facts(args: &ErrorCorrectionArgs, year: &str) -> Result<Facts> {
     }
     let debit = if is_debit {
         let (months, limit) = debit_limits(&money(args.current_gst_turnover)?)?;
+        let holidays = lodgment_holidays(holidays, "gst_error_correction.fact_invalid")?;
         Some(DebitFacts {
             // Months 'after the due date' begin the next day (AIA s 36(1) item 6)
             // and end under s 2G(2).
-            time_limit: dates::months_end(due + 1, months),
+            time_limit: lodgeable(dates::months_end(due + 1, months), &holidays),
             value_limit: d(limit),
             net_debit_errors: signed_money(args.net_debit_errors)?,
             reckless: flag(args.reckless_or_intentional, "reckless_or_intentional")?,
@@ -188,8 +190,15 @@ fn conditions(args: &ErrorCorrectionArgs, f: &Facts) -> Result<Vec<Value>> {
 /// F2023L01284 ss 6 and 7: whether the error may be corrected in the later
 /// GST return, with each condition.
 pub fn gst_error_correction(args: &ErrorCorrectionArgs) -> Result<Value> {
+    gst_error_correction_with_holidays(args, None)
+}
+
+pub(crate) fn gst_error_correction_with_holidays(
+    args: &ErrorCorrectionArgs,
+    holidays: Option<&Arg>,
+) -> Result<Value> {
     let year = scope(args.scope_confirmed, args.year, KIND)?;
-    let f = facts(args, &year)?;
+    let f = facts(args, &year, holidays)?;
     let rows = conditions(args, &f)?;
     let failing = failing(&rows);
     let mut out = result(KIND, &year, vec![], vec![])?;

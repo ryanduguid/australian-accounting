@@ -6636,6 +6636,7 @@ pub use gst_food_retailer_sam::{
     GST_FOOD_RETAILER_SAM_OPTIONAL, GstFoodRetailerSamArgs, gst_food_retailer_sam,
 };
 mod gst_corrections;
+pub(crate) use gst_corrections::gst_error_correction_with_holidays;
 pub use gst_corrections::{
     CreditTimeLimitArgs, ErrorCorrectionArgs, gst_credit_time_limit, gst_error_correction,
 };

@@ -196,8 +196,9 @@
   share's capital works could show a cent over.
 - `gst-error-correction`'s debit error time limit begins the day after the
   earlier return's due date (Acts Interpretation Act 1901 s 36(1) item 6) and
-  ends under s 2G(2): 18 months after 28 February 2025 is 31 August 2026, not
-  28 August.
+  ends under s 2G(2). A cutoff on a weekend or stated holiday moves to the
+  next available day under s 36(2). A Saturday 31 October 2026 cutoff moves
+  to Monday 2 November where the Monday is a business day.
 - `foreign-pension-upp`'s shared annuity works the whole dollars of the
   taxpayer's annuity times B - C over the whole annuity's times D, and
   `rental-property`'s loan interest works the interest times the rental

@@ -2248,7 +2248,7 @@ pub fn source_review(kind: &str) -> (&'static str, &'static str) {
         ),
         "gst_error_correction" => (
             "2026-11-24",
-            "F2023L01284 ss 4, 6, 7 and 8 (as made, read on the Federal Register of Legislation); TAA 1953 Sch 1 ss 105-65 and 155-35(2); GST Act Division 93, compilation 96 (C2026C00081, from 1 January 2026)",
+            "F2023L01284 ss 4, 6, 7 and 8 (as made, read on the Federal Register of Legislation); TAA 1953 Sch 1 ss 105-65 and 155-35(2); GST Act Division 93, compilation 96 (C2026C00081, from 1 January 2026); Acts Interpretation Act 1901 ss 2G and 36, compilation 39",
         ),
         "gst_credit_time_limit" => (
             "2026-11-24",
@@ -3171,6 +3171,10 @@ pub fn library_evidence(kind: &str) -> [(&'static str, &'static str); 4] {
 /// Inputs a worksheet takes but does not require, with their units.
 pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
     match kind {
+        "gst_error_correction" => vec![(
+            "holidays",
+            "list of at most 100 YYYY-MM-DD dates: holidays under Acts Interpretation Act 1901 s 36(3) where the return may be lodged. For debit errors only. Default none",
+        )],
         "resident_tax" => vec![
             (
                 "part_year_residency_months",

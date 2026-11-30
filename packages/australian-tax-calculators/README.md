@@ -5602,6 +5602,11 @@ $500 million to < $1 billion     12 months                                      
 $1 billion and over              12 months                                        less than $560,000
 ```
 
+Under Acts Interpretation Act 1901 s 36(2), a last day on a weekend or holiday
+moves to the next day that is neither. Supply any holidays under s 36(3) in
+`holidays` as a list of YYYY-MM-DD dates for the place of lodgment. The calculator
+skips weekends automatically and uses the holidays you state.
+
 `gst-credit-time-limit` tests one input tax credit for a GST return given in
 2024-25 to 2026-27: a tax invoice held when the return is given (GST Act
 s 29-10(3)), unless the supply's value is $75 or less (s 29-80(1) and GST
