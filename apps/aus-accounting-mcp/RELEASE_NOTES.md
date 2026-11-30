@@ -11,6 +11,8 @@
   `prior_year_refund_fdt` when the operator has established additional
   deficit tax on a late refund. See the [calculator release notes](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.0.0)
   for the required input changes in existing worksheets.
+- The server also pins `payday-super-checker` 0.2.3, `ato-benchmark-compare` 0.2.2,
+  `div7a-loan-review` 0.3.2, `gst-review` 0.1.0 and `lodgment-calendar` 0.2.0.
 - `search_ato_rulings` and `read_ato_ruling` no longer return `corpus.non_endorsement`.
   The ATO copyright notice each rulings run carries is still returned in
   `corpus.reuse_notices`, and its condition still governs reuse.
