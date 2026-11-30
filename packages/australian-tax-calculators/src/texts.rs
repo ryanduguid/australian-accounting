@@ -7693,7 +7693,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "tofa_accruals.rate_out_of_range",
-        "The rate of return per interval is outside -75% to 300%, this worksheet's bounds.",
+        "The rate of return per interval is -75% or less, or 300% or more, beyond this worksheet's bounds.",
     ),
     (
         "tofa_accruals.term_invalid",
