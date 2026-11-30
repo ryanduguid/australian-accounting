@@ -14,33 +14,62 @@ use flate2::{Crc, Decompress, FlushDecompress, Status};
 
 const BLOCK: usize = 512;
 const END: &[u8] = b"PK\x05\x06";
+/// The most a tar or a zip member may expand to: over 10 times a release
+/// archive, which holds about 21 MB.
+const LIMIT: usize = 256 << 20;
 
 /// The data of each of `names` in `archive`, a .zip when `zip` is set and a
-/// .tar.gz otherwise. A name held twice gives its last member, as in Python.
+/// .tar.gz otherwise. A name held twice is refused (Python took the last).
 pub(super) fn members(archive: &Path, zip: bool, names: [&str; 3]) -> Result<[Vec<u8>; 3], String> {
     let bytes = std::fs::read(archive).map_err(|why| why.to_string())?;
     let [a, b, c] = if zip {
         let (entries, start) = directory(&bytes)?;
         names.map(|name| {
-            let entry = entries.iter().rev().find(|e| e.name == name.as_bytes());
-            extract(&bytes, entry.ok_or_else(|| missing(name))?, &entries, start)
+            let entry = only(&entries, name, |e| &e.name)?;
+            extract(&bytes, entry, &entries, start)
         })
     } else {
         let mut tar = Vec::new();
         MultiGzDecoder::new(&bytes[..])
+            .take(LIMIT as u64 + 1)
             .read_to_end(&mut tar)
             .map_err(|why| format!("not a gzip file: {why}"))?;
+        if tar.len() > LIMIT {
+            return Err("the tar is larger than 256 MiB".into());
+        }
         let members = tar_members(&tar)?;
-        names.map(|name| {
-            let member = members.iter().rev().find(|m| m.name == name.as_bytes());
-            member.ok_or_else(|| missing(name))?.data(&tar)
-        })
+        names.map(|name| only(&members, name, |m| &m.name)?.data(&tar))
     };
     Ok([a?, b?, c?])
 }
 
-fn missing(name: &str) -> String {
-    format!("no member named {name}")
+/// The one item of `items` named `name`.
+fn only<'a, T>(items: &'a [T], name: &str, of: impl Fn(&T) -> &[u8]) -> Result<&'a T, String> {
+    let mut found = items.iter().filter(|item| of(item) == name.as_bytes());
+    let item = found
+        .next()
+        .ok_or_else(|| format!("no member named {name}"))?;
+    if found.next().is_some() {
+        return Err(format!("more than one member named {name}"));
+    }
+    Ok(item)
+}
+
+/// Refuses an absolute name or one with a `..` part. No path is built from a
+/// member name, but a release archive never holds one.
+fn safe(name: &[u8]) -> Result<(), String> {
+    let absolute = name.starts_with(b"/") || name.starts_with(b"\\") || name.get(1) == Some(&b':');
+    if absolute
+        || name
+            .split(|&b| b == b'/' || b == b'\\')
+            .any(|part| part == b"..")
+    {
+        return Err(format!(
+            "unsafe member name {}",
+            String::from_utf8_lossy(name)
+        ));
+    }
+    Ok(())
 }
 
 struct Member {
@@ -58,17 +87,15 @@ impl Member {
                 "{} holds no data",
                 String::from_utf8_lossy(&self.name)
             )),
-            _ => usize::try_from(self.size)
-                .ok()
-                .and_then(|size| tar.get(self.start..self.start.checked_add(size)?))
-                .map(<[u8]>::to_vec)
-                .ok_or_else(|| "unexpected end of data".into()),
+            // `tar_members` refused data that runs past the end.
+            _ => Ok(tar[self.start..][..self.size as usize].to_vec()),
         }
     }
 }
 
 /// The members of a tar archive. As in Python, a bad header after the first
-/// ends the archive; long-name, PAX and sparse headers are refused.
+/// ends the archive and data or padding that runs past its end refuses it.
+/// Long-name, PAX and sparse headers and unsafe names are refused.
 fn tar_members(tar: &[u8]) -> Result<Vec<Member>, String> {
     let mut members = Vec::new();
     let mut pos = 0;
@@ -91,6 +118,12 @@ fn tar_members(tar: &[u8]) -> Result<Vec<Member>, String> {
             let blocks = size.div_ceil(BLOCK as u64).saturating_mul(BLOCK as u64);
             pos = pos.saturating_add(usize::try_from(blocks).unwrap_or(usize::MAX));
         }
+        // Python reads the byte before the next header, so the last member's
+        // data and padding must be whole.
+        if pos > tar.len() {
+            return Err("unexpected end of data".into());
+        }
+        safe(&name)?;
         members.push(Member {
             name,
             kind,
@@ -234,6 +267,7 @@ fn directory(bytes: &[u8]) -> Result<(Vec<Entry>, i64), String> {
         if flags & 0x800 != 0 && std::str::from_utf8(&raw).is_err() {
             return Err("a member name is not UTF-8".into());
         }
+        safe(text(&raw))?;
         entries.push(Entry {
             name: text(&raw).to_vec(),
             raw,
@@ -250,21 +284,35 @@ fn directory(bytes: &[u8]) -> Result<(Vec<Entry>, i64), String> {
 }
 
 /// The data of `entry`, read and checked as Python's `ZipFile.read` did.
+/// A member whose header another record shares, or that is said to expand
+/// past `LIMIT`, is refused.
 fn extract(bytes: &[u8], entry: &Entry, entries: &[Entry], start: i64) -> Result<Vec<u8>, String> {
+    if entries.iter().filter(|e| e.offset == entry.offset).count() > 1 {
+        return Err("two directory records share one member header".into());
+    }
+    let size = entry.size as usize;
+    if size > LIMIT {
+        return Err("a member is larger than 256 MiB".into());
+    }
     let data = local_data(bytes, entry)?;
-    if data as i64 + entry.packed as i64 > limit(entry, entries, start) {
+    let next = entries
+        .iter()
+        .map(|e| e.offset)
+        .filter(|&o| o > entry.offset)
+        .min();
+    // Python 3.12 and later refuse a member that runs into the next one.
+    if data as i64 + entry.packed as i64 > next.unwrap_or(start) {
         return Err("Overlapped entries (possible zip bomb)".into());
     }
     let packed = usize::try_from(entry.packed).unwrap_or(usize::MAX);
     let available = take(bytes, data, packed);
-    let size = usize::try_from(entry.size).unwrap_or(usize::MAX);
     let short = available.len() < packed;
     if packed > 0 && available.is_empty() {
         return Err("unexpected end of data".into());
     }
     let (mut out, ended) = match entry.method {
         0 => (available.to_vec(), false),
-        8 => inflate(available)?,
+        8 => inflate(available, size)?,
         _ => return Err(format!("compression method {} is not read", entry.method)),
     };
     // Python reads a short member on until its stream or its declared size ends.
@@ -309,27 +357,9 @@ fn local_data(bytes: &[u8], entry: &Entry) -> Result<usize, String> {
     Ok(at + 30 + name + extra)
 }
 
-/// Where `entry`'s data must end: Python 3.12 and later refuse a member that
-/// runs into the next one, and a second record for the same header has no room.
-fn limit(entry: &Entry, entries: &[Entry], start: i64) -> i64 {
-    let tied = entries
-        .iter()
-        .take_while(|e| !std::ptr::eq(*e, entry))
-        .any(|e| e.offset == entry.offset);
-    let next = entries
-        .iter()
-        .map(|e| e.offset)
-        .filter(|&o| o > entry.offset)
-        .min();
-    if tied {
-        entry.offset
-    } else {
-        next.unwrap_or(start)
-    }
-}
-
-/// Raw deflate `data`: the output and whether the stream ended.
-fn inflate(data: &[u8]) -> Result<(Vec<u8>, bool), String> {
+/// Raw deflate `data`: the output and whether the stream ended. It stops once
+/// the output passes `size`, as Python stopped at the member's declared size.
+fn inflate(data: &[u8], size: usize) -> Result<(Vec<u8>, bool), String> {
     let mut inflater = Decompress::new(false);
     let mut out = Vec::new();
     loop {
@@ -342,7 +372,7 @@ fn inflate(data: &[u8]) -> Result<(Vec<u8>, bool), String> {
         if status == Status::StreamEnd {
             return Ok((out, true));
         }
-        if (inflater.total_in(), inflater.total_out()) == before {
+        if out.len() > size || (inflater.total_in(), inflater.total_out()) == before {
             return Ok((out, false));
         }
     }

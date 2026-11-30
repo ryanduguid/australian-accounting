@@ -259,22 +259,54 @@ fn writes_the_wheels_the_python_script_wrote() {
 }
 
 #[test]
-fn takes_the_last_of_two_members_with_one_name() {
+fn refuses_a_name_held_twice() {
+    // Python took the last of the two.
     let mut tar = vec![file("LICENSE", b"an earlier licence")];
     tar.extend(release_tar());
     let mut zipped = vec![member("NOTICE", b"an earlier notice")];
     zipped.extend(release_zip());
-    for (name, archive, wheel, digest) in [
-        (LINUX, targz(&tar), LINUX_WHEEL, LINUX_SHA256),
-        (WINDOWS, zip(&zipped), WINDOWS_WHEEL, WINDOWS_SHA256),
-    ] {
-        let run = wrap(name, &archive);
-        assert_eq!(
-            sha256(&std::fs::read(run.wheel(wheel)).unwrap()),
-            digest,
-            "{name}"
-        );
+    refused(
+        &wrap(LINUX, &targz(&tar)),
+        "more than one member named LICENSE",
+    );
+    refused(
+        &wrap(WINDOWS, &zip(&zipped)),
+        "more than one member named NOTICE",
+    );
+}
+
+#[test]
+fn refuses_an_unsafe_member_name() {
+    // Python ignored these names, as no path is built from one.
+    for name in ["/LICENSE", "../LICENSE", "docs/../../x", "docs/..", "..\\x"] {
+        let mut tar = release_tar();
+        tar.push(file(name, b""));
+        refused(&wrap(LINUX, &targz(&tar)), "unsafe member name");
     }
+    for name in ["/x", "\\x", "C:x", "../x", "a\\..\\x"] {
+        let mut zipped = release_zip();
+        zipped.push(member(name, b""));
+        refused(&wrap(WINDOWS, &zip(&zipped)), "unsafe member name");
+    }
+}
+
+#[test]
+fn refuses_an_archive_that_expands_past_256_mib() {
+    // 257 gzip members of 1 MiB each, which Python read whole.
+    let bomb = gzip(&vec![0; 1 << 20]).repeat(257);
+    refused(&wrap(LINUX, &bomb), "the tar is larger than 256 MiB");
+    let (body, mut directory) = zip_parts(&release_zip());
+    set(&mut directory, 0, 24, (256 << 20) + 1);
+    refused(
+        &wrap(WINDOWS, &with_directory(&body, &directory, 3)),
+        "a member is larger than 256 MiB",
+    );
+    // A deflate member is read only to its declared size, as Python read it.
+    let (body, mut directory) = zip_parts(&release_zip());
+    set(&mut directory, 0, 24, 1000);
+    set(&mut directory, 0, 16, crc32(&executable()[..1000]));
+    let run = wrap(WINDOWS, &with_directory(&body, &directory, 3));
+    assert_eq!(run.code, 0, "{}", run.err);
 }
 
 #[test]
@@ -452,7 +484,7 @@ fn refuses_a_tar_member_it_cannot_take() {
     let release = release_tar();
     let with = |member: Vec<u8>| {
         let mut tar = release.clone();
-        tar.push(member);
+        tar[1] = member;
         targz(&tar)
     };
     for (kind, why) in [
@@ -477,10 +509,18 @@ fn refuses_a_tar_member_it_cannot_take() {
             "unsupported tar header type",
         );
     }
-    // Data cut short: the last member runs past the end of the archive.
-    let mut tar = release.concat();
-    tar.extend(&file("NOTICE", &[b'n'; 2000])[..1024]);
-    refused(&wrap(LINUX, &gzip(&tar)), "unexpected end of data");
+    // The last member's data or padding cut short, inside a whole gzip
+    // stream, whether the member is wanted or not.
+    // A header, 2,000 bytes of data and 48 of padding.
+    let notice = file("NOTICE", &[b'n'; 2000]);
+    let readme = file("README.md", &[b'r'; 2000]);
+    for tar in [
+        [&release[..2].concat()[..], &notice[..1024]].concat(),
+        [&release.concat()[..], &readme[..1024]].concat(),
+        [&release.concat()[..], &readme[..2520]].concat(),
+    ] {
+        refused(&wrap(LINUX, &gzip(&tar)), "unexpected end of data");
+    }
 }
 
 #[test]
@@ -631,9 +671,8 @@ fn refuses_a_zip_member_it_cannot_take() {
     // A name that matches as UTF-8 in the directory but not as code page 437
     // in the local header.
     let mut members = release_zip();
-    members.push(member("LICENSE", LICENCE));
-    members[3].name = b"LICENSE\0\xc3\xa9".to_vec();
-    members[3].flags = 0x800;
+    members[1].name = b"LICENSE\0\xc3\xa9".to_vec();
+    members[1].flags = 0x800;
     let mut archive = zip(&members);
     let local = archive
         .windows(9)
@@ -644,9 +683,8 @@ fn refuses_a_zip_member_it_cannot_take() {
     // Different bytes that decode to the same text (code page 437 0x82 and
     // UTF-8 C3 A9 are both e acute): Python took the member, this refuses it.
     let mut members = release_zip();
-    members.push(member("LICENSE", LICENCE));
-    members[3].name = b"LICENSE\0\x82".to_vec();
-    members[3].local_name = Some(b"LICENSE\0\xc3\xa9".to_vec());
+    members[1].name = b"LICENSE\0\x82".to_vec();
+    members[1].local_name = Some(b"LICENSE\0\xc3\xa9".to_vec());
     let mut archive = zip(&members);
     let local = archive
         .windows(9)
@@ -700,13 +738,19 @@ fn refuses_zip_data_it_cannot_read() {
         &wrap(WINDOWS, &edited(1, 20, 100_000)),
         "Overlapped entries",
     );
-    // A second record for the same header: the later one has no room.
-    let mut twice = directory.clone();
-    twice.extend_from_slice(&directory[..46 + 30]);
-    refused(
-        &wrap(WINDOWS, &with_directory(&body, &twice, 4)),
-        "Overlapped entries",
-    );
+    // A second record, with another name, for the wanted member's header,
+    // after it and before it: Python took the member in both orders.
+    let mut twin = directory[..46 + 30].to_vec();
+    twin[46..].fill(b'x');
+    for twice in [
+        [&directory[..], &twin[..]].concat(),
+        [&twin[..], &directory[..]].concat(),
+    ] {
+        refused(
+            &wrap(WINDOWS, &with_directory(&body, &twice, 4)),
+            "two directory records share one member header",
+        );
+    }
     // Bytes missing before the archive put the first member before the file.
     let mut bytes = body[10..].to_vec();
     bytes.extend(&directory);

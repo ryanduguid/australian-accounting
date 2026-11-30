@@ -132,6 +132,9 @@ jobs:
     needs: release
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      sum-1: ${{ steps.digests.outputs.sum-1 }}
+      sum-2: ${{ steps.digests.outputs.sum-2 }}
     permissions:
       attestations: read # Verify the release assets' attestations.
       contents: read # Download the published release assets.
@@ -148,7 +151,7 @@ jobs:
       - name: Build the wheel command
         working-directory: tools/ci-tools
         run: |
-          rustup toolchain install --profile minimal
+          rustup toolchain install 1.99 --profile minimal
           cargo build --locked --release --quiet
 
       - name: Wrap the attested release executables in wheels
@@ -177,6 +180,16 @@ jobs:
               "$archive" "$GITHUB_WORKSPACE/dist"
           done
 
+      - name: Record the wheels' digests for the publish job
+        id: digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          mapfile -t sums < <(sha256sum -- *.whl | sort)
+          [[ ${#sums[@]} -eq 2 ]]
+          { echo "sum-1=${sums[0]}"; echo "sum-2=${sums[1]}"; } >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-artifact@<sha> # v<version>
         with:
           name: pypi-wheels
@@ -199,6 +212,19 @@ jobs:
         with:
           name: pypi-wheels
           path: dist
+
+      - name: Check the download holds exactly the wheels built
+        env:
+          SUM_1: ${{ needs.wheels.outputs.sum-1 }}
+          SUM_2: ${{ needs.wheels.outputs.sum-2 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          line='^[0-9a-f]{64}  australian_tax_calculators-[0-9A-Za-z_.-]+\.whl$'
+          [[ "$SUM_1" =~ $line && "$SUM_2" =~ $line && "$SUM_1" != "$SUM_2" ]]
+          cd dist
+          [[ "$(find . -mindepth 1 | wc -l)" -eq 2 ]]
+          { echo "$SUM_1"; echo "$SUM_2"; } | sha256sum --check --strict
 
       - name: Publish to PyPI via trusted publishing
         uses: pypa/gh-action-pypi-publish@<sha> # v<version>
