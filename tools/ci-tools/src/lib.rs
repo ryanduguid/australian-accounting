@@ -25,6 +25,8 @@
 //! Exit codes: 0 when every table checked has 28 days or more left, 1 when one
 //! has fewer or a table cannot be read, 2 for a usage error.
 
+pub mod release;
+
 use std::io::Write;
 use std::path::Path;
 
