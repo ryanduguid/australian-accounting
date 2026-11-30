@@ -414,6 +414,102 @@ fn tasmania_works_both_thresholds() {
     assert!(at["amounts"].get("top_bracket_deduction").is_none());
 }
 
+/// Payroll Tax Act 2007 (Vic) Sch 1 cl 8, Payroll Tax Act 2009 (SA) Sch 1
+/// cl 8 and Payroll Tax Act 2011 (ACT) Sch 1 s 1.8, read on 30 November 2026:
+/// a group with a designated group employer whose taxable and interstate
+/// wages are not more than TA ($1,000,000, $1,500,000 and $1,750,000) has no
+/// member liable. A cent over, the group deduction applies again.
+#[test]
+fn victoria_south_australia_and_the_act_free_a_group_under_its_threshold() {
+    let dge = json!(["A"]);
+    let vic = "Payroll Tax Act 2007 (Vic) Sch 1 cl 8";
+    let sa = "Payroll Tax Act 2009 (SA) Sch 1 cl 8";
+    let act = "Payroll Tax Act 2011 (ACT) Sch 1 s 1.8";
+    for (place, a, b, clause) in [
+        ("vic", "500000.00", "400000.00", vic),
+        ("vic", "600000.00", "400000.00", vic),
+        ("sa", "300000.00", "900000.00", sa),
+        ("sa", "1000000.00", "400000.00", sa),
+        ("sa", "1000000.00", "500000.00", sa),
+        ("act", "1000000.00", "500000.00", act),
+        ("act", "1000000.00", "750000.00", act),
+    ] {
+        let under = pair(place, a, b, "0", dge.clone());
+        let result = run(&under);
+        assert_eq!(amount(&result, "group_deduction"), "0.00", "{under}");
+        assert_eq!(result["members_liable"], false, "{under}");
+        assert!(authority(&under, "group_deduction").starts_with(clause));
+    }
+    for (place, a, b) in [
+        ("vic", "600000.01", "400000.00"),
+        ("act", "1000000.01", "750000.00"),
+    ] {
+        let over = pair(place, a, b, "0", dge.clone());
+        assert_eq!(code(&over), "payroll_tax_group.dge_wages_below_deduction");
+    }
+    let over = run(&pair("sa", "1000000.01", "500000.00", "0", dge.clone()));
+    assert_eq!(amount(&over, "group_deduction"), "600000.00");
+    assert_eq!(over["members_liable"], true);
+    // With no designated group employer each member pays on its own wages.
+    let none = run(&pair("vic", "500000.00", "400000.00", "0", json!([])));
+    assert_eq!(none["members_liable"], true);
+    // No member is found liable on interstate wages nobody stated.
+    let v = with(
+        input("vic", "A", wages(&[("A", "500000.00"), ("B", "400000.00")])),
+        "related_bodies_corporate",
+        json!([["A", "B"]]),
+    );
+    let v = with(v, "designated_group_employers", dge);
+    let err = api::evaluate_coded("payroll-tax-group", &v).unwrap_err();
+    assert_eq!(err.code, "payroll_tax_group.fact_invalid");
+    assert!(err.message.starts_with(
+        "A's interstate_wages is not stated: Payroll Tax Act 2007 (Vic) Sch 1 cl 8 frees"
+    ));
+}
+
+/// Victoria, A $500,000 (designated) and B $400,000 with $2,000,000 paid
+/// interstate: cl 8 counts $2,900,000, so the omitted figure is refused, the
+/// stated one takes the group over the threshold and a stated nil frees it.
+#[test]
+fn the_nil_clause_needs_every_members_interstate_wages() {
+    let dge = json!(["A"]);
+    let mut omitted = pair("vic", "500000.00", "400000.00", "2000000.00", dge.clone());
+    omitted["persons"][1]
+        .as_object_mut()
+        .unwrap()
+        .remove("interstate_wages");
+    let err = api::evaluate_coded("payroll-tax-group", &omitted).unwrap_err();
+    assert_eq!(err.code, "payroll_tax_group.fact_invalid");
+    assert!(
+        err.message
+            .starts_with("B's interstate_wages is not stated")
+    );
+    // Over the threshold the deduction, $1,000,000 x 900,000 / 2,900,000 =
+    // $310,344.83, is worked as before.
+    let stated = run(&pair(
+        "vic",
+        "500000.00",
+        "400000.00",
+        "2000000.00",
+        dge.clone(),
+    ));
+    assert_eq!(amount(&stated, "group_deduction"), "310344.83");
+    assert_eq!(stated["members_liable"], true);
+    let nil = run(&pair("vic", "500000.00", "400000.00", "0", dge.clone()));
+    assert_eq!(nil["members_liable"], false);
+    // A group with no taxable wages is refused the same way.
+    let mut idle = pair("act", "0", "0", "0", dge);
+    idle["persons"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("interstate_wages");
+    let err = api::evaluate_coded("payroll-tax-group", &idle).unwrap_err();
+    assert!(
+        err.message
+            .contains("Payroll Tax Act 2011 (ACT) Sch 1 s 1.8 frees")
+    );
+}
+
 /// Sch 1 cl 7: GIW is the group's actual interstate wages, so a member's
 /// omitted interstate wages are refused; a stated nil is worked.
 #[test]
