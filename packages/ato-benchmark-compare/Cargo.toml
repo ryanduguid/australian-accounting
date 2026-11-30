@@ -49,7 +49,7 @@ test = true
 
 [dev-dependencies]
 roxmltree = "=0.21.2"
-rust_xlsxwriter = "=0.103.0"
+rust_xlsxwriter = "=0.104.0"
 zip = { version = "=9.8.1", default-features = false, features = ["deflate"] }
 
 # Asset names the release workflow will publish once release-policy has a Rust
