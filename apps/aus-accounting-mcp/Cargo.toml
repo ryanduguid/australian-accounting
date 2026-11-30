@@ -17,7 +17,7 @@ gst-review = { path = "../../packages/gst-review" }
 lodgment-calendar = { path = "../../packages/lodgment-calendar" }
 payday-super-checker = { path = "../../packages/payday-super-checker" }
 jiff = { version = "1.0.0", default-features = false, features = ["std"] }
-jsonschema = { version = "=0.62.0", default-features = false, features = ["arbitrary-precision"] }
+jsonschema = { version = "=0.63.0", default-features = false, features = ["arbitrary-precision"] }
 regex = "=1.13.2"
 num-bigint = "0.5"
 indexmap = "2"
