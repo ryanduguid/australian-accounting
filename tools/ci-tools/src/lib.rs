@@ -24,6 +24,11 @@
 //!
 //! Exit codes: 0 when every table checked has 28 days or more left, 1 when one
 //! has fewer or a table cannot be read, 2 for a usage error.
+//!
+//! `ci-tools calculators-wheel ARCHIVE OUT_DIR` wraps a calculators release
+//! archive's executable in a PyPI wheel (module [`wheel`]).
+
+pub mod wheel;
 
 use std::io::Write;
 use std::path::Path;

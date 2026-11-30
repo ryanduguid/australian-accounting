@@ -1,0 +1,782 @@
+// Copyright 2026 Ryan Duguid
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional terms under AGPL-3.0 section 7(b): see NOTICE.
+
+//! `ci-tools calculators-wheel`, with the cases of the Python script it replaced.
+
+use std::ffi::OsString;
+use std::io::Write;
+use std::path::PathBuf;
+use std::process::Command;
+
+use ci_tools::wheel::run;
+use flate2::Compression;
+use flate2::write::{DeflateEncoder, GzEncoder};
+use sha2::{Digest, Sha256};
+use tempfile::TempDir;
+
+const LINUX: &str = "australian-tax-calculators-1.2.3-x86_64-unknown-linux-musl.tar.gz";
+const WINDOWS: &str = "australian-tax-calculators-1.2.3-x86_64-pc-windows-msvc.zip";
+const LINUX_WHEEL: &str = "australian_tax_calculators-1.2.3-py3-none-manylinux_2_12_x86_64.manylinux2010_x86_64.musllinux_1_1_x86_64.whl";
+const WINDOWS_WHEEL: &str = "australian_tax_calculators-1.2.3-py3-none-win_amd64.whl";
+/// SHA-256 of the wheels `calculators_wheel.py` wrote (CPython 3.15.0 with
+/// zlib 1.3.2) for archives holding `executable()`, `LICENCE` and `NOTICE`.
+const LINUX_SHA256: &str = "462afb299e5579ed7f3b445300d8bb941d7be20cac7988eb5d93ebf1d563e385";
+const WINDOWS_SHA256: &str = "f8bd889a528d8d34832963fadd2f95d80d314b6e8ac86ef1f0b0df83805da1bb";
+/// The Linux wheel with only the first 3 bytes of `NOTICE`.
+const SHORT_NOTICE_SHA256: &str =
+    "919d32ace9c4150e8baf6a079a11583800b00f1f61cb43826d28d674d0259e8b";
+const LICENCE: &[u8] = b"GNU AFFERO GENERAL PUBLIC LICENSE\nVersion 3\n";
+const NOTICE: &[u8] = b"Copyright 2026 Ryan Duguid\n";
+
+/// 300,000 bytes, part text and part noise, so deflate uses several blocks.
+fn executable() -> Vec<u8> {
+    let mut data = b"\x7fELF".repeat(1000);
+    data.extend((0..200_000u64).map(|i| ((i * 2_654_435_761) >> 13) as u8));
+    data.extend(b"worksheet ".repeat(9600));
+    data
+}
+
+fn sha256(bytes: &[u8]) -> String {
+    Sha256::digest(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+// ---------------------------------------------------------------- tar.gz
+
+/// One ustar header and its padded data. `edit` changes the header before
+/// its checksum is set.
+fn tar_member(name: &str, kind: u8, data: &[u8], edit: impl Fn(&mut [u8])) -> Vec<u8> {
+    let mut header = vec![0u8; 512];
+    header[..name.len()].copy_from_slice(name.as_bytes());
+    for (at, value) in [(100, 0o644), (108, 0), (116, 0), (136, 0)] {
+        header[at..at + 8].copy_from_slice(format!("{value:07o}\0").as_bytes());
+    }
+    header[124..136].copy_from_slice(format!("{:011o}\0", data.len()).as_bytes());
+    header[156] = kind;
+    header[257..265].copy_from_slice(b"ustar\x0000");
+    edit(&mut header);
+    header[148..156].copy_from_slice(b"        ");
+    let sum: u32 = header.iter().map(|&b| u32::from(b)).sum();
+    header[148..156].copy_from_slice(format!("{sum:06o}\0 ").as_bytes());
+    header.extend(data);
+    header.resize(header.len().div_ceil(512) * 512, 0);
+    header
+}
+
+fn file(name: &str, data: &[u8]) -> Vec<u8> {
+    tar_member(name, b'0', data, |_| {})
+}
+
+fn gzip(tar: &[u8]) -> Vec<u8> {
+    let mut gz = GzEncoder::new(Vec::new(), Compression::default());
+    gz.write_all(tar).unwrap();
+    gz.finish().unwrap()
+}
+
+/// A release tar.gz: `members` then the 2 end blocks.
+fn targz(members: &[Vec<u8>]) -> Vec<u8> {
+    let mut tar = members.concat();
+    tar.extend([0; 1024]);
+    gzip(&tar)
+}
+
+fn release_tar() -> Vec<Vec<u8>> {
+    vec![
+        file("australian-tax-calculators", &executable()),
+        file("LICENSE", LICENCE),
+        file("NOTICE", NOTICE),
+    ]
+}
+
+// ---------------------------------------------------------------- zip
+
+struct Member {
+    name: Vec<u8>,
+    data: Vec<u8>,
+    method: u16,
+    flags: u16,
+    crc: Option<u32>,
+    local_name: Option<Vec<u8>>,
+    extra: Vec<u8>,
+    version: u8,
+}
+
+fn member(name: &str, data: &[u8]) -> Member {
+    Member {
+        name: name.into(),
+        data: data.into(),
+        method: 8,
+        flags: 0,
+        crc: None,
+        local_name: None,
+        extra: Vec::new(),
+        version: 20,
+    }
+}
+
+fn release_zip() -> Vec<Member> {
+    vec![
+        member("australian-tax-calculators.exe", &executable()),
+        member("LICENSE", LICENCE),
+        member("NOTICE", NOTICE),
+    ]
+}
+
+fn crc32(data: &[u8]) -> u32 {
+    let mut crc = flate2::Crc::new();
+    crc.update(data);
+    crc.sum()
+}
+
+/// The local headers and data, the central directory and its position.
+fn zip_parts(members: &[Member]) -> (Vec<u8>, Vec<u8>) {
+    let (mut body, mut directory) = (Vec::new(), Vec::new());
+    for m in members {
+        let packed = if m.method == 8 {
+            let mut encoder = DeflateEncoder::new(Vec::new(), Compression::default());
+            encoder.write_all(&m.data).unwrap();
+            encoder.finish().unwrap()
+        } else {
+            m.data.clone()
+        };
+        let mut common = vec![m.version, 0];
+        common.extend(m.flags.to_le_bytes());
+        common.extend(m.method.to_le_bytes());
+        common.extend([0, 0, 0x21, 0]);
+        common.extend(m.crc.unwrap_or_else(|| crc32(&m.data)).to_le_bytes());
+        common.extend((packed.len() as u32).to_le_bytes());
+        common.extend((m.data.len() as u32).to_le_bytes());
+        let local = m.local_name.as_ref().unwrap_or(&m.name);
+        directory.extend(b"PK\x01\x02\x14\x03");
+        directory.extend(&common);
+        directory.extend((m.name.len() as u16).to_le_bytes());
+        directory.extend((m.extra.len() as u16).to_le_bytes());
+        directory.extend([0; 6]);
+        directory.extend(0o100_644u32.to_le_bytes());
+        directory.extend((body.len() as u32).to_le_bytes());
+        directory.extend(&m.name);
+        directory.extend(&m.extra);
+        body.extend(b"PK\x03\x04");
+        body.extend(&common);
+        body.extend((local.len() as u16).to_le_bytes());
+        body.extend([0, 0]);
+        body.extend(local);
+        body.extend(packed);
+    }
+    (body, directory)
+}
+
+fn end_record(count: usize, directory: usize, offset: usize, comment: &[u8]) -> Vec<u8> {
+    let mut end = b"PK\x05\x06\0\0\0\0".to_vec();
+    end.extend((count as u16).to_le_bytes());
+    end.extend((count as u16).to_le_bytes());
+    end.extend((directory as u32).to_le_bytes());
+    end.extend((offset as u32).to_le_bytes());
+    end.extend((comment.len() as u16).to_le_bytes());
+    end.extend(comment);
+    end
+}
+
+fn zip(members: &[Member]) -> Vec<u8> {
+    let (mut body, directory) = zip_parts(members);
+    let end = end_record(members.len(), directory.len(), body.len(), b"");
+    body.extend(directory);
+    body.extend(end);
+    body
+}
+
+// ---------------------------------------------------------------- running
+
+struct Run {
+    code: u8,
+    out: String,
+    err: String,
+    dir: TempDir,
+}
+
+impl Run {
+    fn wheel(&self, name: &str) -> PathBuf {
+        self.dir.path().join("dist").join(name)
+    }
+
+    fn wrote_nothing(&self) -> bool {
+        std::fs::read_dir(self.dir.path().join("dist"))
+            .unwrap()
+            .next()
+            .is_none()
+    }
+}
+
+/// Runs the command on `archive` saved as `name`, with an empty `dist`.
+fn wrap(name: &str, archive: &[u8]) -> Run {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("dist")).unwrap();
+    let path = dir.path().join(name);
+    std::fs::write(&path, archive).unwrap();
+    let args = [
+        path.into_os_string(),
+        dir.path().join("dist").into_os_string(),
+    ];
+    run_with(&args, dir)
+}
+
+fn run_with(args: &[OsString], dir: TempDir) -> Run {
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = run(args, &mut out, &mut err);
+    let text = |bytes| String::from_utf8(bytes).unwrap();
+    Run {
+        code,
+        out: text(out),
+        err: text(err),
+        dir,
+    }
+}
+
+fn refused(run: &Run, why: &str) {
+    assert_eq!((run.code, run.out.as_str()), (1, ""), "{}", run.err);
+    assert!(run.err.contains(why), "{:?} lacks {why:?}", run.err);
+    assert!(run.wrote_nothing());
+}
+
+#[test]
+fn writes_the_wheels_the_python_script_wrote() {
+    for (name, archive, wheel, digest) in [
+        (LINUX, targz(&release_tar()), LINUX_WHEEL, LINUX_SHA256),
+        (WINDOWS, zip(&release_zip()), WINDOWS_WHEEL, WINDOWS_SHA256),
+    ] {
+        let run = wrap(name, &archive);
+        assert_eq!((run.code, run.err.as_str()), (0, ""));
+        assert_eq!(run.out, format!("{}\n", run.wheel(wheel).display()));
+        assert_eq!(
+            sha256(&std::fs::read(run.wheel(wheel)).unwrap()),
+            digest,
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn takes_the_last_of_two_members_with_one_name() {
+    let mut tar = vec![file("LICENSE", b"an earlier licence")];
+    tar.extend(release_tar());
+    let mut zipped = vec![member("NOTICE", b"an earlier notice")];
+    zipped.extend(release_zip());
+    for (name, archive, wheel, digest) in [
+        (LINUX, targz(&tar), LINUX_WHEEL, LINUX_SHA256),
+        (WINDOWS, zip(&zipped), WINDOWS_WHEEL, WINDOWS_SHA256),
+    ] {
+        let run = wrap(name, &archive);
+        assert_eq!(
+            sha256(&std::fs::read(run.wheel(wheel)).unwrap()),
+            digest,
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn reads_the_header_forms_python_read() {
+    let base256 = |h: &mut [u8]| {
+        h[124..136].fill(0);
+        h[124] = 0o200;
+        h[135] = 3;
+    };
+    let tar = vec![
+        tar_member("docs", b'5', b"", |_| {}),
+        tar_member("bin/tool", b'Z', b"an unknown type is a file", |_| {}),
+        // A link's size is not data: the next header follows at once.
+        tar_member("lib", b'2', b"", |h| {
+            h[124..136].copy_from_slice(b" 1777      \0")
+        }),
+        tar_member("australian-tax-calculators", b'7', &executable(), |h| {
+            h[100..108].copy_from_slice(b" 644   \0");
+        }),
+        tar_member("LICENSE", 0, LICENCE, |_| {}),
+        // A ustar prefix makes this docs/LICENSE.
+        tar_member("LICENSE", b'0', b"not this one", |h| {
+            h[345..349].copy_from_slice(b"docs")
+        }),
+        tar_member("NOTICE", b'0', &NOTICE[..3], base256),
+    ];
+    let run = wrap(LINUX, &targz(&tar));
+    assert_eq!(run.code, 0, "{}", run.err);
+    let digest = sha256(&std::fs::read(run.wheel(LINUX_WHEEL)).unwrap());
+    assert_eq!(digest, SHORT_NOTICE_SHA256);
+}
+
+#[test]
+fn needs_an_archive_and_an_output_directory() {
+    for count in [0, 1, 3] {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join("dist")).unwrap();
+        let args = vec![OsString::from(LINUX); count];
+        let run = run_with(&args, dir);
+        assert_eq!(
+            run.err,
+            "usage: ci-tools calculators-wheel ARCHIVE OUT_DIR\n"
+        );
+        refused(&run, "usage");
+    }
+}
+
+#[test]
+fn refuses_a_name_that_is_not_a_release_archive() {
+    for name in [
+        "australian-tax-calculators-1.2.3-aarch64-apple-darwin.tar.gz",
+        "australian-tax-calculators-1.2-x86_64-pc-windows-msvc.zip",
+        "australian-tax-calculators-1.2.3.4-x86_64-pc-windows-msvc.zip",
+        "australian-tax-calculators-1..3-x86_64-pc-windows-msvc.zip",
+        "australian-tax-calculators-v1.2.3-x86_64-pc-windows-msvc.zip",
+        "australian-tax-calculators-1.2.\u{663}-x86_64-pc-windows-msvc.zip",
+        "australian-tax-calculators-1.2.3-x86_64-pc-windows-msvc.zip.sig",
+        "australian-tax-calculators1.2.3-x86_64-pc-windows-msvc.zip",
+        "australian-tax-calculators-1.2.3x86_64-pc-windows-msvc.zip",
+        "tax-calculators-1.2.3-x86_64-pc-windows-msvc.zip",
+    ] {
+        let run = wrap(name, b"");
+        assert_eq!(run.err, format!("not a release platform archive: {name}\n"));
+        refused(&run, name);
+    }
+    for (path, name) in [(".", ""), ("..", ".."), ("dist/..", ".."), ("/", "")] {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join("dist")).unwrap();
+        let run = run_with(&[path.into(), dir.path().join("dist").into()], dir);
+        refused(&run, &format!("not a release platform archive: {name}\n"));
+    }
+}
+
+#[test]
+fn refuses_an_archive_it_cannot_read() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("dist")).unwrap();
+    let args = [
+        dir.path().join(LINUX).into(),
+        dir.path().join("dist").into(),
+    ];
+    refused(&run_with(&args, dir), LINUX);
+    refused(&wrap(LINUX, b"not gzip"), "not a gzip file");
+    refused(&wrap(LINUX, &gzip(b"")), "empty or truncated tar header");
+    refused(
+        &wrap(LINUX, &gzip(&[1; 100])),
+        "empty or truncated tar header",
+    );
+    let mut corrupt = targz(&release_tar());
+    let at = corrupt.len() - 8;
+    corrupt[at] ^= 1;
+    refused(&wrap(LINUX, &corrupt), "not a gzip file");
+    for archive in [b"".to_vec(), b"PK\x03\x04 not a zip".to_vec()] {
+        refused(&wrap(WINDOWS, &archive), "File is not a zip file");
+    }
+}
+
+#[test]
+fn refuses_an_archive_without_each_member() {
+    for missing in 0..3 {
+        let mut tar = release_tar();
+        tar.remove(missing);
+        let mut zipped = release_zip();
+        let name = String::from_utf8(zipped.remove(missing).name).unwrap();
+        refused(
+            &wrap(WINDOWS, &zip(&zipped)),
+            &format!("no member named {name}"),
+        );
+        let name = name.trim_end_matches(".exe");
+        refused(
+            &wrap(LINUX, &targz(&tar)),
+            &format!("no member named {name}"),
+        );
+    }
+}
+
+#[test]
+fn refuses_an_output_directory_it_cannot_write() {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = dir.path().join(LINUX);
+    std::fs::write(&archive, targz(&release_tar())).unwrap();
+    std::fs::create_dir(dir.path().join("dist")).unwrap();
+    let missing = dir.path().join("missing");
+    let run = run_with(&[archive.clone().into(), missing.into()], dir);
+    refused(&run, "missing");
+    // An existing wheel is left as it was.
+    let dir = tempfile::tempdir().unwrap();
+    let archive = dir.path().join(LINUX);
+    std::fs::write(&archive, targz(&release_tar())).unwrap();
+    std::fs::create_dir(dir.path().join("dist")).unwrap();
+    std::fs::write(dir.path().join("dist").join(LINUX_WHEEL), "kept").unwrap();
+    let run = run_with(&[archive.into(), dir.path().join("dist").into()], dir);
+    assert_eq!((run.code, run.out.as_str()), (1, ""));
+    assert!(run.err.contains(LINUX_WHEEL), "{}", run.err);
+    assert_eq!(std::fs::read(run.wheel(LINUX_WHEEL)).unwrap(), b"kept");
+}
+
+#[test]
+fn writes_into_the_directory_python_normalised() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("dist")).unwrap();
+    let archive = dir.path().join(LINUX);
+    std::fs::write(&archive, targz(&release_tar())).unwrap();
+    let out = dir.path().join(".").join("dist").join(".");
+    let run = run_with(&[archive.into(), out.into()], dir);
+    assert_eq!(run.out, format!("{}\n", run.wheel(LINUX_WHEEL).display()));
+}
+
+/// Two differences of no consequence to the release job: a leading `//` is
+/// printed as `/` (Python kept it), and a name that is not UTF-8 is shown with
+/// U+FFFD (Python showed surrogate escapes).
+#[cfg(unix)]
+#[test]
+fn prints_paths_as_rust_spells_them() {
+    use std::os::unix::ffi::OsStringExt;
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("dist")).unwrap();
+    let archive = dir.path().join(LINUX);
+    std::fs::write(&archive, targz(&release_tar())).unwrap();
+    let out = format!("/{}", dir.path().join("dist").display());
+    let run = run_with(&[archive.into(), out.into()], dir);
+    assert_eq!(run.out, format!("{}\n", run.wheel(LINUX_WHEEL).display()));
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("dist")).unwrap();
+    let name = OsString::from_vec(b"archive-\xff.zip".to_vec());
+    let run = run_with(&[name, dir.path().join("dist").into()], dir);
+    refused(
+        &run,
+        "not a release platform archive: archive-\u{fffd}.zip\n",
+    );
+}
+
+#[test]
+fn refuses_a_tar_member_it_cannot_take() {
+    let release = release_tar();
+    let with = |member: Vec<u8>| {
+        let mut tar = release.clone();
+        tar.push(member);
+        targz(&tar)
+    };
+    for (kind, why) in [
+        (b'1', "LICENSE is a link"),
+        (b'2', "LICENSE is a link"),
+        (b'5', "LICENSE holds no data"),
+        (b'3', "LICENSE holds no data"),
+    ] {
+        refused(
+            &wrap(LINUX, &with(tar_member("LICENSE", kind, b"", |_| {}))),
+            why,
+        );
+    }
+    // Old tar marks a directory by a trailing slash on a regular file.
+    refused(
+        &wrap(LINUX, &with(tar_member("LICENSE//", 0, b"", |_| {}))),
+        "LICENSE holds no data",
+    );
+    for kind in *b"LKSxXg" {
+        refused(
+            &wrap(LINUX, &with(tar_member("x", kind, b"", |_| {}))),
+            "unsupported tar header type",
+        );
+    }
+    // Data cut short: the last member runs past the end of the archive.
+    let mut tar = release.concat();
+    tar.extend(&file("NOTICE", &[b'n'; 2000])[..1024]);
+    refused(&wrap(LINUX, &gzip(&tar)), "unexpected end of data");
+}
+
+#[test]
+fn refuses_a_bad_first_header_and_ends_at_a_later_one() {
+    // Each edit goes in before the checksum is set, except the first.
+    let cases: [(&str, usize, &[u8]); 4] = [
+        ("bad tar header checksum", 0, b"a"),
+        ("invalid tar header number", 100, b"0o644\0\0\0"),
+        ("invalid tar header number", 108, b"\xff\0\0\0\0\0\0\0"),
+        ("invalid tar header number", 136, b"\xc3\xa9\0"),
+    ];
+    for (why, at, bytes) in cases {
+        let edit = |h: &mut [u8]| h[at..at + bytes.len()].copy_from_slice(bytes);
+        let mut header = tar_member("LICENSE", b'0', b"", |h| {
+            if at > 0 {
+                edit(h);
+            }
+        });
+        if at == 0 {
+            edit(&mut header);
+        }
+        let mut first = vec![header.clone()];
+        first.extend(release_tar());
+        refused(&wrap(LINUX, &targz(&first)), why);
+        // After a good member the same header ends the archive, so NOTICE is missing.
+        let mut later = release_tar();
+        later.insert(2, header);
+        refused(&wrap(LINUX, &targz(&later)), "no member named NOTICE");
+    }
+    let mut huge = tar_member("x", b'0', b"", |h| {
+        h[124..136].fill(0);
+        h[124] = 0o200;
+        h[125] = 1;
+    });
+    huge.extend(release_tar().concat());
+    refused(&wrap(LINUX, &targz(&[huge])), "invalid tar header number");
+    // Python takes the signed sum of the header bytes as well as the unsigned.
+    let mut signed = tar_member("LICENSE", b'0', LICENCE, |h| h[265] = 0xff);
+    signed[148..156].copy_from_slice(b"        ");
+    let sum: i64 = signed[..512].iter().map(|&b| i64::from(b as i8)).sum();
+    signed[148..156].copy_from_slice(format!("{sum:06o}\0 ").as_bytes());
+    let mut tar = release_tar();
+    tar[1] = signed;
+    assert_eq!(wrap(LINUX, &targz(&tar)).code, 0);
+}
+
+#[test]
+fn reads_a_zip_python_read() {
+    let mut stored = release_zip();
+    stored[0].method = 0;
+    stored[1].flags = 0x800;
+    stored[2].name = b"NOTICE\0ignored".to_vec();
+    let (mut body, directory) = zip_parts(&stored);
+    // Bytes before the archive and a comment after it, as a self-extractor has.
+    let mut archive = b"MZ stub".to_vec();
+    let end = end_record(3, directory.len(), body.len(), b"a comment");
+    archive.append(&mut body);
+    archive.extend(directory);
+    archive.extend(end);
+    let run = wrap(WINDOWS, &archive);
+    assert_eq!(run.code, 0, "{}", run.err);
+    assert_eq!(
+        sha256(&std::fs::read(run.wheel(WINDOWS_WHEEL)).unwrap()),
+        WINDOWS_SHA256
+    );
+}
+
+#[test]
+fn refuses_a_zip_directory_it_cannot_read() {
+    let (body, directory) = zip_parts(&release_zip());
+    let archive = |directory: &[u8], size: usize, offset: usize, before: &[u8]| {
+        let mut bytes = body.clone();
+        bytes.extend(directory);
+        bytes.extend(before);
+        bytes.extend(end_record(3, size, offset, b""));
+        bytes
+    };
+    let mut locator = b"PK\x06\x07".to_vec();
+    locator.resize(20, 0);
+    refused(
+        &wrap(
+            WINDOWS,
+            &archive(&directory, directory.len(), body.len(), &locator),
+        ),
+        "ZIP64",
+    );
+    refused(
+        &wrap(
+            WINDOWS,
+            &archive(&directory, body.len() + directory.len() + 1, 0, b""),
+        ),
+        "Bad offset for central directory",
+    );
+    refused(
+        &wrap(WINDOWS, &archive(&directory[..40], 40, body.len(), b"")),
+        "Truncated central directory",
+    );
+    let mut bad = directory.clone();
+    bad[0] = b'X';
+    refused(
+        &wrap(WINDOWS, &archive(&bad, bad.len(), body.len(), b"")),
+        "Bad magic number for central directory",
+    );
+    let mut with_extra = release_zip();
+    with_extra[1].extra = b"UT\x01\x00\x01".to_vec();
+    refused(&wrap(WINDOWS, &zip(&with_extra)), "extra field");
+    let mut newer = release_zip();
+    newer[2].version = 64;
+    refused(&wrap(WINDOWS, &zip(&newer)), "zip version");
+    let mut latin = release_zip();
+    latin.push(member("caf\u{e9}", b""));
+    latin[3].name = b"caf\xe9".to_vec();
+    latin[3].flags = 0x800;
+    refused(&wrap(WINDOWS, &zip(&latin)), "not UTF-8");
+}
+
+#[test]
+fn refuses_a_zip_member_it_cannot_take() {
+    let edited = |edit: &dyn Fn(&mut Member)| {
+        let mut members = release_zip();
+        edit(&mut members[1]);
+        zip(&members)
+    };
+    for (why, archive) in [
+        (
+            "differ",
+            edited(&|m| m.local_name = Some(b"LICENCE".to_vec())),
+        ),
+        (
+            "not UTF-8",
+            edited(&|m| {
+                m.local_name = Some(b"LICENS\xe9".to_vec());
+                m.flags = 0x800;
+                m.name = b"LICENSE".to_vec();
+            }),
+        ),
+        ("encrypted or patched", edited(&|m| m.flags = 1)),
+        ("encrypted or patched", edited(&|m| m.flags = 0x20)),
+        ("encrypted or patched", edited(&|m| m.flags = 0x40)),
+        (
+            "compression method 12 is not read",
+            edited(&|m| m.method = 12),
+        ),
+        ("Bad CRC-32 for file LICENSE", edited(&|m| m.crc = Some(1))),
+    ] {
+        refused(&wrap(WINDOWS, &archive), why);
+    }
+    // A name that matches as UTF-8 in the directory but not as code page 437
+    // in the local header.
+    let mut members = release_zip();
+    members.push(member("LICENSE", LICENCE));
+    members[3].name = b"LICENSE\0\xc3\xa9".to_vec();
+    members[3].flags = 0x800;
+    let mut archive = zip(&members);
+    let local = archive
+        .windows(9)
+        .position(|w| w == b"LICENSE\0\xc3")
+        .unwrap();
+    archive[local - 30 + 7] = 0;
+    refused(&wrap(WINDOWS, &archive), "differ");
+    // Different bytes that decode to the same text (code page 437 0x82 and
+    // UTF-8 C3 A9 are both e acute): Python took the member, this refuses it.
+    let mut members = release_zip();
+    members.push(member("LICENSE", LICENCE));
+    members[3].name = b"LICENSE\0\x82".to_vec();
+    members[3].local_name = Some(b"LICENSE\0\xc3\xa9".to_vec());
+    let mut archive = zip(&members);
+    let local = archive
+        .windows(9)
+        .position(|w| w == b"LICENSE\0\xc3")
+        .unwrap();
+    archive[local - 30 + 7] = 0x08; // The local header's UTF-8 flag.
+    refused(&wrap(WINDOWS, &archive), "differ");
+}
+
+/// Where the 4-byte field at `at` in central directory record `member` is.
+fn field(directory: &[u8], member: usize, at: usize) -> std::ops::Range<usize> {
+    let mut start = 0;
+    for _ in 0..member {
+        start += 46 + u16::from_le_bytes([directory[start + 28], directory[start + 29]]) as usize;
+    }
+    start + at..start + at + 4
+}
+
+fn set(directory: &mut [u8], member: usize, at: usize, value: u32) {
+    let range = field(directory, member, at);
+    directory[range].copy_from_slice(&value.to_le_bytes());
+}
+
+fn with_directory(body: &[u8], directory: &[u8], count: usize) -> Vec<u8> {
+    let mut bytes = body.to_vec();
+    bytes.extend(directory);
+    bytes.extend(end_record(count, directory.len(), body.len(), b""));
+    bytes
+}
+
+#[test]
+fn refuses_zip_data_it_cannot_read() {
+    let (body, directory) = zip_parts(&release_zip());
+    let edited = |member: usize, at: usize, value: usize| {
+        let mut directory = directory.clone();
+        set(&mut directory, member, at, value as u32);
+        with_directory(&body, &directory, 3)
+    };
+    let end = body.len() + directory.len() + 22;
+    refused(
+        &wrap(WINDOWS, &edited(1, 42, end - 5)),
+        "Truncated file header",
+    );
+    let notice = u32::from_le_bytes(directory[field(&directory, 2, 42)].try_into().unwrap());
+    let inside = notice as usize + 10;
+    refused(
+        &wrap(WINDOWS, &edited(1, 42, inside)),
+        "Bad magic number for file header",
+    );
+    refused(
+        &wrap(WINDOWS, &edited(1, 20, 100_000)),
+        "Overlapped entries",
+    );
+    // A second record for the same header: the later one has no room.
+    let mut twice = directory.clone();
+    twice.extend_from_slice(&directory[..46 + 30]);
+    refused(
+        &wrap(WINDOWS, &with_directory(&body, &twice, 4)),
+        "Overlapped entries",
+    );
+    // Bytes missing before the archive put the first member before the file.
+    let mut bytes = body[10..].to_vec();
+    bytes.extend(&directory);
+    bytes.extend(end_record(3, directory.len(), body.len(), b""));
+    refused(&wrap(WINDOWS, &bytes), "negative member offset");
+    // A stored member said to run past the end of the file; a record for an
+    // entry far beyond leaves it room.
+    let mut members = release_zip();
+    members[2].method = 0;
+    members.push(member("zzz", b""));
+    let (body, mut directory) = zip_parts(&members);
+    set(&mut directory, 3, 42, u32::MAX - 1);
+    for at in [20, 24] {
+        set(&mut directory, 2, at, 100_000);
+    }
+    refused(
+        &wrap(WINDOWS, &with_directory(&body, &directory, 4)),
+        "unexpected end of data",
+    );
+    let mut bytes = zip(&release_zip());
+    let at = bytes.windows(7).position(|w| w == b"LICENSE").unwrap() + 7;
+    bytes[at..at + 2].copy_from_slice(&[0xff, 0xff]);
+    refused(&wrap(WINDOWS, &bytes), "Error -3 while decompressing data");
+    // A deflate stream cut short gives part of the data, which fails its CRC.
+    let (body, mut directory) = zip_parts(&release_zip());
+    let packed = u32::from_le_bytes(directory[field(&directory, 1, 20)].try_into().unwrap());
+    set(&mut directory, 1, 20, packed - 3);
+    let cut = with_directory(&body, &directory, 3);
+    refused(&wrap(WINDOWS, &cut), "Bad CRC-32 for file LICENSE");
+}
+
+#[test]
+fn refuses_an_empty_member_whose_data_is_missing() {
+    // NOTICE's local header ends the file, inside the end record's comment;
+    // its record says 1 byte of data holds 0 bytes.
+    let mut members = release_zip();
+    members.push(member("zzz", b""));
+    let (body, mut directory) = zip_parts(&members);
+    let mut local = b"PK\x03\x04\x14\0\0\0\0\0\0\0\x21\0".to_vec();
+    local.extend([0; 12]);
+    local.extend(b"\x06\0\0\0NOTICE");
+    let comment = body.len() + directory.len() + 22;
+    for (at, value) in [(42, comment as u32), (20, 1), (24, 0)] {
+        set(&mut directory, 2, at, value);
+    }
+    set(&mut directory, 3, 42, u32::MAX - 1);
+    let mut bytes = body.clone();
+    bytes.extend(&directory);
+    bytes.extend(end_record(4, directory.len(), body.len(), &local));
+    refused(&wrap(WINDOWS, &bytes), "unexpected end of data");
+}
+
+#[test]
+fn the_command_runs_from_its_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = dir.path().join(LINUX);
+    std::fs::write(&archive, targz(&release_tar())).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_ci-tools"))
+        .arg("calculators-wheel")
+        .args([archive.as_path(), dir.path()])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let wheel = dir.path().join(LINUX_WHEEL);
+    assert_eq!(
+        String::from_utf8(out.stdout).unwrap(),
+        format!("{}\n", wheel.display())
+    );
+}
