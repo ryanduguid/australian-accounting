@@ -10,8 +10,7 @@ set -euo pipefail
 app="$GITHUB_WORKSPACE/apps/aus-accounting-mcp"
 adapter="$app/aus_accounting_mcp/adapters/tax.py"
 version="$(sed -n 's/^CALCULATORS_VERSION = "\(.*\)"$/\1/p' "$adapter")"
-policy="$(sed -n 's/.*release-binary\.yml@\([0-9a-f]\{40\}\)$/\1/p' \
-    "$GITHUB_WORKSPACE/.github/workflows/release-australian-tax-calculators.yml")"
+policy="$(sed -n 's/^CALCULATORS_SIGNER = "\([0-9a-f]\{40\}\)"$/\1/p' "$adapter")"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$policy" =~ ^[0-9a-f]{40}$ ]]
 
 # Match the platform markers in the adapter's executable allowlist.
