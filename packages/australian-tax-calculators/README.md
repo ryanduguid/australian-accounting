@@ -1,6 +1,6 @@
 # Australian tax calculators
 
-Australian Tax Calculators 1.4.0 is a standalone Rust binary with a JSON
+Australian Tax Calculators is a standalone Rust binary with a JSON
 stdin interface. It replaces the Python `austaxcalc` import API. The MCP
 server through 0.9.0 used the 0.2.0 Python package from PyPI. Later versions
 run the calculator executable and require the exact version they were
@@ -16,9 +16,8 @@ keeps the calculator release and MCP integration separate.
 
 </div>
 
-179 calculation worksheets for established facts, 148 of them in the released
-1.4.0; the sections below document their inputs and `worksheet-catalogue` lists
-them. Callers must establish every scope
+179 calculation worksheets for established facts. The sections below document
+their inputs and `worksheet-catalogue` lists them. Callers must establish every scope
 condition before calculating. `personal-tax-estimate` composes the personal
 ones into one year's tax and levies, and `fbt-return` composes the FBT ones
 into an employer's FBT return.
@@ -48,8 +47,8 @@ are the retired Python package; see Install for the releases after 1.4.0.
 
 ## Install
 
-These commands install 1.4.0, the release the published MCP server 0.13.0
-accepts.
+These commands install 2.0.0, the release paired with MCP server 0.14.0.
+For an existing MCP installation, use the calculator version its release pins.
 
 Each `australian-tax-calculators/v*` release on GitHub Releases carries the
 executable for x86_64 Linux (static, musl) and x86_64 Windows, built and
@@ -59,13 +58,13 @@ Release Policy's installer, at its v0.5.0 commit, downloads one, verifies it and
 installs it in one command. On x86_64 Linux:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v1.4.0 --modify-path
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.0.0 --modify-path
 ```
 
 In PowerShell on x86_64 Windows:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v1.4.0 -ModifyPath
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.0.0 -ModifyPath
 ```
 
 It needs the [GitHub CLI](https://cli.github.com/) (`gh`), with no sign-in. It
@@ -88,15 +87,13 @@ Other platforms build from source, as under Build and check. `australian-tax-cal
 runs both commands each week, and with the archive or `SHA256SUMS` altered in
 transit, which they must refuse.
 
-From the release after 1.4.0, the release workflow also publishes the same 2
+The 2.0.0 release workflow also publishes the same 2
 executables, byte for byte, as wheels of the PyPI distribution
 `australian-tax-calculators` for x86_64 Linux and Windows, so
-`uvx australian-tax-calculators` or `pip install australian-tax-calculators`
+`uvx australian-tax-calculators==2.0.0` or `pip install australian-tax-calculators==2.0.0`
 installs the `australian-tax-calculators` command with the released SHA-256
 that the MCP server checks. The job verifies the release's attestations and
-`SHA256SUMS` before it builds them. On other platforms these commands find no
-1.x wheel and can fall back to the retired Python 0.2.0, so build from source
-there.
+`SHA256SUMS` before it builds them. Build from source on other platforms.
 
 ## Use
 
@@ -111,7 +108,7 @@ echo '{"amount": "1100.00", "gst_inclusive": true, "scope_confirmed": true, "yea
 ```
 
 ```json
-{"ok":true,"engine":"australian-tax-calculators","engine_version":"1.4.0","calculation":"gst","period":"2025-26","amounts":{"gst":"100.00","exclusive":"1000.00","inclusive":"1100.00"},"rates":{"gst_rate":"0.10"},"scope":"One ordinary taxable supply at 10%, already classified by the operator. Excludes mixed supplies, exemptions, margin schemes, adjustments, tax invoice rounding across line items, input-credit entitlement and BAS preparation.","sources":["https://smallbusiness.taxsuperandyou.gov.au/goods-and-services-tax/fast-facts"],"source_checked":"2026-09-10","warnings":["Operator-confirmed facts and scope; eligibility is not independently verified.","Worksheet only, not advice, an assessment or a lodgment. Obtain human review."]}
+{"ok":true,"engine":"australian-tax-calculators","engine_version":"2.0.0","calculation":"gst","period":"2025-26","amounts":{"gst":"100.00","exclusive":"1000.00","inclusive":"1100.00"},"rates":{"gst_rate":"0.10"},"scope":"One ordinary taxable supply at 10%, already classified by the operator. Excludes mixed supplies, exemptions, margin schemes, adjustments, tax invoice rounding across line items, input-credit entitlement and BAS preparation.","sources":["https://smallbusiness.taxsuperandyou.gov.au/goods-and-services-tax/fast-facts"],"source_checked":"2026-09-10","warnings":["Operator-confirmed facts and scope; eligibility is not independently verified.","Worksheet only, not advice, an assessment or a lodgment. Obtain human review."]}
 ```
 
 Amounts come back as quoted decimal strings rather than numbers, so an amount
@@ -185,7 +182,7 @@ booleans and counts, ages, days, quarters and scales are JSON integers.
 | `fbt-instalment` | `quarter`, `year_ended`, `scope_confirmed`, and `ato_instalment` or, to vary it, `estimated_tax`, `previous_instalments`, `previous_credits` and `reason_code`; see [FBT instalments](#fbt-instalments) |
 | `fbt-ev-exemption-check` | `vehicle`, `car`, `current_employee`, `first_held_and_used`, `first_retail_sale`, `luxury_car_tax_value`, `luxury_car_tax_on_other_supply`, `year_ended`, `scope_confirmed`; for a plug-in hybrid, `commitment_before_1_april_2025`, `new_commitment_from_1_april_2025` and `exempt_benefit_before_1_april_2025`; see [FBT electric cars exemption](#fbt-electric-cars-exemption) |
 | `fbt-loan` | `daily_balance_total`, `interest_accrued`, `income_use`, `accrued_interest_deduction`, `year_ended`, `scope_confirmed` |
-| `fbt-meal-entertainment` | `method`, `meal_entertainment_expenditure`, `year_ended`, `scope_confirmed`; with `12_week_register`, `register_fringe_benefits_value`, `register_meal_entertainment_value`, `register_first_year` and `register_years_expenditure` |
+| `fbt-meal-entertainment` | `method`, `meal_entertainment_expenditure`, `year_ended`, `scope_confirmed`; with `12_week_register`, `register_fringe_benefits_value`, `register_meal_entertainment_value`, `register_first_year` and, after its first valid year, `register_years_expenditure` |
 | `fbt-car-parking` | `method`, `year_ended`, `scope_confirmed`; with `commercial_parking_station`, `first_business_day_fee`, `benefits`, `lowest_fee` and `employee_contribution`; with `market_value`, `first_business_day_fee`, `benefits`, `market_value` and `employee_contribution`; with `average_cost`, `first_business_day_fee`, `benefits`, `first_day_fee`, `last_day_fee` and `employee_contribution`; with `spaces`, `space_groups`, `employees_at_start`, `employees_at_end`, `eligible_spaces_at_start`, `eligible_spaces_at_end` and `employee_contribution`; with `12_week_register`, `first_business_day_fee`, `register_value`, `availability_days` and `register_first_year` |
 | `fbt-debt-waiver` | `amount_waived`, `year_ended`, `scope_confirmed` |
 | `luxury-car-tax` | `lines`, `year`, `scope_confirmed`; see [Luxury car tax](#luxury-car-tax) |
@@ -244,7 +241,7 @@ booleans and counts, ages, days, quarters and scales are JSON integers.
 | `gst-financial-acquisitions-threshold` | `current_financial_credits`, `current_total_credits`, `future_financial_credits`, `future_total_credits`, `gst_group`, `year`, `scope_confirmed` |
 | `gst-going-concern` | `for_consideration`, `recipient_registration`, `written_agreement`, `all_things_necessary`, `carried_on_until_supply`, `farm_land`, `part_outside_arrangement`, `year`, `scope_confirmed`; see [GST special rules](#gst-special-rules) |
 | `gst-second-hand-goods` | `consideration`, `acquired_for_sale_or_exchange`, `animals_or_plants`, `supply_to_you`, `imported`, `by_way_of_hire`, `resupply_taxable`, `divided_for_resupply`, `valuable_metal`, `leased_before_sale`, `year`, `scope_confirmed`; `resupply_gst` when `consideration` is more than $300 |
-| `gst-error-correction` | `error_kind`, `earlier_period_start`, `earlier_return_due`, `lodged`, `current_gst_turnover`, `net_debit_errors`, `within_period_of_review`, `compliance_activity`, `commissioner_permits`, `already_corrected`, `reckless_or_intentional`, `credit_ceased_under_division_93`, `unrefundable_under_section_105_65`, `year`, `scope_confirmed` (`current_gst_turnover`, `net_debit_errors` and `reckless_or_intentional` evaluated for debit errors only); see [GST corrections](#gst-corrections) |
+| `gst-error-correction` | `error_kind`, `earlier_period_start`, `earlier_return_due`, `lodged`, `current_gst_turnover`, `net_debit_errors`, `within_period_of_review`, `compliance_activity`, `commissioner_permits`, `already_corrected`, `reckless_or_intentional`, `credit_ceased_under_division_93`, `unrefundable_under_section_105_65`, `year`, `scope_confirmed` (`current_gst_turnover`, `net_debit_errors` and `reckless_or_intentional` evaluated for debit errors only); optional `holidays`; see [GST corrections](#gst-corrections) |
 | `gst-credit-time-limit` | `supply_value`, `return_due`, `tax_invoice_held_from`, `return_given`, `assessment_date`, `earlier_attributable_return_given`, `section_29_10_5_election`, `supplier_review_ended_without_invoice`, `supplier_gst_accounted_for`, `special_attribution`, `section_93_10_exception`, `year`, `scope_confirmed`; see [GST corrections](#gst-corrections) |
 | `tourist-refund` | `departure_date`, `departing_by`, `crew_or_in_charge_in_employment`, `trs_port`, `accompanied_baggage`, `minutes_before_departure`, `verification_complied`, `acquired_by_traveller`, `supplier_registered`, `items`, `year`, `scope_confirmed`; see [Tourist refund scheme](#tourist-refund-scheme) |
 | `gst-bad-debt` | `party`, `event`, `amount`, `taxable_or_creditable`, `cash_basis`, `special_rule`, `year`, `scope_confirmed`; `attributed` with `written_off` or `overdue_12_months`, `overdue_from` and `as_at` with `overdue_12_months`, `prior_adjustment` with `recovered`, and for a recipient `reduced_credit_acquisition` and `annual_apportionment`; optional `taxable_proportion` (supplier), `creditable_purpose` and `consideration_extent` (recipient) |
@@ -1176,8 +1173,8 @@ or the register percentage (`12_week_register`, s 37CB), kept exact and shown to
 and it ceases to be valid at the end of a year whose meal entertainment expenses
 were more than 20% higher than its first valid year's (s 37CD).
 `register_years_expenditure` lists each year's expenses from the first valid
-year to the year before this one, oldest first, and the worksheet refuses a
-register that has ceased. The operator establishes that the register was kept
+year to the year before this one, oldest first (omitted or empty in the first
+valid year), and the worksheet refuses a register that has ceased. The operator establishes that the register was kept
 as the Act requires and that no later register replaced it.
 
 `fbt_car_parking` gives a nil taxable value unless `first_business_day_fee`,
@@ -2714,7 +2711,16 @@ unless s 203-20 exempts the entity or the Commissioner permitted the
 percentage. The R&D deferral reduces later PAYG instalment and income tax
 credits (s 205-15(4)). A refund paid in the 3 months after the year's end that
 would put the account into deficit, or further into it, is taken into the year
-(s 205-50(2)).
+(s 205-50(2)) when working out franking deficit tax.
+
+To start the following year's worksheet, copy `rollover.opening_balance` and
+`rollover.rd_deferred_debit_brought_forward` into the corresponding inputs.
+These are the actual amounts at year end, before deeming any later refunds.
+Enter each refund on the date it was received, including its refundable R&D
+part. Enter any additional franking deficit tax arising from a prior-year
+refund as `prior_year_refund_fdt` on the date the liability arises
+(s 205-15(1) item 5). The worksheet already credits any actual opening
+deficit on the first day of the year.
 
 The deficit at the year's end is the franking deficit tax. The year's offset
 is that tax less 30% of the part attributable to item 1, 2, 3, 5 and 6 debits
@@ -3034,9 +3040,12 @@ when its wages are less. A Northern Territory group above its threshold with a
 designated group employer needs `annual_calculation_allowed: true` (Sch 1
 cl 9(1)(c)); otherwise Sch 2 cl 14 applies and it is refused. A group paying
 wages for only part of the year, and a South Australian group with no
-designated group employer, are refused. In these 3 jurisdictions each
+designated group employer, are refused. In every jurisdiction each group
 member's `interstate_wages` must be stated (`"0.00"` where it paid none), as
-GIW is the group's actual interstate wages (Sch 1 cl 7). A New South Wales
+each Act works the group's result on its actual interstate wages (Vic Sch 1
+cl 1, NSW, SA, Tas and NT Sch 1 cl 7, ACT Sch 1 s 1.7, Qld s 33, WA s 17(2));
+an omitted figure is refused, never taken as nil. A person outside the group
+needs none. A New South Wales
 group arising from former entities (s 74A) is not a stated fact this
 worksheet takes, so such a group is not worked. See
 [calculation evidence](docs/calculation-evidence.md#payroll-tax-group).
@@ -4099,7 +4108,10 @@ at a market rent.
 
 - `income`, `expenses` and `rental_only_expenses` are the whole property's
   amounts by the lines of the ATO's rental property worksheet;
-  `ownership_share` (the legal interest, TR 93/32) divides them. `expenses`
+  `ownership_share` (the legal interest, TR 93/32) divides them; a share
+  of more than 10 decimal places is refused
+  (`rental_property.precision_exceeded`), within which each amount is exact
+  to the cent. `expenses`
   relate to the property for the whole period held and are apportioned by
   `days_available` (let or available for rent on commercial terms) over the
   days held from `acquired` to `disposed` in the year; `rental_only_expenses`
@@ -5598,6 +5610,11 @@ $100 million to < $500 million   12 months                                      
 $500 million to < $1 billion     12 months                                        less than $100,000
 $1 billion and over              12 months                                        less than $560,000
 ```
+
+Under Acts Interpretation Act 1901 s 36(2), a last day on a weekend or holiday
+moves to the next day that is neither. Supply any holidays under s 36(3) in
+`holidays` as a list of YYYY-MM-DD dates for the place of lodgment. The calculator
+skips weekends automatically and uses the holidays you state.
 
 `gst-credit-time-limit` tests one input tax credit for a GST return given in
 2024-25 to 2026-27: a tax invoice held when the return is given (GST Act

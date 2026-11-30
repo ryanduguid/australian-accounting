@@ -165,3 +165,27 @@ updates:
     groups:
       connector-npm:
         patterns: ["*"]
+  - package-ecosystem: rust-toolchain
+    directories:
+      - /apps/au-accounting
+      - /apps/aus-accounting-mcp
+      - /apps/lodgeit-calculator-adapter
+      - /packages/ato-benchmark-compare
+      - /packages/au-tax-rates-data
+      - /packages/australian-tax-calculators
+      - /packages/div7a-loan-review
+      - /packages/div7a-loan-review/wasm
+      - /packages/gst-review
+      - /packages/lodgment-calendar
+      - /packages/payday-super-checker
+      - /packages/payday-super-checker/wasm
+      - /packages/solomons-sword
+      - /packages/the-exchequer-tally
+      - /packages/the-wip-tally
+      - /tools/ci-tools
+      - /tools/fixture-screen
+      - /tools/payg-withholding-npm
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

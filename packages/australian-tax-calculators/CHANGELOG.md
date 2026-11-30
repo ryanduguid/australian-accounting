@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### Changed
+
+- `payroll-tax-group` refuses a group member whose `interstate_wages` is
+  omitted in every jurisdiction (`payroll_tax_group.fact_invalid`), as each
+  Act works the group's result on its actual interstate wages; state
+  `"0.00"` where a member paid none. Victoria, Queensland, Western
+  Australia, South Australia and the ACT took an omission as nil, which
+  could find no member liable where a stated figure made the group liable
+  with a $0.00 deduction.
+
+### Fixed
+
+- `help-to-buy`'s `participating_jurisdiction` fact now reads 'a
+  participating State or a Territory (Act s 10)': Help to Buy Act 2024
+  s 15 only administers arrangements in a cooperating State entered before
+  it stopped participating, and s 17 bars new ones there.
+
+## 2.0.0
+
 ### Added
 
 - `cgt-crypto` works out capital gains and losses on crypto assets for
@@ -18,8 +37,8 @@
   Katrina, Alex, Bobbi and Eloise examples.
 - The release also publishes its x86_64 Linux and Windows executables, byte
   for byte, as wheels of the PyPI distribution `australian-tax-calculators`,
-  so `uvx australian-tax-calculators` runs this binary. The 1.x wheels hold no
-  Python module: the 0.2.0 `austaxcalc` import API stays retired.
+  so `uvx australian-tax-calculators` runs this binary. The wheels contain the
+  executable. The Python `austaxcalc` import API ended with 0.2.0.
 - `payroll-tax-group` works New South Wales, Tasmania and the Northern
   Territory from each Act's Sch 1 Pts 3 and 4, read on 27 November 2026:
   the group deduction claimed by the designated group employer, no member
@@ -181,6 +200,24 @@
 
 ### Fixed
 
+- `seniors-pensioners-withholding` lists among its sources the ATO's study
+  and training support loans weekly tax table for payments from 24 September
+  2025 to 30 June 2026, which its 2025-26 study loan component follows.
+- `fbt-meal-entertainment` no longer requires `register_years_expenditure`
+  when `year_ended` is the register's first valid year: s 37CD(3) compares
+  only later years with it, so there is nothing to give. An empty list is
+  still accepted; a later year still requires the list.
+- `rental-property` refuses an `ownership_share` of more than 10 decimal
+  places (new code: `rental_property.precision_exceeded`) and works capital
+  works in the 40-digit context. Within that bound each amount is exact to
+  the cent; a share of 35 places, 0.49999999999999999999999999999999999 of
+  $1,000.01, showed $500.01 of gross rent where it is $500.00, and a 10-place
+  share's capital works could show a cent over.
+- `gst-error-correction`'s debit error time limit begins the day after the
+  earlier return's due date (Acts Interpretation Act 1901 s 36(1) item 6) and
+  ends under s 2G(2). A cutoff on a weekend or stated holiday moves to the
+  next available day under s 36(2). A Saturday 31 October 2026 cutoff moves
+  to Monday 2 November where the Monday is a business day.
 - `foreign-pension-upp`'s shared annuity works the whole dollars of the
   taxpayer's annuity times B - C over the whole annuity's times D, and
   `rental-property`'s loan interest works the interest times the rental
@@ -202,6 +239,13 @@
   amounts add up to the annuity: at an exact half cent both rounded up, so
   $963.915 of a $4,000.00 annuity showed $963.92 excluded and $3,036.09
   assessable, now $3,036.08.
+- `franking-account` returns the actual franking balance and deferred R&D
+  debit in `rollover`. It also accepts `prior_year_refund_fdt` to credit
+  additional deficit tax on the date the liability arises. The return
+  workings continue to include refunds deemed under s 205-50.
+- `payroll-tax-group` now reports no member liable in Victoria, South Australia
+  and the ACT for the modelled whole-year groups with a designated group
+  employer at or below the group threshold.
 - `super-crystallisation` cites s 307-225 as ITAA 1997, not the ITTPA 1997;
   its income stream refusal still cites ITTPA 1997 s 307-125.
 - `age-pension` refuses `rate_before_november_1986` stated without

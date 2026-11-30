@@ -6,7 +6,9 @@ name: calculators-install
 # published release: the command installs an executable that answers
 # --version, and with the archive or SHA256SUMS altered in transit it refuses
 # and installs nothing. The weekly run catches a moved release or installer
-# that no README change would show. Nothing is published.
+# that no README change would show. The Linux job also checks that the release
+# the MCP adapter pins carries attestations from the signer it records.
+# Nothing is published.
 
 on:
   workflow_dispatch:
@@ -20,12 +22,14 @@ on:
       - "apps/aus-accounting-mcp/README.md"
       - ".github/ci/check_calculators_install.*"
       - ".github/workflows/calculators-install.yml"
+      - "apps/aus-accounting-mcp/aus_accounting_mcp/adapters/tax.py"
   pull_request:
     paths:
       - "packages/australian-tax-calculators/README.md"
       - "apps/aus-accounting-mcp/README.md"
       - ".github/ci/check_calculators_install.*"
       - ".github/workflows/calculators-install.yml"
+      - "apps/aus-accounting-mcp/aus_accounting_mcp/adapters/tax.py"
 
 permissions:
   contents: read
@@ -37,6 +41,7 @@ concurrency:
 jobs:
   linux:
     permissions:
+      attestations: read # Verify the pinned release's attestations.
       contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -46,6 +51,27 @@ jobs:
           persist-credentials: false
       - name: Install from the README, then refuse altered downloads
         run: bash .github/ci/check_calculators_install.sh
+      # The MCP release and bundle verify the calculators release with the
+      # version and signer the adapter records; fail here first if the published
+      # release's attestations name another signer.
+      - name: Verify the adapter's calculators release and signer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          adapter=apps/aus-accounting-mcp/aus_accounting_mcp/adapters/tax.py
+          version="$(sed -n 's/^CALCULATORS_VERSION = "\(.*\)"$/\1/p' "$adapter")"
+          signer="$(sed -n 's/^CALCULATORS_SIGNER = "\([0-9a-f]\{40\}\)"$/\1/p' "$adapter")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$signer" =~ ^[0-9a-f]{40}$ ]]
+          tag="australian-tax-calculators/v$version"
+          commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)"
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          cd "$RUNNER_TEMP"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS
+          gh attestation verify SHA256SUMS --repo "$GITHUB_REPOSITORY" \
+            --source-ref "refs/tags/$tag" --source-digest "$commit" \
+            --signer-workflow ryanduguid/release-policy/.github/workflows/release-binary.yml \
+            --signer-digest "$signer"
 
   windows:
     permissions:

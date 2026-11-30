@@ -29,10 +29,10 @@
 </div>
 
 ```bash
-claude mcp add --scope user aus-accounting -- uvx --from 'aus-accounting-mcp==0.13.0' aus-accounting-mcp
+claude mcp add --scope user aus-accounting -- uvx --from 'aus-accounting-mcp==0.14.0' aus-accounting-mcp
 ```
 
-That connects Claude Code; it needs Python 3.14+ and [uv](https://docs.astral.sh/uv/), and no API key. The tax worksheets also need the [australian-tax-calculators 1.4.0 executable](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v1.4.0) on `PATH` ([how](apps/aus-accounting-mcp/README.md#install)); every other tool works without it. For Claude Desktop, download the `.mcpb` file from the [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true) and open it with Claude Desktop. The server runs on your machine, so ChatGPT connectors and the Claude.ai web app, which accept only remote servers, cannot run it. [Other clients](apps/aus-accounting-mcp/README.md#client-integration).
+That connects Claude Code; it needs Python 3.14+ and [uv](https://docs.astral.sh/uv/), and no API key. The tax worksheets also need the [australian-tax-calculators 2.0.0 executable](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.0.0) on `PATH` ([how](apps/aus-accounting-mcp/README.md#install)); every other tool works without it. For Claude Desktop, download the `.mcpb` file from the [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true) and open it with Claude Desktop. The server runs on your machine, so ChatGPT connectors and the Claude.ai web app, which accept only remote servers, cannot run it. [Other clients](apps/aus-accounting-mcp/README.md#client-integration).
 
 Australian Accounting is a set of local tax and payroll calculation engines and an
 MCP server for Australian accountants and bookkeepers, and the developers who build
@@ -46,7 +46,7 @@ links the Rust crates of all 6 instead and is not released yet.
 
 Each tool returns a calculation, the facts it used and the matters it refuses to
 decide. The engines and the MCP server run locally: they read files you point them at, contact no
-service, write to no ledger and lodge nothing. Two boundaries sit outside that: an MCP host sends every tool argument and result to its model provider, and the optional LodgeiT adapter below makes bounded HTTP calls only when you enable it.
+service, write to no ledger and lodge nothing. Two boundaries sit outside that: an MCP host sends every tool argument and result to its model provider, and the optional third-party calculator adapter below makes bounded HTTP calls only when you enable it.
 
 Missing facts stay unknown: a Payday Super row with a fund-receipt date but no matched_amount or remitted_amount evidences when the fund received something, not how much, so the checker leaves it UNKNOWN rather than ON_TIME and names the amount it needs (from payday-super-checker 0.1.7; 0.1.6 and earlier read that receipt as covering the whole SG amount and say so in a caveat). Supply the amount the fund received with every receipt date.
 
@@ -150,10 +150,10 @@ For the MCP server, install Python 3.14+ and [uv](https://docs.astral.sh/uv/), t
 configure your MCP client to run:
 
 ```bash
-uvx --from 'aus-accounting-mcp==0.13.0' aus-accounting-mcp
+uvx --from 'aus-accounting-mcp==0.14.0' aus-accounting-mcp
 ```
 
-The tax worksheets also need the `australian-tax-calculators` 1.4.0 executable on
+The tax worksheets also need the `australian-tax-calculators` 2.0.0 executable on
 `PATH` or at the absolute path in `AUS_TAX_CALCULATORS_BIN`; the
 [MCP install notes](apps/aus-accounting-mcp/README.md#install) say where to get it.
 Without it they refuse with an install message and every other tool works.
@@ -164,7 +164,7 @@ the tools then use bundled data without network requests or record writes. The
 MCP host you connect it to is a separate boundary: it sends every tool argument
 and result to its model provider, so use fabricated data with a hosted model.
 
-The pin selects the published 0.13.0 release, so a new release does not reach you on
+The pin selects the published 0.14.0 release, so a new release does not reach you on
 its own. To move to a later release, replace the version in your client configuration
 with one from [PyPI](https://pypi.org/project/aus-accounting-mcp/);
 uvx downloads it, and later launches reuse the cached copy without a download until
@@ -191,7 +191,7 @@ The tools list ATO benchmark industries, compare supplied expense buckets,
 review Payday Super timing, look up reviewed Division 7A rates, review an
 operator-supplied Division 7A loan, refuse unsupported Division 7A matters and
 generate synthetic CTR/BAS fixtures. They also assess related Payday contributions,
-build a Payday Super evidence pack, calculate 148 bounded tax and super worksheets,
+build a Payday Super evidence pack, calculate 179 bounded tax and super worksheets,
 review GST coding, reconcile BAS figures with the ledger, list lodgment due dates,
 test ABN and ACN check digits, report data freshness and retrieve cited excerpts
 from a local Markdown library, legislation corpus or ATO rulings corpus.
@@ -248,7 +248,7 @@ Australian Accounting holds 13 components, each in its own directory:
 | `packages/the-wip-tally/` | `the-wip-tally` (Rust) | none | `wip-tally` |
 | `apps/au-accounting/` | `au-accounting` (Rust) | none | `au-accounting`, one subcommand per Rust engine |
 | `packages/gst-review/` | `gst-review` (Rust) | none | `gst-review`: GST coding states against registration and BAS-to-ledger reconciliation |
-| `packages/lodgment-calendar/` | `lodgment-calendar` | `lodgmentcalendar` | Python function: ATO lodgment program due dates for BAS, IAS, income tax and FBT returns, `UNKNOWN` where a fact is missing |
+| `packages/lodgment-calendar/` | `lodgment-calendar` | `lodgmentcalendar` | Python function: ATO lodgment program due dates for BAS, IAS, income tax and FBT returns, `UNKNOWN` where a fact is missing; native `bas-checklist` command: a cited BAS preparation checklist (labels, checks, records and due date) for one 2026-27 period |
 | `apps/lodgeit-calculator-adapter/` | `lodgeit-calculator-adapter` (Rust, not released) | none | `lodgeit-adapter`: optional adapter for a third-party calculator service; off by default, makes HTTP calls only when enabled (`LODGEIT_ADAPTER_ENABLED=1` or `--enable-network`) |
 | `packages/au-tax-rates-data/` | `au-tax-rates-data` (Rust, never released on its own) | none | `rates validate`, `snapshot`, `check` and `ato-tables`: ATO rates and thresholds with verbatim source quotes, validated offline |
 

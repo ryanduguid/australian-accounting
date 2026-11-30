@@ -2248,7 +2248,7 @@ pub fn source_review(kind: &str) -> (&'static str, &'static str) {
         ),
         "gst_error_correction" => (
             "2026-11-24",
-            "F2023L01284 ss 4, 6, 7 and 8 (as made, read on the Federal Register of Legislation); TAA 1953 Sch 1 ss 105-65 and 155-35(2); GST Act Division 93, compilation 96 (C2026C00081, from 1 January 2026)",
+            "F2023L01284 ss 4, 6, 7 and 8 (as made, read on the Federal Register of Legislation); TAA 1953 Sch 1 ss 105-65 and 155-35(2); GST Act Division 93, compilation 96 (C2026C00081, from 1 January 2026); Acts Interpretation Act 1901 ss 2G and 36, compilation 39, applied by Legislation Act 2003 s 13(1)(a)",
         ),
         "gst_credit_time_limit" => (
             "2026-11-24",
@@ -3076,7 +3076,7 @@ pub fn library_evidence(kind: &str) -> [(&'static str, &'static str); 4] {
         ),
         "gst_error_correction" => (
             "A New Tax System (Goods and Services Tax) (Correcting GST Errors) Determination 2023",
-            "Sections 4, 6, 7 and 8 and the s 7 table of debit error time and value limits by current GST turnover; no ATO example was read",
+            "Sections 4, 6, 7 and 8 and the s 7 table of debit error time and value limits by current GST turnover; the ATO's 'Types of GST errors' examples (last updated 14 September 2026) give the 18-month day without the s 36(2) move",
             "2023-09-06",
             "2026-11-24",
         ),
@@ -3171,6 +3171,10 @@ pub fn library_evidence(kind: &str) -> [(&'static str, &'static str); 4] {
 /// Inputs a worksheet takes but does not require, with their units.
 pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
     match kind {
+        "gst_error_correction" => vec![(
+            "holidays",
+            "list of at most 100 YYYY-MM-DD dates: holidays under Acts Interpretation Act 1901 s 36(3) where the return may be lodged. For debit errors only. Default none",
+        )],
         "resident_tax" => vec![
             (
                 "part_year_residency_months",
@@ -5018,7 +5022,7 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "register_years_expenditure",
-                "list of AUD decimal strings, 12_week_register only and required there: the employer's total meal entertainment expenses, excluding amounts employees paid as for meal_entertainment_expenditure (FBTAA ss 37AB and 37CB(3)), for each FBT year from register_first_year to the year before year_ended, oldest first, so empty when they are the same year; the register ceased to be valid at the end of a year whose expenses were more than 20% higher than its first valid year's (s 37CD(3))",
+                "list of AUD decimal strings, 12_week_register only and required there when year_ended is after register_first_year: the employer's total meal entertainment expenses, excluding amounts employees paid as for meal_entertainment_expenditure (FBTAA ss 37AB and 37CB(3)), for each FBT year from register_first_year to the year before year_ended, oldest first; omit it, or give it empty, when they are the same year; the register ceased to be valid at the end of a year whose expenses were more than 20% higher than its first valid year's (s 37CD(3))",
             ),
         ],
         "fbt_car_parking" => vec![
@@ -6106,7 +6110,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
             ("employer", "the person id whose group is worked"),
             (
                 "persons",
-                "list of objects: id, taxable_wages (AUD, in the jurisdiction), interstate_wages (AUD), each nil when absent, and carries_on_business (boolean, whether the person carries on a business of its own; required for a person who holds a controlling interest alone)",
+                "list of objects: id, taxable_wages (AUD, in the jurisdiction, nil when absent), interstate_wages (AUD, required for each member of the group, \"0.00\" where it paid none, and nil when absent for a person outside it), and carries_on_business (boolean, whether the person carries on a business of its own; required for a person who holds a controlling interest alone)",
             ),
             (
                 "employed_all_year",
@@ -6215,7 +6219,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "events",
-                "list of at most 10000 objects, each with date (YYYY-MM-DD in the income year; for income_tax_refund up to 3 months after it, s 205-50(2)), type and amount (AUD above nil, the credit or debit the provision gives, or for payg_instalment and income_tax_paid the payment): credits payg_instalment (s 205-15(1) item 1), income_tax_paid (item 2), franked_distribution_received (item 3: the franking credit), franked_distribution_flowed_indirectly (item 4: the share of the franking credit, dated the end of the last interposed entity's income year), tax_offset_refund_excess_paid (item 4A), exploration_credit (item 7), dmt_paid (item 9); debits income_tax_refund (s 205-30(1) item 2, with rd_offset_part, AUD from 0.00 to the amount: the part attributable to a refundable R&D tax offset), linked_distribution (item 5), tax_exempt_bonus_shares (item 6), streaming_determination (item 7), share_capital_tainting (item 7A), untainting_choice (item 7B), on_market_buy_back (item 9), off_market_buy_back (item 9A), selective_capital_reduction (item 9B), dmt_refund (item 14)",
+                "list of at most 10000 objects, each with date (YYYY-MM-DD in the income year; for income_tax_refund up to 3 months after it, s 205-50(2)), type and amount (AUD above nil, the credit or debit the provision gives, or for payg_instalment and income_tax_paid the payment): credits payg_instalment (s 205-15(1) item 1), income_tax_paid (item 2), franked_distribution_received (item 3: the franking credit), franked_distribution_flowed_indirectly (item 4: the share of the franking credit, dated the end of the last interposed entity's income year), tax_offset_refund_excess_paid (item 4A), prior_year_refund_fdt (item 5: additional deficit tax from a prior-year refund, on the date the liability arises), exploration_credit (item 7), dmt_paid (item 9); debits income_tax_refund (s 205-30(1) item 2, with rd_offset_part, AUD from 0.00 to the amount: the part attributable to a refundable R&D tax offset), linked_distribution (item 5), tax_exempt_bonus_shares (item 6), streaming_determination (item 7), share_capital_tainting (item 7A), untainting_choice (item 7B), on_market_buy_back (item 9), off_market_buy_back (item 9A), selective_capital_reduction (item 9B), dmt_refund (item 14)",
             ),
             (
                 "distributions",
@@ -7271,7 +7275,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
             ("applicants", "single, single_parent or joint (s 19)"),
             ("taxable_income", "AUD, whole dollars from 0: taxable income on the most recent notice of assessment, the 2 applicants' combined for joint (s 19)"),
             ("application_date", "date, YYYY-MM-DD, within year and no later than 2026-11-26: the day of application, whose financial year sets the threshold"),
-            ("facts", "object of booleans, each your statement, not tested: citizen, financial_capacity, principal_residence, no_other_assistance, no_property_interest, costs_covered, sole_owners and participating_jurisdiction (ss 17 and 20; Act ss 10 and 15), every one required true"),
+            ("facts", "object of booleans, each your statement, not tested: citizen, financial_capacity, principal_residence, no_other_assistance, no_property_interest, costs_covered, sole_owners and participating_jurisdiction (ss 17 and 20; Act s 10), every one required true"),
         ],
         "help_to_buy_review" => vec![
             ("applicants", "single, single_parent or joint (s 34)"),
@@ -8179,7 +8183,7 @@ pub fn examples(kind: &str) -> Vec<(&'static str, Example)> {
             (
                 "persons",
                 Json(
-                    r#"[{"id": "A", "taxable_wages": "1000000.00"}, {"id": "B", "taxable_wages": "400000.00"}]"#,
+                    r#"[{"id": "A", "taxable_wages": "1000000.00", "interstate_wages": "0.00"}, {"id": "B", "taxable_wages": "400000.00", "interstate_wages": "0.00"}]"#,
                 ),
             ),
             ("related_bodies_corporate", Json(r#"[["A", "B"]]"#)),

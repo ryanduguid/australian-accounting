@@ -375,6 +375,63 @@ fn refund_after_year_end_is_taken_back_when_it_creates_a_deficit() {
 }
 
 #[test]
+fn late_refund_rolls_over_the_actual_balance_and_deferred_rd() {
+    let refund_date = "2026-07-18";
+    let income_tax_refund = refund(refund_date, "200.00", "40.00");
+    let this_year = run(json!({
+        "private_company": true,
+        "opening_balance": "100.00",
+        "events": [&income_tax_refund],
+    }));
+    assert_eq!(amount(&this_year, "closing_balance"), "-60.00");
+    assert_eq!(
+        amount(&this_year, "rd_deferred_debit_carried_forward"),
+        "40.00"
+    );
+    assert_eq!(
+        amount(&this_year, "fdt_from_refunds_after_year_end"),
+        "60.00"
+    );
+    assert_eq!(this_year["return_labels"]["balance"], "-60.00");
+    assert_eq!(
+        this_year["rollover"],
+        json!({"opening_balance": "100.00", "rd_deferred_debit_brought_forward": "0.00"}),
+    );
+
+    let next_year = run(json!({
+        "year": "2026-27",
+        "private_company": true,
+        "opening_balance": this_year["rollover"]["opening_balance"],
+        "rd_deferred_debit_brought_forward": this_year["rollover"]["rd_deferred_debit_brought_forward"],
+        "events": [
+            income_tax_refund,
+            ev(refund_date, "prior_year_refund_fdt", "60.00"),
+        ],
+    }));
+    assert_eq!(next_year["ledger"][1]["date"], refund_date);
+    assert_eq!(next_year["ledger"][1]["credit"], "60.00");
+    assert_eq!(
+        next_year["rollover"],
+        json!({"opening_balance": "0.00", "rd_deferred_debit_brought_forward": "40.00"}),
+    );
+}
+
+#[test]
+fn late_refund_credit_supplements_the_credit_for_the_actual_opening_deficit() {
+    let r = run(json!({
+        "year": "2026-27",
+        "opening_balance": "-50.00",
+        "events": [
+            refund("2026-08-01", "75.00", "0.00"),
+            ev("2026-08-01", "prior_year_refund_fdt", "75.00"),
+        ],
+    }));
+    assert_eq!(r["ledger"][0]["credit"], "50.00");
+    assert_eq!(r["ledger"][2]["credit"], "75.00");
+    assert_eq!(amount(&r, "closing_balance"), "0.00");
+}
+
+#[test]
 fn refund_more_than_3_months_after_is_refused() {
     assert_eq!(
         code(json!({"events": [refund("2026-10-01", "1000.00", "0.00")]})),

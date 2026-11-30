@@ -9,7 +9,7 @@ About, repository topics, README, `pyproject.toml`, `glama.json`, and
 Description:
 
 ```text
-Local MCP for ATO benchmarks, Payday Super timing, limited Division 7A loan reviews, 148 bounded tax and super worksheets and cited local Markdown retrieval. Synthetic SBR fixtures. Not advice.
+Local MCP for ATO benchmarks, Payday Super timing, limited Division 7A loan reviews, 179 bounded tax and super worksheets and cited local Markdown retrieval. Synthetic SBR fixtures. Not advice.
 ```
 
 Website:
@@ -122,7 +122,7 @@ anything a later edit added.
 Copy prepared for the next authorised profile update:
 
 ```text
-Local MCP for Australian accountants: ATO benchmarks, Payday Super timing, limited Division 7A reviews, 148 bounded tax and super worksheets and cited legislation search. Synthetic CTR/BAS test data. Not advice.
+Local MCP for Australian accountants: ATO benchmarks, Payday Super timing, limited Division 7A reviews, 179 bounded tax and super worksheets and cited legislation search. Synthetic CTR/BAS test data. Not advice.
 ```
 
 The package contains no reference library. Retrieval requires an authorised local
@@ -179,7 +179,9 @@ to the release-policy commit the release workflow pinned when `tag` was cut:
   `aus-accounting-mcp/v0.6.0`;
 - `0f7ca4ce0ba2e7ea52fc611149a42cd5d0a26f6c` for later releases up to and
   including `aus-accounting-mcp/v0.7.1`;
-- `ca5492bd09693be9e1fd47d980e2740ef8daf023` for later releases, the commit the
+- `ca5492bd09693be9e1fd47d980e2740ef8daf023` for later releases up to and
+  including `aus-accounting-mcp/v0.14.0`;
+- `c804e3f9ddfbb9ca86963680ea52d1f97ce6c4be` for later releases, the commit the
   release workflow now pins.
 
 Update `tag` and `signer` if the intended version changes and run these checks
