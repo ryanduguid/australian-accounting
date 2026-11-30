@@ -5,10 +5,11 @@ name: Release australian-tax-calculators
 # release-policy workflow binds the tag, the crate directory, VERSION, the
 # literal Cargo.toml version, the RELEASE_NOTES.md header, Cargo.lock and the
 # main commit before it builds the Linux and Windows executables, attests them
-# and publishes the immutable GitHub release. The pypi job then wraps those 2
+# and publishes the immutable GitHub release. The wheels job then wraps those 2
 # attested executables, byte for byte, in wheels of the PyPI distribution
-# australian-tax-calculators through its trusted publisher. Nothing goes to
-# crates.io.
+# australian-tax-calculators, and the pypi job publishes those wheels through
+# its trusted publisher without checking out or building anything. Nothing
+# goes to crates.io.
 
 on:
   push:
@@ -43,27 +44,29 @@ jobs:
       source-directory: packages/australian-tax-calculators
       tag-prefix: australian-tax-calculators
 
-  pypi:
-    name: publish to PyPI
+  wheels:
+    name: build the PyPI wheels
     needs: release
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment:
-      name: pypi-australian-tax-calculators
-      url: https://pypi.org/p/australian-tax-calculators
     permissions:
       attestations: read # Verify the release assets' attestations.
       contents: read # Download the published release assets.
-      id-token: write # Mint the OIDC token PyPI Trusted Publishing verifies.
     steps:
-      - name: Check out the wheel script and the release-policy pin
+      - name: Check out the wheel command and the release-policy pin
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: |
-            .github/ci/calculators_wheel.py
+            tools/ci-tools/
             .github/workflows/release-australian-tax-calculators.yml
           sparse-checkout-cone-mode: false
+
+      - name: Build the wheel command
+        working-directory: tools/ci-tools
+        run: |
+          rustup toolchain install --profile minimal
+          cargo build --locked --release --quiet
 
       - name: Wrap the attested release executables in wheels
         env:
@@ -87,8 +90,32 @@ jobs:
           sha256sum --check --ignore-missing --strict SHA256SUMS
           for archive in "${archives[@]}"; do
             gh attestation verify "$archive" "${pins[@]}"
-            python3 -I "$GITHUB_WORKSPACE/.github/ci/calculators_wheel.py" "$archive" "$GITHUB_WORKSPACE/dist"
+            "$GITHUB_WORKSPACE/tools/ci-tools/target/release/ci-tools" calculators-wheel \
+              "$archive" "$GITHUB_WORKSPACE/dist"
           done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pypi-wheels
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  pypi:
+    name: publish to PyPI
+    needs: wheels
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi-australian-tax-calculators
+      url: https://pypi.org/p/australian-tax-calculators
+    permissions:
+      id-token: write # Mint the OIDC token PyPI Trusted Publishing verifies.
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pypi-wheels
+          path: dist
 
       - name: Publish to PyPI via trusted publishing
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

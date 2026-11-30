@@ -88,10 +88,11 @@ CALCULATORS_RELEASE = r"""name: Release australian-tax-calculators
 # release-policy workflow binds the tag, the crate directory, VERSION, the
 # literal Cargo.toml version, the RELEASE_NOTES.md header, Cargo.lock and the
 # main commit before it builds the Linux and Windows executables, attests them
-# and publishes the immutable GitHub release. The pypi job then wraps those 2
+# and publishes the immutable GitHub release. The wheels job then wraps those 2
 # attested executables, byte for byte, in wheels of the PyPI distribution
-# australian-tax-calculators through its trusted publisher. Nothing goes to
-# crates.io.
+# australian-tax-calculators, and the pypi job publishes those wheels through
+# its trusted publisher without checking out or building anything. Nothing
+# goes to crates.io.
 
 on:
   push:
@@ -126,27 +127,29 @@ jobs:
       source-directory: packages/australian-tax-calculators
       tag-prefix: australian-tax-calculators
 
-  pypi:
-    name: publish to PyPI
+  wheels:
+    name: build the PyPI wheels
     needs: release
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment:
-      name: pypi-australian-tax-calculators
-      url: https://pypi.org/p/australian-tax-calculators
     permissions:
       attestations: read # Verify the release assets' attestations.
       contents: read # Download the published release assets.
-      id-token: write # Mint the OIDC token PyPI Trusted Publishing verifies.
     steps:
-      - name: Check out the wheel script and the release-policy pin
+      - name: Check out the wheel command and the release-policy pin
         uses: actions/checkout@<sha> # v<version>
         with:
           persist-credentials: false
           sparse-checkout: |
-            .github/ci/calculators_wheel.py
+            tools/ci-tools/
             .github/workflows/release-australian-tax-calculators.yml
           sparse-checkout-cone-mode: false
+
+      - name: Build the wheel command
+        working-directory: tools/ci-tools
+        run: |
+          rustup toolchain install --profile minimal
+          cargo build --locked --release --quiet
 
       - name: Wrap the attested release executables in wheels
         env:
@@ -170,8 +173,32 @@ jobs:
           sha256sum --check --ignore-missing --strict SHA256SUMS
           for archive in "${archives[@]}"; do
             gh attestation verify "$archive" "${pins[@]}"
-            python3 -I "$GITHUB_WORKSPACE/.github/ci/calculators_wheel.py" "$archive" "$GITHUB_WORKSPACE/dist"
+            "$GITHUB_WORKSPACE/tools/ci-tools/target/release/ci-tools" calculators-wheel \
+              "$archive" "$GITHUB_WORKSPACE/dist"
           done
+
+      - uses: actions/upload-artifact@<sha> # v<version>
+        with:
+          name: pypi-wheels
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  pypi:
+    name: publish to PyPI
+    needs: wheels
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi-australian-tax-calculators
+      url: https://pypi.org/p/australian-tax-calculators
+    permissions:
+      id-token: write # Mint the OIDC token PyPI Trusted Publishing verifies.
+    steps:
+      - uses: actions/download-artifact@<sha> # v<version>
+        with:
+          name: pypi-wheels
+          path: dist
 
       - name: Publish to PyPI via trusted publishing
         uses: pypa/gh-action-pypi-publish@<sha> # v<version>
@@ -257,8 +284,9 @@ class ReleaseChecksTests(unittest.TestCase):
         self.assertTrue(notes.startswith(f"# v{version}\n"))
 
     def test_the_calculators_release_workflow_is_the_reviewed_text(self) -> None:
-        # The pypi job publishes from a tag only, through trusted publishing, and
-        # wraps only assets whose attestations and sums it has verified first.
+        # The wheels job wraps only assets whose attestations and sums it has
+        # verified first, and the pypi job publishes those wheels from a tag only,
+        # through trusted publishing, running nothing from the repository.
         # GitHub reads every byte of the file (a '#' line in a run block is
         # script, and its ${{ }} is expanded), and the triggers, permissions,
         # concurrency and the other job shape the pypi job too, so the whole file
