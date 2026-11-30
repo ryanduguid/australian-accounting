@@ -43,7 +43,7 @@ pub(super) fn rate_of_return(net: &[Decimal]) -> Result<Decimal> {
     if sign(&horner(net, &lo)?)? != tail || sign(&horner(net, &hi)?)? != lead {
         return refuse(
             "tofa_accruals.rate_out_of_range",
-            "The rate of return per interval falls outside -75% to 300%, the bounds of this worksheet.",
+            "The rate of return per interval is -75% or less, or 300% or more, beyond the bounds of this worksheet.",
         );
     }
     for _ in 0..BISECTIONS {
