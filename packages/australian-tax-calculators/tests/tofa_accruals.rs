@@ -315,6 +315,106 @@ fn a_qualifying_security_ending_within_12_months_is_excluded() {
     assert!(!applies(&v));
 }
 
+/// A smaller company ('other' under every s 230-455(4) limit).
+fn smaller(v: Value) -> Value {
+    ["aggregated_turnover", "assets", "financial_assets"]
+        .into_iter()
+        .fold(v, |v, key| with(v, key, json!("50000000")))
+}
+
+#[test]
+fn a_qualifying_security_of_13_months_is_reached() {
+    // s 230-455(1)(e)(i): 'within 12 months' is not met by 13 one-month intervals.
+    let v = smaller(input(
+        "2021-22",
+        "2021-07-01",
+        "2022-07-31",
+        1,
+        json!([
+            flow("2021-07-01", "-10000.00"),
+            flow("2022-07-31", "10500.00")
+        ]),
+    ));
+    let r = run(&v);
+    assert_eq!(r["division_230_applies"], true);
+    assert_eq!(r["intervals"].as_array().unwrap().len(), 13);
+    assert_eq!(r["amounts"]["overall_gain_or_loss"], "500.00");
+    assert_eq!(r["amounts"]["first_income_year_amount"], "460.67");
+}
+
+#[test]
+fn section_230_100_4_needs_a_qualifying_security() {
+    // s 230-100(4)(b): an earlier failure brings the entity in, but without a
+    // qualifying security or a choice the accruals method does not apply.
+    let v = with(
+        with(
+            with(smaller(chris()), "qualifying_security", json!(false)),
+            "threshold_failed_earlier",
+            json!(true),
+        ),
+        "accruals_chosen",
+        json!(false),
+    );
+    assert_eq!(code(&v), "tofa_accruals.accruals_not_chosen");
+}
+
+#[test]
+fn section_230_100_4_takes_any_of_the_subsections_whatever_the_kind() {
+    // s 230-100(4)(a)(ii): 'other' fails s 230-455(4) on turnover but meets (2)'s
+    // assets limit; super under (3) only; both apply with no choice.
+    for (kind, figures) in [
+        ("other", ("150000000", "90000000", "10000000")),
+        ("super_or_scheme", ("10000000", "150000000", "10000000")),
+    ] {
+        let v = with(sized(kind, figures, true), "accruals_chosen", json!(false));
+        let r = run(&v);
+        assert_eq!(
+            column(&r, "income_years", "compounding"),
+            ["2000.00", "2400.00", "2880.00", "3456.00"]
+        );
+    }
+}
+
+#[test]
+fn a_half_cent_rounds_up() {
+    // 0.01 over 2 income years of 365 days: 0.005 in the first, rounded half up.
+    let v = with(
+        with(
+            input(
+                "2021-22",
+                "2021-07-01",
+                "2023-06-30",
+                12,
+                json!([flow("2021-07-01", "-100.00"), flow("2023-06-30", "100.01")]),
+            ),
+            "method",
+            json!("straight_line"),
+        ),
+        "approximation_confirmed",
+        json!(true),
+    );
+    let r = run(&v);
+    assert_eq!(
+        column(&r, "income_years", "straight_line"),
+        ["0.01", "0.00"]
+    );
+    assert_eq!(r["amounts"]["first_income_year_amount"], "0.01");
+}
+
+#[test]
+fn a_rate_of_exactly_minus_75_or_300_percent_is_refused() {
+    for end in ["25.00", "400.00"] {
+        let v = input(
+            "2021-22",
+            "2021-07-01",
+            "2022-06-30",
+            12,
+            json!([flow("2021-07-01", "-100.00"), flow("2022-06-30", end)]),
+        );
+        assert_eq!(code(&v), "tofa_accruals.rate_out_of_range", "{end}");
+    }
+}
+
 fn check(cases: Vec<(Value, &str)>) {
     for (v, want) in cases {
         assert_eq!(code(&v), want, "{v}");
