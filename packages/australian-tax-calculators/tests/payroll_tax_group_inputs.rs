@@ -52,6 +52,18 @@ fn malformed_persons_are_refused() {
             json!([{"id": "A", "taxable_wages": "1.00", "carries_on_business": "yes"}]),
             "carries_on_business must be true or false.",
         ),
+        (
+            json!([{"id": "A", "taxable_wages": "1.00", "interstate_wages": null}]),
+            "interstate_wages must be an amount as a string.",
+        ),
+        (
+            json!([{"id": "A", "taxable_wages": "1.00", "interstate_wages": ""}]),
+            "interstate_wages must be an amount as a string.",
+        ),
+        (
+            json!([{"id": "A", "taxable_wages": "1.00", "interstate_wages": "  "}]),
+            "interstate_wages must be an amount as a string.",
+        ),
     ] {
         let (code, text) = refused(&group(json!({"persons": persons})));
         assert_eq!(code, "payroll_tax_group.fact_invalid");
