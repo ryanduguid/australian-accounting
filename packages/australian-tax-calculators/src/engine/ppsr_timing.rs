@@ -556,3 +556,20 @@ pub fn ppsr_timing(
         _ => company_grantor(&given, &period),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_anniversary_requires_the_same_calendar_day() {
+        let leap_day = dates::parse("2028-02-29").unwrap();
+        assert_eq!(
+            years_after(leap_day, 4).unwrap(),
+            dates::parse("2032-02-29").unwrap()
+        );
+        let error = years_after(leap_day, 7).unwrap_err();
+        assert_eq!(error.code(), "ppsr_timing.date_unsettled");
+        assert!(error.to_string().contains("2028-02-29 has no anniversary"));
+    }
+}

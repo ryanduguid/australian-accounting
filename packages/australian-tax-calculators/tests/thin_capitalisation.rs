@@ -1064,14 +1064,19 @@ fn unmodelled_tests_and_periods_are_refused_with_the_provision() {
 
 /// Every general class result recorded on main before Subdivisions 820-B to
 /// 820-E were built (4df634bb) is unchanged: amounts, rates, each deduction's
-/// share and every refusal. Only the descriptive scope, sources, date read
-/// and warnings text may differ.
+/// share and every refusal. Release metadata and descriptive texts may differ.
 #[test]
 fn general_class_results_unchanged() {
     let rows: Vec<Value> =
         serde_json::from_str(include_str!("data/thin_capitalisation_general.json")).unwrap();
     assert_eq!(rows.len(), 11);
-    let text = ["scope", "sources", "source_checked", "warnings"];
+    let text = [
+        "engine_version",
+        "scope",
+        "sources",
+        "source_checked",
+        "warnings",
+    ];
     for row in rows {
         let input = &row["input"];
         match api::evaluate_coded(CMD, input) {

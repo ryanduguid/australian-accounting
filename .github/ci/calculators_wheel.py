@@ -49,8 +49,7 @@ This wheel holds, unchanged, the x86_64 {platform} executable attested in the Gi
 release [australian-tax-calculators/v{version}]({release}). Other platforms build it
 from source; the [README]({source}) gives the worksheets, their inputs and the build.
 
-Versions 0.2.0 and earlier were a Python package with an `austaxcalc` import API,
-which 1.x replaces with this JSON interface.
+Versions 0.2.0 and earlier were a Python package with an `austaxcalc` import API.
 """
 REPOSITORY = "https://github.com/ryanduguid/australian-accounting"
 

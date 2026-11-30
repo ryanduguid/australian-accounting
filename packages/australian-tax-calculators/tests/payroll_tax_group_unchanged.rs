@@ -7,8 +7,7 @@
 //! `tests/data/payroll_tax_group_unchanged.json` holds `payroll-tax-group`
 //! results (or refusal codes) for Victoria, Queensland, Western Australia,
 //! South Australia and the ACT as main gave them at 7f3c3eb1 before the
-//! change. The `scope` and `sources` texts are left out of the comparison:
-//! the change rewords them to name the 3 jurisdictions added.
+//! change. The engine version and the scope and source texts can differ.
 //! On 30 November 2026 Victoria (Sch 1 cl 8), South Australia (Sch 1 cl 8)
 //! and the ACT (Sch 1 s 1.8) were found to free a group with a designated
 //! group employer under its threshold as New South Wales does: their results
@@ -18,9 +17,10 @@
 use australian_tax_calculators::api;
 use serde_json::{Value, json};
 
-/// The result without the texts the change rewords.
+/// The result without release metadata and reworded texts.
 fn worked(mut result: Value) -> Value {
     if let Some(fields) = result.get_mut("ok").and_then(Value::as_object_mut) {
+        fields.remove("engine_version");
         fields.remove("scope");
         fields.remove("sources");
     }
