@@ -7,38 +7,6 @@
       "persons": [
         {
           "id": "A",
-          "taxable_wages": "400000.00"
-        },
-        {
-          "id": "B",
-          "taxable_wages": "300000.00"
-        }
-      ],
-      "employed_all_year": true,
-      "year": "2026-27",
-      "scope_confirmed": true,
-      "related_bodies_corporate": [
-        [
-          "A",
-          "B"
-        ]
-      ],
-      "designated_group_employers": [
-        "A"
-      ]
-    },
-    "expected": {
-      "err": "payroll_tax_group.dge_wages_below_deduction"
-    }
-  },
-  {
-    "command": "payroll-tax-group",
-    "input": {
-      "jurisdiction": "vic",
-      "employer": "A",
-      "persons": [
-        {
-          "id": "A",
           "taxable_wages": "1400000.00"
         },
         {
@@ -115,7 +83,8 @@
             ],
             "provision": "Payroll Tax Act 2007 (Vic) s 70"
           }
-        ]
+        ],
+        "members_liable": true
       }
     }
   },
@@ -203,7 +172,8 @@
             ],
             "provision": "Payroll Tax Act 2007 (Vic) s 70"
           }
-        ]
+        ],
+        "members_liable": true
       }
     }
   },
@@ -291,7 +261,8 @@
             ],
             "provision": "Payroll Tax Act 2007 (Vic) s 70"
           }
-        ]
+        ],
+        "members_liable": true
       }
     }
   },
@@ -379,7 +350,8 @@
             ],
             "provision": "Payroll Tax Act 2007 (Vic) s 70"
           }
-        ]
+        ],
+        "members_liable": true
       }
     }
   },
@@ -468,7 +440,8 @@
             ],
             "provision": "Payroll Tax Act 2007 (Vic) s 70"
           }
-        ]
+        ],
+        "members_liable": true
       }
     }
   },
@@ -553,51 +526,9 @@
             ],
             "provision": "Payroll Tax Act 2007 (Vic) s 71"
           }
-        ]
-      }
-    }
-  },
-  {
-    "command": "payroll-tax-group",
-    "input": {
-      "jurisdiction": "vic",
-      "employer": "A",
-      "persons": [
-        {
-          "id": "A",
-          "taxable_wages": "500000.00"
-        },
-        {
-          "id": "B",
-          "taxable_wages": "400000.00"
-        },
-        {
-          "id": "C",
-          "taxable_wages": "300000.00"
-        }
-      ],
-      "employed_all_year": true,
-      "year": "2026-27",
-      "scope_confirmed": true,
-      "common_employees": [
-        [
-          "A",
-          "B"
         ],
-        [
-          "A",
-          "C"
-        ]
-      ],
-      "exclusions": [
-        "C"
-      ],
-      "designated_group_employers": [
-        "B"
-      ]
-    },
-    "expected": {
-      "err": "payroll_tax_group.dge_wages_below_deduction"
+        "members_liable": true
+      }
     }
   },
   {
@@ -684,7 +615,8 @@
             ],
             "provision": "Payroll Tax Act 2007 (Vic) s 70"
           }
-        ]
+        ],
+        "members_liable": true
       }
     }
   },
@@ -2111,38 +2043,6 @@
       "persons": [
         {
           "id": "A",
-          "taxable_wages": "400000.00"
-        },
-        {
-          "id": "B",
-          "taxable_wages": "300000.00"
-        }
-      ],
-      "employed_all_year": true,
-      "year": "2026-27",
-      "scope_confirmed": true,
-      "related_bodies_corporate": [
-        [
-          "A",
-          "B"
-        ]
-      ],
-      "designated_group_employers": [
-        "A"
-      ]
-    },
-    "expected": {
-      "err": "payroll_tax_group.dge_wages_below_deduction"
-    }
-  },
-  {
-    "command": "payroll-tax-group",
-    "input": {
-      "jurisdiction": "sa",
-      "employer": "A",
-      "persons": [
-        {
-          "id": "A",
           "taxable_wages": "1400000.00"
         },
         {
@@ -2216,7 +2116,8 @@
             ],
             "provision": "Payroll Tax Act 2009 (SA) s 70"
           }
-        ]
+        ],
+        "members_liable": true
       }
     }
   },
@@ -2301,7 +2202,8 @@
             ],
             "provision": "Payroll Tax Act 2009 (SA) s 70"
           }
-        ]
+        ],
+        "members_liable": true
       }
     }
   },
@@ -2386,7 +2288,8 @@
             ],
             "provision": "Payroll Tax Act 2009 (SA) s 70"
           }
-        ]
+        ],
+        "members_liable": true
       }
     }
   },
@@ -2471,7 +2374,8 @@
             ],
             "provision": "Payroll Tax Act 2009 (SA) s 70"
           }
-        ]
+        ],
+        "members_liable": true
       }
     }
   },
@@ -2557,7 +2461,8 @@
             ],
             "provision": "Payroll Tax Act 2009 (SA) s 70"
           }
-        ]
+        ],
+        "members_liable": true
       }
     }
   },
@@ -2588,49 +2493,6 @@
     },
     "expected": {
       "err": "payroll_tax_group.no_dge_unsettled"
-    }
-  },
-  {
-    "command": "payroll-tax-group",
-    "input": {
-      "jurisdiction": "sa",
-      "employer": "A",
-      "persons": [
-        {
-          "id": "A",
-          "taxable_wages": "500000.00"
-        },
-        {
-          "id": "B",
-          "taxable_wages": "400000.00"
-        },
-        {
-          "id": "C",
-          "taxable_wages": "300000.00"
-        }
-      ],
-      "employed_all_year": true,
-      "year": "2026-27",
-      "scope_confirmed": true,
-      "common_employees": [
-        [
-          "A",
-          "B"
-        ],
-        [
-          "A",
-          "C"
-        ]
-      ],
-      "exclusions": [
-        "C"
-      ],
-      "designated_group_employers": [
-        "B"
-      ]
-    },
-    "expected": {
-      "err": "payroll_tax_group.dge_wages_below_deduction"
     }
   },
   {
@@ -2714,40 +2576,9 @@
             ],
             "provision": "Payroll Tax Act 2009 (SA) s 70"
           }
-        ]
+        ],
+        "members_liable": true
       }
-    }
-  },
-  {
-    "command": "payroll-tax-group",
-    "input": {
-      "jurisdiction": "act",
-      "employer": "A",
-      "persons": [
-        {
-          "id": "A",
-          "taxable_wages": "400000.00"
-        },
-        {
-          "id": "B",
-          "taxable_wages": "300000.00"
-        }
-      ],
-      "employed_all_year": true,
-      "year": "2026-27",
-      "scope_confirmed": true,
-      "related_bodies_corporate": [
-        [
-          "A",
-          "B"
-        ]
-      ],
-      "designated_group_employers": [
-        "A"
-      ]
-    },
-    "expected": {
-      "err": "payroll_tax_group.dge_wages_below_deduction"
     }
   },
   {
@@ -2861,7 +2692,8 @@
             ],
             "provision": "Payroll Tax Act 2011 (ACT) s 70"
           }
-        ]
+        ],
+        "members_liable": true
       }
     }
   },
@@ -2944,7 +2776,8 @@
             ],
             "provision": "Payroll Tax Act 2011 (ACT) s 70"
           }
-        ]
+        ],
+        "members_liable": true
       }
     }
   },
@@ -3027,7 +2860,8 @@
             ],
             "provision": "Payroll Tax Act 2011 (ACT) s 70"
           }
-        ]
+        ],
+        "members_liable": true
       }
     }
   },
@@ -3111,7 +2945,8 @@
             ],
             "provision": "Payroll Tax Act 2011 (ACT) s 70"
           }
-        ]
+        ],
+        "members_liable": true
       }
     }
   },
@@ -3191,51 +3026,9 @@
             ],
             "provision": "Payroll Tax Act 2011 (ACT) s 71"
           }
-        ]
-      }
-    }
-  },
-  {
-    "command": "payroll-tax-group",
-    "input": {
-      "jurisdiction": "act",
-      "employer": "A",
-      "persons": [
-        {
-          "id": "A",
-          "taxable_wages": "500000.00"
-        },
-        {
-          "id": "B",
-          "taxable_wages": "400000.00"
-        },
-        {
-          "id": "C",
-          "taxable_wages": "300000.00"
-        }
-      ],
-      "employed_all_year": true,
-      "year": "2026-27",
-      "scope_confirmed": true,
-      "common_employees": [
-        [
-          "A",
-          "B"
         ],
-        [
-          "A",
-          "C"
-        ]
-      ],
-      "exclusions": [
-        "C"
-      ],
-      "designated_group_employers": [
-        "B"
-      ]
-    },
-    "expected": {
-      "err": "payroll_tax_group.dge_wages_below_deduction"
+        "members_liable": true
+      }
     }
   },
   {

@@ -97,6 +97,15 @@ fn the_weekly_tables_examples() {
         let result = run(&facts("1816.23", "weekly", "single", year, loan.clone()));
         assert_eq!(result["amounts"]["weekly_earnings_used"], "1816.99");
         assert_eq!(dollars(&result, "study_loan_component"), expected, "{year}");
+        // Each year's weekly table page is a source: 2025-26's applied from
+        // 24 September 2025 (read 30 November 2026).
+        let sources = result["sources"].to_string();
+        for page in [
+            "weekly-tax-table\"",
+            "weekly-tax-table-24-sept-2025-to-30-june-2026\"",
+        ] {
+            assert!(sources.contains(page), "{page}");
+        }
         assert_eq!(
             component("1816.23", "weekly", "single", year, loan),
             expected

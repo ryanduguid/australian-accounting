@@ -2251,6 +2251,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://www.ato.gov.au/tax-rates-and-codes/schedule-9-tax-table-01-july-2024-to-30-june-2026",
             "https://www.ato.gov.au/tax-rates-and-codes/payg-withholding-schedule-1-statement-of-formulas-for-calculating-amounts-to-be-withheld",
             "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-support-loans-weekly-tax-table",
+            "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-support-loans-weekly-tax-table-24-sept-2025-to-30-june-2026",
             "https://www.ato.gov.au/tax-rates-and-codes/schedule-8-statement-of-formulas-for-calculating-study-and-training-support-loans-components",
             "https://www.legislation.gov.au/F2025L01016/asmade/text",
         ],
@@ -5943,7 +5944,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "help_to_buy.facts_not_stated",
-        "An eligibility fact (Program Directions ss 17 and 20, Act ss 10 and 15) was not stated true.",
+        "An eligibility fact (Program Directions ss 17 and 20, Act s 10) was not stated true.",
     ),
     (
         "help_to_buy.percentage_invalid",
@@ -7253,6 +7254,10 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     (
         "rental_property.interest_redraw",
         "A loan had a redraw or further drawing in the year, which changes its share of principal used for the rental from that day.",
+    ),
+    (
+        "rental_property.precision_exceeded",
+        "ownership_share has more than 10 decimal places.",
     ),
     (
         "rental_property.s26_50_denied",
