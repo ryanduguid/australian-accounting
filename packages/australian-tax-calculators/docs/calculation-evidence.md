@@ -209,7 +209,8 @@ turnover band at its boundary, the last day of each time limit and $75.
 
 The debit error time limit is 'within' a number of months 'after the due
 date', so its last day counts. The months begin the day after the due date
-(Acts Interpretation Act 1901 s 36(1) item 6) and end under s 2G(2): 18 months
+(Acts Interpretation Act 1901 s 36(1) item 6, applied to the determination by
+Legislation Act 2003 s 13(1)(a)) and end under s 2G(2): 18 months
 after 28 February 2025 is 31 August 2026, after 21 January 2025 is 21 July 2026.
 Section 36(2) moves a Saturday, Sunday or stated holiday cutoff to the next
 available day. Section 36(3) determines which holidays apply at the place of

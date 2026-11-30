@@ -40,6 +40,7 @@ pub struct ErrorCorrectionArgs<'a> {
     pub reckless_or_intentional: &'a Arg,
     pub credit_ceased_under_division_93: &'a Arg,
     pub unrefundable_under_section_105_65: &'a Arg,
+    pub holidays: Option<&'a Arg>,
     pub year: &'a Arg,
     pub scope_confirmed: &'a Arg,
 }
@@ -93,7 +94,7 @@ struct Facts {
     lodged: i64,
 }
 
-fn facts(args: &ErrorCorrectionArgs, year: &str, holidays: Option<&Arg>) -> Result<Facts> {
+fn facts(args: &ErrorCorrectionArgs, year: &str) -> Result<Facts> {
     let is_debit = match args.error_kind.text() {
         Some("debit") => true,
         Some("credit") => false,
@@ -121,7 +122,7 @@ fn facts(args: &ErrorCorrectionArgs, year: &str, holidays: Option<&Arg>) -> Resu
     }
     let debit = if is_debit {
         let (months, limit) = debit_limits(&money(args.current_gst_turnover)?)?;
-        let holidays = lodgment_holidays(holidays, "gst_error_correction.fact_invalid")?;
+        let holidays = lodgment_holidays(args.holidays, "gst_error_correction.fact_invalid")?;
         Some(DebitFacts {
             // Months 'after the due date' begin the next day (AIA s 36(1) item 6)
             // and end under s 2G(2).
@@ -190,15 +191,8 @@ fn conditions(args: &ErrorCorrectionArgs, f: &Facts) -> Result<Vec<Value>> {
 /// F2023L01284 ss 6 and 7: whether the error may be corrected in the later
 /// GST return, with each condition.
 pub fn gst_error_correction(args: &ErrorCorrectionArgs) -> Result<Value> {
-    gst_error_correction_with_holidays(args, None)
-}
-
-pub(crate) fn gst_error_correction_with_holidays(
-    args: &ErrorCorrectionArgs,
-    holidays: Option<&Arg>,
-) -> Result<Value> {
     let year = scope(args.scope_confirmed, args.year, KIND)?;
-    let f = facts(args, &year, holidays)?;
+    let f = facts(args, &year)?;
     let rows = conditions(args, &f)?;
     let failing = failing(&rows);
     let mut out = result(KIND, &year, vec![], vec![])?;

@@ -2248,7 +2248,7 @@ pub fn source_review(kind: &str) -> (&'static str, &'static str) {
         ),
         "gst_error_correction" => (
             "2026-11-24",
-            "F2023L01284 ss 4, 6, 7 and 8 (as made, read on the Federal Register of Legislation); TAA 1953 Sch 1 ss 105-65 and 155-35(2); GST Act Division 93, compilation 96 (C2026C00081, from 1 January 2026); Acts Interpretation Act 1901 ss 2G and 36, compilation 39",
+            "F2023L01284 ss 4, 6, 7 and 8 (as made, read on the Federal Register of Legislation); TAA 1953 Sch 1 ss 105-65 and 155-35(2); GST Act Division 93, compilation 96 (C2026C00081, from 1 January 2026); Acts Interpretation Act 1901 ss 2G and 36, compilation 39, applied by Legislation Act 2003 s 13(1)(a)",
         ),
         "gst_credit_time_limit" => (
             "2026-11-24",
@@ -3076,7 +3076,7 @@ pub fn library_evidence(kind: &str) -> [(&'static str, &'static str); 4] {
         ),
         "gst_error_correction" => (
             "A New Tax System (Goods and Services Tax) (Correcting GST Errors) Determination 2023",
-            "Sections 4, 6, 7 and 8 and the s 7 table of debit error time and value limits by current GST turnover; no ATO example was read",
+            "Sections 4, 6, 7 and 8 and the s 7 table of debit error time and value limits by current GST turnover; the ATO's 'Types of GST errors' examples (last updated 14 September 2026) give the 18-month day without the s 36(2) move",
             "2023-09-06",
             "2026-11-24",
         ),

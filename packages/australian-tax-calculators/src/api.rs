@@ -4934,8 +4934,9 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
                 scope_confirmed: &a[11],
             })
         }
-        "gst-error-correction" => engine::gst_error_correction_with_holidays(
-            &engine::ErrorCorrectionArgs {
+        "gst-error-correction" => {
+            let holidays = optional(v, "holidays", Json)?;
+            engine::gst_error_correction(&engine::ErrorCorrectionArgs {
                 error_kind: &a[0],
                 earlier_period_start: &a[1],
                 earlier_return_due: &a[2],
@@ -4949,11 +4950,11 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
                 reckless_or_intentional: &a[10],
                 credit_ceased_under_division_93: &a[11],
                 unrefundable_under_section_105_65: &a[12],
+                holidays: holidays.as_ref(),
                 year: &a[13],
                 scope_confirmed: &a[14],
-            },
-            optional(v, "holidays", Json)?.as_ref(),
-        ),
+            })
+        }
         "gst-credit-time-limit" => engine::gst_credit_time_limit(&engine::CreditTimeLimitArgs {
             supply_value: &a[0],
             return_due: &a[1],
