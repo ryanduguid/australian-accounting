@@ -45,7 +45,8 @@ def test_compatibility_record_matches_published_server_and_engine_owned_fields()
         ),
         "release": f"{CANONICAL_REPOSITORY}/releases/tag/aus-accounting-mcp/v{version}",
     }
-    # Each published engine version must match its distribution pin.
+    # Each engine's version is held to the exact pin in pyproject.toml below, or for
+    # the calculators executable to the adapter's pinned version.
     assert [engine["distribution"] for engine in record["engines"]] == [
         "ato-benchmark-compare",
         "div7a-loan-review",
@@ -70,13 +71,8 @@ def test_compatibility_record_matches_published_server_and_engine_owned_fields()
     for engine in record["engines"]:
         name = engine["distribution"]
         if name == tax.CALCULATORS:
-            if tax.RELEASED_DIGESTS:
-                assert engine["version"] == tax.CALCULATORS_VERSION
-            else:
-                # A pending release uses source builds. Keep the published pair.
-                assert engine["version"] == "1.4.0"
-                version_file = root.parents[1] / "packages" / name / "VERSION"
-                assert version_file.read_text(encoding="utf-8").strip() == tax.CALCULATORS_VERSION
+            # An executable the adapter pins, not a Python requirement.
+            assert engine["version"] == tax.CALCULATORS_VERSION
             continue
         engine_version = importlib.metadata.version(name)
         runtime_versions[name] = engine_version
