@@ -88,10 +88,11 @@ CALCULATORS_RELEASE = r"""name: Release australian-tax-calculators
 # release-policy workflow binds the tag, the crate directory, VERSION, the
 # literal Cargo.toml version, the RELEASE_NOTES.md header, Cargo.lock and the
 # main commit before it builds the Linux and Windows executables, attests them
-# and publishes the immutable GitHub release. The pypi job then wraps those 2
+# and publishes the immutable GitHub release. The wheels job then wraps those 2
 # attested executables, byte for byte, in wheels of the PyPI distribution
-# australian-tax-calculators through its trusted publisher. Nothing goes to
-# crates.io.
+# australian-tax-calculators, and the pypi job publishes those wheels through
+# its trusted publisher without checking out or building anything. Nothing
+# goes to crates.io.
 
 on:
   push:
@@ -126,27 +127,32 @@ jobs:
       source-directory: packages/australian-tax-calculators
       tag-prefix: australian-tax-calculators
 
-  pypi:
-    name: publish to PyPI
+  wheels:
+    name: build the PyPI wheels
     needs: release
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment:
-      name: pypi-australian-tax-calculators
-      url: https://pypi.org/p/australian-tax-calculators
+    outputs:
+      sum-1: ${{ steps.digests.outputs.sum-1 }}
+      sum-2: ${{ steps.digests.outputs.sum-2 }}
     permissions:
       attestations: read # Verify the release assets' attestations.
       contents: read # Download the published release assets.
-      id-token: write # Mint the OIDC token PyPI Trusted Publishing verifies.
     steps:
-      - name: Check out the wheel script and the release-policy pin
+      - name: Check out the wheel command and the release-policy pin
         uses: actions/checkout@<sha> # v<version>
         with:
           persist-credentials: false
           sparse-checkout: |
-            .github/ci/calculators_wheel.py
+            tools/ci-tools/
             .github/workflows/release-australian-tax-calculators.yml
           sparse-checkout-cone-mode: false
+
+      - name: Build the wheel command
+        working-directory: tools/ci-tools
+        run: |
+          rustup toolchain install 1.99 --profile minimal
+          cargo build --locked --release --quiet
 
       - name: Wrap the attested release executables in wheels
         env:
@@ -170,8 +176,55 @@ jobs:
           sha256sum --check --ignore-missing --strict SHA256SUMS
           for archive in "${archives[@]}"; do
             gh attestation verify "$archive" "${pins[@]}"
-            python3 -I "$GITHUB_WORKSPACE/.github/ci/calculators_wheel.py" "$archive" "$GITHUB_WORKSPACE/dist"
+            "$GITHUB_WORKSPACE/tools/ci-tools/target/release/ci-tools" calculators-wheel \
+              "$archive" "$GITHUB_WORKSPACE/dist"
           done
+
+      - name: Record the wheels' digests for the publish job
+        id: digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          mapfile -t sums < <(sha256sum -- *.whl | sort)
+          [[ ${#sums[@]} -eq 2 ]]
+          { echo "sum-1=${sums[0]}"; echo "sum-2=${sums[1]}"; } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@<sha> # v<version>
+        with:
+          name: pypi-wheels
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  pypi:
+    name: publish to PyPI
+    needs: wheels
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi-australian-tax-calculators
+      url: https://pypi.org/p/australian-tax-calculators
+    permissions:
+      id-token: write # Mint the OIDC token PyPI Trusted Publishing verifies.
+    steps:
+      - uses: actions/download-artifact@<sha> # v<version>
+        with:
+          name: pypi-wheels
+          path: dist
+
+      - name: Check the download holds exactly the wheels built
+        env:
+          SUM_1: ${{ needs.wheels.outputs.sum-1 }}
+          SUM_2: ${{ needs.wheels.outputs.sum-2 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          line='^[0-9a-f]{64}  australian_tax_calculators-[0-9A-Za-z_.-]+\.whl$'
+          [[ "$SUM_1" =~ $line && "$SUM_2" =~ $line && "$SUM_1" != "$SUM_2" ]]
+          cd dist
+          [[ "$(find . -mindepth 1 | wc -l)" -eq 2 ]]
+          { echo "$SUM_1"; echo "$SUM_2"; } | sha256sum --check --strict
 
       - name: Publish to PyPI via trusted publishing
         uses: pypa/gh-action-pypi-publish@<sha> # v<version>
@@ -257,8 +310,9 @@ class ReleaseChecksTests(unittest.TestCase):
         self.assertTrue(notes.startswith(f"# v{version}\n"))
 
     def test_the_calculators_release_workflow_is_the_reviewed_text(self) -> None:
-        # The pypi job publishes from a tag only, through trusted publishing, and
-        # wraps only assets whose attestations and sums it has verified first.
+        # The wheels job wraps only assets whose attestations and sums it has
+        # verified first, and the pypi job publishes those wheels from a tag only,
+        # through trusted publishing, running nothing from the repository.
         # GitHub reads every byte of the file (a '#' line in a run block is
         # script, and its ${{ }} is expanded), and the triggers, permissions,
         # concurrency and the other job shape the pypi job too, so the whole file
