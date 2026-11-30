@@ -182,7 +182,7 @@ booleans and counts, ages, days, quarters and scales are JSON integers.
 | `fbt-instalment` | `quarter`, `year_ended`, `scope_confirmed`, and `ato_instalment` or, to vary it, `estimated_tax`, `previous_instalments`, `previous_credits` and `reason_code`; see [FBT instalments](#fbt-instalments) |
 | `fbt-ev-exemption-check` | `vehicle`, `car`, `current_employee`, `first_held_and_used`, `first_retail_sale`, `luxury_car_tax_value`, `luxury_car_tax_on_other_supply`, `year_ended`, `scope_confirmed`; for a plug-in hybrid, `commitment_before_1_april_2025`, `new_commitment_from_1_april_2025` and `exempt_benefit_before_1_april_2025`; see [FBT electric cars exemption](#fbt-electric-cars-exemption) |
 | `fbt-loan` | `daily_balance_total`, `interest_accrued`, `income_use`, `accrued_interest_deduction`, `year_ended`, `scope_confirmed` |
-| `fbt-meal-entertainment` | `method`, `meal_entertainment_expenditure`, `year_ended`, `scope_confirmed`; with `12_week_register`, `register_fringe_benefits_value`, `register_meal_entertainment_value`, `register_first_year` and `register_years_expenditure` |
+| `fbt-meal-entertainment` | `method`, `meal_entertainment_expenditure`, `year_ended`, `scope_confirmed`; with `12_week_register`, `register_fringe_benefits_value`, `register_meal_entertainment_value`, `register_first_year` and, after its first valid year, `register_years_expenditure` |
 | `fbt-car-parking` | `method`, `year_ended`, `scope_confirmed`; with `commercial_parking_station`, `first_business_day_fee`, `benefits`, `lowest_fee` and `employee_contribution`; with `market_value`, `first_business_day_fee`, `benefits`, `market_value` and `employee_contribution`; with `average_cost`, `first_business_day_fee`, `benefits`, `first_day_fee`, `last_day_fee` and `employee_contribution`; with `spaces`, `space_groups`, `employees_at_start`, `employees_at_end`, `eligible_spaces_at_start`, `eligible_spaces_at_end` and `employee_contribution`; with `12_week_register`, `first_business_day_fee`, `register_value`, `availability_days` and `register_first_year` |
 | `fbt-debt-waiver` | `amount_waived`, `year_ended`, `scope_confirmed` |
 | `luxury-car-tax` | `lines`, `year`, `scope_confirmed`; see [Luxury car tax](#luxury-car-tax) |
@@ -241,7 +241,7 @@ booleans and counts, ages, days, quarters and scales are JSON integers.
 | `gst-financial-acquisitions-threshold` | `current_financial_credits`, `current_total_credits`, `future_financial_credits`, `future_total_credits`, `gst_group`, `year`, `scope_confirmed` |
 | `gst-going-concern` | `for_consideration`, `recipient_registration`, `written_agreement`, `all_things_necessary`, `carried_on_until_supply`, `farm_land`, `part_outside_arrangement`, `year`, `scope_confirmed`; see [GST special rules](#gst-special-rules) |
 | `gst-second-hand-goods` | `consideration`, `acquired_for_sale_or_exchange`, `animals_or_plants`, `supply_to_you`, `imported`, `by_way_of_hire`, `resupply_taxable`, `divided_for_resupply`, `valuable_metal`, `leased_before_sale`, `year`, `scope_confirmed`; `resupply_gst` when `consideration` is more than $300 |
-| `gst-error-correction` | `error_kind`, `earlier_period_start`, `earlier_return_due`, `lodged`, `current_gst_turnover`, `net_debit_errors`, `within_period_of_review`, `compliance_activity`, `commissioner_permits`, `already_corrected`, `reckless_or_intentional`, `credit_ceased_under_division_93`, `unrefundable_under_section_105_65`, `year`, `scope_confirmed` (`current_gst_turnover`, `net_debit_errors` and `reckless_or_intentional` evaluated for debit errors only); see [GST corrections](#gst-corrections) |
+| `gst-error-correction` | `error_kind`, `earlier_period_start`, `earlier_return_due`, `lodged`, `current_gst_turnover`, `net_debit_errors`, `within_period_of_review`, `compliance_activity`, `commissioner_permits`, `already_corrected`, `reckless_or_intentional`, `credit_ceased_under_division_93`, `unrefundable_under_section_105_65`, `year`, `scope_confirmed` (`current_gst_turnover`, `net_debit_errors` and `reckless_or_intentional` evaluated for debit errors only); optional `holidays`; see [GST corrections](#gst-corrections) |
 | `gst-credit-time-limit` | `supply_value`, `return_due`, `tax_invoice_held_from`, `return_given`, `assessment_date`, `earlier_attributable_return_given`, `section_29_10_5_election`, `supplier_review_ended_without_invoice`, `supplier_gst_accounted_for`, `special_attribution`, `section_93_10_exception`, `year`, `scope_confirmed`; see [GST corrections](#gst-corrections) |
 | `tourist-refund` | `departure_date`, `departing_by`, `crew_or_in_charge_in_employment`, `trs_port`, `accompanied_baggage`, `minutes_before_departure`, `verification_complied`, `acquired_by_traveller`, `supplier_registered`, `items`, `year`, `scope_confirmed`; see [Tourist refund scheme](#tourist-refund-scheme) |
 | `gst-bad-debt` | `party`, `event`, `amount`, `taxable_or_creditable`, `cash_basis`, `special_rule`, `year`, `scope_confirmed`; `attributed` with `written_off` or `overdue_12_months`, `overdue_from` and `as_at` with `overdue_12_months`, `prior_adjustment` with `recovered`, and for a recipient `reduced_credit_acquisition` and `annual_apportionment`; optional `taxable_proportion` (supplier), `creditable_purpose` and `consideration_extent` (recipient) |
@@ -1173,8 +1173,8 @@ or the register percentage (`12_week_register`, s 37CB), kept exact and shown to
 and it ceases to be valid at the end of a year whose meal entertainment expenses
 were more than 20% higher than its first valid year's (s 37CD).
 `register_years_expenditure` lists each year's expenses from the first valid
-year to the year before this one, oldest first, and the worksheet refuses a
-register that has ceased. The operator establishes that the register was kept
+year to the year before this one, oldest first (omitted or empty in the first
+valid year), and the worksheet refuses a register that has ceased. The operator establishes that the register was kept
 as the Act requires and that no later register replaced it.
 
 `fbt_car_parking` gives a nil taxable value unless `first_business_day_fee`,
@@ -4105,7 +4105,10 @@ at a market rent.
 
 - `income`, `expenses` and `rental_only_expenses` are the whole property's
   amounts by the lines of the ATO's rental property worksheet;
-  `ownership_share` (the legal interest, TR 93/32) divides them. `expenses`
+  `ownership_share` (the legal interest, TR 93/32) divides them; a share
+  of more than 10 decimal places is refused
+  (`rental_property.precision_exceeded`), within which each amount is exact
+  to the cent. `expenses`
   relate to the property for the whole period held and are apportioned by
   `days_available` (let or available for rent on commercial terms) over the
   days held from `acquired` to `disposed` in the year; `rental_only_expenses`
@@ -5604,6 +5607,11 @@ $100 million to < $500 million   12 months                                      
 $500 million to < $1 billion     12 months                                        less than $100,000
 $1 billion and over              12 months                                        less than $560,000
 ```
+
+Under Acts Interpretation Act 1901 s 36(2), a last day on a weekend or holiday
+moves to the next day that is neither. Supply any holidays under s 36(3) in
+`holidays` as a list of YYYY-MM-DD dates for the place of lodgment. The calculator
+skips weekends automatically and uses the holidays you state.
 
 `gst-credit-time-limit` tests one input tax credit for a GST return given in
 2024-25 to 2026-27: a tax invoice held when the return is given (GST Act

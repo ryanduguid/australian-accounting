@@ -269,6 +269,19 @@ fn line<'a>(given: &'a [(String, Decimal)], key: &str) -> Option<&'a Decimal> {
 
 fn ownership(value: &Arg) -> Result<Decimal> {
     match finite_between(value, "0", "1")? {
+        // Exact to the cent within this cap. An amount is at most 1e12 to
+        // the cent, 15 digits, so with a share of 10 places an amount times
+        // the share and up to 366 days is at most 28 digits and exact in the
+        // default context; the 2 roundings after it (the quotient by the
+        // days held and the sum with the rental-only part) move the result
+        // under 1e-15, whilst one that is not a half cent lies at least
+        // 1 / (200 x 10^10 x 366), over 1.3e-15, from one. Capital works,
+        // which also multiply by a rate and the use period's days, are
+        // worked in the 40-digit context.
+        Some(share) if share.exponent() < -10 => refuse(
+            "rental_property.precision_exceeded",
+            "ownership_share must have at most 10 decimal places, as written: beyond that the working precision can miss the exact cent.",
+        ),
         Some(share) if !share.is_zero() => Ok(share),
         _ => invalid("ownership_share must be a decimal fraction above 0 and at most 1."),
     }
