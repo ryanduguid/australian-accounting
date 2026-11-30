@@ -99,6 +99,7 @@ jobs:
           tag="australian-tax-calculators/v$version"
           asset="australian-tax-calculators-$version-x86_64-unknown-linux-musl.tar.gz"
           commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)"
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
           mkdir "$RUNNER_TEMP/calculators"
           cd "$RUNNER_TEMP/calculators"
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --pattern "$asset"
