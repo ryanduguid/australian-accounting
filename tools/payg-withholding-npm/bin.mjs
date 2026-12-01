@@ -21,18 +21,13 @@ async function stdin() {
   return Buffer.concat(chunks);
 }
 
-async function runMcp() {
-  const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
-  for await (const line of lines) {
-    if (!line.trim()) continue;
-    const reply = mcpHandle(line);
-    if (reply) process.stdout.write(`${reply}\n`);
-  }
-}
-
 const args = process.argv.slice(2);
 if (args.length === 1 && args[0] === 'mcp') {
-  await runMcp();
+  createInterface({ input: process.stdin, crlfDelay: Infinity }).on('line', (line) => {
+    if (!line.trim()) return;
+    const reply = mcpHandle(line);
+    if (reply) process.stdout.write(`${reply}\n`);
+  });
 } else {
   const { code, stdout, stderr } = JSON.parse(cli(args, readsStdin(args) ? await stdin() : new Uint8Array(), EOL));
   process.stdout.write(stdout);

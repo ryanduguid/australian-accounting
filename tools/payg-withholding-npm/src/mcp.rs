@@ -94,54 +94,62 @@ fn tools_list_result() -> Value {
                 "idempotentHint": true,
                 "openWorldHint": false,
             },
-            "inputSchema": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": ["earnings", "pay_period", "scale", "year", "scope_confirmed"],
-                "properties": {
-                    "earnings": {
-                        "type": "string",
-                        "description": "Gross earnings and allowances subject to withholding for the pay period, as an AUD decimal string (at most 2 decimal places)."
-                    },
-                    "pay_period": {
-                        "type": "string",
-                        "enum": ["weekly", "fortnightly", "monthly", "quarterly"],
-                        "description": "Regular payment frequency."
-                    },
-                    "scale": {
-                        "type": "integer",
-                        "enum": [1, 2, 3, 4, 5, 6],
-                        "description": "ATO Schedule 1 withholding scale from the payee's declarations (1, 2, 3, 5 or 6 with TFN; 4 with no TFN quoted, which also requires foreign_resident)."
-                    },
-                    "year": {
-                        "type": "string",
-                        "enum": ["2024-25", "2025-26", "2026-27"],
-                        "description": "Australian income year in which the payment is made."
-                    },
-                    "scope_confirmed": {
-                        "type": "boolean",
-                        "description": "True after the operator has established all stated Schedule 1 scope conditions."
-                    },
-                    "foreign_resident": {
-                        "type": "boolean",
-                        "description": "Scale 4 only (required when scale is 4): true for a foreign resident payee, false for an Australian resident."
-                    },
-                    "tax_offsets": {
-                        "type": "string",
-                        "description": "Scales 2, 5 and 6 only: yearly total tax offsets claimed on a Withholding declaration, as an AUD decimal string."
-                    },
-                    "medicare_adjustment_children": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "description": "Scales 2 and 6 only: dependent children claimed on a Medicare levy variation declaration, or 0 for a spouse and no children."
-                    },
-                    "extra_pay_withholding": {
-                        "type": "boolean",
-                        "description": "Weekly and fortnightly pays only: true when the year has 53 weekly or 27 fortnightly pays and the payee asked for the additional amount."
-                    }
-                }
-            }
+            "inputSchema": tool_input_schema(),
         }]
+    })
+}
+
+fn tool_input_schema() -> Value {
+    json!({
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["earnings", "pay_period", "scale", "year", "scope_confirmed"],
+        "properties": tool_properties(),
+    })
+}
+
+fn tool_properties() -> Value {
+    json!({
+        "earnings": {
+            "type": "string",
+            "description": "Gross earnings and allowances subject to withholding for the pay period, as an AUD decimal string (at most 2 decimal places)."
+        },
+        "pay_period": {
+            "type": "string",
+            "enum": ["weekly", "fortnightly", "monthly", "quarterly"],
+            "description": "Regular payment frequency."
+        },
+        "scale": {
+            "type": "integer",
+            "enum": [1, 2, 3, 4, 5, 6],
+            "description": "ATO Schedule 1 withholding scale from the payee's declarations (1, 2, 3, 5 or 6 with TFN; 4 with no TFN quoted, which also requires foreign_resident)."
+        },
+        "year": {
+            "type": "string",
+            "enum": ["2024-25", "2025-26", "2026-27"],
+            "description": "Australian income year in which the payment is made."
+        },
+        "scope_confirmed": {
+            "type": "boolean",
+            "description": "True after the operator has established all stated Schedule 1 scope conditions."
+        },
+        "foreign_resident": {
+            "type": "boolean",
+            "description": "Scale 4 only (required when scale is 4): true for a foreign resident payee, false for an Australian resident."
+        },
+        "tax_offsets": {
+            "type": "string",
+            "description": "Scales 2, 5 and 6 only: yearly total tax offsets claimed on a Withholding declaration, as an AUD decimal string."
+        },
+        "medicare_adjustment_children": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Scales 2 and 6 only: dependent children claimed on a Medicare levy variation declaration, or 0 for a spouse and no children."
+        },
+        "extra_pay_withholding": {
+            "type": "boolean",
+            "description": "Weekly and fortnightly pays only: true when the year has 53 weekly or 27 fortnightly pays and the payee asked for the additional amount."
+        }
     })
 }
 
