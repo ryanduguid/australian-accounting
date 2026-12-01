@@ -11,6 +11,8 @@ name: tests
 # affected linked engines; shared or unknown changes and non-PR events run all.
 
 on:
+  merge_group:
+    types: [checks_requested]
   workflow_dispatch:
   schedule:
     # Weekly, Sundays 21:17 UTC. The Cargo dependency audit also denies unmaintained crates on this run.
@@ -332,7 +334,7 @@ jobs:
     # complete report; a missing one fails the download below.
     if: >-
       !cancelled() && needs.test.result != 'skipped'
-      && (github.event_name == 'push' || github.event_name == 'pull_request')
+      && (github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'merge_group')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -359,7 +361,7 @@ jobs:
     name: upload australian-tax-calculators coverage to Codecov
     needs: [crates, rust]
     if: >-
-      (github.event_name == 'push' || github.event_name == 'pull_request')
+      (github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'merge_group')
       && contains(needs.crates.outputs.ci-matrix, '"package":"australian-tax-calculators"')
     runs-on: ubuntu-latest
     timeout-minutes: 10

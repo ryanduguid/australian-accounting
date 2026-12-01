@@ -363,7 +363,7 @@ jobs:
     needs: test
     # Keep the reusable workflow's native gate independent of Codecov.
     continue-on-error: true
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'merge_group'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

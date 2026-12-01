@@ -17,6 +17,8 @@ name: lodgeit-calculator-adapter
 # removed-jobs: test, lint, dependency-audit, codecov
 
 on:
+  merge_group:
+    types: [checks_requested]
   workflow_dispatch:
   schedule:
     # Weekly, Sundays 21:17 UTC. The Cargo dependency audit also denies unmaintained crates on this run.

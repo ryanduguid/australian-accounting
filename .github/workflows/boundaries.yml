@@ -7,6 +7,8 @@ name: boundaries
 # the orphan check on a test file or crate that no workflow step runs.
 
 on:
+  merge_group:
+    types: [checks_requested]
   workflow_dispatch:
   push:
     branches: [main]
@@ -139,6 +141,14 @@ jobs:
       - name: Install pinned toolchain
         run: rustup toolchain install 1.99 --profile minimal --component rustfmt,clippy,llvm-tools
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        id: install-cargo-llvm-cov
+        continue-on-error: true
+        with:
+          tool: cargo-llvm-cov@0.9.1
+          fallback: none
+      - name: Retry the tool install
+        if: steps.install-cargo-llvm-cov.outcome == 'failure'
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-llvm-cov@0.9.1
           fallback: none
@@ -157,7 +167,7 @@ jobs:
   ci-tools-codecov:
     needs: ci-tools
     if: >-
-      (github.event_name == 'push' || github.event_name == 'pull_request')
+      (github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'merge_group')
       && needs.ci-tools.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
