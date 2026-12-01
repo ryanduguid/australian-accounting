@@ -4,6 +4,9 @@ This project is a review aid. A release is a tagged source snapshot, not a
 determination, and it does not authorise anyone to skip the current-source check
 in `docs/aasb-15-source-notes-2026-08-25.md`.
 
+Use the [crates.io release checks](../../docs/crates-io.md) for the Rust source
+package.
+
 ## Before tagging
 
 1. Confirm the operative AASB 15 compilation at standards.aasb.gov.au. If
