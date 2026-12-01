@@ -15,6 +15,7 @@ CALENDAR = "release-lodgment-calendar.yml"
 # These are component jobs from successful main-branch runs, plus aggregates that
 # require every job in their workflow to succeed; never a skip-tolerant aggregate
 # gate. Review the list when a component's CI contract changes.
+# The Rust selector tests read the workflow names as string literals.
 REQUIRED = {
     "release-aus-accounting-mcp.yml": [
         ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
@@ -36,7 +37,7 @@ REQUIRED = {
         ".github/workflows/codeql.yml: Analyze Rust",
         ".github/workflows/codeql.yml: codeql-gates"
     ],
-    CALENDAR: [
+    "release-lodgment-calendar.yml": [
         ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
         ".github/workflows/ci.yml: lodgment-calendar / build",
         ".github/workflows/ci.yml: lodgment-calendar / dependency-audit",
