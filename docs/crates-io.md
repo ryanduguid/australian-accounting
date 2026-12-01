@@ -7,8 +7,14 @@ The Rust source packages install the same commands built by this repository.
 | `ato-benchmark-compare` | `ato-benchmark-compare` |
 | `div7a-loan-review` | `div7a-loan-review` |
 | `gst-review` | `gst-review` |
+| `lodgment-calendar` | `lodgment-calendar` |
 | `payday-super-checker` | `payday-super-check` |
 | `the-wip-tally` | `wip-tally` |
+
+The first native `lodgment-calendar` release needs its own authorised workflow
+and a fresh review of the ATO sources. The existing tag workflow publishes the
+Python distribution. See the [calendar release requirements](../packages/lodgment-calendar/RELEASING.md)
+before creating a native release tag.
 
 1. On the approved release commit, run the component's documented checks and
    confirm its `<package>/vX.Y.Z` tag points to that commit.
