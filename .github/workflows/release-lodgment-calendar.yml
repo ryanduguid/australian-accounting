@@ -1,12 +1,8 @@
 name: Release lodgment-calendar
 
-# Component release for packages/lodgment-calendar. The namespaced tag
-# lodgment-calendar/vX.Y.Z selects exactly this component: the reusable
-# release-policy workflow binds the tag, the component directory, the
-# distribution identity, the RELEASE_NOTES.md header, the lockfile and the
-# main commit before it builds, attests and publishes the GitHub release.
-# The pypi job then publishes the exact attested distribution through this
-# component's own trusted publisher and environment.
+# Tags below v1 build the attested Python distribution and publish it to
+# PyPI. Tags from v1 use the attested Rust binary release. In either case,
+# Release Policy binds the component version, lockfile and checks on main.
 
 on:
   push:
@@ -21,6 +17,7 @@ concurrency:
 
 jobs:
   release:
+    if: startsWith(github.ref, 'refs/tags/lodgment-calendar/v0.')
     permissions:
       actions: read # Inspect and download only the exact bound release candidate.
       attestations: write # Record provenance and SBOM attestations for release assets.
@@ -40,6 +37,28 @@ jobs:
       source-directory: packages/lodgment-calendar
       tag-prefix: lodgment-calendar
       upload-dist-artifact: true
+
+  native:
+    if: ${{ !startsWith(github.ref, 'refs/tags/lodgment-calendar/v0.') }}
+    permissions:
+      actions: read # Read the required checks on the release commit.
+      attestations: write # Attest the release assets and SBOMs.
+      contents: write # Publish the immutable GitHub release.
+      id-token: write # Obtain the OIDC identity for the attestations.
+    uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@c804e3f9ddfbb9ca86963680ea52d1f97ce6c4be
+    with:
+      artifact-stem: lodgment-calendar
+      required-checks: |
+        .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
+        .github/workflows/ci.yml: lodgment-calendar / check (ubuntu-latest)
+        .github/workflows/ci.yml: lodgment-calendar / check (windows-latest)
+        .github/workflows/ci.yml: lodgment-calendar / check (macos-latest)
+        .github/workflows/ci.yml: lodgment-calendar / Rust dependency-audit
+        .github/workflows/boundaries.yml: boundaries
+        .github/workflows/codeql.yml: Analyze Rust
+        .github/workflows/codeql.yml: codeql-gates
+      source-directory: packages/lodgment-calendar
+      tag-prefix: lodgment-calendar
 
   pypi:
     name: publish to PyPI
