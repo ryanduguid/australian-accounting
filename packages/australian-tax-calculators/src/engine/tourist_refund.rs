@@ -168,21 +168,27 @@ fn assess(items: &[Item], departure: i64) -> Result<Assessed<'_>> {
     Ok(out)
 }
 
-/// Reg 168-5.04's total: the qualifying items' prices, refused when only the
-/// items exported too late would bring it to $300.
-fn threshold_met(a: &Assessed) -> Result<bool> {
+/// State of reg 168-5.04's $300 threshold: `Met` on qualifying items alone,
+/// `Unsettled` when only items exported more than 60 days after acquisition
+/// bring the total to $300, or `Unmet`.
+enum Threshold {
+    Met,
+    Unmet,
+    Unsettled,
+}
+
+fn threshold_state(a: &Assessed) -> Result<Threshold> {
     let mut price = int(0);
     for (_, item, _) in &a.qualifying {
         price = price.add(&item.price)?;
     }
-    let met = !price.lt(&d("300"))?;
-    if !met && !a.acquisition_price.lt(&d("300"))? {
-        return refuse(
-            "tourist_refund.threshold_unsettled",
-            "The items meeting Subdivision 168-A reach $300 only with items exported more than 60 days after acquisition; whether those count towards reg 168-5.04's $300 is not settled by the sources read, so the command does not decide it.",
-        );
+    if !price.lt(&d("300"))? {
+        Ok(Threshold::Met)
+    } else if !a.acquisition_price.lt(&d("300"))? {
+        Ok(Threshold::Unsettled)
+    } else {
+        Ok(Threshold::Unmet)
     }
-    Ok(met)
 }
 
 /// A step adding `terms`, written as numbers; `0` when there are none.
@@ -282,8 +288,15 @@ pub fn tourist_refund(args: &TouristRefundArgs) -> Result<Value> {
         let departure = departure(args.departure_date, &year)?;
         let items = items::items(args.items, departure)?;
         let assessed = assess(&items, departure)?;
-        let rows = claim_conditions(args, threshold_met(&assessed)?)?;
+        let threshold = threshold_state(&assessed)?;
+        let rows = claim_conditions(args, matches!(threshold, Threshold::Met))?;
         let failing = failing(&rows);
+        if matches!(threshold, Threshold::Unsettled) && failing.len() == 1 {
+            return refuse(
+                "tourist_refund.threshold_unsettled",
+                "The items meeting Subdivision 168-A reach $300 only with items exported more than 60 days after acquisition; whether those count towards reg 168-5.04's $300 is not settled by the sources read, so the command does not decide it.",
+            );
+        }
         let eligible = failing.is_empty();
         let rates = vec![
             rate("purchase_threshold", "300"),
