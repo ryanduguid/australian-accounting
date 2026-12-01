@@ -7492,7 +7492,6 @@ pub fn worksheet_catalogue() -> Value {
 }
 
 #[cfg(all(test, feature = "full"))]
-#[cfg(feature = "full")]
 mod tests {
     use super::{basic_tax_authority, int, step};
 

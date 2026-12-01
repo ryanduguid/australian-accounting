@@ -55,15 +55,31 @@ pub(crate) fn handle(line: &str) -> String {
 
 fn dispatch(method: &str, params: Option<&Value>) -> Result<Value, (i64, String)> {
     match method {
-        "initialize" => Ok(initialize_result(params)),
-        "ping" => Ok(json!({})),
-        "tools/list" => Ok(tools_list_result()),
+        "initialize" => Ok(initialize_result(optional_object_params(params)?)),
+        "ping" => {
+            optional_object_params(params)?;
+            Ok(json!({}))
+        }
+        "tools/list" => {
+            optional_object_params(params)?;
+            Ok(tools_list_result())
+        }
         "tools/call" => call_tool(params),
         _ => Err((-32601, format!("method not found: {method}"))),
     }
 }
 
-fn initialize_result(params: Option<&Value>) -> Value {
+fn optional_object_params(
+    params: Option<&Value>,
+) -> Result<Option<&Map<String, Value>>, (i64, String)> {
+    match params {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Object(obj)) => Ok(Some(obj)),
+        Some(_) => Err((-32602, "params must be an object".into())),
+    }
+}
+
+fn initialize_result(params: Option<&Map<String, Value>>) -> Value {
     let requested = params
         .and_then(|p| p.get("protocolVersion"))
         .and_then(Value::as_str);
@@ -211,9 +227,22 @@ mod tests {
             handle(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#),
             ""
         );
+        let null_params_init = parse(&handle(
+            r#"{"jsonrpc":"2.0","id":null,"method":"initialize","params":null}"#,
+        ));
+        assert_eq!(null_params_init["id"], Value::Null);
+        assert_eq!(null_params_init["result"]["protocolVersion"], "2025-11-25");
         assert_eq!(
-            parse(&handle(r#"{"jsonrpc":"2.0","id":2,"method":"ping"}"#))["result"],
+            parse(&handle(
+                r#"{"jsonrpc":"2.0","id":2,"method":"ping","params":null}"#
+            ))["result"],
             json!({})
+        );
+        assert_eq!(
+            parse(&handle(
+                r#"{"jsonrpc":"2.0","id":3,"method":"tools/list","params":{}}"#
+            ))["result"]["tools"][0]["name"],
+            "payg_withholding"
         );
     }
 
@@ -266,6 +295,13 @@ mod tests {
             parse(&handle(r#"{"jsonrpc":"2.0","id":1,"method":"nope"}"#))["error"]["code"],
             -32601
         );
+        for method in ["initialize", "ping", "tools/list"] {
+            for bad in ["[]", "123", r#""text""#, "true"] {
+                let req =
+                    format!(r#"{{"jsonrpc":"2.0","id":1,"method":"{method}","params":{bad}}}"#);
+                assert_eq!(parse(&handle(&req))["error"]["code"], -32602, "{req}");
+            }
+        }
         assert_eq!(
             parse(&handle(r#"{"jsonrpc":"2.0","id":1,"method":"tools/call"}"#))["error"]["code"],
             -32602

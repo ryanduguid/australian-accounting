@@ -5500,9 +5500,14 @@ mod tests {
         assert_eq!(float_repr(value), "7.120236347223045e-307");
         assert_eq!(float_repr(f64::NAN), "nan");
     }
+}
+
+#[cfg(test)]
+mod payg_withholding_tests {
+    use super::*;
 
     #[test]
-    fn evaluate_payg_withholding_validates_inputs_and_matches_evaluate_coded() {
+    fn evaluate_payg_withholding_validates_inputs_and_computes_schedule_1() {
         let valid = serde_json::json!({
             "earnings": "1500.00",
             "pay_period": "weekly",
@@ -5510,10 +5515,11 @@ mod tests {
             "year": "2026-27",
             "scope_confirmed": true
         });
-        assert_eq!(
-            evaluate_payg_withholding(&valid).unwrap(),
-            evaluate_coded("payg-withholding", &valid).unwrap()
-        );
+        let result = evaluate_payg_withholding(&valid).unwrap();
+        assert_eq!(result["amounts"]["withholding"], "299.00");
+        #[cfg(feature = "full")]
+        assert_eq!(result, evaluate_coded("payg-withholding", &valid).unwrap());
+
         assert_eq!(
             evaluate_payg_withholding(&serde_json::json!([1]))
                 .unwrap_err()
@@ -5532,5 +5538,19 @@ mod tests {
                 .code,
             "input.missing_field"
         );
+        assert_eq!(
+            evaluate_payg_withholding(&serde_json::json!({
+                "earnings": "1500.00",
+                "pay_period": "weekly",
+                "scale": 2,
+                "year": "2027-28",
+                "scope_confirmed": true
+            }))
+            .unwrap_err()
+            .code,
+            "period.unsupported"
+        );
+        assert_eq!(crate::metadata::source_review("nope"), ("", ""));
+        assert!(crate::metadata::supported_periods("nope").is_empty());
     }
 }
