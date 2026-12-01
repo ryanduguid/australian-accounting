@@ -254,7 +254,52 @@ fn trustee_worked_example_t1() {
     assert_eq!(t["provision"], "s 99A(4A) ITAA 1936");
     assert_eq!(t["trustee_tax"], "11250.00");
     assert_eq!(r["total_trustee_tax"], "12338.00");
-    assert_eq!(r["not_computed"], "Medicare levy, tax offsets and credits");
+    // 2% of the s 99A part; the s 98 share's levy is left out.
+    assert_eq!(t["medicare_levy"], "500.00");
+    assert_eq!(r["section_99a_medicare_levy"], "500.00");
+    assert_eq!(r["total_trustee_tax_and_section_99a_levy"], "12838.00");
+    assert!(
+        r["not_computed"]
+            .as_str()
+            .unwrap()
+            .starts_with("Medicare levy other than")
+    );
+}
+
+#[test]
+fn trustee_medicare_levy_on_the_section_99a_part() {
+    // A trustee assessed under s 99A on $54,285.71: tax 45% = 24,428.5695 and
+    // levy 2% = 1,085.7142, each rounded half up to the cent.
+    let r = trust(json!({"net_income": "54285.71", "income_of_trust_estate": "0"}));
+    let t = &r["no_beneficiary_presently_entitled"];
+    assert_eq!(t["provision"], "s 99A(4) ITAA 1936");
+    assert_eq!(t["trustee_tax"], "24428.57");
+    assert_eq!(t["medicare_levy"], "1085.71");
+    assert_eq!(r["total_trustee_tax"], "24428.57");
+    assert_eq!(r["total_trustee_tax_and_section_99a_levy"], "25514.28");
+    // No small-income relief under s 99A; 0.005 rounds half up.
+    let t = unallocated(2027, "0.25", json!({}));
+    assert_eq!(
+        (t["trustee_tax"].as_str(), t["medicare_levy"].as_str()),
+        (Some("0.11"), Some("0.01"))
+    );
+    // Under s 99, or a will or intestacy estate under s 99A: not computed.
+    for extra in [
+        bankrupt(),
+        json!({"section_99a_2_kind": "will_or_intestacy", "commissioner_opinion_99a_unreasonable": false}),
+    ] {
+        let r = trust(merge(extra, json!({"income_of_trust_estate": "0"})));
+        assert_eq!(r["section_99a_medicare_levy"], Value::Null);
+        assert_eq!(r["total_trustee_tax_and_section_99a_levy"], Value::Null);
+        assert_ne!(r["total_trustee_tax"], Value::Null);
+    }
+    // Other s 99A(2) kinds under s 99A are levied.
+    let t = unallocated(
+        2025,
+        "1000",
+        json!({"section_99a_2_kind": "bankrupt_property", "commissioner_opinion_99a_unreasonable": false}),
+    );
+    assert_eq!(t["medicare_levy"], "20.00");
 }
 
 #[test]
@@ -486,6 +531,8 @@ fn trustee_nil_trust_income_and_nil_net_income() {
     assert!(e.contains("more than the income"), "{e}");
     let r = trust(json!({"net_income": "0", "beneficiaries": [ben("A", "40000", json!({}))]}));
     assert_eq!(r["total_trustee_tax"], "0.00");
+    assert_eq!(r["section_99a_medicare_levy"], "0.00");
+    assert_eq!(r["total_trustee_tax_and_section_99a_levy"], "0.00");
     assert_eq!(
         r["no_beneficiary_presently_entitled"]["provision"],
         Value::Null
