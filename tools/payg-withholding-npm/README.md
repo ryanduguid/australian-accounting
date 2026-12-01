@@ -38,6 +38,32 @@ echo '{"earnings":"1500","pay_period":"weekly","scale":2,"year":"2026-27","scope
 A refusal prints `error: <message>` on stderr and exits 2; `--refusal-json` also
 prints `{"ok": false, "code": "<code>", "message": "<message>"}` on stdout.
 
+## MCP server
+
+Run as a stdio MCP server exposing the `payg_withholding` tool:
+
+```sh
+npx -y payg-withholding mcp
+```
+
+Or add the stdio command to an MCP client configuration:
+
+```json
+{
+  "mcpServers": {
+    "payg-withholding": {
+      "command": "npx",
+      "args": ["-y", "payg-withholding", "mcp"]
+    }
+  }
+}
+```
+
+The `payg_withholding` tool validates inputs identically to the CLI and returns
+`isError: true` with the structured refusal in `structuredContent` when scope
+confirmation is missing or any input is refused. From a local tarball before
+publishing, pass `--package ./payg-withholding-0.1.0.tgz` to `npx`.
+
 From code:
 
 ```js

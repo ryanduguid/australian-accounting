@@ -5,7 +5,8 @@
 
 // npm runs a JavaScript entry point; the arguments, input and every decision go to the Rust build.
 import { EOL } from 'node:os';
-import { cli, readsStdin } from './pkg/payg_withholding_npm.js';
+import { createInterface } from 'node:readline';
+import { cli, mcpHandle, readsStdin } from './pkg/payg_withholding_npm.js';
 
 // The command line reads at most 8 MiB and a byte, then refuses; stop there too
 // rather than wait for the end of a longer input.
@@ -20,8 +21,21 @@ async function stdin() {
   return Buffer.concat(chunks);
 }
 
+async function runMcp() {
+  const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  for await (const line of lines) {
+    if (!line.trim()) continue;
+    const reply = mcpHandle(line);
+    if (reply) process.stdout.write(`${reply}\n`);
+  }
+}
+
 const args = process.argv.slice(2);
-const { code, stdout, stderr } = JSON.parse(cli(args, readsStdin(args) ? await stdin() : new Uint8Array(), EOL));
-process.stdout.write(stdout);
-process.stderr.write(stderr);
-process.exitCode = code;
+if (args.length === 1 && args[0] === 'mcp') {
+  await runMcp();
+} else {
+  const { code, stdout, stderr } = JSON.parse(cli(args, readsStdin(args) ? await stdin() : new Uint8Array(), EOL));
+  process.stdout.write(stdout);
+  process.stderr.write(stderr);
+  process.exitCode = code;
+}

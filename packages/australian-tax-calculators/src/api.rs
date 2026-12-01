@@ -14,6 +14,7 @@ use std::collections::HashSet;
 
 /// `contract-register`, a command over a contracts CSV rather than one JSON
 /// object; see [`crate::contract_register`].
+#[cfg(feature = "full")]
 pub use crate::contract_register::command as contract_register;
 
 /// A refusal at the JSON boundary: its stable code and the message.
@@ -81,6 +82,7 @@ pub fn repeated_key(bytes: &[u8]) -> Option<String> {
 }
 
 /// Every refusal code and the failure it names.
+#[cfg(feature = "full")]
 pub fn refusal_codes() -> &'static [(&'static str, &'static str)] {
     crate::texts::REFUSAL_CODES
 }
@@ -103,7 +105,9 @@ use Kind::{Dec, Json, Raw};
 
 /// The FBT benefit worksheets' positional parameters. Their other inputs depend
 /// on the method, so [`benefit_inputs`] passes them by name.
+#[cfg(feature = "full")]
 const FBT_YEAR_ARGS: &[(&str, Kind)] = &[("year_ended", Raw), ("scope_confirmed", Raw)];
+#[cfg(feature = "full")]
 const FBT_METHOD_ARGS: &[(&str, Kind)] = &[
     ("method", Raw),
     ("year_ended", Raw),
@@ -121,6 +125,7 @@ const PAY_ARGS: &[(&str, Kind)] = &[
 
 /// Schedule 3's parameters and Schedule 2's after the first 2. The daily and
 /// casual table takes those the 2 schedules share.
+#[cfg(feature = "full")]
 const PAYEE_ARGS: &[(&str, Kind)] = &[
     ("performances_per_week", Raw),
     ("performances_per_day", Raw),
@@ -135,6 +140,7 @@ const PAYEE_ARGS: &[(&str, Kind)] = &[
 ];
 
 /// The parameters of the worksheets that take taxable income alone.
+#[cfg(feature = "full")]
 const TAXABLE_INCOME_ARGS: &[(&str, Kind)] = &[
     ("taxable_income", Dec),
     ("year", Raw),
@@ -142,6 +148,7 @@ const TAXABLE_INCOME_ARGS: &[(&str, Kind)] = &[
 ];
 
 /// Builds a static slice of `(name, Kind)` pairs, defaulting `Kind` to [`Raw`].
+#[cfg(feature = "full")]
 macro_rules! cmd_args {
     (@arg ($field:ident : $kind:ident)) => {
         (stringify!($field), $kind)
@@ -156,6 +163,7 @@ macro_rules! cmd_args {
 
 /// Command, the worksheet's parameters in the original order.
 /// The inputs of the 3 commands Pension Rate Calculator A works out.
+#[cfg(feature = "full")]
 const PENSION_ARGS: &[(&str, Kind)] = &[
     ("date", Raw),
     ("relationship", Raw),
@@ -168,6 +176,7 @@ const PENSION_ARGS: &[(&str, Kind)] = &[
     ("scope_confirmed", Raw),
 ];
 
+#[cfg(feature = "full")]
 const COMMAND_ARGS: &[(&str, &[(&str, Kind)])] = &[
     (
         "gst",
@@ -2114,6 +2123,7 @@ const COMMAND_ARGS: &[(&str, &[(&str, Kind)])] = &[
     ),
 ];
 
+#[cfg(feature = "full")]
 const LICENCE_NOTICE: &str = "\n\
     Copyright 2026 Ryan Duguid. No warranty.\n\
     AGPL-3.0-or-later with additional terms (see NOTICE).\n\
@@ -2121,6 +2131,7 @@ const LICENCE_NOTICE: &str = "\n\
 
 /// Describe the JSON commands and the licence for this executable.
 #[must_use]
+#[cfg(feature = "full")]
 pub fn cli_help() -> String {
     format!(
         "JSON stdin commands: {}\nAmounts are decimal strings. See README.md for schemas.\n{LICENCE_NOTICE}",
@@ -2128,6 +2139,7 @@ pub fn cli_help() -> String {
     )
 }
 
+#[cfg(feature = "full")]
 pub fn commands() -> Vec<&'static str> {
     let mut out: Vec<&'static str> = COMMAND_ARGS.iter().map(|(c, _)| *c).collect();
     out.push("worksheet-catalogue");
@@ -2152,6 +2164,7 @@ pub fn commands() -> Vec<&'static str> {
 /// each line and class carries the authority for its row instead.
 /// `thin-capitalisation`'s optional inputs: those of tax EBITDA, the group
 /// ratio test, the assets threshold and the carry-forward.
+#[cfg(feature = "full")]
 const THIN_CAPITALISATION_OPTIONAL: [(&str, Kind); 50] = [
     ("interest_and_equivalent_income", Dec),
     ("taxable_income", Dec),
@@ -2208,6 +2221,7 @@ const THIN_CAPITALISATION_OPTIONAL: [(&str, Kind); 50] = [
     ("arm_length_capital_amount", Dec),
 ];
 
+#[cfg(feature = "full")]
 const DERIVED: [&str; 114] = [
     "fbt",
     "fbt-car-statutory",
@@ -2327,6 +2341,7 @@ const DERIVED: [&str; 114] = [
 
 /// `derive`: `{"command", "input"}` gives the command's result with the step
 /// behind each amount. A refused input gives the command's own refusal.
+#[cfg(feature = "full")]
 fn derive(v: &Value) -> Result<Value> {
     let mut keys = v.as_object().into_iter().flat_map(|o| o.keys());
     if let Some(key) = keys.find(|k| !matches!(k.as_str(), "command" | "input")) {
@@ -2524,6 +2539,7 @@ fn argument(v: &Value, key: &str, kind: Kind) -> Result<Arg> {
 /// The inputs `v` gives besides `params`, by name: a string as a decimal,
 /// except `fbt-housing`'s `state`, and lists and a parking contribution
 /// object as JSON for the worksheet to read.
+#[cfg(feature = "full")]
 fn benefit_inputs(v: &Value, params: &[(&str, Kind)]) -> Result<Vec<(String, Arg)>> {
     let named = v.as_object().into_iter().flatten();
     named
@@ -2541,14 +2557,17 @@ fn benefit_inputs(v: &Value, params: &[(&str, Kind)]) -> Result<Vec<(String, Arg
 }
 
 /// `resident-tax`'s optional inputs for a part-year resident.
+#[cfg(feature = "full")]
 const RESIDENT_PART_YEAR: [&str; 2] = ["part_year_residency_months", "eligible_pensioner"];
 
 /// An optional argument: `None` when `key` is absent.
+#[cfg(feature = "full")]
 fn optional(v: &Value, key: &str, kind: Kind) -> Result<Option<Arg>> {
     v.get(key).map(|_| argument(v, key, kind)).transpose()
 }
 
 /// An optional decimal input, read as every command reads one.
+#[cfg(feature = "full")]
 pub(crate) fn optional_decimal(v: &Value, key: &str) -> Result<Option<Arg>> {
     optional(v, key, Dec)
 }
@@ -2579,6 +2598,7 @@ fn int_limit(value: &Value) -> Result<()> {
 }
 
 /// Whether `command` takes the input `key`, required or optional.
+#[cfg(feature = "full")]
 pub(crate) fn takes(command: &str, key: &str) -> bool {
     let kind = command.replace('-', "_");
     // The catalogue's required and optional inputs, which for the FBT benefit
@@ -2594,6 +2614,7 @@ pub(crate) fn takes(command: &str, key: &str) -> bool {
 }
 
 /// The downsizer inputs of `contribution-caps`: all or none.
+#[cfg(feature = "full")]
 fn downsizer_inputs(v: &Value) -> Result<Option<[Arg; 10]>> {
     if !engine::DOWNSIZER_INPUTS.iter().any(|k| v.get(k).is_some()) {
         return Ok(None);
@@ -2614,6 +2635,7 @@ fn downsizer_inputs(v: &Value) -> Result<Option<[Arg; 10]>> {
 
 /// The `contribution-caps` inputs that work out the unused concessional cap
 /// from each earlier year's contributions instead of taking it as a total.
+#[cfg(feature = "full")]
 const CARRY_FORWARD_INPUTS: [&str; 3] = [
     "earlier_concessional_contributions",
     "proposed_concessional_contribution",
@@ -2623,6 +2645,7 @@ const CARRY_FORWARD_INPUTS: [&str; 3] = [
 /// `contribution-caps` given a carry-forward input. It has no Python original
 /// and a misspelt proposed contribution would be silently left out, so a
 /// field it does not take is refused, as is the unused total beside the years.
+#[cfg(feature = "full")]
 fn contribution_caps_by_year(v: &Value) -> Result<Value> {
     let command = "contribution-caps";
     let mut keys = v.as_object().into_iter().flat_map(|o| o.keys());
@@ -2660,13 +2683,55 @@ fn contribution_caps_by_year(v: &Value) -> Result<Value> {
         .or_else(|e| refusal(e.code(), e.to_string()))
 }
 
+/// Validate a JSON object for `payg-withholding` and run the worksheet
+/// without linking the rest of the CLI's command dispatch.
+pub fn evaluate_payg_withholding(v: &Value) -> Result<Value> {
+    let Some(object) = v.as_object() else {
+        return refusal("input.not_object", "input must be a JSON object");
+    };
+    int_limit(v)?;
+    if let Some(key) = object.keys().find(|k| !takes_payg_withholding(k)) {
+        return refusal(
+            "input.field_unknown",
+            format!("{key} is not an input of payg-withholding"),
+        );
+    }
+    let a: Vec<Arg> = PAY_ARGS
+        .iter()
+        .map(|(key, kind)| argument(v, key, *kind))
+        .collect::<Result<_>>()?;
+    let o = payg_option_args(v)?;
+    engine::payg_withholding(&a[0], &a[1], &a[2], &a[3], &a[4], &payg_options(&o))
+        .or_else(|e| refusal(e.code(), e.to_string()))
+}
+
+fn takes_payg_withholding(key: &str) -> bool {
+    matches!(
+        key,
+        "earnings"
+            | "pay_period"
+            | "scale"
+            | "year"
+            | "scope_confirmed"
+            | "foreign_resident"
+            | "tax_offsets"
+            | "medicare_adjustment_children"
+            | "extra_pay_withholding"
+    )
+}
+
 /// Run one JSON stdin command: the result value, or the refusal message.
+#[cfg(feature = "full")]
 pub fn evaluate(command: &str, v: &Value) -> std::result::Result<Value, String> {
     evaluate_coded(command, v).map_err(|refusal| refusal.message)
 }
 
 /// [`evaluate`], keeping each refusal's stable code beside its message.
+#[cfg(feature = "full")]
 pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
+    if command == "payg-withholding" {
+        return evaluate_payg_withholding(v);
+    }
     if !v.is_object() {
         return refusal("input.not_object", "input must be a JSON object");
     }
@@ -2732,7 +2797,6 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
             | "asic-fees"
             | "medicare-levy"
             | "medicare-levy-surcharge"
-            | "payg-withholding"
             | "payg-gross-up"
             | "termination-payment"
             | "etp-tax-free-component"
@@ -4004,10 +4068,6 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
             })
         }
         "quarterly-sg" => engine::quarterly_sg(&a[0], &a[1], &a[2], &a[3], &a[4]),
-        "payg-withholding" => {
-            let o = payg_option_args(v)?;
-            engine::payg_withholding(&a[0], &a[1], &a[2], &a[3], &a[4], &payg_options(&o))
-        }
         "payg-gross-up" => {
             // Optional: scale 4's residency, as payg-withholding takes it, and
             // a study loan with its pay date, as study-loan-withholding takes it.
@@ -5379,7 +5439,7 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
     Ok(result)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "full"))]
 mod tests {
     use super::*;
 
@@ -5439,5 +5499,38 @@ mod tests {
         assert_ne!(format!("{value:.15e}").parse::<f64>(), Ok(value));
         assert_eq!(float_repr(value), "7.120236347223045e-307");
         assert_eq!(float_repr(f64::NAN), "nan");
+    }
+
+    #[test]
+    fn evaluate_payg_withholding_validates_inputs_and_matches_evaluate_coded() {
+        let valid = serde_json::json!({
+            "earnings": "1500.00",
+            "pay_period": "weekly",
+            "scale": 2,
+            "year": "2026-27",
+            "scope_confirmed": true
+        });
+        assert_eq!(
+            evaluate_payg_withholding(&valid).unwrap(),
+            evaluate_coded("payg-withholding", &valid).unwrap()
+        );
+        assert_eq!(
+            evaluate_payg_withholding(&serde_json::json!([1]))
+                .unwrap_err()
+                .code,
+            "input.not_object"
+        );
+        assert_eq!(
+            evaluate_payg_withholding(&serde_json::json!({ "unknown": 1 }))
+                .unwrap_err()
+                .code,
+            "input.field_unknown"
+        );
+        assert_eq!(
+            evaluate_payg_withholding(&serde_json::json!({ "earnings": "1500" }))
+                .unwrap_err()
+                .code,
+            "input.missing_field"
+        );
     }
 }
