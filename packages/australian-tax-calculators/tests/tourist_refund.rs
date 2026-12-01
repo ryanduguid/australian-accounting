@@ -467,6 +467,38 @@ fn acquisitions_before_the_first_covered_departure_count() {
     assert_eq!(r["eligible"], true);
 }
 
+/// An unsettled threshold refuses only when claim conditions 1 to 7 all hold;
+/// when another condition fails (e.g. accompanied baggage), it returns an
+/// ineligible result listing all failing conditions, and invalid departure
+/// facts still refuse before threshold_unsettled.
+#[test]
+fn unsettled_threshold_returns_ineligible_when_other_conditions_fail() {
+    let items = json!([
+        item("2026-01-19", "200.00", "18.18", "general"),
+        item("2026-01-18", "200.00", "18.18", "general")
+    ]);
+    let r = run(&claim(items.clone(), json!({"accompanied_baggage": false})));
+    assert_eq!(r["eligible"], false);
+    assert_eq!(
+        r["failing_conditions"],
+        json!(["accompanied_baggage", "purchase_threshold"])
+    );
+    assert_eq!(amounts(&r), ["200.00", "0.00", "0.00", "0.00"]);
+    let multi = run(&claim(
+        items.clone(),
+        json!({"trs_port": false, "accompanied_baggage": false}),
+    ));
+    assert_eq!(
+        multi["failing_conditions"],
+        json!(["trs_port", "accompanied_baggage", "purchase_threshold"])
+    );
+    assert_eq!(amounts(&multi), ["200.00", "0.00", "0.00", "0.00"]);
+    assert_eq!(
+        code(&claim(items, json!({"departing_by": "car"}))),
+        "tourist_refund.fact_invalid"
+    );
+}
+
 /// An item flag that is not a boolean is refused, naming the item and flag.
 #[test]
 fn an_item_flag_must_be_a_boolean() {
