@@ -73,10 +73,7 @@ pub(super) fn parse_register(text: &str) -> Register {
         names.extend(dgr.iter().filter_map(|(_, fund)| fund.clone()));
         for (at, name) in names.iter().enumerate() {
             for word in name_words(name) {
-                let postings = words.entry(word).or_default();
-                if postings.last() != Some(&(entries.len(), at)) {
-                    postings.push((entries.len(), at));
-                }
+                words.entry(word).or_default().push((entries.len(), at));
             }
         }
         entries.push(Entry {

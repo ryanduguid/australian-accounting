@@ -217,7 +217,8 @@ pub fn cgt_cost_base_adjustments(args: &CgtCostBaseArgs) -> Result<Value> {
         w.rows
             .iter()
             .map(|r| row_json(&w, r))
-            .collect::<Result<_>>()?,
+            .collect::<Result<_>>()
+            .expect("a row's amounts are finite and round to cents"),
     );
     // A parcel exchanged under a scrip for scrip roll-over is no longer held.
     let held = w.parcels.iter().filter(|p| !p.units.is_zero());

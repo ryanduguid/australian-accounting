@@ -379,6 +379,82 @@ fn cases() -> Vec<Case> {
             "input.field_unknown",
             r#"question concessional_charge: excess is not an input of concessional_charge"#,
         ),
+        // contribution_caps_by_year_decimal
+        (
+            "contribution-caps",
+            with(
+                "contribution_caps",
+                json!({"unused_concessional_cap": null, "total_super_balance": "abc", "earlier_concessional_contributions": [], "defined_benefit_interest": false}),
+            ),
+            "input.decimal_unreadable",
+            r#"decimal.InvalidOperation"#,
+        ),
+        // help_indexation_decimal
+        (
+            "help-indexation",
+            with(
+                "help_indexation",
+                json!({"previous_accumulated_debt": "abc"}),
+            ),
+            "input.decimal_unreadable",
+            r#"decimal.InvalidOperation"#,
+        ),
+        // foreign_pension_upp_decimal
+        (
+            "foreign-pension-upp",
+            with(
+                "foreign_pension_upp",
+                json!({"total_annuity_derived": "abc"}),
+            ),
+            "input.decimal_unreadable",
+            r#"decimal.InvalidOperation"#,
+        ),
+        // gst_food_retailer_sam_decimal
+        (
+            "gst-food-retailer-sam",
+            with("gst_food_retailer_sam", json!({"total_sales": "abc"})),
+            "input.decimal_unreadable",
+            r#"decimal.InvalidOperation"#,
+        ),
+        // government_super_amounts_spouse_decimal
+        (
+            "government-super-amounts",
+            with(
+                "government_super_amounts",
+                json!({"spouse_contributions": "abc"}),
+            ),
+            "input.decimal_unreadable",
+            r#"decimal.InvalidOperation"#,
+        ),
+        // help_reduction_flag
+        (
+            "help-indexation",
+            json!({"year": "2024-25", "scope_confirmed": true, "location_preferred": false, "previous_accumulated_debt": "10000.00", "debts_already_reduced": "yes"}),
+            "input.flag_invalid",
+            r#"debts_already_reduced must be a boolean."#,
+        ),
+        // monthly_previous_payer_flag
+        (
+            "payroll-tax-monthly",
+            json!({"jurisdiction": "qld", "month": "2026-07", "taxable_wages": "1.00", "interstate_wages": "0.00", "estimated_taxable_wages": "1.00", "estimated_interstate_wages": "0.00", "group_member": false, "employed_all_year": true, "year": "2026-27", "scope_confirmed": true, "regional_employer": false, "previous_interstate_wage_payer": "yes"}),
+            "input.flag_invalid",
+            r#"previous_interstate_wage_payer must be a boolean."#,
+        ),
+        // zone_sole_parent_days
+        (
+            "zone-tax-offset",
+            json!({"year": "2025-26", "scope_confirmed": true, "area": "zone_a", "days": 365, "sole_parent_days": 366}),
+            "input.day_count_invalid",
+            r#"sole_parent_days must be an integer from 0 to 365."#,
+        ),
+        // hire_purchase_car_market_value
+        (
+            "hire-purchase-schedule",
+            json!({"amount_financed": "91242.80", "instalment": "1800.00", "instalments": 60, "balloon": "0.00", "timing": "in_arrears", "start_date": "2026-07-12", "year": "2026-27", "scope_confirmed": true,
+                   "gst": {"registered": true, "accounting_basis": "accruals", "creditable_purpose": "1", "asset": "passenger_car", "first_used_year": "2026-27", "gst_inclusive_market_value": "abc", "luxury_car_tax": "2407.80", "quotes_abn_for_luxury_car_tax": false}}),
+            "input.amount_invalid",
+            r#"Amounts must be finite non-negative Decimals, at most 2dp and 1e12."#,
+        ),
     ]
 }
 

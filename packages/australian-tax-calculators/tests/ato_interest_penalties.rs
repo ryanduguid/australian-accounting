@@ -600,6 +600,23 @@ fn statement_penalty_refusals() {
         ),
         "ato_interest_penalties.fact_invalid"
     );
+    let no_shortfall = json!([{"shortfall_amount": null, "behaviour": "recklessness", "not_reasonably_arguable": true}]);
+    let refusal = api::evaluate_coded(
+        COMMAND,
+        &input(
+            "statement_penalty",
+            "2025-26",
+            statement("2026-03-15", false, no_shortfall),
+        ),
+    )
+    .unwrap_err();
+    assert_eq!(
+        (refusal.code, refusal.message.as_str()),
+        (
+            "ato_interest_penalties.fact_invalid",
+            "part 1: not_reasonably_arguable and accepted_way_amount need a shortfall_amount."
+        )
+    );
 }
 
 fn early(amount: &str, paid: &str, due: &str, notice: Option<&str>) -> Value {

@@ -362,8 +362,9 @@ pub fn book_to_tax(a: &BookToTaxArgs) -> Result<Value> {
     let mut out = derived_result(KIND, &f.year, steps, Vec::new())?;
     out["deferred_tax"] = link(&out, &f)?;
     out["adjustments"] = shown_lines(&f.lines);
-    if let Some(w) = out["warnings"].as_array_mut() {
-        w.push(json!(LINK));
-    }
+    out["warnings"]
+        .as_array_mut()
+        .expect("every derived result lists its warnings")
+        .push(json!(LINK));
     Ok(out)
 }

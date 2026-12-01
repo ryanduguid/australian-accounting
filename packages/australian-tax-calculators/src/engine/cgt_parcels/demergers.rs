@@ -95,7 +95,8 @@ impl Work {
         let before: Vec<[Decimal; 2]> = found
             .iter()
             .map(|&i| bases(&self.parcels[i]))
-            .collect::<Result<_>>()?;
+            .collect::<Result<_>>()
+            .expect("a parcel's amounts are finite");
         let mut sum = int(0);
         for b in &before {
             sum = sum.add(&b[0])?;

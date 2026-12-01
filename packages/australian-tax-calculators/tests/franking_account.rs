@@ -666,3 +666,24 @@ fn agrees_with_the_exchequer_tally_on_its_entry_types() {
     assert_eq!(amount(&r, "franking_deficit_tax"), "60000.00");
     assert_eq!(amount(&r, "offsetable_fdt"), "42000.00");
 }
+
+/// EKW Ltd's example with its $20,000 item 7 debit as an item 5 or item 6
+/// debit instead. These count towards the s 205-70(8) reduction, which is 30%
+/// of the whole $80,000 deficit ($24,000), so $56,000 of the franking deficit
+/// tax is offsettable and no debit is left out of the reduction.
+#[test]
+fn an_item_5_or_6_debit_counts_towards_the_offset_reduction() {
+    for kind in ["linked_distribution", "tax_exempt_bonus_shares"] {
+        let mut facts = ekw();
+        facts["events"][3] = ev("2026-03-31", kind, "20000.00");
+        let r = api::evaluate(COMMAND, &facts).unwrap();
+        assert_eq!(amount(&r, "closing_balance"), "-80000.00", "{kind}");
+        assert_eq!(amount(&r, "fdt_offset_reduction"), "24000.00", "{kind}");
+        assert_eq!(amount(&r, "offsetable_fdt"), "56000.00", "{kind}");
+        assert_eq!(
+            amount(&r, "debits_not_subject_to_reduction"),
+            "0.00",
+            "{kind}"
+        );
+    }
+}

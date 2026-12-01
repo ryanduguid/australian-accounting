@@ -291,3 +291,16 @@ pub(super) fn instalment_labels(out: &mut Value, reported: Option<Decimal>) -> R
     remove(out, "left_to_preparer", "20 to 22");
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn remove_leaves_a_section_that_is_not_an_object_alone() {
+        let mut out = json!({"section": "text", "map": {"key": 1, "other": 2}});
+        remove(&mut out, "section", "key");
+        remove(&mut out, "map", "key");
+        assert_eq!(out, json!({"section": "text", "map": {"other": 2}}));
+    }
+}

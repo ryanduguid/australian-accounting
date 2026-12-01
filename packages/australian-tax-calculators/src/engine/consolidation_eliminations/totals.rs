@@ -149,7 +149,8 @@ pub(super) fn totals(
     let consolidated: Vec<(&'static str, Decimal)> = rows
         .iter()
         .map(|r| Ok((r.class, r.combined.add(&r.eliminations)?)))
-        .collect::<Calc<_>>()?;
+        .collect::<Calc<_>>()
+        .expect("the amounts are finite");
     let consolidated = profit(consolidated.into_iter())?;
     let nci_share = nci_profit(g, after_tax)?;
     let owners = consolidated.sub(&nci_share)?;

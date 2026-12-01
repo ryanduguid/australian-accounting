@@ -85,3 +85,17 @@ pub(crate) fn attach(command: &str, input: &Value, result: &mut Value) {
         result["source_quotes"] = Value::Array(select(kind, Some((key, value))));
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn attach_adds_nothing_when_the_input_names_no_jurisdiction_text() {
+        for input in [json!({}), json!({"jurisdiction": 1})] {
+            let mut result = json!({"ok": true});
+            attach("land-tax", &input, &mut result);
+            assert_eq!(result, json!({"ok": true}));
+        }
+    }
+}

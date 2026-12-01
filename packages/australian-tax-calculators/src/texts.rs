@@ -8340,4 +8340,11 @@ mod tests {
         add_note(&mut out, ("s 1", "a warning"), &[("a", "b")]);
         assert_eq!(out, json!({"sources": ["s 1"], "warnings": ["a warning"]}));
     }
+
+    #[test]
+    fn add_note_leaves_sources_and_warnings_that_are_not_lists_alone() {
+        let mut out = json!({"sources": "one", "warnings": null});
+        add_note(&mut out, ("s 1", "a warning"), &[]);
+        assert_eq!(out, json!({"sources": "one", "warnings": null}));
+    }
 }

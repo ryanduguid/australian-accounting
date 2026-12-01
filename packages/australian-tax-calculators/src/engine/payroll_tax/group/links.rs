@@ -320,9 +320,7 @@ impl Groups {
                 changed = true;
             }
         }
-        if persons.len() > 1 {
-            self.bases.push(Basis { kind, persons });
-        }
+        self.bases.push(Basis { kind, persons });
         changed
     }
 

@@ -1020,3 +1020,30 @@ fn the_executable_runs_the_register_from_stdin() {
     let given: Value = serde_json::from_str(&text).unwrap();
     assert_eq!(given, register(EXAMPLE));
 }
+
+/// A reader whose every read fails.
+struct Unreadable;
+
+impl std::io::Read for Unreadable {
+    fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+        Err(std::io::Error::other("disk gone"))
+    }
+}
+
+#[test]
+fn an_input_that_cannot_be_read_is_refused() {
+    let args = [
+        "--balance-date",
+        BALANCE,
+        "--scope-confirmed",
+        "--refusal-json",
+    ]
+    .map(String::from);
+    let (code, out, err) = api::contract_register(&args, &mut Unreadable);
+    assert_eq!(code, 2);
+    assert_eq!(
+        out,
+        "{\"ok\":false,\"code\":\"input.unreadable\",\"message\":\"disk gone\"}\n"
+    );
+    assert_eq!(err, "error: disk gone\n");
+}

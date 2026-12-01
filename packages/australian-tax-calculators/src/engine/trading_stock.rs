@@ -294,7 +294,8 @@ fn explain(out: &mut Value, valued: &[Valued], available: bool, chosen: bool) ->
             let value = super::cents(v.value.clone())?.to_string();
             Ok(json!({"item": i + 1, "method": v.method, "value": value}))
         })
-        .collect::<Result<Vec<Value>>>()?;
+        .collect::<Result<Vec<Value>>>()
+        .expect("each item's value is finite and rounds to cents");
     out["items"] = json!(rows);
     out["simplified_available"] = json!(available);
     out["simplified_chosen"] = json!(chosen);

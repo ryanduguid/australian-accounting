@@ -469,3 +469,19 @@ fn a_regular_pay_in_2027_28_is_refused() {
         r.message
     );
 }
+
+/// The offset's net labour income tax is worked by `resident-tax`, so its
+/// refusal reaches the caller under that name.
+#[test]
+fn an_unconfirmed_scope_is_refused_by_the_resident_tax_part() {
+    let mut facts = resident(json!({"taxable_income": "30000", "net_labour_income": "20000"}));
+    facts["scope_confirmed"] = json!(false);
+    let refusal = api::evaluate_coded("personal-tax-estimate", &facts).unwrap_err();
+    assert_eq!(
+        (refusal.code, refusal.message.as_str()),
+        (
+            "scope.not_confirmed",
+            "resident-tax: Establish all stated scope conditions before calculating."
+        )
+    );
+}

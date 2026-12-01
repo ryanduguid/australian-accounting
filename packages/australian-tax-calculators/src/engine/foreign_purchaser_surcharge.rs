@@ -214,9 +214,7 @@ fn land(
             .replace("taxable_value", "land_value")
             .replace("surcharge_value", "land_value");
     }
-    if let Some(last) = steps.last_mut() {
-        last.id = LAND_ID.into();
-    }
+    steps.last_mut().expect("surcharge_alone gives a step").id = LAND_ID.into();
     Ok(steps)
 }
 

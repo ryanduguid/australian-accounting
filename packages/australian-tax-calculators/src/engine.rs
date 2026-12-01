@@ -635,7 +635,7 @@ fn step_by_name(
             let (_, value) = values
                 .iter()
                 .find(|(n, _)| *n == name)
-                .unwrap_or_else(|| panic!("a value for {name}"));
+                .expect("every name in the formula has a value");
             operands.push(value);
         }
         rest = tail;

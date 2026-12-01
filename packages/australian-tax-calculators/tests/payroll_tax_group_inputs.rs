@@ -184,3 +184,21 @@ fn an_excluded_members_votes_are_not_traced() {
     assert_eq!(result["group"], json!(["A", "B"]));
     assert_eq!(result["excluded"], json!(["C"]));
 }
+
+/// A controlling interest held by an excluded member is not counted.
+#[test]
+fn an_excluded_members_controlling_interest_is_not_counted() {
+    let input = group(json!({
+        "persons": [
+            {"id": "A", "taxable_wages": "500000.00", "interstate_wages": "0"},
+            {"id": "B", "taxable_wages": "400000.00", "interstate_wages": "0"},
+            {"id": "C", "taxable_wages": "300000.00", "interstate_wages": "0",
+             "carries_on_business": false},
+        ],
+        "controlling_interests": [{"holders": ["C"], "business": "B", "test": "sole_owner"}],
+        "exclusions": ["C"],
+    }));
+    let result = run(&input);
+    assert_eq!(result["group"], json!(["A", "B"]));
+    assert_eq!(result["excluded"], json!(["C"]));
+}

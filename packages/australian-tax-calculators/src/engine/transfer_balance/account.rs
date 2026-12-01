@@ -97,12 +97,14 @@ impl Account {
             0
         } else {
             let percent = self.unused_percent();
-            if let Some(h) = &self.highest {
-                row["highest_transfer_balance"] =
-                    json!(dollars(&h.cents, &BigInt::from(1)).to_string());
-                row["highest_on"] = json!(dates::format(h.day));
-                row["cap_on_that_day"] = dollars_of(h.cap);
-            }
+            let h = self
+                .highest
+                .as_ref()
+                .expect("a balance that never exceeded the cap was noted on the first day");
+            row["highest_transfer_balance"] =
+                json!(dollars(&h.cents, &BigInt::from(1)).to_string());
+            row["highest_on"] = json!(dates::format(h.day));
+            row["cap_on_that_day"] = dollars_of(h.cap);
             row["unused_cap_percentage"] = json!(percent);
             row["indexation_increase"] = dollars_of(increase);
             row["authority"] = json!(
