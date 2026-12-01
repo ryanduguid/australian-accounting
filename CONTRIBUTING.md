@@ -280,8 +280,7 @@ entry must reach `main` in its own pull request first.
 on pull requests, pushes to `main` and manual runs, on Linux and Windows.
 It uses this repository's proposed
 checkout with full commit pins for Accounting Review Pipeline and OzFPA.
-Update companion pins deliberately when adopting compatible changes. The job builds
-the pinned Rust scenario runner once and uses it for all 3 fixtures.
+Update companion pins deliberately when adopting compatible changes.
 
 `readme-quick-start.yml` follows the root README's "Try one contribution" in an empty
 directory: it downloads the linked synthetic CSV, runs the README's `uvx` command and
@@ -301,7 +300,7 @@ manually and weekly. It is not a required check and publishes nothing. Both
 checkers name the reviewed release-policy commit and refuse a README pinned to
 another, so a new installer pin changes both READMEs and both checkers.
 
-The [joined fixture runner](https://github.com/ryanduguid/accounting-review-pipeline/blob/f009f410d3392b25715a9afb4b4d1cbb6a37bfde/packages/monthly-close-control-plane/docs/utility-workflows.md)
+The existing [joined example driver](https://github.com/ryanduguid/accounting-review-pipeline/blob/3dcb5304f4c67c01de98b34638999b5f274d1810/packages/monthly-close-control-plane/docs/utility-workflows.md)
 checks both fabricated thirteen-week cash scenarios and retains REVIEW findings.
 Processes and fresh environments stay separate; workspace locks remain authoritative.
 Separate operating-system artefacts retain fabricated results, failure diagnostics,
