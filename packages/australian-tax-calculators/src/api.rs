@@ -2729,23 +2729,44 @@ pub fn evaluate(command: &str, v: &Value) -> std::result::Result<Value, String> 
 /// [`evaluate`], keeping each refusal's stable code beside its message.
 #[cfg(feature = "full")]
 pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
-    if command == "payg-withholding" {
-        return evaluate_payg_withholding(v);
-    }
+    let run: fn(&Value) -> Result<Value> = match command {
+        "derive" => derive,
+        "personal-tax-estimate" => crate::estimate::compose,
+        "dgr-check" => crate::dgr::check,
+        "charity-check" => crate::charity::check,
+        "fbt-return" => crate::fbt_return::compose,
+        _ => return evaluate_worksheet_coded(command, v),
+    };
+    validate_command_input(v)?;
+    run(v)
+}
+
+/// Run a worksheet, query its catalogue or list its periods without linking
+/// the CLI's other commands and their embedded registers.
+#[cfg(feature = "full")]
+pub fn evaluate_worksheet(command: &str, v: &Value) -> std::result::Result<Value, String> {
+    evaluate_worksheet_coded(command, v).map_err(|refusal| refusal.message)
+}
+
+#[cfg(feature = "full")]
+fn validate_command_input(v: &Value) -> Result<()> {
     if !v.is_object() {
         return refusal("input.not_object", "input must be a JSON object");
     }
-    int_limit(v)?;
+    int_limit(v)
+}
+
+#[cfg(feature = "full")]
+fn evaluate_worksheet_coded(command: &str, v: &Value) -> Result<Value> {
+    if command == "payg-withholding" {
+        return evaluate_payg_withholding(v);
+    }
+    validate_command_input(v)?;
     match command {
         "worksheet-catalogue" => return Ok(engine::worksheet_catalogue()),
-        "derive" => return derive(v),
-        "personal-tax-estimate" => return crate::estimate::compose(v),
         "contribution-caps" if CARRY_FORWARD_INPUTS.iter().any(|k| v.get(k).is_some()) => {
             return contribution_caps_by_year(v);
         }
-        "dgr-check" => return crate::dgr::check(v),
-        "charity-check" => return crate::charity::check(v),
-        "fbt-return" => return crate::fbt_return::compose(v),
         "periods" => {
             let kind = match v.get("kind") {
                 None => return refusal("input.missing_field", "kind is required"),
@@ -5442,6 +5463,17 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
 #[cfg(all(test, feature = "full"))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn worksheet_dispatch_refuses_register_commands() {
+        let input = serde_json::json!({});
+        for command in ["dgr-check", "charity-check"] {
+            assert_eq!(
+                evaluate_worksheet(command, &input),
+                Err(format!("unknown command {command}"))
+            );
+        }
+    }
 
     #[test]
     fn float_repr_matches_cpython_corpus() {
