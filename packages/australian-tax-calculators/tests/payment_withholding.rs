@@ -118,6 +118,34 @@ fn table_b_several_performances_and_nil() {
     assert_eq!(amount(&run(ENTERTAINER, &input), "withholding"), "0.00");
 }
 
+/// 3 of 6 performances in a day take half the weekly withholding, so an odd
+/// weekly amount lands on 50 cents and rounds up. $90 a performance:
+/// 0.1200 x 540.99 - 54.3462 = 10.5726, $11, x 3 / 6 = $5.50, $6 (the
+/// Schedule's step 3 rounds the daily amount to the nearest dollar, and its
+/// example rounds $41.50 to $42); dividing by 6 first gave $5.
+#[test]
+fn half_a_dollar_a_day_rounds_up() {
+    let input = |earnings: u32| {
+        performer(json!({
+            "earnings": format!("{earnings}.00"), "performances_per_week": 6,
+            "performances_per_day": 3,
+        }))
+    };
+    let r = run(ENTERTAINER, &input(90));
+    assert_eq!(amount(&r, "weekly_withholding"), "11.00");
+    assert_eq!(amount(&r, "withholding"), "6.00");
+    for earnings in 76..=800 {
+        let r = run(ENTERTAINER, &input(earnings));
+        let weekly: u32 = amount(&r, "weekly_withholding")
+            .strip_suffix(".00")
+            .unwrap()
+            .parse()
+            .unwrap();
+        let daily = format!("{}.00", weekly.div_ceil(2));
+        assert_eq!(amount(&r, "withholding"), daily, "{earnings}");
+    }
+}
+
 /// Without a TFN: 47%, or 45% for a foreign resident, of the day's earnings
 /// with cents ignored; nil tax offsets are no claim.
 #[test]

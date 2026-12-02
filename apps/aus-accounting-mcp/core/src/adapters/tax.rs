@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
+use australian_tax_calculators::api::evaluate_worksheet;
 use serde_json::{Value, json};
 
 const MONEY: &[&str] = &[
@@ -89,8 +90,7 @@ fn served_scope(kind: &str, record: &mut Value) {
 /// reach. The linked engine can hold kinds, periods outside a year the schema fixes or
 /// bounds, and optional inputs that the published contract does not advertise yet.
 pub fn advertised_worksheets() -> Result<Value, String> {
-    let mut catalogue =
-        australian_tax_calculators::api::evaluate("worksheet-catalogue", &json!({}))?;
+    let mut catalogue = evaluate_worksheet("worksheet-catalogue", &json!({}))?;
     let spec =
         crate::contracts::tool("calculate_tax_worksheet").ok_or("calculate_tax_worksheet")?;
     let schema = &spec["inputSchema"];
@@ -159,7 +159,7 @@ pub fn calculate(input: &Value) -> Result<Value, String> {
             *value = json!(parsed.to_sci_string());
         }
     }
-    let mut result = australian_tax_calculators::api::evaluate(&kind, &facts)?;
+    let mut result = evaluate_worksheet(&kind, &facts)?;
     served_scope(&kind.replace('-', "_"), &mut result);
     if input["file_note"] == true {
         result["file_note"] = json!(file_note(&input["facts"], &result)?);
@@ -196,7 +196,7 @@ fn table(heading: &str, values: &Value) -> Vec<String> {
 /// render_file_note does. Every figure, provision, date and caveat is the engine's or
 /// the operator's; the note adds none.
 fn file_note(facts: &Value, result: &Value) -> Result<String, String> {
-    let catalogue = australian_tax_calculators::api::evaluate("worksheet-catalogue", &json!({}))?;
+    let catalogue = evaluate_worksheet("worksheet-catalogue", &json!({}))?;
     let calculation = result["calculation"].as_str().unwrap_or_default();
     let passage = shown(&catalogue[calculation]["source_passage"]);
     let mut lines = facts_relied_on(calculation, facts, result);

@@ -159,6 +159,15 @@ fn help_to_buy_refuses_what_it_cannot_work() {
         refused(json!({"facts": {"citizen": true}})),
         "help_to_buy.facts_not_stated"
     );
+    // Act s 10(1)(a): an arrangement is entered only in a participating State
+    // or a Territory; s 15 only administers a cooperating State's earlier ones.
+    let mut facts = htb()["facts"].clone();
+    facts["participating_jurisdiction"] = json!(false);
+    let err =
+        api::evaluate_coded("help-to-buy", &with(htb(), json!({"facts": facts}))).unwrap_err();
+    assert!(err.message.ends_with(
+        "not stated: the property is in a participating State or a Territory (Act s 10)."
+    ));
     assert_eq!(refused(json!({"facts": []})), "help_to_buy.facts_invalid");
     assert_eq!(
         refused(json!({"facts": {"citizen": "yes"}})),

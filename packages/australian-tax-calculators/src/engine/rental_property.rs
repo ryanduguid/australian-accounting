@@ -24,7 +24,8 @@ mod capital_works;
 
 use super::{
     Arg, Result, Step, borrowing_expenses_schedule, cents, date_arg, derived_result,
-    finite_between, flag, int, money, rate, refuse, resident_tax, scope, step, whole_dollars,
+    finite_between, flag, int, money, precise, rate, refuse, resident_tax, scope, step,
+    whole_dollars,
 };
 use crate::dates;
 use crate::decimal::{Decimal, Rounding};
@@ -268,6 +269,19 @@ fn line<'a>(given: &'a [(String, Decimal)], key: &str) -> Option<&'a Decimal> {
 
 fn ownership(value: &Arg) -> Result<Decimal> {
     match finite_between(value, "0", "1")? {
+        // Exact to the cent within this cap. An amount is at most 1e12 to
+        // the cent, 15 digits, so with a share of 10 places an amount times
+        // the share and up to 366 days is at most 28 digits and exact in the
+        // default context; the 2 roundings after it (the quotient by the
+        // days held and the sum with the rental-only part) move the result
+        // under 1e-15, whilst one that is not a half cent lies at least
+        // 1 / (200 x 10^10 x 366), over 1.3e-15, from one. Capital works,
+        // which also multiply by a rate and the use period's days, are
+        // worked in the 40-digit context.
+        Some(share) if share.exponent() < -10 => refuse(
+            "rental_property.precision_exceeded",
+            "ownership_share must have at most 10 decimal places, as written: beyond that the working precision can miss the exact cent.",
+        ),
         Some(share) if !share.is_zero() => Ok(share),
         _ => invalid("ownership_share must be a decimal fraction above 0 and at most 1."),
     }
@@ -336,15 +350,21 @@ fn interest(loans: &Arg, held: &Held) -> Result<(Step, Vec<Value>)> {
     let mut total = int(0);
     for (i, value) in list(loans, "loans")?.iter().enumerate() {
         let (charged, rental, whole) = at(&format!("loan {}", i + 1), loan(value))?;
-        let deduction = cents(
-            charged
-                .mul(&rental)?
-                .div(&whole)?
-                .mul(&available)?
-                .div(&days)?,
-        )?;
+        // The interest times the rental principal and the days available,
+        // over the whole principal times the days held, divided last in the
+        // 40-digit context: worked as 2 quotients, an exact half cent such as
+        // $16,213.30 x 43/48 x 60/365, $2,387.575, fell just under it and
+        // showed $2,387.57. Each amount is at most 1e12 to the cent and the
+        // days at most 366, so both products are exact, and the quotient,
+        // at most the interest, is off by under 1e-27, whilst one that is
+        // not a half cent lies at least 1e-19 from one: the cents are exact.
+        let deduction = precise(|| {
+            let product = charged.mul(&rental)?.mul(&available)?;
+            let deduction = cents(product.div(&whole.mul(&days)?)?)?;
+            Ok(deduction)
+        })?;
         terms.push(format!(
-            "cents({charged} x {rental} / {whole} x {} / {})",
+            "cents({charged} x {rental} x {} / ({whole} x {}))",
             held.available, held.days
         ));
         rows.push(json!({
@@ -409,7 +429,8 @@ fn scale_tax(income: &Decimal, year: &str) -> Result<Decimal> {
         &Arg::Decimal(income.clone()),
         &Arg::Text(year.to_string()),
         &Arg::Bool(true),
-    )?;
+    );
+    let out = out?;
     let tax = out["amounts"]["basic_income_tax"]
         .as_str()
         .expect("an amount");
@@ -517,7 +538,8 @@ fn line_steps(args: &RentalPropertyArgs, share: &Decimal, held: &Held) -> Result
         args.rental_only_expenses,
         "rental_only_expenses",
         &CATEGORIES,
-    )?;
+    );
+    let rental_only = rental_only?;
     let given = |key| line(&income, key).cloned().unwrap_or(int(0));
     let (rent, other) = (given("rental_income"), given("other_rental_income"));
     let gross = step(
@@ -582,4 +604,29 @@ pub fn rental_property(args: &RentalPropertyArgs) -> Result<Value> {
     out["depreciating_assets"] = Value::Array(asset_rows);
     out["held"] = json!({"from": dates::format(held.from), "to": dates::format(held.to)});
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::decimal::Signal;
+    use crate::engine::Error;
+
+    #[test]
+    fn sum_step_of_no_parts_is_nil() {
+        let total = sum_step("total", "s 1", &[]).unwrap();
+        assert_eq!(
+            (total.formula.as_str(), total.value.to_sci_string()),
+            ("0", "0".into())
+        );
+    }
+
+    #[test]
+    fn a_decimal_signal_passes_through_unlabelled() {
+        let signal: Result<()> = Err(Error::Decimal(Signal::Overflow));
+        assert!(matches!(
+            at("a label", signal),
+            Err(Error::Decimal(Signal::Overflow))
+        ));
+    }
 }

@@ -230,8 +230,11 @@ fn sa_payroll_tax(
     Ok((phased.trim_end_matches('0').to_string(), payroll))
 }
 
+/// TA, the South Australian threshold (Payroll Tax Act 2009 (SA) Sch 1 cl 1).
+const SA_THRESHOLD: &str = "1500000";
+
 fn south_australia(w: &Wages) -> Result<Worked> {
-    let [threshold, maximum, full] = ["1500000", "600000", "0.0495"].map(d);
+    let [threshold, maximum, full] = [SA_THRESHOLD, "600000", "0.0495"].map(d);
     let base = figure_step(SA_BASE, "maximum_deduction", &maximum);
     let mut steps = deduction(w, base, SA_SHARED)?;
     let taxable = steps[2].value.clone();
@@ -386,8 +389,8 @@ fn worked(place: &str, w: &Wages, regional: bool) -> Result<Worked> {
         "tas" => tasmania(w),
         "act" => australian_capital_territory(w),
         _ => northern_territory(w),
-    }?;
-    totalled(worked, TOTAL)
+    };
+    totalled(worked?, TOTAL)
 }
 
 /// `worked` with a `total` step (cited by `authority`) that adds its charges,

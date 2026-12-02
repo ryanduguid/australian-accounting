@@ -52,6 +52,8 @@ struct Journey {
 pub(super) struct LogBook {
     days: i64,
     pub(super) percentage: Decimal,
+    /// The journeys' kilometres and the period's, the percentage's terms.
+    pub(super) kilometres: [Decimal; 2],
     journeys: usize,
     steps: Vec<Step>,
 }
@@ -192,6 +194,7 @@ impl LogBook {
         Ok(Self {
             days,
             percentage,
+            kilometres: [business, total],
             journeys: journeys.len(),
             steps,
         })
@@ -220,5 +223,18 @@ impl LogBook {
             ("log_book_weeks", json!(self.days / 7)),
             ("log_book_journeys", json!(self.journeys)),
         ]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_log_book_that_is_not_json_is_refused() {
+        let error = LogBook::read(&Arg::Text("kept".into()), 2025)
+            .err()
+            .unwrap();
+        assert_eq!(error.to_string(), "log_book must be an object.");
     }
 }

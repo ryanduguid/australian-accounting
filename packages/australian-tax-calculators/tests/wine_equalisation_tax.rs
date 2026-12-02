@@ -143,6 +143,23 @@ fn average_wholesale_price_is_the_weighted_average_of_the_periods_wholesale_sale
     assert_eq!(field(&r, 1, "wine_tax"), "24.07");
 }
 
+/// An average wholesale price on an exact half cent: 3 of the 6 units sold
+/// wholesale for $1,000.01 are worth 1,000.01 x 3 / 6 = 3,000.03 / 6 =
+/// $500.005, $500.01 half up (dividing first gave 500.0049...9 and $500.00).
+/// WET at 29%: $145.0029, $145.00.
+#[test]
+fn an_average_wholesale_price_on_a_half_cent_rounds_up() {
+    let use_ = json!({"kind": "own_use", "average_wholesale": {
+        "grape_wine": true,
+        "wholesale_share_at_least_10_percent": true,
+        "quantity": "3",
+        "wholesale_sales": [{"quantity": "6", "price_excluding_wet_and_gst": "1000.01"}],
+    }});
+    let r = run(&input("2026-27", json!([use_])));
+    assert_eq!(field(&r, 0, "taxable_value"), "500.01");
+    assert_eq!(field(&r, 0, "wine_tax"), "145.00");
+}
+
 /// QC22758's table of rebates in 2026-27, half retail price method: a
 /// $20,000 retail sale ($2,900 and $2,900), a $30,000 wholesale sale
 /// ($8,700 and $8,700), a $15,000 sale under quote ($0 and $4,350), a $20,000

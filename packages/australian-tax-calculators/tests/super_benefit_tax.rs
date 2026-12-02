@@ -492,6 +492,29 @@ fn terminal_medical_condition_and_small_closing_balance() {
     assert_eq!(amount(&run(&whole), "maximum_tax"), "40.00");
 }
 
+/// s 307-350(1A) and (2) except no member lump sum, so one under $200 that
+/// closes the interest, though tax free, still counts its element untaxed in
+/// the fund against the untaxed plan cap (read on the ATO's legal database,
+/// 29 November 2026).
+#[test]
+fn a_small_closing_benefit_counts_its_untaxed_element_against_the_plan_cap() {
+    let mut input = member(
+        "2026-27",
+        "2026-10-01",
+        "1981-01-01",
+        ["0.00", "99.99", "100.00"],
+    );
+    let r = run(&input);
+    assert_eq!(r["treatment"], "under_200_closing_the_interest");
+    assert_eq!(amount(&r, "maximum_tax"), "0.00");
+    assert_eq!(amount(&r, "untaxed_plan_cap_counted"), "100.00");
+    input["untaxed_plan_cap_used"] = json!("1934950.00");
+    let r = run(&input);
+    assert_eq!(amount(&r, "maximum_tax"), "0.00");
+    assert_eq!(amount(&r, "untaxed_plan_cap_left"), "50.00");
+    assert_eq!(amount(&r, "untaxed_plan_cap_counted"), "50.00");
+}
+
 #[test]
 fn bad_inputs_are_refused() {
     let base = member(

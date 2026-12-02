@@ -1,6 +1,6 @@
 # Australian tax calculators
 
-Australian Tax Calculators 1.4.0 is a standalone Rust binary with a JSON
+Australian Tax Calculators is a standalone Rust binary with a JSON
 stdin interface. It replaces the Python `austaxcalc` import API. The MCP
 server through 0.9.0 used the 0.2.0 Python package from PyPI. Later versions
 run the calculator executable and require the exact version they were
@@ -16,7 +16,7 @@ keeps the calculator release and MCP integration separate.
 
 </div>
 
-178 calculation worksheets for established facts; the sections below document
+179 calculation worksheets for established facts. The sections below document
 their inputs and `worksheet-catalogue` lists them. Callers must establish every scope
 condition before calculating. `personal-tax-estimate` composes the personal
 ones into one year's tax and levies, and `fbt-return` composes the FBT ones
@@ -42,13 +42,13 @@ cargo test --locked
 
 The toolchain is pinned in `rust-toolchain.toml`. The executable is
 `target/release/australian-tax-calculators` (`.exe` on Windows). No Python
-runtime is needed. PyPI still provides the historical Python release; `pip
-install` does not install this binary.
+runtime is needed. On PyPI, `australian-tax-calculators` 0.2.0 and earlier
+are the retired Python package; see Install for the releases after 1.4.0.
 
 ## Install
 
-These commands install 1.4.0, the release the published MCP server 0.13.0
-accepts.
+These commands install 2.0.0, the release paired with MCP server 0.14.0.
+For an existing MCP installation, use the calculator version its release pins.
 
 Each `australian-tax-calculators/v*` release on GitHub Releases carries the
 executable for x86_64 Linux (static, musl) and x86_64 Windows, built and
@@ -58,13 +58,13 @@ Release Policy's installer, at its v0.5.0 commit, downloads one, verifies it and
 installs it in one command. On x86_64 Linux:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v1.4.0 --modify-path
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.0.0 --modify-path
 ```
 
 In PowerShell on x86_64 Windows:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v1.4.0 -ModifyPath
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.0.0 -ModifyPath
 ```
 
 It needs the [GitHub CLI](https://cli.github.com/) (`gh`), with no sign-in. It
@@ -87,6 +87,14 @@ Other platforms build from source, as under Build and check. `australian-tax-cal
 runs both commands each week, and with the archive or `SHA256SUMS` altered in
 transit, which they must refuse.
 
+The 2.0.0 release workflow also publishes the same 2
+executables, byte for byte, as wheels of the PyPI distribution
+`australian-tax-calculators` for x86_64 Linux and Windows, so
+`uvx australian-tax-calculators==2.0.0` or `pip install australian-tax-calculators==2.0.0`
+installs the `australian-tax-calculators` command with the released SHA-256
+that the MCP server checks. The job verifies the release's attestations and
+`SHA256SUMS` before it builds them. Build from source on other platforms.
+
 ## Use
 
 Every worksheet takes its amounts as decimal strings, an explicit period and a
@@ -100,7 +108,7 @@ echo '{"amount": "1100.00", "gst_inclusive": true, "scope_confirmed": true, "yea
 ```
 
 ```json
-{"ok":true,"engine":"australian-tax-calculators","engine_version":"1.4.0","calculation":"gst","period":"2025-26","amounts":{"gst":"100.00","exclusive":"1000.00","inclusive":"1100.00"},"rates":{"gst_rate":"0.10"},"scope":"One ordinary taxable supply at 10%, already classified by the operator. Excludes mixed supplies, exemptions, margin schemes, adjustments, tax invoice rounding across line items, input-credit entitlement and BAS preparation.","sources":["https://smallbusiness.taxsuperandyou.gov.au/goods-and-services-tax/fast-facts"],"source_checked":"2026-09-10","warnings":["Operator-confirmed facts and scope; eligibility is not independently verified.","Worksheet only, not advice, an assessment or a lodgment. Obtain human review."]}
+{"ok":true,"engine":"australian-tax-calculators","engine_version":"2.0.0","calculation":"gst","period":"2025-26","amounts":{"gst":"100.00","exclusive":"1000.00","inclusive":"1100.00"},"rates":{"gst_rate":"0.10"},"scope":"One ordinary taxable supply at 10%, already classified by the operator. Excludes mixed supplies, exemptions, margin schemes, adjustments, tax invoice rounding across line items, input-credit entitlement and BAS preparation.","sources":["https://smallbusiness.taxsuperandyou.gov.au/goods-and-services-tax/fast-facts"],"source_checked":"2026-09-10","warnings":["Operator-confirmed facts and scope; eligibility is not independently verified.","Worksheet only, not advice, an assessment or a lodgment. Obtain human review."]}
 ```
 
 Amounts come back as quoted decimal strings rather than numbers, so an amount
@@ -151,6 +159,7 @@ booleans and counts, ages, days, quarters and scales are JSON integers.
 | `balancing-adjustment` | `cost`, `termination_value`, `asset`, `years`, `year`, `scope_confirmed`; for a car, `car_limit`; see [Balancing adjustment](#balancing-adjustment) |
 | `franking-account` | `private_company`, `benchmark_rule_exempt`, `corporate_tax_rate`, `opening_balance`, `rd_deferred_debit_brought_forward`, `last_benchmark`, `events`, `distributions`, `year`, `scope_confirmed`; optional `income_tax` (required for a private company whose offset reduction would otherwise apply) and `commissioner_determination`; see [Franking account](#franking-account) |
 | `cgt-parcels` | `entity`, `identification`, `parcels`, `disposals`, `other_discount_capital_gains`, `other_capital_gains`, `other_capital_losses`, `prior_net_capital_losses`, `year`, `scope_confirmed`; see [CGT parcels](#cgt-parcels) |
+| `cgt-crypto` | `entity`, `identification`, `parcels`, `disposals`, `other_discount_capital_gains`, `other_capital_gains`, `other_capital_losses`, `prior_net_capital_losses`, `year`, `scope_confirmed`; see [CGT crypto](#cgt-crypto) |
 | `cgt-cost-base-adjustments` | `entity`, `parcels`, `events`, `year`, `scope_confirmed`; see [CGT cost base adjustments](#cgt-cost-base-adjustments) |
 | `cgt-rollover` | `rollover`, `facts`, `year`, `scope_confirmed`; see [CGT roll-overs](#cgt-roll-overs) |
 | `trade-in` | `cost`, `asset`, `years`, `trade_in_allowance`, `trade_in_taxable`, `replacement_price`, `replacement_asset`, `replacement_creditable_acquisition`, `arms_length`, `involuntary_disposal`, `year`, `scope_confirmed`; `car_limit`, `adjusted_input_tax_credit`, `full_input_tax_credit`, `replacement_luxury_car_tax` and `creditable_purpose` where the facts need them; see [Trade-in](#trade-in) |
@@ -173,7 +182,7 @@ booleans and counts, ages, days, quarters and scales are JSON integers.
 | `fbt-instalment` | `quarter`, `year_ended`, `scope_confirmed`, and `ato_instalment` or, to vary it, `estimated_tax`, `previous_instalments`, `previous_credits` and `reason_code`; see [FBT instalments](#fbt-instalments) |
 | `fbt-ev-exemption-check` | `vehicle`, `car`, `current_employee`, `first_held_and_used`, `first_retail_sale`, `luxury_car_tax_value`, `luxury_car_tax_on_other_supply`, `year_ended`, `scope_confirmed`; for a plug-in hybrid, `commitment_before_1_april_2025`, `new_commitment_from_1_april_2025` and `exempt_benefit_before_1_april_2025`; see [FBT electric cars exemption](#fbt-electric-cars-exemption) |
 | `fbt-loan` | `daily_balance_total`, `interest_accrued`, `income_use`, `accrued_interest_deduction`, `year_ended`, `scope_confirmed` |
-| `fbt-meal-entertainment` | `method`, `meal_entertainment_expenditure`, `year_ended`, `scope_confirmed`; with `12_week_register`, `register_fringe_benefits_value`, `register_meal_entertainment_value`, `register_first_year` and `register_years_expenditure` |
+| `fbt-meal-entertainment` | `method`, `meal_entertainment_expenditure`, `year_ended`, `scope_confirmed`; with `12_week_register`, `register_fringe_benefits_value`, `register_meal_entertainment_value`, `register_first_year` and, after its first valid year, `register_years_expenditure` |
 | `fbt-car-parking` | `method`, `year_ended`, `scope_confirmed`; with `commercial_parking_station`, `first_business_day_fee`, `benefits`, `lowest_fee` and `employee_contribution`; with `market_value`, `first_business_day_fee`, `benefits`, `market_value` and `employee_contribution`; with `average_cost`, `first_business_day_fee`, `benefits`, `first_day_fee`, `last_day_fee` and `employee_contribution`; with `spaces`, `space_groups`, `employees_at_start`, `employees_at_end`, `eligible_spaces_at_start`, `eligible_spaces_at_end` and `employee_contribution`; with `12_week_register`, `first_business_day_fee`, `register_value`, `availability_days` and `register_first_year` |
 | `fbt-debt-waiver` | `amount_waived`, `year_ended`, `scope_confirmed` |
 | `luxury-car-tax` | `lines`, `year`, `scope_confirmed`; see [Luxury car tax](#luxury-car-tax) |
@@ -232,7 +241,7 @@ booleans and counts, ages, days, quarters and scales are JSON integers.
 | `gst-financial-acquisitions-threshold` | `current_financial_credits`, `current_total_credits`, `future_financial_credits`, `future_total_credits`, `gst_group`, `year`, `scope_confirmed` |
 | `gst-going-concern` | `for_consideration`, `recipient_registration`, `written_agreement`, `all_things_necessary`, `carried_on_until_supply`, `farm_land`, `part_outside_arrangement`, `year`, `scope_confirmed`; see [GST special rules](#gst-special-rules) |
 | `gst-second-hand-goods` | `consideration`, `acquired_for_sale_or_exchange`, `animals_or_plants`, `supply_to_you`, `imported`, `by_way_of_hire`, `resupply_taxable`, `divided_for_resupply`, `valuable_metal`, `leased_before_sale`, `year`, `scope_confirmed`; `resupply_gst` when `consideration` is more than $300 |
-| `gst-error-correction` | `error_kind`, `earlier_period_start`, `earlier_return_due`, `lodged`, `current_gst_turnover`, `net_debit_errors`, `within_period_of_review`, `compliance_activity`, `commissioner_permits`, `already_corrected`, `reckless_or_intentional`, `credit_ceased_under_division_93`, `unrefundable_under_section_105_65`, `year`, `scope_confirmed` (`current_gst_turnover`, `net_debit_errors` and `reckless_or_intentional` evaluated for debit errors only); see [GST corrections](#gst-corrections) |
+| `gst-error-correction` | `error_kind`, `earlier_period_start`, `earlier_return_due`, `lodged`, `current_gst_turnover`, `net_debit_errors`, `within_period_of_review`, `compliance_activity`, `commissioner_permits`, `already_corrected`, `reckless_or_intentional`, `credit_ceased_under_division_93`, `unrefundable_under_section_105_65`, `year`, `scope_confirmed` (`current_gst_turnover`, `net_debit_errors` and `reckless_or_intentional` evaluated for debit errors only); optional `holidays`; see [GST corrections](#gst-corrections) |
 | `gst-credit-time-limit` | `supply_value`, `return_due`, `tax_invoice_held_from`, `return_given`, `assessment_date`, `earlier_attributable_return_given`, `section_29_10_5_election`, `supplier_review_ended_without_invoice`, `supplier_gst_accounted_for`, `special_attribution`, `section_93_10_exception`, `year`, `scope_confirmed`; see [GST corrections](#gst-corrections) |
 | `tourist-refund` | `departure_date`, `departing_by`, `crew_or_in_charge_in_employment`, `trs_port`, `accompanied_baggage`, `minutes_before_departure`, `verification_complied`, `acquired_by_traveller`, `supplier_registered`, `items`, `year`, `scope_confirmed`; see [Tourist refund scheme](#tourist-refund-scheme) |
 | `gst-bad-debt` | `party`, `event`, `amount`, `taxable_or_creditable`, `cash_basis`, `special_rule`, `year`, `scope_confirmed`; `attributed` with `written_off` or `overdue_12_months`, `overdue_from` and `as_at` with `overdue_12_months`, `prior_adjustment` with `recovered`, and for a recipient `reduced_credit_acquisition` and `annual_apportionment`; optional `taxable_proportion` (supplier), `creditable_purpose` and `consideration_extent` (recipient) |
@@ -318,9 +327,9 @@ booleans and counts, ages, days, quarters and scales are JSON integers.
 | `charity-check` | `abns`, a list of 1 to 10,000 ABNs, and `as_at`, the check date; see [Charity check](#charity-check) |
 | `personal-tax-estimate` | `year`, `scope_confirmed`, `residency`, `taxable_income` or `assessable_labour_income` (then optional `other_assessable_income`, `work_related_deductions`, `other_deductions`), optional `tax_withheld` or, to work it out, one of `payg-withholding`, `study-loan-withholding` and `seniors-pensioners-withholding` with `pays_in_year` and optional `schedule-5-method-a`, for a resident from 2027-28 `net_labour_income` (required beside `taxable_income`), for a full-year resident `medicare-levy` and `medicare-levy-surcharge`, and for a part-year resident before 2027-28 `part_year_residency_months`, `eligible_pensioner` and `medicare-levy`; optional `seniors-pensioners-tax-offset`, `study-loan-repayment`, `division-293` and `private-health-insurance-rebate`; see [Personal tax estimate](#personal-tax-estimate) |
 | `fbt-return` | `employer`, `year_ended`, `scope_confirmed` and `benefits`, a list of objects each with `employee`, `command` (an FBT benefit worksheet), `input` (that worksheet's arguments), `gst_type` (`type_1` or `type_2`) and `excluded`, and for a not-for-profit employer `entertainment`; optionally `employer_kind`, `rebatable_days` and `employer_days`, and `instalments_reported`; see [FBT return](#fbt-return) |
-| `derive` | `command`, one of `fbt`, `fbt-car-statutory`, `fbt-car-operating-cost`, `fbt-loan`, `fbt-meal-entertainment`, `fbt-car-parking`, `fbt-debt-waiver`, `fbt-expense-payment`, `fbt-property`, `division-293`, `pension-minimum`, `payg-withholding`, `schedule-5-method-a`, `schedule-5-method-b-i`, `schedule-5-method-b-ii`, `termination-payment`, `unused-leave-payment`, `working-holiday-maker-withholding`, `study-loan-withholding`, `seniors-pensioners-withholding`, `quarterly-sg`, `borrowing-expenses`, `borrowing-expenses-schedule`, `resident-tax`, `foreign-resident-tax`, `low-income-tax-offset`, `seniors-pensioners-tax-offset`, `medicare-levy`, `medicare-levy-surcharge`, `division-296`, `contribution-caps`, `study-loan-repayment`, `capital-gains`, `main-residence`, `fbt-residual`, `fbt-housing`, `fbt-lafha`, `fbt-board`, `fbt-tax-exempt-body-entertainment`, `gst`, `depreciation`, `depreciation-low-value-pool`, `depreciation-small-business-pool`, `capital-works`, `instant-asset-write-off`, `deferred-tax`, `leave-provisions`, `thin-capitalisation`, `debt-forgiveness`, `horticulture-shearing-withholding`, `upward-variation-withholding`, `daily-casual-withholding`, `no-abn-withholding`, `entertainer-withholding`, `return-to-work-withholding`, `annuity-withholding`, `voluntary-agreement-withholding`, `rd-tax-offset`, `esic`, `hire-purchase-schedule`, `chattel-mortgage-schedule`, `loan-transactions`, `lump-sum-arrears-tax-offset`, `income-tests`, `government-super-amounts`, `smsf-tax`, `business-capital-expenditure`, `balancing-adjustment`, `trade-in`, `foreign-purchaser-surcharge`, `dasp-tax`, `super-benefit-tax`, `super-withholding`, `gst-margin-scheme`, `transfer-duty`, `etp-tax-free-component`, `payroll-tax`, `payroll-tax-group`, `payroll-tax-monthly`, `land-tax`, `motor-vehicle-duty`, `insurance-duty`, `gst-food-retailer-sam`, `portable-lsl-levy`, `cgt-parcels`, `work-expenses`, `rental-property`, `gst-creditable-purpose-change`, `gst-annual-apportionment`, `gst-financial-acquisitions-threshold`, `gst-second-hand-goods`, `gst-bad-debt`, `tourist-refund`, `cgt-cost-base-adjustments`, `foreign-income-tax-offset`, `fbt-instalment`, `vic-property-taxes`, `defined-benefit-income-cap`, `foreign-pension-upp`, `super-crystallisation`, `residential-vacancy-fee`, `break-even`, `hourly-rate`, `fixed-fee`, `staff-cost`, `age-pension`, `ftb-part-a`, `book-to-tax`, `ftb-part-b`, `rent-assistance`, `jobseeker-payment`, `disability-support-pension` and `carer-payment`, and `input`, that command's arguments; see [Derivations](#derivations) |
+| `derive` | `command`, one of `fbt`, `fbt-car-statutory`, `fbt-car-operating-cost`, `fbt-loan`, `fbt-meal-entertainment`, `fbt-car-parking`, `fbt-debt-waiver`, `fbt-expense-payment`, `fbt-property`, `division-293`, `pension-minimum`, `payg-withholding`, `schedule-5-method-a`, `schedule-5-method-b-i`, `schedule-5-method-b-ii`, `termination-payment`, `unused-leave-payment`, `working-holiday-maker-withholding`, `study-loan-withholding`, `seniors-pensioners-withholding`, `quarterly-sg`, `borrowing-expenses`, `borrowing-expenses-schedule`, `resident-tax`, `foreign-resident-tax`, `low-income-tax-offset`, `seniors-pensioners-tax-offset`, `medicare-levy`, `medicare-levy-surcharge`, `division-296`, `contribution-caps`, `study-loan-repayment`, `capital-gains`, `main-residence`, `fbt-residual`, `fbt-housing`, `fbt-lafha`, `fbt-board`, `fbt-tax-exempt-body-entertainment`, `gst`, `depreciation`, `depreciation-low-value-pool`, `depreciation-small-business-pool`, `capital-works`, `instant-asset-write-off`, `deferred-tax`, `leave-provisions`, `thin-capitalisation`, `debt-forgiveness`, `horticulture-shearing-withholding`, `upward-variation-withholding`, `daily-casual-withholding`, `no-abn-withholding`, `entertainer-withholding`, `return-to-work-withholding`, `annuity-withholding`, `voluntary-agreement-withholding`, `rd-tax-offset`, `esic`, `hire-purchase-schedule`, `chattel-mortgage-schedule`, `loan-transactions`, `lump-sum-arrears-tax-offset`, `income-tests`, `government-super-amounts`, `smsf-tax`, `business-capital-expenditure`, `balancing-adjustment`, `trade-in`, `foreign-purchaser-surcharge`, `dasp-tax`, `super-benefit-tax`, `super-withholding`, `gst-margin-scheme`, `transfer-duty`, `etp-tax-free-component`, `payroll-tax`, `payroll-tax-group`, `payroll-tax-monthly`, `land-tax`, `motor-vehicle-duty`, `insurance-duty`, `gst-food-retailer-sam`, `portable-lsl-levy`, `cgt-parcels`, `work-expenses`, `rental-property`, `gst-creditable-purpose-change`, `gst-annual-apportionment`, `gst-financial-acquisitions-threshold`, `gst-second-hand-goods`, `gst-bad-debt`, `tourist-refund`, `cgt-cost-base-adjustments`, `cgt-crypto`, `foreign-income-tax-offset`, `fbt-instalment`, `vic-property-taxes`, `defined-benefit-income-cap`, `foreign-pension-upp`, `super-crystallisation`, `residential-vacancy-fee`, `break-even`, `hourly-rate`, `fixed-fee`, `staff-cost`, `age-pension`, `ftb-part-a`, `book-to-tax`, `ftb-part-b`, `rent-assistance`, `jobseeker-payment`, `disability-support-pension` and `carer-payment`, and `input`, that command's arguments; see [Derivations](#derivations) |
 
-The 2 car commands, the 11 FBT benefit commands (`fbt-loan`, `fbt-meal-entertainment`, `fbt-car-parking`, `fbt-debt-waiver`, `fbt-expense-payment`, `fbt-property`, `fbt-residual`, `fbt-housing`, `fbt-lafha`, `fbt-board` and `fbt-tax-exempt-body-entertainment`), `main-residence`, `borrowing-expenses`, `borrowing-expenses-schedule`, `fuel-tax-credits`, `division-296`, `termination-payment`, `etp-tax-free-component`, `unused-leave-payment`, the 3 `schedule-5` commands, `working-holiday-maker-withholding`, `seniors-pensioners-withholding`, the 8 schedule withholding commands (`annuity-withholding`, `daily-casual-withholding`, `entertainer-withholding`, `horticulture-shearing-withholding`, `no-abn-withholding`, `return-to-work-withholding`, `upward-variation-withholding` and `voluntary-agreement-withholding`), `seniors-pensioners-tax-offset`, `medicare-levy-surcharge`, `foreign-resident-tax`, `payg-gross-up`, `hire-purchase-schedule`, `chattel-mortgage-schedule`, `loan-transactions`, `lump-sum-arrears-tax-offset`, `fbt-entertainment-classifier`, `fbt-meal-entertainment-register`, `fbt-minor-benefit-check`, `fhss`, `ppsr-timing`, `income-tests`, `business-capital-expenditure`, `balancing-adjustment`, `trade-in`, `gst-margin-scheme`, `gst-food-retailer-sam`, `transfer-duty`, `franking-account`, `wine-equalisation-tax`, `vic-property-taxes`, `luxury-car-tax`, `alcohol-excise`, `asic-fees`, `payroll-tax`, `payroll-tax-group`, `payroll-tax-monthly`, `land-tax`, `workers-compensation-premium`, `motor-vehicle-duty`, `insurance-duty`, `foreign-purchaser-surcharge`, `dasp-tax`, `super-benefit-tax`, `super-withholding`, `cgt-parcels`, `cgt-cost-base-adjustments`, `fbt-ev-exemption-check`, `sb-cgt-concessions`, `ato-interest-penalties`, `government-super-amounts`, `non-commercial-losses`, `small-business-income-offset`, `psi-test`, `first-home-owner-grant`, `help-to-buy`, `help-to-buy-review`, `home-guarantee`, `age-pension`, `ftb-part-a`, `ftb-part-b`, `rent-assistance`, `jobseeker-payment`, `disability-support-pension`, `carer-payment`, `payg-instalment`, `pcg-2021-4`, `rental-property`, `residency-tests`, `lodgment-required`, `deferred-tax`, `foreign-income-conversion`, `foreign-income-tax-offset`, `trading-stock`, `prepayments`, `minors-income`, `smsf-tax`, `fbt-instalment`, `ess-discount`, `help-indexation`, `defined-benefit-income-cap`, `foreign-pension-upp`, `scholarship-exemption`, `super-crystallisation`, `endorsement-review`, `leave-provisions`, `deferred-revenue`, `wip-lockup`, `super-projection`, `objection-deadline`, `lessee-lease`, `break-even`, `cash-forecast`, `hourly-rate`, `fixed-fee`, `staff-cost`, `impairment-test`, `book-to-tax`, `cgt-rollover`, `thin-capitalisation`, `debt-forgiveness`, `consolidation-eliminations` and `tofa-accruals` have no Python original; their arguments follow the same
+The 2 car commands, the 11 FBT benefit commands (`fbt-loan`, `fbt-meal-entertainment`, `fbt-car-parking`, `fbt-debt-waiver`, `fbt-expense-payment`, `fbt-property`, `fbt-residual`, `fbt-housing`, `fbt-lafha`, `fbt-board` and `fbt-tax-exempt-body-entertainment`), `main-residence`, `borrowing-expenses`, `borrowing-expenses-schedule`, `fuel-tax-credits`, `division-296`, `termination-payment`, `etp-tax-free-component`, `unused-leave-payment`, the 3 `schedule-5` commands, `working-holiday-maker-withholding`, `seniors-pensioners-withholding`, the 8 schedule withholding commands (`annuity-withholding`, `daily-casual-withholding`, `entertainer-withholding`, `horticulture-shearing-withholding`, `no-abn-withholding`, `return-to-work-withholding`, `upward-variation-withholding` and `voluntary-agreement-withholding`), `seniors-pensioners-tax-offset`, `medicare-levy-surcharge`, `foreign-resident-tax`, `payg-gross-up`, `hire-purchase-schedule`, `chattel-mortgage-schedule`, `loan-transactions`, `lump-sum-arrears-tax-offset`, `fbt-entertainment-classifier`, `fbt-meal-entertainment-register`, `fbt-minor-benefit-check`, `fhss`, `ppsr-timing`, `income-tests`, `business-capital-expenditure`, `balancing-adjustment`, `trade-in`, `gst-margin-scheme`, `gst-food-retailer-sam`, `transfer-duty`, `franking-account`, `wine-equalisation-tax`, `vic-property-taxes`, `luxury-car-tax`, `alcohol-excise`, `asic-fees`, `payroll-tax`, `payroll-tax-group`, `payroll-tax-monthly`, `land-tax`, `workers-compensation-premium`, `motor-vehicle-duty`, `insurance-duty`, `foreign-purchaser-surcharge`, `dasp-tax`, `super-benefit-tax`, `super-withholding`, `cgt-parcels`, `cgt-cost-base-adjustments`, `cgt-crypto`, `fbt-ev-exemption-check`, `sb-cgt-concessions`, `ato-interest-penalties`, `government-super-amounts`, `non-commercial-losses`, `small-business-income-offset`, `psi-test`, `first-home-owner-grant`, `help-to-buy`, `help-to-buy-review`, `home-guarantee`, `age-pension`, `ftb-part-a`, `ftb-part-b`, `rent-assistance`, `jobseeker-payment`, `disability-support-pension`, `carer-payment`, `payg-instalment`, `pcg-2021-4`, `rental-property`, `residency-tests`, `lodgment-required`, `deferred-tax`, `foreign-income-conversion`, `foreign-income-tax-offset`, `trading-stock`, `prepayments`, `minors-income`, `smsf-tax`, `fbt-instalment`, `ess-discount`, `help-indexation`, `defined-benefit-income-cap`, `foreign-pension-upp`, `scholarship-exemption`, `super-crystallisation`, `endorsement-review`, `leave-provisions`, `deferred-revenue`, `wip-lockup`, `super-projection`, `objection-deadline`, `lessee-lease`, `break-even`, `cash-forecast`, `hourly-rate`, `fixed-fee`, `staff-cost`, `impairment-test`, `book-to-tax`, `cgt-rollover`, `thin-capitalisation`, `debt-forgiveness`, `consolidation-eliminations` and `tofa-accruals` have no Python original; their arguments follow the same
 rules. `division-296` takes a negative amount in `total_super_earnings`, and `deferred-tax` and `book-to-tax` in `accounting_profit`. `main-residence` also takes dates as `YYYY-MM-DD` strings, lists of
 `{"start", "end"}` periods (with `"floor_area"` for income use) and `null`
 for no new home. `borrowing-expenses` takes `loan_start` as a `YYYY-MM-DD`
@@ -352,9 +361,12 @@ Benefits) Act 1999 or the A New Tax System (Goods and Services Tax) Act 1999
 or Regulations 2025 for the seniors and pensioners tax offset. `working` is the
 formula, the same formula on the values it used and its unrounded result. Each
 name in a formula is an input, a rate in `result.rates` or an earlier step,
-whose unrounded result it carries; `x` multiplies, `min` takes the lower, `max`
-the higher, `cents` and `dollars` round half up and `dollars_up` rounds up to
-the dollar. When Medicare Levy Act s 8(3) shares the family reduction, the
+whose unrounded result it carries; `x` multiplies, `/` divides, `+` and `-` add
+and subtract, brackets group, `min` takes the lower, `max` the higher, `cents`
+and `dollars` round half up, `cents_down` and `floor` round down to the cent and
+the dollar, `dollars_up` rounds up to the dollar, `dollars_half_down` rounds to
+the dollar with half down, `tens` rounds to 10 cents, up when more than 5 cents
+remain, and `nil_below_20` gives nil under $20. When Medicare Levy Act s 8(3) shares the family reduction, the
 reductions are worked times family income and divided by it once, so the
 working carries `x family_income` and `/ family_income`. `value` is the amount, the
 result rounded half up to cents. The worksheet records each step beside its
@@ -1161,8 +1173,8 @@ or the register percentage (`12_week_register`, s 37CB), kept exact and shown to
 and it ceases to be valid at the end of a year whose meal entertainment expenses
 were more than 20% higher than its first valid year's (s 37CD).
 `register_years_expenditure` lists each year's expenses from the first valid
-year to the year before this one, oldest first, and the worksheet refuses a
-register that has ceased. The operator establishes that the register was kept
+year to the year before this one, oldest first (omitted or empty in the first
+valid year), and the worksheet refuses a register that has ceased. The operator establishes that the register was kept
 as the Act requires and that no later register replaced it.
 
 `fbt_car_parking` gives a nil taxable value unless `first_business_day_fee`,
@@ -2049,6 +2061,56 @@ refused. The tests hold it to the ATO's Kathleen and Boris examples and the
 Library's David Jones example; see
 [calculation evidence](docs/calculation-evidence.md#cgt-parcels).
 
+## CGT crypto
+
+`cgt_crypto` works out the capital gains and losses on crypto assets held as
+investments or kept for personal use, and the year's net capital gain or loss,
+for the same entities, years and steps as [CGT parcels](#cgt-parcels). Each
+parcel of a crypto asset is a separate CGT asset (the ATO's 'How to work out
+and report CGT on crypto'). What it adds:
+
+- `parcels`: each parcel's `parcel`, `asset`, `acquired`, `units` and `how`:
+  `purchase` with `acquisition_cost` and `incidental_costs` (exchange fees,
+  ITAA 1997 s 110-35); `income`, a staking reward or an airdrop for goods or
+  services, or `airdrop`, one that is not income, each with its
+  `market_value` when received as the first element (the ATO's 'Staking
+  rewards and airdrops'); or `chain_split`, a new asset from a chain split,
+  with a nil cost base ('Crypto chain splits'). `personal_use` marks a parcel
+  kept or used mainly for personal use or enjoyment when disposed of
+  (s 108-20(2)).
+- `disposals`: each one's `event`: `sale` for money, goods or services or
+  `swap` for another crypto asset (CGT event A1, s 104-10),
+  `lost_or_stolen` (CGT event C1, s 104-20) or `chain_split_ended`, the end of
+  an original asset no chain continues (CGT event C2, s 104-25); with
+  `asset`, `date`, `units`, `capital_proceeds` and `incidental_costs`. A swap's
+  capital proceeds are the market value of the crypto asset received, or of
+  the one given where that cannot be valued (s 116-20(1)(b); 'Crypto to crypto
+  exchange or swap'), and its `received` parcel is acquired on the swap's day
+  at the market value of the crypto asset given (s 110-25(2)(b)). A lost or
+  stolen asset's proceeds are any compensation, and its date is the first
+  compensation or, with none, when the loss was discovered (s 104-20(2)).
+
+A personal use parcel's capital loss is disregarded (s 108-20(1)), and its
+capital gain too where the first element of its cost base is $10,000 or less
+(s 118-10(3)); `matches` shows each amount disregarded and why, and the event
+behind each part. `ordinary_income` is the market value of the parcels
+received as income in the year, which is assessable as ordinary income, not
+as a capital gain. `holdings` lists what is left of each parcel, including
+those received in swaps.
+
+It refuses a sale of units a swap gives that is listed before the swap on the
+same day, a received parcel named like another, and the facts
+`cgt_parcels` refuses. Whether an asset is a personal use asset, held on
+capital account or continued by a chain, each market value and the evidence of
+a loss are the operator's to establish. Crypto held as trading stock or in a
+business, decentralised finance, wrapping and lending, gifts, fees paid in
+crypto, transfers between the taxpayer's own wallets, the roll-over for
+compensation (Subdivision 124-B), sets of personal use assets, foreign and
+temporary residents and the small business concessions are out of scope, and
+2027-28 is refused as for `cgt_parcels`. The tests hold it to the ATO's
+Katrina, Alex, Bobbi and Eloise examples; see
+[calculation evidence](docs/calculation-evidence.md#cgt-crypto).
+
 ## CGT cost base adjustments
 
 `cgt_cost_base_adjustments` applies the events that change the cost base and
@@ -2649,7 +2711,16 @@ unless s 203-20 exempts the entity or the Commissioner permitted the
 percentage. The R&D deferral reduces later PAYG instalment and income tax
 credits (s 205-15(4)). A refund paid in the 3 months after the year's end that
 would put the account into deficit, or further into it, is taken into the year
-(s 205-50(2)).
+(s 205-50(2)) when working out franking deficit tax.
+
+To start the following year's worksheet, copy `rollover.opening_balance` and
+`rollover.rd_deferred_debit_brought_forward` into the corresponding inputs.
+These are the actual amounts at year end, before deeming any later refunds.
+Enter each refund on the date it was received, including its refundable R&D
+part. Enter any additional franking deficit tax arising from a prior-year
+refund as `prior_year_refund_fdt` on the date the liability arises
+(s 205-15(1) item 5). The worksheet already credits any actual opening
+deficit on the first day of the year.
 
 The deficit at the year's end is the franking deficit tax. The year's offset
 is that tax less 30% of the part attributable to item 1, 2, 3, 5 and 6 debits
@@ -2969,9 +3040,12 @@ when its wages are less. A Northern Territory group above its threshold with a
 designated group employer needs `annual_calculation_allowed: true` (Sch 1
 cl 9(1)(c)); otherwise Sch 2 cl 14 applies and it is refused. A group paying
 wages for only part of the year, and a South Australian group with no
-designated group employer, are refused. In these 3 jurisdictions each
+designated group employer, are refused. In every jurisdiction each group
 member's `interstate_wages` must be stated (`"0.00"` where it paid none), as
-GIW is the group's actual interstate wages (Sch 1 cl 7). A New South Wales
+each Act works the group's result on its actual interstate wages (Vic Sch 1
+cl 1, NSW, SA, Tas and NT Sch 1 cl 7, ACT Sch 1 s 1.7, Qld s 33, WA s 17(2));
+an omitted figure is refused, never taken as nil. A person outside the group
+needs none. A New South Wales
 group arising from former entities (s 74A) is not a stated fact this
 worksheet takes, so such a group is not worked. See
 [calculation evidence](docs/calculation-evidence.md#payroll-tax-group).
@@ -2982,7 +3056,9 @@ worksheet takes, so such a group is not worked. See
 monthly return for a month of 2026-27 in New South Wales, Victoria,
 Queensland, Western Australia, South Australia, Tasmania, the ACT or the
 Northern Territory, as
-each Act's monthly provisions read. It takes:
+each Act's monthly provisions read (in New South Wales the actual-wages method
+of Sch 2 cll 2 and 3 only; the estimated method of cll 3B to 3D is not
+worked). It takes:
 
 - `jurisdiction` and `month` (`2026-07` to `2027-06`);
 - `taxable_wages` and `interstate_wages` paid or payable in the month;
@@ -4032,7 +4108,10 @@ at a market rent.
 
 - `income`, `expenses` and `rental_only_expenses` are the whole property's
   amounts by the lines of the ATO's rental property worksheet;
-  `ownership_share` (the legal interest, TR 93/32) divides them. `expenses`
+  `ownership_share` (the legal interest, TR 93/32) divides them; a share
+  of more than 10 decimal places is refused
+  (`rental_property.precision_exceeded`), within which each amount is exact
+  to the cent. `expenses`
   relate to the property for the whole period held and are apportioned by
   `days_available` (let or available for rent on commercial terms) over the
   days held from `acquired` to `disposed` in the year; `rental_only_expenses`
@@ -4482,7 +4561,10 @@ or annuity's undeducted purchase price (ITAA 1936 s 27H) and the assessable
 rest. `formula` (2007-08 to 2026-27) works s 27H(2), A x (B - C) / D, from the
 purchase price, the residual capital value, a term of years or the life
 expectation factor the operator reads from the prescribed Life Tables, and a
-shared annuity's whole dollar share. `uk_state_pension` and
+shared annuity's whole dollar share. The relevant number's `years` may have
+at most 10 decimal places and 27 significant digits (the Life Tables give 2
+places), within which the amount is exact to the cent; a longer one is refused
+(`foreign_pension_upp.precision_exceeded`). `uk_state_pension` and
 `dutch_svb_fallback` follow the ATO's 2026 D11 instructions (2025-26 only):
 8% of a category A or B widow's UK State Pension, nil for C or D, and 25% of a
 Dutch SVB pension whose amount cannot be determined. It refuses a commuted
@@ -4508,7 +4590,7 @@ it to the ATO's 6 examples; see
 ## Super crystallisation
 
 `super_crystallisation` works out the crystallised segment of a taxed
-superannuation interest just before 1 July 2007 (ITTPA 1997 s 307-225): the
+superannuation interest just before 1 July 2007 (ITAA 1997 s 307-225): the
 concessional, post-June 1994 invalidity and CGT exempt components and the
 undeducted contributions the fund holds, plus the pre-July 83 component under
 former ITAA 1936 s 27AA(1)(d), the lesser of the base times the eligible
@@ -5529,6 +5611,11 @@ $500 million to < $1 billion     12 months                                      
 $1 billion and over              12 months                                        less than $560,000
 ```
 
+Under Acts Interpretation Act 1901 s 36(2), a last day on a weekend or holiday
+moves to the next day that is neither. Supply any holidays under s 36(3) in
+`holidays` as a list of YYYY-MM-DD dates for the place of lodgment. The calculator
+skips weekends automatically and uses the holidays you state.
+
 `gst-credit-time-limit` tests one input tax credit for a GST return given in
 2024-25 to 2026-27: a tax invoice held when the return is given (GST Act
 s 29-10(3)), unless the supply's value is $75 or less (s 29-80(1) and GST
@@ -5574,7 +5661,9 @@ total_refund     = gst_refund + wine_tax_refund
 Both refunds are nil unless every condition holds. An item failing a
 Subdivision 168-A condition does not count towards $300; where the total
 reaches $300 only with items exported after 60 days, the command refuses
-(`tourist_refund.threshold_unsettled`), as the sources read do not settle it.
+(`tourist_refund.threshold_unsettled`) when every other claim condition holds (as
+the sources read do not settle it), and otherwise returns an ineligible result
+listing every failing condition with nil refunds.
 Wine tax refunded or credited earlier is refused. The refund is the unrounded
 amount displayed to the cent and not rounded for cash: regs 168-5.11 and
 25-5.04 round a cash payment to 5 cents, and the ABF states that it pays no

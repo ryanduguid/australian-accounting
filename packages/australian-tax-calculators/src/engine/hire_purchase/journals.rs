@@ -145,8 +145,8 @@ fn shares(facts: &Facts) -> Result<Vec<Decimal>> {
             g.on_interest.clone()
         } else {
             interest_to_date
-                .div(&int(11))?
                 .mul(&g.purpose)?
+                .div(&int(11))?
                 .quantize(-2, Rounding::HalfUp)?
         };
         out.push(through.sub(&shown)?);

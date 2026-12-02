@@ -136,9 +136,10 @@ fn entertainer_steps(
             .mul(&week)?
             .add(&d("0.99"))?;
         let (a, b, weekly) = weekly_formula(&x, rows)?;
+        // Divide last: 50 cents then stays exact.
         let daily = weekly
-            .div(&week)?
             .mul(&day)?
+            .div(&week)?
             .quantize(0, Rounding::HalfUp)?;
         let table = if threshold { "A" } else { "B" };
         let steps = vec![
@@ -159,8 +160,8 @@ fn entertainer_steps(
             step(
                 "daily_withholding",
                 "Schedule 3, 'Using a formula', step 3: divided by the performances for the week, times the performances per day, rounded to the nearest dollar",
-                "dollars(weekly_withholding / performances_per_week x performances_per_day)",
-                &[&weekly, &week, &day],
+                "dollars(weekly_withholding x performances_per_day / performances_per_week)",
+                &[&weekly, &day, &week],
                 daily,
             ),
         ];
@@ -230,11 +231,12 @@ fn entertainer_no_tfn(earnings: &Decimal, day: i64, foreign: bool) -> Result<Vec
         &[earnings, &day],
         paid.clone(),
     )];
-    steps.extend(no_tfn_steps(
+    let extended = no_tfn_steps(
         ("day_earnings", &paid),
         foreign,
         "Schedule 3, 'When a TFN has not been provided': the payment, ignoring any cents",
-    )?);
+    );
+    steps.extend(extended?);
     Ok(steps)
 }
 
@@ -295,7 +297,8 @@ pub fn return_to_work_withholding(
             ("payment", &payment),
             foreign,
             "Schedule 4, 'When a TFN has not been provided': the payment, ignoring any cents",
-        )?;
+        );
+        let steps = steps?;
         return derived_result(RETURN_TO_WORK, &year, steps, no_tfn_rate(foreign));
     }
     let a = d("0.32");
@@ -370,7 +373,8 @@ pub fn annuity_withholding(
             ("payment", &payment),
             foreign,
             "Schedule 6, 'When a TFN has not been provided': the annuity payment, ignoring any cents",
-        )?;
+        );
+        let steps = steps?;
         return derived_result(ANNUITY, &year, steps, no_tfn_rate(foreign));
     }
     let income = annuity_income(&payment, &deductible, instalments)?;

@@ -897,6 +897,49 @@ fn southern_cross() -> Value {
     i
 }
 
+/// A ratio of 1/22 lands on an exact half cent: $1m of tier 1 capital over $22m
+/// of risk-weighted assets, times $20,900.11, plus nil, is 20,900,110,000 /
+/// 22,000,000 = $950.005, $950.01 (the ratio cut to 40 digits gave
+/// 950.0049...9 and $950.00). The group ratio's s 820-51(2) is worked the
+/// same way.
+#[test]
+fn a_half_cent_ratio_amount_rounds_up() {
+    let mut i = southern_cross();
+    for (k, v) in [
+        ("worldwide_capital_risk_weighted_assets", "20900.11"),
+        (
+            "worldwide_capital_tier_1_prudential_capital_deductions",
+            "0.00",
+        ),
+        ("group_average_tier_1_capital", "1000000.00"),
+        ("group_average_risk_weighted_assets", "22000000.00"),
+    ] {
+        i[k] = json!(v);
+    }
+    assert_eq!(amount(&run(&i), "worldwide_capital_amount"), "950.01");
+    // Tax EBITDA 19,900.11 + 1,000 of net debt deductions; GR group EBITDA
+    // 21,999,800 + 100 + 100 = 22,000,000, net third party interest 1,000,000.
+    let mut i = base("group_ratio", json!([dd("Loan", "1000.00")]));
+    for (k, v) in [
+        ("interest_and_equivalent_income", "0.00"),
+        ("taxable_income", "19900.11"),
+        ("division_40_43_deductions", "0.00"),
+        ("gr_group_net_third_party_interest_expense", "1000000.00"),
+        ("gr_group_net_profit", "21999800.00"),
+        (
+            "gr_group_adjusted_net_third_party_interest_expense",
+            "100.00",
+        ),
+        ("gr_group_depreciation_and_amortisation", "100.00"),
+    ] {
+        i[k] = json!(v);
+    }
+    i["gr_group_negative_member_ebitda"] = json!([]);
+    let r = run(&i);
+    assert_eq!(amount(&r, "tax_ebitda"), "20900.11");
+    assert_eq!(amount(&r, "group_ratio_earnings_limit"), "950.01");
+}
+
 #[test]
 fn southern_cross_outward_adi() {
     let r = run(&southern_cross());
@@ -1021,14 +1064,19 @@ fn unmodelled_tests_and_periods_are_refused_with_the_provision() {
 
 /// Every general class result recorded on main before Subdivisions 820-B to
 /// 820-E were built (4df634bb) is unchanged: amounts, rates, each deduction's
-/// share and every refusal. Only the descriptive scope, sources, date read
-/// and warnings text may differ.
+/// share and every refusal. Release metadata and descriptive texts may differ.
 #[test]
 fn general_class_results_unchanged() {
     let rows: Vec<Value> =
         serde_json::from_str(include_str!("data/thin_capitalisation_general.json")).unwrap();
     assert_eq!(rows.len(), 11);
-    let text = ["scope", "sources", "source_checked", "warnings"];
+    let text = [
+        "engine_version",
+        "scope",
+        "sources",
+        "source_checked",
+        "warnings",
+    ];
     for row in rows {
         let input = &row["input"];
         match api::evaluate_coded(CMD, input) {
@@ -1046,4 +1094,39 @@ fn general_class_results_unchanged() {
             }
         }
     }
+}
+
+/// s 820-427A: with no debt deduction meeting the third party debt
+/// conditions the earnings limit is nil and every debt deduction is
+/// disallowed; with debt deductions of nil nothing is disallowed.
+#[test]
+fn the_third_party_debt_test_without_third_party_debt() {
+    let i = base(
+        "third_party_debt",
+        json!([{"label": "Parent loan", "amount": "1000000.00", "third_party": false}]),
+    );
+    let r = run(&i);
+    assert_eq!(amount(&r, "third_party_earnings_limit"), "0.00");
+    assert_eq!(amount(&r, "total_disallowed_amount"), "1000000.00");
+    assert_eq!(column(&r, "debt_deductions", "disallowed"), ["1000000.00"]);
+    let nil = base(
+        "third_party_debt",
+        json!([{"label": "Bank loan", "amount": "0.00", "third_party": true}]),
+    );
+    let r = run(&nil);
+    assert_eq!(amount(&r, "total_disallowed_amount"), "0.00");
+    assert_eq!(column(&r, "debt_deductions", "disallowed"), ["0.00"]);
+}
+
+/// GLM with $150m on lent: the adjusted on-lent amount ($145m) passes the
+/// total debt amount, so the safe harbour debt amount is the lesser, the
+/// total debt amount.
+#[test]
+fn glm_safe_harbour_takes_the_total_debt_amount_when_it_is_lower() {
+    let mut i = glm();
+    i["average_on_lent_amount"] = json!("150000000.00");
+    let r = run(&i);
+    assert_eq!(amount(&r, "total_debt_amount"), "117437500.00");
+    assert_eq!(amount(&r, "adjusted_on_lent_amount"), "145000000.00");
+    assert_eq!(amount(&r, "safe_harbour_debt_amount"), "117437500.00");
 }

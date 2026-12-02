@@ -1,6 +1,26 @@
 //! Scope statements and sources, generated from `austaxcalc.calculations`
 //! at the base revision so their wording is exactly the original.
 
+pub(crate) const PAYG_WITHHOLDING_SCOPE: &str = "One regular weekly, fortnightly, monthly or quarterly payment of salary or wages made from 1 July 2024, in the income year given, on the scale the operator established from the payee's declarations: 1, 2, 3, 5 or 6 for a payee who gave a TFN, or 4 for one who did not, as a resident or foreign resident. The year selects the Schedule 1 coefficients and rules for payments made in it. Earnings include allowances subject to withholding. When given, the yearly tax offsets claimed on a Withholding declaration reduce scales 2, 5 and 6, the Medicare levy adjustment claimed on a Medicare levy variation declaration for a spouse or dependent children reduces scales 2 and 6, and the additional amount a payee asks for in a year of 53 weekly or 27 fortnightly pays is added. Reductions that exceed the amount withheld before them are refused. Excludes a Medicare levy variation that increases withholding, study and training support loans, bi-monthly, daily and casual pays, back payments, bonuses, termination and other schedules.";
+pub(crate) const PAYG_WITHHOLDING_SOURCE: &str = "https://www.ato.gov.au/tax-rates-and-codes/payg-withholding-schedule-1-statement-of-formulas-for-calculating-amounts-to-be-withheld";
+pub(crate) const PAYG_WITHHOLDING_EXTRA_SOURCES: &[&str] = &[
+    "https://www.ato.gov.au/tax-rates-and-codes/schedule-1-tax-table-01-july-2024-to-30-june-2026",
+];
+const WITHHOLDING_2027_28: &str = "The ATO had not published withholding schedules for payments from 1 July 2027 when this was checked on 16 November 2026.";
+
+#[cfg(not(feature = "full"))]
+pub const SCOPES: &[(&str, &str)] = &[("payg_withholding", PAYG_WITHHOLDING_SCOPE)];
+#[cfg(not(feature = "full"))]
+pub const SOURCES: &[(&str, &str)] = &[("payg_withholding", PAYG_WITHHOLDING_SOURCE)];
+#[cfg(not(feature = "full"))]
+pub const EXTRA_SOURCES: &[(&str, &[&str])] =
+    &[("payg_withholding", PAYG_WITHHOLDING_EXTRA_SOURCES)];
+#[cfg(not(feature = "full"))]
+pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[];
+#[cfg(not(feature = "full"))]
+pub const UNPUBLISHED_2027_28: &[(&str, &str)] = &[("payg_withholding", WITHHOLDING_2027_28)];
+
+#[cfg(feature = "full")]
 pub const SCOPES: &[(&str, &str)] = &[
     (
         "vic_property_taxes",
@@ -49,6 +69,10 @@ pub const SCOPES: &[(&str, &str)] = &[
     (
         "cgt_cost_base_adjustments",
         "Parcels of shares in a company or units in a trust held on capital account by an Australian resident individual, trust, complying superannuation entity or company other than a life insurance company (whose gains on complying superannuation assets can be discount capital gains, ss 115-10(d) and 115-100(b)(ii)), each acquired from 20 September 1985, and the events that adjust their cost base and reduced cost base from 1 July 2018 to the end of the income year (2018-19 to 2026-27): a company's non-assessable payment (CGT event G1, ITAA 1997 s 104-135), a non-AMIT trust's non-assessable part for a year (CGT event E4, ss 104-70 and 104-71), an AMIT cost base net amount (ss 104-107A to 104-107C, CGT event E10) and the Wesfarmers demerger of Coles (2018) and Woolworths demerger of Endeavour (2021) under their class rulings (Subdivision 125-B), and a scrip for scrip exchange for which the roll-over is chosen (ss 124-780 and 124-781): each parcel's cost base and reduced cost base carry to its replacement shares or units (s 124-785), less the part attributable to cash or other ineligible proceeds in proportion to their share of the capital proceeds, which makes a capital gain (s 124-790); the replacement parcel keeps the original's acquisition date for the discount (s 115-30(1) item 2). A parcel whose capital proceeds are not above its cost base would make no gain apart from the roll-over and is refused (s 124-780(3)(b)), as is an exchange without the roll-over. The operator establishes each parcel's cost base just before the first event and the units held when each event happened (a demerger takes the parcels acquired by its record date), the non-assessable part after s 104-71 and any tax-free amount from the trust's statement, the AMIT cost base net amount from the AMMA statement, the parcels a year's amount was paid for when one was acquired in that year, the date of any other CGT event to the units in that year after the payment (an E4 or AMIT amount then happens just before it, ss 104-70(3)(b) and 104-107B(4)(b)), and the roll-over choice. A parcel takes no E4 amount and an AMIT amount in the same year, nor 2 AMIT amounts (ss 104-70(1A) and 104-107C). A parcel acquired at or before 21 September 1999 is worked without indexation (refused for a company); pre-CGT parcels, other demergers, partial roll-over (s 125-80(8)), foreign residents, revenue assets and trading stock (ss 104-107G and 104-107H), liquidator payments (s 104-135(6)), s 104-70(8) and (9), employee share scheme interests and the disposals themselves (cgt-parcels) are outside it. From 2027-28 Act No. 49 of 2026 changes how capital gains are worked out, so 2027-28 is refused.",
+    ),
+    (
+        "cgt_crypto",
+        "Crypto assets held on capital account, as investments or kept mainly for personal use or enjoyment, by an individual or a trust that was an Australian resident throughout and to which none of ss 115-105 to 115-120 applies, a complying superannuation entity or a company other than a life insurance company, under CGT events in the 2025-26 or 2026-27 income year, before Act No. 49 of 2026's changes from the income year that includes 1 July 2027. Each parcel is units of one crypto asset acquired together, and each is a separate CGT asset. A parcel is bought (its first element the money paid or the market value of other property given, s 110-25(2), and its incidental costs, such as exchange fees, s 110-35), received as ordinary income (a staking reward, or an airdrop for goods or services) or airdropped without being income (its first element the market value when received, as the ATO's 'Staking rewards and airdrops' states), a new asset from a chain split (a nil cost base, acquired on the split unless the operator establishes otherwise, as 'Crypto chain splits' states), or received in a swap (acquired on the swap's day at the market value of the crypto asset given, s 110-25(2)(b)). Each disposal is a sale for money, goods or services or a swap for another crypto asset (CGT event A1, s 104-10; the capital proceeds are the money and the market value of property received, s 116-20(1), and for a swap the market value of the crypto asset received, or of the one given where that cannot be valued, as 'Crypto to crypto exchange or swap' states), a loss or theft the operator can evidence (CGT event C1, s 104-20; the capital proceeds are any compensation, and the event happens at the first compensation or, with none, when the loss is discovered), or the end of an original asset that no chain continues after a chain split (CGT event C2, s 104-25). Units are matched to parcels first in, first out or as the taxpayer selects, and amounts are apportioned, the gains, losses and discount worked and the year's net capital gain reached as cgt_parcels does (ss 102-5, 104-10(4), 110-55(2), 112-30, 115-25, 115-100 and 116-40). For a parcel the operator states was a personal use asset when disposed of, a capital loss is disregarded (s 108-20(1)) and a capital gain is disregarded where the first element of the parcel's cost base is $10,000 or less (s 118-10(3)). ordinary_income is the market value of the parcels received as ordinary income in the year; it is not a capital gain. The operator establishes whether each asset is held on capital account, whether it is a personal use asset, each market value in Australian dollars, whether an airdrop is income, which asset continues the original after a chain split, and the ownership and loss evidence for a lost or stolen asset. Excludes crypto held as trading stock or in carrying on a business, profit-making schemes, non-fungible tokens' collectable status, decentralised finance, wrapping, lending and liquidity pools, gifts and donations, platforms under external administration, employment and other income than staking rewards and airdrops, fees paid in crypto (each a disposal the operator states), transfers between the taxpayer's own wallets, the replacement-asset roll-over for compensation (Subdivision 124-B), sets of personal use assets, foreign and temporary residents, the small business concessions and CGT payable.",
     ),
     (
         "main_residence",
@@ -202,10 +226,7 @@ pub const SCOPES: &[(&str, &str)] = &[
         "quarterly_sg",
         "One eligible employee, one employer and one complete quarter of 2025-26. Established ordinary time earnings and qualifying contributions for that quarter. Excludes eligibility and earnings classification, defined benefits, contribution caps, Norfolk Island transitional rates, special certificates, salary-sacrifice offsets, award entitlements and SGC. Does not test timeliness. From July 2026 Payday rules require a separate calculation.",
     ),
-    (
-        "payg_withholding",
-        "One regular weekly, fortnightly, monthly or quarterly payment of salary or wages made from 1 July 2024, in the income year given, on the scale the operator established from the payee's declarations: 1, 2, 3, 5 or 6 for a payee who gave a TFN, or 4 for one who did not, as a resident or foreign resident. The year selects the Schedule 1 coefficients and rules for payments made in it. Earnings include allowances subject to withholding. When given, the yearly tax offsets claimed on a Withholding declaration reduce scales 2, 5 and 6, the Medicare levy adjustment claimed on a Medicare levy variation declaration for a spouse or dependent children reduces scales 2 and 6, and the additional amount a payee asks for in a year of 53 weekly or 27 fortnightly pays is added. Reductions that exceed the amount withheld before them are refused. Excludes a Medicare levy variation that increases withholding, study and training support loans, bi-monthly, daily and casual pays, back payments, bonuses, termination and other schedules.",
-    ),
+    ("payg_withholding", PAYG_WITHHOLDING_SCOPE),
     (
         "payg_gross_up",
         "The gross pay for one regular weekly, fortnightly, monthly or quarterly payment of salary or wages made from 1 July 2024, in the income year given, whose Schedule 1 withholding on the scale the operator established leaves the net pay given, as for pay agreed net of tax. It searches payg-withholding's own results, so payg-withholding's scope applies, with scale 4 taking foreign_resident as it does there. With study_loan, it searches study-loan-withholding's results instead, whose scope applies: Schedule 1 with Schedule 8's study and training support loan component, for the pay date where the year needs one, on scales 1, 2, 3, 5 and 6. Excludes tax offsets, the Medicare levy adjustment, the additional amount for 53 or 27 pays, super and other deductions from pay. Refused where more than one gross leaves the net, as Schedule 1 withholds whole dollars.",
@@ -668,7 +689,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     (
         "super_crystallisation",
-        "The crystallised segment of one taxed superannuation interest just before 1 July 2007 (ITTPA 1997 s 307-225): the stated concessional, post-June 1994 invalidity and CGT exempt components and undeducted contributions, with the pre-July 83 component worked out under former ITAA 1936 s 27AA(1)(d), and the taxable component left. Interests from an untaxed source and income streams first paid before 1 July 2007 are refused; the components are the fund's records, not worked out.",
+        "The crystallised segment of one taxed superannuation interest just before 1 July 2007 (ITAA 1997 s 307-225): the stated concessional, post-June 1994 invalidity and CGT exempt components and undeducted contributions, with the pre-July 83 component worked out under former ITAA 1936 s 27AA(1)(d), and the taxable component left. Interests from an untaxed source and income streams first paid before 1 July 2007 are refused; the components are the fund's records, not worked out.",
     ),
     (
         "endorsement_review",
@@ -716,6 +737,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
 ];
 
+#[cfg(feature = "full")]
 pub const SOURCES: &[(&str, &str)] = &[
     (
         "vic_property_taxes",
@@ -756,6 +778,10 @@ pub const SOURCES: &[(&str, &str)] = &[
     (
         "capital_gains",
         "https://www.ato.gov.au/forms-and-instructions/capital-gains-tax-guide-2014/part-b-completing-the-capital-gains-section-of-your-tax-return/step-6-applying-current-year-capital-losses",
+    ),
+    (
+        "cgt_crypto",
+        "https://www.ato.gov.au/individuals-and-families/investments-and-assets/crypto-asset-investments/how-to-work-out-and-report-cgt-on-crypto",
     ),
     (
         "cgt_parcels",
@@ -911,10 +937,7 @@ pub const SOURCES: &[(&str, &str)] = &[
         "quarterly_sg",
         "https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/super-guarantee",
     ),
-    (
-        "payg_withholding",
-        "https://www.ato.gov.au/tax-rates-and-codes/payg-withholding-schedule-1-statement-of-formulas-for-calculating-amounts-to-be-withheld",
-    ),
+    ("payg_withholding", PAYG_WITHHOLDING_SOURCE),
     (
         "payg_gross_up",
         "https://www.ato.gov.au/tax-rates-and-codes/payg-withholding-schedule-1-statement-of-formulas-for-calculating-amounts-to-be-withheld",
@@ -1418,7 +1441,9 @@ pub const SOURCES: &[(&str, &str)] = &[
 
 /// Schedule 5 (NAT 3348) for payments from 1 July 2026: its methods, and the
 /// earlier schedules and worked examples the 3 method worksheets also cite.
+#[cfg(feature = "full")]
 const SCHEDULE_5_METHODS: &str = "https://www.ato.gov.au/tax-rates-and-codes/schedule-5-tax-table-for-back-payments-commissions-bonuses-and-similar-payments/working-out-the-withholding-amount";
+#[cfg(feature = "full")]
 const SCHEDULE_5_EXTRA: &[&str] = &[
     "https://www.ato.gov.au/tax-rates-and-codes/schedule-5-tax-table-for-back-payments-commissions-bonuses-and-similar-payments/withholding-amounts-examples",
     "https://www.ato.gov.au/tax-rates-and-codes/schedule-5-tax-table-01-july-2025-to-30-june-2026/working-out-the-withholding-amount",
@@ -1427,18 +1452,24 @@ const SCHEDULE_5_EXTRA: &[&str] = &[
 
 /// The FBTAA as compiled on 1 July 2026 (compilation 97), the volume with
 /// Divisions 4 to 10A, and the ATO pages the FBT benefit worksheets share.
+#[cfg(feature = "full")]
 const FBTAA_PART_1: &str = "https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html";
+#[cfg(feature = "full")]
 const FBT_RETURN_ITEM_23: &str = "https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026";
+#[cfg(feature = "full")]
 const FBT_RATES: &str =
     "https://www.ato.gov.au/tax-rates-and-codes/fringe-benefits-tax-rates-and-thresholds";
 /// The FBTAA's volume with s 136, for the definitions the FBT benefit
 /// worksheets apply, and the employer's guide chapter on reductions (19.5, the
 /// in-house reduction), for the debt waiver, expense payment and property
 /// worksheets.
+#[cfg(feature = "full")]
 const FBTAA_PART_2: &str = "https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_2/document_2.html";
+#[cfg(feature = "full")]
 const FBT_GUIDE_REDUCTIONS: &str =
     "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00020";
 
+#[cfg(feature = "full")]
 pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
     (
         "break_even",
@@ -1952,12 +1983,27 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
         ],
     ),
     (
+        "cgt_crypto",
+        &[
+            "https://www.ato.gov.au/individuals-and-families/investments-and-assets/crypto-asset-investments/transactions-acquiring-and-disposing-of-crypto-assets/crypto-to-crypto-exchange-or-swap",
+            "https://www.ato.gov.au/individuals-and-families/investments-and-assets/crypto-asset-investments/transactions-acquiring-and-disposing-of-crypto-assets/loss-or-theft-of-crypto-assets",
+            "https://www.ato.gov.au/individuals-and-families/investments-and-assets/crypto-asset-investments/transactions-acquiring-and-disposing-of-crypto-assets/staking-rewards-and-airdrops",
+            "https://www.ato.gov.au/individuals-and-families/investments-and-assets/crypto-asset-investments/crypto-chain-splits",
+            "https://www.ato.gov.au/individuals-and-families/investments-and-assets/crypto-asset-investments/crypto-asset-as-a-personal-use-asset",
+            "https://www.ato.gov.au/law/view/document?DocID=PAC/19970038/104-20",
+            "https://www.ato.gov.au/law/view/document?DocID=PAC/19970038/104-25",
+            "https://www.ato.gov.au/law/view/document?DocID=PAC/19970038/108-20",
+            "https://www.ato.gov.au/law/view/document?DocID=PAC/19970038/116-20",
+            "https://www.ato.gov.au/law/view/document?DocID=PAC/19970038/118-10",
+        ],
+    ),
+    (
         "cgt_parcels",
         &[
             "https://www.legislation.gov.au/C2026A00049/asmade/text",
             "https://www.ato.gov.au/law/view/document?DocID=CGD/TD33/NAT/ATO/00001",
             "https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/shares-and-similar-investments/keeping-records-of-shares-and-units",
-            "https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/cgt-discount",
+            "https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/calculating-your-cgt/cgt-discount",
             "https://www.ato.gov.au/forms-and-instructions/individual-tax-return-instructions-supplement-2026/income-supplementary-section/18-capital-gains-2026",
         ],
     ),
@@ -2105,12 +2151,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             FBT_GUIDE_REDUCTIONS,
         ],
     ),
-    (
-        "payg_withholding",
-        &[
-            "https://www.ato.gov.au/tax-rates-and-codes/schedule-1-tax-table-01-july-2024-to-30-june-2026",
-        ],
-    ),
+    ("payg_withholding", PAYG_WITHHOLDING_EXTRA_SOURCES),
     (
         "payg_gross_up",
         &[
@@ -2228,6 +2269,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://www.ato.gov.au/tax-rates-and-codes/schedule-9-tax-table-01-july-2024-to-30-june-2026",
             "https://www.ato.gov.au/tax-rates-and-codes/payg-withholding-schedule-1-statement-of-formulas-for-calculating-amounts-to-be-withheld",
             "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-support-loans-weekly-tax-table",
+            "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-support-loans-weekly-tax-table-24-sept-2025-to-30-june-2026",
             "https://www.ato.gov.au/tax-rates-and-codes/schedule-8-statement-of-formulas-for-calculating-study-and-training-support-loans-components",
             "https://www.legislation.gov.au/F2025L01016/asmade/text",
         ],
@@ -2676,8 +2718,8 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://www.legislation.gov.au/C2020A00092/asmade/text",
             "https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/incentives-and-concessions/research-and-development-tax-incentive/clawback-of-r-d-tax-incentive-offset-and-catch-up-deductions/clawback-of-feedstock-adjustments",
             "https://www.ato.gov.au/forms-and-instructions/research-and-development-tax-incentive-schedule-2022-instructions/part-e-rd-tax-offset-calculation",
-            "https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/incentives-and-concessions/research-and-development-tax-incentive-and-concessions/research-and-development-tax-incentive/rates-of-r-d-tax-incentive-offset",
-            "https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/incentives-and-concessions/research-and-development-tax-incentive-and-concessions/research-and-development-tax-incentive/in-detail/clawback-guide-government-grants-and-reimbursements/calculate-the-claw-back-adjustment",
+            "https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/incentives-and-concessions/research-and-development-tax-incentive/r-d-tax-incentive-rates-and-entitlements/rates-of-r-d-tax-incentive-offset",
+            "https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/incentives-and-concessions/research-and-development-tax-incentive/clawback-of-r-d-tax-incentive-offset-and-catch-up-deductions#ato-Calculatingtheclawbackamount",
         ],
     ),
     (
@@ -2701,7 +2743,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://www.legislation.gov.au/C2004A00446/2026-01-01/2026-01-01/text/original/epub/OEBPS/document_1/document_1.html",
             "https://www.legislation.gov.au/C2004A00446/2020-04-01/2020-04-01/text/original/epub/OEBPS/document_2/document_2.html",
             "https://www.legislation.gov.au/F2019L00417/latest/text",
-            "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/in-detail/managing-gst-in-your-business/reporting-paying-and-activity-statements/annual-private-apportionment-of-gst/eligibility",
+            "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/claiming-gst-credits/annual-private-apportionment-of-gst/eligibility",
         ],
     ),
     (
@@ -3240,13 +3282,16 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
 /// The car worksheets' reportable fringe benefits note, read from the ATO's
 /// reportable fringe benefits page on 30 October 2026. It follows the 2
 /// warnings every worksheet carries.
+#[cfg(feature = "full")]
 const CAR_REPORTABLE_NOTE: &str = "reportable_taxable_value is this car benefit's taxable value before any exemption, not a reportable fringe benefits amount. The employee's reportable fringe benefits amount is the total reportable taxable value of all their reportable fringe benefits for the FBT year multiplied by the type 2 (lower) gross-up rate, when that total exceeds $2,000. A car benefit from the private use of a pooled or shared car is not reportable. This worksheet determines neither.";
 
 /// Warnings added after the original's 2, by worksheet.
 /// Which gross-up an expense payment or property benefit takes (the
 /// employer's guide, 2.5 and 2.6).
+#[cfg(feature = "full")]
 const GST_CREDITABLE_NOTE: &str = "Give taxable_value to fbt as part of type_one_value when the provider, or a member of its GST group, is entitled to a GST credit for providing the benefit (a GST-creditable benefit), and as part of type_two_value otherwise.";
 
+#[cfg(feature = "full")]
 pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[
     (
         "cash_forecast",
@@ -3705,6 +3750,14 @@ pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[
         ],
     ),
     (
+        "cgt_crypto",
+        &[
+            "Whether a crypto asset is a personal use asset depends on how it was kept or used up to its disposal; the ATO treats one held as an investment, or exchanged for money or another crypto asset to buy items, as not a personal use asset ('Crypto asset as a personal use asset').",
+            "The cost base of an airdrop that is not income follows the ATO's page, which refers to Draft Taxation Ruling TR 2026/D1; a draft ruling can change before it is finalised.",
+            "Records must show each parcel's date, units and Australian dollar value, and for a lost or stolen asset the evidence of ownership the ATO lists ('Keeping crypto records'; 'Loss or theft of crypto assets').",
+        ],
+    ),
+    (
         "cgt_parcels",
         &[
             "The ATO accepts first in, first out where the shares or units sold cannot be identified, and the taxpayer's own selection (TD 33 para 4); records must support the parcels chosen.",
@@ -3937,6 +3990,7 @@ pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[
 
 /// A `foreign_resident_tax` warning for a year whose rates the ATO had not
 /// published when they were read from the Act.
+#[cfg(feature = "full")]
 pub const FOREIGN_RESIDENT_YEAR_WARNINGS: &[(&str, &str)] = &[
     (
         "2026-27",
@@ -3950,6 +4004,7 @@ pub const FOREIGN_RESIDENT_YEAR_WARNINGS: &[(&str, &str)] = &[
 
 /// A `resident_tax` warning for a year whose rates the ATO had not published
 /// when they were read from the Act.
+#[cfg(feature = "full")]
 pub const RESIDENT_TAX_YEAR_WARNINGS: &[(&str, &str)] = &[(
     "2027-28",
     "2027-28 uses the table Income Tax Rates Act 1986 Schedule 7 Part I sets for the 2027-28 and later years (14%, 30%, 37% and 45%), as compiled at 1 July 2026 (compilation 66). The ATO had not published 2027-28 resident rates when this was checked on 16 November 2026, and a later Act can change them for 2027-28 and change this result. From 2027-28 a resident can also owe extra income tax on a minimum tax capital gain (ITAA 1997 s 119-10, inserted by Act No. 49 of 2026), which this worksheet does not work out.",
@@ -3957,6 +4012,7 @@ pub const RESIDENT_TAX_YEAR_WARNINGS: &[(&str, &str)] = &[(
 
 /// A `medicare_levy` warning for a year whose thresholds the ATO had not
 /// published when they were read from the Act.
+#[cfg(feature = "full")]
 pub const MEDICARE_YEAR_WARNINGS: &[(&str, &str)] = &[
     (
         "2026-27",
@@ -3970,10 +4026,12 @@ pub const MEDICARE_YEAR_WARNINGS: &[(&str, &str)] = &[
 
 /// An `income_tests` warning when exempt foreign employment income is given
 /// with taxable income of $1 or more.
+#[cfg(feature = "full")]
 pub const INCOME_TESTS_EXEMPT_FOREIGN_NOTE: &str = "income_for_surcharge_purposes leaves out exempt_foreign_employment_income, as ITAA 1997 s 995-1 'income for surcharge purposes' (compilation 268) does. The ATO's 'Medicare levy surcharge income, thresholds and rates' page (last updated 22 June 2026) adds it where taxable income is $1 or more. Neither the Medicare Levy Act 1986 (compilation 53) nor the A New Tax System (Medicare Levy Surcharge—Fringe Benefits) Act 1999 (compilation 42) adds it: s 3(1) of each gives the term s 995-1's meaning. Only the lump sum offset's one-eleventh test (ITAA 1997 s 61-580(1)(d)) counts it beside those amounts. The ATO's Division 293 page leaves it out. Confirm with the ATO before using income_for_surcharge_purposes for the surcharge.";
 
 /// A `seniors_pensioners_tax_offset` warning for a year whose thresholds the
 /// ATO had not published when they were worked from the regulations.
+#[cfg(feature = "full")]
 pub const SAPTO_YEAR_NOTES: &[(&str, &str)] = &[
     (
         "2026-27",
@@ -3985,25 +4043,30 @@ pub const SAPTO_YEAR_NOTES: &[(&str, &str)] = &[
     ),
 ];
 
-const WITHHOLDING_2027_28: &str = "The ATO had not published withholding schedules for payments from 1 July 2027 when this was checked on 16 November 2026.";
+#[cfg(feature = "full")]
 const CGT_2027_28: &str = "From 2027-28 Schedule 1 to Act No. 49 of 2026 changes how capital gains are worked out, and this worksheet has not been checked against it.";
 /// The vacant-land limit for holding costs incurred from 1 July 2019.
+#[cfg(feature = "full")]
 pub const BORROWING_S26_102: &str = "ITAA 1997 s 26-102 can limit deductions for vacant land holding costs incurred from 1 July 2019, including ongoing costs of borrowing to acquire the land. The s 25-25 amounts are before any applicable limit. Check which costs and exceptions apply.";
 
 /// The flag on a borrowing expenses year from 2027-28 (ITAA 1997 s 26-155,
 /// inserted by Act No 49 of 2026 for the 2027-28 income year and later years,
 /// read on 19 November 2026).
+#[cfg(feature = "full")]
 pub const BORROWING_S26_155: &str = "From 2027-28 ITAA 1997 s 26-155(1) quarantines the amount by which deductions relating to using or holding residential dwellings as residential accommodation exceed the assessable income from them, and this deduction is one of them where the money is used that way. The amount here is s 25-25's before s 26-155: the worksheet neither applies s 26-155 nor decides its exceptions, such as a dwelling last acquired before 7.30 pm on 12 May 2026 (ACT legal time) or a new residential dwelling (s 26-155(2)), or an excepted entity (s 26-155(4)).";
 
 /// The refusal of a leisure facility under s 26-50.
+#[cfg(feature = "full")]
 pub const BORROWING_S26_50: &str = "Section 26-50 denies specified leisure-facility expenses, subject to the full-year exception in subsection (3), the reasonable part-year share in subsection (4) and the fringe-benefit exception in subsection (8). The anti-avoidance rule in subsection (7) can disapply the use exception. Establish whether section 26-50 restricts this deduction before using the worksheet.";
 
 /// The note on a borrowing expenses schedule with a row after the last year read.
+#[cfg(feature = "full")]
 pub const BORROWING_PROJECTED: &str = "A row marked projected is after 2027-28, the last income year read: it applies ITAA 1997 s 25-25 as read on 19 November 2026, which sets no figure by year, and a later amendment would change it.";
 
 /// Why a worksheet that takes an income year refuses 2027-28, added to its
 /// `period.unsupported` message: the figures not yet published, or the change
 /// in the law it does not apply.
+#[cfg(feature = "full")]
 pub const UNPUBLISHED_2027_28: &[(&str, &str)] = &[
     (
         "aml_cdd_review",
@@ -4032,6 +4095,7 @@ pub const UNPUBLISHED_2027_28: &[(&str, &str)] = &[
     ("capital_gains", CGT_2027_28),
     ("main_residence", CGT_2027_28),
     ("cgt_parcels", CGT_2027_28),
+    ("cgt_crypto", CGT_2027_28),
     ("cgt_cost_base_adjustments", CGT_2027_28),
     ("cgt_rollover", CGT_2027_28),
     ("balancing_adjustment", CGT_2027_28),
@@ -4102,6 +4166,7 @@ pub const UNPUBLISHED_2027_28: &[(&str, &str)] = &[
 ];
 
 /// A `medicare_levy` warning when s 8(3) shares the family reduction.
+#[cfg(feature = "full")]
 pub const MEDICARE_SHARED_REDUCTION_NOTE: &str = "The family reduction is shared in proportion to taxable income (s 8(3)) and worked out exactly; each amount is rounded half up to cents only for display, so the displayed levy can differ by a cent from the displayed amounts it is worked out from.";
 
 /// Every refusal code and the failure it names. A code stays when a message is
@@ -4130,20 +4195,25 @@ pub fn add_note(
 
 /// Added to a `contribution-caps` result given the downsizer inputs, whose
 /// other results are unchanged.
+#[cfg(feature = "full")]
 pub const DOWNSIZER_SOURCE: &str =
     "https://www.ato.gov.au/law/view/document?DocID=PAC/19970038/292-102";
+#[cfg(feature = "full")]
 pub const DOWNSIZER_WARNING: &str = "downsizer_covered is the part of the contribution s 292-102 covers, which does not count towards the concessional or non-concessional cap; the operator states the criteria of s 292-102(1)(b) to (f), (h), (i) and (2). downsizer_not_covered is not a downsizer contribution and is not added to non_concessional_contributions: whether the fund accepts it as a personal contribution, which would count towards the non-concessional cap, is the fund's decision.";
 
 /// Added to a `pension-minimum` result for a transition to retirement income
 /// stream, whose other results are unchanged.
+#[cfg(feature = "full")]
 pub const TTR_MAXIMUM_SOURCE: &str = "https://www.legislation.gov.au/F1996B00580/latest/text";
 /// The rewrites of the `contribution-caps` scope given the downsizer inputs.
+#[cfg(feature = "full")]
 pub const DOWNSIZER_SCOPE: &[(&str, &str)] = &[(
     "the CGT cap, downsizer and other excluded contributions,",
     "the CGT cap, other excluded contributions (the downsizer contribution given is tested under ITAA 1997 s 292-102 on the stated age, dates, limits and conditions),",
 )];
 /// The rewrites of the `pension-minimum` scope for a transition to retirement
 /// income stream.
+#[cfg(feature = "full")]
 pub const TTR_MAXIMUM_SCOPE: &[(&str, &str)] = &[
     (
         "Excludes pensions under",
@@ -4151,8 +4221,10 @@ pub const TTR_MAXIMUM_SCOPE: &[(&str, &str)] = &[
     ),
     ("the transition to retirement 10% maximum, ", ""),
 ];
+#[cfg(feature = "full")]
 pub const TTR_MAXIMUM_WARNING: &str = "maximum_payment is 10% of the account balance on 1 July, or on the commencement day in the first year, under SISR reg 6.01(2) 'transition to retirement income stream'; it is not reduced for a part year, it is shown down to the cent so a payment of it stays within the limit, it excludes commutations and includes payment splits, and it ends once the pensioner satisfies a condition of release with a nil cashing restriction.";
 
+#[cfg(feature = "full")]
 pub const REFUSAL_CODES: &[(&str, &str)] = &[
     (
         "age_pension.assets_inconsistent",
@@ -5462,6 +5534,10 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "The annuity was not derived for the whole income year, which s 27H(2) does not apportion.",
     ),
     (
+        "foreign_pension_upp.precision_exceeded",
+        "relevant_number's years has more than 10 decimal places or 27 significant digits.",
+    ),
+    (
         "foreign_pension_upp.relevant_number_invalid",
         "relevant_number is not a term of years or a life expectation factor above 0.",
     ),
@@ -5907,7 +5983,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "help_to_buy.facts_not_stated",
-        "An eligibility fact (Program Directions ss 17 and 20, Act ss 10 and 15) was not stated true.",
+        "An eligibility fact (Program Directions ss 17 and 20, Act s 10) was not stated true.",
     ),
     (
         "help_to_buy.percentage_invalid",
@@ -6137,7 +6213,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "input.field_unknown",
-        "A field the worksheet or command does not take, or does not take beside the other inputs given, was given (fbt-loan, fbt-meal-entertainment, fbt-car-parking, fbt-debt-waiver, fbt-expense-payment, fbt-property, fbt-residual, fbt-housing, fbt-lafha, fbt-board, fbt-tax-exempt-body-entertainment, fbt-entertainment-classifier, fbt-meal-entertainment-register and its entries, fbt-minor-benefit-check, aml-cdd-review, ppsr-timing, fhss and its contributions, government-super-amounts, personal_deductions and determination, division-296, depreciation, fuel-tax-credits and its lines, alcohol-excise and its lines, asic-fees, foreign-resident-tax, medicare-levy, medicare-levy-surcharge, payg-withholding, payg-gross-up, termination-payment, etp-tax-free-component, unused-leave-payment, the Schedule 5 methods, working-holiday-maker-withholding, study-loan-withholding, seniors-pensioners-withholding, seniors-pensioners-tax-offset, lump-sum-arrears-tax-offset, hire-purchase-schedule, chattel-mortgage-schedule, loan-transactions and its transactions and rate_changes, borrowing-expenses-schedule and its loans, business-capital-expenditure and its items, balancing-adjustment, its years and car_limit, trade-in, franking-account and its events, distributions and income_tax, foreign-purchaser-surcharge, dasp-tax, super-benefit-tax, super-withholding, gst-margin-scheme, wine-equalisation-tax and its dealings, gst-error-correction, gst-credit-time-limit, tourist-refund and its items, luxury-car-tax and its lines, foreign-resident-withholding and its vendors, non-resident-withholding, residential-vacancy-fee, payroll-tax, payroll-tax-group and its persons and facts, payroll-tax-monthly, land-tax, vic-property-taxes and its parcels, workers-compensation-premium, motor-vehicle-duty, insurance-duty, gst-food-retailer-sam, transfer-duty, portable-lsl-levy, cgt-parcels, its parcels and disposals, cgt-cost-base-adjustments, its parcels and events, fbt-ev-exemption-check, fbt-instalment, sb-cgt-concessions, small-business-income-offset, ess-discount, pcg-2021-4, residency-tests, lodgment-required, trading-stock and its items, prepayments, depreciation-low-value-pool, gst-creditable-purpose-change, gst-annual-apportionment, gst-financial-acquisitions-threshold, gst-going-concern, gst-second-hand-goods, gst-bad-debt, depreciation-small-business-pool, capital-works, instant-asset-write-off, non-commercial-losses, first-home-owner-grant, help-to-buy, help-to-buy-review, home-guarantee, age-pension, ftb-part-a, ftb-part-b, rent-assistance, jobseeker-payment, disability-support-pension, carer-payment, salary-dividend, sole-trader-set-aside, salary-packaging, novated-lease, psi-test, minors-income, smsf-tax, smsf-member-allocation, payg-instalment, beneficiary-tax-offset, invalid-carer-tax-offset, zone-tax-offset and its dependants, net-medical-expenses-tax-offset, work-expenses, notice-period, ato-interest-penalties and its payments and parts, private-health-insurance-rebate, rental-property and its loans, capital_works and depreciating_assets, horticulture-shearing-withholding, upward-variation-withholding, daily-casual-withholding, no-abn-withholding, entertainer-withholding, return-to-work-withholding, annuity-withholding, voluntary-agreement-withholding, rd-tax-offset, esic, deferred-tax, book-to-tax, cgt-rollover and its facts, deferred-revenue, leave-provisions, wip-lockup, break-even, cash-forecast and its delayed receipt, hourly-rate, fixed-fee, staff-cost, super-projection, objection-deadline, lessee-lease, impairment-test, consolidation-eliminations, tofa-accruals, thin-capitalisation and its debt_deductions and frt_disallowed_amounts, debt-forgiveness and its debts, tax_losses, net_capital_losses, expenditures and cost_bases, long-service-leave, foreign-income-conversion, foreign-income-tax-offset, transfer-balance and its events, excess-contributions, help-indexation and its debts and repayments, defined-benefit-income-cap, foreign-pension-upp and the inputs of each method, scholarship-exemption, super-crystallisation, endorsement-review, contribution-caps given a carry-forward input, derive, personal-tax-estimate, dgr-check, charity-check, income-tests and fbt-return only).",
+        "A field the worksheet or command does not take, or does not take beside the other inputs given, was given (fbt-loan, fbt-meal-entertainment, fbt-car-parking, fbt-debt-waiver, fbt-expense-payment, fbt-property, fbt-residual, fbt-housing, fbt-lafha, fbt-board, fbt-tax-exempt-body-entertainment, fbt-entertainment-classifier, fbt-meal-entertainment-register and its entries, fbt-minor-benefit-check, aml-cdd-review, ppsr-timing, fhss and its contributions, government-super-amounts, personal_deductions and determination, division-296, depreciation, fuel-tax-credits and its lines, alcohol-excise and its lines, asic-fees, foreign-resident-tax, medicare-levy, medicare-levy-surcharge, payg-withholding, payg-gross-up, termination-payment, etp-tax-free-component, unused-leave-payment, the Schedule 5 methods, working-holiday-maker-withholding, study-loan-withholding, seniors-pensioners-withholding, seniors-pensioners-tax-offset, lump-sum-arrears-tax-offset, hire-purchase-schedule, chattel-mortgage-schedule, loan-transactions and its transactions and rate_changes, borrowing-expenses-schedule and its loans, business-capital-expenditure and its items, balancing-adjustment, its years and car_limit, trade-in, franking-account and its events, distributions and income_tax, foreign-purchaser-surcharge, dasp-tax, super-benefit-tax, super-withholding, gst-margin-scheme, wine-equalisation-tax and its dealings, gst-error-correction, gst-credit-time-limit, tourist-refund and its items, luxury-car-tax and its lines, foreign-resident-withholding and its vendors, non-resident-withholding, residential-vacancy-fee, payroll-tax, payroll-tax-group and its persons and facts, payroll-tax-monthly, land-tax, vic-property-taxes and its parcels, workers-compensation-premium, motor-vehicle-duty, insurance-duty, gst-food-retailer-sam, transfer-duty, portable-lsl-levy, cgt-parcels, its parcels and disposals, cgt-crypto, its parcels, disposals and received parcels, cgt-cost-base-adjustments, its parcels and events, fbt-ev-exemption-check, fbt-instalment, sb-cgt-concessions, small-business-income-offset, ess-discount, pcg-2021-4, residency-tests, lodgment-required, trading-stock and its items, prepayments, depreciation-low-value-pool, gst-creditable-purpose-change, gst-annual-apportionment, gst-financial-acquisitions-threshold, gst-going-concern, gst-second-hand-goods, gst-bad-debt, depreciation-small-business-pool, capital-works, instant-asset-write-off, non-commercial-losses, first-home-owner-grant, help-to-buy, help-to-buy-review, home-guarantee, age-pension, ftb-part-a, ftb-part-b, rent-assistance, jobseeker-payment, disability-support-pension, carer-payment, salary-dividend, sole-trader-set-aside, salary-packaging, novated-lease, psi-test, minors-income, smsf-tax, smsf-member-allocation, payg-instalment, beneficiary-tax-offset, invalid-carer-tax-offset, zone-tax-offset and its dependants, net-medical-expenses-tax-offset, work-expenses, notice-period, ato-interest-penalties and its payments and parts, private-health-insurance-rebate, rental-property and its loans, capital_works and depreciating_assets, horticulture-shearing-withholding, upward-variation-withholding, daily-casual-withholding, no-abn-withholding, entertainer-withholding, return-to-work-withholding, annuity-withholding, voluntary-agreement-withholding, rd-tax-offset, esic, deferred-tax, book-to-tax, cgt-rollover and its facts, deferred-revenue, leave-provisions, wip-lockup, break-even, cash-forecast and its delayed receipt, hourly-rate, fixed-fee, staff-cost, super-projection, objection-deadline, lessee-lease, impairment-test, consolidation-eliminations, tofa-accruals, thin-capitalisation and its debt_deductions and frt_disallowed_amounts, debt-forgiveness and its debts, tax_losses, net_capital_losses, expenditures and cost_bases, long-service-leave, foreign-income-conversion, foreign-income-tax-offset, transfer-balance and its events, excess-contributions, help-indexation and its debts and repayments, defined-benefit-income-cap, foreign-pension-upp and the inputs of each method, scholarship-exemption, super-crystallisation, endorsement-review, contribution-caps given a carry-forward input, derive, personal-tax-estimate, dgr-check, charity-check, income-tests and fbt-return only).",
     ),
     ("input.flag_invalid", "A flag is not a JSON boolean."),
     ("input.fraction_invalid", "A fraction is outside 0 to 1."),
@@ -7219,6 +7295,10 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "A loan had a redraw or further drawing in the year, which changes its share of principal used for the rental from that day.",
     ),
     (
+        "rental_property.precision_exceeded",
+        "ownership_share has more than 10 decimal places.",
+    ),
+    (
         "rental_property.s26_50_denied",
         "The property is a holiday home whose ownership costs s 26-50 denies.",
     ),
@@ -7512,7 +7592,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "super_crystallisation.untaxed_source",
-        "The interest is from an untaxed source (ITTPA 1997 s 307-225(3)).",
+        "The interest is from an untaxed source (ITAA 1997 s 307-225(3)).",
     ),
     (
         "super_projection.cap_exceeded",
@@ -7652,7 +7732,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "tofa_accruals.rate_out_of_range",
-        "The rate of return per interval is outside -75% to 300%, this worksheet's bounds.",
+        "The rate of return per interval is -75% or less, or 300% or more, beyond this worksheet's bounds.",
     ),
     (
         "tofa_accruals.term_invalid",
@@ -8023,6 +8103,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
 
 /// `lodgment_required`: each condition, its key, its provision in the instruments from 2023-24
 /// and in the Notices before, and what it says.
+#[cfg(feature = "full")]
 pub const LODGMENT_PROVISIONS: [(&str, &str, &str, &str); 23] = [
     (
         "payg_withheld",
@@ -8165,6 +8246,7 @@ pub const LODGMENT_PROVISIONS: [(&str, &str, &str, &str); 23] = [
 ];
 
 /// `smsf_tax`: (id, authority, formula, return label) for each amount, in order.
+#[cfg(feature = "full")]
 pub const SMSF_TAX_STEPS: [(&str, &str, &str, &str); 20] = [
     (
         "gross_income",
@@ -8287,3 +8369,16 @@ pub const SMSF_TAX_STEPS: [(&str, &str, &str, &str); 20] = [
         "S",
     ),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn add_note_adds_no_scope_to_a_result_without_one() {
+        let mut out = json!({"sources": [], "warnings": []});
+        add_note(&mut out, ("s 1", "a warning"), &[("a", "b")]);
+        assert_eq!(out, json!({"sources": ["s 1"], "warnings": ["a warning"]}));
+    }
+}

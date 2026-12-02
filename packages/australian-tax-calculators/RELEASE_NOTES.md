@@ -1,3 +1,33 @@
+# v2.0.0
+
+Update existing worksheet inputs before upgrading.
+
+- In `age-pension`, supply true or false for `underage_de_facto`,
+  `advance_deduction`, `armed_services_payment`, `remote_area`,
+  `pension_supplement_election` and `quarterly_energy_supplement`.
+- In `luxury-car-tax`, supply `supplied_in` on each refund line.
+- For a New South Wales `payroll-tax` annual reconciliation, supply
+  `other_refunds` alongside `periodic_tax`.
+- In `psi-test`, supply established `client` labels when grouping payers with
+  the same source could change the unrelated clients test result.
+
+`franking-account` returns the actual balance and deferred R&D debit in
+`rollover`. Use those values to open the next year. Supply a
+`prior_year_refund_fdt` dated event for additional franking deficit tax arising
+from a late refund. The prior year's tax return calculation includes the
+deemed refund.
+
+The standalone calculator now serves 179 worksheets, up from 148 in 1.4.0.
+New coverage includes crypto capital gains, payroll tax grouping and monthly
+returns, financial forecasts, thin capitalisation and accounting schedules.
+See [CHANGELOG.md](CHANGELOG.md#200) for the full list, source changes and
+refusal codes.
+
+GitHub Releases provides attested x86-64 Linux and Windows executables. The
+PyPI wheels use those same executables. The published `aus-accounting-mcp`
+0.13.0 pairs with calculator 1.4.0. Check the MCP release's calculator pin
+before upgrading that installation.
+
 # v1.4.0
 
 The standalone calculator now serves 148 worksheet kinds, up from 140 in

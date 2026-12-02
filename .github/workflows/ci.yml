@@ -211,7 +211,10 @@ jobs:
     if: needs.changes.result == 'success'
     permissions:
       contents: read
-    timeout-minutes: 25
+    # The Windows leg took 15.7 to 20.4 minutes on main's last 7 green runs
+    # (26 and 27 November 2026), then exceeded the old 25-minute limit twice
+    # on one commit with pytest 94 to 97% through.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.changes.outputs.python-matrix) }}
@@ -225,7 +228,7 @@ jobs:
           python-version: ${{ matrix.python }}
           allow-prereleases: true
       - name: Install the locked toolchain
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: "0.13.5"
           enable-cache: true
@@ -278,7 +281,7 @@ jobs:
           python-version: "3.15"
           allow-prereleases: true
       - name: install the locked toolchain
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: "0.13.5"
           enable-cache: true
@@ -307,7 +310,7 @@ jobs:
           python-version: "3.15"
           allow-prereleases: true
       - name: install the locked toolchain
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: "0.13.5"
           enable-cache: true
@@ -324,7 +327,12 @@ jobs:
   codecov:
     name: upload coverage to Codecov
     needs: test
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    # Only the ubuntu 3.14 leg writes the report, and it keeps it only when its
+    # whole suite passed, so another leg's failure or timeout still uploads the
+    # complete report; a missing one fails the download below.
+    if: >-
+      !cancelled() && needs.test.result != 'skipped'
+      && (github.event_name == 'push' || github.event_name == 'pull_request')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

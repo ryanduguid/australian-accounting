@@ -12,8 +12,9 @@ const WORKSHEET_COUNT_PLACEHOLDER: &str = "{worksheet_count}";
 pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
     let mut catalogue: Value = serde_json::from_str(include_str!("../data/catalogue.v1.json"))
         .expect("reviewed embedded catalogue must be JSON");
-    let engine = australian_tax_calculators::api::evaluate("worksheet-catalogue", &json!({}))
-        .expect("embedded worksheet catalogue");
+    let engine =
+        australian_tax_calculators::api::evaluate_worksheet("worksheet-catalogue", &json!({}))
+            .expect("embedded worksheet catalogue");
     derive_worksheet_counts(&mut catalogue, engine.as_object().expect("catalogue map"));
     catalogue
 });

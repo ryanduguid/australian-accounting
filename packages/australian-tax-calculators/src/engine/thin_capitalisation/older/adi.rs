@@ -47,7 +47,8 @@ fn world(a: &ThinCapitalisationArgs) -> Result<World> {
         a,
         "foreign_controlled_australian_entity",
         "the worldwide capital amount is not available to a foreign controlled Australian entity (s 820-320(1))",
-    )?;
+    );
+    let controlled = controlled?;
     let w = all_or_none(a, &WORLD, "the worldwide capital amount uses all of them")?;
     if controlled && w.is_some() {
         return not_used(
@@ -98,13 +99,14 @@ pub(super) fn adi(a: &ThinCapitalisationArgs, c: Class, items: &[Deduction]) -> 
                 missing.join(" and ")
             ));
         }
-        shortfall_steps(
+        let stepped = shortfall_steps(
             &mut steps,
             outward,
             eq_id,
             [&least, &eq, &shortfall],
             &debt_capital,
-        )?;
+        );
+        stepped?;
         Ok(Worked {
             steps,
             rates: vec![rate("safe_harbour_capital_rate", "0.06")],
@@ -189,12 +191,14 @@ fn worldwide_capital(steps: &mut Vec<Step>, w: &[Decimal]) -> Result<Decimal> {
         &[&w[2], &w[3]],
         ratio.clone(),
     ));
-    let v = w[0].mul(&ratio)?.add(&w[1])?;
+    // Divide last, in the 40-digit context: the product of 2 amounts of at
+    // most 1e12 with 2 places is exact, so a half cent stays one.
+    let v = w[0].mul(&w[2])?.div(&w[3])?.add(&w[1])?;
     steps.push(step(
         "worldwide_capital_amount",
         "s 820-320(2): risk-weighted assets (step 1's exclusions applied) x the worldwide group capital ratio, plus tier 1 prudential capital deductions (step 4's exclusions applied)",
-        "worldwide_capital_risk_weighted_assets x worldwide_group_capital_ratio + worldwide_capital_tier_1_prudential_capital_deductions",
-        &[&w[0], &ratio, &w[1]],
+        "worldwide_capital_risk_weighted_assets x group_average_tier_1_capital / group_average_risk_weighted_assets + worldwide_capital_tier_1_prudential_capital_deductions",
+        &[&w[0], &w[2], &w[3], &w[1]],
         v.clone(),
     ));
     Ok(v)
