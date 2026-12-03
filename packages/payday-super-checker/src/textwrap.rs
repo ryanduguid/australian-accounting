@@ -92,9 +92,9 @@ pub fn wrap(text: &str, width: usize) -> Vec<String> {
         if line.last().is_some_and(|c| c.trim().is_empty()) {
             line.pop();
         }
-        if !line.is_empty() {
-            lines.push(line.concat());
-        }
+        // Whitespace is normalised and dropped at a line's start, so every line
+        // holds a word or a piece of one.
+        lines.push(line.concat());
     }
     lines
 }
