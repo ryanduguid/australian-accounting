@@ -242,3 +242,20 @@ fn a_narrow_terminal_keeps_short_usage_parts_on_one_line() {
         "{text}"
     );
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_profit_and_loss_file_that_cannot_be_read_is_an_oserror() {
+    // /proc/self/mem is a regular file whose first page is unmapped, so reading it fails.
+    let out = std::env::temp_dir().join(format!("ato-pnl-eio-{}.csv", std::process::id()));
+    let (code, _, err) = run(&[
+        "map",
+        "--profit-and-loss",
+        "/proc/self/mem",
+        "--out",
+        out.to_str().unwrap(),
+    ]);
+    assert_ne!(code, 0);
+    assert!(err.contains("Input/output error"), "{err}");
+    assert!(!out.exists());
+}

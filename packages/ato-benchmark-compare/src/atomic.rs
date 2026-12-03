@@ -19,11 +19,8 @@ pub fn atomic_write(path: &PyPath, bytes: &[u8]) -> Result<(), Failure> {
     let written = handle.write_all(bytes).and_then(|()| handle.sync_all());
     drop(handle);
     let result = written
-        .map_err(|e| os_error(e, &temporary.display().to_string()))
-        .and_then(|()| {
-            std::fs::rename(&temporary, path.fs())
-                .map_err(|e| os_error(e, &temporary.display().to_string()))
-        });
+        .and_then(|()| std::fs::rename(&temporary, path.fs()))
+        .map_err(|e| os_error(e, &temporary.display().to_string()));
     if result.is_err() {
         let _ = std::fs::remove_file(&temporary);
     }

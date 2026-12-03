@@ -1069,8 +1069,7 @@ fn cmd_show(parsed: &Parsed, s: &mut Streams) -> Result<i32, Failure> {
                     }
                 }
                 Some(range) => {
-                    let shown = percent_range(&range.minimum, &range.maximum)
-                        .map_err(|e| Failure::Value(e.0))?;
+                    let shown = percent_range(&range.minimum, &range.maximum)?;
                     let page = if band.is_page_ratio(name) {
                         " (ATO industry page, a guide only)"
                     } else {
@@ -1203,7 +1202,7 @@ fn cmd_compare(parsed: &Parsed, s: &mut Streams) -> Result<i32, Failure> {
         }
     }
     let w1 = match parsed.get("w1") {
-        Some(raw) => Some(parse_amount(Some(raw), "--w1").map_err(|e| Failure::Value(e.0))?),
+        Some(raw) => Some(parse_amount(Some(raw), "--w1")?),
         None => None,
     };
     let figures = compute(&routing.totals, &routing.supplied_buckets, w1.as_ref())?;

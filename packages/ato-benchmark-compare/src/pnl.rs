@@ -215,8 +215,7 @@ fn read_neutral(shown: &str, rows: &[Vec<String>], header: &[String]) -> Result<
             skipped.push(format!("line {number}: no account name"));
             continue;
         }
-        let amount = parse_amount(Some(&row[amount_at]), &format!("{shown} line {number}"))
-            .map_err(|e| Failure::Value(e.0))?;
+        let amount = parse_amount(Some(&row[amount_at]), &format!("{shown} line {number}"))?;
         let section = match section_at {
             None => None,
             Some(at) => {

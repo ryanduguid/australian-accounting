@@ -718,4 +718,10 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    #[should_panic(expected = "unsupported pattern")]
+    fn a_repeat_without_a_count_is_unsupported() {
+        let _ = Regex::python("a{}");
+    }
 }
