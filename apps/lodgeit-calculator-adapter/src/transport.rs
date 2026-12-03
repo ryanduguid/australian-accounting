@@ -1144,6 +1144,7 @@ mod tests {
             request
         });
         let url = format!("http://127.0.0.1:{port}/v1/rates");
+        let slept = std::cell::Cell::new(0);
         let call = |timeout: f64| {
             let config = AdapterConfig {
                 enabled: true,
@@ -1160,24 +1161,22 @@ mod tests {
                 retry_safe: true,
                 bearer_token: None,
             };
-            request(
-                &config,
-                &mut crate::dial::Net,
-                &call,
-                &mut crate::dial::sleep,
-            )
+            let mut sleep = |_: f64| -> R<()> {
+                slept.set(slept.get() + 1);
+                Ok(())
+            };
+            request(&config, &mut crate::dial::Net, &call, &mut sleep)
         };
-        let result = call(5.0);
-        assert_eq!(result.expect("the server answers").body, b"ok");
-        assert!(
-            server
-                .join()
-                .unwrap()
-                .starts_with(b"GET /v1/rates HTTP/1.1\r\n")
-        );
+        assert_eq!(call(5.0).expect("the server answers").body, b"ok");
+        let sent = server.join().unwrap();
+        assert!(sent.starts_with(b"GET /v1/rates HTTP/1.1\r\n"));
         // Nothing listens now, but the timeout is refused before the connect.
         // An uncaught exception is not retried, so nothing sleeps.
         assert_eq!(call(f64::INFINITY).unwrap_err().class, "OverflowError");
+        assert_eq!(slept.get(), 0);
+        // A refused connect is retried once, after one backoff.
+        assert!(call(5.0).is_err());
+        assert_eq!(slept.get(), 1);
     }
 
     #[test]
