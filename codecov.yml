@@ -24,8 +24,7 @@ coverage:
         flags:
           - aus-accounting-mcp
           - lodgment-calendar
-      # Flags at 100% stay there. A flag main has not uploaded yet has no base
-      # report, so its status passes until main's first upload of it.
+      # Flags at 100% stay there. if_not_found: success also passes a status whose base report lacks the flag.
       au-accounting:
         target: 100%
         threshold: 0%

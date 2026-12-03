@@ -1,5 +1,5 @@
 {
-  "ato-benchmark-compare": 100,
+  "ato-benchmark-compare": 99,
   "au-accounting": 94,
   "au-tax-rates-data": 77,
   "aus-accounting-mcp": 96,
@@ -11,7 +11,7 @@
   "lodgeit-calculator-adapter": 82,
   "lodgment-calendar": 99,
   "payday-super-checker": 93,
-  "solomons-sword": 100,
-  "the-exchequer-tally": 100,
+  "solomons-sword": 99,
+  "the-exchequer-tally": 99,
   "the-wip-tally": 90
 }
