@@ -374,21 +374,58 @@ pub fn write_evidence_pack(files: &[(String, String)], path: &str) -> Result<()>
     create_private_dir(&destination.fs())
         .map_err(|e| Failure::Os(OsError::from_io(&e, &shown, OsStyle::Native)))?;
     for (name, text) in files {
-        let target = destination.join(name);
-        let mut options = std::fs::OpenOptions::new();
-        options.write(true).create_new(true);
-        let mut file = options
-            .open(target.fs())
-            .map_err(|e| Failure::Os(OsError::from_io(&e, &target.display(), OsStyle::Errno)))?;
-        std::io::Write::write_all(&mut file, text.as_bytes())
-            .map_err(|e| Failure::Os(OsError::from_io(&e, &target.display(), OsStyle::Errno)))?;
+        write_new(&destination.join(name), text, |path| {
+            std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(path)
+        })?;
     }
     Ok(())
+}
+
+/// Create `target` with `open` and write `text` to it; either failure names `target`.
+fn write_new<W: std::io::Write>(
+    target: &PyPath,
+    text: &str,
+    open: impl FnOnce(&std::path::Path) -> std::io::Result<W>,
+) -> Result<()> {
+    let os = |e: std::io::Error| {
+        Failure::Os(OsError::from_io(&e, &target.display(), OsStyle::Errno))
+    };
+    let mut file = open(&target.fs()).map_err(os)?;
+    file.write_all(text.as_bytes()).map_err(os)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct Full;
+
+    impl std::io::Write for Full {
+        fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+            Err(std::io::Error::from_raw_os_error(28))
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_opened_or_written_names_its_path() {
+        let target = PyPath::new("pack/summary.md");
+        let refused = write_new(&target, "x", |_| -> std::io::Result<Full> {
+            Err(std::io::Error::from_raw_os_error(17))
+        });
+        let full = write_new(&target, "x", |_| Ok(Full));
+        for (result, errno) in [(refused, "17"), (full, "28")] {
+            let message = result.unwrap_err().message();
+            assert!(message.contains(&format!("[Errno {errno}]")), "{message}");
+            assert!(message.contains("pack/summary.md"), "{message}");
+        }
+    }
 
     #[test]
     fn json_matches_pythons_indented_ascii_form() {

@@ -80,3 +80,11 @@ fn a_register_row_with_a_bad_year_loan_made_names_the_row_and_column() {
     );
     assert!(refused.starts_with("row year_loan_made"), "{refused}");
 }
+
+#[test]
+fn a_command_that_reads_a_file_needs_its_path() {
+    assert_eq!(
+        refusal("load-override", json!({})),
+        "path must be a string"
+    );
+}
