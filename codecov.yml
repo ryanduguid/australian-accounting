@@ -22,11 +22,12 @@ coverage:
         target: auto
         threshold: 0%
         if_not_found: failure
-      # Flags at 100% stay there.
+      # Flags at 100% stay there. A flag main has not uploaded yet has no base
+      # report, so its status passes until main's first upload of it.
       au-accounting:
         target: 100%
         threshold: 0%
-        if_not_found: failure
+        if_not_found: success
         flags:
           - au-accounting
       aus-accounting-mcp:
@@ -44,19 +45,19 @@ coverage:
       glama-badge-server:
         target: 100%
         threshold: 0%
-        if_not_found: failure
+        if_not_found: success
         flags:
           - glama-badge-server
       glama-badge-worker:
         target: 100%
         threshold: 0%
-        if_not_found: failure
+        if_not_found: success
         flags:
           - glama-badge-worker
       gst-review:
         target: 100%
         threshold: 0%
-        if_not_found: failure
+        if_not_found: success
         flags:
           - gst-review
       lodgment-calendar:
@@ -68,7 +69,7 @@ coverage:
       lodgment-calendar-rust:
         target: 100%
         threshold: 0%
-        if_not_found: failure
+        if_not_found: success
         flags:
           - lodgment-calendar-rust
       # The crate's enforced line floor in .github/ci/rust_coverage_floors.json.
@@ -88,57 +89,57 @@ coverage:
           - payg-withholding-npm
       # Flags below 100% may only rise; each moves to 100% when its tests reach it.
       ato-benchmark-compare:
-        target: auto
+        target: 100%
         threshold: 0%
-        if_not_found: failure
+        if_not_found: success
         flags:
           - ato-benchmark-compare
       au-tax-rates-data:
         target: auto
         threshold: 0%
-        if_not_found: failure
+        if_not_found: success
         flags:
           - au-tax-rates-data
       aus-accounting-mcp-rust:
         target: auto
         threshold: 0%
-        if_not_found: failure
+        if_not_found: success
         flags:
           - aus-accounting-mcp-rust
       div7a-loan-review:
         target: auto
         threshold: 0%
-        if_not_found: failure
+        if_not_found: success
         flags:
           - div7a-loan-review
       lodgeit-calculator-adapter:
         target: auto
         threshold: 0%
-        if_not_found: failure
+        if_not_found: success
         flags:
           - lodgeit-calculator-adapter
       payday-super-checker:
         target: auto
         threshold: 0%
-        if_not_found: failure
+        if_not_found: success
         flags:
           - payday-super-checker
       solomons-sword:
-        target: auto
+        target: 100%
         threshold: 0%
-        if_not_found: failure
+        if_not_found: success
         flags:
           - solomons-sword
       the-exchequer-tally:
-        target: auto
+        target: 100%
         threshold: 0%
-        if_not_found: failure
+        if_not_found: success
         flags:
           - the-exchequer-tally
       the-wip-tally:
         target: auto
         threshold: 0%
-        if_not_found: failure
+        if_not_found: success
         flags:
           - the-wip-tally
     patch:
