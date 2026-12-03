@@ -32,7 +32,7 @@ def test_published_distribution_uses_the_project_identity() -> None:
     assert "pip install lodgment-calendar" in readme
     assert "not yet released" not in readme.lower()
     assert "release-lodgment-calendar.yml" in release_notes
-    assert release_notes.startswith("# v0.2.0\n")
+    assert f"# v{lodgmentcalendar.__version__}" in release_notes.splitlines()
     assert "first PyPI release" in release_notes
     assert "Not yet released" not in release_notes
     assert "not yet released" not in llms
