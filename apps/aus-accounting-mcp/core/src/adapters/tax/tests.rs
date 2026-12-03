@@ -428,3 +428,39 @@ fn freshness_is_worked_out_once_with_source_passages() {
         );
     }
 }
+
+#[test]
+fn file_note_helpers_handle_null_values_and_empty_tables() {
+    assert_eq!(super::shown(&Value::Null), "None");
+    assert!(super::table("Rate", &json!({})).is_empty());
+    let mut record = json!({});
+    super::served_scope("gst", &mut record);
+    assert!(record.get("scope").is_none());
+}
+
+#[test]
+fn other_kinds_refuse_unlisted_inputs_and_non_plain_decimals() {
+    let kind = super::other_kinds(super::input_schema().unwrap())
+        .next()
+        .unwrap();
+    let entry = super::entry(kind).unwrap();
+    let input = ["required_inputs", "optional_inputs"]
+        .iter()
+        .find_map(|inputs| entry[*inputs].as_object()?.keys().next().cloned())
+        .unwrap();
+
+    let mut unlisted =
+        serde_json::Map::from_iter([("zz".to_owned(), json!("1")), ("aa".to_owned(), json!("1"))]);
+    assert_eq!(
+        super::other_inputs(kind, &mut unlisted).unwrap_err(),
+        format!(
+            "{kind} does not take aa, zz; describe_tax_worksheet lists its required_inputs and optional_inputs."
+        )
+    );
+
+    let mut exponent = serde_json::Map::from_iter([(input.clone(), json!({"x": ["1e3"]}))]);
+    assert_eq!(
+        super::other_inputs(kind, &mut exponent).unwrap_err(),
+        format!("{input}.x[0]: '1e3' is not a decimal amount")
+    );
+}
