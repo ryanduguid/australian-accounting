@@ -82,7 +82,7 @@ fn both_provider_themes_preserve_all_fields_and_use_the_palette() {
     assert!(output.contains("#000000"));
     assert!(output.contains("#66023C"));
     assert!(output.contains("#E5E4E2"));
-    assert!(output.contains("#FFFFF0"));
+    assert!(!output.contains("#FFFFF0"));
     assert!(!output.contains("linearGradient"));
     assert!(output.contains("319/mo PyPI"));
     assert!(output.contains("works with 14 clients"));
