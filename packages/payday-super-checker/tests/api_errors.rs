@@ -158,7 +158,8 @@ fn a_negative_sg_amount_caps_the_matched_amount_in_the_canonical_csv() {
     let header: Vec<&str> = lines.next().unwrap().split(',').collect();
     let row: Vec<&str> = lines.next().unwrap().split(',').collect();
     let column = header.iter().position(|h| *h == "matched_amount").unwrap();
-    assert_eq!(row[column], "-5.00", "{csv}");
+    // A leading minus is quoted against formula injection, as for every money cell.
+    assert_eq!(row[column], "'-5.00", "{csv}");
 }
 
 /// Comparing with a NaN `sg_amount` raises InvalidOperation, so the join fails.
