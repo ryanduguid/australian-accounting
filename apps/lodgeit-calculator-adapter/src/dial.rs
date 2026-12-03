@@ -35,7 +35,8 @@ impl Dial for Net {
         timeout: f64,
     ) -> io::Result<Box<dyn Connection>> {
         let addresses: Vec<SocketAddr> = (host, port).to_socket_addrs()?.collect();
-        let mut last = None;
+        // With no address there is no failure either: getaddrinfo found nothing.
+        let mut last = io::Error::other("getaddrinfo returns an empty list");
         let mut connected = None;
         for address in addresses {
             // `sock.settimeout(timeout)` runs for each address tried.
@@ -45,14 +46,11 @@ impl Dial for Net {
                     connected = Some((s, timeout));
                     break;
                 }
-                Err(e) => last = Some(e),
+                Err(e) => last = e,
             }
         }
-        // No address and no failure: getaddrinfo found nothing.
-        let empty = || io::Error::other("getaddrinfo returns an empty list");
-        let (socket, timeout) = match (connected, last) {
-            (Some(connected), _) => connected,
-            (None, error) => return Err(error.unwrap_or_else(empty)),
+        let Some((socket, timeout)) = connected else {
+            return Err(last);
         };
         let _ = socket.set_nodelay(true);
         let mut socket = Bounded {

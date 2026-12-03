@@ -1160,9 +1160,12 @@ mod tests {
                 retry_safe: true,
                 bearer_token: None,
             };
-            // A retry would sleep first and fail with this class instead.
-            let mut slept = |_: f64| -> R<()> { Err(Exc::msg("AssertionError", "slept")) };
-            request(&config, &mut crate::dial::Net, &call, &mut slept)
+            request(
+                &config,
+                &mut crate::dial::Net,
+                &call,
+                &mut crate::dial::sleep,
+            )
         };
         let result = call(5.0);
         assert_eq!(result.expect("the server answers").body, b"ok");

@@ -493,10 +493,7 @@ fn decode(text: &str, members: Members, numbers: Numbers) -> Result<Json, Decode
                             comma,
                         ));
                     }
-                    let next_key = read_key(&mut idx)?;
-                    if let Some(Frame::Object(_, key)) = stack.last_mut() {
-                        *key = next_key;
-                    }
+                    *key = read_key(&mut idx)?;
                     continue 'value;
                 }
             }
@@ -722,11 +719,18 @@ pub fn check_round_trip(data: &[u8]) -> Result<(), String> {
             .filter_map(char::from_u32)
             .collect();
         // The invariant under test: no input is known to break it.
-        (twice == once)
-            .then_some(())
-            .ok_or_else(|| format!("{once:?} changed in a round trip"))?;
+        unchanged(&once, &twice)?;
     }
     Ok(())
+}
+
+/// Err when a second `json.dumps` differs from the first.
+fn unchanged(once: &str, twice: &str) -> Result<(), String> {
+    if twice == once {
+        Ok(())
+    } else {
+        Err(format!("{once:?} changed in a round trip"))
+    }
 }
 
 /// `json.loads(bytes)`: the encoding `json.detect_encoding` picks, decoded with
@@ -1295,6 +1299,15 @@ mod tests {
         assert_eq!(
             loads(r#""\ud83d\ud83d""#).unwrap(),
             Json::Str(PyStr::Lone(vec![0xd83d, 0xd83d]))
+        );
+    }
+
+    #[test]
+    fn a_round_trip_that_changes_the_text_is_reported() {
+        assert_eq!(unchanged("[1]", "[1]"), Ok(()));
+        assert_eq!(
+            unchanged("[1]", "[2]"),
+            Err("\"[1]\" changed in a round trip".to_string())
         );
     }
 }
