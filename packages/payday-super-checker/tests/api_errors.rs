@@ -139,8 +139,9 @@ fn an_orphan_super_row_keeps_its_unreconciled_refund_flag() {
 }
 
 fn join_with_sg_amount(sg_amount: &str) -> Result<Value, String> {
+    // With no super rows the join keys on the name, so the row carries one.
     let payroll =
-        json!({"employee_id": "E1", "payday": "2026-07-10", "sg_amount": sg_amount, "row": 2});
+        json!({"employee_name": "Ann", "payday": "2026-07-10", "sg_amount": sg_amount, "row": 2});
     evaluate(
         "join",
         &json!({"payroll_rows": [payroll], "super_rows": []}),
