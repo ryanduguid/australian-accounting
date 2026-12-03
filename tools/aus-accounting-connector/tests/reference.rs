@@ -53,6 +53,21 @@ fn requests() -> Vec<Value> {
     calls.push(json!({"name":"freshness_all","tool":"get_data_freshness","arguments":{}}));
     calls.push(json!({"name":"freshness_as_at","tool":"get_data_freshness",
         "arguments":{"tool":"get_div7a_benchmark_rate","as_at":"2026-11-14"}}));
+    // Each served kind's catalogue example, so the Worker runs every kind; and the
+    // entry of a typed kind, an untyped one and an unknown one.
+    let worksheets = aus_accounting_mcp_core::adapters::tax::advertised_worksheets().unwrap();
+    for (kind, entry) in worksheets.as_object().unwrap() {
+        calls.push(
+            json!({"name":format!("example_{kind}"),"tool":"calculate_tax_worksheet",
+            "arguments":{"facts":entry["example"]["facts"]}}),
+        );
+    }
+    for kind in ["gst", "age_pension", "not_a_kind"] {
+        calls.push(
+            json!({"name":format!("describe_{kind}"),"tool":"describe_tax_worksheet",
+            "arguments":{"kind":kind}}),
+        );
+    }
     calls
 }
 
@@ -90,7 +105,7 @@ fn result(era: &str, id: usize, method: &str, mut params: Value) -> String {
 
 fn recorded() -> String {
     let mut fixture = json!({"source":{
-        "replies":"this crate's handler, run natively with the engines in packages/ at the same commit",
+        "replies":"this crate's handler, run natively with the engines the core links at the same commit",
         "record":"RECORD_REFERENCE=1 cargo test --locked --test reference"}});
     for era in [MODERN, LEGACY] {
         let calls: Vec<Value> = requests()
