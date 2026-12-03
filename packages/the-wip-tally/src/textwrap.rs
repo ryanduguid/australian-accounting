@@ -152,4 +152,27 @@ mod tests {
             ["a-b-c-d", "well-", "known", "re-", "enter"]
         );
     }
+
+    #[test]
+    fn a_long_word_breaks_after_its_last_hyphen_that_fits() {
+        // textwrap.wrap("1234-5678-9012", 7): digits are not split as words,
+        // so the long-word handler breaks at the hyphen.
+        assert_eq!(wrap("1234-5678-9012", 7), ["1234-", "5678-", "9012"]);
+        // A leading run of hyphens alone is not a break point.
+        assert_eq!(wrap("x ---a-bcdefgh", 5), ["x ---", "a-", "bcdef", "gh"]);
+    }
+
+    #[test]
+    fn a_long_word_after_a_full_line_starts_the_next() {
+        // textwrap.wrap("abcd efghijklmno", 5): the space fills the line, so
+        // the long word is broken only on the lines after it.
+        assert_eq!(wrap("abcd efghijklmno", 5), ["abcd", "efghi", "jklmn", "o"]);
+    }
+
+    #[test]
+    fn width_zero_takes_one_character_a_line() {
+        // Breaking a word at width 0 leaves an empty piece, which makes no line.
+        assert_eq!(wrap("a b", 0), ["a", "b"]);
+        assert_eq!(wrap("abc", 0), ["a", "b", "c"]);
+    }
 }

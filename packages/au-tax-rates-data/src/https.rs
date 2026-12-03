@@ -9,7 +9,7 @@
 //! reports as `getaddrinfo`'s errors. The connect, each socket read and each
 //! write may take 60 seconds, as Python's socket timeout allows.
 use std::io::{self, BufRead, BufReader, Read, Write};
-use std::net::{TcpStream, ToSocketAddrs};
+use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -32,7 +32,10 @@ pub type Failure = String;
 /// GET `path` from `host` over HTTPS. The body is read only for a 200, as
 /// the caller raises before reading any other.
 pub fn get(host: &str, path: &str) -> Result<Response, Failure> {
-    exchange(connect(host)?, host, path)
+    let addresses = (host, 443)
+        .to_socket_addrs()
+        .map_err(|e| format!("getaddrinfo failed: {e}"))?;
+    exchange(connect(host, addresses, tls_config)?, host, path)
 }
 
 /// One GET over a connected stream, which is dropped, closing the
@@ -67,12 +70,13 @@ fn exchange<S: Read + Write>(mut stream: S, host: &str, path: &str) -> Result<Re
     })
 }
 
-/// `socket.create_connection((host, 443), 60)`, then `wrap_socket` with the
-/// host as the server name.
-fn connect(host: &str) -> Result<Stream, Failure> {
-    let addresses = (host, 443)
-        .to_socket_addrs()
-        .map_err(|e| format!("getaddrinfo failed: {e}"))?;
+/// `socket.create_connection((host, 443), 60)` over the resolved addresses,
+/// then `wrap_socket` with the host as the server name.
+fn connect(
+    host: &str,
+    addresses: impl IntoIterator<Item = SocketAddr>,
+    config: fn() -> Result<Arc<rustls::ClientConfig>, Failure>,
+) -> Result<Stream, Failure> {
     let mut last = None;
     let mut socket = None;
     for address in addresses {
@@ -91,34 +95,45 @@ fn connect(host: &str) -> Result<Stream, Failure> {
     };
     let _ = socket.set_nodelay(true);
     set_timeouts(&socket, TIMEOUT).map_err(|e| os_error(&e))?;
-    let config = tls_config()?;
+    let config = config()?;
     let name = rustls::pki_types::ServerName::try_from(host)
         .map_err(|e| format!("SSL: {e}"))?
         .to_owned();
     let mut session =
         rustls::ClientConnection::new(config, name).map_err(|e| format!("SSL: {e}"))?;
-    let deadline = Instant::now() + TIMEOUT;
+    handshake(&mut session, &mut socket, Instant::now() + TIMEOUT)?;
+    set_timeouts(&socket, TIMEOUT).map_err(|e| os_error(&e))?;
+    Ok(Stream(Box::new(rustls::StreamOwned::new(session, socket))))
+}
+
+/// `do_handshake()` under one deadline for the whole handshake, as CPython's
+/// `_ssl` runs it with a socket timeout.
+///
+/// Whilst rustls is handshaking it can receive no application data and
+/// ignores no close_notify, so with nothing to write it always wants to read.
+fn handshake(
+    session: &mut rustls::ClientConnection,
+    socket: &mut TcpStream,
+    deadline: Instant,
+) -> Result<(), Failure> {
     while session.is_handshaking() || session.wants_write() {
         let left = deadline.saturating_duration_since(Instant::now());
         if left.is_zero() {
             return Err("_ssl.c: The handshake operation timed out".into());
         }
-        set_timeouts(&socket, left).map_err(|e| os_error(&e))?;
+        set_timeouts(socket, left).map_err(|e| os_error(&e))?;
         if session.wants_write() {
-            session.write_tls(&mut socket).map_err(|e| os_error(&e))?;
-        } else if !session.wants_read() {
-            return Err("SSL: the handshake stalled".into());
-        } else if session.read_tls(&mut socket).map_err(|e| os_error(&e))? == 0 {
+            session.write_tls(socket).map_err(|e| os_error(&e))?;
+        } else if session.read_tls(socket).map_err(|e| os_error(&e))? == 0 {
             return Err(
                 "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol".into(),
             );
         } else if let Err(e) = session.process_new_packets() {
-            let _ = session.write_tls(&mut socket);
+            let _ = session.write_tls(socket);
             return Err(format!("SSL: {e}"));
         }
     }
-    set_timeouts(&socket, TIMEOUT).map_err(|e| os_error(&e))?;
-    Ok(Stream(Box::new(rustls::StreamOwned::new(session, socket))))
+    Ok(())
 }
 
 fn tls_config() -> Result<Arc<rustls::ClientConfig>, Failure> {
@@ -268,15 +283,17 @@ fn read_status<R: BufRead>(reader: &mut R) -> Result<(String, u16), Failure> {
             _ => (String::new(), String::new()),
         },
     };
-    let bad = || crate::py::repr_str(&line);
+    // BadStatusLine(line), whose str() is the line itself.
     if !version.starts_with("HTTP/") {
-        return Err(bad());
+        return Err(line);
     }
-    let status = py_int(&status)
+    match py_int(&status)
         .and_then(|n| u16::try_from(&n).ok())
         .filter(|n| (100..=999).contains(n))
-        .ok_or_else(bad)?;
-    Ok((version, status))
+    {
+        Some(status) => Ok((version, status)),
+        None => Err(line),
+    }
 }
 
 /// `_read_headers(fp)`: the raw lines up to the blank line or the end.
@@ -317,7 +334,8 @@ fn begin<R: BufRead>(reader: &mut R) -> Result<Head, Failure> {
     }
     let (version, status) = found.ok_or("got more than 100 interim responses")?;
     if !(version == "HTTP/1.0" || version == "HTTP/0.9" || version.starts_with("HTTP/1.")) {
-        return Err(crate::py::repr_str(&version));
+        // UnknownProtocol(version), whose str() is the version.
+        return Err(version);
     }
     let headers = parse_header_lines(&read_headers(reader)?);
     let header = |name: &str| {
@@ -407,32 +425,39 @@ fn read_chunked<R: BufRead>(reader: &mut R) -> Result<Vec<u8>, Failure> {
     loop {
         let line = read_line(reader)?;
         if line.len() > MAXLINE {
-            return Err("chunk size".into());
+            return Err("got more than 65536 bytes when reading chunk size".into());
         }
         let Some(size) = chunk_size(&line) else {
             return Err(incomplete(&value));
         };
+        if size.sign() == num_bigint::Sign::Minus {
+            // _safe_read(negative) reads to the end, so the chunk's CRLF is missing.
+            value.extend(read_upto(reader, u64::MAX)?);
+            return Err(incomplete(&value));
+        }
+        let size = u64::try_from(&size).unwrap_or(u64::MAX);
         if size == 0 {
             let mut count = 0;
             loop {
                 let line = read_line(reader)?;
                 if line.len() > MAXLINE {
-                    return Err("trailer line".into());
+                    return Err("got more than 65536 bytes when reading trailer line".into());
                 }
                 if matches!(line.as_slice(), b"" | b"\r\n" | b"\n") {
                     return Ok(value);
                 }
                 count += 1;
                 if count > MAXHEADERS {
-                    return Err("got more than 100 headers".into());
+                    return Err("got more than 100 trailers".into());
                 }
             }
         }
         let chunk = read_upto(reader, size)?;
-        value.extend_from_slice(&chunk);
+        // A short chunk is not kept: _safe_read raises before it is appended.
         if (chunk.len() as u64) < size {
             return Err(incomplete(&value));
         }
+        value.extend_from_slice(&chunk);
         // The CRLF that ends a chunk.
         if read_upto(reader, 2)?.len() < 2 {
             return Err(incomplete(&value));
@@ -440,137 +465,16 @@ fn read_chunked<R: BufRead>(reader: &mut R) -> Result<Vec<u8>, Failure> {
     }
 }
 
-/// `int(line, 16)` of a chunk-size line without its extensions; a negative
-/// size is refused.
-fn chunk_size(line: &[u8]) -> Option<u64> {
+/// `int(line, 16)` of a chunk-size line without its extensions.
+fn chunk_size(line: &[u8]) -> Option<num_bigint::BigInt> {
     let digits = line.split(|&b| b == b';').next().unwrap_or_default();
     let text = std::str::from_utf8(digits).ok()?;
     if !text.is_ascii() || text.contains(['\x1c', '\x1d', '\x1e', '\x1f']) {
         return None;
     }
-    let n = crate::py::parse_int(text, 16).ok()?;
-    if n.sign() == num_bigint::Sign::Minus {
-        return None;
-    }
-    Some(u64::try_from(&n).unwrap_or(u64::MAX))
+    crate::py::parse_int(text, 16).ok()
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::cell::{Cell, RefCell};
-    use std::rc::Rc;
-
-    /// A connection with a canned reply that records what it is sent and
-    /// whether it was closed (dropped).
-    struct Fake {
-        reply: io::Cursor<Vec<u8>>,
-        sent: Rc<RefCell<Vec<u8>>>,
-        closed: Rc<Cell<bool>>,
-        refuse_writes: bool,
-    }
-
-    impl Read for Fake {
-        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-            self.reply.read(buf)
-        }
-    }
-
-    impl Write for Fake {
-        fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-            if self.refuse_writes {
-                return Err(io::ErrorKind::BrokenPipe.into());
-            }
-            self.sent.borrow_mut().extend_from_slice(buf);
-            Ok(buf.len())
-        }
-        fn flush(&mut self) -> io::Result<()> {
-            Ok(())
-        }
-    }
-
-    impl Drop for Fake {
-        fn drop(&mut self) {
-            self.closed.set(true);
-        }
-    }
-
-    /// The exchange's result, the bytes sent and whether the stream was closed.
-    fn run(reply: &[u8], refuse_writes: bool) -> (Result<Response, Failure>, Vec<u8>, bool) {
-        let (sent, closed) = (Rc::default(), Rc::default());
-        let fake = Fake {
-            reply: io::Cursor::new(reply.to_vec()),
-            sent: Rc::clone(&sent),
-            closed: Rc::clone(&closed),
-            refuse_writes,
-        };
-        let result = exchange(fake, "ato.example", "/tables/fbt.json");
-        (result, sent.take(), closed.get())
-    }
-
-    #[test]
-    fn a_table_is_one_get_and_the_connection_closes() {
-        let (result, sent, closed) = run(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}", false);
-        assert_eq!(result.expect("a 200").body, b"{}");
-        assert_eq!(
-            sent,
-            b"GET /tables/fbt.json HTTP/1.1\r\nHost: ato.example\r\nAccept-Encoding: identity\r\n\r\n"
-        );
-        assert!(closed);
-    }
-
-    #[test]
-    fn a_redirect_or_error_status_is_not_read_and_the_connection_closes() {
-        // The body is malformed chunking: reading it would fail.
-        for status in ["301 Moved", "404 Not Found", "500 Error"] {
-            let reply = format!(
-                "HTTP/1.1 {status}\r\nTransfer-Encoding: chunked\r\nLocation: /x\r\n\r\nzz\r\n"
-            );
-            let (result, _, closed) = run(reply.as_bytes(), false);
-            let response = result.expect("a status");
-            assert!(response.status != 200 && response.body.is_empty());
-            assert!(closed);
-        }
-    }
-
-    #[test]
-    fn a_failed_request_closes_the_connection() {
-        for (reply, refuse) in [
-            (
-                &b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nab"[..],
-                false,
-            ),
-            (b"", true),
-            (b"", false),
-        ] {
-            let (result, _, closed) = run(reply, refuse);
-            assert!(result.is_err());
-            assert!(closed);
-        }
-        // Invalid JSON is the caller's to refuse, after the connection has closed.
-        let (result, _, closed) = run(b"HTTP/1.1 200 OK\r\n\r\n{,", false);
-        assert_eq!(result.expect("a 200").body, b"{,");
-        assert!(closed);
-    }
-
-    #[test]
-    fn a_content_length_int_refuses_is_ignored() {
-        // int("2\x1c") raises, so the body runs to the end of the stream.
-        let (result, _, _) = run(
-            b"HTTP/1.1 200 OK\r\nContent-Length: 2\x1c\r\n\r\n{}JUNK",
-            false,
-        );
-        assert_eq!(result.expect("a 200").body, b"{}JUNK");
-        // Headers are Latin-1, so 0x85 is NEL, which int() strips.
-        for &space in b"\x0b\x85 " {
-            let reply = [
-                &b"HTTP/1.1 200 OK\r\nContent-Length: 2"[..],
-                &[space],
-                b"\r\n\r\n{}JUNK",
-            ]
-            .concat();
-            let (result, _, _) = run(&reply, false);
-            assert_eq!(result.expect("a 200").body, b"{}");
-        }
-    }
-}
+#[path = "https_tests.rs"]
+mod tests;

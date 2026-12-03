@@ -152,4 +152,11 @@ mod tests {
             ["a-b-c-d", "well-", "known", "re-", "enter"]
         );
     }
+
+    #[test]
+    fn width_zero_takes_one_character_a_line() {
+        // Breaking a word at width 0 leaves an empty piece, which makes no line.
+        assert_eq!(wrap("a b", 0), ["a", "b"]);
+        assert_eq!(wrap("abc", 0), ["a", "b", "c"]);
+    }
 }

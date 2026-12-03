@@ -108,12 +108,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_hangul_syllable_decomposes_with_and_without_a_final() {
+        assert_eq!(nfkd("\u{AC00}"), "\u{1100}\u{1161}");
+        assert_eq!(nfkd("\u{AC01}"), "\u{1100}\u{1161}\u{11A8}");
+    }
+
+    #[test]
     fn nfkc_matches_python() {
         assert_eq!(nfkc("e\u{301}"), "\u{E9}");
         assert_eq!(nfkc("\u{FB01}"), "fi");
         assert_eq!(nfkc("\u{1100}\u{1161}\u{11A8}"), "\u{AC01}");
         assert_eq!(nfkc("\u{FF21}\u{3000}"), "A ");
         assert_eq!(nfkc("a\u{323}\u{302}"), "\u{1EAD}");
+        // CPython 3.14 on the Linux test host: a second acute has nothing to
+        // compose with and stays a combining mark after the composed letter.
+        assert_eq!(nfkc("a\u{301}\u{301}"), "\u{E1}\u{301}");
+        assert_eq!(nfkc("e\u{301}\u{327}"), "\u{229}\u{301}");
     }
 
     #[test]

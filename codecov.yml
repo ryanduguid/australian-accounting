@@ -1,20 +1,16 @@
-# Require exact project coverage across both fresh Python reports.
+# A run uploads one report per selected crate, so the count varies by commit and
+# no upload count can say when the last report has arrived. Statuses wait for
+# the codecov-notify job each uploading workflow runs after its uploads.
 codecov:
   notify:
-    after_n_builds: 2
-# cargo llvm-cov writes absolute runner paths into australian-tax-calculators' lcov report.
+    manual_trigger: true
+# cargo llvm-cov writes absolute runner paths into each crate's lcov report.
 fixes:
   - "/home/runner/work/australian-accounting/australian-accounting/::"
-# Each crate, and the MCP server's tests, upload only when a change runs them;
-# other commits carry the last report forward.
+# A crate uploads only when a pull request runs it; other commits carry its last report forward.
 flag_management:
-  individual_flags:
-    - name: aus-accounting-mcp
-      carryforward: true
-    - name: australian-tax-calculators
-      carryforward: true
-    - name: payg-withholding-npm
-      carryforward: true
+  default_rules:
+    carryforward: true
 coverage:
   round: down
   status:
@@ -28,18 +24,55 @@ coverage:
         flags:
           - aus-accounting-mcp
           - lodgment-calendar
+      # Flags at 100% stay there. if_not_found: success also passes a status whose base report lacks the flag.
+      au-accounting:
+        target: 100%
+        threshold: 0%
+        if_not_found: success
+        flags:
+          - au-accounting
       aus-accounting-mcp:
         target: 100%
         threshold: 0%
         if_not_found: failure
         flags:
           - aus-accounting-mcp
+      ci-tools:
+        target: 100%
+        threshold: 0%
+        if_not_found: failure
+        flags:
+          - ci-tools
+      glama-badge-server:
+        target: 100%
+        threshold: 0%
+        if_not_found: success
+        flags:
+          - glama-badge-server
+      glama-badge-worker:
+        target: 100%
+        threshold: 0%
+        if_not_found: success
+        flags:
+          - glama-badge-worker
+      gst-review:
+        target: 100%
+        threshold: 0%
+        if_not_found: success
+        flags:
+          - gst-review
       lodgment-calendar:
         target: 100%
         threshold: 0%
         if_not_found: failure
         flags:
           - lodgment-calendar
+      lodgment-calendar-rust:
+        target: 100%
+        threshold: 0%
+        if_not_found: success
+        flags:
+          - lodgment-calendar-rust
       # The crate's enforced line floor in .github/ci/rust_coverage_floors.json.
       australian-tax-calculators:
         target: 98%
@@ -55,6 +88,61 @@ coverage:
         if_not_found: success
         flags:
           - payg-withholding-npm
+      # Flags below 100% may only rise; each moves to 100% when its tests reach it.
+      ato-benchmark-compare:
+        target: 100%
+        threshold: 0%
+        if_not_found: success
+        flags:
+          - ato-benchmark-compare
+      au-tax-rates-data:
+        target: auto
+        threshold: 0%
+        if_not_found: success
+        flags:
+          - au-tax-rates-data
+      aus-accounting-mcp-rust:
+        target: auto
+        threshold: 0%
+        if_not_found: success
+        flags:
+          - aus-accounting-mcp-rust
+      div7a-loan-review:
+        target: auto
+        threshold: 0%
+        if_not_found: success
+        flags:
+          - div7a-loan-review
+      lodgeit-calculator-adapter:
+        target: auto
+        threshold: 0%
+        if_not_found: success
+        flags:
+          - lodgeit-calculator-adapter
+      payday-super-checker:
+        target: auto
+        threshold: 0%
+        if_not_found: success
+        flags:
+          - payday-super-checker
+      solomons-sword:
+        target: 100%
+        threshold: 0%
+        if_not_found: success
+        flags:
+          - solomons-sword
+      the-exchequer-tally:
+        target: 100%
+        threshold: 0%
+        if_not_found: success
+        flags:
+          - the-exchequer-tally
+      the-wip-tally:
+        target: auto
+        threshold: 0%
+        if_not_found: success
+        flags:
+          - the-wip-tally
     patch:
       default:
         informational: true
