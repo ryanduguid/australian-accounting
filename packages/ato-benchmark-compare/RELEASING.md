@@ -1,7 +1,8 @@
 # Releasing
 
-The Rust 1.0.0 binary is unreleased and has no publisher yet; its tag namespace
-`ato-benchmark-compare/vX.Y.Z` is reserved. Before a native release, run
+The Rust 1.0.0 binary is unreleased. Use the
+[crates.io release checks](../../docs/crates-io.md) for its source package.
+Before a native release, run
 `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and
 `cargo test --locked` from this directory. The rest of this file describes the
 Python releases through v0.2.2 and how to verify them.
