@@ -416,10 +416,7 @@ fn decode(text: &str, members: Members) -> Result<Json, DecodeError> {
                             comma,
                         ));
                     }
-                    let next_key = read_key(&mut idx)?;
-                    if let Some(Frame::Object(_, key)) = stack.last_mut() {
-                        *key = next_key;
-                    }
+                    *key = read_key(&mut idx)?;
                     continue 'value;
                 }
             }
