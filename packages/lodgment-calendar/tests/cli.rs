@@ -59,6 +59,9 @@ fn bounded_input_and_command_help() {
         String::from_utf8_lossy(&help.stdout)
             .contains("AGPL-3.0-or-later with additional terms (see NOTICE).")
     );
+    let bare = run(&[], b"");
+    assert!(bare.status.success());
+    assert_eq!(bare.stdout, help.stdout);
     for flag in ["--version", "--api-help"] {
         let output = run(&[flag], b"");
         assert!(output.status.success());

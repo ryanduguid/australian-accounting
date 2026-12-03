@@ -225,6 +225,29 @@ fn engine_account_opening_and_record_validation() {
 }
 
 #[test]
+fn max_franking_rate_refuses_an_invalid_prior_year_test() {
+    let out = run_api_bytes(
+        "max-franking-rate",
+        br#"{"current_fy": 2025, "prior_year_test": {}}"#,
+    );
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty());
+    assert!(!out.stderr.is_empty());
+}
+
+#[test]
+fn an_equally_close_command_suggests_the_later_name() {
+    // difflib ties at 2/3 for both names; Python picks the larger string.
+    let out = run_cli(&["re-atement"], &[("PYTHON_COLORS", Some("0"))]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(
+        String::from_utf8(out.stderr)
+            .unwrap()
+            .contains("maybe you meant 'dist-statement'?")
+    );
+}
+
+#[test]
 fn main_api_help_invalid_json_and_oversized_input() {
     let help = run_cli(&["--api-help"], &[]);
     assert_eq!(help.status.code(), Some(0));

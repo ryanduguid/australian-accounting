@@ -172,6 +172,14 @@ fn an_unreadable_input_stream_is_coded_input_unreadable() {
     assert_eq!(refusal["code"], "input.unreadable");
 }
 
+#[test]
+fn a_json_command_reports_invalid_input_on_stderr() {
+    let out = run(&["tax", "gst"], b"{");
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty());
+    assert!(text(&out.stderr).starts_with("error: invalid JSON: "));
+}
+
 #[cfg(target_os = "linux")]
 fn to_full(args: &[&str], full_stdout: bool) -> Output {
     let full = || {

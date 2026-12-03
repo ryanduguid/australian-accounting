@@ -85,6 +85,31 @@ fn letters_after_h_are_further_flags_and_help_runs_first() {
 }
 
 #[test]
+fn a_lone_marker_or_an_equally_close_command_is_an_argument_error() {
+    let dir = folder("marker");
+    let out = run_in(&dir, &["--"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(text(&out.stderr).starts_with(USAGE));
+    // difflib ties at 2/3 for both names; Python picks the larger string.
+    let out = run_in(&dir, &["scheduew-pack"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(text(&out.stderr).contains("maybe you meant 'schedule'?"));
+}
+
+#[test]
+fn a_missing_source_is_reported_before_the_schedule_is_read() {
+    let dir = folder("missing-source");
+    let out = run_in(
+        &dir,
+        &["review-pack", "s.csv", "--source", "nope.csv", "-o", "p.md"],
+    );
+    assert!(!out.status.success());
+    assert_eq!(text(&out.stdout), "");
+    assert!(text(&out.stderr).contains("nope.csv"));
+    assert!(!dir.join("p.md").exists());
+}
+
+#[test]
 fn a_contract_without_a_price_has_no_margin_in_either_report() {
     let dir = folder("no-price");
     std::fs::write(dir.join("c.csv"), format!("{HEADER}Z1,0,100,400,0,yes\n")).unwrap();

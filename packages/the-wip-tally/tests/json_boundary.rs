@@ -50,6 +50,18 @@ fn json_input_over_8_mib_is_refused_before_parsing() {
 }
 
 #[test]
+fn malformed_json_is_refused_as_invalid() {
+    let out = run_with(&["measure"], Stdio::piped(), Some(b"{"));
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty());
+    assert!(
+        String::from_utf8(out.stderr)
+            .unwrap()
+            .starts_with("error: invalid JSON: ")
+    );
+}
+
+#[test]
 fn a_json_value_that_is_not_an_object_is_refused() {
     let out = run_with(&["measure"], Stdio::piped(), Some(b"[1]"));
     assert_eq!(out.status.code(), Some(2));
