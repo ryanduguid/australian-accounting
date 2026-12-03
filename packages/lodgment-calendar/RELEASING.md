@@ -1,6 +1,6 @@
 # Releasing
 
-The native 1.0.0 candidate is not published by this Python release procedure.
+Tags below v1 use this Python release procedure.
 Run the checks in [NATIVE.md](NATIVE.md) for it. A native release needs its own
 authorised release-policy change and a fresh review of the recorded ATO sources.
 Follow the [crates.io release checks](../../docs/crates-io.md) for the Cargo
@@ -24,3 +24,6 @@ determination, and it does not authorise anyone to skip the current-source check
 The version source is `[project].version` in `pyproject.toml`. Keep `__version__` in
 `lodgmentcalendar/_version.py` aligned with it; the package identity test checks both
 copies. Update the release-note heading, citation and lockfiles in the same commit.
+Put that Python version's heading first in `RELEASE_NOTES.md` when preparing a
+Python release. See the separate [native release procedure](NATIVE.md#release)
+for v1 and later.

@@ -11,9 +11,11 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+CALENDAR = "release-lodgment-calendar.yml"
 # These are component jobs from successful main-branch runs, plus aggregates that
 # require every job in their workflow to succeed; never a skip-tolerant aggregate
 # gate. Review the list when a component's CI contract changes.
+# The Rust selector tests read the workflow names as string literals.
 REQUIRED = {
     "release-aus-accounting-mcp.yml": [
         ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
@@ -66,6 +68,16 @@ REQUIRED = {
         ".github/workflows/codeql.yml: codeql-gates"
     ],
 }
+CALENDAR_NATIVE_CHECKS = [
+    ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
+    ".github/workflows/ci.yml: lodgment-calendar / check (ubuntu-latest)",
+    ".github/workflows/ci.yml: lodgment-calendar / check (windows-latest)",
+    ".github/workflows/ci.yml: lodgment-calendar / check (macos-latest)",
+    ".github/workflows/ci.yml: lodgment-calendar / Rust dependency-audit",
+    ".github/workflows/boundaries.yml: boundaries",
+    ".github/workflows/codeql.yml: Analyze Rust",
+    ".github/workflows/codeql.yml: codeql-gates",
+]
 CONNECTOR = "release-aus-accounting-connector.yml"
 CONNECTOR_CHECKS = [
     ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
@@ -260,10 +272,13 @@ class ReleaseChecksTests(unittest.TestCase):
         self.assertEqual(callers, sorted([*REQUIRED, CONNECTOR]))
         # The pin is the callers' to set; a re-pin edits the callers and nothing here.
         pins: set[str] = set()
-        for filename, expected in REQUIRED.items():
-            with self.subTest(workflow=filename):
+        jobs = [(filename, "release", checks) for filename, checks in REQUIRED.items()]
+        jobs.append((CALENDAR, "native", CALENDAR_NATIVE_CHECKS))
+        for filename, name, expected in jobs:
+            with self.subTest(workflow=filename, job=name):
                 text = (workflows / filename).read_text(encoding="utf-8")
-                job = text.split("\n  release:\n", 1)[1].split("\n  pypi:", 1)[0]
+                following = text.split(f"\n  {name}:\n", 1)[1]
+                job = re.split(r"\n  [a-z][a-z-]*:\n", following, maxsplit=1)[0]
                 pin = re.search(
                     r"(?m)^    uses: ryanduguid/release-policy/\.github/workflows/"
                     r"release-(?:python|archive|skills|binary)\.yml@([0-9a-f]{40})$",
@@ -289,6 +304,24 @@ class ReleaseChecksTests(unittest.TestCase):
         self.assertEqual(len(pins), 1, f"release callers pin different policies: {pins}")
         connector = (workflows / CONNECTOR).read_text(encoding="utf-8")
         self.assertEqual(connector.count(f"          ref: {pins.pop()}\n"), 2)
+
+    def test_calendar_tags_select_one_release_family(self) -> None:
+        text = (ROOT / ".github" / "workflows" / CALENDAR).read_text(encoding="utf-8")
+        self.assertIn("\n  release:\n    if: startsWith(github.ref, 'refs/tags/lodgment-calendar/v0.')\n", text)
+        self.assertIn("\n  native:\n    if: ${{ !startsWith(github.ref, 'refs/tags/lodgment-calendar/v0.') }}\n", text)
+        self.assertIn("\n  pypi:\n    name: publish to PyPI\n    needs: release\n", text)
+        calendar = ROOT / "packages" / "lodgment-calendar"
+        package = tomllib.loads((calendar / "Cargo.toml").read_text(encoding="utf-8"))["package"]
+        version = package["version"]
+        python_version = tomllib.loads((calendar / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+        self.assertEqual((calendar / "VERSION").read_text(encoding="utf-8"), f"{version}\n")
+        headings = (calendar / "RELEASE_NOTES.md").read_text(encoding="utf-8").splitlines()
+        self.assertIn(f"# v{version}", headings)
+        self.assertIn(headings[0], {f"# v{version}", f"# v{python_version}"})
+        binstall = package["metadata"]["binstall"]
+        self.assertEqual(binstall["bin-dir"], "{ bin }{ binary-ext }")
+        for target in ("x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"):
+            self.assertEqual(binstall["overrides"][target]["pkg-fmt"], "zip")
 
     def test_the_connector_release_requires_its_checks_and_holds_no_secret(self) -> None:
         # No reusable release-policy workflow builds a Worker bundle, so this caller
