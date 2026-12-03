@@ -213,16 +213,16 @@ authorised human for review.
 flowchart TB
 accTitle: How the accounting tools fit together
 accDescr: An assistant using the accounting skills exchanges requests with the Australian Accounting MCP server, which sends calculations to the calculation packages. The assistant sends workpapers and exceptions to authorised human review. The Federal Register of Legislation feeds the legislation corpus, a finding aid. The reviewer uses the corpus to locate provisions and checks authority at the Register.
-%%{init: {"theme": "base", "look": "classic", "themeVariables": {"background": "#000000", "primaryColor": "#66023C", "primaryTextColor": "#FFFFF0", "primaryBorderColor": "#FFFFF0", "lineColor": "#FFD32A", "textColor": "#FFFFF0", "edgeLabelBackground": "#000000", "clusterBkg": "#000000", "clusterBorder": "#9B7735", "titleColor": "#E5E4E2"}}}%%
+%%{init: {"theme": "base", "look": "classic", "themeVariables": {"background": "#000000", "primaryColor": "#66023C", "primaryTextColor": "#E5E4E2", "primaryBorderColor": "#E5E4E2", "lineColor": "#FFD32A", "textColor": "#E5E4E2", "edgeLabelBackground": "#000000", "clusterBkg": "#000000", "clusterBorder": "#9B7735", "titleColor": "#E5E4E2"}}}%%
     assistant["Assistant using<br/>accounting skills"] <--> mcp["Australian Accounting<br/>MCP server"]
     mcp -->|Calculations| engines["Calculation packages"]
     assistant -->|Workpapers and exceptions| reviewer["Authorised human review"]
     official["Federal Register<br/>of Legislation"] -->|Corpus build| corpus["Legislation corpus<br/>Finding aid"]
     corpus -. Locate provisions .-> reviewer
     official -. Check authority .-> reviewer
-    style engines fill:#990024,stroke:#FFFFF0,stroke-width:2px,color:#FFFFF0
-    style reviewer fill:#E7162F,stroke:#FFFFF0,stroke-width:2px,color:#FFFFF0
-    classDef external fill:#745EB1,stroke:#FFFFF0,stroke-width:2px,color:#FFFFF0
+    style engines fill:#990024,stroke:#E5E4E2,stroke-width:2px,color:#E5E4E2
+    style reviewer fill:#000000,stroke:#E7162F,stroke-width:2px,color:#E5E4E2
+    classDef external fill:#23297A,stroke:#E5E4E2,stroke-width:2px,color:#E5E4E2
     class official external
 ```
 
