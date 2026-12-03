@@ -150,12 +150,10 @@ fn wrapped_usage(prog: &str, opt_parts: &[Part], pos_parts: &[Part], text_width:
         return lines.join("\n")[prog.len()..].to_string();
     }
     let indent = " ".repeat(prefix_len);
-    let all: Vec<Part> = opt_parts.iter().chain(pos_parts).cloned().collect();
-    let mut lines = get_lines(&all, &indent, false);
-    if lines.len() > 1 {
-        lines = get_lines(opt_parts, &indent, false);
-        lines.extend(get_lines(pos_parts, &indent, false));
-    }
+    // argparse first tries every part on one line, but with this program name
+    // and these parts the narrow-name layout never fits them on one.
+    let mut lines = get_lines(opt_parts, &indent, false);
+    lines.extend(get_lines(pos_parts, &indent, false));
     format!("\n{}", lines.join("\n"))
 }
 
