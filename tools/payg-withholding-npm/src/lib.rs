@@ -10,9 +10,11 @@ use australian_tax_calculators::api::{self, Refusal};
 use serde_json::{Map, Value, json};
 use wasm_bindgen::prelude::wasm_bindgen;
 
-const COMMAND: &str = "payg-withholding";
+mod mcp;
+
 const USAGE: &str = "usage: payg-withholding [--refusal-json] < input.json
        payg-withholding --earnings AMOUNT --pay-period PERIOD --scale N --year YYYY-YY --scope-confirmed [--refusal-json]
+       payg-withholding mcp
 ";
 
 /// The result for the JSON `input`, or `{"ok": false, "code": "<code>", "message": "<message>"}` for a
@@ -23,6 +25,13 @@ pub fn payg_withholding(input: &str) -> String {
         Ok(result) => result.to_string(),
         Err(refusal) => refusal_json(&refusal).to_string(),
     }
+}
+
+/// Handle one newline-delimited JSON-RPC 2.0 request for `payg-withholding mcp`,
+/// returning an empty string for notifications that require no reply.
+#[wasm_bindgen(js_name = mcpHandle)]
+pub fn mcp_handle(line: &str) -> String {
+    mcp::handle(line)
 }
 
 /// Whether `cli` reads standard input for `args`: when they give no input flag.
@@ -46,7 +55,7 @@ fn run(args: &[String], stdin: &[u8]) -> (i32, String, String) {
         return (2, String::new(), USAGE.to_string());
     };
     let result = match flags {
-        Some(input) => api::evaluate_coded(COMMAND, &input),
+        Some(input) => api::evaluate_payg_withholding(&input),
         None => evaluate(stdin),
     };
     match result {
@@ -111,10 +120,10 @@ fn evaluate(input: &[u8]) -> Result<Value, Refusal> {
             format!("invalid JSON: duplicate key {key:?}"),
         ));
     }
-    api::evaluate_coded(COMMAND, &value)
+    api::evaluate_payg_withholding(&value)
 }
 
-fn refusal_json(refusal: &Refusal) -> Value {
+pub(crate) fn refusal_json(refusal: &Refusal) -> Value {
     json!({"ok": false, "code": refusal.code, "message": refusal.message})
 }
 
@@ -133,12 +142,17 @@ mod tests {
         let result: Value = serde_json::from_str(&payg_withholding(WEEKLY)).unwrap();
         assert_eq!(
             result,
-            api::evaluate(COMMAND, &serde_json::from_str(WEEKLY).unwrap()).unwrap()
+            api::evaluate_payg_withholding(&serde_json::from_str(WEEKLY).unwrap()).unwrap()
         );
         assert_eq!(
             payg_withholding("[1]"),
             r#"{"ok":false,"code":"input.not_object","message":"input must be a JSON object"}"#
         );
+        let init: Value = serde_json::from_str(&mcp_handle(
+            r#"{"jsonrpc":"2.0","id":1,"method":"initialize"}"#,
+        ))
+        .unwrap();
+        assert_eq!(init["result"]["serverInfo"]["name"], "payg-withholding");
     }
 
     #[test]

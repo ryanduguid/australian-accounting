@@ -11,7 +11,7 @@
     "url": "git+https://github.com/ryanduguid/australian-accounting.git",
     "directory": "tools/payg-withholding-npm"
   },
-  "keywords": ["payg", "withholding", "ato", "australia", "tax", "payroll", "webassembly"],
+  "keywords": ["payg", "withholding", "ato", "australia", "tax", "payroll", "mcp", "webassembly"],
   "main": "pkg/payg_withholding_npm.js",
   "types": "pkg/payg_withholding_npm.d.ts",
   "bin": {

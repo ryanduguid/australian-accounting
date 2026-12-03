@@ -13,6 +13,7 @@ pub type CoefficientRow = (Option<i64>, &'static str, &'static str);
 
 /// Resident basic tax scale per income year: (lower bound, upper bound, rate).
 /// Income Tax Rates Act 1986, Schedule 7 Part I clause 1.
+#[cfg(feature = "full")]
 pub const RESIDENT_TAX_SCALES: &[(&str, &[(i64, Option<i64>, &str)])] = &[
     (
         "2024-25",
@@ -56,6 +57,7 @@ pub const RESIDENT_TAX_SCALES: &[(&str, &[(i64, Option<i64>, &str)])] = &[
 /// Tax Rates Act 1986, Schedule 7 Part II clause 1: the second and third
 /// resident personal tax rates (Part I items 2 and 3 for the year) to $135,000
 /// and $190,000, then 45%, from $0, for the 2024-25 and later years.
+#[cfg(feature = "full")]
 pub const FOREIGN_RESIDENT_TAX_SCALES: &[(&str, &[(i64, Option<i64>, &str)])] = &[
     (
         "2024-25",
@@ -347,14 +349,21 @@ pub const PAYG_WITHHOLDING_RULES: &[(&str, &Schedule1Rules)] = &[
     ("2026-27", &SCHEDULE_1_RULES_FROM_JULY_2026),
 ];
 
+const PAYG_WITHHOLDING_SOURCE_REVIEW: (&str, &str) = (
+    "2026-11-14",
+    "Schedule 1 (NAT 1004) for payments from 1 July 2026, and for payments from 1 July 2024 to 30 June 2026: weekly coefficients and scale 4, using a formula (rounding and the 53 and 27 pay tables), working out the weekly earnings (quarterly pays and tax offsets), Medicare levy adjustment, examples of calculating the withholding amounts, sample data",
+);
+
 /// Schedule 13, Part A step 4: the weekly equivalent from which no offset
 /// adjustment applies ('less than $1,181' in F2024L00664, F2025L00647 and
 /// F2025L01016; 'less than $1,216' in F2026L00716).
+#[cfg(feature = "full")]
 pub const SCHEDULE_13_ADJUSTMENT_LIMIT: &[(&str, i64)] =
     &[("2024-25", 1181), ("2025-26", 1181), ("2026-27", 1216)];
 
 /// Schedule 8 (NAT 3539) study and training support loan component coefficients:
 /// for 2025-26, those of F2025L01016, which commenced on 24 September 2025.
+#[cfg(feature = "full")]
 pub const STUDY_LOAN_WITHHOLDING_COEFFICIENTS: &[(&str, &[(&str, &[CoefficientRow])])] = &[
     (
         "2025-26",
@@ -407,10 +416,12 @@ pub const STUDY_LOAN_WITHHOLDING_COEFFICIENTS: &[(&str, &[(&str, &[CoefficientRo
 /// The first pay date each year's Schedule 8 coefficients apply to. Before 24
 /// September 2025, F2025L00647's Schedule 8 used a percentage of weekly
 /// earnings, which this worksheet does not hold.
+#[cfg(feature = "full")]
 pub const STUDY_LOAN_WITHHOLDING_FROM: &[(&str, &str)] =
     &[("2025-26", "2025-09-24"), ("2026-27", "2026-07-01")];
 
 /// (general concessional cap, general transfer balance cap) per income year.
+#[cfg(feature = "full")]
 pub const CONTRIBUTION_CAPS: &[(&str, (&str, &str))] = &[
     ("2024-25", ("30000", "1900000")),
     ("2025-26", ("30000", "2000000")),
@@ -422,6 +433,7 @@ pub const CONTRIBUTION_CAPS: &[(&str, (&str, &str))] = &[
 /// from 2018-19 (s 291-20(7)): Table 1.1 of the ATO's 'Contributions caps'
 /// page (last updated 11 September 2026), read on 16 November 2026 at 17:23
 /// AEDT. Later years' caps are in [`CONTRIBUTION_CAPS`].
+#[cfg(feature = "full")]
 pub const EARLIER_CONCESSIONAL_CAPS: &[(&str, &str)] = &[
     ("2018-19", "25000"),
     ("2019-20", "25000"),
@@ -436,6 +448,7 @@ pub const EARLIER_CONCESSIONAL_CAPS: &[(&str, &str)] = &[
 /// $100,000 steps (s 960-285), as the CCH note to s 294-35 at the ATO's legal
 /// database and the ATO's 'Contributions caps' page (last updated
 /// 11 September 2026) give them, read on 22 November 2026.
+#[cfg(feature = "full")]
 pub const EARLIER_TRANSFER_BALANCE_CAPS: &[(&str, &str)] = &[
     ("2017-18", "1600000"),
     ("2018-19", "1600000"),
@@ -447,6 +460,7 @@ pub const EARLIER_TRANSFER_BALANCE_CAPS: &[(&str, &str)] = &[
 ];
 
 /// Study loan repayment thresholds: minimum, step, printed base, flat-from.
+#[cfg(feature = "full")]
 pub const STUDY_LOAN_REPAYMENT_THRESHOLDS: &[(&str, [(&str, &str); 4])] = &[
     (
         "2025-26",
@@ -467,6 +481,7 @@ pub const STUDY_LOAN_REPAYMENT_THRESHOLDS: &[(&str, [(&str, &str); 4])] = &[
         ],
     ),
 ];
+#[cfg(feature = "full")]
 pub const STUDY_LOAN_REPAYMENT_RATES: [(&str, &str); 3] =
     [("lower", "0.15"), ("upper", "0.17"), ("flat", "0.10")];
 
@@ -474,6 +489,7 @@ pub const STUDY_LOAN_REPAYMENT_RATES: [(&str, &str); 3] =
 /// No. 58, 2026, Sch 5 item 14 applies the s 3(1) figures to 2025-26 and later
 /// years, so 2026-27 and 2027-28 have the 2025-26 figures until an amendment
 /// changes them.
+#[cfg(feature = "full")]
 pub const MEDICARE_LOW_INCOME_THRESHOLDS: &[(&str, (&str, &str))] = &[
     ("2024-25", ("27222", "34027")),
     ("2025-26", ("28011", "35013")),
@@ -483,6 +499,7 @@ pub const MEDICARE_LOW_INCOME_THRESHOLDS: &[(&str, (&str, &str))] = &[
 /// The same for a person entitled to the seniors and pensioners tax offset:
 /// s 3(1) as Act No. 28, 2025, Sch 2 (2024-25 and later years) and Act No. 58,
 /// 2026, Sch 5 (2025-26 and later years) set it.
+#[cfg(feature = "full")]
 pub const MEDICARE_SAPTO_THRESHOLDS: &[(&str, (&str, &str))] = &[
     ("2024-25", ("43020", "53775")),
     ("2025-26", ("44268", "55335")),
@@ -492,6 +509,7 @@ pub const MEDICARE_SAPTO_THRESHOLDS: &[(&str, (&str, &str))] = &[
 /// s 8(5) and (7), from the same Acts: the family income threshold, the
 /// threshold for a person entitled to the seniors and pensioners tax offset,
 /// and the increase for each dependent child or student.
+#[cfg(feature = "full")]
 pub const MEDICARE_FAMILY_THRESHOLDS: &[(&str, (&str, &str, &str))] = &[
     ("2024-25", ("45907", "59886", "4216")),
     ("2025-26", ("47238", "61623", "4338")),
@@ -499,6 +517,7 @@ pub const MEDICARE_FAMILY_THRESHOLDS: &[(&str, (&str, &str, &str))] = &[
     ("2027-28", ("47238", "61623", "4338")),
 ];
 /// s 6(1), s 7(2) and the 0.08 in the s 8(2) formula.
+#[cfg(feature = "full")]
 pub const MEDICARE_LEVY_RATES: [(&str, &str); 3] = [
     ("levy", "0.02"),
     ("shade_in", "0.10"),
@@ -509,6 +528,7 @@ pub const MEDICARE_LEVY_RATES: [(&str, &str); 3] = [
 /// Health Insurance Act 2007 s 22-35, indexed under s 22-45), from the ATO's
 /// 'Medicare levy surcharge income, thresholds and rates' (last updated 22 June
 /// 2026), read on 14 November 2026. Its family thresholds are double these.
+#[cfg(feature = "full")]
 pub const SURCHARGE_THRESHOLDS: &[(&str, [&str; 3])] = &[
     ("2024-25", ["97000", "113000", "151000"]),
     ("2025-26", ["101000", "118000", "158000"]),
@@ -516,9 +536,11 @@ pub const SURCHARGE_THRESHOLDS: &[(&str, [&str; 3])] = &[
 ];
 /// Tiers 1 to 3: 1% (Medicare Levy Act s 8B(2)), raised by 0.25 and 0.5 of a
 /// percentage point for tier 2 and tier 3 earners (s 8B(3) and (4)).
+#[cfg(feature = "full")]
 pub const SURCHARGE_RATES: [&str; 3] = ["0.01", "0.0125", "0.015"];
 /// The increase in each family threshold for each dependent child after the
 /// first, on the same ATO page for each year.
+#[cfg(feature = "full")]
 pub const SURCHARGE_CHILD_INCREASE: &str = "1500";
 
 /// The same singles thresholds for the private health insurance rebate's
@@ -526,6 +548,7 @@ pub const SURCHARGE_CHILD_INCREASE: &str = "1500";
 /// health insurance rebate' pages for 2021 to 2024 (published 14 May 2025) and
 /// its Medicare levy surcharge pages, read on 22 November 2026. PHI Act s 22-35
 /// states the 2021-22 and 2022-23 amounts; s 22-45 indexes them from 2023-24.
+#[cfg(feature = "full")]
 pub const PHI_EARLIER_THRESHOLDS: &[(&str, [&str; 3])] = &[
     ("2020-21", ["90000", "105000", "140000"]),
     ("2021-22", ["90000", "105000", "140000"]),
@@ -540,6 +563,7 @@ pub const PHI_EARLIER_THRESHOLDS: &[(&str, [&str; 3])] = &[
 /// From the ATO's rates pages for 2020-21 to 2023-24 (published 14 May 2025)
 /// and its current page (last updated 22 June 2026), read on 22 November 2026.
 /// The percentages from 1 April 2027 were not published.
+#[cfg(feature = "full")]
 pub const PHI_REBATE_PERCENTAGES: &[(&str, [[&str; 3]; 3])] = &[
     (
         "2020",
@@ -572,6 +596,7 @@ pub const PHI_REBATE_PERCENTAGES: &[(&str, [[&str; 3]; 3])] = &[
 ];
 
 /// Unchanged from 1 April 2021 to 31 March 2025.
+#[cfg(feature = "full")]
 const PHI_2021_TO_2024: [[&str; 3]; 3] = [
     ["24.608", "16.405", "8.202"],
     ["28.710", "20.507", "12.303"],
@@ -579,6 +604,7 @@ const PHI_2021_TO_2024: [[&str; 3]; 3] = [
 ];
 
 /// ITAA 1997 s 61-115(1) table, in the Python dict's order.
+#[cfg(feature = "full")]
 pub const LOW_INCOME_TAX_OFFSET: [(&str, &str); 7] = [
     ("maximum", "700"),
     ("first_step", "37500"),
@@ -588,20 +614,25 @@ pub const LOW_INCOME_TAX_OFFSET: [(&str, &str); 7] = [
     ("second_rate", "0.015"),
     ("cut_out", "66667"),
 ];
+#[cfg(feature = "full")]
 pub const LOW_INCOME_TAX_OFFSET_YEARS: [&str; 4] = ["2024-25", "2025-26", "2026-27", "2027-28"];
 
+#[cfg(feature = "full")]
 pub const DIVISION_293: [(&str, &str); 2] = [("threshold", "250000"), ("rate", "0.15")];
+#[cfg(feature = "full")]
 pub const DIVISION_293_YEARS: [&str; 4] = ["2024-25", "2025-26", "2026-27", "2027-28"];
 
 /// ITAA 1997 ss 296-30 and 296-35 (2026-27 thresholds; later years are indexed)
 /// and the Superannuation (Building a Stronger and Fairer Super System) Imposition
 /// Act 2026 s 5.
+#[cfg(feature = "full")]
 pub const DIVISION_296: [(&str, &str); 4] = [
     ("large_threshold", "3000000"),
     ("very_large_threshold", "10000000"),
     ("rate", "0.15"),
     ("very_large_rate", "0.10"),
 ];
+#[cfg(feature = "full")]
 pub const DIVISION_296_YEARS: [&str; 1] = ["2026-27"];
 
 /// 2026-27 life benefit termination payment figures: the ETP cap amount (ITAA
@@ -609,6 +640,7 @@ pub const DIVISION_296_YEARS: [&str; 1] = ["2026-27"];
 /// genuine redundancy and early retirement scheme base and service amounts
 /// (s 83-170(3), indexed), all as the ATO publishes them, and Schedule 11
 /// Table A's withholding rates, which include the 2% Medicare levy.
+#[cfg(feature = "full")]
 pub const TERMINATION_PAYMENT: [(&str, &str); 7] = [
     ("etp_cap", "270000"),
     ("whole_of_income_cap", "180000"),
@@ -618,12 +650,14 @@ pub const TERMINATION_PAYMENT: [(&str, &str); 7] = [
     ("under_preservation_age_rate", "0.32"),
     ("above_cap_rate", "0.47"),
 ];
+#[cfg(feature = "full")]
 pub const TERMINATION_PAYMENT_YEARS: [&str; 1] = ["2026-27"];
 
 /// The low rate cap amount (ITAA 1997 s 307-345) for the years anyone can be
 /// at or above preservation age and under 60: from 1 July 2024 the
 /// preservation age is 60 for everyone born after 30 June 1964. The ATO's
 /// 'Payments from super', Table 9 (last updated 16 September 2026).
+#[cfg(feature = "full")]
 pub const SUPER_LOW_RATE_CAP: [(&str, &str); 4] = [
     ("2020-21", "215000"),
     ("2021-22", "225000"),
@@ -633,6 +667,7 @@ pub const SUPER_LOW_RATE_CAP: [(&str, &str); 4] = [
 
 /// The untaxed plan cap amount (ITAA 1997 s 307-350): the same page,
 /// Table 10; Schedule 12 (2026) gives $1,935,000 for 2026-27.
+#[cfg(feature = "full")]
 pub const SUPER_UNTAXED_PLAN_CAP: [(&str, &str); 7] = [
     ("2020-21", "1565000"),
     ("2021-22", "1615000"),
@@ -649,6 +684,7 @@ pub const SUPER_UNTAXED_PLAN_CAP: [(&str, &str); 7] = [
 /// the payment when no TFN is provided (payments from 1 July 2026), and the 5%
 /// of pre-16 August 1978 long service leave that ITAA 1997 s 83-80(1) makes
 /// assessable.
+#[cfg(feature = "full")]
 pub const UNUSED_LEAVE_PAYMENT: [(&str, &str); 5] = [
     ("flat_rate", "0.32"),
     ("pre_1978_assessable_rate", "0.05"),
@@ -656,12 +692,15 @@ pub const UNUSED_LEAVE_PAYMENT: [(&str, &str); 5] = [
     ("no_tfn_rate", "0.47"),
     ("no_tfn_foreign_resident_rate", "0.45"),
 ];
+#[cfg(feature = "full")]
 pub const UNUSED_LEAVE_PAYMENT_YEARS: [&str; 1] = ["2026-27"];
 
 /// Schedule 5 (NAT 3348): the schedules for payments from 1 July 2024, 1 July
 /// 2025 and 1 July 2026 state the same methods and limit.
+#[cfg(feature = "full")]
 pub const SCHEDULE_5_YEARS: [&str; 3] = ["2024-25", "2025-26", "2026-27"];
 /// Methods A and B(ii) limit withholding from an additional payment to 47% of it.
+#[cfg(feature = "full")]
 pub const SCHEDULE_5_LIMIT_RATE: &str = "0.47";
 
 /// Schedule 15 (working holiday makers), columns 2 to 5, for a registered
@@ -671,6 +710,7 @@ pub const SCHEDULE_5_LIMIT_RATE: &str = "0.47";
 /// $135,001 to $190,000' and 'more than $190,000'), with Table A's rate. No
 /// column covers $135,000.01 to $135,000.99. The schedules for payments from
 /// 1 July 2024 and from 1 July 2026 give the same columns and rates.
+#[cfg(feature = "full")]
 pub const WORKING_HOLIDAY_MAKER_COLUMNS: [(Option<&str>, Option<&str>, &str); 4] = [
     (None, Some("45000.99"), "0.15"),
     (Some("45001"), Some("135000"), "0.30"),
@@ -678,11 +718,14 @@ pub const WORKING_HOLIDAY_MAKER_COLUMNS: [(Option<&str>, Option<&str>, &str); 4]
     (Some("190000.01"), None, "0.45"),
 ];
 /// Schedule 15: 45% of payments to a working holiday maker who gave no TFN.
+#[cfg(feature = "full")]
 pub const WORKING_HOLIDAY_MAKER_NO_TFN_RATE: &str = "0.45";
+#[cfg(feature = "full")]
 pub const WORKING_HOLIDAY_MAKER_YEARS: [&str; 3] = ["2024-25", "2025-26", "2026-27"];
 
 /// Schedule 9 (NAT 4466) weekly coefficients for payments from 1 July 2024 to
 /// 30 June 2026, scales 1 to 9 in order.
+#[cfg(feature = "full")]
 const SCHEDULE_9_FROM_JULY_2024: [&[CoefficientRow]; 9] = [
     // Scale 1: payee is single.
     &[
@@ -807,6 +850,7 @@ const SCHEDULE_9_FROM_JULY_2024: [&[CoefficientRow]; 9] = [
 ];
 
 /// Schedule 9 (NAT 4466) weekly coefficients for payments from 1 July 2026.
+#[cfg(feature = "full")]
 const SCHEDULE_9_FROM_JULY_2026: [&[CoefficientRow]; 9] = [
     // Scale 1: payee is single.
     &[
@@ -935,6 +979,7 @@ const SCHEDULE_9_FROM_JULY_2026: [&[CoefficientRow]; 9] = [
 /// illness-separated couple or a member of a couple, 4 to 6 for the same
 /// payees claiming a full Medicare levy exemption and 7 to 9 for those claiming
 /// a half exemption. A step with no coefficients ('-') withholds nothing.
+#[cfg(feature = "full")]
 pub const SENIORS_PENSIONERS_COEFFICIENTS: &[(&str, &[&[CoefficientRow]; 9])] = &[
     ("2024-25", &SCHEDULE_9_FROM_JULY_2024),
     ("2025-26", &SCHEDULE_9_FROM_JULY_2024),
@@ -946,10 +991,12 @@ pub const SENIORS_PENSIONERS_COEFFICIENTS: &[(&str, &[&[CoefficientRow]; 9])] = 
 /// s 9(2) for years starting before 1 October 2025), in the order of the
 /// `status` values: not a spouse, a member of an illness-separated couple, a
 /// spouse.
+#[cfg(feature = "full")]
 pub const SAPTO_BASE_REBATE_AMOUNTS: [&str; 3] = ["2230", "2040", "1602"];
 /// The same instruments' s 4 rebate maximum amount, rebate reduction rate and
 /// rebate reduction threshold, the 12.5 cents a dollar of s 11(2), and the
 /// $6,000 and 0.15 of the s 12(3)(b)(ii) transfer formula.
+#[cfg(feature = "full")]
 pub const SAPTO_RULES: [(&str, &str); 6] = [
     ("rebate_maximum_amount", "445"),
     ("rebate_reduction_rate", "0.015"),
@@ -972,6 +1019,7 @@ pub const SAPTO_RULES: [(&str, &str); 6] = [
 /// $180,000 (s 4-11(1) and Income Tax Rates Act 1986 s 34), which the ATO's
 /// tables leave out and which overlaps the 45% row. 2011-12, with its flood
 /// levy, and earlier years are not here.
+#[cfg(feature = "full")]
 pub const PRIOR_RESIDENT_TAX_SCALES: &[(&str, &[(i64, Option<i64>, &str)])] = &[
     ("2012-13", &SCALE_2012_13),
     ("2013-14", &SCALE_2012_13),
@@ -1003,12 +1051,14 @@ pub const PRIOR_RESIDENT_TAX_SCALES: &[(&str, &[(i64, Option<i64>, &str)])] = &[
     ("2022-23", &SCALE_2020_21),
     ("2023-24", &SCALE_2020_21),
 ];
+#[cfg(feature = "full")]
 const SCALE_2012_13: [(i64, Option<i64>, &str); 4] = [
     (18200, Some(37000), "0.19"),
     (37000, Some(80000), "0.325"),
     (80000, Some(180000), "0.37"),
     (180000, None, "0.45"),
 ];
+#[cfg(feature = "full")]
 const SCALE_2014_15: [(i64, Option<i64>, &str); 5] = [
     (18200, Some(37000), "0.19"),
     (37000, Some(80000), "0.325"),
@@ -1016,12 +1066,14 @@ const SCALE_2014_15: [(i64, Option<i64>, &str); 5] = [
     (180000, None, "0.45"),
     (180000, None, "0.02"),
 ];
+#[cfg(feature = "full")]
 const SCALE_2018_19: [(i64, Option<i64>, &str); 4] = [
     (18200, Some(37000), "0.19"),
     (37000, Some(90000), "0.325"),
     (90000, Some(180000), "0.37"),
     (180000, None, "0.45"),
 ];
+#[cfg(feature = "full")]
 const SCALE_2020_21: [(i64, Option<i64>, &str); 4] = [
     (18200, Some(45000), "0.19"),
     (45000, Some(120000), "0.325"),
@@ -1029,23 +1081,29 @@ const SCALE_2020_21: [(i64, Option<i64>, &str); 4] = [
     (180000, None, "0.45"),
 ];
 
+#[cfg(feature = "full")]
 pub const CARRY_FORWARD_BALANCE_LIMIT: &str = "500000";
 
 /// Statutory or benchmark interest rate by FBT year ended 31 March, for the
 /// car operating cost method's deemed interest. Its keys are both car
 /// worksheets' supported years; the 20% statutory rate applies in each.
+#[cfg(feature = "full")]
 pub const FBT_BENCHMARK_INTEREST_RATES: &[(&str, &str)] = &[("2026", "0.0862"), ("2027", "0.0827")];
 
 /// Car parking threshold by FBT year ended 31 March, from the ATO's FBT rates
 /// and thresholds page, read on 15 November 2026: the ATO publishes it there
 /// and not in a taxation determination. Its keys are the car parking
 /// worksheet's supported years.
+#[cfg(feature = "full")]
 pub const FBT_CAR_PARKING_THRESHOLDS: &[(&str, &str)] = &[("2026", "11.03"), ("2027", "11.48")];
 
 /// The in-house property inputs the expense payment and property worksheets
 /// share: they take them only under the in-house methods.
+#[cfg(feature = "full")]
 const FBT_LOWEST_PRICE: &str = "AUD, in_house_trade_price and in_house_public_price only and required there: the lowest price at which the provider sold identical property it manufactured, produced, processed or treated, at or about the provision time under an arm's length transaction, to manufacturers, wholesalers or retailers (FBTAA s 42(1)(a)(i)), or failing any such sale the lowest it could reasonably be expected to have sold it for, or to members of the public in similar circumstances (s 42(1)(a)(ii))";
+#[cfg(feature = "full")]
 const FBT_ARMS_LENGTH_PRICE: &str = "AUD, in_house_acquired only and required there: the provider's cost price for property it acquired in the ordinary course of business under an arm's length transaction, otherwise what it could reasonably be expected to have paid under one (FBTAA s 42(2))";
+#[cfg(feature = "full")]
 const FBT_IN_HOUSE_REDUCTION: &str = "AUD from 0 to 1000.00, every in-house method but in_house_salary_packaging and required there: the part of the employee's $1,000 in-house reduction for the FBT year (FBTAA s 62) their other in-house fringe benefits have not used; 1000.00 for their only in-house fringe benefit";
 
 /// Housing indexation factors by FBT year ended 31 March and State or
@@ -1053,6 +1111,7 @@ const FBT_IN_HOUSE_REDUCTION: &str = "AUD from 0 to 1000.00, every in-house meth
 /// page (last updated 20 May 2026), read on 15 November 2026: the ATO
 /// publishes them there and not in a taxation determination. Its keys are the
 /// housing worksheet's supported years.
+#[cfg(feature = "full")]
 pub const FBT_HOUSING_INDEXATION: &[(&str, [(&str, &str); 8])] = &[
     (
         "2026",
@@ -1083,6 +1142,7 @@ pub const FBT_HOUSING_INDEXATION: &[(&str, [(&str, &str); 8])] = &[
 ];
 
 /// SISR Schedule 7 factors as (lowest age, factor), oldest band first.
+#[cfg(feature = "full")]
 pub const PENSION_MINIMUM_FACTORS: [(i64, &str); 7] = [
     (95, "0.14"),
     (90, "0.11"),
@@ -1098,13 +1158,16 @@ pub const PENSION_MINIMUM_FACTORS: [(i64, &str); 7] = [
 /// and the threshold at the upper conclusion of the lowest marginal tax rate,
 /// the top of item 1 of Income Tax Rates Act 1986 Sch 7 Part I, $45,000 for
 /// each year 2020-21 to 2026-27 (compilations 61 and 66).
+#[cfg(feature = "full")]
 pub const BENEFICIARY_LOWER_THRESHOLD: i64 = 6_000;
+#[cfg(feature = "full")]
 pub const BENEFICIARY_UPPER_THRESHOLD: i64 = 45_000;
 
 /// The invalid and invalid carer tax offset by year: the indexed amount
 /// (ITAA 1997 s 61-30), the ATO's daily rate for part of the year and the
 /// FTB Part B income limit (s 61-20), from the ATO's T5 Invalid and invalid
 /// carer instructions for 2021 to 2026, read on 22 November 2026.
+#[cfg(feature = "full")]
 pub const INVALID_CARER_OFFSET: &[(&str, [&str; 3])] = &[
     ("2020-21", ["2816", "7.72", "100000"]),
     ("2021-22", ["2833", "7.76", "100900"]),
@@ -1117,6 +1180,7 @@ pub const INVALID_CARER_OFFSET: &[(&str, [&str; 3])] = &[
 /// The net medical expenses tax offset's lower and higher phase-in limits
 /// (ITAA 1936 s 159Q(5) and (6), indexed), from the ATO's T5 Total net medical
 /// expenses instructions for 2017, 2018 and 2019, read on 22 November 2026.
+#[cfg(feature = "full")]
 pub const NET_MEDICAL_LIMITS: &[(&str, [&str; 2])] = &[
     ("2016-17", ["2299", "5423"]),
     ("2017-18", ["2333", "5504"]),
@@ -1129,7 +1193,19 @@ fn keys<T>(table: &[(&'static str, T)]) -> Vec<&'static str> {
 
 /// `SUPPORTED_PERIODS[kind]`.
 pub fn supported_periods(kind: &str) -> Vec<&'static str> {
+    #[cfg(feature = "full")]
+    if let Some(periods) = full_supported_periods(kind) {
+        return periods;
+    }
     match kind {
+        "payg_withholding" => keys(PAYG_WITHHOLDING_COEFFICIENTS),
+        _ => Vec::new(),
+    }
+}
+
+#[cfg(feature = "full")]
+fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
+    Some(match kind {
         // The GST rate (GST Act s 9-70) has no year; the years are those read.
         "gst" => vec!["2025-26", "2026-27", "2027-28"],
         // The income years holding the ATO rate periods bundled in
@@ -1268,7 +1344,7 @@ pub fn supported_periods(kind: &str) -> Vec<&'static str> {
         // No published rate; the years are those the ATO's return
         // instructions and guide were read for.
         "fbt_debt_waiver" | "fbt_expense_payment" | "fbt_property" => vec!["2026", "2027"],
-        "payg_withholding" | "payg_gross_up" => keys(PAYG_WITHHOLDING_COEFFICIENTS),
+        "payg_gross_up" => keys(PAYG_WITHHOLDING_COEFFICIENTS),
         "contribution_caps" => keys(CONTRIBUTION_CAPS),
         "pension_minimum" => vec!["2024-25", "2025-26", "2026-27", "2027-28"],
         "study_loan_repayment" => keys(STUDY_LOAN_REPAYMENT_THRESHOLDS),
@@ -1678,13 +1754,25 @@ pub fn supported_periods(kind: &str) -> Vec<&'static str> {
         "super_crystallisation" => vec!["2006-07"],
         // The provisions as read on 24 November 2026.
         "endorsement_review" => vec!["2026-27"],
-        _ => Vec::new(),
-    }
+        _ => return None,
+    })
 }
 
 /// `SOURCE_REVIEWS[kind]`: (checked, passage).
 pub fn source_review(kind: &str) -> (&'static str, &'static str) {
+    #[cfg(feature = "full")]
+    if let Some(review) = full_source_review(kind) {
+        return review;
+    }
     match kind {
+        "payg_withholding" => PAYG_WITHHOLDING_SOURCE_REVIEW,
+        _ => ("", ""),
+    }
+}
+
+#[cfg(feature = "full")]
+fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
+    Some(match kind {
         "gst" => ("2026-09-10", "GST fast facts: Charging GST"),
         "alcohol_excise" => (
             "2026-11-22",
@@ -1885,10 +1973,6 @@ pub fn source_review(kind: &str) -> (&'static str, &'static str) {
         "payg_gross_up" => (
             "2026-11-16",
             "Schedule 1 (NAT 1004) and Schedule 8 (NAT 3539) for payments from 1 July 2026: Schedule 1's weekly coefficients, Schedule 8's component rates and its coefficients with the component, examples 1 to 3, calculating fortnightly, monthly and quarterly amounts, rounding and software; earlier payments as payg_withholding and study_loan_withholding record",
-        ),
-        "payg_withholding" => (
-            "2026-11-14",
-            "Schedule 1 (NAT 1004) for payments from 1 July 2026, and for payments from 1 July 2024 to 30 June 2026: weekly coefficients and scale 4, using a formula (rounding and the 53 and 27 pay tables), working out the weekly earnings (quarterly pays and tax offsets), Medicare levy adjustment, examples of calculating the withholding amounts, sample data",
         ),
         "contribution_caps" => (
             "2026-11-16",
@@ -2382,11 +2466,12 @@ pub fn source_review(kind: &str) -> (&'static str, &'static str) {
             "2026-11-24",
             "ITAA 1997 ss 30-15 item 1, 30-125, 30-130, 30-228, 50-5, 50-47, 50-50, 50-52 and 50-110 and TAA 1953 Sch 1 ss 426-45 and 426-55 on the ATO's legal database; ATO worksheets NAT 74110-02.2021, NAT 11685-02.2021 and NAT 11686-02.2021",
         ),
-        _ => ("", ""),
-    }
+        _ => return None,
+    })
 }
 
 /// `LIBRARY_EVIDENCE[kind]`: document, paragraphs, reviewed, checked.
+#[cfg(feature = "full")]
 pub fn library_evidence(kind: &str) -> [(&'static str, &'static str); 4] {
     let (document, paragraphs, reviewed, checked) = match kind {
         "long_service_leave" => (
@@ -3169,6 +3254,7 @@ pub fn library_evidence(kind: &str) -> [(&'static str, &'static str); 4] {
 }
 
 /// Inputs a worksheet takes but does not require, with their units.
+#[cfg(feature = "full")]
 pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
     match kind {
         "gst_error_correction" => vec![(
@@ -5642,6 +5728,7 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
 }
 
 /// `INPUT_UNITS[kind]`, in the Python dict's order.
+#[cfg(feature = "full")]
 pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
     let payg = [
         (
@@ -7866,6 +7953,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
 
 /// An example fact value: a string, a boolean, an integer or a JSON literal.
 #[derive(Clone, Copy)]
+#[cfg(feature = "full")]
 pub enum Example {
     Text(&'static str),
     Flag(bool),
@@ -7874,6 +7962,7 @@ pub enum Example {
 }
 
 /// `EXAMPLES[kind]`, in the Python dict's order.
+#[cfg(feature = "full")]
 pub fn examples(kind: &str) -> Vec<(&'static str, Example)> {
     use Example::{Flag, Json, Text, Whole};
     match kind {

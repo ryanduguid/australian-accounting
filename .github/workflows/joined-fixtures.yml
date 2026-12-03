@@ -1,8 +1,6 @@
 name: Public joined accounting fixtures
 
 on:
-  merge_group:
-    types: [checks_requested]
   pull_request:
   push:
     branches: [main]
