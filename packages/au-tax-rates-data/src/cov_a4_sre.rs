@@ -43,7 +43,7 @@ fn answer(pattern: &str, flags: u32, subject: Option<&str>) -> String {
 }
 
 /// The oracle's cases as `(pattern, flags, subject, answer)`; a row of
-/// another shape is left out, which the count in the test catches.
+/// another shape panics.
 fn cases() -> Vec<(String, u32, Option<String>, String)> {
     let doc = loads_standard(CASES).expect("case file");
     assert_eq!(doc.at("python").as_str(), Some("3.15.0"));
@@ -52,13 +52,15 @@ fn cases() -> Vec<(String, u32, Option<String>, String)> {
     let Json::Array(rows) = all else { panic!() };
     let mut cases = Vec::new();
     for case in rows {
-        if let Json::Array(row) = case
-            && let [pattern, Json::Int(flags), subject, answer] = &row[..]
-            && let (Some(pattern), Ok(flags), Some(answer)) =
-                (text(pattern), u32::try_from(flags), text(answer))
-        {
-            cases.push((pattern, flags, text(subject), answer));
-        }
+        let Json::Array(r) = case else { panic!() };
+        let Json::Int(flags) = &r[1] else { panic!() };
+        let flags = u32::try_from(flags).expect("flags");
+        cases.push((
+            text(&r[0]).expect("pattern"),
+            flags,
+            text(&r[2]),
+            text(&r[3]).expect("answer"),
+        ));
     }
     cases
 }

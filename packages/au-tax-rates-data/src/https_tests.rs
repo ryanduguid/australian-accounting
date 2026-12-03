@@ -421,3 +421,10 @@ fn a_handshake_past_its_deadline_times_out() {
         Err("_ssl.c: The handshake operation timed out".to_string())
     );
 }
+
+#[test]
+fn a_host_the_resolver_cannot_take_fails_as_getaddrinfo() {
+    // A NUL byte is refused before any lookup is sent.
+    let result = get("bad\0host", "/");
+    assert!(matches!(&result, Err(m) if m.starts_with("getaddrinfo failed: ")));
+}
