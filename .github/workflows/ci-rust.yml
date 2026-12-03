@@ -278,6 +278,8 @@ jobs:
           retention-days: 7
 
   dependency-audit:
+    # The calendar also runs a Python audit. Each release gate must select one job.
+    name: ${{ inputs.package == 'lodgment-calendar' && 'Rust dependency-audit' || 'dependency-audit' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

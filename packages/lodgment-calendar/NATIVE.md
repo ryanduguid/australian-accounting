@@ -12,6 +12,20 @@ describe the Python interface. The native MCP candidate links this crate. Rust o
 rules from MCP cutover; until then the Python source stays for the supported release and
 rollback, and the oracle below binds this crate to its results. `to_ics` is Python only.
 
+## Release
+
+The `lodgment-calendar/v1.0.0` tag selects the native workflow. Its version
+must match `VERSION`, `Cargo.toml`, `Cargo.lock` and the first heading in
+`RELEASE_NOTES.md`. Check the live ATO sources before preparing the release.
+[Source checks](RELEASING.md)
+
+On the approved release commit at the head of `main`, confirm that release
+immutability is enabled, the tag and GitHub release names are unused, and every
+required check in the workflow's `native` job has passed for that commit.
+Push the annotated tag after approval. Release Policy builds, tests and
+attests the native archives before publishing them. The `just release`
+recipe serves the Python release.
+
 ## Build and call
 
 From this directory:
