@@ -28,6 +28,22 @@ fn api_help_lists_every_json_command() {
 }
 
 #[test]
+fn malformed_json_is_refused_as_invalid() {
+    let command = ato_benchmark_compare::api::COMMANDS[0];
+    let mut child = Command::new(BINARY)
+        .arg(command)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child.stdin.take().unwrap().write_all(b"{").unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    assert!(lf(&out.stderr).starts_with("error: invalid JSON: "));
+}
+
+#[test]
 fn json_input_over_8_mib_is_refused_before_parsing() {
     let command = ato_benchmark_compare::api::COMMANDS[0];
     let mut child = Command::new(BINARY)

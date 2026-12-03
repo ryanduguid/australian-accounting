@@ -38,6 +38,10 @@ fn an_unknown_command_is_refused() {
 #[test]
 fn a_field_of_the_wrong_type_is_named() {
     assert_eq!(
+        refusal("normalise", json!({"text": 1})),
+        "text must be a string"
+    );
+    assert_eq!(
         refusal("suggest", json!({"account": "Rent", "section": 3})),
         "section must be a string or null"
     );

@@ -118,6 +118,15 @@ fn a_near_miss_command_gets_a_suggestion() {
     assert!(err.contains("maybe you meant 'compare'?"), "{err}");
 }
 
+#[test]
+fn an_equally_close_command_suggests_the_later_name() {
+    // difflib scores 'bucare' 8/13 against both 'buckets' and 'compare'; Python
+    // picks the larger string.
+    let (code, _, err) = run(&["bucare"]);
+    assert_eq!(code, 2);
+    assert!(err.contains("maybe you meant 'compare'?"), "{err}");
+}
+
 #[cfg(unix)]
 #[test]
 fn an_undecodable_argument_byte_is_written_as_its_surrogate_escape() {
@@ -133,6 +142,26 @@ fn a_transposed_command_still_gets_a_suggestion() {
     let (code, _, err) = run(&["campore"]);
     assert_eq!(code, 2);
     assert!(err.contains("maybe you meant 'compare'?"), "{err}");
+}
+
+#[test]
+fn a_draft_mapping_under_a_file_reports_the_folder_it_cannot_make() {
+    let dir = std::env::temp_dir().join(format!("ato-map-blocked-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let blocker = dir.join("blocker");
+    std::fs::write(&blocker, "").unwrap();
+    let pnl = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/bakery-pnl.csv");
+    let out = blocker.join("m.csv");
+    let (code, _, err) = run(&[
+        "map",
+        "--profit-and-loss",
+        pnl,
+        "--out",
+        out.to_str().unwrap(),
+    ]);
+    assert_ne!(code, 0);
+    assert!(err.contains("blocker"), "{err}");
+    assert!(!out.exists());
 }
 
 /// `compare` on the bakery example without its interest row, as JSON.
