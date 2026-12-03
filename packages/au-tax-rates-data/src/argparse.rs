@@ -551,8 +551,6 @@ impl Parser {
             let short: String = arg.chars().take(2).collect();
             let short_explicit: String = arg.chars().skip(2).collect();
             for (s, i) in map {
-                // argparse also matches a single-dash option longer than 2 characters by
-                // prefix; every single-dash option here is 2 characters long.
                 if *s == short {
                     result.push((
                         Some(*i),
@@ -560,6 +558,9 @@ impl Parser {
                         Some(String::new()),
                         Some(short_explicit.clone()),
                     ));
+                } else if s.starts_with(prefix) {
+                    // `-=x` splits to the prefix `-`, which every option string starts with.
+                    result.push((Some(*i), s.clone(), sep.clone(), explicit.clone()));
                 }
             }
         }

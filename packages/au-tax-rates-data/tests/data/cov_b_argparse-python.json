@@ -91,6 +91,47 @@
   "stdout": "",
   "stderr": "usage: rates check [-h] [--out OUT]\nrates check: error: ambiguous option: --=x could match --help, --out\n"
  },
+ "dash_equals_is_ambiguous": {
+  "args": [
+   "-=x"
+  ],
+  "env": {
+   "COLUMNS": "80",
+   "LINES": "24",
+   "PYTHON_COLORS": "0"
+  },
+  "code": 2,
+  "stdout": "",
+  "stderr": "usage: rates [-h] {snapshot,validate,check,ato-tables} ...\nrates: error: ambiguous option: -=x could match -h, --help\n"
+ },
+ "dash_equals_after_command_is_ambiguous": {
+  "args": [
+   "validate",
+   "-=x"
+  ],
+  "env": {
+   "COLUMNS": "80",
+   "LINES": "24",
+   "PYTHON_COLORS": "0"
+  },
+  "code": 2,
+  "stdout": "",
+  "stderr": "usage: rates validate [-h]\nrates validate: error: ambiguous option: -=x could match -h, --help\n"
+ },
+ "dash_equals_after_check_is_ambiguous": {
+  "args": [
+   "check",
+   "-=x"
+  ],
+  "env": {
+   "COLUMNS": "80",
+   "LINES": "24",
+   "PYTHON_COLORS": "0"
+  },
+  "code": 2,
+  "stdout": "",
+  "stderr": "usage: rates check [-h] [--out OUT]\nrates check: error: ambiguous option: -=x could match -h, --help, --out\n"
+ },
  "long_help_with_value": {
   "args": [
    "--help=x"

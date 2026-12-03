@@ -43,6 +43,9 @@ CASES = [
     # Option and argument errors (argparse.rs).
     ("out_without_value", ["check", "--out"], PLAIN),
     ("bare_equals_is_ambiguous", ["check", "--=x"], PLAIN),
+    ("dash_equals_is_ambiguous", ["-=x"], PLAIN),
+    ("dash_equals_after_command_is_ambiguous", ["validate", "-=x"], PLAIN),
+    ("dash_equals_after_check_is_ambiguous", ["check", "-=x"], PLAIN),
     ("long_help_with_value", ["--help=x"], PLAIN),
     ("short_help_with_value", ["-h=x"], PLAIN),
     ("short_help_with_dash", ["-h-x"], PLAIN),

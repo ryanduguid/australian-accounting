@@ -25,6 +25,9 @@ fn option_and_argument_errors_match_python() {
     for name in [
         "out_without_value",
         "bare_equals_is_ambiguous",
+        "dash_equals_is_ambiguous",
+        "dash_equals_after_command_is_ambiguous",
+        "dash_equals_after_check_is_ambiguous",
         "long_help_with_value",
         "short_help_with_value",
         "short_help_with_dash",
