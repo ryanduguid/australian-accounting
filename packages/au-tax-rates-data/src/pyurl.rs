@@ -126,7 +126,7 @@ fn check_bracketed_netloc(netloc: &str) -> Result<(), String> {
             .split_once(':')
             .map_or(host_and_port, |(h, _)| h),
     };
-    if hostname.starts_with(['v', 'V']) {
+    if hostname.starts_with("v") || hostname.starts_with("V") {
         let valid = hostname[1..].split_once('.').is_some_and(|(hex, rest)| {
             !hex.is_empty()
                 && hex.chars().all(|c| c.is_ascii_hexdigit())

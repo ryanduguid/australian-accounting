@@ -88,7 +88,7 @@ impl Raw {
             Raw::Bool(b) => *b,
             Raw::Int(digits) => !digits
                 .trim_start_matches('-')
-                .trim_start_matches('0')
+                .trim_start_matches("0")
                 .is_empty(),
             Raw::Float(f) => *f != 0.0,
             Raw::Str(s) => !s.is_empty(),
@@ -210,7 +210,7 @@ fn keys(items: &[(String, Raw)]) -> Vec<&String> {
 /// to even, so its spelling is used whenever it still reads back as `value`.
 fn shortest_exp(value: f64) -> String {
     let shortest = format!("{value:e}");
-    let (mantissa, _) = shortest.split_once('e').expect("exponent form");
+    let (mantissa, _) = shortest.split_once("e").expect("exponent form");
     let precision = mantissa.bytes().filter(u8::is_ascii_digit).count() - 1;
     let nearest = format!("{value:.precision$e}");
     if nearest.parse::<f64>() == Ok(value) {
@@ -230,7 +230,7 @@ pub fn float_repr(value: f64) -> String {
         return if value > 0.0 { "inf" } else { "-inf" }.into();
     }
     let sci = shortest_exp(value);
-    let (mantissa, exponent) = sci.split_once('e').expect("exponent form");
+    let (mantissa, exponent) = sci.split_once("e").expect("exponent form");
     let exponent: i32 = exponent.parse().expect("exponent digits");
     let (sign, mantissa) = match mantissa.strip_prefix('-') {
         Some(rest) => ("-", rest),

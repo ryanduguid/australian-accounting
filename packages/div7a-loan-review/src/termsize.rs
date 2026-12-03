@@ -13,14 +13,14 @@ pub fn py_int(text: &str) -> Option<i64> {
         _ => (false, body),
     };
     if digits.is_empty()
-        || digits.starts_with('_')
-        || digits.ends_with('_')
+        || digits.starts_with("_")
+        || digits.ends_with("_")
         || digits.contains("__")
     {
         return None;
     }
     let mut value: i64 = 0;
-    for ch in digits.chars().filter(|&c| c != '_') {
+    for ch in digits.chars().filter(|&c| !"_".contains(c)) {
         let digit = pytext::decimal_value(ch as u32)?;
         value = value.saturating_mul(10).saturating_add(i64::from(digit));
     }

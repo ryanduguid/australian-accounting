@@ -367,7 +367,7 @@ mod tests {
     #[test]
     fn decode_errors_are_chunk_relative() {
         let mut data = b"a,b\n".to_vec();
-        data.extend(std::iter::repeat_n(b'x', 9000));
+        data.extend(std::iter::repeat_n(b"x"[0], 9000));
         data.extend(b"\xff\n");
         assert_eq!(
             rows(&data),

@@ -135,7 +135,7 @@ impl Decimal {
         let mut ascii = String::with_capacity(stripped.len());
         for ch in stripped.chars() {
             let cp = ch as u32;
-            if ch == '_' {
+            if "_".contains(ch) {
                 continue;
             }
             if cp > 0 && cp <= 127 {

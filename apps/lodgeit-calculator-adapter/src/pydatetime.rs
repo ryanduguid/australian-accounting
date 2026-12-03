@@ -109,7 +109,7 @@ fn parse_date(b: &Buf, len: usize) -> Result<(i32, i32, i32), i32> {
     if separator {
         p += 1;
     }
-    if b.at(p) == b'W' {
+    if b.at(p) == b"W"[0] {
         p += 1;
         let (mut week, mut weekday) = (0, 0);
         b.digits(&mut p, &mut week, 2).ok_or(-3)?;
@@ -213,7 +213,7 @@ fn parse_time(t: &Buf) -> Time {
     let len = t.0.len();
     let mut tz = 0;
     loop {
-        if matches!(t.at(tz), b'Z' | b'+' | b'-') {
+        if b"Z+-".contains(&t.at(tz)) {
             break;
         }
         tz += 1;
@@ -232,7 +232,7 @@ fn parse_time(t: &Buf) -> Time {
             Time::Parsed(clock, None)
         };
     }
-    if t.at(tz) == b'Z' {
+    if t.at(tz) == b"Z"[0] {
         return if t.at(tz + 1) != 0 {
             Time::Invalid
         } else {
@@ -257,7 +257,7 @@ fn find_separator(b: &Buf, len: usize) -> Option<usize> {
         return Some(7);
     }
     if b.at(4) == b'-' {
-        if b.at(5) != b'W' {
+        if b.at(5) != b"W"[0] {
             return Some(10);
         }
         if len > 8 && b.at(8) == b'-' {
@@ -272,7 +272,7 @@ fn find_separator(b: &Buf, len: usize) -> Option<usize> {
         }
         return Some(8);
     }
-    if b.at(4) != b'W' {
+    if b.at(4) != b"W"[0] {
         return Some(8);
     }
     let mut idx = 7;
