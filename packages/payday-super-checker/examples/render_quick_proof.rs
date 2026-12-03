@@ -73,18 +73,18 @@ const SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" width="1000" heigh
   <desc id="desc">A fabricated seven-line review with three on-time lines and three lines requiring attention.</desc>
   <rect width="1000" height="450" rx="20" fill="#000000"/>
   <rect x="34" y="34" width="932" height="382" rx="14" fill="#0A0A0A" stroke="#E5E4E2"/>
-  <text x="68" y="84" fill="#FFFFF0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="28" font-weight="700">payday-super-checker</text>
+  <text x="68" y="84" fill="#E5E4E2" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="28" font-weight="700">payday-super-checker</text>
   <text x="68" y="116" fill="#C8C8C8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="15">FABRICATED REVIEW PROOF  |  AS AT 2026-09-10</text>
   <line x1="68" y1="142" x2="932" y2="142" stroke="#606060"/>
   <text x="68" y="181" fill="#E5E4E2" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="15">{command}</text>
-  <text x="68" y="232" fill="#FFFFF0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="18">ON_TIME  3     AT_RISK  1     LATE  1</text>
-  <text x="68" y="270" fill="#FFFFF0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="18">UNPAID  1      UNKNOWN  0     SKIPPED  1</text>
+  <text x="68" y="232" fill="#E5E4E2" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="18">ON_TIME  3     AT_RISK  1     LATE  1</text>
+  <text x="68" y="270" fill="#E5E4E2" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="18">UNPAID  1      UNKNOWN  0     SKIPPED  1</text>
   <text x="68" y="320" fill="#E5E4E2" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17">shortfall</text>
-  <text x="240" y="320" fill="#FFFFF0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17">$780.00</text>
+  <text x="240" y="320" fill="#E5E4E2" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17">$780.00</text>
   <text x="420" y="320" fill="#E5E4E2" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17">experimental range</text>
-  <text x="672" y="320" fill="#FFFFF0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17">$788.76 - $1,262.02</text>
+  <text x="672" y="320" fill="#E5E4E2" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17">$788.76 - $1,262.02</text>
   <rect x="704" y="354" width="206" height="40" rx="20" fill="#990024" stroke="#E5E4E2"/>
-  <text x="807" y="380" text-anchor="middle" fill="#FFFFF0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="15" font-weight="700">REVIEW REQUIRED</text>
+  <text x="807" y="380" text-anchor="middle" fill="#E5E4E2" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="15" font-weight="700">REVIEW REQUIRED</text>
   <text x="68" y="380" fill="#C8C8C8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="15">exit 2  |  full transcript linked</text>
 </svg>
 "##;

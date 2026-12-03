@@ -65,7 +65,7 @@ fn all_captured_glyphs_metadata_order_and_positions_survive() {
                 assert_eq!(
                     new.attribute("fill"),
                     Some(match fill {
-                        "#37a169" => "#FFFFF0",
+                        "#37a169" => "#E5E4E2",
                         "#f5a623" => "#FFD32A",
                         "#fe4a4b" => "#E7162F",
                         "#555" => "#E5E4E2",
@@ -126,7 +126,7 @@ fn mixed_grades_do_not_use_the_summary_as_the_licence_grade() {
             .iter()
             .map(|n| n.attribute("fill").unwrap())
             .collect::<Vec<_>>(),
-        ["#E7162F", "#E5E4E2", "#FFFFF0"]
+        ["#E7162F", "#E5E4E2", "#E5E4E2"]
     );
     assert!(output.contains("MCP server rated B on Glama"));
     // The F vector survives even though the summary rating is B.
@@ -359,6 +359,6 @@ fn embedded_logo_geometry_and_viewport_survive_inlining() {
             inline_path.attribute("d"),
             "{name}: logo path"
         );
-        assert_eq!(inline_path.attribute("fill"), Some("#FFFFF0"));
+        assert_eq!(inline_path.attribute("fill"), Some("#E5E4E2"));
     }
 }
