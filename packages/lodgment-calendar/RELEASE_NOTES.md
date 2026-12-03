@@ -1,3 +1,11 @@
+# v1.0.0
+
+- The standalone Rust command reads JSON on standard input. `due-dates` returns
+  cited lodgment and payment dates for the 2026-27 ATO program and preserves
+  unknown dates. `bas-checklist` prepares a checklist for the selected period.
+  See [the native interface](NATIVE.md).
+- The `v0.x` releases retain the Python API used by the existing MCP server.
+
 # v0.2.0
 
 ## Added
