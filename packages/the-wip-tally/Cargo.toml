@@ -7,7 +7,7 @@ description = "Deterministic AASB 15 construction WIP schedule and practitioner 
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/ryanduguid/australian-accounting"
 homepage = "https://duguid.com.au/tools/wip-schedule/"
-publish = false
+publish = ["crates-io"]
 
 [[bin]]
 name = "wip-tally"
