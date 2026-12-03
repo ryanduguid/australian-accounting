@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! Stateless Streamable HTTP for the native server's 6 hosted tools. Everything
+//! Stateless Streamable HTTP for the native server's 7 hosted tools. Everything
 //! but the Workers glue in `worker.rs` is plain Rust, tested natively.
 
 use aus_accounting_mcp_core::contracts;
