@@ -19,8 +19,6 @@ const RELEASED: &str = "data/released-worksheets.txt";
 
 fn main() {
     println!("cargo::rerun-if-changed={RELEASED}");
-    println!("cargo::rerun-if-changed=../../../packages/australian-tax-calculators/src");
-    println!("cargo::rerun-if-changed=../../../packages/australian-tax-calculators/data");
     let released = fs::read_to_string(RELEASED).expect("the released worksheet list");
     let released: Vec<&str> = released
         .lines()

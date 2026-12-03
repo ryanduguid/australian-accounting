@@ -1,7 +1,9 @@
 # The worksheet kinds the hosted connector serves, from the released
 # australian-tax-calculators 2.0.0 (tag australian-tax-calculators/v2.0.0,
-# engine.rs KINDS). build.rs serves only these, and fails if the linked engine
-# lacks one. Kinds added on main join with the next calculators release.
+# engine.rs KINDS). Cargo.toml links the engine at that tag, and a test holds
+# this list to the linked version. build.rs serves only these, and fails if the
+# linked engine lacks one. Kinds and fixes on main join with the next
+# calculators release, when the tag and this list move together.
 #
 # Not served: 22 released kinds whose catalogue example returns a
 # non-decimal value (a date, a label, a provision or a flag) in amounts or rates,

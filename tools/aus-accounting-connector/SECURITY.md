@@ -11,9 +11,7 @@ a request body.
 There is no sign-in and no session. Anyone who can reach the route can call the
 7 tools, so the admission limits are the boundary:
 
-- The Workers Free CPU limit of 10 ms a request. The Free plan applies it
-  itself and refuses an upload whose configuration sets `[limits]` (code
-  100328), so neither configuration sets one.
+- `cpu_ms = 10`, the Workers Free limit.
 - 60 requests a minute per caller address in each Cloudflare location, through
   the Workers rate-limit binding `LIMITER` in its own namespace. Its counters
   are approximate and per location. If the binding is missing or fails, the

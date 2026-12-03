@@ -105,7 +105,7 @@ fn result(era: &str, id: usize, method: &str, mut params: Value) -> String {
 
 fn recorded() -> String {
     let mut fixture = json!({"source":{
-        "replies":"this crate's handler, run natively with the engines in packages/ at the same commit",
+        "replies":"this crate's handler, run natively with the engines the core links at the same commit",
         "record":"RECORD_REFERENCE=1 cargo test --locked --test reference"}});
     for era in [MODERN, LEGACY] {
         let calls: Vec<Value> = requests()

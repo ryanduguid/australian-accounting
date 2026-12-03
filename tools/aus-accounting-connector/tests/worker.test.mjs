@@ -357,7 +357,7 @@ test('wrangler.test.toml is wrangler.toml with only its name, route, limiter nam
     'routes = [{ pattern = "duguid.com.au/mcp*", zone_name = "duguid.com.au" }]': 'routes = [{ pattern = "duguid.com.au/mcp-test*", zone_name = "duguid.com.au" }]',
     'namespace_id = "2272"': 'namespace_id = "2273"',
   })[line] ?? line);
-  const at = swapped.indexOf('[observability]');
+  const at = swapped.indexOf('[limits]');
   assert.deepEqual(await settings('wrangler.test.toml'), [...swapped.slice(0, at), '[vars]', 'MCP_PATH = "/mcp-test"', ...swapped.slice(at)]);
 });
 
@@ -370,6 +370,8 @@ test('wrangler.toml holds only the reviewed settings: no storage, no logs, no pr
     'workers_dev = false',
     'preview_urls = false',
     'routes = [{ pattern = "duguid.com.au/mcp*", zone_name = "duguid.com.au" }]',
+    '[limits]',
+    'cpu_ms = 10',
     '[observability]',
     'enabled = false',
     '[[ratelimits]]',

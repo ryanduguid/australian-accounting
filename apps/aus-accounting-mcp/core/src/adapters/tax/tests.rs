@@ -332,10 +332,18 @@ fn every_served_kind_calculates_its_example() {
     );
 }
 
-/// The served kinds are the pinned released list, each in the input schema.
+const RELEASED: &str = include_str!("../../../data/released-worksheets.txt");
+
+/// The served kinds are the pinned released list, each in the input schema, and
+/// the linked engine is the release the list names.
 #[test]
 fn serves_exactly_the_released_kinds() {
-    let released: Vec<&str> = include_str!("../../../data/released-worksheets.txt")
+    let tag = format!(
+        "australian-tax-calculators/v{}",
+        australian_tax_calculators::engine::VERSION
+    );
+    assert!(RELEASED.contains(&tag), "the list does not name {tag}");
+    let released: Vec<&str> = RELEASED
         .lines()
         .filter(|line| !line.is_empty() && !line.starts_with('#'))
         .collect();
@@ -346,6 +354,44 @@ fn serves_exactly_the_released_kinds() {
     assert_eq!(served, expected);
     let catalogue = super::advertised_worksheets().unwrap();
     assert_eq!(catalogue.as_object().unwrap().len(), released.len());
+}
+
+/// Each of the 22 released kinds the list keeps out is an engine kind that both
+/// tools refuse, even with its own catalogue example; with the served kinds they
+/// make up the whole release.
+#[test]
+fn refuses_each_unserved_released_kind() {
+    let engine =
+        australian_tax_calculators::api::evaluate("worksheet-catalogue", &json!({})).unwrap();
+    let unserved: Vec<&str> = RELEASED
+        .lines()
+        .filter_map(|line| line.strip_prefix("#   "))
+        .collect();
+    assert_eq!(unserved.len(), 22);
+    assert_eq!(
+        super::kinds().count() + unserved.len(),
+        engine.as_object().unwrap().len()
+    );
+    for kind in unserved {
+        let facts = &engine[kind]["example"]["facts"];
+        assert_eq!(facts["kind"], kind);
+        let reply = crate::call("calculate_tax_worksheet", &json!({ "facts": facts }));
+        assert_eq!(reply["isError"], true, "{kind}: {reply}");
+        let reply = crate::call("describe_tax_worksheet", &json!({ "kind": kind }));
+        assert_eq!(reply["isError"], true, "{kind}: {reply}");
+    }
+}
+
+/// Every served kind refuses its own example when the scope is not confirmed.
+#[test]
+fn every_served_kind_refuses_an_unconfirmed_scope() {
+    let catalogue = super::advertised_worksheets().unwrap();
+    for (kind, entry) in catalogue.as_object().unwrap() {
+        let mut facts = entry["example"]["facts"].clone();
+        facts["scope_confirmed"] = json!(false);
+        let reply = crate::call("calculate_tax_worksheet", &json!({ "facts": facts }));
+        assert_eq!(reply["isError"], true, "{kind}: {reply}");
+    }
 }
 
 /// describe_tax_worksheet gives the advertised entry of a typed and an untyped

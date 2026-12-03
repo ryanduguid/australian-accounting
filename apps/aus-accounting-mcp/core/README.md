@@ -35,7 +35,11 @@ without a change in behaviour, so that no function passes 50 lines or 8
 parameters: `validate` is split across `validation.rs` and
 `validation/scalars.rs`.
 
-The engines are linked by path, so results follow `packages/` at this commit.
+`div7a-loan-review` and `payday-super-checker` are linked by path, so their
+results follow `packages/` at this commit. `australian-tax-calculators` is
+linked at its release tag, `australian-tax-calculators/v2.0.0`, so worksheet
+results are the released 2.0.0 code whatever `packages/australian-tax-calculators`
+holds on `main`; a test fails if the list and the linked version disagree.
 
 One change from the draft: `review_div7a_loan` refuses a remaining term that
 cannot hold on a loan the gate passed, as the Python server on `main` does

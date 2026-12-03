@@ -12,7 +12,7 @@ publish = false
 
 [dependencies]
 div7a-loan-review = { path = "../../../packages/div7a-loan-review" }
-australian-tax-calculators = { path = "../../../packages/australian-tax-calculators" }
+australian-tax-calculators = { git = "https://github.com/ryanduguid/australian-accounting", tag = "australian-tax-calculators/v2.0.0" }
 payday-super-checker = { path = "../../../packages/payday-super-checker" }
 jiff = { version = "1.0.0", default-features = false, features = ["std"] }
 jsonschema = { version = "=0.59.0", default-features = false, features = ["arbitrary-precision"] }
@@ -20,5 +20,5 @@ regex = "=1.13.1"
 serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
 
 [build-dependencies]
-australian-tax-calculators = { path = "../../../packages/australian-tax-calculators" }
+australian-tax-calculators = { git = "https://github.com/ryanduguid/australian-accounting", tag = "australian-tax-calculators/v2.0.0" }
 serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }

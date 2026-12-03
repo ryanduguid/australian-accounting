@@ -32,8 +32,8 @@ the tools without required arguments, each served worksheet kind's
 catalogue example and 3 `describe_tax_worksheet` calls, to `/mcp` in both protocol eras and
 compares each complete `result` byte for byte with
 [`tests/fixtures/reference.json`](tests/fixtures/reference.json): the same
-handler's replies, computed natively by `cargo test` from the engines in
-`packages/`. So the WebAssembly build in workerd must answer exactly as the
+handler's replies, computed natively by `cargo test` from the engines the core
+links. So the WebAssembly build in workerd must answer exactly as the
 native build does. The one difference allowed is
 `_meta["io.modelcontextprotocol/serverInfo"]` on 2026-07-28 results, which
 names the build producing them. `npm run measure` prints local wall times for
