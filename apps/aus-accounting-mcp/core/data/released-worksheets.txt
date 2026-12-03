@@ -1,0 +1,188 @@
+# The worksheet kinds the hosted connector serves, from the released
+# australian-tax-calculators 2.0.0 (tag australian-tax-calculators/v2.0.0,
+# engine.rs KINDS). build.rs serves only these, and fails if the linked engine
+# lacks one. Kinds added on main join with the next calculators release.
+#
+# Not served: 22 released kinds whose catalogue example returns a
+# non-decimal value (a date, a label, a provision or a flag) in amounts or rates,
+# which the published TaxCalculation output model (amounts and rates of decimal
+# text) refuses. They join when that model admits their results:
+#   fuel_tax_credits
+#   main_residence
+#   borrowing_expenses
+#   balancing_adjustment
+#   trade_in
+#   franking_account
+#   fbt_ev_exemption_check
+#   termination_payment
+#   etp_tax_free_component
+#   unused_leave_payment
+#   schedule_5_method_a
+#   schedule_5_method_b_i
+#   schedule_5_method_b_ii
+#   alcohol_excise
+#   notice_period
+#   depreciation_small_business_pool
+#   instant_asset_write_off
+#   foreign_resident_withholding
+#   entertainer_withholding
+#   long_service_leave
+#   help_indexation
+#   foreign_pension_upp
+gst
+gst_margin_scheme
+gst_food_retailer_sam
+resident_tax
+foreign_resident_tax
+capital_gains
+cgt_parcels
+cgt_crypto
+borrowing_expenses_schedule
+hire_purchase_schedule
+chattel_mortgage_schedule
+loan_transactions
+business_capital_expenditure
+foreign_purchaser_surcharge
+dasp_tax
+super_benefit_tax
+transfer_duty
+super_withholding
+payroll_tax
+payroll_tax_group
+payroll_tax_monthly
+land_tax
+workers_compensation_premium
+motor_vehicle_duty
+insurance_duty
+portable_lsl_levy
+fbt
+fbt_car_statutory
+fbt_car_operating_cost
+fbt_instalment
+fbt_loan
+fbt_meal_entertainment
+fbt_meal_entertainment_register
+fbt_car_parking
+fbt_debt_waiver
+fbt_expense_payment
+fbt_property
+depreciation
+quarterly_sg
+payg_withholding
+payg_gross_up
+contribution_caps
+pension_minimum
+study_loan_repayment
+study_loan_withholding
+medicare_levy
+medicare_levy_surcharge
+low_income_tax_offset
+division_293
+division_296
+working_holiday_maker_withholding
+seniors_pensioners_withholding
+seniors_pensioners_tax_offset
+lump_sum_arrears_tax_offset
+beneficiary_tax_offset
+invalid_carer_tax_offset
+zone_tax_offset
+net_medical_expenses_tax_offset
+luxury_car_tax
+fbt_residual
+fbt_housing
+fbt_lafha
+fbt_board
+fbt_tax_exempt_body_entertainment
+fbt_entertainment_classifier
+fbt_minor_benefit_check
+fhss
+income_tests
+aml_cdd_review
+ppsr_timing
+wine_equalisation_tax
+vic_property_taxes
+asic_fees
+sb_cgt_concessions
+work_expenses
+ato_interest_penalties
+transfer_balance
+excess_contributions
+private_health_insurance_rebate
+depreciation_low_value_pool
+capital_works
+small_business_income_offset
+non_commercial_losses
+psi_test
+salary_dividend
+sole_trader_set_aside
+salary_packaging
+novated_lease
+pcg_2021_4
+government_super_amounts
+rental_property
+non_resident_withholding
+residential_vacancy_fee
+horticulture_shearing_withholding
+upward_variation_withholding
+daily_casual_withholding
+no_abn_withholding
+return_to_work_withholding
+annuity_withholding
+voluntary_agreement_withholding
+residency_tests
+lodgment_required
+rd_tax_offset
+esic
+gst_creditable_purpose_change
+gst_annual_apportionment
+gst_financial_acquisitions_threshold
+gst_going_concern
+gst_second_hand_goods
+gst_bad_debt
+gst_error_correction
+gst_credit_time_limit
+tourist_refund
+deferred_tax
+book_to_tax
+cgt_cost_base_adjustments
+cgt_rollover
+payg_instalment
+leave_provisions
+deferred_revenue
+wip_lockup
+super_projection
+objection_deadline
+lessee_lease
+impairment_test
+consolidation_eliminations
+tofa_accruals
+thin_capitalisation
+debt_forgiveness
+foreign_income_conversion
+foreign_income_tax_offset
+trading_stock
+prepayments
+minors_income
+smsf_tax
+smsf_member_allocation
+ess_discount
+defined_benefit_income_cap
+scholarship_exemption
+super_crystallisation
+endorsement_review
+first_home_owner_grant
+break_even
+cash_forecast
+hourly_rate
+fixed_fee
+staff_cost
+help_to_buy
+help_to_buy_review
+home_guarantee
+age_pension
+ftb_part_a
+ftb_part_b
+rent_assistance
+jobseeker_payment
+disability_support_pension
+carer_payment

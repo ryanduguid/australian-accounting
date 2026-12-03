@@ -1243,6 +1243,25 @@
       "title": "calculate_tax_worksheetArguments"
     }
   },
+  "describe_tax_worksheet": {
+    "type": "model",
+    "name": "describe_tax_worksheetArguments",
+    "schema": {
+      "type": "model-fields",
+      "fields": {
+        "kind": {
+          "type": "model-field",
+          "schema": {
+            "type": "str",
+            "max_length": 80
+          }
+        }
+      }
+    },
+    "config": {
+      "title": "describe_tax_worksheetArguments"
+    }
+  },
   "get_data_freshness": {
     "type": "model",
     "name": "get_data_freshnessArguments",

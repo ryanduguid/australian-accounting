@@ -13,7 +13,7 @@ import { LEGACY, MODERN, caller, elements, headers, limiter, message, metaOf, re
 const root = new URL('../', import.meta.url);
 const reference = JSON.parse(await readFile(new URL('tests/fixtures/reference.json', root), 'utf8'));
 const cases = JSON.parse(await readFile(new URL('../../apps/aus-accounting-mcp/conformance/cases.json', root), 'utf8')).cases;
-const SERVED = ['calc_payday_super_deadline', 'get_div7a_benchmark_rate', 'review_div7a_loan', 'refuse_div7a', 'calculate_tax_worksheet', 'get_data_freshness'];
+const SERVED = ['calc_payday_super_deadline', 'get_div7a_benchmark_rate', 'review_div7a_loan', 'refuse_div7a', 'calculate_tax_worksheet', 'describe_tax_worksheet', 'get_data_freshness'];
 const EXPIRED = 'stopped answering tool calls on';
 let worker;
 
@@ -73,7 +73,7 @@ test('2025-11-25 tool results equal the reference byte for byte', async () => {
   }
 });
 
-test('tools/list gives the reference entries for the 6 tools, in order, byte for byte', async () => {
+test('tools/list gives the reference entries for the 7 tools, in order, byte for byte', async () => {
   const six = referenceTools(MODERN);
   assert.deepEqual(six.map(entry => JSON.parse(entry).name).sort(), [...SERVED].sort());
   assert.deepEqual(referenceTools(LEGACY), six);
@@ -357,7 +357,7 @@ test('wrangler.test.toml is wrangler.toml with only its name, route, limiter nam
     'routes = [{ pattern = "duguid.com.au/mcp*", zone_name = "duguid.com.au" }]': 'routes = [{ pattern = "duguid.com.au/mcp-test*", zone_name = "duguid.com.au" }]',
     'namespace_id = "2272"': 'namespace_id = "2273"',
   })[line] ?? line);
-  const at = swapped.indexOf('[limits]');
+  const at = swapped.indexOf('[observability]');
   assert.deepEqual(await settings('wrangler.test.toml'), [...swapped.slice(0, at), '[vars]', 'MCP_PATH = "/mcp-test"', ...swapped.slice(at)]);
 });
 
@@ -370,8 +370,6 @@ test('wrangler.toml holds only the reviewed settings: no storage, no logs, no pr
     'workers_dev = false',
     'preview_urls = false',
     'routes = [{ pattern = "duguid.com.au/mcp*", zone_name = "duguid.com.au" }]',
-    '[limits]',
-    'cpu_ms = 10',
     '[observability]',
     'enabled = false',
     '[[ratelimits]]',

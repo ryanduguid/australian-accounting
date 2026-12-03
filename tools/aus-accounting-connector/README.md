@@ -1,8 +1,8 @@
 # Aus Accounting MCP calculators on Cloudflare Workers
 
-An undeployed candidate: a stateless Streamable HTTP MCP endpoint for 6 tools of
+An undeployed candidate: a stateless Streamable HTTP MCP endpoint for 7 tools of
 the native Aus Accounting MCP server, `calculate_tax_worksheet`,
-`calc_payday_super_deadline`, `get_div7a_benchmark_rate`, `review_div7a_loan`,
+`describe_tax_worksheet`, `calc_payday_super_deadline`, `get_div7a_benchmark_rate`, `review_div7a_loan`,
 `refuse_div7a` and `get_data_freshness`. Each tool call runs
 [the core](../../apps/aus-accounting-mcp/core/) compiled to WebAssembly, so the
 engines' results pass through unchanged. Nothing in this repository deploys it,
@@ -28,7 +28,8 @@ npm run dry-run
 
 `npm test` runs both bundles in local workerd through Miniflare, with every
 outbound request recorded and refused. It posts the 32 conformance cases, and
-the tools without required arguments, to `/mcp` in both protocol eras and
+the tools without required arguments, each served worksheet kind's
+catalogue example and 3 `describe_tax_worksheet` calls, to `/mcp` in both protocol eras and
 compares each complete `result` byte for byte with
 [`tests/fixtures/reference.json`](tests/fixtures/reference.json): the same
 handler's replies, computed natively by `cargo test` from the engines in
