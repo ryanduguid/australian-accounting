@@ -1,0 +1,7 @@
+{
+  "format": "review-generated/1",
+  "paths": ["tools/aus-accounting-connector/tests/fixtures/reference.json"],
+  "build": [
+    ["env", "RECORD_REFERENCE=1", "cargo", "test", "--locked", "--manifest-path", "tools/aus-accounting-connector/Cargo.toml", "--test", "reference"]
+  ]
+}
