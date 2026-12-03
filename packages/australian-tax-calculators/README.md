@@ -5661,7 +5661,9 @@ total_refund     = gst_refund + wine_tax_refund
 Both refunds are nil unless every condition holds. An item failing a
 Subdivision 168-A condition does not count towards $300; where the total
 reaches $300 only with items exported after 60 days, the command refuses
-(`tourist_refund.threshold_unsettled`), as the sources read do not settle it.
+(`tourist_refund.threshold_unsettled`) when every other claim condition holds (as
+the sources read do not settle it), and otherwise returns an ineligible result
+listing every failing condition with nil refunds.
 Wine tax refunded or credited earlier is refused. The refund is the unrounded
 amount displayed to the cent and not rounded for cash: regs 168-5.11 and
 25-5.04 round a cash payment to 5 cents, and the ABF states that it pays no
