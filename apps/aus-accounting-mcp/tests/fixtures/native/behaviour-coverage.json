@@ -22,7 +22,7 @@
     "tests/test_corpus.py": "ca93fb12c9a01550ca05bafd0eb62e2ee95af245fa12cc5f9a43222716d7da2c",
     "tests/test_data_freshness.py": "aad872ff82b6153181553bbedf9084d1c614df8b1377db550028879b21c584b2",
     "tests/test_demo.py": "9d49ad69bcf1124d747fef5c71c0df29c9d2f7ac33aeaeecd339e33e98aab8b0",
-    "tests/test_demo_media.py": "308956fadc8a2874b29b17b785bd41badc8bfd39a1054824d3c0b01b6050f514",
+    "tests/test_demo_media.py": "0006f162da7b2d35d8a974cd5109536cf800b3f48bdac32132fd6655f0473729",
     "tests/test_div7a.py": "8c0da493d2e7149adc3594aea089c33b349073a38e98e673cde4c0d372ccc6ad",
     "tests/test_doctor.py": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
     "tests/test_engine_versions.py": "0b19ff18fb0255e43245c71e5baa49726d630c8834138dbe04cbf9f90087dc5e",
@@ -1506,18 +1506,18 @@
       ]
     },
     {
-      "original": "tests/test_demo_media.py:33",
+      "original": "tests/test_demo_media.py:32",
       "function": "test_regenerated_static_proof_matches_committed_image",
-      "source_sha256": "308956fadc8a2874b29b17b785bd41badc8bfd39a1054824d3c0b01b6050f514",
+      "source_sha256": "0006f162da7b2d35d8a974cd5109536cf800b3f48bdac32132fd6655f0473729",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
       ]
     },
     {
-      "original": "tests/test_demo_media.py:62",
+      "original": "tests/test_demo_media.py:60",
       "function": "test_static_proof_selects_both_checked_outcomes",
-      "source_sha256": "308956fadc8a2874b29b17b785bd41badc8bfd39a1054824d3c0b01b6050f514",
+      "source_sha256": "0006f162da7b2d35d8a974cd5109536cf800b3f48bdac32132fd6655f0473729",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
