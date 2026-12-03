@@ -180,7 +180,7 @@ fn a_discover_record_takes_the_command_as_its_label() {
     assert!(
         stdout.ends_with(&format!(
             "evidence written to {shown} (calculation_sha256 \
-             871e18a0574d1e4587e63121c3ebd27b6f862ba09076d2ac0946f39e44b7db60)\n"
+             9034a588ea37d2607a2d59831deba3db5d4456b6e181a3aa2bfbe969727c5002)\n"
         )),
         "{stdout}"
     );
