@@ -37,7 +37,7 @@ accepted. New identities require a reviewed allowlist change. Legacy Glama
 routes and queries are not included.
 
 The transformer retains Glama's glyph paths, order, positions, title and
-description. Black, ivory, platinum and gold define the flat frame and wordmark.
+description. Black, platinum and gold define the flat frame and wordmark.
 Positive provider states use Rhodesian green, intermediate states gold, failed
 states red and missing states platinum. It never infers a passing grade from a
 description or replaces Glama's scoring logic. Provider format drift fails.
@@ -66,7 +66,7 @@ separate validation before any README is migrated.
 
 `restyle_mcprush_card` handles the observed 380 × 200 Aus Accounting MCP card.
 It retains every source glyph, position, metric, accessible label and provider
-attribution. The frame uses black and platinum, with ivory text and purple
+attribution. The frame and text use black and platinum, with purple
 backgrounds behind the project name and informational values. Grade and access
 colours remain exactly as supplied. Both provider themes are supported.
 
