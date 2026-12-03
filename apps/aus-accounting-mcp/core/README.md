@@ -9,7 +9,7 @@ validates the result against the tool's declared output schema, returning the
 complete `tools/call` result. It reads no clock, file or network and has no MCP
 SDK, so it builds for `wasm32-unknown-unknown` as well as natively.
 
-`calculate_tax_worksheet` serves 157 of the 179 worksheet kinds of the released
+`calculate_tax_worksheet` serves 154 of the 179 worksheet kinds of the released
 australian-tax-calculators 2.0.0, pinned in
 [`data/released-worksheets.txt`](data/released-worksheets.txt): 14 with typed
 facts, and the rest through `WorksheetFacts`, which takes the inputs the kind's
@@ -18,9 +18,12 @@ pinned kind's catalogue entry once at build time and fails if the linked engine
 lacks one; kinds added on `main` join when the list moves to the next release.
 No request builds the whole catalogue. `describe_tax_worksheet` returns one
 kind's entry (scope, inputs, periods and example), since a hosted client has
-no scope resource to read it from. The other 22 return a date, label,
+no scope resource to read it from. Of the other 25, 22 return a date, label,
 provision or flag in `amounts` or `rates`, which the published output model
-refuses; the list names them.
+refuses, and 3 (`payroll_tax_group`, `gst_error_correction` and
+`rental_property`) can give a wrong result at 2.0.0 that `main` has since
+corrected, so they wait for the next calculators release; the list names
+them all.
 
 The code and data come from the draft native server (pull request 599, branch
 `ryan/b1-rust-mcp-2026-11-08`, head `caff9b7`): `AccountingServer::call`, the

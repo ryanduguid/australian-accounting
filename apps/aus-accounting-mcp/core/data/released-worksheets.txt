@@ -31,6 +31,18 @@
 #   long_service_leave
 #   help_indexation
 #   foreign_pension_upp
+#
+# Not served: 3 released kinds whose 2.0.0 result can be wrong where main has
+# since been corrected. payroll_tax_group takes an omitted interstate_wages as
+# nil in Victoria, Queensland, Western Australia, South Australia and the ACT,
+# so it can find no member liable; gst_error_correction neither starts the
+# debit error time limit the day after the earlier return's due date nor moves
+# it off a weekend or public holiday; rental_property accepts an
+# ownership_share over 10 decimal places and can be a cent out. They join with
+# the next calculators release:
+#   payroll_tax_group
+#   gst_error_correction
+#   rental_property
 gst
 gst_margin_scheme
 gst_food_retailer_sam
@@ -50,7 +62,6 @@ super_benefit_tax
 transfer_duty
 super_withholding
 payroll_tax
-payroll_tax_group
 payroll_tax_monthly
 land_tax
 workers_compensation_premium
@@ -121,7 +132,6 @@ salary_packaging
 novated_lease
 pcg_2021_4
 government_super_amounts
-rental_property
 non_resident_withholding
 residential_vacancy_fee
 horticulture_shearing_withholding
@@ -141,7 +151,6 @@ gst_financial_acquisitions_threshold
 gst_going_concern
 gst_second_hand_goods
 gst_bad_debt
-gst_error_correction
 gst_credit_time_limit
 tourist_refund
 deferred_tax

@@ -356,7 +356,7 @@ fn serves_exactly_the_released_kinds() {
     assert_eq!(catalogue.as_object().unwrap().len(), released.len());
 }
 
-/// Each of the 22 released kinds the list keeps out is an engine kind that both
+/// Each of the 25 released kinds the list keeps out is an engine kind that both
 /// tools refuse, even with its own catalogue example; with the served kinds they
 /// make up the whole release.
 #[test]
@@ -367,7 +367,7 @@ fn refuses_each_unserved_released_kind() {
         .lines()
         .filter_map(|line| line.strip_prefix("#   "))
         .collect();
-    assert_eq!(unserved.len(), 22);
+    assert_eq!(unserved.len(), 25);
     assert_eq!(
         super::kinds().count() + unserved.len(),
         engine.as_object().unwrap().len()
@@ -394,12 +394,12 @@ fn every_served_kind_refuses_an_unconfirmed_scope() {
     }
 }
 
-/// describe_tax_worksheet gives the advertised entry of a typed and an untyped
-/// kind, through the tool call with its output check, and refuses other kinds.
+/// describe_tax_worksheet gives every served kind's advertised entry, through
+/// the tool call with its output check, and refuses other kinds.
 #[test]
-fn describes_one_served_kind_and_refuses_others() {
+fn describes_each_served_kind_and_refuses_others() {
     let catalogue = super::advertised_worksheets().unwrap();
-    for kind in ["gst", "age_pension"] {
+    for kind in super::kinds() {
         let reply = crate::call("describe_tax_worksheet", &json!({ "kind": kind }));
         assert_eq!(reply["isError"], false, "{reply}");
         assert_eq!(reply["structuredContent"], catalogue[kind]);

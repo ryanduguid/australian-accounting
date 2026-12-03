@@ -2,8 +2,8 @@
 
 First release of the hosted calculators Worker: a stateless Streamable HTTP MCP
 endpoint for 7 Aus Accounting MCP tools, built from this commit to
-WebAssembly. `calculate_tax_worksheet` serves 157 of the 179 worksheet kinds of
-australian-tax-calculators 2.0.0 (the list and the reason for the other 22 are
+WebAssembly. `calculate_tax_worksheet` serves 154 of the 179 worksheet kinds of
+australian-tax-calculators 2.0.0 (the list and the reasons for the other 25 are
 in `apps/aus-accounting-mcp/core/data/released-worksheets.txt`), and `describe_tax_worksheet` returns one
 kind's scope, inputs, periods and example. The tarball holds the `worker-build` output,
 `wrangler.deploy.toml` for `duguid.com.au/mcp*` and `wrangler.test.toml` for
