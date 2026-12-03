@@ -53,6 +53,7 @@ fn cases() -> Vec<(String, u32, Option<String>, String)> {
     let mut cases = Vec::new();
     for case in rows {
         let Json::Array(r) = case else { panic!() };
+        assert_eq!(r.len(), 4, "a case row has 4 fields");
         let Json::Int(flags) = &r[1] else { panic!() };
         let flags = u32::try_from(flags).expect("flags");
         cases.push((
