@@ -12,7 +12,6 @@ use validation::{Badge, grade_colour, number, parse, validate};
 mod mcprush;
 pub use mcprush::restyle as restyle_mcprush_card;
 
-const IVORY: &str = "#FFFFF0";
 const PLATINUM: &str = "#E5E4E2";
 const GOLD: &str = "#FFD32A";
 const DARK_GOLD: &str = "#9B7735";
@@ -57,7 +56,7 @@ fn write_body_node(output: &mut String, node: &Node<'_, '_>, badge: &Badge<'_, '
         );
         if *node == badge.health[0] {
             output.push_str(&format!(
-                "<path d=\"{HEALTH}\" fill=\"none\" stroke=\"{IVORY}\" stroke-width=\".5\"/>"
+                "<path d=\"{HEALTH}\" fill=\"none\" stroke=\"{PLATINUM}\" stroke-width=\".5\"/>"
             ));
         }
     } else if *node == badge.brand {
