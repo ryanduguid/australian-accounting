@@ -491,6 +491,26 @@ mod tests {
     }
 
     #[test]
+    fn a_blank_line_in_the_scenario_source_is_skipped() {
+        let dir = examples("blank", |csv| format!("{csv}\n"), |json| json);
+        let out = PyPath::new(&dir.join("out").to_string_lossy());
+        let json = run_from(&dir, &out, &zero()).unwrap();
+        assert!(json.contains("\"contract_id\": \"HUNTER-CIVIL-01\""));
+    }
+
+    #[test]
+    fn missing_assumptions_are_refused_before_any_file_is_written() {
+        let dir = examples("no-assumptions", |csv| csv, |json| json);
+        std::fs::remove_file(dir.join("job-cash-assumptions.json")).unwrap();
+        let out = PyPath::new(&dir.join("out").to_string_lossy());
+        assert!(matches!(
+            run_from(&dir, &out, &zero()),
+            Err(Failure::Message(_))
+        ));
+        assert!(!dir.join("out").exists(), "nothing is written");
+    }
+
+    #[test]
     fn receipts_beyond_the_certified_balance_do_not_reconcile() {
         let dir = examples(
             "receipts",

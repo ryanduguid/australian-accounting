@@ -161,4 +161,11 @@ mod tests {
         // A leading run of hyphens alone is not a break point.
         assert_eq!(wrap("x ---a-bcdefgh", 5), ["x ---", "a-", "bcdef", "gh"]);
     }
+
+    #[test]
+    fn a_long_word_after_a_full_line_starts_the_next() {
+        // textwrap.wrap("abcd efghijklmno", 5): the space fills the line, so
+        // the long word is broken only on the lines after it.
+        assert_eq!(wrap("abcd efghijklmno", 5), ["abcd", "efghi", "jklmn", "o"]);
+    }
 }

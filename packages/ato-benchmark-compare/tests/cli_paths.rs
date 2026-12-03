@@ -221,3 +221,24 @@ fn a_mapped_other_income_account_missing_from_the_export_blocks_the_nil_confirma
         bakery_without_interest(&without, false)
     );
 }
+
+/// With a name too long for its usage line, argparse still keeps every part
+/// on one line below it when they fit.
+#[test]
+fn a_narrow_terminal_keeps_short_usage_parts_on_one_line() {
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_ato-benchmark-compare"))
+        .args(["show", "-h"])
+        .env("COLUMNS", "40")
+        .env("NO_COLOR", "1")
+        .env_remove("FORCE_COLOR")
+        .env_remove("PYTHON_COLORS")
+        .output()
+        .unwrap();
+    let text = String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n");
+    assert!(
+        text.starts_with(
+            "usage: ato-benchmark-compare show\n       [-h] [--year YEAR] industry\n\n"
+        ),
+        "{text}"
+    );
+}
