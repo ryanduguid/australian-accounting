@@ -91,14 +91,17 @@ fn years_after(notice: i64, years: i64) -> i64 {
 }
 
 /// AIA s 36(2): the next day that is not a Saturday, Sunday or stated holiday.
-fn lodgeable(mut day: i64, holidays: &BTreeSet<i64>) -> i64 {
+pub(super) fn lodgeable(mut day: i64, holidays: &BTreeSet<i64>) -> i64 {
     while (day + 3).rem_euclid(7) >= 5 || holidays.contains(&day) {
         day += 1;
     }
     day
 }
 
-fn holidays(given: Option<&Arg>) -> Result<BTreeSet<i64>> {
+pub(super) fn lodgment_holidays(
+    given: Option<&Arg>,
+    error_code: &'static str,
+) -> Result<BTreeSet<i64>> {
     let Some(given) = given else {
         return Ok(BTreeSet::new());
     };
@@ -111,9 +114,10 @@ fn holidays(given: Option<&Arg>) -> Result<BTreeSet<i64>> {
     };
     read.map_or_else(
         || {
-            fact_invalid(format!(
-                "holidays must be a list of at most {MOST_HOLIDAYS} YYYY-MM-DD dates."
-            ))
+            refuse(
+                error_code,
+                format!("holidays must be a list of at most {MOST_HOLIDAYS} YYYY-MM-DD dates."),
+            )
         },
         Ok,
     )
@@ -222,7 +226,7 @@ pub fn objection_deadline(a: &ObjectionDeadlineArgs) -> Result<Value> {
     let n = years(kind, a.s170_item)?;
     let amended = matches!(kind, Decision::AmendedAssessment | Decision::AmendedFbt);
     let first = earlier(a, amended, notice)?;
-    let listed = holidays(a.holidays)?;
+    let listed = lodgment_holidays(a.holidays, "objection_deadline.fact_invalid")?;
     let (rule, ends, both) = period(kind, n, notice, first)?;
     let mut out = result(KIND, &year, vec![], vec![])?;
     out["provision"] = json!(rule);

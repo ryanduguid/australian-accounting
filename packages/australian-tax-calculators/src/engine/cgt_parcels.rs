@@ -23,6 +23,7 @@ use crate::dates;
 use crate::decimal::Decimal;
 
 mod adjustments;
+mod crypto;
 mod demergers;
 mod events;
 mod input;
@@ -31,6 +32,7 @@ mod scrip;
 mod steps;
 mod work;
 pub use adjustments::{CgtCostBaseArgs, cgt_cost_base_adjustments};
+pub use crypto::cgt_crypto;
 use input::{objects, read_disposal, read_parcel};
 pub use rollovers::{CgtRolloverArgs, cgt_rollover};
 use steps::amount_steps;
@@ -411,13 +413,8 @@ fn entity_and_identification(
     Ok((*fraction, args.entity.text() == Some("company"), selected))
 }
 
-/// The parcels, each named once and acquired by the year's end.
-fn parcels_of(args: &CgtParcelsArgs, year: &str, last: i64) -> Result<Vec<Parcel>> {
-    let parcels = objects(args.parcels, "parcels")?
-        .into_iter()
-        .enumerate()
-        .map(|(i, fields)| read_parcel(i + 1, fields))
-        .collect::<Result<Vec<_>>>()?;
+/// Each parcel named once and acquired by the year's end.
+fn check_parcels(parcels: &[Parcel], year: &str, last: i64) -> Result<()> {
     for (i, parcel) in parcels.iter().enumerate() {
         if parcels[..i].iter().any(|p| p.id == parcel.id) {
             return conflict(format!(
@@ -433,32 +430,35 @@ fn parcels_of(args: &CgtParcelsArgs, year: &str, last: i64) -> Result<Vec<Parcel
             ));
         }
     }
-    Ok(parcels)
+    Ok(())
 }
 
-/// The disposals, each contracted by the year's end.
-fn disposals_of(
-    args: &CgtParcelsArgs,
-    selected: bool,
-    year: &str,
-    last: i64,
-) -> Result<Vec<Disposal>> {
-    let disposals = objects(args.disposals, "disposals")?
-        .into_iter()
-        .enumerate()
-        .map(|(i, fields)| read_disposal(i + 1, fields, selected))
-        .collect::<Result<Vec<_>>>()?;
+/// Each disposal contracted by the year's end.
+fn check_disposals(disposals: &[Disposal], year: &str, last: i64) -> Result<()> {
     if let Some(late) = disposals.iter().find(|d| d.date > last) {
         return conflict(format!(
             "disposal {}: its contract is after the {year} income year ended (s 104-10(3)).",
             late.n
         ));
     }
-    Ok(disposals)
+    Ok(())
 }
 
-pub fn cgt_parcels(args: &CgtParcelsArgs) -> Result<Value> {
-    let year = scope(args.scope_confirmed, args.year, KIND)?;
+/// What `cgt_parcels` and `cgt_crypto` read before their parcels: the year,
+/// its first and last days, the discount fraction, whether the entity is a
+/// company, whether the taxpayer selects parcels, and the other figures.
+struct Opening {
+    year: String,
+    first: i64,
+    last: i64,
+    fraction: [Decimal; 2],
+    company: bool,
+    selected: bool,
+    others: [Decimal; 4],
+}
+
+fn opening(args: &CgtParcelsArgs, kind: &str) -> Result<Opening> {
+    let year = scope(args.scope_confirmed, args.year, kind)?;
     let start = year_first(&year).expect("a supported income year");
     let first = dates::parse(&format!("{start}-07-01")).expect("a date");
     let last = dates::add_months(first, 12) - 1;
@@ -474,24 +474,47 @@ pub fn cgt_parcels(args: &CgtParcelsArgs) -> Result<Value> {
             "other_discount_capital_gains must be 0.00 for a company, which makes no discount capital gain (ITAA 1997 s 115-10).".into(),
         );
     }
-    let parcels = parcels_of(args, &year, last)?;
-    let mut disposals = disposals_of(args, selected, &year, last)?;
-    let matching = Matching {
-        company,
+    Ok(Opening {
+        year,
         first,
         last,
+        fraction: [Decimal::parse(numerator)?, Decimal::parse(denominator)?],
+        company,
+        selected,
+        others,
+    })
+}
+
+pub fn cgt_parcels(args: &CgtParcelsArgs) -> Result<Value> {
+    let o = opening(args, KIND)?;
+    let parcels = objects(args.parcels, "parcels")?
+        .into_iter()
+        .enumerate()
+        .map(|(i, fields)| read_parcel(i + 1, fields))
+        .collect::<Result<Vec<_>>>()?;
+    check_parcels(&parcels, &o.year, o.last)?;
+    let mut disposals = objects(args.disposals, "disposals")?
+        .into_iter()
+        .enumerate()
+        .map(|(i, fields)| read_disposal(i + 1, fields, o.selected))
+        .collect::<Result<Vec<_>>>()?;
+    check_disposals(&disposals, &o.year, o.last)?;
+    let matching = Matching {
+        company: o.company,
+        first: o.first,
+        last: o.last,
     };
-    let (numerator, denominator) = (Decimal::parse(numerator)?, Decimal::parse(denominator)?);
+    let [numerator, denominator] = &o.fraction;
     let (steps, pieces, held) = precise(|| {
         let (pieces, held) = matching.match_disposals(&parcels, &mut disposals)?;
-        let steps = amount_steps(&pieces, &others, [&numerator, &denominator])?;
+        let steps = amount_steps(&pieces, &o.others, [numerator, denominator])?;
         Ok((steps, pieces, held))
     })?;
     let rates = vec![
-        rate("discount_numerator", &numerator),
-        rate("discount_denominator", &denominator),
+        rate("discount_numerator", numerator),
+        rate("discount_denominator", denominator),
     ];
-    let mut out = derived_result(KIND, &year, steps, rates)?;
+    let mut out = derived_result(KIND, &o.year, steps, rates)?;
     out["matches"] = Value::Array(pieces.iter().map(piece_row).collect::<Result<_>>()?);
     out["holdings"] = Value::Array(holding_rows(&parcels, &held)?);
     Ok(out)

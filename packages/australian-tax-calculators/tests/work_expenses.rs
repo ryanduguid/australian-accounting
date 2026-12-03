@@ -309,6 +309,30 @@ fn lanas_log_book_decline_in_value_matches() {
 }
 
 #[test]
+fn a_log_book_deduction_of_whole_dollars_keeps_every_dollar() {
+    // s 28-90(1) and (3): the expenses x business over total kilometres. A
+    // third of $300 and a ninth of $9,000 are whole dollars; a third of $100
+    // still has its cents disregarded.
+    for (business, total, expenses, percentage, deduction, back) in [
+        ("1", "3", "300.00", "33.33", "100.00", "100.00"),
+        ("1", "9", "9000.00", "11.11", "1000.00", "1000.00"),
+        ("1", "3", "100.00", "33.33", "33.33", "33.00"),
+    ] {
+        let result = run(&log_book(json!({
+            "business_kilometres": business, "total_kilometres": total,
+            "car_expenses": expenses,
+        })));
+        let got =
+            ["business_use_percentage", "deduction", "return_amount"].map(|id| amount(&result, id));
+        assert_eq!(
+            got,
+            [percentage, deduction, back],
+            "{business}/{total} of {expenses}"
+        );
+    }
+}
+
+#[test]
 fn a_log_book_serves_5_years_and_needs_12_weeks() {
     // Kept for 2021-22, it serves 2021-22 to 2025-26 (s 28-115(2)).
     assert!(

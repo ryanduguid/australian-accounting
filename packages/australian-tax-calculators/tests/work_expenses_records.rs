@@ -282,6 +282,18 @@ fn from_log(log: Value) -> Value {
 }
 
 #[test]
+fn a_log_books_third_of_300_dollars_is_100_dollars() {
+    // 1,000 of the log book's 3,000 km: the expenses x its business over its
+    // total kilometres, not through the percentage kept to 40 digits.
+    let mut third = log(84);
+    third["journeys"] = json!([third["journeys"][0].clone()]);
+    let result = run(&with(from_log(third), json!({"car_expenses": "300.00"})));
+    assert_eq!(amount(&result, "log_book_percentage"), "33.33");
+    assert_eq!(amount(&result, "deduction"), "100.00");
+    assert_eq!(amount(&result, "return_amount"), "100.00");
+}
+
+#[test]
 fn a_log_book_gives_lanas_69_per_cent() {
     // ATO 'Logbook method', Lana: $17,275.33 x 69% = $11,919.98.
     let lana = run(&from_log(log(84)));

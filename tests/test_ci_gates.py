@@ -26,6 +26,7 @@ CHECK = ROOT / ".github/ci/check_gates.py"
 GATES = {
     "aus-accounting-connector.yml": "aus-accounting-connector-gates",
     "boundaries.yml": "boundaries-gates",
+    "calculators-npm.yml": "calculators-npm-gates",
     "ci.yml": "tests-gates",
     "ci-lodgeit-adapter.yml": "lodgeit-gates",
     "ci-package.yml": "gates",
@@ -526,6 +527,9 @@ class ApplicationSelectionTests(unittest.TestCase):
                                          "packages/div7a-loan-review/src/api.rs",
                                          "tools/aus-accounting-connector/src/lib.rs",
                                          ".github/workflows/aus-accounting-connector.yml"),
+            "calculators-npm": ("packages/australian-tax-calculators/src/api.rs",
+                                "tools/payg-withholding-npm/bin.mjs",
+                                ".github/workflows/calculators-npm.yml"),
             "devcontainer": (".devcontainer/devcontainer.json", ".github/workflows/devcontainer.yml",
                              "uv.lock"),
             "glama-badges": ("tools/glama-badge-server/src/main.rs",
@@ -869,7 +873,9 @@ class GateWiringTests(unittest.TestCase):
                 if (app, name) != ("aus-accounting-mcp", "test"):
                     condition += " && needs.changes.outputs.run == 'true'"
                 self.assertIn(condition + "\n", job)
-                self.assertNotIn("continue-on-error", job)
+                # A job-level continue-on-error would hide a failure from the gate. The
+                # tool install steps use a step-level one, with a retry step after it.
+                self.assertNotIn("\n    continue-on-error", job)
             gate = gate_job(workflow, GATES[workflow])
             selections = f"{app} crates" if workflow == "ci.yml" else app
             self.assertIn(f"run: python3 .github/ci/app_ci.py gate {selections}\n", gate)
@@ -895,7 +901,8 @@ class GateWiringTests(unittest.TestCase):
                 self.assertIn("AU_ACCOUNTING_PARITY_ENGINES: ${{ needs.crates.outputs.parity-engines }}", parity)
         owner = (WORKFLOWS / "boundaries.yml").read_text(encoding="utf-8")
         self.assertIn("run: uv run --locked --group dev pytest", owner)
-        self.assertIn("needs: [boundaries, root-checks, fixture-screen]", owner)
+        self.assertIn("needs: [boundaries, root-checks, fixture-screen, ci-tools]", owner)
+        self.assertIn("run: cargo llvm-cov --locked --fail-under-lines 100", job_block(owner, "ci-tools"))
         self.assertIn("run: cargo test --locked --release", job_block(owner, "fixture-screen"))
 
     def test_every_gate_runs_the_check_on_its_own_workflow_and_needs_every_job(self) -> None:

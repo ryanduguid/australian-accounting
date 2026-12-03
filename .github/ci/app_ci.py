@@ -44,10 +44,12 @@ APP_JOBS = {
     "aus-accounting-mcp": frozenset({"test", "lint", "dependency-audit"}),
     "lodgeit-calculator-adapter": frozenset({"rust"}),
 }
-# Workflows that once filtered pull requests by path, and the jobs that filter
-# ran. Each one's changes job passes the former trigger paths in CI_PATHS.
+# Workflows that select their pull requests' jobs by path (most once filtered
+# the trigger instead), and those jobs. Each one's changes job passes its push
+# trigger paths in CI_PATHS.
 PATH_JOBS = {
     "aus-accounting-connector": frozenset({"core", "dependency-audit", "worker"}),
+    "calculators-npm": frozenset({"package", "dependency-audit"}),
     "devcontainer": frozenset({"setup"}),
     "glama-badges": frozenset({"check", "dependency-audit", "worker"}),
     "readme-quick-start": frozenset({"trial"}),

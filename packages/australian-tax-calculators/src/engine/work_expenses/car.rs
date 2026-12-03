@@ -150,13 +150,17 @@ const LOG_BOOK_INPUTS: [&str; 7] = [
     "log_book_representative",
 ];
 
-/// The business use percentage's steps and value: from the stated business
-/// and total kilometres, or from the log book's own percentage applied to the
-/// year's total kilometres.
+/// The kilometres a business use percentage is worked from, business then
+/// total, and their names in the deduction's formula.
+type Share = ([Decimal; 2], &'static str);
+
+/// The business use percentage's steps and kilometres: from the stated
+/// business and total kilometres, or from the log book's own percentage
+/// applied to the year's total kilometres.
 fn business_use<'a>(
     get: &impl Fn(&str) -> &'a Arg,
     log: Option<LogBook>,
-) -> Result<(Vec<Step>, Decimal)> {
+) -> Result<(Vec<Step>, Share)> {
     let total = money(get("total_kilometres"))?;
     let Some(log) = log else {
         let business = money(get("business_kilometres"))?;
@@ -173,12 +177,17 @@ fn business_use<'a>(
             &[&business, &total],
             percentage.clone(),
         );
-        return Ok((vec![step], percentage));
+        let share = ([business, total], "business_kilometres / total_kilometres");
+        return Ok((vec![step], share));
     };
     if total.is_zero() {
         return conflict("total_kilometres must be above 0 (s 28-90(3)).");
     }
     let percentage = log.percentage.clone();
+    let share = (
+        log.kilometres.clone(),
+        "log_book_business_kilometres / log_book_total_kilometres",
+    );
     let mut steps = log.into_steps(&total)?;
     steps.push(step(
         "business_use_percentage",
@@ -187,7 +196,7 @@ fn business_use<'a>(
         &[&percentage],
         percentage.clone(),
     ));
-    Ok((steps, percentage))
+    Ok((steps, share))
 }
 
 /// The inputs the log book method takes: with `log_book`, it stands in for
@@ -228,13 +237,20 @@ pub(super) fn log_book(
     };
     let facts = log.as_ref().map(LogBook::facts);
     let expenses = money(get("car_expenses"))?;
-    let (mut steps, percentage) = business_use(&get, log)?;
-    let deduction = expenses.mul(&percentage)?.div(&int(100))?;
+    let (mut steps, ([business, kilometres], terms)) = business_use(&get, log)?;
+    // The expenses times business over total kilometres, divided last: a
+    // whole-dollar deduction, such as a third of $300, worked through the
+    // 40-digit percentage fell just under it, and its return amount a dollar
+    // short. Every input is at most 1e12 to the cent, so the product is exact
+    // and the quotient, at most the expenses, is off by under 1e-27, whilst a
+    // quotient that is not a whole cent or half cent lies at least 5e-17 from
+    // one: the cents and the whole dollars come out exact.
+    let deduction = expenses.mul(&business)?.div(&kilometres)?;
     let total = step(
         "deduction",
         LOG_BOOK,
-        "car_expenses x business_use_percentage / 100",
-        &[&expenses, &percentage],
+        &format!("car_expenses x {terms}"),
+        &[&expenses, &business, &kilometres],
         deduction,
     );
     steps.extend(with_return(total, "return_amount")?);

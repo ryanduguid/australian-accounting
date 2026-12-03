@@ -280,9 +280,11 @@ fn group_ratio(a: &ThinCapitalisationArgs, items: &[Deduction]) -> Result<Worked
         let limit = step(
             "group_ratio_earnings_limit",
             "s 820-51(2): the group ratio (s 820-53(1): GR group net third party interest expense over GR group EBITDA) times tax EBITDA",
-            "group_ratio x tax_ebitda",
-            &[&ratio, &ebitda.value],
-            ratio.mul(&ebitda.value)?,
+            // Divide last, in the 40-digit context: the product of 2 amounts
+            // below 1e14 with 2 places is exact, so a half cent stays one.
+            "gr_group_net_third_party_interest_expense x tax_ebitda / gr_group_ebitda",
+            &[&g.expense, &ebitda.value, &g.ebitda],
+            g.expense.mul(&ebitda.value)?.div(&g.ebitda)?,
         );
         steps.extend([ebitda, gr, limit]);
         let closed = closing(

@@ -63,7 +63,7 @@ fn a_debit_error_within_the_limits_may_be_corrected() {
     let r = run(EC, &correction(json!({})));
     assert_eq!(r["may_correct"], true);
     assert_eq!(r["conditions"].as_array().unwrap().len(), 8);
-    assert_eq!(r["debit_error_time_limit"], "2026-08-28");
+    assert_eq!(r["debit_error_time_limit"], "2026-08-31");
     assert_eq!(r["debit_error_value_limit"], "12500");
 }
 
@@ -71,12 +71,12 @@ fn a_debit_error_within_the_limits_may_be_corrected() {
 #[test]
 fn each_turnover_band_sets_its_limits() {
     for (turnover, months_end, limit) in [
-        ("19999999.99", "2026-08-28", "12500"),
-        ("20000000", "2026-02-28", "25000"),
-        ("99999999.99", "2026-02-28", "25000"),
-        ("100000000", "2026-02-28", "50000"),
-        ("500000000.00", "2026-02-28", "100000"),
-        ("1000000000", "2026-02-28", "560000"),
+        ("19999999.99", "2026-08-31", "12500"),
+        ("20000000", "2026-03-02", "25000"),
+        ("99999999.99", "2026-03-02", "25000"),
+        ("100000000", "2026-03-02", "50000"),
+        ("500000000.00", "2026-03-02", "100000"),
+        ("1000000000", "2026-03-02", "560000"),
     ] {
         let r = run(
             EC,
@@ -92,12 +92,12 @@ fn each_turnover_band_sets_its_limits() {
 fn the_debit_limits_boundaries() {
     let last = run(
         EC,
-        &correction(json!({"lodged": "2026-08-28", "year": "2026-27"})),
+        &correction(json!({"lodged": "2026-08-31", "year": "2026-27"})),
     );
     assert_eq!(last["may_correct"], true);
     let late = run(
         EC,
-        &correction(json!({"lodged": "2026-08-29", "year": "2026-27"})),
+        &correction(json!({"lodged": "2026-09-01", "year": "2026-27"})),
     );
     assert_eq!(late["failing_conditions"], json!(["within_time_limit"]));
     let at = run(EC, &correction(json!({"net_debit_errors": "12500.00"})));
@@ -107,6 +107,72 @@ fn the_debit_limits_boundaries() {
     // F2023L01284 s 4: net sum may be negative when credit errors exceed debit errors.
     let net_credit = run(EC, &correction(json!({"net_debit_errors": "-500.00"})));
     assert_eq!(net_credit["may_correct"], true);
+}
+
+/// The months start the day after the due date (AIA s 36(1) item 6) and end
+/// under s 2G(2): a month-end due date runs to the last month's end, any other
+/// to the same day of the month.
+#[test]
+fn the_debit_time_limit_counts_from_the_day_after_the_due_date() {
+    for (due, turnover, year, last, late) in [
+        (
+            "2025-04-30",
+            "1500000",
+            "2026-27",
+            "2026-11-02",
+            "2026-11-03",
+        ),
+        (
+            "2025-01-21",
+            "1500000",
+            "2026-27",
+            "2026-07-21",
+            "2026-07-22",
+        ),
+        (
+            "2025-02-28",
+            "20000000",
+            "2025-26",
+            "2026-03-02",
+            "2026-03-03",
+        ),
+    ] {
+        let at = |lodged: &str| {
+            run(
+                EC,
+                &correction(
+                    json!({"earlier_return_due": due, "current_gst_turnover": turnover,
+                                   "lodged": lodged, "year": year}),
+                ),
+            )
+        };
+        let r = at(last);
+        assert_eq!(r["debit_error_time_limit"], last, "{due}");
+        assert_eq!(r["may_correct"], true, "{due}");
+        assert_eq!(
+            at(late)["failing_conditions"],
+            json!(["within_time_limit"]),
+            "{due}"
+        );
+    }
+}
+
+#[test]
+fn the_debit_time_limit_skips_a_stated_holiday_after_the_weekend() {
+    let mut input = correction(json!({
+        "earlier_return_due": "2025-04-30", "year": "2026-27",
+        "lodged": "2026-11-03", "holidays": ["2026-11-02"],
+    }));
+    let last = run(EC, &input);
+    assert_eq!(last["debit_error_time_limit"], "2026-11-03");
+    assert_eq!(last["may_correct"], true);
+    input["lodged"] = json!("2026-11-04");
+    assert_eq!(
+        run(EC, &input)["failing_conditions"],
+        json!(["within_time_limit"])
+    );
+    input["holidays"] = json!(["2026-11-31"]);
+    assert_eq!(code(EC, &input), "gst_error_correction.fact_invalid");
 }
 
 /// A credit error has no s 7 limits and skips parsing s 7 debit-only inputs.

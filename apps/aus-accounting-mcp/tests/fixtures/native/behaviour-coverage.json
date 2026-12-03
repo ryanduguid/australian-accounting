@@ -49,7 +49,7 @@
     "tests/test_repository_guidance.py": "23677ba560a4811014c57e21aa94fba1f3b2fdf3bfd5698e8bff2590009d2a3b",
     "tests/test_resources.py": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
     "tests/test_reviewed_rates.py": "0b989210abdb46a119fa348b6ef5582cca4a8f3138112b760cc2964539afcc46",
-    "tests/test_rulings.py": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+    "tests/test_rulings.py": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
     "tests/test_search_relevance.py": "077fd534af5ebfd08968ce1b28cb0e80c41266353343832a435b27d4df489983",
     "tests/test_selection_record_integrity.py": "f59dfad94088cc609bfbe43885ec00dd725cbf2d2e82f7b37be8564e1728df9a",
     "tests/test_server_money.py": "c0803bd54e1b21f03ac4273e89123e4b755db200c9ae04e2b6108f5b3023c6a0",
@@ -2929,7 +2929,7 @@
     {
       "original": "tests/test_rulings.py:54",
       "function": "test_search_returns_a_citable_paragraph_from_the_serving_run",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -2938,7 +2938,7 @@
     {
       "original": "tests/test_rulings.py:76",
       "function": "test_a_later_exclusion_withholds_the_earlier_copy",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -2947,7 +2947,7 @@
     {
       "original": "tests/test_rulings.py:95",
       "function": "test_captured_withdrawal_notice_is_citable_and_never_live_status",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -2956,7 +2956,7 @@
     {
       "original": "tests/test_rulings.py:128",
       "function": "test_long_withdrawal_notice_reports_truncation",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -2965,7 +2965,7 @@
     {
       "original": "tests/test_rulings.py:143",
       "function": "test_invalid_withdrawal_metadata_is_refused",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -2974,7 +2974,7 @@
     {
       "original": "tests/test_rulings.py:149",
       "function": "test_withdrawal_metadata_must_agree_with_the_manifest",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -2983,7 +2983,7 @@
     {
       "original": "tests/test_rulings.py:156",
       "function": "test_a_replaced_copy_stays_readable_and_says_so",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -2992,7 +2992,7 @@
     {
       "original": "tests/test_rulings.py:164",
       "function": "test_edited_private_advice_always_carries_the_reliance_caveat",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3001,7 +3001,7 @@
     {
       "original": "tests/test_rulings.py:177",
       "function": "test_family_filter_and_display_order",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3010,7 +3010,7 @@
     {
       "original": "tests/test_rulings.py:190",
       "function": "test_a_word_only_in_the_address_does_not_match",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3019,7 +3019,7 @@
     {
       "original": "tests/test_rulings.py:197",
       "function": "test_paging_is_stable",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3028,7 +3028,7 @@
     {
       "original": "tests/test_rulings.py:205",
       "function": "test_neighbours_come_only_from_the_cited_document",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3037,7 +3037,7 @@
     {
       "original": "tests/test_rulings.py:221",
       "function": "test_a_long_paragraph_is_read_in_parts",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3046,7 +3046,7 @@
     {
       "original": "tests/test_rulings.py:250",
       "function": "test_bad_row_refs_are_refused",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3055,7 +3055,7 @@
     {
       "original": "tests/test_rulings.py:255",
       "function": "test_a_single_run_can_be_configured_directly",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3064,7 +3064,7 @@
     {
       "original": "tests/test_rulings.py:262",
       "function": "test_a_same_day_tie_goes_to_the_later_folder_name",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3073,7 +3073,7 @@
     {
       "original": "tests/test_rulings.py:272",
       "function": "test_an_unconfigured_folder_is_an_input_error",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3082,7 +3082,7 @@
     {
       "original": "tests/test_rulings.py:278",
       "function": "test_a_folder_without_runs_is_refused",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3091,7 +3091,7 @@
     {
       "original": "tests/test_rulings.py:309",
       "function": "test_an_inconsistent_manifest_is_refused",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3100,7 +3100,7 @@
     {
       "original": "tests/test_rulings.py:315",
       "function": "test_rows_must_agree_with_their_manifest",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3109,7 +3109,7 @@
     {
       "original": "tests/test_rulings.py:324",
       "function": "test_a_row_with_another_hash_is_refused",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3118,7 +3118,7 @@
     {
       "original": "tests/test_rulings.py:330",
       "function": "test_a_missing_row_is_refused",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3127,7 +3127,7 @@
     {
       "original": "tests/test_rulings.py:336",
       "function": "test_a_duplicate_manifest_key_is_refused",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3136,7 +3136,7 @@
     {
       "original": "tests/test_rulings.py:345",
       "function": "test_a_run_missing_its_rows_is_refused",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3145,7 +3145,7 @@
     {
       "original": "tests/test_rulings.py:351",
       "function": "test_an_oversized_folder_is_refused_before_anything_is_parsed",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R",
@@ -3155,7 +3155,7 @@
     {
       "original": "tests/test_rulings.py:361",
       "function": "test_an_oversized_manifest_is_refused",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "adapted",
       "proofs": [
         "R"
@@ -3165,7 +3165,7 @@
     {
       "original": "tests/test_rulings.py:367",
       "function": "test_a_linked_run_is_not_followed",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R",
@@ -3175,7 +3175,7 @@
     {
       "original": "tests/test_rulings.py:379",
       "function": "test_a_changed_run_is_validated_again",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "adapted",
       "proofs": [
         "R"
@@ -3185,7 +3185,7 @@
     {
       "original": "tests/test_rulings.py:406",
       "function": "test_a_manifest_missing_a_required_fact_is_refused",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3194,7 +3194,7 @@
     {
       "original": "tests/test_rulings.py:412",
       "function": "test_a_root_that_is_not_a_folder_is_refused",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3203,7 +3203,7 @@
     {
       "original": "tests/test_rulings.py:418",
       "function": "test_a_folder_with_too_many_runs_is_refused",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "adapted",
       "proofs": [
         "R"
@@ -3213,7 +3213,7 @@
     {
       "original": "tests/test_rulings.py:424",
       "function": "test_a_run_folder_name_outside_the_safe_characters_is_refused",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3222,7 +3222,7 @@
     {
       "original": "tests/test_rulings.py:437",
       "function": "test_an_unparsable_row_is_refused",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3231,7 +3231,7 @@
     {
       "original": "tests/test_rulings.py:443",
       "function": "test_rows_that_are_not_utf8_are_refused",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3240,7 +3240,7 @@
     {
       "original": "tests/test_rulings.py:450",
       "function": "test_a_family_word_only_in_the_title_does_not_satisfy_the_family_filter",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -3249,7 +3249,7 @@
     {
       "original": "tests/test_rulings.py:466",
       "function": "test_a_run_removed_during_a_search_is_an_input_error",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "adapted",
       "proofs": [
         "R"
@@ -3259,7 +3259,7 @@
     {
       "original": "tests/test_rulings.py:472",
       "function": "test_a_run_rewritten_during_a_read_is_an_input_error",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "adapted",
       "proofs": [
         "R"
@@ -4322,7 +4322,7 @@
     {
       "original": "tests/test_rulings.py:108",
       "function": "test_a_withdrawal_notice_ranks_later_within_its_tier_and_is_kept",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -5643,7 +5643,7 @@
     {
       "original": "tests/test_rulings.py:509",
       "function": "test_search_compares_whole_words_and_keeps_a_modal_with_its_not",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -5652,7 +5652,7 @@
     {
       "original": "tests/test_rulings.py:518",
       "function": "test_search_finds_a_modal_with_its_not_through_a_json_escape",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"
@@ -5661,7 +5661,7 @@
     {
       "original": "tests/test_rulings.py:537",
       "function": "test_search_ranks_on_the_words_as_it_matches_them",
-      "source_sha256": "027f4b29cafa78244de90d0dbbe965d69201241c2b3c63857688577a585efa40",
+      "source_sha256": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
       "status": "covered",
       "proofs": [
         "R"

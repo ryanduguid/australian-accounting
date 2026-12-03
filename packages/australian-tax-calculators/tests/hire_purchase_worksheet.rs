@@ -410,6 +410,47 @@ fn albert_s_second_freezer() {
     assert_eq!(amount(&run(half).unwrap(), "input_tax_credit"), "1827.28");
 }
 
+/// The credit on the interest lands on an exact half cent: $6,315 financed at
+/// exactly 10% a month, so $631.50 of interest a month. Over 2 months at 5.5%
+/// creditable purpose it is 1,263.00 x 0.055 / 11 = 69.465 / 11 = $6.315,
+/// $6.32 half up; dividing by 11 first gave 6.3149...9 and $6.31. Over 3
+/// months the journals share it out as the credit to date less the last:
+/// 631.50 x 0.055 / 11 = $3.1575, $3.16; 1,263.00 x 0.055 / 11 = $6.315,
+/// $6.32 to date, so $3.16; the whole 1,894.50 x 0.055 / 11 = $9.4725,
+/// $9.47, so the last is $3.15. Dividing first cut the second month's figure
+/// to date to $6.31, giving 3.16, 3.15 and 3.16.
+#[test]
+fn a_half_cent_credit_on_the_interest_rounds_up() {
+    let gst = |purpose: &str| {
+        json!({"registered": true, "accounting_basis": "accruals",
+               "creditable_purpose": purpose, "asset": "other"})
+    };
+    let facts = |instalments: u32, purpose: &str| {
+        json!({"amount_financed": "6315.00", "instalment": "631.50", "instalments": instalments,
+               "balloon": "6315.00", "gst": gst(purpose)})
+    };
+    let r = run(facts(2, "0.055")).unwrap();
+    assert_eq!(interest(&r), ["631.50", "631.50"]);
+    assert_eq!(amount(&r, "credit_on_interest"), "6.32");
+    let r = run(facts(3, "0.055")).unwrap();
+    assert_eq!(amount(&r, "credit_on_interest"), "9.47");
+    let deferred: Vec<String> = r["journals"]["periods"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(lines)
+        .filter(|line| line.starts_with("deferred_interest_gst"))
+        .collect();
+    assert_eq!(
+        deferred,
+        [
+            "deferred_interest_gst 3.16 0.00",
+            "deferred_interest_gst 3.16 0.00",
+            "deferred_interest_gst 3.15 0.00",
+        ]
+    );
+}
+
 /// Darren's car ('Purchasing a motor vehicle'): $91,242.80, worth more than
 /// the $69,883 car limit for 2026-27 and not quoted for, so s 69-10(1) caps
 /// the credit on the car at 1/11 of that limit. Without an invoice that

@@ -43,6 +43,13 @@ coverage:
         if_not_found: success
         flags:
           - australian-tax-calculators
+      # The npm package's crate, measured whole by calculators-npm.yml.
+      payg-withholding-npm:
+        target: 100%
+        threshold: 0%
+        if_not_found: success
+        flags:
+          - payg-withholding-npm
     patch:
       default:
         informational: true

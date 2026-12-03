@@ -2,8 +2,43 @@
 
 ## Unreleased
 
+### Changed
+
+- `payroll-tax-group` refuses a group member whose `interstate_wages` is
+  omitted in every jurisdiction (`payroll_tax_group.fact_invalid`), as each
+  Act works the group's result on its actual interstate wages; state
+  `"0.00"` where a member paid none. Victoria, Queensland, Western
+  Australia, South Australia and the ACT took an omission as nil, which
+  could find no member liable where a stated figure made the group liable
+  with a $0.00 deduction.
+
+### Fixed
+
+- `help-to-buy`'s `participating_jurisdiction` fact now reads 'a
+  participating State or a Territory (Act s 10)': Help to Buy Act 2024
+  s 15 only administers arrangements in a cooperating State entered before
+  it stopped participating, and s 17 bars new ones there.
+
+## 2.0.0
+
 ### Added
 
+- `cgt-crypto` works out capital gains and losses on crypto assets for
+  2025-26 and 2026-27, from the ATO's crypto asset pages and ITAA 1997
+  ss 104-10, 104-20, 104-25, 108-20, 110-25, 116-20 and 118-10, read on
+  29 November 2026: sales and swaps (a swap's proceeds and the received
+  asset's cost at market value), lost or stolen assets (CGT event C1), an
+  original asset ended by a chain split (C2), a chain split's new asset at a
+  nil cost base, staking rewards and airdrops at their market value (and
+  `ordinary_income` for those that are income), and personal use assets'
+  losses, and gains on those costing $10,000 or less, disregarded. Parcels,
+  the discount and the net capital gain are worked as `cgt-parcels` works
+  them. `derive` covers it. `tests/cgt_crypto.rs` holds it to the ATO's
+  Katrina, Alex, Bobbi and Eloise examples.
+- The release also publishes its x86_64 Linux and Windows executables, byte
+  for byte, as wheels of the PyPI distribution `australian-tax-calculators`,
+  so `uvx australian-tax-calculators` runs this binary. The wheels contain the
+  executable. The Python `austaxcalc` import API ended with 0.2.0.
 - `payroll-tax-group` works New South Wales, Tasmania and the Northern
   Territory from each Act's Sch 1 Pts 3 and 4, read on 27 November 2026:
   the group deduction claimed by the designated group employer, no member
@@ -165,6 +200,52 @@
 
 ### Fixed
 
+- `seniors-pensioners-withholding` lists among its sources the ATO's study
+  and training support loans weekly tax table for payments from 24 September
+  2025 to 30 June 2026, which its 2025-26 study loan component follows.
+- `fbt-meal-entertainment` no longer requires `register_years_expenditure`
+  when `year_ended` is the register's first valid year: s 37CD(3) compares
+  only later years with it, so there is nothing to give. An empty list is
+  still accepted; a later year still requires the list.
+- `rental-property` refuses an `ownership_share` of more than 10 decimal
+  places (new code: `rental_property.precision_exceeded`) and works capital
+  works in the 40-digit context. Within that bound each amount is exact to
+  the cent; a share of 35 places, 0.49999999999999999999999999999999999 of
+  $1,000.01, showed $500.01 of gross rent where it is $500.00, and a 10-place
+  share's capital works could show a cent over.
+- `gst-error-correction`'s debit error time limit begins the day after the
+  earlier return's due date (Acts Interpretation Act 1901 s 36(1) item 6) and
+  ends under s 2G(2). A cutoff on a weekend or stated holiday moves to the
+  next available day under s 36(2). A Saturday 31 October 2026 cutoff moves
+  to Monday 2 November where the Monday is a business day.
+- `foreign-pension-upp`'s shared annuity works the whole dollars of the
+  taxpayer's annuity times B - C over the whole annuity's times D, and
+  `rental-property`'s loan interest works the interest times the rental
+  principal and days available over the whole principal times days held,
+  each divided last, not through the share's 40-digit quotient (the pension)
+  or 2 successive 28-digit quotients (the loan interest; it now divides once
+  in the 40-digit context), which left an exact half cent a cent low: 2/9 of
+  $34,700.94 over 8 years is now $963.92, not $963.91. The relevant share
+  shown is unchanged.
+- `foreign-pension-upp` refuses a relevant number whose `years` has more than
+  10 decimal places or 27 significant digits (new code:
+  `foreign_pension_upp.precision_exceeded`). Within that bound, which the
+  Life Tables' 2 places sit well inside, the deductible amount is exact to
+  the cent, shared or not; a factor of 29 places, such as
+  35.72520837128703652783015066747 years for $20,000 of $60,001 and
+  $107,221.89, showed $1,000.42 where the amount is $1,000.41.
+- `foreign-pension-upp` rounds the excluded amount to the cent before taking
+  it from the annuity, on every method, so the excluded and assessable
+  amounts add up to the annuity: at an exact half cent both rounded up, so
+  $963.915 of a $4,000.00 annuity showed $963.92 excluded and $3,036.09
+  assessable, now $3,036.08.
+- `franking-account` returns the actual franking balance and deferred R&D
+  debit in `rollover`. It also accepts `prior_year_refund_fdt` to credit
+  additional deficit tax on the date the liability arises. The return
+  workings continue to include refunds deemed under s 205-50.
+- `payroll-tax-group` now reports no member liable in Victoria, South Australia
+  and the ACT for the modelled whole-year groups with a designated group
+  employer at or below the group threshold.
 - `super-crystallisation` cites s 307-225 as ITAA 1997, not the ITTPA 1997;
   its income stream refusal still cites ITTPA 1997 s 307-125.
 - `age-pension` refuses `rate_before_november_1986` stated without
@@ -173,6 +254,31 @@
 - `payroll-tax-monthly`'s `jurisdiction` input and README section name New
   South Wales and its actual-wages method only; the input had said `nsw` is
   refused.
+- `work-expenses`' log book method works the deduction as the car expenses
+  times business over total kilometres (the log book's own, when `log_book`
+  is given), not through the business use percentage kept to 40 digits,
+  which left a whole-dollar deduction just under it and the return amount a
+  dollar short: a third of $300.00 now gives $100, not $99. The percentage
+  shown is unchanged.
+- 5 workings divided before they multiplied, so a result on an exact half
+  cent (or, for `entertainer-withholding`, 50 cents) could show one cent or
+  dollar low; each now divides last: `hire-purchase-schedule`'s credit on
+  the interest and its journals' period shares ($1,263.00 of interest at
+  5.5% is now $6.32, not $6.31), `wine-equalisation-tax`'s average
+  wholesale price ($1,000.01 x 3 / 6 is now $500.01, not $500.00),
+  `entertainer-withholding`'s daily amount for several performances a day
+  ($11 x 3 / 6 is now $6, not $5) and `fbt-entertainment-classifier`'s
+  register method GST credit ($1.90 at 55% is now $0.10, not $0.09). Two
+  working texts change to match: `credit_on_interest` is now
+  'total_interest x creditable_purpose / 11' and `daily_withholding` is now
+  'dollars(weekly_withholding x performances_per_day / performances_per_week)'.
+- 4 more workings multiplied by a stored quotient, so a result on an exact
+  half cent could show one cent low; each now divides last, and its working
+  text names the operands in that order: `trade-in`'s decreasing adjustment
+  ($33,003.30 with $5,500 of a $6,000 credit is now $250.03, not $250.02)
+  and the replacement's input tax credit ($2,335.50 at 33% is now $70.07,
+  not $70.06), and `thin-capitalisation`'s group ratio earnings limit and
+  worldwide capital amount (1/22 of $20,900.11 is now $950.01, not $950.00).
 
 ## 1.4.0
 

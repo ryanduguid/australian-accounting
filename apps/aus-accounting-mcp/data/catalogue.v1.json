@@ -10620,7 +10620,7 @@
           },
           "corpus": {
             "additionalProperties": true,
-            "description": "The operator's configured rulings runs: how many are configured and serving, documents served and withheld, the fetch-date range, each reuse notice with the runs carrying it, the non-endorsement statement and how results are ordered.",
+            "description": "The operator's configured rulings runs: how many are configured and serving, documents served and withheld, the fetch-date range, each reuse notice with the runs carrying it and how results are ordered.",
             "title": "Corpus",
             "type": "object"
           },
@@ -10648,7 +10648,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Read one cited paragraph from the configured rulings runs.\n\nPass row_ref exactly as search_ato_rulings returned it; other strings are\nrefused. It names the run, so it keeps meaning the same copy after a newer\nrun is added, and serving says whether that run still serves the document.\nA document a later run excluded is refused from every copy.\nReturns up to 12000 characters of the paragraph from start with the same\ncitation fields as search; when more follows, pass next_start back as start.\nPreserve the citation, the caveats and the non-endorsement statement. Local\nreads only, not a confirmation of the Commissioner's current view.\n",
+      "description": "Read one cited paragraph from the configured rulings runs.\n\nPass row_ref exactly as search_ato_rulings returned it; other strings are\nrefused. It names the run, so it keeps meaning the same copy after a newer\nrun is added, and serving says whether that run still serves the document.\nA document a later run excluded is refused from every copy.\nReturns up to 12000 characters of the paragraph from start with the same\ncitation fields as search; when more follows, pass next_start back as start.\nPreserve the citation and the caveats. Local\nreads only, not a confirmation of the Commissioner's current view.\n",
       "inputSchema": {
         "properties": {
           "row_ref": {
@@ -10725,7 +10725,7 @@
           },
           "corpus": {
             "additionalProperties": true,
-            "description": "The operator's configured rulings runs: how many are configured and serving, documents served and withheld, the fetch-date range, each reuse notice with the runs carrying it, the non-endorsement statement and how results are ordered.",
+            "description": "The operator's configured rulings runs: how many are configured and serving, documents served and withheld, the fetch-date range, each reuse notice with the runs carrying it and how results are ordered.",
             "title": "Corpus",
             "type": "object"
           },

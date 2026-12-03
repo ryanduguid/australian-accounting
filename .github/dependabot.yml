@@ -122,6 +122,24 @@ updates:
       default-days: 7
     open-pull-requests-limit: 1
 
+  # The commands the workflows run.
+  - package-ecosystem: cargo
+    directory: /tools/ci-tools
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+
+  # The PAYG withholding npm package's WebAssembly crate.
+  - package-ecosystem: cargo
+    directory: /tools/payg-withholding-npm
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+
   # The Worker's Miniflare and Wrangler test harness. Its package.json
   # overrides are keyed to the pinned Miniflare and to Undici below 7.30.1, so
   # a bump drops what no longer applies; check the README's override note.
@@ -147,3 +165,33 @@ updates:
     groups:
       connector-npm:
         patterns: ["*"]
+  - package-ecosystem: rust-toolchain
+    directories:
+      - /apps/au-accounting
+      - /apps/aus-accounting-mcp
+      - /apps/lodgeit-calculator-adapter
+      - /packages/ato-benchmark-compare
+      - /packages/au-tax-rates-data
+      - /packages/australian-tax-calculators
+      - /packages/div7a-loan-review
+      - /packages/div7a-loan-review/wasm
+      - /packages/gst-review
+      - /packages/lodgment-calendar
+      - /packages/payday-super-checker
+      - /packages/payday-super-checker/wasm
+      - /packages/solomons-sword
+      - /packages/the-exchequer-tally
+      - /packages/the-wip-tally
+      - /tools/ci-tools
+      - /tools/fixture-screen
+      - /tools/payg-withholding-npm
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      rust-toolchain:
+        # One PR for every directory, not one per directory.
+        group-by: dependency-name
+        patterns:
+          - "*"

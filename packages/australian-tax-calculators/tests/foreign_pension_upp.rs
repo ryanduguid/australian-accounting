@@ -102,6 +102,98 @@ fn a_shared_annuity_takes_the_whole_dollar_share() {
 }
 
 #[test]
+fn a_shared_annuitys_half_cent_rounds_up() {
+    // A = $4,000 / $18,000, so $34,700.94 x A / 8 = $963.915 exactly; worked
+    // through the share kept to 40 digits it showed $963.91.
+    let input = with(
+        formula("4000.00", "34700.94", "0.00", "term_years", "8"),
+        "total_annuity_derived",
+        json!("18000.00"),
+    );
+    let out = run(&input);
+    assert_eq!(amount(&out, "deductible_amount"), "963.92");
+    // $4,000.00 - $963.92.
+    assert_eq!(amount(&out, "assessable_amount"), "3036.08");
+    assert_eq!(
+        out["rates"]["relevant_share"],
+        format!("0.{}", "2".repeat(40))
+    );
+}
+
+fn in_cents(amount: &str) -> i128 {
+    amount.replace('.', "").parse().unwrap()
+}
+
+#[test]
+fn the_excluded_and_assessable_amounts_add_up_to_the_annuity() {
+    // Each deductible amount is a half cent, or a hair above one, so the
+    // excluded amount rounds up and the assessable amount is the rest.
+    let cases = [
+        // $4,000 / $18,000 x $34,700.94 / 8 = $963.915.
+        (
+            with(
+                formula("4000.00", "34700.94", "0.00", "term_years", "8"),
+                "total_annuity_derived",
+                json!("18000.00"),
+            ),
+            "963.92",
+            "3036.08",
+        ),
+        // $97,807,468,433 / $533,241,206,723 x $726,434,862,929.13 over
+        // 26,648,636,312,714.6419816213 years: a hair above $0.005.
+        (
+            with(
+                formula(
+                    "97807468433.14",
+                    "726434862929.13",
+                    "0.00",
+                    "term_years",
+                    "26648636312714.6419816213",
+                ),
+                "total_annuity_derived",
+                json!("533241206723.43"),
+            ),
+            "0.01",
+            "97807468433.13",
+        ),
+        // $100.01 / 2 = $50.005.
+        (
+            formula("1000.00", "100.01", "0.00", "term_years", "2"),
+            "50.01",
+            "949.99",
+        ),
+        // $100,000.10 / 20 = $5,000.005.
+        (
+            formula(
+                "12000.00",
+                "100000.10",
+                "0.00",
+                "life_expectation_factor",
+                "20",
+            ),
+            "5000.01",
+            "6999.99",
+        ),
+        // 25% of $6,000.02 = $1,500.005.
+        (
+            shortcut("dutch_svb_fallback", "6000.02"),
+            "1500.01",
+            "4500.01",
+        ),
+    ];
+    for (input, excluded, assessable) in cases {
+        let out = run(&input);
+        assert_eq!(amount(&out, "excluded_amount"), excluded, "{input}");
+        assert_eq!(amount(&out, "assessable_amount"), assessable, "{input}");
+        assert_eq!(
+            in_cents(excluded) + in_cents(assessable),
+            in_cents(input["annuity_derived"].as_str().unwrap()),
+            "{input}"
+        );
+    }
+}
+
+#[test]
 fn the_deductible_amount_cannot_exclude_more_than_the_annuity() {
     let out = run(&formula(
         "15000.00",
@@ -244,4 +336,72 @@ fn only_a_term_of_years_or_one_life_is_a_relevant_number() {
         json!({"basis": "term_years", "years": "151"}),
     );
     assert_eq!(amount(&run(&long), "deductible_amount"), "100.00");
+}
+
+fn shared(annuity: &str, total: &str, price: &str, years: &str) -> Value {
+    with(
+        formula(annuity, price, "0.00", "life_expectation_factor", years),
+        "total_annuity_derived",
+        json!(total),
+    )
+}
+
+#[test]
+fn a_relevant_number_is_capped_at_10_places_and_27_digits() {
+    // At the edge: 10 places, $963.915 as at 8 years, so $963.92.
+    let ten = run(&shared("4000.00", "18000.00", "34700.94", "8.0000000000"));
+    assert_eq!(amount(&ten, "deductible_amount"), "963.92");
+    // 27 digits: $1,000,000,000,000 / 1e16 years is $0.0001, so nil.
+    let wide = run(&formula(
+        "100.00",
+        "1000000000000.00",
+        "0.00",
+        "term_years",
+        "10000000000000000.0000000000",
+    ));
+    assert_eq!(amount(&wide, "deductible_amount"), "0.00");
+    assert_eq!(amount(&wide, "assessable_amount"), "100.00");
+    // One place over, one digit over, and inputs that showed a cent high
+    // (exact: $1,000.41, $1,017.49, $0.10 and $1,000,000,000.01).
+    for input in [
+        shared("4000.00", "18000.00", "34700.94", "8.00000000000"),
+        formula(
+            "100.00",
+            "1000000000000.00",
+            "0.00",
+            "term_years",
+            "100000000000000000.0000000000",
+        ),
+        shared(
+            "20000.00",
+            "60001.00",
+            "107221.89",
+            "35.72520837128703652783015066747",
+        ),
+        shared(
+            "20000.00",
+            "60001.00",
+            "13182.23",
+            "4.318452113549562469396822606499",
+        ),
+        shared(
+            "999999999989.00",
+            "999999999999.00",
+            "160004999999.84",
+            "1523857142840.38047619047619",
+        ),
+        formula(
+            "1.00",
+            "1407407408.91",
+            "0.00",
+            "term_years",
+            "1.407407408888888888866666666667",
+        ),
+    ] {
+        assert_eq!(
+            code(&input),
+            "foreign_pension_upp.precision_exceeded",
+            "{input}"
+        );
+    }
 }

@@ -415,5 +415,5 @@ pub(super) fn provenance(catalogue: &Catalogue) -> Value {
             notices.push(json!({"notice":run.notice,"notice_url":run.url,"runs":[run.name]}));
         }
     }
-    json!({"runs_configured":catalogue.runs.len(),"runs_serving":runs.len(),"documents_serving":catalogue.owner.len(),"documents_withheld":catalogue.withheld.len(),"fetched_on_earliest":runs.iter().map(|r|&r.date).min(),"fetched_on_latest":runs.iter().map(|r|&r.date).max(),"reuse_notices":notices,"non_endorsement":policy("NON_ENDORSEMENT"),"ranking":policy("RANKING_NOTE")})
+    json!({"runs_configured":catalogue.runs.len(),"runs_serving":runs.len(),"documents_serving":catalogue.owner.len(),"documents_withheld":catalogue.withheld.len(),"fetched_on_earliest":runs.iter().map(|r|&r.date).min(),"fetched_on_latest":runs.iter().map(|r|&r.date).max(),"reuse_notices":notices,"ranking":policy("RANKING_NOTE")})
 }

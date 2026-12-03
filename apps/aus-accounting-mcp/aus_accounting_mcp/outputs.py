@@ -769,7 +769,7 @@ RulingsProvenance = Annotated[
         description=(
             "The operator's configured rulings runs: how many are configured and serving, "
             "documents served and withheld, the fetch-date range, each reuse notice with the "
-            "runs carrying it, the non-endorsement statement and how results are ordered."
+            "runs carrying it and how results are ordered."
         )
     ),
 ]

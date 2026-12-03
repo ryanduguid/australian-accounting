@@ -62,6 +62,26 @@ fn both_methods_match_the_library_example() {
     assert_eq!(a["amounts"]["taxable_value"], "71000.00");
 }
 
+/// s 37CD(3) compares later years with the first valid year, so in that year
+/// `register_years_expenditure` may be omitted; a later year needs it.
+#[test]
+fn the_first_valid_year_needs_no_earlier_years() {
+    let mut input = json!({
+        "method": "12_week_register", "meal_entertainment_expenditure": "177500.00",
+        "register_fringe_benefits_value": "400.00", "register_meal_entertainment_value": "1000.00",
+        "register_first_year": 2026,
+    });
+    assert_eq!(
+        meal(input.clone()).unwrap()["amounts"]["taxable_value"],
+        "71000.00"
+    );
+    input["register_first_year"] = json!(2025);
+    assert_eq!(
+        meal(input),
+        Err("register_years_expenditure is required with method 12_week_register when year_ended is after register_first_year (FBTAA s 37CD(3))".to_string())
+    );
+}
+
 #[test]
 fn the_register_percentage_stays_exact() {
     // 1000 / 3000 is 33.33...%, shown to 2 places but applied unrounded:

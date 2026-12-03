@@ -25,8 +25,7 @@ Snapshots keep each page's visible text with non-breaking and other Unicode spac
 turned into plain spaces.
 
 That material is not licensed under LICENSE, which covers the code and the other
-original material in this directory. The Australian Taxation Office has
-not endorsed this software.
+original material in this directory.
 
 Versions released before this change keep the licences they were released with,
 including any future grants under those terms.
