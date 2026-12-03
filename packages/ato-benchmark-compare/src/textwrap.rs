@@ -104,6 +104,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_long_word_after_a_full_line_starts_the_next() {
+        // textwrap.wrap("abcd efghijklmno", 5): the space fills the line, so
+        // the long word is broken only on the lines after it.
+        assert_eq!(wrap("abcd efghijklmno", 5), ["abcd", "efghi", "jklmn", "o"]);
+    }
+
+    #[test]
     fn wraps_like_python_textwrap() {
         // textwrap.wrap("validate a human acknowledgement/escalation record", 24)
         assert_eq!(

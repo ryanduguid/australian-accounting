@@ -148,17 +148,20 @@ mod tests {
                     .map(|(_, v)| v.to_string())
             }
         };
-        let unasked = || -> Option<(i64, i64)> { panic!("the terminal is not asked") };
+        let asked = std::cell::Cell::new(0);
+        let terminal = || {
+            asked.set(asked.get() + 1);
+            Some((60, 20))
+        };
         // Both variables set: $COLUMNS, and the terminal is never asked.
         assert_eq!(
-            columns_from(env(&[("COLUMNS", "100"), ("LINES", "30")]), unasked),
+            columns_from(env(&[("COLUMNS", "100"), ("LINES", "30")]), terminal),
             100
         );
+        assert_eq!(asked.get(), 0);
         // $COLUMNS alone still wins once the terminal has been asked.
-        assert_eq!(
-            columns_from(env(&[("COLUMNS", "100")]), || Some((60, 20))),
-            100
-        );
+        assert_eq!(columns_from(env(&[("COLUMNS", "100")]), terminal), 100);
+        assert_eq!(asked.get(), 1);
         assert_eq!(
             columns_from(env(&[("COLUMNS", "0"), ("LINES", "30")]), || Some((60, 20))),
             60

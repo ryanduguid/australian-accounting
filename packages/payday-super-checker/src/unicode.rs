@@ -108,6 +108,12 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_hangul_syllable_decomposes_with_and_without_a_final() {
+        assert_eq!(nfkd("\u{AC00}"), "\u{1100}\u{1161}");
+        assert_eq!(nfkd("\u{AC01}"), "\u{1100}\u{1161}\u{11A8}");
+    }
+
+    #[test]
     fn nfkc_matches_python() {
         assert_eq!(nfkc("e\u{301}"), "\u{E9}");
         assert_eq!(nfkc("\u{FB01}"), "fi");

@@ -104,6 +104,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_long_word_after_a_full_line_starts_the_next() {
+        // textwrap.wrap("abcd efghijklmno", 5): the space fills the line, so
+        // the long word is broken only on the lines after it.
+        assert_eq!(wrap("abcd efghijklmno", 5), ["abcd", "efghi", "jklmn", "o"]);
+    }
+
+    #[test]
     fn a_long_word_breaks_after_its_last_hyphen_that_fits() {
         // CPython 3.14 on the Linux test host: textwrap.wrap(text, width).
         assert_eq!(wrap("ab-12345678", 5), ["ab-", "12345", "678"]);
