@@ -175,23 +175,13 @@ fn amount(value: &str, field: &str, source_row: &str, optional: bool) -> Result<
 /// within Python's 4,300-digit conversion limit.
 fn canonical_int(value: &str) -> bool {
     let canonical = value == "0"
-        || (value
-            .bytes()
-            .next()
-            .is_some_and(|b| (b'1'..=b'9').contains(&b))
+        || (!value.is_empty()
+            && !value.starts_with("0")
             && value.bytes().all(|b| b.is_ascii_digit()));
     canonical && value.len() <= 4300
 }
 
-fn parse_data_row(values: &[String], seen: &mut BTreeSet<String>) -> Result<ReportRow> {
-    let get = |field: &str| -> &str {
-        let i = EXPECTED_REPORT_HEADER
-            .iter()
-            .position(|h| *h == field)
-            .expect("a column");
-        &values[i]
-    };
-    let row_text = get("row");
+fn checked_source_row(row_text: &str, seen: &mut BTreeSet<String>) -> Result<String> {
     if !canonical_int(row_text) || row_text == "0" {
         return Err(pack_error(format!(
             "source row {row_text} row must be a positive integer"
@@ -201,30 +191,35 @@ fn parse_data_row(values: &[String], seen: &mut BTreeSet<String>) -> Result<Repo
     if !seen.insert(source_row.clone()) {
         return Err(pack_error(format!("duplicate source row {source_row}")));
     }
-    if get("employee_id").is_empty() {
+    Ok(source_row)
+}
+
+fn check_text_fields(
+    source_row: &str,
+    employee_id: &str,
+    pathway: &str,
+    verdict: &str,
+) -> Result<()> {
+    if employee_id.is_empty() {
         return Err(pack_error(format!(
             "source row {source_row} has a blank employee_id"
         )));
     }
-    if get("pathway").is_empty() {
+    if pathway.is_empty() {
         return Err(pack_error(format!(
             "source row {source_row} has a blank pathway"
         )));
     }
-    let verdict = get("verdict");
     if !VERDICTS.contains(&verdict) {
         return Err(pack_error(format!(
             "source row {source_row} has unsupported verdict {}",
             pytext::repr(verdict)
         )));
     }
-    let qe_day = iso_date(get("qe_day"), "qe_day", &source_row, false)?.expect("required");
-    let sg_amount = amount(get("sg_amount"), "sg_amount", &source_row, false)?.expect("required");
-    let mut exposure = Vec::new();
-    for field in EXPOSURE_FIELDS {
-        exposure.push(amount(get(field), field, &source_row, true)?);
-    }
-    let exposed = verdict == "LATE" || verdict == "UNPAID";
+    Ok(())
+}
+
+fn check_exposure(source_row: &str, exposed: bool, exposure: &[Option<Decimal>]) -> Result<()> {
     if exposed {
         let Some(shortfall) = &exposure[0] else {
             return Err(pack_error(format!(
@@ -265,7 +260,10 @@ fn parse_data_row(values: &[String], seen: &mut BTreeSet<String>) -> Result<Repo
             "source row {source_row} non-exposed verdict carries exposure amounts"
         )));
     }
-    let candidates = get("unassessable_between");
+    Ok(())
+}
+
+fn check_candidates(source_row: &str, verdict: &str, candidates: &str) -> Result<()> {
     if !candidates.is_empty() && verdict != "UNKNOWN" {
         return Err(pack_error(format!(
             "source row {source_row} carries candidate verdicts but is not UNKNOWN"
@@ -280,7 +278,10 @@ fn parse_data_row(values: &[String], seen: &mut BTreeSet<String>) -> Result<Repo
             )));
         }
     }
-    let days_text = get("days_late");
+    Ok(())
+}
+
+fn checked_days_late(source_row: &str, days_text: &str, exposed: bool) -> Result<Option<String>> {
     let days_late = if days_text.is_empty() {
         None
     } else if canonical_int(days_text) {
@@ -295,6 +296,32 @@ fn parse_data_row(values: &[String], seen: &mut BTreeSet<String>) -> Result<Repo
             "source row {source_row} exposed verdict has no days_late"
         )));
     }
+    Ok(days_late)
+}
+
+fn parse_data_row(values: &[String], seen: &mut BTreeSet<String>) -> Result<ReportRow> {
+    let get = |field: &str| -> &str {
+        let i = EXPECTED_REPORT_HEADER
+            .iter()
+            .position(|h| *h == field)
+            .expect("a column");
+        &values[i]
+    };
+    let row_text = get("row");
+    let source_row = checked_source_row(row_text, seen)?;
+    let verdict = get("verdict");
+    check_text_fields(&source_row, get("employee_id"), get("pathway"), verdict)?;
+    let qe_day = iso_date(get("qe_day"), "qe_day", &source_row, false)?.expect("required");
+    let sg_amount = amount(get("sg_amount"), "sg_amount", &source_row, false)?.expect("required");
+    let mut exposure = Vec::new();
+    for field in EXPOSURE_FIELDS {
+        exposure.push(amount(get(field), field, &source_row, true)?);
+    }
+    let exposed = verdict == "LATE" || verdict == "UNPAID";
+    check_exposure(&source_row, exposed, &exposure)?;
+    let candidates = get("unassessable_between");
+    check_candidates(&source_row, verdict, candidates)?;
+    let days_late = checked_days_late(&source_row, get("days_late"), exposed)?;
     let due_date = iso_date(get("due_date"), "due_date", &source_row, true)?;
     Ok(ReportRow {
         source_row: RowNumber(source_row),
@@ -367,16 +394,7 @@ fn join(root: &str, name: &str) -> String {
     }
 }
 
-/// Validate report bytes; the projected format is an explicit opt-in.
-pub fn parse_report_snapshot(
-    data: &[u8],
-    source: &str,
-    identifiers_omitted: bool,
-) -> Result<ReportSnapshot> {
-    // Python took a Path, so the source reads as pathlib prints it ("" is ".").
-    let source = PyPath::new(source).display();
-    let source = source.as_str();
-    let digest = hex(&Sha256::digest(data));
+fn read_table(data: &[u8], source: &str) -> Result<Vec<Vec<String>>> {
     let body_bytes = data.strip_prefix(b"\xef\xbb\xbf").unwrap_or(data);
     if std::str::from_utf8(body_bytes).is_err() {
         return Err(pack_error(format!("{source} is not UTF-8 CSV")));
@@ -394,36 +412,43 @@ pub fn parse_report_snapshot(
             }
         }
     }
-    if identifiers_omitted {
-        let projected: Vec<&str> = EXPECTED_REPORT_HEADER
-            .iter()
-            .copied()
-            .filter(|c| *c != "employee_id")
-            .collect();
-        if table.is_empty() || table[0] != projected {
+    Ok(table)
+}
+
+fn project_identifiers(table: &mut [Vec<String>]) -> Result<()> {
+    let projected: Vec<&str> = EXPECTED_REPORT_HEADER
+        .iter()
+        .copied()
+        .filter(|c| *c != "employee_id")
+        .collect();
+    if table.is_empty() || table[0] != projected {
+        return Err(pack_error(
+            "expected the 17-column report without identifiers".into(),
+        ));
+    }
+    for values in table.iter_mut().skip(1) {
+        if values.len() != projected.len() {
             return Err(pack_error(
-                "expected the 17-column report without identifiers".into(),
+                "projected report row must have 17 fields".into(),
             ));
         }
-        for values in table.iter_mut().skip(1) {
-            if values.len() != projected.len() {
-                return Err(pack_error(
-                    "projected report row must have 17 fields".into(),
-                ));
-            }
-            let marker = if values[0] == "NOTE" {
-                values[0] = String::new();
-                "NOTE"
-            } else {
-                "omitted"
-            };
-            values.insert(1, marker.into());
-        }
-        table[0] = EXPECTED_REPORT_HEADER
-            .iter()
-            .map(|s| s.to_string())
-            .collect();
+        let marker = if values[0] == "NOTE" {
+            values[0] = String::new();
+            "NOTE"
+        } else {
+            "omitted"
+        };
+        values.insert(1, marker.into());
     }
+    table[0] = EXPECTED_REPORT_HEADER
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    Ok(())
+}
+
+/// The data and NOTE rows below the exact report header.
+fn checked_body<'a>(table: &'a [Vec<String>], source: &str) -> Result<&'a [Vec<String>]> {
     if table.is_empty() || table[0] != EXPECTED_REPORT_HEADER {
         return Err(pack_error(format!(
             "{source} must use the exact 18-column payday-super-checker report header"
@@ -439,6 +464,30 @@ pub fn parse_report_snapshot(
             )));
         }
     }
+    Ok(body)
+}
+
+fn check_note_rows(note_rows: &[usize], body_len: usize, source: &str) -> Result<()> {
+    if note_rows.is_empty() {
+        return Err(pack_error(format!(
+            "{source} must end with one terminal NOTE row"
+        )));
+    }
+    if note_rows.len() != 1 {
+        return Err(pack_error(format!(
+            "{source} must contain exactly one NOTE row"
+        )));
+    }
+    if note_rows[0] != body_len - 1 {
+        return Err(pack_error(format!(
+            "{source} NOTE row must be the terminal NOTE row"
+        )));
+    }
+    Ok(())
+}
+
+/// The producer's provenance text from the one terminal NOTE row.
+fn terminal_notes<'a>(body: &'a [Vec<String>], source: &str) -> Result<&'a String> {
     let field = |values: &[String], name: &str| -> usize {
         let _ = values;
         EXPECTED_REPORT_HEADER
@@ -460,21 +509,7 @@ pub fn parse_report_snapshot(
         .filter(|(_, v)| is_terminal_note(v))
         .map(|(i, _)| i)
         .collect();
-    if note_rows.is_empty() {
-        return Err(pack_error(format!(
-            "{source} must end with one terminal NOTE row"
-        )));
-    }
-    if note_rows.len() != 1 {
-        return Err(pack_error(format!(
-            "{source} must contain exactly one NOTE row"
-        )));
-    }
-    if note_rows[0] != body.len() - 1 {
-        return Err(pack_error(format!(
-            "{source} NOTE row must be the terminal NOTE row"
-        )));
-    }
+    check_note_rows(&note_rows, body.len(), source)?;
     let note = &body[body.len() - 1];
     let notes = &note[field(note, "notes")];
     let unexpected = EXPECTED_REPORT_HEADER
@@ -486,6 +521,25 @@ pub fn parse_report_snapshot(
             "{source} has a malformed terminal NOTE row"
         )));
     }
+    Ok(notes)
+}
+
+/// Validate report bytes; the projected format is an explicit opt-in.
+pub fn parse_report_snapshot(
+    data: &[u8],
+    source: &str,
+    identifiers_omitted: bool,
+) -> Result<ReportSnapshot> {
+    // Python took a Path, so the source reads as pathlib prints it ("" is ".").
+    let source = PyPath::new(source).display();
+    let source = source.as_str();
+    let digest = hex(&Sha256::digest(data));
+    let mut table = read_table(data, source)?;
+    if identifiers_omitted {
+        project_identifiers(&mut table)?;
+    }
+    let body = checked_body(&table, source)?;
+    let notes = terminal_notes(body, source)?;
     let data_rows = &body[..body.len() - 1];
     if data_rows.is_empty() {
         return Err(pack_error(format!(
@@ -550,9 +604,8 @@ fn priority(verdict: &str) -> u8 {
     }
 }
 
-/// Render a deterministic review index without employee identifiers.
-pub fn render_practitioner_pack(snapshot: &ReportSnapshot, decision_log: bool) -> Result<String> {
-    let count = |v: &str| snapshot.rows.iter().filter(|r| r.verdict == v).count();
+/// The displayed low and high SG-charge totals across LATE and UNPAID rows.
+fn exposure_totals(snapshot: &ReportSnapshot) -> Result<(Decimal, Decimal)> {
     let exposed: Vec<&ReportRow> = snapshot
         .rows
         .iter()
@@ -570,6 +623,11 @@ pub fn render_practitioner_pack(snapshot: &ReportSnapshot, decision_log: bool) -
             total_high = total_high.add(v)?;
         }
     }
+    Ok((total_low, total_high))
+}
+
+fn summary_lines(snapshot: &ReportSnapshot) -> Vec<String> {
+    let count = |v: &str| snapshot.rows.iter().filter(|r| r.verdict == v).count();
     let status = if snapshot.needs_attention() {
         "ATTENTION REQUIRED"
     } else {
@@ -599,19 +657,40 @@ pub fn render_practitioner_pack(snapshot: &ReportSnapshot, decision_log: bool) -
         "| --- | ---: |".into(),
     ];
     lines.extend(VERDICTS.iter().map(|v| format!("| {v} | {} |", count(v))));
-    lines.extend([
-        String::new(),
-        format!(
-            "The displayed experimental SG-charge range across LATE and UNPAID rows is \
-             **{} to {}**. Reconcile it to the source \
-             report; it is not an ATO assessment.",
-            dollars(&total_low),
-            dollars(&total_high)
-        ),
-        String::new(),
-        "## Review queue".into(),
-        String::new(),
-    ]);
+    lines
+}
+
+fn queue_row(row: &ReportRow) -> String {
+    let due = row
+        .due_date
+        .map_or_else(|| "not established".to_string(), |d| d.isoformat());
+    let mut verdict = row.verdict.clone();
+    if !row.unassessable_between.is_empty() {
+        verdict.push_str(&format!(" ({})", row.unassessable_between));
+    }
+    let range = match (
+        row.amount("sgc_estimate_low"),
+        row.amount("sgc_estimate_high"),
+    ) {
+        (Some(low), Some(high)) => format!("{} to {}", dollars(low), dollars(high)),
+        _ => "not displayed".into(),
+    };
+    let mut task = review_task(row);
+    if !row.caveats.is_empty() {
+        task.push_str(&format!(" Checker caveat: {}", row.caveats));
+    }
+    format!(
+        "| [ ] | source row {} | {} | {} | {} | {} | {} |",
+        row.source_row.0,
+        row.qe_day.isoformat(),
+        markdown(&due),
+        markdown(&verdict),
+        markdown(&range),
+        markdown(&task)
+    )
+}
+
+fn push_review_queue(lines: &mut Vec<String>, snapshot: &ReportSnapshot) {
     let mut attention: Vec<&ReportRow> = snapshot
         .rows
         .iter()
@@ -645,36 +724,13 @@ pub fn render_practitioner_pack(snapshot: &ReportSnapshot, decision_log: bool) -
             "| --- | --- | --- | --- | --- | ---: | --- |".into(),
         ]);
         for row in attention {
-            let due = row
-                .due_date
-                .map_or_else(|| "not established".to_string(), |d| d.isoformat());
-            let mut verdict = row.verdict.clone();
-            if !row.unassessable_between.is_empty() {
-                verdict.push_str(&format!(" ({})", row.unassessable_between));
-            }
-            let range = match (
-                row.amount("sgc_estimate_low"),
-                row.amount("sgc_estimate_high"),
-            ) {
-                (Some(low), Some(high)) => format!("{} to {}", dollars(low), dollars(high)),
-                _ => "not displayed".into(),
-            };
-            let mut task = review_task(row);
-            if !row.caveats.is_empty() {
-                task.push_str(&format!(" Checker caveat: {}", row.caveats));
-            }
-            lines.push(format!(
-                "| [ ] | source row {} | {} | {} | {} | {} | {} |",
-                row.source_row.0,
-                row.qe_day.isoformat(),
-                markdown(&due),
-                markdown(&verdict),
-                markdown(&range),
-                markdown(&task)
-            ));
+            lines.push(queue_row(row));
         }
         lines.push(String::new());
     }
+}
+
+fn push_sign_off(lines: &mut Vec<String>, decision_log: bool) {
     lines.extend([
         if decision_log {
             "## Review checklist"
@@ -708,6 +764,27 @@ pub fn render_practitioner_pack(snapshot: &ReportSnapshot, decision_log: bool) -
             String::new(),
         ]);
     }
+}
+
+/// Render a deterministic review index without employee identifiers.
+pub fn render_practitioner_pack(snapshot: &ReportSnapshot, decision_log: bool) -> Result<String> {
+    let (total_low, total_high) = exposure_totals(snapshot)?;
+    let mut lines = summary_lines(snapshot);
+    lines.extend([
+        String::new(),
+        format!(
+            "The displayed experimental SG-charge range across LATE and UNPAID rows is \
+             **{} to {}**. Reconcile it to the source \
+             report; it is not an ATO assessment.",
+            dollars(&total_low),
+            dollars(&total_high)
+        ),
+        String::new(),
+        "## Review queue".into(),
+        String::new(),
+    ]);
+    push_review_queue(&mut lines, snapshot);
+    push_sign_off(&mut lines, decision_log);
     Ok(lines.join("\n"))
 }
 

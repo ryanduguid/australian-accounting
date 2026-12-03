@@ -797,7 +797,7 @@ fn integer(value: &str) -> Result<String, String> {
     for ch in pytext::strip(value).chars() {
         if ch == '+' || ch == '-' {
             ascii.push(ch);
-        } else if ch != '_' {
+        } else if !"_".contains(ch) {
             ascii.push(
                 char::from_digit(pytext::decimal_value(ch as u32).ok_or_else(invalid)?, 10)
                     .unwrap(),
@@ -811,73 +811,88 @@ fn integer(value: &str) -> Result<String, String> {
     Ok(n.to_string())
 }
 fn dispatch(command: &Command, values: &BTreeMap<&str, String>) -> Result<String, String> {
-    let get = |flag| {
+    let get = |flag: &str| {
         values
             .get(flag)
             .expect("required argument validated")
             .as_str()
     };
-    let dec = |flag| Decimal::parse(get(flag)).expect("validated decimal");
+    let dec = |flag: &str| Decimal::parse(get(flag)).expect("validated decimal");
     let border = "=".repeat(60);
     if command.name == "bre-test" {
-        let fy_text = integer(get("--fy"))?;
-        let fy = crate::termsize::py_int(get("--fy")).expect("validated integer");
-        let test = Bre {
-            fy,
-            turnover: dec("--turnover"),
-            assessable: dec("--assessable"),
-            passive: dec("--passive"),
-        };
-        let res = test
-            .corporate_tax()
-            .map_err(|m| m.replace(&format!("FY{fy}"), &format!("FY{fy_text}")))?;
-        let passive = match test.passive_pct()? {
-            None => "n/a (no assessable income)".into(),
-            Some(p) => format!("{}%", p.fixed(2, false)),
-        };
-        let boolean = |v| if v { "True" } else { "False" };
-        let brepi = match test.brepi() {
-            None => "None",
-            Some(v) => boolean(v),
-        };
-        Ok(format!(
-            "{border}\nBase Rate Entity (BRE) Evaluation - FY{fy_text}\n{border}\nAggregated Turnover:     ${} (< ${}M: {})\nPassive Income Ratio:    {passive} (<= 80%: {brepi})\nBase Rate Entity:        {}\nApplicable Tax Rate:     {}%\nStatutory Basis:         {}\n{NOT_ADVICE}\n{border}\n",
-            test.turnover.fixed(2, true),
-            engine::threshold(fy)?
-                .div(&engine::d("1000000"))
-                .fixed(0, false),
-            boolean(test.turnover_eligible()?),
-            boolean(res.bre),
-            res.rate.mul(&engine::d("100")).fixed(1, false),
-            res.basis
-        ))
+        bre_test(&get, &dec, &border)
     } else {
-        let pct = values
-            .get("--franking-pct")
-            .map(|s| Decimal::parse(s).unwrap())
-            .unwrap_or_else(|| engine::d("100.00"));
-        let s = Statement::new(
-            get("--entity").into(),
-            get("--acn").into(),
-            get("--recipient").into(),
-            Date::parse(get("--payment-date"))?,
-            dec("--amount"),
-            pct,
-            Some(dec("--tax-rate")),
-        )?;
-        Ok(format!(
-            "{border}\nAustralian Dividend Distribution Statement - {}\n{border}\nACN/ABN:                 {}\nRecipient:               {}\nPayment Date:            {}\nFranked Dividend Amount: ${}\nUnfranked Amount:        ${}\nFranking Credit:         ${}\nFranking Percentage:     {}%\nGross Assessable:        ${}\n{NOT_ADVICE}\n{border}\n",
-            s.entity,
-            s.acn,
-            s.recipient,
-            s.date,
-            s.franked.fixed(2, true),
-            s.unfranked.fixed(2, true),
-            s.credit.fixed(2, true),
-            s.pct.fixed(2, false),
-            s.gross().fixed(2, true)
-        ))
+        dividend_statement(values, &get, &dec, &border)
     }
+}
+fn bre_test<'a>(
+    get: &impl Fn(&str) -> &'a str,
+    dec: &impl Fn(&str) -> Decimal,
+    border: &str,
+) -> Result<String, String> {
+    let fy_text = integer(get("--fy"))?;
+    let fy = crate::termsize::py_int(get("--fy")).expect("validated integer");
+    let test = Bre {
+        fy,
+        turnover: dec("--turnover"),
+        assessable: dec("--assessable"),
+        passive: dec("--passive"),
+    };
+    let res = test
+        .corporate_tax()
+        .map_err(|m| m.replace(&format!("FY{fy}"), &format!("FY{fy_text}")))?;
+    let passive = match test.passive_pct()? {
+        None => "n/a (no assessable income)".into(),
+        Some(p) => format!("{}%", p.fixed(2, false)),
+    };
+    let boolean = |v| if v { "True" } else { "False" };
+    let brepi = match test.brepi() {
+        None => "None",
+        Some(v) => boolean(v),
+    };
+    Ok(format!(
+        "{border}\nBase Rate Entity (BRE) Evaluation - FY{fy_text}\n{border}\nAggregated Turnover:     ${} (< ${}M: {})\nPassive Income Ratio:    {passive} (<= 80%: {brepi})\nBase Rate Entity:        {}\nApplicable Tax Rate:     {}%\nStatutory Basis:         {}\n{NOT_ADVICE}\n{border}\n",
+        test.turnover.fixed(2, true),
+        engine::threshold(fy)?
+            .div(&engine::d("1000000"))
+            .fixed(0, false),
+        boolean(test.turnover_eligible()?),
+        boolean(res.bre),
+        res.rate.mul(&engine::d("100")).fixed(1, false),
+        res.basis
+    ))
+}
+fn dividend_statement<'a>(
+    values: &BTreeMap<&str, String>,
+    get: &impl Fn(&str) -> &'a str,
+    dec: &impl Fn(&str) -> Decimal,
+    border: &str,
+) -> Result<String, String> {
+    let pct = values
+        .get("--franking-pct")
+        .map(|s| Decimal::parse(s).unwrap())
+        .unwrap_or_else(|| engine::d("100.00"));
+    let s = Statement::new(
+        get("--entity").into(),
+        get("--acn").into(),
+        get("--recipient").into(),
+        Date::parse(get("--payment-date"))?,
+        dec("--amount"),
+        pct,
+        Some(dec("--tax-rate")),
+    )?;
+    Ok(format!(
+        "{border}\nAustralian Dividend Distribution Statement - {}\n{border}\nACN/ABN:                 {}\nRecipient:               {}\nPayment Date:            {}\nFranked Dividend Amount: ${}\nUnfranked Amount:        ${}\nFranking Credit:         ${}\nFranking Percentage:     {}%\nGross Assessable:        ${}\n{NOT_ADVICE}\n{border}\n",
+        s.entity,
+        s.acn,
+        s.recipient,
+        s.date,
+        s.franked.fixed(2, true),
+        s.unfranked.fixed(2, true),
+        s.credit.fixed(2, true),
+        s.pct.fixed(2, false),
+        s.gross().fixed(2, true)
+    ))
 }
 /// (exit code, stdout, stderr), before platform text-mode newline conversion.
 pub fn run(args: &[String]) -> (i32, String, String) {
