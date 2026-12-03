@@ -221,7 +221,7 @@ accDescr: An assistant using the accounting skills exchanges requests with the A
     corpus -. Locate provisions .-> reviewer
     official -. Check authority .-> reviewer
     style engines fill:#990024,stroke:#E5E4E2,stroke-width:2px,color:#E5E4E2
-    style reviewer fill:#E7162F,stroke:#E5E4E2,stroke-width:2px,color:#000000
+    style reviewer fill:#000000,stroke:#E7162F,stroke-width:2px,color:#E5E4E2
     classDef external fill:#23297A,stroke:#E5E4E2,stroke-width:2px,color:#E5E4E2
     class official external
 ```
