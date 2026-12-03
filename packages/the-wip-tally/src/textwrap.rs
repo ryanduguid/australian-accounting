@@ -92,9 +92,9 @@ pub fn wrap(text: &str, width: usize) -> Vec<String> {
         if line.last().is_some_and(|c| c.trim().is_empty()) {
             line.pop();
         }
-        // Whitespace is normalised and dropped at a line's start, so every line
-        // holds a word or a piece of one.
-        lines.push(line.concat());
+        if !line.is_empty() {
+            lines.push(line.concat());
+        }
     }
     lines
 }
@@ -167,5 +167,12 @@ mod tests {
         // textwrap.wrap("abcd efghijklmno", 5): the space fills the line, so
         // the long word is broken only on the lines after it.
         assert_eq!(wrap("abcd efghijklmno", 5), ["abcd", "efghi", "jklmn", "o"]);
+    }
+
+    #[test]
+    fn width_zero_takes_one_character_a_line() {
+        // Breaking a word at width 0 leaves an empty piece, which makes no line.
+        assert_eq!(wrap("a b", 0), ["a", "b"]);
+        assert_eq!(wrap("abc", 0), ["a", "b", "c"]);
     }
 }

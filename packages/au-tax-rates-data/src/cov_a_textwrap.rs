@@ -17,3 +17,10 @@ fn a_hyphen_with_only_hyphens_before_it_is_not_a_break() {
     assert_eq!(wrap("--abcdefgh", 4), ["--ab", "cdef", "gh"]);
     assert_eq!(wrap("abcdefgh", 3), ["abc", "def", "gh"]);
 }
+
+#[test]
+fn width_zero_takes_one_character_a_line() {
+    // Breaking a word at width 0 leaves an empty piece, which makes no line.
+    assert_eq!(wrap("a b", 0), ["a", "b"]);
+    assert_eq!(wrap("abc", 0), ["a", "b", "c"]);
+}
