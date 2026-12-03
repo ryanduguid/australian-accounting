@@ -90,7 +90,15 @@ jobs:
           sudo apt-get install --yes strace
           rustup component add llvm-tools
       - name: Install cargo-llvm-cov
+        id: install-cargo-llvm-cov
+        continue-on-error: true
         if: runner.os == 'Linux'
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-llvm-cov@0.9.1
+          fallback: none
+      - name: Install cargo-llvm-cov (retry)
+        if: steps.install-cargo-llvm-cov.outcome == 'failure'
         uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-llvm-cov@0.9.1
@@ -279,6 +287,14 @@ jobs:
         with:
           persist-credentials: false
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        id: install-cargo-audit
+        continue-on-error: true
+        with:
+          tool: cargo-audit@0.22.2
+          fallback: none
+      - name: Retry the tool install
+        if: steps.install-cargo-audit.outcome == 'failure'
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-audit@0.22.2
           fallback: none
@@ -288,7 +304,16 @@ jobs:
         working-directory: ${{ inputs.root }}/${{ inputs.package }}
         run: |
           set -o pipefail
-          cargo audit ${{ github.event_name == 'schedule' && '--deny warnings' || '--deny unsound --deny yanked' }} 2>&1 | tee "$RUNNER_TEMP/audit.log"
-          # cargo-audit 0.22.2 exits 0 when it cannot fetch or open the crates.io
-          # index or look a crate up in it, so no crate was checked for being yanked.
-          ! grep -qE "couldn't (check if the package is yanked|update crates.io index|open crates.io index)" "$RUNNER_TEMP/audit.log"
+          # A network failure fetching the advisory database or the crates.io index gets
+          # 2 more tries; any other failure fails the job at once.
+          for attempt in 1 2 3; do
+            status=0
+            cargo audit ${{ github.event_name == 'schedule' && '--deny warnings' || '--deny unsound --deny yanked' }} 2>&1 | tee "$RUNNER_TEMP/audit.log" || status=$?
+            # cargo-audit 0.22.2 exits 0 when it cannot fetch or open the crates.io
+            # index or look a crate up in it, so no crate was checked for being yanked.
+            ! grep -qE "couldn't (check if the package is yanked|update crates.io index|open crates.io index)" "$RUNNER_TEMP/audit.log" || status=1
+            [ "$status" -eq 0 ] && exit 0
+            grep -qE "couldn't (fetch advisory database|check if the package is yanked|update crates.io index|open crates.io index)|error sending request" "$RUNNER_TEMP/audit.log" || exit 1
+            if [ "$attempt" -lt 3 ]; then sleep 20; fi
+          done
+          exit 1

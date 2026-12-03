@@ -7,7 +7,7 @@ description = "Compare profit and loss figures against the ATO small business be
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/ryanduguid/australian-accounting"
 homepage = "https://duguid.com.au/tools/ato-benchmarks/"
-publish = false
+publish = ["crates-io"]
 
 [dependencies]
 num-bigint = "0.5"

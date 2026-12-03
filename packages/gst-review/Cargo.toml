@@ -7,7 +7,7 @@ description = "Review aids for Australian GST coding and BAS-to-ledger reconcili
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/ryanduguid/australian-accounting"
 homepage = "https://duguid.com.au/tools/australian-tax-ai-agents/"
-publish = false
+publish = ["crates-io"]
 
 [dependencies]
 jiff = { version = "1.0.0", default-features = false, features = ["std"] }

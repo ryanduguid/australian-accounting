@@ -19,6 +19,15 @@ allow = [
     "Unicode-3.0",
     "Zlib",
 ]
+exceptions = [
+    # These first-party packages declare AGPL for distribution on crates.io.
+    { crate = "ato-benchmark-compare", allow = ["AGPL-3.0-or-later"] },
+    { crate = "div7a-loan-review", allow = ["AGPL-3.0-or-later"] },
+    { crate = "gst-review", allow = ["AGPL-3.0-or-later"] },
+    { crate = "lodgment-calendar", allow = ["AGPL-3.0-or-later"] },
+    { crate = "payday-super-checker", allow = ["AGPL-3.0-or-later"] },
+    { crate = "the-wip-tally", allow = ["AGPL-3.0-or-later"] },
+]
 
 [licenses.private]
 ignore = true

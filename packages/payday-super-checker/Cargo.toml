@@ -6,7 +6,7 @@ rust-version = "1.99"
 description = "Experimental review aid for Australian payday-super deadlines and SG charge estimates"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/ryanduguid/australian-accounting"
-publish = false
+publish = ["crates-io"]
 
 [[bin]]
 name = "payday-super-check"

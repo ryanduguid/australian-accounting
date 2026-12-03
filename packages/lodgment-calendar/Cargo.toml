@@ -6,7 +6,7 @@ rust-version = "1.99"
 description = "Cited Australian lodgment program dates with explicit unknown facts"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/ryanduguid/australian-accounting"
-publish = false
+publish = ["crates-io"]
 
 [dependencies]
 jiff = { version = "1.0.0", default-features = false, features = ["std", "serde"] }
