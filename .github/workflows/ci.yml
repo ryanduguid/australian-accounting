@@ -418,7 +418,7 @@ jobs:
       # The default toolchain, so llvm-cov's test and report steps share it.
       - run: rustup toolchain install 1.99 --profile minimal --component llvm-tools && rustup default 1.99
       - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-llvm-cov@0.9.1
           fallback: none
