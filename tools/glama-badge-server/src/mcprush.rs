@@ -5,9 +5,7 @@
 //! Offline restyling of the observed Aus Accounting MCP full-card grammar.
 
 use super::validation::{attribute_is, elements, leaf, metadata, number, parse, path_data, shape};
-use super::{
-    IVORY, InvalidBadge, PLATINUM, Result, escaped, require, write_node, write_painted_node,
-};
+use super::{InvalidBadge, PLATINUM, Result, escaped, require, write_node, write_painted_node};
 use roxmltree::Node;
 use std::collections::HashSet;
 
@@ -306,8 +304,6 @@ pub fn restyle(input: &str) -> Result<String> {
                 None
             } else if index == 26 {
                 Some("#000000")
-            } else if [4, 14, 17, 21].contains(&index) {
-                Some(IVORY)
             } else {
                 Some(PLATINUM)
             };

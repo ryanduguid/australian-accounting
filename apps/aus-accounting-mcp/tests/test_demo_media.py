@@ -13,7 +13,6 @@ from scripts.render_demo_image import (
     HEIGHT,
     LEFT_MARGIN,
     LINE_HEIGHT,
-    PROMPT,
     TOP_MARGIN,
     WIDTH,
     proof_lines,
@@ -49,7 +48,6 @@ def test_regenerated_static_proof_matches_committed_image(
     assert frame_count == 1
     assert BACKGROUND == (0, 0, 0)
     assert FOREGROUND == (229, 228, 226)
-    assert PROMPT == (255, 255, 240)
     assert LEFT_MARGIN == 40
     assert TOP_MARGIN == 32
     assert BOTTOM_MARGIN == 32
