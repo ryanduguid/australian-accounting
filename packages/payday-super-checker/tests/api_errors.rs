@@ -137,3 +137,32 @@ fn an_orphan_super_row_keeps_its_unreconciled_refund_flag() {
     assert_eq!(joined["orphans"][0]["refund_unreconciled"], json!(true));
     assert_eq!(joined["orphans"][0]["employee_id"], json!("E9"));
 }
+
+fn join_with_sg_amount(sg_amount: &str) -> Result<Value, String> {
+    let payroll =
+        json!({"employee_id": "E1", "payday": "2026-07-10", "sg_amount": sg_amount, "row": 2});
+    evaluate(
+        "join",
+        &json!({"payroll_rows": [payroll], "super_rows": []}),
+    )
+}
+
+/// The canonical CSV caps `matched_amount` at `sg_amount` itself, as Python's did, so
+/// JSON input with a negative guarantee keeps that figure.
+#[test]
+fn a_negative_sg_amount_caps_the_matched_amount_in_the_canonical_csv() {
+    let joined = join_with_sg_amount("-5.00").unwrap();
+    let csv = joined["canonical_csv"].as_str().unwrap();
+    let mut lines = csv.lines();
+    let header: Vec<&str> = lines.next().unwrap().split(',').collect();
+    let row: Vec<&str> = lines.next().unwrap().split(',').collect();
+    let column = header.iter().position(|h| *h == "matched_amount").unwrap();
+    assert_eq!(row[column], "-5.00", "{csv}");
+}
+
+/// Comparing with a NaN `sg_amount` raises InvalidOperation, so the join fails.
+#[test]
+fn a_nan_sg_amount_fails_the_join() {
+    let error = join_with_sg_amount("NaN").unwrap_err();
+    assert!(error.contains("InvalidOperation"), "{error}");
+}
