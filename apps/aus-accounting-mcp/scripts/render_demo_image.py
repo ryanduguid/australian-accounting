@@ -17,7 +17,6 @@ WIDTH = 1200
 HEIGHT = 720
 BACKGROUND = (0, 0, 0)
 FOREGROUND = (229, 228, 226)
-PROMPT = (255, 255, 240)
 LEFT_MARGIN = 40
 TOP_MARGIN = 32
 BOTTOM_MARGIN = 32
@@ -75,14 +74,11 @@ def render_image(transcript_path: Path, output_path: Path) -> None:
             raise ValueError("quick-proof summary does not fit the image width")
 
     for row, line in enumerate(lines):
-        colour = (
-            PROMPT if line.startswith("$ ") or (line and not line.startswith(" ")) else FOREGROUND
-        )
         draw.text(
             (LEFT_MARGIN, TOP_MARGIN + row * LINE_HEIGHT),
             line,
             font=font,
-            fill=colour,
+            fill=FOREGROUND,
         )
 
     image.save(output_path, format="WEBP", lossless=True, method=6, exact=True)

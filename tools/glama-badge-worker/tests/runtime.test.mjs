@@ -68,7 +68,7 @@ await test('Worker boundary and live rendering contract', async t => {
     assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
     assert.equal(response.headers.get('cache-control'), 'public, max-age=60, must-revalidate');
     const output = await response.text(); styledSample = output;
-    assert.match(output, /#000000/); assert.match(output, /#FFFFF0/); assert.doesNotMatch(output, /linearGradient/);
+    assert.match(output, /#000000/); assert.match(output, /#E5E4E2/); assert.doesNotMatch(output, /#FFFFF0/); assert.doesNotMatch(output, /linearGradient/);
     assert.equal(calls.length, 1);
     assert.equal(calls[0].url, 'https://glama.ai/mcp/' + ids[0] + '/badges/score.svg');
     assert.equal(calls[0].method, 'GET');
