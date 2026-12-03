@@ -11,23 +11,32 @@ use std::borrow::Cow;
 
 use serde_json::{Map, Value, json};
 
+#[cfg(feature = "full")]
 use crate::dates;
 use crate::decimal::{Calc, Decimal, Rounding, Signal, with_precision};
-use crate::metadata::{self as meta, CoefficientRow, Example};
+#[cfg(feature = "full")]
+use crate::metadata::Example;
+use crate::metadata::{self as meta, CoefficientRow};
 use crate::pytext;
 use crate::texts;
 
+#[cfg(feature = "full")]
 mod fbt_benefits;
+#[cfg(feature = "full")]
 pub use fbt_benefits::{
     fbt_board, fbt_housing, fbt_lafha, fbt_residual, fbt_tax_exempt_body_entertainment,
 };
+#[cfg(feature = "full")]
 pub use fbt_benefits::{
     fbt_car_parking, fbt_loan, fbt_meal_entertainment, fbt_meal_entertainment_register,
 };
+#[cfg(feature = "full")]
 pub use fbt_benefits::{
     fbt_debt_waiver, fbt_entertainment_classifier, fbt_expense_payment, fbt_property,
 };
+#[cfg(feature = "full")]
 mod fuel_tax_credits;
+#[cfg(feature = "full")]
 pub use fuel_tax_credits::{FuelArgs, fuel_tax_credits};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -160,6 +169,7 @@ fn lookup<'a, T>(table: &'a [(&str, T)], key: &str) -> &'a T {
 /// The row of an indexed table, each row from its YYYY-MM-DD date to the
 /// next and the last to `until`, that covers the day given; `None` for text
 /// that is not a day or a day outside the table.
+#[cfg(feature = "full")]
 fn dated<'a, T>(given: &Arg, table: &'a [(&str, T)], until: &str) -> Option<&'a T> {
     let day = given.text().filter(|t| dates::parse(t).is_some())?;
     if day < table.first()?.0 || day > until {
@@ -407,6 +417,7 @@ fn precise<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
     with_precision(WORKING_PRECISION, f)
 }
 
+#[cfg(feature = "full")]
 pub fn gst(amount: &Arg, gst_inclusive: &Arg, scope_confirmed: &Arg, year: &Arg) -> Result<Value> {
     let year = scope(scope_confirmed, year, "gst")?;
     let amount = money(amount)?;
@@ -446,6 +457,7 @@ pub fn gst(amount: &Arg, gst_inclusive: &Arg, scope_confirmed: &Arg, year: &Arg)
 /// `gst`'s amounts for a GST-inclusive amount: (id, authority, formula). The
 /// GST steps cite the A New Tax System (Goods and Services Tax) Act 1999
 /// compilation 96 (C2026C00081, from 1 January 2026), read on 16 November 2026.
+#[cfg(feature = "full")]
 const GST_INCLUSIVE_STEPS: [(&str, &str, &str); 3] = [
     (
         "gst",
@@ -465,6 +477,7 @@ const GST_INCLUSIVE_STEPS: [(&str, &str, &str); 3] = [
 ];
 
 /// `gst`'s amounts for a GST-exclusive amount, the value of the supply.
+#[cfg(feature = "full")]
 const GST_EXCLUSIVE_STEPS: [(&str, &str, &str); 3] = [
     (
         "gst",
@@ -485,6 +498,7 @@ const GST_EXCLUSIVE_STEPS: [(&str, &str, &str); 3] = [
 
 /// The resident scales that hold `year`: [`meta::RESIDENT_TAX_SCALES`] from
 /// 2024-25, and [`meta::PRIOR_RESIDENT_TAX_SCALES`] for 2019-20 to 2023-24.
+#[cfg(feature = "full")]
 fn resident_scales(year: &str) -> &'static TaxScales {
     if meta::RESIDENT_TAX_SCALES.iter().any(|(y, _)| *y == year) {
         meta::RESIDENT_TAX_SCALES
@@ -493,6 +507,7 @@ fn resident_scales(year: &str) -> &'static TaxScales {
     }
 }
 
+#[cfg(feature = "full")]
 pub fn resident_tax(taxable_income: &Arg, year: &Arg, scope_confirmed: &Arg) -> Result<Value> {
     let year = scope(scope_confirmed, year, "resident_tax")?;
     let mut out = basic_tax(
@@ -510,11 +525,14 @@ pub fn resident_tax(taxable_income: &Arg, year: &Arg, scope_confirmed: &Arg) -> 
 /// (1 July 2026), whose Division 4 reads the same in the compilations of
 /// 1 July 2024 and 28 March 2025 apart from s 16's list, all read on
 /// 23 November 2026.
+#[cfg(feature = "full")]
 const PART_YEAR_THRESHOLD: &str = "Income Tax Rates Act 1986 s 20(1) and s 3(1): with one or more part-year residency periods (s 18(1)), the Schedule 7 Part I table applies as if its tax-free threshold were (the $18,200 tax-free threshold - $4,736) + $4,736 x the number of months in the year of income during which there is a part-year residency period / 12";
+#[cfg(feature = "full")]
 const ELIGIBLE_PENSIONER: &str = "Income Tax Rates Act 1986 s 18(2)(a): no period is a part-year residency period for an eligible pensioner (s 16), so the full $18,200 tax-free threshold applies";
 
 /// The pro-rated tax-free threshold (s 20(1)), or $18,200 for an eligible
 /// pensioner (s 18(2)(a)).
+#[cfg(feature = "full")]
 fn part_year_threshold(months: &Arg, eligible_pensioner: Option<&Arg>) -> Result<Step> {
     let m = match months.int() {
         Some(Some(n)) if (1..=12).contains(&n) => int(n),
@@ -555,6 +573,7 @@ fn part_year_threshold(months: &Arg, eligible_pensioner: Option<&Arg>) -> Result
 /// `resident_tax`, or for a person resident for part of the year the same with
 /// the tax-free threshold pro-rated by `months` unless the person is an
 /// eligible pensioner.
+#[cfg(feature = "full")]
 pub fn resident_tax_part_year(
     taxable_income: &Arg,
     year: &Arg,
@@ -585,6 +604,7 @@ pub fn resident_tax_part_year(
 }
 
 /// Add the year's warning from `table`, if it has one.
+#[cfg(feature = "full")]
 fn year_warning(out: &mut Value, table: &[(&str, &str)], year: &str) {
     if let Some((_, note)) = table.iter().find(|(y, _)| *y == year) {
         out["warnings"]
@@ -594,6 +614,7 @@ fn year_warning(out: &mut Value, table: &[(&str, &str)], year: &str) {
     }
 }
 
+#[cfg(feature = "full")]
 pub fn foreign_resident_tax(
     taxable_income: &Arg,
     year: &Arg,
@@ -613,6 +634,7 @@ pub fn foreign_resident_tax(
 }
 
 /// Tax scales by income year: (lower bound, upper bound, rate) for each band.
+#[cfg(feature = "full")]
 type TaxScales = [(&'static str, &'static [(i64, Option<i64>, &'static str)])];
 
 /// [`step`] with each name in `formula` given the value `values` holds for it,
@@ -648,6 +670,7 @@ fn step_by_name(
 /// on 15 November 2026; for 2019-20 to 2023-24, the Rates Act compilations in
 /// force in those years (54, of 6 July 2019; 57, of 15 October 2020; and 62,
 /// of 1 April 2024), read on 26 November 2026.
+#[cfg(feature = "full")]
 fn basic_tax_authority(kind: &str, year: &str) -> &'static str {
     match (kind, year) {
         ("foreign_resident_tax", _) => {
@@ -677,10 +700,12 @@ fn basic_tax_authority(kind: &str, year: &str) -> &'static str {
 /// scale at its rate. `threshold`, when given, is the step for a part-year
 /// resident's tax-free threshold, which replaces the first band's lower limit.
 /// The tax, each band's term and the values the terms read.
+#[cfg(feature = "full")]
 type Bands<'a> = (Decimal, Vec<String>, Vec<(&'a str, Decimal)>);
 
 /// The tax of each band of `scale` on `income`, with its terms and the values
 /// they read; the first band starts at `threshold` when one is given.
+#[cfg(feature = "full")]
 fn tax_by_band<'a>(
     scale: &[(i64, Option<i64>, &'static str)],
     rates: &'a [(String, String)],
@@ -716,6 +741,7 @@ fn tax_by_band<'a>(
     Ok((tax, terms, values))
 }
 
+#[cfg(feature = "full")]
 fn basic_tax(
     kind: &str,
     taxable_income: &Arg,
@@ -752,6 +778,7 @@ fn basic_tax(
     derived_result(kind, year, steps, rates)
 }
 
+#[cfg(feature = "full")]
 pub fn capital_gains(
     other_gains: &Arg,
     discount_gains: &Arg,
@@ -811,6 +838,7 @@ pub fn capital_gains(
 /// 20 November 2026: Act No. 49 of 2026, Schedule 1 item 5, renumbers the
 /// method statement (discount step 5, net capital gain step 7), and item 82
 /// applies it from the income year that includes 1 July 2027.
+#[cfg(feature = "full")]
 const CAPITAL_GAINS_STEPS: [(&str, &str, &str); 4] = [
     (
         "losses_used",
@@ -835,6 +863,7 @@ const CAPITAL_GAINS_STEPS: [(&str, &str, &str); 4] = [
 ];
 /// `fbt`'s amounts: (id, authority, formula). The ATO's MantCo example rounds
 /// each gross-up to the nearest dollar for items 14A and 14B.
+#[cfg(feature = "full")]
 const FBT_STEPS: [(&str, &str, &str); 7] = [
     (
         "type_one_grossed_up",
@@ -873,6 +902,7 @@ const FBT_STEPS: [(&str, &str, &str); 7] = [
     ),
 ];
 
+#[cfg(feature = "full")]
 pub fn fbt(
     type_one_value: &Arg,
     type_two_value: &Arg,
@@ -920,6 +950,7 @@ pub fn fbt(
 
 /// A car worksheet's FBT year: `year_ended` must be an integer. Returns the
 /// period id, its label and the days in the year (366 when it holds 29 February).
+#[cfg(feature = "full")]
 fn fbt_year(confirmed: &Arg, year_ended: &Arg, kind: &str) -> Result<(String, String, i64)> {
     // Only a supported integer passes; anything else is quoted as given.
     let period = match year_ended.int() {
@@ -934,6 +965,7 @@ fn fbt_year(confirmed: &Arg, year_ended: &Arg, kind: &str) -> Result<(String, St
     Ok((year, format!("year ended 31 March {ended}"), days))
 }
 
+#[cfg(feature = "full")]
 fn day_count(value: &Arg, days_in_year: i64, name: &str) -> Result<i64> {
     match value.int() {
         Some(Some(n)) if (0..=days_in_year).contains(&n) => Ok(n),
@@ -960,6 +992,7 @@ fn cents(value: Decimal) -> Calc<Decimal> {
 /// value and keeps the applied and excess parts adding up. The payment cannot
 /// take the value below nil. Under the operating cost method, s 10(5) then
 /// substitutes the statutory formula value when it is lower.
+#[cfg(feature = "full")]
 fn car_taxable_values(
     gross: Step,
     contribution: &Decimal,
@@ -1005,6 +1038,7 @@ fn car_taxable_values(
 /// value its reportable fringe benefits amount is worked out from, so it is
 /// also the car's reportable taxable value, before the employee's $2,000
 /// threshold and the type 2 gross-up, which apply to all their benefits.
+#[cfg(feature = "full")]
 fn exemption_steps(before: &Decimal, exempt: bool, valuation: &'static str) -> Vec<Step> {
     let before_exemption = "taxable_value_before_exemption";
     let (authority, formula, operands, taxable): (_, _, &[&Decimal], _) = if exempt {
@@ -1026,24 +1060,32 @@ fn exemption_steps(before: &Decimal, exempt: bool, valuation: &'static str) -> V
 }
 
 /// The recipient's payment applied, its excess and the value after it.
+#[cfg(feature = "full")]
 const APPLIED: &str = "min(employee_contribution, gross_taxable_value)";
+#[cfg(feature = "full")]
 const EXCESS: &str = "employee_contribution - employee_contribution_applied";
+#[cfg(feature = "full")]
 const NET: &str = "gross_taxable_value - employee_contribution_applied";
+#[cfg(feature = "full")]
 const S9_PAYMENT: &str = "FBTAA s 9(1) and s 9(2)(e)";
+#[cfg(feature = "full")]
 const S10_PAYMENT: &str = "FBTAA s 10(2) and s 10(3)(c)";
 
 /// The steps from a car's recipient's payment under the statutory formula and
 /// under the operating cost method, which then makes the s 10(5) comparison.
+#[cfg(feature = "full")]
 const S9_PAYMENT_STEPS: [(&str, &str, &str); 3] = [
     ("employee_contribution_applied", S9_PAYMENT, APPLIED),
     ("excess_employee_contribution", S9_PAYMENT, EXCESS),
     ("taxable_value_before_exemption", "FBTAA s 9(1)", NET),
 ];
+#[cfg(feature = "full")]
 const S10_PAYMENT_STEPS: [(&str, &str, &str); 3] = [
     ("employee_contribution_applied", S10_PAYMENT, APPLIED),
     ("excess_employee_contribution", S10_PAYMENT, EXCESS),
     ("operating_cost_taxable_value", "FBTAA s 10(2)", NET),
 ];
+#[cfg(feature = "full")]
 const S10_5_STEPS: [(&str, &str, &str); 2] = [
     (
         "statutory_formula_taxable_value",
@@ -1058,6 +1100,7 @@ const S10_5_STEPS: [(&str, &str, &str); 2] = [
 ];
 
 /// The operating cost method's steps before its gross taxable value.
+#[cfg(feature = "full")]
 const S10_COST_STEPS: [(&str, &str, &str); 3] = [
     (
         "deemed_depreciation",
@@ -1078,6 +1121,7 @@ const S10_COST_STEPS: [(&str, &str, &str); 3] = [
 
 /// s 9(2)(a): the one-third reduction never reaches accessories added after
 /// acquisition.
+#[cfg(feature = "full")]
 fn base_value(cost: &Decimal, accessories: &Decimal, reduce: bool) -> Calc<Step> {
     let (reduced, formula, operands): (_, _, &[&Decimal]) = if reduce {
         let formula = "cost_price - cost_price / 3 + later_accessories";
@@ -1102,6 +1146,7 @@ fn base_value(cost: &Decimal, accessories: &Decimal, reduce: bool) -> Calc<Step>
 
 /// FBTAA s 9: `(A x B x C) / D - E` on the operator's established base value.
 #[allow(clippy::too_many_arguments)]
+#[cfg(feature = "full")]
 pub fn fbt_car_statutory(
     cost_price: &Arg,
     later_accessories: &Arg,
@@ -1153,6 +1198,7 @@ pub fn fbt_car_statutory(
 /// s 10(3)(a): an owned car's deemed depreciation and interest at `rates` on
 /// its depreciated value for `days` held of the days in the year, then its
 /// operating costs.
+#[cfg(feature = "full")]
 fn operating_costs(
     running: &Decimal,
     lease: &Decimal,
@@ -1188,6 +1234,7 @@ fn operating_costs(
 /// the holding period it was owned, and the s 10(5) statutory comparison. The
 /// deemed depreciation rate is 200% over the car's effective life (s 11(1AA)).
 #[allow(clippy::too_many_arguments)]
+#[cfg(feature = "full")]
 pub fn fbt_car_operating_cost(
     running_costs: &Arg,
     lease_charges: &Arg,
@@ -1273,6 +1320,7 @@ pub fn fbt_car_operating_cost(
     )
 }
 
+#[cfg(feature = "full")]
 fn finite_between(value: &Arg, low: &str, high: &str) -> Calc<Option<Decimal>> {
     let Arg::Decimal(v) = value else {
         return Ok(None);
@@ -1284,6 +1332,7 @@ fn finite_between(value: &Arg, low: &str, high: &str) -> Calc<Option<Decimal>> {
 }
 
 #[allow(clippy::too_many_arguments)]
+#[cfg(feature = "full")]
 pub fn depreciation(
     cost: &Arg,
     effective_life: &Arg,
@@ -1438,6 +1487,7 @@ pub fn depreciation(
 /// compilation 268 (1 October 2026), read on 16 November 2026: the method's
 /// formula on cost in the start year or, in a later year, on the opening
 /// adjustable value for diminishing value, and its limit on the decline.
+#[cfg(feature = "full")]
 fn depreciation_authority(prime_cost: bool, later_year: bool) -> &'static str {
     match (prime_cost, later_year) {
         (true, false) => {
@@ -1459,6 +1509,7 @@ fn depreciation_authority(prime_cost: bool, later_year: bool) -> &'static str {
 /// Superannuation Guarantee (Administration) Act 1992 (SGAA) compilation 77
 /// (C2026C00146), in force from 27 March to 30 June 2026, and the ATO's 'Super
 /// guarantee' page (updated 17 April 2026), both read on 15 November 2026.
+#[cfg(feature = "full")]
 const QUARTERLY_SG_STEPS: [(&str, &str, &str); 3] = [
     (
         "earnings_used",
@@ -1477,6 +1528,7 @@ const QUARTERLY_SG_STEPS: [(&str, &str, &str); 3] = [
     ),
 ];
 
+#[cfg(feature = "full")]
 pub fn quarterly_sg(
     ordinary_time_earnings: &Arg,
     qualifying_contributions: &Arg,
@@ -2106,6 +2158,7 @@ pub fn payg_withholding(
 /// The pay date checked against the income year and the first payment the
 /// year's Schedule 8 coefficients apply to. It is required when they start
 /// after 1 July, as 2025-26's do.
+#[cfg(feature = "full")]
 fn schedule_8_pay_date(pay_date: Option<&Arg>, year: &str) -> Result<()> {
     let start: i64 = year[..4].parse().expect("income year");
     let first = dates::parse(&format!("{start}-07-01")).expect("income year");
@@ -2146,6 +2199,7 @@ fn schedule_8_pay_date(pay_date: Option<&Arg>, year: &str) -> Result<()> {
 
 /// Schedule 8's component coefficients for a Schedule 1 scale: scale 1 has no
 /// tax-free threshold; the other scales claim it or are foreign residents.
+#[cfg(feature = "full")]
 fn study_loan_rows(year: &str, scale: i64) -> &'static [CoefficientRow] {
     let table = if scale == 1 {
         "no_threshold"
@@ -2161,6 +2215,7 @@ fn study_loan_rows(year: &str, scale: i64) -> &'static [CoefficientRow] {
 /// [`for_pay_period_working`] on a weekly formula amount: the
 /// formula y = a x - b on `weekly_earnings_used`, rounded to the dollar and
 /// never below nil, whose coefficients are the rates named `[a, b]`.
+#[cfg(feature = "full")]
 fn formula_for_pay_period(
     weekly: &Decimal,
     period: &str,
@@ -2173,6 +2228,7 @@ fn formula_for_pay_period(
 /// Schedule 8's component on the weekly earnings `x`, converted to the pay
 /// period, as the `study_loan_component` step, with its coefficients as the
 /// rates `component_a` and `component_b`.
+#[cfg(feature = "full")]
 fn study_loan_component(
     x: &Decimal,
     period: &str,
@@ -2202,6 +2258,7 @@ fn study_loan_component(
 /// Schedules 1 and 8 of the Withholding Schedules Instruments (No. 2) 2025
 /// (F2025L01016) and 2026 (F2026L00716), whose headings they share, read on
 /// 15 November 2026.
+#[cfg(feature = "full")]
 pub fn study_loan_withholding(
     earnings: &Arg,
     pay_period: &Arg,
@@ -2277,10 +2334,13 @@ pub fn study_loan_withholding(
     )
 }
 
+#[cfg(feature = "full")]
 mod payg_gross_up;
+#[cfg(feature = "full")]
 pub use payg_gross_up::payg_gross_up;
 
 /// The optional `medicare-levy` inputs, each `None` when not given.
+#[cfg(feature = "full")]
 pub struct MedicareFamily<'a> {
     pub sapto_entitled: Option<&'a Arg>,
     pub spouse_taxable_income: Option<&'a Arg>,
@@ -2290,12 +2350,14 @@ pub struct MedicareFamily<'a> {
 }
 
 /// A spouse on the last day of the year: taxable income and SAPTO entitlement.
+#[cfg(feature = "full")]
 struct Spouse {
     income: Decimal,
     sapto: bool,
 }
 
 /// The facts that select the thresholds and whether s 8 applies.
+#[cfg(feature = "full")]
 struct Family {
     sapto: bool,
     spouse: Option<Spouse>,
@@ -2304,6 +2366,7 @@ struct Family {
     children: i64,
 }
 
+#[cfg(feature = "full")]
 impl Family {
     /// s 8(1) and (2) apply to a person with a spouse or one of those offsets.
     fn reduces(&self) -> bool {
@@ -2312,6 +2375,7 @@ impl Family {
 }
 
 /// The optional `medicare-levy` exemption days, each `None` when not given.
+#[cfg(feature = "full")]
 pub struct MedicareExemption<'a> {
     pub full_days: Option<&'a Arg>,
     pub half_days: Option<&'a Arg>,
@@ -2319,6 +2383,7 @@ pub struct MedicareExemption<'a> {
 }
 
 /// The days in the year a person was in a Medicare levy exemption category.
+#[cfg(feature = "full")]
 struct Exemption {
     full: i64,
     half: i64,
@@ -2330,6 +2395,7 @@ struct Exemption {
 
 /// The non-resident days, from 0 to the days in the year less 1: a person not
 /// resident at any time pays no Medicare levy (ITAA 1936 s 251S(1)(a)).
+#[cfg(feature = "full")]
 fn non_resident_days(value: Option<&Arg>, days_in_year: i64) -> Result<i64> {
     let Some(value) = value else {
         return Ok(0);
@@ -2346,6 +2412,7 @@ fn non_resident_days(value: Option<&Arg>, days_in_year: i64) -> Result<i64> {
 }
 
 /// The days in an income year such as "2025-26": 366 when it holds 29 February.
+#[cfg(feature = "full")]
 pub(crate) fn income_year_days(year: &str) -> i64 {
     let start: i64 = year[..4].parse().expect("income year");
     if is_leap(start + 1) { 366 } else { 365 }
@@ -2353,6 +2420,7 @@ pub(crate) fn income_year_days(year: &str) -> i64 {
 
 /// The exemption days, or `None` for none. A day can be counted once: the ATO's
 /// M1 instructions count a day in both a full and a half period as a full day.
+#[cfg(feature = "full")]
 fn medicare_exemption(exemption: &MedicareExemption, year: &str) -> Result<Option<Exemption>> {
     let days_in_year = income_year_days(year);
     let count =
@@ -2390,6 +2458,7 @@ fn medicare_exemption(exemption: &MedicareExemption, year: &str) -> Result<Optio
 /// non-resident day, and half of each half exemption day (ITAA 1936 s 251U(3)).
 /// It applies to the levy after ss 7 and 8, which each work out the levy 'but
 /// for' s 9.
+#[cfg(feature = "full")]
 fn levy_after_exemption(levy: &Decimal, scale: &Decimal, exemption: &Exemption) -> Calc<Decimal> {
     let halves = int(2 * exemption.days_in_year);
     let prescribed_halves = 2 * (exemption.full + exemption.non_resident) + exemption.half;
@@ -2397,10 +2466,12 @@ fn levy_after_exemption(levy: &Decimal, scale: &Decimal, exemption: &Exemption) 
     levy.mul(&kept)?.div(&scale.mul(&halves)?)
 }
 
+#[cfg(feature = "full")]
 fn optional_flag(value: Option<&Arg>, name: &str) -> Result<bool> {
     value.map_or(Ok(false), |v| flag(v, name))
 }
 
+#[cfg(feature = "full")]
 fn not_taken<T>(command: &str, name: &str, when: &str) -> Result<T> {
     refuse(
         "input.field_unknown",
@@ -2408,6 +2479,7 @@ fn not_taken<T>(command: &str, name: &str, when: &str) -> Result<T> {
     )
 }
 
+#[cfg(feature = "full")]
 fn medicare_spouse(family: &MedicareFamily) -> Result<Option<Spouse>> {
     let Some(income) = family.spouse_taxable_income else {
         if family.spouse_sapto_entitled.is_some() {
@@ -2439,6 +2511,7 @@ fn medicare_spouse(family: &MedicareFamily) -> Result<Option<Spouse>> {
 }
 
 /// An optional count of dependent children, 0 when not given.
+#[cfg(feature = "full")]
 fn dependent_children(value: Option<&Arg>) -> Result<i64> {
     match value.map(Arg::int) {
         None => Ok(0),
@@ -2450,6 +2523,7 @@ fn dependent_children(value: Option<&Arg>) -> Result<i64> {
     }
 }
 
+#[cfg(feature = "full")]
 fn medicare_family(family: &MedicareFamily) -> Result<Family> {
     let sapto = optional_flag(family.sapto_entitled, "sapto_entitled")?;
     let spouse = medicare_spouse(family)?;
@@ -2474,11 +2548,13 @@ fn medicare_family(family: &MedicareFamily) -> Result<Family> {
     })
 }
 
+#[cfg(feature = "full")]
 fn medicare_rate(key: &str) -> Decimal {
     d(lookup(&meta::MEDICARE_LEVY_RATES, key))
 }
 
 /// s 3(1): the threshold amount and phase-in limit.
+#[cfg(feature = "full")]
 fn medicare_thresholds(year: &str, sapto: bool) -> (Decimal, Decimal) {
     let table = if sapto {
         meta::MEDICARE_SAPTO_THRESHOLDS
@@ -2491,12 +2567,14 @@ fn medicare_thresholds(year: &str, sapto: bool) -> (Decimal, Decimal) {
 
 /// One person's names in a `medicare-levy` formula: their taxable income, the
 /// levy on it at the full rate, and their s 3(1) threshold amount.
+#[cfg(feature = "full")]
 type LevyNames<'a> = (&'a str, &'a str, &'a str);
 
 /// ss 6(1) and 7: the levy on `income` but for ss 8 and 9, its formula on
 /// `names`, and the provision that sets the low-income reduction. The Medicare
 /// Levy Act 1986 steps cite compilation 53 (1 July 2026), read on 15 November
 /// 2026, whose s 8(2) formula is an image read from its alternative text.
+#[cfg(feature = "full")]
 fn low_income_levy(
     income: &Decimal,
     year: &str,
@@ -2528,6 +2606,7 @@ fn low_income_levy(
 }
 
 /// s 8(5) to (7): the family income threshold.
+#[cfg(feature = "full")]
 fn family_threshold(year: &str, sapto: bool, children: i64) -> Calc<Decimal> {
     let (base, sapto_base, per_child) = lookup(meta::MEDICARE_FAMILY_THRESHOLDS, year);
     d(if sapto { sapto_base } else { base }).add(&int(children).mul(&d(per_child))?)
@@ -2535,6 +2614,7 @@ fn family_threshold(year: &str, sapto: bool, children: i64) -> Calc<Decimal> {
 
 /// The s 8(2) formula on the family income threshold `threshold`, written `t`,
 /// nil where it is not positive.
+#[cfg(feature = "full")]
 fn family_formula(
     threshold: &Decimal,
     family_income: &Decimal,
@@ -2555,6 +2635,7 @@ fn family_formula(
 /// one, and s 8(3) shares it only when this person is liable too; otherwise
 /// this person's own reduction was not shared, and nothing passes to them. The
 /// spouse's thresholds are written in as figures.
+#[cfg(feature = "full")]
 fn spouse_excess_scaled(
     spouse: &Spouse,
     year: &str,
@@ -2582,14 +2663,21 @@ fn spouse_excess_scaled(
     Ok((excess, formula))
 }
 
+#[cfg(feature = "full")]
 const FAMILY_INCOME: &str = "Medicare Levy Act 1986 s 8(5), family income: the person's taxable income and, for a married person, the spouse's";
+#[cfg(feature = "full")]
 const NOT_ABOVE: &str = "Medicare Levy Act 1986 s 8(1): no levy where family income does not exceed the family income threshold (s 8(5) to (7)), so the whole levy";
+#[cfg(feature = "full")]
 const OWN_REDUCTION: &str = "Medicare Levy Act 1986 s 8(2): the levy is reduced by 2% of the family income threshold less 0.08 of the excess over it, up to the levy";
+#[cfg(feature = "full")]
 const SHARED_REDUCTION: &str = "Medicare Levy Act 1986 s 8(2) and (3): the s 8(2) reduction in the person's share of family income, as the spouse is liable to the levy, up to the levy";
+#[cfg(feature = "full")]
 const SPOUSE_EXCESS: &str = "Medicare Levy Act 1986 s 8(4): the part of the spouse's s 8(2) and (3) reduction above the spouse's levy reduces this levy";
+#[cfg(feature = "full")]
 const NO_SPOUSE_EXCESS: &str = "Medicare Levy Act 1986 s 8(3) and (4): only a spouse liable to the levy, whose reduction s 8(3) shares because this person is liable too, passes on an excess; not here, so nil";
 
 /// The s 8 working for one person.
+#[cfg(feature = "full")]
 struct FamilyWorking {
     /// The steps for family income, this person's own reduction and, with a
     /// spouse, the spouse's excess reduction.
@@ -2606,6 +2694,7 @@ struct FamilyWorking {
 
 /// s 8 on `levy`, the levy on `income` but for ss 8 and 9, written `l`.
 /// `values` holds the names the formulas use and gains family income.
+#[cfg(feature = "full")]
 fn family_reductions(
     income: &Decimal,
     (levy, l): (&Decimal, &str),
@@ -2718,6 +2807,7 @@ fn family_reductions(
 }
 
 /// s 9A: the worksheet does not adjust for lump sums in arrears.
+#[cfg(feature = "full")]
 fn refuse_section_9a(section_9a_adjustment_applies: &Arg) -> Result<()> {
     let Arg::Bool(adjusted) = section_9a_adjustment_applies else {
         return refuse(
@@ -2743,8 +2833,10 @@ fn refuse_section_9a(section_9a_adjustment_applies: &Arg) -> Result<()> {
 }
 
 /// The steps, the rates and whether s 8(3) shared the family reduction.
+#[cfg(feature = "full")]
 type MedicareWorking = (Vec<Step>, Vec<(String, String)>, bool);
 
+#[cfg(feature = "full")]
 fn medicare_working(
     income: &Decimal,
     year: &str,
@@ -2860,12 +2952,15 @@ fn medicare_working(
     Ok((steps, rates, shared))
 }
 
+#[cfg(feature = "full")]
 const EXEMPTION_AUTHORITY: &str = "Medicare Levy Act 1986 s 9(1) and ITAA 1936 s 251U(3): the share of the levy for each full exemption day and half of each half exemption day";
+#[cfg(feature = "full")]
 const NON_RESIDENT_AUTHORITY: &str = "Medicare Levy Act 1986 s 9(1) and ITAA 1936 s 251U(1)(d), (2) and (3): the share of the levy for each full exemption day, each non-resident day on which every dependant was also a prescribed person (a whole day: s 251U(3) gives no half under para (d)) and half of each half exemption day";
 
 /// The exemption's day counts as rates and values, in the order the result has
 /// always given them, and the full days' term and authority: with non-resident
 /// days, both name them.
+#[cfg(feature = "full")]
 fn exemption_facts(
     exemption: &Exemption,
     values: &mut Vec<(&str, Decimal)>,
@@ -2895,6 +2990,7 @@ fn exemption_facts(
 /// The s 9(1) steps: the share of the levy before s 9 (`levy`: the levy times
 /// `scale` and its formula, times family income where the last is true) for
 /// the prescribed days, and the levy left.
+#[cfg(feature = "full")]
 fn exemption_working(
     levy: (&Decimal, &Decimal, &str, bool),
     exemption: &Exemption,
@@ -2935,6 +3031,7 @@ fn exemption_working(
     ])
 }
 
+#[cfg(feature = "full")]
 pub fn medicare_levy(
     taxable_income: &Arg,
     section_9a_adjustment_applies: &Arg,
@@ -2962,15 +3059,18 @@ pub fn medicare_levy(
     Ok(out)
 }
 
+#[cfg(feature = "full")]
 const SURCHARGE: &str = "medicare_levy_surcharge";
 
 /// The optional `medicare-levy-surcharge` inputs, each `None` when not given.
+#[cfg(feature = "full")]
 pub struct SurchargeFamily<'a> {
     pub spouse_income: Option<&'a Arg>,
     pub dependent_children: Option<&'a Arg>,
 }
 
 /// The facts a surcharge is worked from.
+#[cfg(feature = "full")]
 struct SurchargeFacts {
     taxable: Decimal,
     fringe: Decimal,
@@ -2984,6 +3084,7 @@ struct SurchargeFacts {
 }
 
 /// The spouse and children, or `None` for a person without either all year.
+#[cfg(feature = "full")]
 fn surcharge_spouse(family: &SurchargeFamily) -> Result<Option<(Decimal, i64)>> {
     let children = dependent_children(family.dependent_children)?;
     let Some(spouse) = family.spouse_income else {
@@ -3003,6 +3104,7 @@ fn surcharge_spouse(family: &SurchargeFamily) -> Result<Option<(Decimal, i64)>> 
 /// The tier 1, 2 and 3 thresholds: the singles thresholds, or for a family
 /// double them (Private Health Insurance Act 2007 s 22-40), raised for each
 /// dependent child after the first.
+#[cfg(feature = "full")]
 fn surcharge_thresholds(year: &str, family: Option<i64>) -> Calc<Vec<Decimal>> {
     let singles = lookup(meta::SURCHARGE_THRESHOLDS, year);
     let raise = |threshold: &&str| match family {
@@ -3015,12 +3117,14 @@ fn surcharge_thresholds(year: &str, family: Option<i64>) -> Calc<Vec<Decimal>> {
     singles.iter().map(raise).collect()
 }
 
+#[cfg(feature = "full")]
 type SurchargeWorking = (Vec<Step>, Vec<(String, String)>);
 
 /// Medicare Levy Act ss 8B and 8D and the Fringe Benefits Act ss 12, 15 and
 /// 16: the tier is set by income for surcharge purposes (combined with a
 /// spouse's), and its rate applies to taxable income and reportable fringe
 /// benefits for the days the section applies.
+#[cfg(feature = "full")]
 fn surcharge_working(facts: &SurchargeFacts, year: &str) -> Calc<SurchargeWorking> {
     let (income, thresholds) = match &facts.spouse {
         None => (facts.own.clone(), surcharge_thresholds(year, None)?),
@@ -3099,6 +3203,7 @@ fn surcharge_working(facts: &SurchargeFacts, year: &str) -> Calc<SurchargeWorkin
 /// (Medicare Levy Surcharge—Fringe Benefits) Act 1999 (the Fringe Benefits Act)
 /// compilation 42, both of 1 July 2026, read on 15 November 2026. A tier 2 or 3
 /// earner is one under s 3A.
+#[cfg(feature = "full")]
 fn surcharge_authority(married: bool, tier: usize, liable: bool) -> &'static str {
     match (married, tier, liable) {
         (false, 0, _) => {
@@ -3122,6 +3227,7 @@ fn surcharge_authority(married: bool, tier: usize, liable: bool) -> &'static str
 /// The Medicare levy surcharge on one person's taxable income (Medicare Levy
 /// Act 1986 ss 8B and 8D) and reportable fringe benefits (A New Tax System
 /// (Medicare Levy Surcharge - Fringe Benefits) Act 1999 ss 12, 15 and 16).
+#[cfg(feature = "full")]
 pub fn medicare_levy_surcharge(
     taxable_income: &Arg,
     reportable_fringe_benefits: &Arg,
@@ -3154,6 +3260,7 @@ pub fn medicare_levy_surcharge(
 /// no day was without cover, since Medicare Levy Act 1986 ss 8B, 8C and 8D and
 /// the Fringe Benefits Act ss 12 to 14 apply only to a period without private
 /// patient hospital cover; any day without cover needs the thresholds.
+#[cfg(feature = "full")]
 fn surcharge_without_thresholds(facts: &SurchargeFacts, year: &str) -> Result<Value> {
     if facts.days > 0 {
         let why = texts::UNPUBLISHED_2027_28
@@ -3181,6 +3288,7 @@ fn surcharge_without_thresholds(facts: &SurchargeFacts, year: &str) -> Result<Va
     derived_result(SURCHARGE, year, steps, rates)
 }
 
+#[cfg(feature = "full")]
 pub fn low_income_tax_offset(
     taxable_income: &Arg,
     year: &Arg,
@@ -3248,6 +3356,7 @@ pub fn low_income_tax_offset(
 
 /// `division_293`'s amounts: (id, authority, formula). The lesser of the low tax
 /// contributions and the excess is nil when they are, as s 293-20(2) requires.
+#[cfg(feature = "full")]
 const DIVISION_293_STEPS: [(&str, &str, &str); 4] = [
     (
         "combined_income_and_contributions",
@@ -3271,6 +3380,7 @@ const DIVISION_293_STEPS: [(&str, &str, &str); 4] = [
     ),
 ];
 
+#[cfg(feature = "full")]
 pub fn division_293(
     division_293_income: &Arg,
     low_tax_contributions: &Arg,
@@ -3307,6 +3417,7 @@ pub fn division_293(
 
 /// A finite Decimal of at most 2dp and magnitude 1e12 that may be negative:
 /// total superannuation earnings can be (Division 296 regulations, reg 296-65.02 note).
+#[cfg(feature = "full")]
 pub(crate) fn signed_money(value: &Arg) -> Result<Decimal> {
     let bad = || {
         refuse(
@@ -3326,6 +3437,7 @@ pub(crate) fn signed_money(value: &Arg) -> Result<Decimal> {
 /// The share of `balance` above `threshold` as a percentage rounded to 2 decimal
 /// places, half up (ITAA 1997 ss 296-40(2) and (3), 296-45(2) and (3)); nil when
 /// the balance is not greater than the threshold.
+#[cfg(feature = "full")]
 fn percentage_above(balance: &Decimal, threshold: &Decimal) -> Result<Decimal> {
     if !balance.gt(threshold)? {
         return Ok(d("0.00"));
@@ -3337,6 +3449,7 @@ fn percentage_above(balance: &Decimal, threshold: &Decimal) -> Result<Decimal> {
 }
 
 /// Exceptions in order, each with the reason given when it applies.
+#[cfg(feature = "full")]
 const DIVISION_296_EXCEPTIONS: [(&str, &str); 3] = [
     (
         "child_recipient",
@@ -3354,6 +3467,7 @@ const DIVISION_296_EXCEPTIONS: [(&str, &str); 3] = [
 
 /// The reason of the first exception that applies, if any, and whether the
 /// individual died by the end of the year (s 296-50), once every flag is valid.
+#[cfg(feature = "full")]
 fn division_296_exceptions(exceptions: [&Arg; 3]) -> Result<(Option<&'static str>, bool)> {
     let mut excepted = None;
     let mut died = false;
@@ -3370,6 +3484,7 @@ fn division_296_exceptions(exceptions: [&Arg; 3]) -> Result<(Option<&'static str
 }
 
 /// Whether s 296-15 makes the individual liable, with the reason given.
+#[cfg(feature = "full")]
 fn division_296_liability(
     excepted: Option<&'static str>,
     reference: &Decimal,
@@ -3404,6 +3519,7 @@ fn division_296_liability(
 /// Division 296 steps cite ITAA 1997 compilation 268 (1 October 2026), the
 /// Income Tax (Transitional Provisions) Act 1997 compilation 104 (1 October
 /// 2026) and the 2026 Imposition Act as made, all read on 15 November 2026.
+#[cfg(feature = "full")]
 fn division_296_nil(died: bool, section: &'static str) -> &'static str {
     match (died, section) {
         (true, "296-40") => {
@@ -3428,6 +3544,7 @@ fn division_296_nil(died: bool, section: &'static str) -> &'static str {
 /// greater than nil (s 296-40(1)), and s 296-45 has no 'greater than nil'
 /// condition. Results carry no negative amounts, so a negative component is
 /// reported as null, and a zero one, which earnings of -0.00 would sign, as 0.00.
+#[cfg(feature = "full")]
 fn division_296_earnings(
     died: bool,
     earnings: &Decimal,
@@ -3477,6 +3594,7 @@ fn division_296_earnings(
 
 /// The 2 taxes and their total, which only a liability gives; `liability` is
 /// the reason for none.
+#[cfg(feature = "full")]
 fn division_296_taxes(
     (liable, liability): (bool, &'static str),
     [taxable, component]: [&Decimal; 2],
@@ -3529,6 +3647,7 @@ fn division_296_taxes(
     Ok([tax, further, total])
 }
 
+#[cfg(feature = "full")]
 pub fn division_296(
     total_super_balance_end_of_year: &Arg,
     total_super_earnings: &Arg,
@@ -3594,6 +3713,7 @@ pub fn division_296(
 
 /// SISR reg 6.01(2): 55 for a person born before 1 July 1960, one more for
 /// each later year of birth from 1 July, and 60 for one born after 30 June 1964.
+#[cfg(feature = "full")]
 fn preservation_age(born: (i64, i64, i64)) -> i64 {
     let (year, month, _) = born;
     let birth_year_from_july = if month >= 7 { year } else { year - 1 };
@@ -3602,6 +3722,7 @@ fn preservation_age(born: (i64, i64, i64)) -> i64 {
 
 /// Schedule 11 for one ETP part: the part within its cap, the part above it,
 /// and the amount withheld from both, rounded to the dollar with 50 cents up.
+#[cfg(feature = "full")]
 fn etp_part(
     component: &Decimal,
     cap: &Decimal,
@@ -3626,6 +3747,7 @@ fn etp_part(
 /// 'Base amount + (Service amount × Years of service)' in the Act's text on
 /// the ATO's legal database (PAC/19970038/83-170), read on 15 November 2026;
 /// Schedule 11's note 1 and example 4 apply it.
+#[cfg(feature = "full")]
 fn etp_steps(
     redundancy: &Decimal,
     years: i64,
@@ -3771,6 +3893,7 @@ fn etp_steps(
 
 /// The whole years of service, from 0 to 150, that a redundancy payment relates
 /// to (s 83-170(3)).
+#[cfg(feature = "full")]
 fn years_of_service(value: &Arg) -> Result<i64> {
     let Some(Some(years)) = value
         .int()
@@ -3785,6 +3908,7 @@ fn years_of_service(value: &Arg) -> Result<i64> {
 }
 
 #[allow(clippy::too_many_arguments)]
+#[cfg(feature = "full")]
 pub fn termination_payment(
     redundancy_payment: &Arg,
     completed_years_of_service: &Arg,
@@ -3835,11 +3959,16 @@ pub fn termination_payment(
     derived_result("termination_payment", &year, steps, rates)
 }
 
+#[cfg(feature = "full")]
 mod etp_tax_free;
+#[cfg(feature = "full")]
 pub use etp_tax_free::etp_tax_free_component;
+#[cfg(feature = "full")]
 mod unused_leave;
+#[cfg(feature = "full")]
 pub use unused_leave::{LeavePayee, LeaveSplits, unused_leave_payment};
 
+#[cfg(feature = "full")]
 pub fn study_loan_repayment(
     repayment_income: &Arg,
     year: &Arg,
@@ -3929,6 +4058,7 @@ pub fn study_loan_repayment(
 /// The steps cite HESA compilation 105 (17 October 2026), read on 15 November
 /// 2026 with the ATO's 'Study and training loan repayment thresholds and
 /// rates' page (last updated 30 June 2026).
+#[cfg(feature = "full")]
 const STUDY_LOAN_REPAYMENT_STEPS: [(&str, &str, &str); 3] = [
     (
         "repayment_income_used",
@@ -3948,6 +4078,7 @@ const STUDY_LOAN_REPAYMENT_STEPS: [(&str, &str, &str); 3] = [
 ];
 
 #[allow(clippy::too_many_arguments)]
+#[cfg(feature = "full")]
 pub fn contribution_caps(
     total_super_balance: &Arg,
     concessional_contributions: &Arg,
@@ -3984,6 +4115,7 @@ pub fn contribution_caps(
 
 /// `contribution_caps`' result: the concessional `steps`, then the
 /// non-concessional amounts, with the year's rates and then `more_rates`.
+#[cfg(feature = "full")]
 fn caps_result(
     year: &str,
     balance: &Decimal,
@@ -4032,6 +4164,7 @@ fn caps_result(
 
 /// s 292-85: nil at or above the transfer balance cap; otherwise the balance
 /// band sets how many annual caps the first year can bring forward.
+#[cfg(feature = "full")]
 fn bring_forward_multiple(
     balance: &Decimal,
     transfer: &Decimal,
@@ -4054,6 +4187,7 @@ fn bring_forward_multiple(
 
 /// Appends the release of the excess non-concessional contributions (the
 /// last step) to `determination_date`, returning the ATO-figures warning.
+#[cfg(feature = "full")]
 fn add_release(
     steps: &mut Vec<Step>,
     rates: &mut Vec<(String, String)>,
@@ -4072,6 +4206,7 @@ fn add_release(
 /// balance; unapplied amounts remain subject to 5-year expiry. The
 /// contribution caps steps cite ITAA 1997 compilation 268 (1 October 2026),
 /// read on 15 November 2026.
+#[cfg(feature = "full")]
 fn concessional_steps(
     balance: &Decimal,
     concessional: &Decimal,
@@ -4134,6 +4269,7 @@ fn concessional_steps(
 /// multiple of the general cap (s 292-85(2) to (5)). The authority names a
 /// first year of bring forward only when the contributions are over the
 /// general cap (s 292-85(3)(a)), `triggered`.
+#[cfg(feature = "full")]
 fn non_concessional_steps(
     non_concessional: &Decimal,
     annual: &Decimal,
@@ -4185,15 +4321,21 @@ fn non_concessional_steps(
     ])
 }
 
+#[cfg(feature = "full")]
 mod carry_forward;
+#[cfg(feature = "full")]
 pub use carry_forward::{CarryForward, contribution_caps_by_year};
+#[cfg(feature = "full")]
 mod downsizer;
+#[cfg(feature = "full")]
 pub use downsizer::{DOWNSIZER_INPUTS, DownsizerArgs};
 
+#[cfg(feature = "full")]
 fn is_leap(year: i64) -> bool {
     year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
 }
 
+#[cfg(feature = "full")]
 pub fn pension_minimum(
     account_balance: &Arg,
     age: &Arg,
@@ -4241,6 +4383,7 @@ pub fn pension_minimum(
 }
 
 /// SISR Schedule 7's percentage factor for an age on 1 July.
+#[cfg(feature = "full")]
 fn pension_factor(age: i64) -> Decimal {
     d(meta::PENSION_MINIMUM_FACTORS
         .iter()
@@ -4250,6 +4393,7 @@ fn pension_factor(age: i64) -> Decimal {
 }
 
 /// The days the pension is held in `year`, checked, and the days in it.
+#[cfg(feature = "full")]
 fn held_days(days: &Arg, year: &str) -> Result<(i64, i64)> {
     let start: i64 = year[..4].parse().expect("supported period");
     let days_in_year: i64 = if is_leap(start + 1) { 366 } else { 365 };
@@ -4267,6 +4411,7 @@ fn held_days(days: &Arg, year: &str) -> Result<(i64, i64)> {
 
 /// SISR Schedule 7 cl 1(1), 3 and 4: the minimum for `days` of a
 /// `days_in_year` year, before rounding.
+#[cfg(feature = "full")]
 fn minimum_before_rounding(
     balance: &Decimal,
     factor: &Decimal,
@@ -4302,6 +4447,7 @@ fn minimum_before_rounding(
 
 /// SISR Schedule 7: the minimum for `days` of a `days_in_year` year, before
 /// and after rounding.
+#[cfg(feature = "full")]
 fn minimum_steps(
     balance: &Decimal,
     factor: &Decimal,
@@ -4338,6 +4484,7 @@ fn minimum_steps(
 /// SISR reg 6.01(2) 'transition to retirement income stream': the maximum
 /// payment, 10% of the balance the minimum uses, down to the cent so that
 /// what is paid stays within it, after the minimum's steps.
+#[cfg(feature = "full")]
 fn ttr_maximum(mut steps: Vec<Step>, balance: &Decimal, ttr: bool) -> Result<Vec<Step>> {
     if ttr {
         steps.push(step(
@@ -4353,12 +4500,14 @@ fn ttr_maximum(mut steps: Vec<Step>, balance: &Decimal, ttr: bool) -> Result<Vec
 
 /// A period of days, both ends included, and for income use the part of the
 /// dwelling's floor area used.
+#[cfg(feature = "full")]
 struct Span {
     start: i64,
     end: i64,
     part: Option<Decimal>,
 }
 
+#[cfg(feature = "full")]
 fn date_arg(value: &Arg, name: &str) -> Result<i64> {
     match value.text().and_then(dates::parse) {
         Some(day) => Ok(day),
@@ -4370,6 +4519,7 @@ fn date_arg(value: &Arg, name: &str) -> Result<i64> {
 }
 
 /// A list of periods inside `first..=last`, sorted, refused if two overlap.
+#[cfg(feature = "full")]
 fn spans(value: &Arg, name: &str, with_part: bool, first: i64, last: i64) -> Result<Vec<Span>> {
     let bad = |code, why: &str| refuse(code, format!("{name}: {why}"));
     let Arg::Json(Value::Array(items)) = value else {
@@ -4455,6 +4605,7 @@ fn spans(value: &Arg, name: &str, with_part: bool, first: i64, last: i64) -> Res
 /// ITAA 1997 Subdiv 118-B: the part of a dwelling's capital gain or loss that
 /// is not exempt, from a taxable weight for each day of the ownership period.
 #[allow(clippy::too_many_arguments)]
+#[cfg(feature = "full")]
 pub fn main_residence(
     capital_gain: &Arg,
     capital_loss: &Arg,
@@ -4754,6 +4905,7 @@ pub fn main_residence(
 /// and the floor area used when part of it produced income (s 118-190).
 /// The steps cite ITAA 1997 compilation 268 (1 October 2026), read on 15
 /// November 2026.
+#[cfg(feature = "full")]
 fn main_residence_steps(
     gain: &Decimal,
     loss: &Decimal,
@@ -4801,6 +4953,7 @@ fn main_residence_steps(
 /// The dates that fix the period of a loan under s 25-25(5): the first day
 /// it was borrowed, the end of its original contract and the day it was
 /// repaid.
+#[cfg(feature = "full")]
 pub struct LoanDates<'a> {
     pub start: &'a Arg,
     pub term_end: &'a Arg,
@@ -4808,6 +4961,7 @@ pub struct LoanDates<'a> {
 }
 
 /// A loan's validated dates as day numbers.
+#[cfg(feature = "full")]
 struct Loan {
     start: i64,
     term_end: Option<i64>,
@@ -4816,6 +4970,7 @@ struct Loan {
     first_year: i64,
 }
 
+#[cfg(feature = "full")]
 impl LoanDates<'_> {
     /// Each date in turn.
     fn parse(&self) -> Result<Loan> {
@@ -4844,6 +4999,7 @@ impl LoanDates<'_> {
 }
 
 /// The first day of the income year that starts in July of `first`.
+#[cfg(feature = "full")]
 fn income_year_start(first: i64) -> i64 {
     dates::parse(&format!("{first}-07-01")).expect("income year")
 }
@@ -4854,11 +5010,13 @@ fn income_year_start(first: i64) -> i64 {
 /// month 60 months on or, where that month has no such day, at its end: a
 /// loan first drawn on 29 February 2024 has its 5 years end on 28 February
 /// 2029, as they would by the anniversary.
+#[cfg(feature = "full")]
 fn five_years_end(start: i64) -> i64 {
     dates::months_end(start, 60)
 }
 
 /// One income year of the spread under s 25-25(4).
+#[cfg(feature = "full")]
 struct SpreadYear {
     /// The income year, by the calendar year it starts in.
     first: i64,
@@ -4873,6 +5031,7 @@ struct SpreadYear {
     maximum: Decimal,
 }
 
+#[cfg(feature = "full")]
 impl Loan {
     /// s 25-25(5): the shortest of the contract's period, the period to the
     /// day the loan is repaid and 5 years from the first day it was borrowed,
@@ -4938,10 +5097,12 @@ impl Loan {
 /// The borrowing expenses steps cite ITAA 1997 s 25-25 in the ATO's legal
 /// database and the ATO's 'Borrowing expenses' page (updated 22 May 2026),
 /// both read on 15 and 19 November 2026.
+#[cfg(feature = "full")]
 const BORROWING_EXPENSES: &str =
     "ITAA 1997 s 25-25(1): the expenditure incurred for borrowing the money";
 
 /// `not_spread`'s amounts: (id, authority, formula).
+#[cfg(feature = "full")]
 const NOT_SPREAD_STEPS: [(&str, &str, &str); 5] = [
     (
         "borrowing_expenses",
@@ -4971,12 +5132,14 @@ const NOT_SPREAD_STEPS: [(&str, &str, &str); 5] = [
 ];
 
 /// `2026-27` for 2026.
+#[cfg(feature = "full")]
 fn income_year(first: i64) -> String {
     format!("{first}-{:02}", (first + 1) % 100)
 }
 
 /// s 25-25(6): the deduction, not spread, in the income year the expenditure
 /// was incurred.
+#[cfg(feature = "full")]
 fn not_spread(year: &str, loan: &Loan, expenditure: &Decimal, share: &Decimal) -> Result<Value> {
     let incurred_in = income_year(loan.first_year);
     if incurred_in != year {
@@ -5012,6 +5175,7 @@ fn not_spread(year: &str, loan: &Loan, expenditure: &Decimal, share: &Decimal) -
 }
 
 /// s 25-25(4): the expenditure spread by days over the period of the loan.
+#[cfg(feature = "full")]
 fn spread(year: &str, loan: &Loan, expenditure: &Decimal, share: &Decimal) -> Result<Value> {
     let claimed: i64 = year[..4].parse().expect("income year");
     let rows = loan.years(expenditure)?;
@@ -5091,6 +5255,7 @@ fn spread(year: &str, loan: &Loan, expenditure: &Decimal, share: &Decimal) -> Re
 }
 
 /// Identifies limits that can affect the s 25-25 amount for the income year.
+#[cfg(feature = "full")]
 fn borrowing_limit_warnings(out: &mut Value, first: i64) {
     let warnings = out["warnings"].as_array_mut().expect("warnings");
     if first >= 2019 {
@@ -5106,6 +5271,7 @@ fn borrowing_limit_warnings(out: &mut Value, first: i64) {
 /// incurred; otherwise s 25-25(4) spreads it by days over the period of the
 /// loan, as determined at the end of each income year, so the year the loan
 /// is repaid takes what remains.
+#[cfg(feature = "full")]
 pub fn borrowing_expenses(
     borrowing_expenses: &Arg,
     other_borrowing_expenses_in_year: &Arg,
@@ -5150,66 +5316,110 @@ pub fn borrowing_expenses(
     Ok(out)
 }
 
+#[cfg(feature = "full")]
 mod borrowing_schedule;
+#[cfg(feature = "full")]
 pub use borrowing_schedule::borrowing_expenses_schedule;
 
+#[cfg(feature = "full")]
 mod hire_purchase;
+#[cfg(feature = "full")]
 pub use hire_purchase::{
     ChattelMortgageArgs, HirePurchaseArgs, LoanTransactionsArgs, chattel_mortgage_schedule,
     hire_purchase_schedule, loan_transactions,
 };
 
+#[cfg(feature = "full")]
 mod business_capital;
+#[cfg(feature = "full")]
 pub use business_capital::business_capital_expenditure;
 
+#[cfg(feature = "full")]
 mod balancing;
+#[cfg(feature = "full")]
 pub use balancing::balancing_adjustment;
+#[cfg(feature = "full")]
 mod franking_account;
+#[cfg(feature = "full")]
 pub use franking_account::{FrankingArgs, franking_year};
+#[cfg(feature = "full")]
 mod trade_in;
+#[cfg(feature = "full")]
 pub use trade_in::{TradeInArgs, trade_in};
+#[cfg(feature = "full")]
 mod fbt_ev_exemption;
+#[cfg(feature = "full")]
 mod fbt_instalment;
+#[cfg(feature = "full")]
 pub use fbt_ev_exemption::{EvExemptionArgs, fbt_ev_exemption_check};
+#[cfg(feature = "full")]
 pub use fbt_instalment::{FBT_INSTALMENT_OPTIONAL, FbtInstalmentArgs, fbt_instalment};
+#[cfg(feature = "full")]
 mod foreign_purchaser_surcharge;
+#[cfg(feature = "full")]
 pub use foreign_purchaser_surcharge::{ForeignPurchaserSurchargeArgs, foreign_purchaser_surcharge};
+#[cfg(feature = "full")]
 mod dasp_tax;
+#[cfg(feature = "full")]
 pub use dasp_tax::{DaspTaxArgs, dasp_tax};
+#[cfg(feature = "full")]
 mod super_benefit_tax;
+#[cfg(feature = "full")]
 pub use super_benefit_tax::{
     STREAM_OPTIONAL, SUPER_BENEFIT_OPTIONAL, SuperBenefitTaxArgs, SuperWithholdingArgs,
     super_benefit_tax, super_withholding,
 };
+#[cfg(feature = "full")]
 mod transfer_duty;
+#[cfg(feature = "full")]
 pub use transfer_duty::{TransferDutyArgs, transfer_duty};
+#[cfg(feature = "full")]
 mod source_quotes;
+#[cfg(feature = "full")]
 pub(crate) use source_quotes::attach as attach_source_quotes;
+#[cfg(feature = "full")]
 mod payroll_tax;
+#[cfg(feature = "full")]
 pub use payroll_tax::{
     PayrollTaxArgs, PayrollTaxGroupArgs, PayrollTaxMonthlyArgs, payroll_tax, payroll_tax_group,
     payroll_tax_monthly,
 };
+#[cfg(feature = "full")]
 mod land_tax;
+#[cfg(feature = "full")]
 pub use land_tax::{LandTaxArgs, land_tax};
+#[cfg(feature = "full")]
 mod workers_compensation_premium;
+#[cfg(feature = "full")]
 pub use workers_compensation_premium::{WorkersCompensationArgs, workers_compensation_premium};
+#[cfg(feature = "full")]
 mod motor_vehicle_duty;
+#[cfg(feature = "full")]
 pub use motor_vehicle_duty::{MotorVehicleDutyArgs, motor_vehicle_duty};
+#[cfg(feature = "full")]
 mod insurance_duty;
+#[cfg(feature = "full")]
 pub use insurance_duty::{InsuranceDutyArgs, insurance_duty};
+#[cfg(feature = "full")]
 mod portable_lsl_levy;
+#[cfg(feature = "full")]
 pub use portable_lsl_levy::{PortableLslLevyArgs, portable_lsl_levy};
+#[cfg(feature = "full")]
 mod luxury_car_tax;
+#[cfg(feature = "full")]
 mod stated;
+#[cfg(feature = "full")]
 pub use luxury_car_tax::{LctArgs, luxury_car_tax};
+#[cfg(feature = "full")]
 mod cgt_parcels;
+#[cfg(feature = "full")]
 pub use cgt_parcels::{
     CgtCostBaseArgs, CgtParcelsArgs, CgtRolloverArgs, cgt_cost_base_adjustments, cgt_crypto,
     cgt_parcels, cgt_rollover,
 };
 
 /// One pay that includes an additional payment, as Schedule 5 (NAT 3348) reads it.
+#[cfg(feature = "full")]
 struct AdditionalPay {
     kind: &'static str,
     year: String,
@@ -5231,6 +5441,7 @@ struct AdditionalPay {
 /// payments made from 24 September 2025. Method B(i) recalculates earlier
 /// periods, and Schedule 5 does not say with which coefficients when they
 /// change during the year, so it takes only a year whose apply from 1 July.
+#[cfg(feature = "full")]
 fn study_loan_year(kind: &str, year: &str, pay_date: Option<&Arg>) -> Result<()> {
     let from = |year: &str| *lookup(meta::STUDY_LOAN_WITHHOLDING_FROM, year);
     let b_i = kind == "schedule_5_method_b_i";
@@ -5258,9 +5469,11 @@ fn study_loan_year(kind: &str, year: &str, pay_date: Option<&Arg>) -> Result<()>
 }
 
 /// The study loan flag and the pay date, which is given only with it.
+#[cfg(feature = "full")]
 pub type StudyLoan<'a> = (&'a Arg, Option<&'a Arg>);
 
 /// The study loan flag, checked with its pay date for the year.
+#[cfg(feature = "full")]
 fn study_loan_flag(kind: &str, year: &str, (study_loan, pay_date): StudyLoan) -> Result<bool> {
     let study_loan = flag(study_loan, "study_loan")?;
     if study_loan {
@@ -5274,6 +5487,7 @@ fn study_loan_flag(kind: &str, year: &str, (study_loan, pay_date): StudyLoan) ->
     Ok(study_loan)
 }
 
+#[cfg(feature = "full")]
 fn additional_pay(
     kind: &'static str,
     earnings: &Arg,
@@ -5304,6 +5518,7 @@ fn additional_pay(
     })
 }
 
+#[cfg(feature = "full")]
 impl AdditionalPay {
     /// What the relevant tax table withholds from `earnings` for one pay: the
     /// Schedule 1 amount, plus the Schedule 8 component for a study and
@@ -5374,6 +5589,7 @@ impl AdditionalPay {
     }
 }
 
+#[cfg(feature = "full")]
 fn pay_count(value: &Arg, name: &str, low: i64, high: i64) -> Result<i64> {
     match value.int() {
         Some(Some(n)) if (low..=high).contains(&n) => Ok(n),
@@ -5386,6 +5602,7 @@ fn pay_count(value: &Arg, name: &str, low: i64, high: i64) -> Result<i64> {
 
 /// Methods A and B(ii): 47% of the additional payment, and the lesser of that
 /// and `extra` as the withholding on it, cents ignored and a negative result nil.
+#[cfg(feature = "full")]
 fn within_limit(extra: Decimal, additional: &Decimal) -> Result<(Decimal, Decimal)> {
     let limit = additional.mul(&d(meta::SCHEDULE_5_LIMIT_RATE))?;
     let lesser = py_min(extra, limit.clone())?;
@@ -5396,6 +5613,7 @@ fn within_limit(extra: Decimal, additional: &Decimal) -> Result<(Decimal, Decima
 /// Method A and B(ii) steps 3 to 7: the additional payments spread over
 /// `periods` pay periods, cents ignored, added to `base`, and the extra the tax
 /// table then withholds for one pay, times `periods`.
+#[cfg(feature = "full")]
 fn spread_withholding(
     pay: &AdditionalPay,
     base: &Decimal,
@@ -5410,6 +5628,7 @@ fn spread_withholding(
 }
 
 /// Method A steps 1 to 10.
+#[cfg(feature = "full")]
 fn method_a_steps(pay: &AdditionalPay, additional: &Decimal, periods: i64) -> Result<Vec<Step>> {
     precise(|| {
         let earnings = pay.earnings.quantize(0, Rounding::Down)?;
@@ -5490,6 +5709,7 @@ fn method_a_steps(pay: &AdditionalPay, additional: &Decimal, periods: i64) -> Re
 /// Schedule 5 Method A: withholding from a pay that includes back payments,
 /// commissions, bonuses or similar payments, spread over the pay periods.
 #[allow(clippy::too_many_arguments)]
+#[cfg(feature = "full")]
 pub fn schedule_5_method_a(
     earnings: &Arg,
     additional_payment: &Arg,
@@ -5523,12 +5743,14 @@ pub fn schedule_5_method_a(
 }
 
 /// An earlier pay period a Method B(i) back payment applies to.
+#[cfg(feature = "full")]
 struct BackPaidPeriod {
     earnings: Decimal,
     back_payment: Decimal,
     withheld: Decimal,
 }
 
+#[cfg(feature = "full")]
 fn back_payment_periods_invalid<T>(most: i64) -> Result<T> {
     refuse(
         "input.back_payment_periods_invalid",
@@ -5538,6 +5760,7 @@ fn back_payment_periods_invalid<T>(most: i64) -> Result<T> {
     )
 }
 
+#[cfg(feature = "full")]
 fn back_payment_periods(value: &Arg, most: i64) -> Result<Vec<BackPaidPeriod>> {
     let Arg::Json(Value::Array(items)) = value else {
         return back_payment_periods_invalid(most);
@@ -5573,6 +5796,7 @@ fn back_payment_periods(value: &Arg, most: i64) -> Result<Vec<BackPaidPeriod>> {
 /// Method B(i) steps 1 to 7: each earlier period recalculated, less what was
 /// withheld from it, the total nil if negative, with no 47% limit. The
 /// periods are a list, so their figures are written into the working.
+#[cfg(feature = "full")]
 fn method_b_i_steps(pay: &AdditionalPay, periods: &[BackPaidPeriod]) -> Result<Vec<Step>> {
     precise(|| {
         let mut back_payment = int(0);
@@ -5629,6 +5853,7 @@ fn method_b_i_steps(pay: &AdditionalPay, periods: &[BackPaidPeriod]) -> Result<V
 
 /// Schedule 5 Method B(i): withholding from a pay that includes a back payment
 /// for earlier pay periods in the same financial year, recalculated period by period.
+#[cfg(feature = "full")]
 pub fn schedule_5_method_b_i(
     earnings: &Arg,
     back_payments: &Arg,
@@ -5653,6 +5878,7 @@ pub fn schedule_5_method_b_i(
 }
 
 /// The year to date a Method B(ii) payment is averaged against.
+#[cfg(feature = "full")]
 struct YearToDate {
     earnings: Decimal,
     pays: i64,
@@ -5663,6 +5889,7 @@ struct YearToDate {
 }
 
 /// Method B(ii) steps 1 to 12.
+#[cfg(feature = "full")]
 fn method_b_ii_steps(
     pay: &AdditionalPay,
     additional: &Decimal,
@@ -5764,6 +5991,7 @@ fn method_b_ii_steps(
 /// over the financial year. `to_date` is the year to date's earnings, pay
 /// periods, earlier Method B(ii) additional payments and their withholding.
 #[allow(clippy::too_many_arguments)]
+#[cfg(feature = "full")]
 pub fn schedule_5_method_b_ii(
     earnings: &Arg,
     additional_payment: &Arg,
@@ -5807,6 +6035,7 @@ pub fn schedule_5_method_b_ii(
 /// payments made before it in the income year. No column covers payments
 /// before of $135,000.01 to $135,000.99, so they are refused rather than
 /// placed in column 3 or 4.
+#[cfg(feature = "full")]
 fn working_holiday_maker_rate(before: &Decimal) -> Result<(usize, &'static str)> {
     for (index, (low, high, rate_)) in meta::WORKING_HOLIDAY_MAKER_COLUMNS.iter().enumerate() {
         let above = low.map_or(Ok(true), |low| d(low).le(before))?;
@@ -5821,11 +6050,13 @@ fn working_holiday_maker_rate(before: &Decimal) -> Result<(usize, &'static str)>
     )
 }
 
+#[cfg(feature = "full")]
 const WORKING_HOLIDAY_MAKER: &str = "working_holiday_maker_withholding";
 
 /// Schedule 15 for an unregistered employer whose payee gave a TFN, who
 /// withholds at the foreign resident rates: the Schedule 1 scale 3 amount for
 /// the pay period.
+#[cfg(feature = "full")]
 fn unregistered_working_holiday_maker(
     payment: Decimal,
     period: String,
@@ -5865,6 +6096,7 @@ fn unregistered_working_holiday_maker(
 /// Schedule 15 at a flat rate: a registered employer's Table A rate for the
 /// column, or 45% for any employer without a TFN (for an unregistered one, the
 /// Schedule 1 scale 4 foreign resident rate), times the payment with cents ignored.
+#[cfg(feature = "full")]
 fn flat_rate_working_holiday_maker(
     payment: &Decimal,
     before: &Decimal,
@@ -5939,6 +6171,7 @@ fn flat_rate_working_holiday_maker(
 /// steps cite Schedules 1 and 15 of the Withholding Schedules Instruments 2024
 /// (F2024L00664), (No. 2) 2025 (F2025L01016) and 2026 (F2026L00716), whose
 /// headings they share, read on 15 November 2026.
+#[cfg(feature = "full")]
 pub fn working_holiday_maker_withholding(
     payment: &Arg,
     payments_before: &Arg,
@@ -5962,6 +6195,7 @@ pub fn working_holiday_maker_withholding(
 }
 
 /// A pay period of a schedule with no quarterly rule.
+#[cfg(feature = "full")]
 fn weekly_fortnightly_or_monthly(pay_period: &Arg) -> Result<String> {
     match pay_period.text() {
         Some(p @ ("weekly" | "fortnightly" | "monthly")) => Ok(p.to_string()),
@@ -5972,9 +6206,11 @@ fn weekly_fortnightly_or_monthly(pay_period: &Arg) -> Result<String> {
     }
 }
 
+#[cfg(feature = "full")]
 const SENIORS_PENSIONERS: &str = "seniors_pensioners_withholding";
 
 /// The index of `value` in `names`, when it is one of them.
+#[cfg(feature = "full")]
 fn position(value: &Arg, names: [&str; 3]) -> Option<usize> {
     value
         .text()
@@ -5983,6 +6219,7 @@ fn position(value: &Arg, names: [&str; 3]) -> Option<usize> {
 
 /// A senior's or pensioner's status, as Schedule 9 and the offset take it: 0
 /// single, 1 a member of an illness-separated couple, 2 a member of a couple.
+#[cfg(feature = "full")]
 fn seniors_status(status: &Arg) -> Result<usize> {
     match position(status, ["single", "illness_separated", "couple"]) {
         Some(index) => Ok(index),
@@ -5996,6 +6233,7 @@ fn seniors_status(status: &Arg) -> Result<usize> {
 /// Schedule 9's scale for the payee's status and Medicare levy exemption:
 /// 1 to 3 (single, illness-separated couple, couple) with the levy, 3 more
 /// with a full exemption and 6 more with a half exemption.
+#[cfg(feature = "full")]
 fn schedule_9_scale(status: &Arg, exemption: &Arg) -> Result<usize> {
     let status = seniors_status(status)?;
     let Some(exemption) = position(exemption, ["none", "full", "half"]) else {
@@ -6010,6 +6248,7 @@ fn schedule_9_scale(status: &Arg, exemption: &Arg) -> Result<usize> {
 /// Schedule 8's component rates for a Schedule 9 payee with a study loan, who
 /// has claimed the tax-free threshold at question 5 of either Withholding
 /// declaration Schedule 9 names.
+#[cfg(feature = "full")]
 fn schedule_9_study_loan_rows(
     year: &str,
     study_loan: StudyLoan,
@@ -6032,6 +6271,7 @@ fn schedule_9_study_loan_rows(
 /// and training support loans weekly tax table (NAT 2173), which adds
 /// Schedule 8's component on the same weekly earnings, converted to the pay
 /// period as Schedule 8 says; those pages were read the same day.
+#[cfg(feature = "full")]
 pub fn seniors_pensioners_withholding(
     earnings: &Arg,
     pay_period: &Arg,
@@ -6118,15 +6358,18 @@ pub fn seniors_pensioners_withholding(
     )
 }
 
+#[cfg(feature = "full")]
 const SAPTO: &str = "seniors_pensioners_tax_offset";
 
 /// The optional `seniors-pensioners-tax-offset` inputs about the spouse, each
 /// `None` when not given.
+#[cfg(feature = "full")]
 pub struct SaptoSpouse<'a> {
     pub rebate_income: Option<&'a Arg>,
     pub taxable_income: Option<&'a Arg>,
 }
 
+#[cfg(feature = "full")]
 fn whole_dollar_money(value: &Arg, what: &str) -> Result<Decimal> {
     let amount = money(value)?;
     whole_dollars(&amount, what)?;
@@ -6135,6 +6378,7 @@ fn whole_dollar_money(value: &Arg, what: &str) -> Result<Decimal> {
 
 /// The spouse's rebate income, which s 160AAAA(4) needs for a spouse and which
 /// a single person cannot have, and the spouse's taxable income for a transfer.
+#[cfg(feature = "full")]
 fn sapto_spouse(spouse: &SaptoSpouse, status: usize) -> Result<(Option<Decimal>, Option<Decimal>)> {
     let given = [
         ("spouse_rebate_income", spouse.rebate_income),
@@ -6165,11 +6409,13 @@ fn sapto_spouse(spouse: &SaptoSpouse, status: usize) -> Result<(Option<Decimal>,
     Ok((Some(rebate_income), taxable_income))
 }
 
+#[cfg(feature = "full")]
 fn sapto_rule(key: &str) -> Decimal {
     d(lookup(&meta::SAPTO_RULES, key))
 }
 
 /// A non-negative amount rounded up to the whole dollar.
+#[cfg(feature = "full")]
 fn dollars_up(value: &Decimal) -> Calc<Decimal> {
     let down = value.quantize(0, Rounding::Down)?;
     if down.lt(value)? {
@@ -6181,6 +6427,7 @@ fn dollars_up(value: &Decimal) -> Calc<Decimal> {
 
 /// The year's tax-free threshold and lowest and second lowest marginal tax
 /// rates, from Income Tax Rates Act 1986 Sch 7 Part I (regulations s 4).
+#[cfg(feature = "full")]
 fn rates_act_terms(year: &str) -> (Decimal, Decimal, Decimal) {
     let scale = lookup(meta::RESIDENT_TAX_SCALES, year);
     (int(scale[0].0), d(scale[0].2), d(scale[1].2))
@@ -6192,6 +6439,7 @@ fn rates_act_terms(year: &str) -> (Decimal, Decimal, Decimal) {
 /// Assessment (1936 Act) Regulation 2015 (F2015L01415, compilation 8), which
 /// number ss 9 to 12 the same. Both read on 15 November 2026, with ITAA 1936
 /// compilation 193 (1 October 2026).
+#[cfg(feature = "full")]
 macro_rules! sapto_regulations {
     ($year:expr, $rest:literal) => {
         if $year >= "2026-27" {
@@ -6204,6 +6452,7 @@ macro_rules! sapto_regulations {
 
 /// Regulations s 9(4) to (8): the rebate threshold for a base rebate amount,
 /// written `base`, its formula and the subsections it applies.
+#[cfg(feature = "full")]
 fn rebate_threshold(base: &Decimal, b: &str, year: &str) -> Calc<(Decimal, String, &'static str)> {
     let (free, lowest, second) = rates_act_terms(year);
     let maximum = sapto_rule("rebate_maximum_amount");
@@ -6250,6 +6499,7 @@ fn rebate_threshold(base: &Decimal, b: &str, year: &str) -> Calc<(Decimal, Strin
 /// Regulations s 11(2): the base amount, written `b`, less 12.5 cents for each
 /// dollar of rebate income above the threshold, and nil once that reaches the
 /// base.
+#[cfg(feature = "full")]
 fn rebate_amount(
     base: &Decimal,
     b: &str,
@@ -6268,6 +6518,7 @@ fn rebate_amount(
 /// and the provision. At or below $6,000 of taxable income, below the tax-free
 /// threshold, the resident spouse pays no tax and the whole base amount is
 /// unused (s 12(3)(b)(i)); above it s 12(3)(b)(ii) takes 15% of the excess.
+#[cfg(feature = "full")]
 fn unused_from_spouse(
     base: &Decimal,
     spouse_taxable_income: &Decimal,
@@ -6292,8 +6543,10 @@ fn unused_from_spouse(
 }
 
 /// The steps and rates for one person's offset.
+#[cfg(feature = "full")]
 type SaptoWorking = (Vec<Step>, Vec<(String, String)>);
 
+#[cfg(feature = "full")]
 fn sapto_working(
     income: &Decimal,
     year: &str,
@@ -6460,6 +6713,7 @@ fn sapto_working(
 }
 
 /// The year's Schedule 7 terms and the regulations' constants.
+#[cfg(feature = "full")]
 fn sapto_rates(year: &str) -> Vec<(String, String)> {
     let (free, lowest, second) = rates_act_terms(year);
     let mut rates = vec![
@@ -6473,6 +6727,7 @@ fn sapto_rates(year: &str) -> Vec<(String, String)> {
 
 /// The seniors and pensioners tax offset (ITAA 1936 s 160AAAA and the
 /// regulations' ss 9 to 12) for one person, before it is applied against tax.
+#[cfg(feature = "full")]
 pub fn seniors_pensioners_tax_offset(
     rebate_income: &Arg,
     status: &Arg,
@@ -6498,214 +6753,388 @@ pub fn seniors_pensioners_tax_offset(
     Ok(out)
 }
 
+#[cfg(feature = "full")]
 mod lump_sum_arrears;
+#[cfg(feature = "full")]
 pub use lump_sum_arrears::lump_sum_arrears_tax_offset;
+#[cfg(feature = "full")]
 mod income_tests;
+#[cfg(feature = "full")]
 pub use income_tests::income_tests;
+#[cfg(feature = "full")]
 mod government_super_amounts;
+#[cfg(feature = "full")]
 pub use government_super_amounts::{SPOUSE_INPUTS, government_super_amounts};
+#[cfg(feature = "full")]
 mod wine_equalisation_tax;
+#[cfg(feature = "full")]
 pub use wine_equalisation_tax::{WetArgs, wine_equalisation_tax};
+#[cfg(feature = "full")]
 mod vic_property_taxes;
+#[cfg(feature = "full")]
 pub use vic_property_taxes::{VicPropertyTaxesArgs, vic_property_taxes};
+#[cfg(feature = "full")]
 mod alcohol_excise;
+#[cfg(feature = "full")]
 pub use alcohol_excise::{AlcoholExciseArgs, alcohol_excise};
+#[cfg(feature = "full")]
 mod asic_fees;
+#[cfg(feature = "full")]
 pub use asic_fees::{AsicFeesArgs, asic_fees};
+#[cfg(feature = "full")]
 mod fbt_minor_benefit;
+#[cfg(feature = "full")]
 pub use fbt_minor_benefit::{MinorBenefitArgs, fbt_minor_benefit_check};
+#[cfg(feature = "full")]
 mod gst_margin_scheme;
+#[cfg(feature = "full")]
 pub use gst_margin_scheme::{MarginSchemeArgs, gst_margin_scheme};
+#[cfg(feature = "full")]
 mod fhss;
+#[cfg(feature = "full")]
 pub use fhss::{FhssArgs, fhss};
+#[cfg(feature = "full")]
 mod aml_cdd_review;
+#[cfg(feature = "full")]
 pub use aml_cdd_review::aml_cdd_review;
+#[cfg(feature = "full")]
 mod ppsr_timing;
+#[cfg(feature = "full")]
 pub use ppsr_timing::ppsr_timing;
+#[cfg(feature = "full")]
 mod individual_offsets;
+#[cfg(feature = "full")]
 pub use individual_offsets::{
     InvalidCarerArgs, MedicalArgs, ZoneArgs, disability_expenses_offset, invalid_carer_tax_offset,
     rebatable_benefit_offset, zone_tax_offset,
 };
+#[cfg(feature = "full")]
 mod sb_cgt_concessions;
+#[cfg(feature = "full")]
 pub use sb_cgt_concessions::{SB_CGT_OPTIONAL, SbCgtConcessionsArgs, sb_cgt_concessions};
+#[cfg(feature = "full")]
 mod work_expenses;
+#[cfg(feature = "full")]
 pub use work_expenses::{WORK_EXPENSES_OPTIONAL, WORK_EXPENSES_RECORDS, work_expenses};
+#[cfg(feature = "full")]
 mod notice_period;
+#[cfg(feature = "full")]
 pub use notice_period::{NoticePeriodArgs, notice_period};
+#[cfg(feature = "full")]
 mod ato_interest_penalties;
+#[cfg(feature = "full")]
 pub use ato_interest_penalties::ato_interest_penalties;
+#[cfg(feature = "full")]
 mod excess_contributions;
+#[cfg(feature = "full")]
 pub use excess_contributions::excess_contributions;
+#[cfg(feature = "full")]
 mod transfer_balance;
+#[cfg(feature = "full")]
 pub use transfer_balance::transfer_balance;
 
+#[cfg(feature = "full")]
 mod private_health_insurance_rebate;
+#[cfg(feature = "full")]
 pub use private_health_insurance_rebate::{PhiRebateArgs, private_health_insurance_rebate};
 
+#[cfg(feature = "full")]
 mod depreciation_pools;
+#[cfg(feature = "full")]
 pub use depreciation_pools::{
     capital_works, depreciation_low_value_pool, depreciation_small_business_pool,
 };
+#[cfg(feature = "full")]
 mod instant_asset_write_off;
+#[cfg(feature = "full")]
 pub use instant_asset_write_off::instant_asset_write_off;
+#[cfg(feature = "full")]
 mod small_business_income_offset;
+#[cfg(feature = "full")]
 pub use small_business_income_offset::{
     SBITO_OPTIONAL, SmallBusinessIncomeOffsetArgs, small_business_income_offset,
 };
+#[cfg(feature = "full")]
 mod trading_stock;
+#[cfg(feature = "full")]
 pub use trading_stock::{TradingStockArgs, trading_stock};
+#[cfg(feature = "full")]
 mod prepayments;
+#[cfg(feature = "full")]
 pub use prepayments::{PrepaymentsArgs, prepayments};
+#[cfg(feature = "full")]
 mod non_commercial_losses;
+#[cfg(feature = "full")]
 pub use non_commercial_losses::{NCL_OPTIONAL, NonCommercialLossesArgs, non_commercial_losses};
+#[cfg(feature = "full")]
 mod individual_owed;
+#[cfg(feature = "full")]
 mod salary_dividend;
+#[cfg(feature = "full")]
 pub use salary_dividend::{SalaryDividendArgs, owner_pay_split};
+#[cfg(feature = "full")]
 mod sole_trader_set_aside;
+#[cfg(feature = "full")]
 pub use sole_trader_set_aside::{SoleTraderSetAsideArgs, sole_trader_set_aside};
+#[cfg(feature = "full")]
 mod salary_packaging;
+#[cfg(feature = "full")]
 pub use salary_packaging::{SalaryPackagingArgs, packaged_benefits};
+#[cfg(feature = "full")]
 mod novated_lease;
+#[cfg(feature = "full")]
 pub use novated_lease::{NovatedLeaseArgs, novated_lease};
+#[cfg(feature = "full")]
 mod psi_test;
+#[cfg(feature = "full")]
 pub use psi_test::{PSI_OPTIONAL, PsiTestArgs, psi_test};
+#[cfg(feature = "full")]
 mod first_home_owner_grant;
+#[cfg(feature = "full")]
 pub use first_home_owner_grant::{FHOG_OPTIONAL, FirstHomeOwnerGrantArgs, first_home_owner_grant};
+#[cfg(feature = "full")]
 mod help_to_buy;
+#[cfg(feature = "full")]
 pub use help_to_buy::{HelpToBuyArgs, HelpToBuyReviewArgs, help_to_buy, help_to_buy_review};
+#[cfg(feature = "full")]
 mod home_guarantee;
+#[cfg(feature = "full")]
 pub use home_guarantee::{HomeGuaranteeArgs, home_guarantee};
+#[cfg(feature = "full")]
 mod age_pension;
+#[cfg(feature = "full")]
 pub use age_pension::{AgePensionArgs, age_pension};
+#[cfg(feature = "full")]
 mod ftb_part_a;
+#[cfg(feature = "full")]
 pub use ftb_part_a::{FtbPartAArgs, ftb_part_a};
+#[cfg(feature = "full")]
 mod ftb_part_b;
+#[cfg(feature = "full")]
 pub use ftb_part_b::{FtbPartBArgs, ftb_part_b};
+#[cfg(feature = "full")]
 mod rent_assistance;
+#[cfg(feature = "full")]
 pub use rent_assistance::{RentAssistanceArgs, rent_assistance};
+#[cfg(feature = "full")]
 mod jobseeker_payment;
+#[cfg(feature = "full")]
 pub use jobseeker_payment::{JobseekerPaymentArgs, jobseeker_payment};
+#[cfg(feature = "full")]
 mod pension_calculator_a;
+#[cfg(feature = "full")]
 pub use pension_calculator_a::{carer_payment, disability_support_pension};
+#[cfg(feature = "full")]
 mod payg_instalment;
+#[cfg(feature = "full")]
 pub use payg_instalment::{PAYG_INSTALMENT_OPTIONAL, PaygInstalmentArgs, payg_instalment};
+#[cfg(feature = "full")]
 mod pcg_2021_4;
+#[cfg(feature = "full")]
 pub use pcg_2021_4::{PCG_OPTIONAL, PcgArgs, pcg_2021_4};
+#[cfg(feature = "full")]
 mod rental_property;
+#[cfg(feature = "full")]
 pub use rental_property::{RentalPropertyArgs, rental_property};
+#[cfg(feature = "full")]
 mod foreign_resident_withholding;
+#[cfg(feature = "full")]
 pub use foreign_resident_withholding::{
     ForeignResidentWithholdingArgs, foreign_resident_withholding,
 };
+#[cfg(feature = "full")]
 mod non_resident_withholding;
+#[cfg(feature = "full")]
 pub use non_resident_withholding::{
     NON_RESIDENT_WITHHOLDING_OPTIONAL, NonResidentWithholdingArgs, non_resident_withholding,
 };
+#[cfg(feature = "full")]
 mod residential_vacancy_fee;
+#[cfg(feature = "full")]
 pub use residential_vacancy_fee::{
     RESIDENTIAL_VACANCY_FEE_OPTIONAL, ResidentialVacancyFeeArgs, residential_vacancy_fee,
 };
+#[cfg(feature = "full")]
 mod withholding_schedules;
+#[cfg(feature = "full")]
 pub use withholding_schedules::{
     daily_casual_withholding, horticulture_shearing_withholding, no_abn_withholding,
     upward_variation_withholding,
 };
+#[cfg(feature = "full")]
 mod payment_withholding;
+#[cfg(feature = "full")]
 pub use payment_withholding::{
     annuity_withholding, entertainer_withholding, return_to_work_withholding,
     voluntary_agreement_withholding,
 };
+#[cfg(feature = "full")]
 mod residency_tests;
+#[cfg(feature = "full")]
 pub use residency_tests::{ResidencyTestsArgs, residency_tests};
+#[cfg(feature = "full")]
 mod lodgment_required;
+#[cfg(feature = "full")]
 pub use lodgment_required::{LodgmentRequiredArgs, lodgment_required};
+#[cfg(feature = "full")]
 mod rd_tax_offset;
+#[cfg(feature = "full")]
 pub use rd_tax_offset::{RdTaxOffsetArgs, rd_tax_offset};
+#[cfg(feature = "full")]
 mod esic;
+#[cfg(feature = "full")]
 pub use esic::{EsicArgs, esic};
+#[cfg(feature = "full")]
 mod gst_adjustments;
+#[cfg(feature = "full")]
 pub use gst_adjustments::{
     AnnualApportionmentArgs, BadDebtArgs, CreditablePurposeArgs, FinancialAcquisitionsArgs,
     GoingConcernArgs, SecondHandGoodsArgs, gst_annual_apportionment, gst_bad_debt,
     gst_creditable_purpose_change, gst_financial_acquisitions_threshold, gst_going_concern,
     gst_second_hand_goods,
 };
+#[cfg(feature = "full")]
 mod gst_food_retailer_sam;
+#[cfg(feature = "full")]
 pub use gst_food_retailer_sam::{
     GST_FOOD_RETAILER_SAM_OPTIONAL, GstFoodRetailerSamArgs, gst_food_retailer_sam,
 };
+#[cfg(feature = "full")]
 mod gst_corrections;
+#[cfg(feature = "full")]
 pub use gst_corrections::{
     CreditTimeLimitArgs, ErrorCorrectionArgs, gst_credit_time_limit, gst_error_correction,
 };
+#[cfg(feature = "full")]
 mod tourist_refund;
+#[cfg(feature = "full")]
 pub use tourist_refund::{TouristRefundArgs, tourist_refund};
+#[cfg(feature = "full")]
 mod deferred_tax;
+#[cfg(feature = "full")]
 pub use deferred_tax::{DeferredTaxArgs, deferred_tax};
+#[cfg(feature = "full")]
 mod book_to_tax;
+#[cfg(feature = "full")]
 pub use book_to_tax::{BookToTaxArgs, book_to_tax};
+#[cfg(feature = "full")]
 mod deferred_revenue;
+#[cfg(feature = "full")]
 pub use deferred_revenue::{DeferredRevenueArgs, deferred_revenue};
+#[cfg(feature = "full")]
 mod impairment_test;
+#[cfg(feature = "full")]
 pub use impairment_test::{ImpairmentTestArgs, impairment_test};
+#[cfg(feature = "full")]
 mod consolidation_eliminations;
+#[cfg(feature = "full")]
 pub use consolidation_eliminations::{ConsolidationEliminationsArgs, consolidation_eliminations};
+#[cfg(feature = "full")]
 mod tofa_accruals;
+#[cfg(feature = "full")]
 pub use tofa_accruals::{TofaAccrualsArgs, tofa_accruals};
+#[cfg(feature = "full")]
 mod thin_capitalisation;
+#[cfg(feature = "full")]
 pub use thin_capitalisation::{ThinCapitalisationArgs, thin_capitalisation};
+#[cfg(feature = "full")]
 mod debt_forgiveness;
+#[cfg(feature = "full")]
 pub use debt_forgiveness::{DebtForgivenessArgs, debt_forgiveness};
+#[cfg(feature = "full")]
 mod leave_provisions;
+#[cfg(feature = "full")]
 mod wip_lockup;
+#[cfg(feature = "full")]
 pub use leave_provisions::{LeaveProvisionsArgs, leave_provisions};
+#[cfg(feature = "full")]
 pub use wip_lockup::{WipLockupArgs, wip_lockup};
+#[cfg(feature = "full")]
 mod super_projection;
+#[cfg(feature = "full")]
 pub use super_projection::{SuperProjectionArgs, super_projection};
+#[cfg(feature = "full")]
 mod objection_deadline;
+#[cfg(feature = "full")]
 pub use objection_deadline::{ObjectionDeadlineArgs, objection_deadline};
+#[cfg(feature = "full")]
 mod lessee_lease;
+#[cfg(feature = "full")]
 pub use lessee_lease::{LesseeLeaseArgs, lessee_lease};
+#[cfg(feature = "full")]
 mod long_service_leave;
+#[cfg(feature = "full")]
 pub use long_service_leave::{LongServiceLeaveArgs, long_service_leave};
+#[cfg(feature = "full")]
 mod foreign_income_conversion;
+#[cfg(feature = "full")]
 pub use foreign_income_conversion::foreign_income_conversion;
+#[cfg(feature = "full")]
 mod foreign_income_tax_offset;
+#[cfg(feature = "full")]
 pub use foreign_income_tax_offset::{
     FITO_OPTIONAL, ForeignIncomeTaxOffsetArgs, foreign_income_tax_offset,
 };
+#[cfg(feature = "full")]
 mod minors_income;
+#[cfg(feature = "full")]
 pub use minors_income::{MINORS_OPTIONAL, MinorsIncomeArgs, minors_income};
+#[cfg(feature = "full")]
 mod smsf_tax;
+#[cfg(feature = "full")]
 pub use smsf_tax::smsf_tax;
+#[cfg(feature = "full")]
 mod smsf_member_allocation;
+#[cfg(feature = "full")]
 pub use smsf_member_allocation::{SmsfMemberAllocationArgs, smsf_member_allocation};
+#[cfg(feature = "full")]
 mod ess_discount;
+#[cfg(feature = "full")]
 pub use ess_discount::{EssDiscountArgs, ess_discount};
+#[cfg(feature = "full")]
 mod help_indexation;
+#[cfg(feature = "full")]
 pub use help_indexation::{HELP_INDEXATION_OPTIONAL, HelpIndexationArgs, help_indexation};
+#[cfg(feature = "full")]
 mod defined_benefit_income_cap;
+#[cfg(feature = "full")]
 pub use defined_benefit_income_cap::{DefinedBenefitIncomeCapArgs, defined_benefit_income_cap};
+#[cfg(feature = "full")]
 mod foreign_pension_upp;
+#[cfg(feature = "full")]
 pub use foreign_pension_upp::{
     FOREIGN_PENSION_UPP_OPTIONAL, ForeignPensionUppArgs, foreign_pension_upp,
 };
+#[cfg(feature = "full")]
 mod scholarship_exemption;
+#[cfg(feature = "full")]
 pub use scholarship_exemption::{ScholarshipExemptionArgs, scholarship_exemption};
+#[cfg(feature = "full")]
 mod super_crystallisation;
+#[cfg(feature = "full")]
 pub use super_crystallisation::{SuperCrystallisationArgs, super_crystallisation};
+#[cfg(feature = "full")]
 mod endorsement_review;
+#[cfg(feature = "full")]
 pub use endorsement_review::endorsement_review;
+#[cfg(feature = "full")]
 mod break_even;
+#[cfg(feature = "full")]
 pub use break_even::{BreakEvenArgs, break_even};
+#[cfg(feature = "full")]
 mod cash_forecast;
+#[cfg(feature = "full")]
 pub use cash_forecast::{CashForecastArgs, cash_forecast};
+#[cfg(feature = "full")]
 mod pricing;
+#[cfg(feature = "full")]
 pub use pricing::{FixedFeeArgs, HourlyRateArgs, fixed_fee, hourly_rate};
+#[cfg(feature = "full")]
 mod staff_cost;
+#[cfg(feature = "full")]
 pub use staff_cost::{StaffCostArgs, staff_cost};
 
+#[cfg(feature = "full")]
 const KINDS: [&str; 179] = [
     "gst",
     "gst_margin_scheme",
@@ -6889,6 +7318,7 @@ const KINDS: [&str; 179] = [
 ];
 
 /// `periods(kind)`: accepted period arguments and inclusive calendar boundaries.
+#[cfg(feature = "full")]
 pub fn periods(kind: &str) -> Value {
     let mut out = Vec::new();
     for year in meta::supported_periods(kind) {
@@ -6930,6 +7360,7 @@ pub fn periods(kind: &str) -> Value {
     Value::Array(out)
 }
 
+#[cfg(feature = "full")]
 fn example_value(value: Example) -> Value {
     match value {
         Example::Text(s) => json!(s),
@@ -6941,6 +7372,7 @@ fn example_value(value: Example) -> Value {
 
 /// The anchor of `kind`'s heading in docs/calculation-evidence.md, where
 /// worksheets that share their evidence share a heading.
+#[cfg(feature = "full")]
 fn evidence_heading(kind: &str) -> String {
     match kind {
         "fbt_car_statutory" | "fbt_car_operating_cost" => "fbt-car-benefits".into(),
@@ -6971,6 +7403,7 @@ fn evidence_heading(kind: &str) -> String {
 }
 
 /// `worksheet_catalogue()`: JSON-ready discovery data for every worksheet.
+#[cfg(feature = "full")]
 pub fn worksheet_catalogue() -> Value {
     let mut out = Map::new();
     for kind in KINDS {
@@ -7058,7 +7491,7 @@ pub fn worksheet_catalogue() -> Value {
     Value::Object(out)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "full"))]
 mod tests {
     use super::{basic_tax_authority, int, step};
 

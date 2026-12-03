@@ -873,9 +873,7 @@ class GateWiringTests(unittest.TestCase):
                 if (app, name) != ("aus-accounting-mcp", "test"):
                     condition += " && needs.changes.outputs.run == 'true'"
                 self.assertIn(condition + "\n", job)
-                # A job-level continue-on-error would hide a failure from the gate. The
-                # tool install steps use a step-level one, with a retry step after it.
-                self.assertNotIn("\n    continue-on-error", job)
+                self.assertNotIn("continue-on-error", job)
             gate = gate_job(workflow, GATES[workflow])
             selections = f"{app} crates" if workflow == "ci.yml" else app
             self.assertIn(f"run: python3 .github/ci/app_ci.py gate {selections}\n", gate)
