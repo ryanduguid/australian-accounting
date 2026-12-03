@@ -17,11 +17,13 @@ coverage:
     default_rules:
       flag_coverage_not_uploaded_behavior: exclude
     project:
-      # The whole repository, every crate and Python flag together. It may only rise.
       default:
-        target: auto
+        target: 100%
         threshold: 0%
         if_not_found: failure
+        flags:
+          - aus-accounting-mcp
+          - lodgment-calendar
       # Flags at 100% stay there. A flag main has not uploaded yet has no base
       # report, so its status passes until main's first upload of it.
       au-accounting:
