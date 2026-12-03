@@ -95,3 +95,15 @@ fn routing_notes_follow_the_comparison_notes() {
     assert_eq!(routed["notes"], Value::Array(expected));
     assert_eq!(routed["verdicts"], plain["verdicts"]);
 }
+
+#[test]
+fn a_field_supplied_twice_counts_once() {
+    use ato_benchmark_compare::{decimal::Decimal, ratios::compute, report::known_fields};
+    let twice: Vec<String> = ["turnover", "turnover", "w1"].map(String::from).to_vec();
+    let totals = [("turnover".to_string(), Decimal::from_int(100))];
+    assert_eq!(
+        compute(&totals, &twice, None).unwrap().supplied_fields,
+        ["turnover"]
+    );
+    assert_eq!(known_fields(&twice).unwrap(), ["turnover", "w1"]);
+}
