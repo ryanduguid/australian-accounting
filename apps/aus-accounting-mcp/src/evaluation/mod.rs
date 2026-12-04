@@ -22,17 +22,18 @@ const LICENCE_NOTICE: &str = "\n\
     Licence: https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/LICENSE\n";
 
 async fn blocking<T: Send + 'static>(
-    work: impl FnOnce() -> std::io::Result<T> + Send + 'static,
+    path: &Path,
+    work: fn(PathBuf) -> std::io::Result<T>,
 ) -> Result<T, String> {
-    tokio::task::spawn_blocking(work)
+    let path = path.to_path_buf();
+    tokio::task::spawn_blocking(move || work(path))
         .await
         .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())
 }
 
 async fn blocking_read(path: &Path) -> Result<Vec<u8>, String> {
-    let path = path.to_path_buf();
-    blocking(move || std::fs::read(path)).await
+    blocking(path, std::fs::read).await
 }
 
 /// The sibling server next to this process. The path is the loaded program,
@@ -52,8 +53,7 @@ fn executable_path() -> std::io::Result<PathBuf> {
 }
 
 async fn blocking_read_text(path: &Path) -> Result<String, String> {
-    let path = path.to_path_buf();
-    blocking(move || std::fs::read_to_string(path)).await
+    blocking(path, std::fs::read_to_string).await
 }
 
 fn scoring_args(args: &[OsString]) -> Result<(&Path, Option<&str>), ()> {
@@ -227,8 +227,8 @@ mod tests {
 
     #[tokio::test]
     async fn blocking_work_returns_its_value_or_its_io_error() {
-        assert_eq!(blocking(|| Ok(7)).await, Ok(7));
-        let error = blocking::<()>(|| Err(std::io::Error::other("disk gone")))
+        assert_eq!(blocking(Path::new("x"), |_| Ok(7)).await, Ok(7));
+        let error = blocking::<()>(Path::new("x"), |_| Err(std::io::Error::other("disk gone")))
             .await
             .unwrap_err();
         assert_eq!(error, "disk gone");
@@ -236,7 +236,7 @@ mod tests {
 
     #[tokio::test]
     async fn blocking_work_that_panics_is_reported_as_a_failed_task() {
-        let error = blocking::<()>(|| panic!("worker stopped"))
+        let error = blocking::<()>(Path::new("x"), |_| panic!("worker stopped"))
             .await
             .unwrap_err();
         assert!(error.contains("panicked"), "{error}");
