@@ -2986,6 +2986,19 @@ November 2026 from these copies, each read that day:
   allows it in writing; cl 9(2) [TW - [GTW / (GTW + GIW) x AD]] x R; cl 9(3)
   and cl 12: TW x R.
 
+Payroll Tax Act 2007 (Vic) Sch 1 cl 8 (authorised version 041), Payroll Tax
+Act 2009 (SA) Sch 1 cl 8 (version 31.3.2026) and Payroll Tax Act 2011 (ACT)
+Sch 1 s 1.8 (republication R20) were read on 30 November 2026. Each says no
+member is liable to pay payroll tax for the year when the group's taxable and
+interstate wages are not more than the group threshold amount, TA x C / FY
+(TA $1,000,000, $1,500,000 and, under DI2026-151 s 5(a), $1,750,000). Where
+the group has a designated group employer the worksheet applies them as it
+applies the New South Wales, Tasmanian and Northern Territory clauses. Each
+Act works the group's result on its members' actual interstate wages (Vic
+Sch 1 cl 1; NSW, SA, Tas and NT Sch 1 cl 7; ACT Sch 1 s 1.7; Qld s 33; WA
+s 17(2)), so a member's omitted `interstate_wages` is refused as
+`payroll_tax_group.fact_invalid`, never taken as nil.
+
 | Case | Source | Result |
 |---|---|---|
 | 80% x 70% = 56% groups; x 40% = 22.4% does not | Payroll Tax Act 2007 (Vic) s 77(5) | B grouped, C not |
@@ -2998,6 +3011,9 @@ November 2026 from these copies, each read that day:
 | $1,800,000 in South Australia; $2,500,000 in the ACT | SA Sch 1 cl 9(2); ACT Sch 1 s 1.9(2) | $600,000; $1,750,000 |
 | $3,000,000 of $4,000,000 in New South Wales | NSW Sch 1 cl 9(2) | $900,000 |
 | $1,100,000 and $1,200,000 in New South Wales with a DGE | NSW Sch 1 cl 8 | no member liable |
+| $500,000 (DGE) and $400,000 in Victoria, none interstate | Vic Sch 1 cl 8 | no member liable |
+| $1,000,000 (DGE) and $500,000 in South Australia, none interstate | SA Sch 1 cl 8 | no member liable |
+| $1,000,000 (DGE) and $750,000 in the ACT, none interstate | ACT Sch 1 s 1.8 | no member liable |
 | $1,500,000 in Tasmania | Tas Sch 1 cl 9A(2) | $1,250,000 |
 | $4,000,000 of $5,000,000 in Tasmania | Tas Sch 1 cl 9B(2) | $1,000,000; top bracket $1,600,000 |
 | $4,000,000 of $5,000,000 in the Northern Territory | NT Sch 1 cl 7 and 9(2) | AD $1,250,000; $1,000,000 |

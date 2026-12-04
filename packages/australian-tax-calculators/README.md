@@ -3029,11 +3029,11 @@ deduction above the employer's own wages is shared with the members in the
 stated order (nominated by the employer or determined by the commissioner),
 and refused when no order is stated; elsewhere such a case is refused.
 
-In New South Wales, Tasmania and the Northern Territory a group with a
+In every jurisdiction but Queensland and Western Australia a group with a
 designated group employer whose taxable and interstate wages are not more
-than the threshold has no member liable (`members_liable` is `false`; NSW and
-NT Sch 1 cl 8, Tas Sch 1 cl 9); with no designated group employer every member
-pays on its own wages. Above Tasmania's $2,000,000 top bracket threshold the
+than the threshold has no member liable (`members_liable` is `false`; Vic, NSW,
+SA and NT Sch 1 cl 8, Tas Sch 1 cl 9, ACT Sch 1 s 1.8); with no designated
+group employer every member pays on its own wages. Above Tasmania's $2,000,000 top bracket threshold the
 designated group employer also deducts that threshold's share from its wages
 taxed at the higher rate (`top_bracket_deduction`, Sch 1 cl 9B(2)), refused
 when its wages are less. A Northern Territory group above its threshold with a
