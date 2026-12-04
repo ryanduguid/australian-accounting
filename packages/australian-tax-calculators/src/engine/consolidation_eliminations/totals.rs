@@ -150,7 +150,7 @@ pub(super) fn totals(
         .iter()
         .map(|r| Ok((r.class, r.combined.add(&r.eliminations)?)))
         .collect::<Calc<_>>()
-        .expect("the amounts are finite");
+        .expect("a row sum is under 1e17, inside the 40-digit context");
     let consolidated = profit(consolidated.into_iter())?;
     let nci_share = nci_profit(g, after_tax)?;
     let owners = consolidated.sub(&nci_share)?;

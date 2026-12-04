@@ -194,11 +194,17 @@ fn an_excluded_members_controlling_interest_is_not_counted() {
             {"id": "B", "taxable_wages": "400000.00", "interstate_wages": "0"},
             {"id": "C", "taxable_wages": "300000.00", "interstate_wages": "0",
              "carries_on_business": false},
+            {"id": "D", "taxable_wages": "200000.00", "interstate_wages": "0"},
         ],
-        "controlling_interests": [{"holders": ["C"], "business": "B", "test": "sole_owner"}],
+        "common_employees": [["A", "B"]],
+        "controlling_interests": [
+            {"holders": ["C"], "business": "A", "test": "sole_owner"},
+            {"holders": ["C"], "business": "D", "test": "sole_owner"},
+        ],
         "exclusions": ["C"],
     }));
     let result = run(&input);
+    // Were C's holdings counted, they would join D to A.
     assert_eq!(result["group"], json!(["A", "B"]));
     assert_eq!(result["excluded"], json!(["C"]));
 }
