@@ -1,12 +1,11 @@
 # Aus Accounting MCP calculators on Cloudflare Workers
 
-An undeployed candidate: a stateless Streamable HTTP MCP endpoint for 7 tools of
+A stateless Streamable HTTP MCP endpoint for 7 tools of
 the native Aus Accounting MCP server, `calculate_tax_worksheet`,
 `describe_tax_worksheet`, `calc_payday_super_deadline`, `get_div7a_benchmark_rate`, `review_div7a_loan`,
 `refuse_div7a` and `get_data_freshness`. Each tool call runs
 [the core](../../apps/aus-accounting-mcp/core/) compiled to WebAssembly, so the
-engines' results pass through unchanged. Nothing in this repository deploys it,
-and no hosted address serves it.
+engines' results pass through unchanged.
 
 ## Build and check
 
@@ -93,7 +92,8 @@ commit.
 
 ## Deployment status
 
-Undeployed and unreleased. A tag `aus-accounting-connector/vX.Y.Z` on main's
+The test Worker serves `/mcp-test`. The production Worker is unreleased.
+A tag `aus-accounting-connector/vX.Y.Z` on main's
 head runs
 [`release-aus-accounting-connector.yml`](../../.github/workflows/release-aus-accounting-connector.yml):
 once main's checks have passed for that commit, it builds the bundle from the
@@ -102,8 +102,9 @@ commit's date, runs `npm test`, attests
 release. The tarball holds `build/worker/`, `wrangler.deploy.toml` (this
 `wrangler.toml`) and [`wrangler.test.toml`](wrangler.test.toml): the test
 Worker `aus-accounting-connector-test` on `duguid.com.au/mcp-test*`, with the
-same bundle and limits, its own limiter namespace and no storage. No workflow
-deploys it or holds a Cloudflare token. Deploy from the unpacked tarball with
+same bundle, its own limiter namespace and no storage. Both configurations use
+the Workers Free CPU limit. No workflow deploys either Worker or holds a
+Cloudflare token. Deploy from the unpacked tarball with
 `npx wrangler@4.169.1 deploy --config wrangler.test.toml` (or
 `wrangler.deploy.toml`), without `--no-bundle`: that flag uploads only
 `shim.mjs`, 0.16 KiB, and leaves out the WebAssembly.
