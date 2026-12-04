@@ -96,8 +96,9 @@ coverage:
         if_not_found: success
         flags:
           - ato-benchmark-compare
+      # Measured on the lcov report. The crate's CI floor (99%) uses llvm-cov's own line count, which reads lower.
       au-tax-rates-data:
-        target: auto
+        target: 100%
         threshold: 0%
         if_not_found: success
         flags:

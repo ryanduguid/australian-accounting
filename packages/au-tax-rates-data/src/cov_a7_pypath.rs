@@ -239,7 +239,13 @@ fn nonstrict_error_and_verbatim_prefix_stripping_match_ntpath() {
         Ok("\\\\?\\UNC\\server\\share\\x".to_string())
     };
     assert_eq!(
-        realpath_with("\\\\server\\share\\x", unc_same, str::to_string).unwrap(),
+        realpath_with(
+            "\\\\server\\share\\x",
+            unc_same,
+            str::to_string,
+            std::env::current_dir
+        )
+        .unwrap(),
         "\\\\server\\share\\x"
     );
 
@@ -254,7 +260,13 @@ fn nonstrict_error_and_verbatim_prefix_stripping_match_ntpath() {
         .to_string())
     };
     assert_eq!(
-        realpath_with("C:\\a\\b", ok_mismatch, str::to_string).unwrap(),
+        realpath_with(
+            "C:\\a\\b",
+            ok_mismatch,
+            str::to_string,
+            std::env::current_dir
+        )
+        .unwrap(),
         "\\\\?\\C:\\other\\b"
     );
 
@@ -267,7 +279,13 @@ fn nonstrict_error_and_verbatim_prefix_stripping_match_ntpath() {
         "\\\\?\\C:\\a\\target".to_string()
     };
     assert_eq!(
-        realpath_with("C:\\a\\link", err_mismatch, to_verbatim).unwrap(),
+        realpath_with(
+            "C:\\a\\link",
+            err_mismatch,
+            to_verbatim,
+            std::env::current_dir
+        )
+        .unwrap(),
         "\\\\?\\C:\\a\\target"
     );
 }
