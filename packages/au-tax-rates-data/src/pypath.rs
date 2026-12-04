@@ -646,12 +646,9 @@ mod tests {
     #[test]
     fn a_device_drive_gets_no_root_and_a_lost_working_folder_fails_realpath() {
         assert_eq!(PyPath::new("\\\\?\\C:").display(), "\\\\?\\C:");
-        let gone = realpath_with(
-            "x",
-            final_path_name,
-            readlink_deep,
-            || Err(std::io::Error::from_raw_os_error(2)),
-        )
+        let gone = realpath_with("x", final_path_name, readlink_deep, || {
+            Err(std::io::Error::from_raw_os_error(2))
+        })
         .unwrap_err();
         assert_eq!(gone.class(), "FileNotFoundError");
         assert!(gone.text.starts_with("[WinError 2]"), "{}", gone.text);
