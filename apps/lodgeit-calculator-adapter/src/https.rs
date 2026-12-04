@@ -21,11 +21,16 @@ pub(crate) fn tls_config() -> Result<Arc<rustls::ClientConfig>, Failure> {
     let mut config = rustls::ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
         .and_then(BuilderVerifierExt::with_platform_verifier)
-        .map_err(|e| format!("SSL: {e}"))?
+        .map_err(ssl)?
         .with_no_client_auth();
     // _create_https_context offers HTTP/1.1 by ALPN.
     config.alpn_protocols = vec![b"http/1.1".to_vec()];
     Ok(Arc::new(config))
+}
+
+/// A TLS failure as the `ssl` module words it.
+fn ssl(error: impl std::fmt::Display) -> Failure {
+    format!("SSL: {error}")
 }
 
 /// `str()` of the `OSError` a socket call raised.
@@ -37,7 +42,7 @@ fn os_error(error: &io::Error) -> Failure {
                 .into()
         }
         // rustls reports a TLS failure after the handshake this way.
-        io::ErrorKind::InvalidData => format!("SSL: {error}"),
+        io::ErrorKind::InvalidData => ssl(error),
         _ => crate::pyos::OsError::new(error, None, crate::pyos::Style::Native).text,
     }
 }

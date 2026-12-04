@@ -272,3 +272,23 @@ fn a_bodiless_post_sends_a_zero_content_length() {
         )
     );
 }
+
+#[test]
+fn a_host_and_accept_encoding_the_caller_sets_are_sent_as_given() {
+    // urllib adds its own Host only when none was asked for, and http.client
+    // adds `Accept-Encoding: identity` only when none is present.
+    let sent = send(
+        "GET",
+        "http://127.0.0.1/v1/rates",
+        None,
+        &[("Host", "rates.example"), ("Accept-Encoding", "gzip")],
+        &[],
+    );
+    assert_eq!(sent.result, Ok("ok".to_owned()));
+    assert_eq!(
+        sent.wire,
+        "GET /v1/rates HTTP/1.1\r\nAccept: application/json\r\nUser-Agent: fixture-ua/1.0\r\n\
+         Host: rates.example\r\nAccept-Encoding: gzip\r\nConnection: close\r\n\r\n"
+    );
+    assert_eq!(sent.dials, [("127.0.0.1".to_owned(), 80)]);
+}

@@ -1226,7 +1226,8 @@ fn parse_inner(
             }
         } else if this.is('^') {
             subpattern.push(Node::At(At::Beginning));
-        } else if this.is('$') {
+        } else {
+            // `$`: the only other special character that reaches here.
             subpattern.push(Node::At(At::End));
         }
     }

@@ -225,3 +225,54 @@ fn a_body_that_is_not_json_is_reported_with_the_decoder_message() {
         )
     );
 }
+
+#[test]
+fn verify_cannot_print_a_finding_holding_a_lone_surrogate() {
+    // The digest finding quotes the recorded value as written; print's
+    // encoder refuses a lone surrogate, as Python's does.
+    let dir = tmp_dir("verify-surrogate");
+    let record = dir.join("record.json");
+    std::fs::write(
+        &record,
+        r#"{"schema": "calculation-evidence/1", "calculation": {}, "calculation_sha256": "\ud800"}"#,
+    )
+    .expect("write");
+    let (code, stdout, stderr) = run(&["verify", "--evidence", &path_text(&record)]);
+    assert_eq!((code, stdout.as_str()), (1, ""));
+    assert!(
+        stderr.ends_with(
+            "\nUnicodeEncodeError: 'utf-8' codec can't encode character '\\ud800' in position 29: \
+             surrogates not allowed\n"
+        ),
+        "{stderr}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_base_url_the_configuration_refuses_ends_the_command() {
+    let (code, stdout, stderr) = run(&[
+        "discover",
+        "--enable-network",
+        "--base-url",
+        "http://example.com",
+    ]);
+    assert_eq!((code, stdout.as_str()), (1, ""));
+    assert!(
+        stderr.contains("only https is allowed off loopback"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn the_process_environment_leaves_the_network_off_until_asked() {
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    let code = cli::run_with(&["discover".to_owned()], &mut stdout, &mut stderr);
+    assert_eq!(code, 1);
+    let stdout = String::from_utf8(stdout).expect("UTF-8");
+    assert!(
+        stdout.contains("\"status\": \"REFUSED_TO_SEND\""),
+        "{stdout}"
+    );
+    assert!(stdout.contains("Remote access is not enabled"), "{stdout}");
+}

@@ -424,3 +424,21 @@ fn an_openapi_document_with_a_repeated_member_is_not_compared() {
     );
     assert_eq!(requests.len(), 2);
 }
+
+#[test]
+fn a_known_field_that_is_not_a_string_names_no_field() {
+    let rules = Json::obj([(
+        "known_top_level_fields",
+        Json::Array(vec![
+            Json::str("manifest"),
+            Json::str("advisory"),
+            Json::Int(5.into()),
+        ]),
+    )]);
+    let outcome = invoke(calc(Vec::new()), rules, GOOD).unwrap();
+    assert_eq!(outcome.status, Status::Computed);
+    assert_eq!(
+        findings(&outcome),
+        ["note: response carries unrecorded fields: a"]
+    );
+}

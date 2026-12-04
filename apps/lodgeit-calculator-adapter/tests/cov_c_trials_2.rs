@@ -72,3 +72,36 @@ fn the_formula_worksheet_refuses_a_period_it_has_no_year_for() {
     assert_eq!(error.class, "KeyError");
     assert_eq!(text(&error.text), "'urn:fixture:period:none'");
 }
+
+#[test]
+fn a_formula_comparison_without_the_provider_figure_leaves_its_side_empty() {
+    use lodgeit_calculator_adapter::client::{Outcome, Status};
+    use lodgeit_calculator_adapter::pyjson::Json;
+    let outcome = Outcome {
+        status: Status::Computed,
+        calculator: None,
+        period: None,
+        request_body: None,
+        request_json: None,
+        raw_response: Json::Null,
+        http_status: None,
+        result: Json::Null,
+        values: Vec::new(),
+        manifest: Json::Null,
+        advisory: Json::Null,
+        upstream_refusal_class: Json::Null,
+        findings: Vec::new(),
+        observed_at: String::new(),
+        elapsed_ms: None,
+        contract_snapshot: Json::Null,
+        contract_sha256: String::new(),
+        base_url: None,
+    };
+    let case = fbt::load_cases()
+        .expect("the packaged cases load")
+        .remove(0);
+    let comparison = fbt::compare_formula(&case, &outcome).expect("a comparison");
+    assert!(comparison.upstream.is_empty());
+    assert_eq!(comparison.local.len(), 1);
+    assert_ne!(comparison.evaluation, Evaluation::Match);
+}

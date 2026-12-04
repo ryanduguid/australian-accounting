@@ -148,3 +148,24 @@ fn nesting_past_the_stack_escapes_as_a_recursion_error() {
         .join()
         .expect("the test thread ran");
 }
+
+#[test]
+fn a_snapshot_with_schemas_is_read_again_for_exact_numbers() {
+    // The second reading refuses what the first lets through, a repeated member.
+    let dir = std::env::temp_dir().join(format!("lodgeit-cov-e-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("a folder");
+    std::fs::write(
+        dir.join("twice.json"),
+        r#"{"provider": "p", "snapshot_id": "s", "read_at": "t", "read_by": "r",
+            "source_urls": [], "calculators": {}, "response_contract": {},
+            "openapi_input_schemas": {}, "openapi_input_schemas": {}}"#,
+    )
+    .expect("write");
+    let (class, message) = refusal(contract::load(
+        "twice",
+        Some(&PyPath::new(&dir.to_string_lossy())),
+    ));
+    assert_eq!(class, CONTRACT);
+    assert!(message.contains("is not valid JSON"), "{message}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

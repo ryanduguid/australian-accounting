@@ -51,12 +51,15 @@ pub(crate) fn range_gap(
     {
         return Err(pts("cost additions and depreciation must be non-negative"));
     }
-    let error = |_| pts("the depreciation movement exceeds the supported decimal range");
+    // Operands under 1e15 with at most 10 decimal places leave room for these
+    // sums in the 28-digit decimal context.
     let expected = opening
         .add(additions)
         .and_then(|sum| sum.sub(charge))
-        .map_err(error)?;
-    let gap = closing.sub(&expected).map_err(error)?;
+        .expect("bounded operands sum within the decimal context");
+    let gap = closing
+        .sub(&expected)
+        .expect("bounded operands differ within the decimal context");
     Ok((expected, gap))
 }
 
@@ -73,12 +76,10 @@ pub fn contracts_dirs() -> Vec<PyPath> {
     let package = std::env::var_os("LODGEIT_ADAPTER_PACKAGE")
         .map_or(package, |root| root.to_string_lossy().into_owned());
     let mut dirs = vec![PyPath::new(&package).join("contracts")];
-    if let Some(parent) = std::env::current_exe()
+    let beside = std::env::current_exe()
         .ok()
-        .and_then(|e| e.parent().map(|p| p.to_owned()))
-    {
-        dirs.push(PyPath::new(&parent.to_string_lossy()).join("contracts"));
-    }
+        .and_then(|e| e.parent().map(|p| p.to_owned()));
+    dirs.extend(beside.map(|parent| PyPath::new(&parent.to_string_lossy()).join("contracts")));
     dirs
 }
 
