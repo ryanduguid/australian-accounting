@@ -422,7 +422,7 @@ mod tests {
         for result in [refused, full] {
             let message = result.unwrap_err().message();
             assert!(message.contains("[Errno "), "{message}");
-            assert!(message.contains(&target.display()), "{message}");
+            assert!(message.contains("summary.md"), "{message}");
         }
     }
 

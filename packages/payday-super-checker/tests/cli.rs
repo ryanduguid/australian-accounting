@@ -251,3 +251,23 @@ fn the_practitioner_pack_replaces_a_symlink_rather_than_its_target() {
     assert_eq!(std::fs::read_to_string(&target).unwrap(), "leave me");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_flag_given_twice_is_read_once() {
+    let dir = scratch("twice");
+    let target = write(&dir, "pay.csv", "E1,2026-07-09,600.00,,,no,no,,no\n");
+    let (code, _, err) = run(
+        &dir,
+        &[
+            &target,
+            "-o",
+            "report.csv",
+            "--as-at",
+            "2026-08-10",
+            "--allow-stale-gic",
+            "--allow-stale-gic",
+        ],
+    );
+    assert!(!err.contains("unrecognized"), "{err}");
+    assert!(code == 0 || code == 1, "{code}: {err}");
+}
