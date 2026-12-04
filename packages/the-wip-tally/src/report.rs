@@ -498,10 +498,10 @@ mod tests {
 ",
             |_, _| Err(std::io::Error::from_raw_os_error(28)),
         );
-        let Err(Failure::Message(message)) = result else {
-            panic!("the write should fail");
-        };
-        assert!(message.contains(".schedule.csv."), "{message}");
+        assert!(
+            matches!(&result, Err(Failure::Message(m)) if m.contains(".schedule.csv.")),
+            "{result:?}"
+        );
         assert!(temporaries(&dir).is_empty());
         assert!(!target.exists());
         std::fs::remove_dir_all(dir).unwrap();

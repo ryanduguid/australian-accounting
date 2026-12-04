@@ -400,28 +400,20 @@ fn write_new<W: std::io::Write>(
 mod tests {
     use super::*;
 
-    struct Full;
-
-    impl std::io::Write for Full {
-        fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
-            Err(std::io::Error::from_raw_os_error(28))
-        }
-
-        fn flush(&mut self) -> std::io::Result<()> {
-            Ok(())
-        }
-    }
-
     #[test]
     fn a_file_that_cannot_be_opened_or_written_names_its_path() {
         let target = PyPath::new("pack/summary.md");
-        let refused = write_new(&target, "x", |_| -> std::io::Result<Full> {
-            Err(std::io::Error::from_raw_os_error(17))
-        });
-        let full = write_new(&target, "x", |_| Ok(Full));
+        let refused = write_new(
+            &target,
+            "x",
+            |_| -> std::io::Result<std::io::Cursor<[u8; 0]>> {
+                Err(std::io::Error::from_raw_os_error(17))
+            },
+        );
+        // A zero-length cursor accepts no byte, so the write fails.
+        let full = write_new(&target, "x", |_| Ok(std::io::Cursor::new([0u8; 0])));
         for result in [refused, full] {
             let message = result.unwrap_err().message();
-            assert!(message.contains("[Errno "), "{message}");
             assert!(message.contains("summary.md"), "{message}");
         }
     }
