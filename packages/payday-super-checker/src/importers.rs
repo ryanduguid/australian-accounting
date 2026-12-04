@@ -901,4 +901,36 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn a_label_falls_back_to_the_other_identity_and_then_to_nothing() {
+        let row = |id: Option<&str>, name: Option<&str>, n: i64| join::PayrollRow {
+            employee_id: id.map(String::from),
+            employee_name: name.map(String::from),
+            payday: crate::py::Date::new(2026, 7, 10).unwrap(),
+            period_end: None,
+            sg_amount: csv_io::zero(),
+            row: n,
+        };
+        let outcome = |payroll| join::MatchOutcome {
+            payroll,
+            remitted: None,
+            flag: String::new(),
+            last_known_paid_date: None,
+            remitted_amount: None,
+            matched_amount: None,
+            refund_unreconciled: false,
+        };
+        let result = JoinResult {
+            payroll_rows: vec![row(Some("E1"), None, 2), row(None, None, 3)],
+            super_rows: vec![],
+            outcomes: vec![outcome(0), outcome(1)],
+            orphans: vec![],
+            key_mode: "name".into(),
+            warnings: vec![],
+            orphan_reasons: vec![],
+        };
+        let labels = labels_of(&result).unwrap();
+        assert_eq!(labels, [(String::new(), "E1".to_string())]);
+    }
 }

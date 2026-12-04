@@ -345,13 +345,10 @@ pub fn repayment_within(
     }
     let rate = benchmark_rate(year, table, over);
     if !rate.known || rate.rate.is_none() {
-        unknowns.push((
-            "BENCHMARK_RATE_UNKNOWN",
-            rate.reason
-                .clone()
-                .filter(|r| !r.is_empty())
-                .unwrap_or_else(|| format!("No reviewed benchmark rate for {}.", year.label())),
-        ));
+        let label = year.label();
+        let reason = rate.reason.clone().filter(|r| !r.is_empty());
+        let text = reason.unwrap_or_else(|| format!("No reviewed benchmark rate for {label}."));
+        unknowns.push(("BENCHMARK_RATE_UNKNOWN", text));
     }
     let principal = facts
         .amalgamated_loan_unpaid_at_end_of_previous_year

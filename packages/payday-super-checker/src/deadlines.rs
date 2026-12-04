@@ -621,4 +621,13 @@ mod tests {
         let dl = compute_due(&payday, &cal).unwrap();
         assert_eq!(dl.due, Some(day(2026, 8, 10)));
     }
+
+    #[test]
+    fn the_year_before_the_first_year_is_out_of_range() {
+        let first = Date::new(1, 6, 1).unwrap();
+        assert_eq!(
+            twelve_months_before(first).unwrap_err().message(),
+            "year 0 is out of range"
+        );
+    }
 }

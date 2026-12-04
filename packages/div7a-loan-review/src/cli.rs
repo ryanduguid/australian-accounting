@@ -914,9 +914,7 @@ fn envelope(command: &str, payload: Value) -> Value {
     out.insert("law_content_date".into(), json!(LAW_CONTENT_DATE));
     out.insert("law_compilation".into(), json!(LAW_COMPILATION));
     out.insert("disclaimer".into(), json!(BANNER));
-    if let Value::Object(payload) = payload {
-        out.extend(payload);
-    }
+    out.extend(payload.as_object().cloned().unwrap_or_default());
     Value::Object(out)
 }
 
@@ -1029,12 +1027,12 @@ fn print_report(out: &mut String, report: &ReviewReport, show_trace: bool) -> Ca
             print_myr(out, myr)?;
         }
         if show_trace {
-            if let Some(gate) = &line.gate {
-                print_lines(out, "|", &gate.statutory_trace);
-            }
-            if let Some(myr) = &line.myr {
-                print_lines(out, "|", &myr.statutory_trace);
-            }
+            line.gate
+                .iter()
+                .for_each(|g| print_lines(out, "|", &g.statutory_trace));
+            line.myr
+                .iter()
+                .for_each(|m| print_lines(out, "|", &m.statutory_trace));
         }
         out.push('\n');
     }
@@ -1310,5 +1308,15 @@ mod tests {
         assert_eq!((opt.flag, opt.help), ("--year", "year of income"));
         assert!(opt.metavar.is_none() && opt.choices.is_none());
         assert_eq!(opt.shown_metavar(), "YEAR");
+    }
+
+    #[test]
+    fn a_tie_in_the_close_match_goes_to_the_later_name() {
+        assert_eq!(close_match("ab", &["abx", "aby"]), Some("aby"));
+    }
+
+    #[test]
+    fn a_program_name_wider_than_the_text_still_wraps_an_empty_usage() {
+        assert!(wrapped_usage(&"p".repeat(30), &[], &[], 20).starts_with('\n'));
     }
 }

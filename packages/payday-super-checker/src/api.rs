@@ -980,3 +980,42 @@ pub fn evaluate(command: &str, v: &Value) -> Result<Value> {
         _ => Err(format!("unknown command {command}")),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::profiles::RemittedStatus;
+
+    #[test]
+    fn a_profile_lists_the_statuses_that_read_as_unreconciled_refunds() {
+        let profile = Profile {
+            key: "k".into(),
+            name: "n".into(),
+            role: "super".into(),
+            verified: true,
+            signature: vec![],
+            columns: vec![],
+            date_formats: vec![],
+            sg_filter: None,
+            remitted_status: Some(RemittedStatus {
+                column: "status".into(),
+                sent: vec!["Sent".into()],
+                not_sent: vec!["Part".into()],
+                refund_unreconciled: vec!["Part".into()],
+            }),
+            notes: String::new(),
+        };
+        assert_eq!(
+            profile_json(&profile)["remitted_status"]["refund_unreconciled"],
+            json!(["Part"])
+        );
+        let mut plain = profile;
+        plain
+            .remitted_status
+            .as_mut()
+            .unwrap()
+            .refund_unreconciled
+            .clear();
+        assert!(profile_json(&plain)["remitted_status"]["refund_unreconciled"].is_null());
+    }
+}

@@ -475,3 +475,14 @@ fn the_evidence_pack_is_unchanged_without_evidence_and_carries_it() {
     let exceptions = String::from_utf8(evidenced.1[2].clone()).unwrap();
     assert!(exceptions.contains(FIRST_YEAR), "{exceptions}");
 }
+
+#[test]
+fn an_unknown_evidence_word_in_a_csv_row_is_refused_by_its_column() {
+    let csv = "employee_id,payment_date,sg_amount,receipt_evidence
+E1,2026-08-06,120.00,bogus
+";
+    let (code, report, stderr) = check_file(csv);
+    assert_eq!(code, Some(1), "{stderr}");
+    assert!(report.is_empty());
+    assert!(stderr.contains("receipt_evidence"), "{stderr}");
+}

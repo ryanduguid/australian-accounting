@@ -143,10 +143,11 @@ pub fn derive(input: &Value) -> Result<Value, String> {
         }
     } else {
         let usual = bd(&cal, line.qe_day, 7)?;
-        let first = line
-            .first_to_fund
-            .then(|| bd(&cal, line.qe_day, 20))
-            .transpose()?;
+        let first = if line.first_to_fund {
+            Some(bd(&cal, line.qe_day, 20)?)
+        } else {
+            None
+        };
         let next = line.next_standard_qe_day;
         let cycle = match (line.out_of_cycle, next) {
             (true, Some(next)) => Some(bd(&cal, next, 7)?),

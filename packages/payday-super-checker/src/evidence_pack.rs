@@ -410,8 +410,10 @@ mod tests {
                 Err(std::io::Error::from_raw_os_error(17))
             },
         );
-        // A zero-length cursor accepts no byte, so the write fails.
-        let full = write_new(&target, "x", |_| Ok(std::io::Cursor::new([0u8; 0])));
+        // A file opened read-only refuses the write with an OS error.
+        let full = write_new(&target, "x", |_| {
+            std::fs::File::open(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
+        });
         for result in [refused, full] {
             let message = result.unwrap_err().message();
             assert!(message.contains("summary.md"), "{message}");

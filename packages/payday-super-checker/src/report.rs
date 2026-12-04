@@ -134,9 +134,8 @@ fn exposure_figures(r: &Assessed) -> Result<Figures> {
 }
 
 fn supported_due(r: &Assessed) -> Result<Date> {
-    r.deadline
-        .due
-        .ok_or_else(|| assertion("listed result has no supported deadline"))
+    let due = r.deadline.due;
+    due.ok_or_else(|| assertion("listed result has no supported deadline"))
 }
 
 /// What the trailing NOTE row says about the run.

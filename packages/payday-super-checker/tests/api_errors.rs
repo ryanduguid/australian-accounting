@@ -185,3 +185,30 @@ fn a_signalling_nan_shortfall_is_refused_as_a_decimal_signal() {
     );
     assert!(message.contains("InvalidOperation"), "{message}");
 }
+
+#[test]
+fn rate_tables_that_are_not_a_list_are_refused() {
+    let line = json!({"employee_id": "E1", "qe_day": "2026-09-30", "sg_amount": "120.00"});
+    let input = json!({"lines": [line], "as_at": "2026-12-04", "allow_stale_gic": true,
+                       "transition_allocation_confirmed": true, "rate_tables": 5});
+    assert_eq!(
+        refused("build-evidence-pack", input.clone()),
+        "rate_tables must be a list"
+    );
+    let mut table = input;
+    table["rate_tables"] = json!([{}]);
+    assert!(refused("build-evidence-pack", table).contains("uri"));
+}
+
+#[test]
+fn payrolls_alike_in_every_key_but_amount_are_both_credited_in_order() {
+    let pay = |amount: &str| json!({"employee_id": "E1", "payday": "2026-07-10", "sg_amount": amount, "row": 2});
+    let paid =
+        json!({"employee_id": "E1", "paid_date": "2026-07-20", "amount": "200.00", "row": 3});
+    let joined = evaluate(
+        "join",
+        &json!({"payroll_rows": [pay("100.00"), pay("50.00")], "super_rows": [paid]}),
+    )
+    .unwrap();
+    assert_eq!(joined["orphans"], json!([]));
+}
