@@ -2125,7 +2125,10 @@ fn main_runs_the_snapshot_and_validate_commands() {
         &mut |_, _| panic!("snapshot reads no table"),
     );
     assert_eq!((code, fetched), (0, vec![url]));
-    assert!(printed.starts_with("saved "), "{printed}");
+    assert!(
+        printed.starts_with("saved ") && printed.trim_end().ends_with(".txt"),
+        "{printed}"
+    );
     let (code, printed) = run_with(
         &Ctx::new(),
         &["validate"],
@@ -2198,4 +2201,9 @@ fn a_surrogate_name_drops_empty_and_dot_parts_on_windows() {
     url.extend(pts(r"\\.\x"));
     let snap = snapshot_path(&Ctx::new(), &url).unwrap();
     assert_eq!(pyvalue::points_lossy(&snap.name), "x.txt");
+    // The empty and `.` parts leave the joined path, not only the name.
+    let mut tail = vec![0xD800];
+    tail.extend(pts(r"\x.txt"));
+    assert!(snap.display.ends_with(&tail), "{:?}", snap.display);
+    assert!(snap.relative.unwrap().ends_with(&tail));
 }

@@ -143,6 +143,12 @@ fn a_sigma_is_final_only_where_no_cased_letter_follows() {
 
 #[test]
 fn a_repeated_set_member_still_matches_and_a_nested_lookbehind_parses() {
+    // `[aa]` matches the same with or without the dedupe: a no-crash pin only.
     assert_eq!(answer("[aa]", 0, Some("xa")), "1-2");
     assert_eq!(answer("(?<=(?<=a)b)c", 0, Some("abc")), "2-3");
+    // The inner lookbehind keeps the outer floor, so `\1` is still refused.
+    assert_eq!(
+        answer(r"(?<=(a)(?<=b)\1)c", 0, None),
+        "cannot refer to group defined in the same lookbehind subpattern at position 15"
+    );
 }

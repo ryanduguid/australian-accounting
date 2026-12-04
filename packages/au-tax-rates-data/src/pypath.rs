@@ -652,6 +652,8 @@ mod tests {
         .unwrap_err();
         assert_eq!(gone.class(), "FileNotFoundError");
         assert!(gone.text.starts_with("[WinError 2]"), "{}", gone.text);
+        // `getcwd` has no file name, so the message names none.
+        assert!(!gone.text.ends_with(": 'x'"), "{}", gone.text);
     }
 
     #[cfg(windows)]
