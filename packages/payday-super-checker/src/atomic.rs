@@ -142,10 +142,13 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let target = dir.join("report.csv");
-        let result = write_with(&target.to_string_lossy(), b"new
-", csv_destination, |_, _| {
-            Err(std::io::Error::from_raw_os_error(28))
-        });
+        let result = write_with(
+            &target.to_string_lossy(),
+            b"new
+",
+            csv_destination,
+            |_, _| Err(std::io::Error::from_raw_os_error(28)),
+        );
         let message = result.unwrap_err().message();
         assert!(message.contains("report.csv"), "{message}");
         assert!(!message.contains(".payday-super-checker-"), "{message}");

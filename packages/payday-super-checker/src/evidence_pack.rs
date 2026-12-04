@@ -390,9 +390,8 @@ fn write_new<W: std::io::Write>(
     text: &str,
     open: impl FnOnce(&std::path::Path) -> std::io::Result<W>,
 ) -> Result<()> {
-    let os = |e: std::io::Error| {
-        Failure::Os(OsError::from_io(&e, &target.display(), OsStyle::Errno))
-    };
+    let os =
+        |e: std::io::Error| Failure::Os(OsError::from_io(&e, &target.display(), OsStyle::Errno));
     let mut file = open(&target.fs()).map_err(os)?;
     file.write_all(text.as_bytes()).map_err(os)
 }

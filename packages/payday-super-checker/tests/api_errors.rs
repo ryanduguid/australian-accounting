@@ -168,3 +168,20 @@ fn a_nan_sg_amount_fails_the_join() {
     let error = join_with_sg_amount("NaN").unwrap_err();
     assert!(error.contains("InvalidOperation"), "{error}");
 }
+
+#[test]
+fn a_date_not_in_iso_form_is_refused_by_its_key() {
+    assert_eq!(
+        refused("financial-year", json!({ "date": "20240701" })),
+        "date must be a date in YYYY-MM-DD form"
+    );
+}
+
+#[test]
+fn a_signalling_nan_shortfall_is_refused_as_a_decimal_signal() {
+    let message = refused(
+        "notional-earnings",
+        json!({ "shortfall": "sNaN", "due": "2024-07-28", "paid": "2024-08-28" }),
+    );
+    assert!(message.contains("InvalidOperation"), "{message}");
+}

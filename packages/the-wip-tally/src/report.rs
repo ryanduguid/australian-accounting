@@ -492,10 +492,12 @@ mod tests {
         let dir = scratch("write");
         let target = dir.join("schedule.csv");
         let path = PyPath::new(&target.to_string_lossy());
-        let result = atomic_write_with(&path, "a
-", |_, _| {
-            Err(std::io::Error::from_raw_os_error(28))
-        });
+        let result = atomic_write_with(
+            &path,
+            "a
+",
+            |_, _| Err(std::io::Error::from_raw_os_error(28)),
+        );
         let Err(Failure::Message(message)) = result else {
             panic!("the write should fail");
         };
