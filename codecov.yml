@@ -73,9 +73,8 @@ coverage:
         if_not_found: success
         flags:
           - lodgment-calendar-rust
-      # The crate's enforced line floor in .github/ci/rust_coverage_floors.json.
       australian-tax-calculators:
-        target: 98%
+        target: 100%
         threshold: 0%
         # The base report lacks this flag until main's first crate upload.
         if_not_found: success
