@@ -61,10 +61,15 @@ fn help_on_terminal(columns: u16) -> String {
         .stdout(slave)
         .spawn()
         .expect("run rates");
+    // Read as the child writes: macOS drops what is unread once the last slave closes.
+    let reader = std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        // The read ends in EIO (or 0) once the child's side closes; what came before it is kept.
+        let _ = master.read_to_end(&mut bytes);
+        bytes
+    });
     assert!(child.wait().expect("rates exits").success());
-    let mut bytes = Vec::new();
-    // The read ends in EIO once the child's side closes; what came before it is kept.
-    let _ = master.read_to_end(&mut bytes);
+    let bytes = reader.join().expect("the reader thread");
     String::from_utf8(bytes)
         .expect("UTF-8")
         .replace("\r\n", "\n")
