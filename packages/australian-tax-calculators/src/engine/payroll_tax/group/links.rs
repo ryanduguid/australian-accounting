@@ -187,7 +187,7 @@ fn fraction(value: Option<&Value>) -> Result<Decimal> {
         .and_then(Value::as_str)
         .and_then(|t| Decimal::parse_input(t).ok());
     match parsed {
-        Some(p) if p.gt(&int(0))? && p.le(&int(100))? => Ok(p.div(&int(100))?),
+        Some(p) if p.is_finite() && p.gt(&int(0))? && p.le(&int(100))? => Ok(p.div(&int(100))?),
         _ => refuse(
             "payroll_tax_group.percent_invalid",
             "percent must be a string above 0 and at most 100.",
