@@ -339,6 +339,17 @@ pub fn build_review_pack(
 /// `atomic_write_text`: stage beside the destination, flush, then replace it
 /// in one filesystem operation so a failed rewrite cannot truncate it.
 pub fn atomic_write(path: &PyPath, text: &str) -> Result<(), Failure> {
+    atomic_write_with(path, text, |handle, bytes| {
+        handle.write_all(bytes).and_then(|()| handle.sync_all())
+    })
+}
+
+/// `atomic_write` with the staging write supplied, so a failing write can be tested.
+fn atomic_write_with(
+    path: &PyPath,
+    text: &str,
+    write: impl FnOnce(&mut std::fs::File, &[u8]) -> std::io::Result<()>,
+) -> Result<(), Failure> {
     let parent = path.parent();
     let os_error = |e: std::io::Error, name: &str| {
         Failure::Message(py::oserror_str(&e, name, OsStyle::Native))
@@ -349,9 +360,7 @@ pub fn atomic_write(path: &PyPath, text: &str) -> Result<(), Failure> {
         .map_or(0, |t| t.as_nanos() as u64)
         ^ u64::from(std::process::id()).rotate_left(32);
     let (temporary, mut handle) = create_temporary(&parent, path.name(), seed)?;
-    let written = handle
-        .write_all(text.as_bytes())
-        .and_then(|()| handle.sync_all());
+    let written = write(&mut handle, text.as_bytes());
     drop(handle);
     let result = written
         .map_err(|e| os_error(e, &temporary.display().to_string()))
@@ -475,6 +484,26 @@ mod tests {
                 dir.display()
             )))
         );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_failed_write_removes_the_staged_file_and_names_it() {
+        let dir = scratch("write");
+        let target = dir.join("schedule.csv");
+        let path = PyPath::new(&target.to_string_lossy());
+        let result = atomic_write_with(
+            &path,
+            "a
+",
+            |_, _| Err(std::io::Error::from_raw_os_error(28)),
+        );
+        assert!(
+            matches!(&result, Err(Failure::Message(m)) if m.contains(".schedule.csv.")),
+            "{result:?}"
+        );
+        assert!(temporaries(&dir).is_empty());
+        assert!(!target.exists());
         std::fs::remove_dir_all(dir).unwrap();
     }
 

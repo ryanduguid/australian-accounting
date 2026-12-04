@@ -25,9 +25,7 @@ fn main() {
 fn finish(code: i32, out: std::io::Result<()>, err: std::io::Result<()>) -> i32 {
     let shutdown = if cfg!(unix) { 120 } else { 1 };
     if let Err(e) = &out {
-        if cfg!(unix) {
-            let _ = std::io::stderr().write_all(unflushed("stdout", e).as_bytes());
-        }
+        let _ = cfg!(unix).then(|| std::io::stderr().write_all(unflushed("stdout", e).as_bytes()));
         return shutdown;
     }
     if err.is_err() {

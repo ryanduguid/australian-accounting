@@ -387,9 +387,7 @@ pub fn evaluate(command: &str, v: &Value) -> Result<Value> {
                 )
             }
             .map_err(failure)?;
-            report
-                .to_json()
-                .map_err(|s| format!("decimal.{}", s.name()))
+            report.to_json().map_err(crate::derivation::signal)
         }
         "parse-year" => {
             let raw = Raw::from_value(v.get("raw").unwrap_or(&Value::Null));

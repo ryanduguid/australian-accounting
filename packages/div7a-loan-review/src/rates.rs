@@ -660,7 +660,7 @@ mod tests {
                 {"year_of_income": "2027-28", "rate": "0.05",
                  "rba_table": "", "rba_series": null, "source": 0, "seen": false}]}"#,
         )
-        .unwrap_or_else(|_| panic!("the override should load"));
+        .expect("the override should load");
         let entry = &loaded.entries[0];
         assert_eq!(entry.rba_table, "F5");
         assert_eq!(entry.rba_series, "FILRHLBVS");

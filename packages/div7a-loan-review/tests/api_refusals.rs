@@ -80,3 +80,33 @@ fn a_register_row_with_a_bad_year_loan_made_names_the_row_and_column() {
     );
     assert!(refused.starts_with("row year_loan_made"), "{refused}");
 }
+
+#[test]
+fn a_command_that_reads_a_file_needs_its_path() {
+    assert_eq!(refusal("load-override", json!({})), "path must be a string");
+}
+
+#[test]
+fn a_signalling_nan_term_is_refused_as_a_decimal_signal() {
+    let refused = refusal("statutory-remaining-term", json!({ "supplied": "sNaN" }));
+    assert!(refused.starts_with("decimal."), "{refused}");
+}
+
+#[test]
+fn a_balance_that_cannot_be_shown_in_cents_is_refused_as_a_decimal_signal() {
+    // A nil term is refused before the formula runs, yet the huge balance
+    // still cannot be written out in cents.
+    let refused = refusal(
+        "minimum-yearly-repayment",
+        json!({ "facts": {
+            "year_of_income": "2026-27",
+            "year_loan_made": "2023-24",
+            "amalgamated_loan_unpaid_at_end_of_previous_year": "9E+999999",
+            "remaining_term_years": "0",
+            "payments_applied_during_the_year": "0",
+            "gate_result": { "verdict": "COMPLYING", "benchmark_year_used": "2023-24",
+                             "reasons": [], "caveats": [] },
+        } }),
+    );
+    assert!(refused.starts_with("decimal."), "{refused}");
+}

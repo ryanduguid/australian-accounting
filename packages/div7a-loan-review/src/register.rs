@@ -263,9 +263,10 @@ pub fn review_register(
     let mut lines = Vec::new();
     let mut summary: Vec<(&'static str, usize)> = SUMMARY_KEYS.iter().map(|k| (*k, 0)).collect();
     let bump = |summary: &mut Vec<(&'static str, usize)>, key: &str| {
-        if let Some(slot) = summary.iter_mut().find(|(k, _)| *k == key) {
-            slot.1 += 1;
-        }
+        summary
+            .iter_mut()
+            .filter(|(k, _)| *k == key)
+            .for_each(|slot| slot.1 += 1);
     };
     let mut reviewed = 0;
     for (index, row) in rows.iter().enumerate() {

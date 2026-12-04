@@ -45,6 +45,16 @@ pub fn markdown_destination(path: &str) -> Result<PyPath> {
 /// Stage `bytes` beside `path`, then replace it. Any failure names the
 /// destination the caller selected, never the staging file.
 pub fn write(path: &str, bytes: &[u8], validator: fn(&str) -> Result<PyPath>) -> Result<()> {
+    write_with(path, bytes, validator, |file, bytes| file.write_all(bytes))
+}
+
+/// `write` with the staging write supplied, so a failing write can be tested.
+fn write_with(
+    path: &str,
+    bytes: &[u8],
+    validator: fn(&str) -> Result<PyPath>,
+    stage: impl FnOnce(&mut std::fs::File, &[u8]) -> std::io::Result<()>,
+) -> Result<()> {
     let destination = validator(path)?;
     let shown = destination.display();
     let renamed = |e: &std::io::Error, style: OsStyle| {
@@ -53,8 +63,7 @@ pub fn write(path: &str, bytes: &[u8], validator: fn(&str) -> Result<PyPath>) ->
     let parent = destination.parent();
     let (temporary, mut file) =
         create_temporary(&parent).map_err(|e| renamed(&e, OsStyle::Errno))?;
-    let result = file
-        .write_all(bytes)
+    let result = stage(&mut file, bytes)
         .map_err(|e| renamed(&e, OsStyle::Errno))
         .and_then(|()| {
             drop(file);
@@ -125,6 +134,27 @@ mod tests {
         assert_eq!(s("a. csv"), ". csv");
         assert!(csv_destination("x/REPORT.CSV").is_ok());
         assert!(csv_destination("report.txt").is_err());
+    }
+
+    #[test]
+    fn a_failed_staging_write_names_the_destination_and_leaves_no_staged_file() {
+        let dir = std::env::temp_dir().join(format!("payday-atomic-w-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let target = dir.join("report.csv");
+        let result = write_with(
+            &target.to_string_lossy(),
+            b"new
+",
+            csv_destination,
+            |_, _| Err(std::io::Error::from_raw_os_error(28)),
+        );
+        let message = result.unwrap_err().message();
+        assert!(message.contains("report.csv"), "{message}");
+        assert!(!message.contains(".payday-super-checker-"), "{message}");
+        assert!(!target.exists());
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

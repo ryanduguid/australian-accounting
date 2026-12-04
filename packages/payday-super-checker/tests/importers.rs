@@ -486,3 +486,12 @@ fn more_than_twenty_allocation_rows_are_counted_after_the_twentieth() {
     assert_eq!(report.err().unwrap().message(), expected);
     assert!(written.is_empty());
 }
+
+#[test]
+fn a_super_row_of_nothing_pays_no_payday() {
+    let payroll = format!("{PAYROLL_HEADER}Ann,2026-08-06,2026-08-02,100.00\n");
+    let super_csv =
+        format!("{BEAM_HEADER}Ann,SG,2026-07-27,2026-08-02,2026-08-10,0.00,Sent to Fund\n");
+    let (report, _) = import_beam("zero", &payroll, &super_csv);
+    assert!(report.is_ok());
+}

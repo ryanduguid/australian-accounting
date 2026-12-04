@@ -268,10 +268,9 @@ pub fn load_mapping(path: Option<&str>, overrides: &[String]) -> Result<Mapping>
             )));
         }
         for (field, value) in &user {
-            if let Raw::Str(column) = value {
-                mapping.set(field, column);
-                mapping.explicit.insert(field.clone());
-            }
+            let Raw::Str(column) = value else { continue };
+            mapping.set(field, column);
+            mapping.explicit.insert(field.clone());
         }
     }
     for item in overrides {
