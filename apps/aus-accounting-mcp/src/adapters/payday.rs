@@ -335,16 +335,15 @@ fn pack_caveats(qualified: bool) -> Value {
 
 fn attach_group(output: &mut Value, results: &[Assessed]) -> Result<(), String> {
     output["assessment_scope"] = json!("contribution_group");
-    results
+    let rows: Result<Vec<Value>, String> = results
         .iter()
         .map(|result| serialise(result, false))
-        .collect::<Result<Vec<_>, _>>()
-        .map(|rows| {
-            output["results"] = Value::Array(rows);
-            output["caveats"] = json!([
-                "Supply all related contributions for one employer. Employee references are exact.",
-                "Receipt amounts must already be allocated to rows without double counting. This tool does not allocate raw payments or calculate SG entitlement.",
-                "No ATO assessment is assumed to have issued. Transition allocation is unconfirmed."
-            ]);
-        })
+        .collect();
+    output["results"] = Value::Array(rows?);
+    output["caveats"] = json!([
+        "Supply all related contributions for one employer. Employee references are exact.",
+        "Receipt amounts must already be allocated to rows without double counting. This tool does not allocate raw payments or calculate SG entitlement.",
+        "No ATO assessment is assumed to have issued. Transition allocation is unconfirmed."
+    ]);
+    Ok(())
 }
