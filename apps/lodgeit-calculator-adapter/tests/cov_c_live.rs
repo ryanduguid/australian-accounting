@@ -257,3 +257,20 @@ fn the_real_pause_waits_three_seconds() {
     live::pause().expect("a sleep");
     assert!(started.elapsed().as_secs_f64() >= 3.0);
 }
+
+#[test]
+fn a_record_that_cannot_be_kept_between_cases_ends_the_pass_with_the_path_and_the_reason() {
+    let out = record_path("unkeepable");
+    // The record is staged beside `out`; a folder in that place cannot be written over.
+    fs::create_dir(out.with_extension("partial")).expect("a blocking folder");
+    let mut provider = Provider::new(200);
+    let config = live::pass_config(&format!("https://{HOST}"));
+    let error = live::run_to_file(config, &out, &mut provider, &mut || Ok(()))
+        .expect_err("the record cannot be kept");
+    assert!(
+        error.starts_with(&format!("{}: ", out.display())),
+        "{error}"
+    );
+    // The first save failed, so no case was sent.
+    assert!(provider.dials.is_empty());
+}

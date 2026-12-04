@@ -732,7 +732,7 @@ mod tests {
         .map(String::from)
         .to_vec();
         let env = |_: &str| None;
-        let mut sleep = |_: f64| Ok(());
+        let mut sleep = crate::dial::sleep;
         let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
         let code = run_io(
             &args,
