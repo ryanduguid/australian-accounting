@@ -103,7 +103,7 @@ coverage:
         flags:
           - au-tax-rates-data
       aus-accounting-mcp-rust:
-        target: auto
+        target: 100%
         threshold: 0%
         if_not_found: success
         flags:

@@ -45,14 +45,23 @@ fn demo_payload() -> Result<Value, String> {
             }),
         ),
     ];
-    let calls = calls
+    run_calls(calls, |name, arguments| {
+        AccountingServer.call(name, arguments)
+    })
+}
+
+fn run_calls(
+    calls: impl IntoIterator<Item = (&'static str, Value)>,
+    call: impl Fn(&str, &Value) -> Value,
+) -> Result<Value, String> {
+    calls
         .into_iter()
         .map(|(name, arguments)| {
-            let result = structured_result(name, AccountingServer.call(name, &arguments))?;
+            let result = structured_result(name, call(name, &arguments))?;
             Ok(json!({"tool": name, "arguments": arguments, "result": result}))
         })
-        .collect::<Result<Vec<_>, String>>()?;
-    Ok(json!({"calls": calls}))
+        .collect::<Result<Vec<_>, String>>()
+        .map(|calls| json!({"calls": calls}))
 }
 
 fn render_transcript(mut payload: Value) -> Result<String, serde_json::Error> {
@@ -93,6 +102,26 @@ mod tests {
                 "example did not return structured MCP content"
             );
         }
+    }
+
+    #[test]
+    fn each_call_is_recorded_with_its_structured_result() {
+        let payload = run_calls([("example", json!({"x": 1}))], |name, arguments| {
+            assert_eq!((name, arguments), ("example", &json!({"x": 1})));
+            json!({"isError": false, "structuredContent": {"y": 2}})
+        })
+        .unwrap();
+        assert_eq!(
+            payload,
+            json!({"calls": [{"tool": "example", "arguments": {"x": 1}, "result": {"y": 2}}]})
+        );
+    }
+
+    #[test]
+    fn a_call_without_a_structured_result_stops_the_demo() {
+        let error =
+            run_calls([("example", json!({}))], |_, _| json!({"isError": true})).unwrap_err();
+        assert_eq!(error, "example did not return a complete MCP tool result");
     }
 
     #[test]

@@ -46,7 +46,9 @@ pub fn read(uri: &str) -> Result<Value, String> {
                 {"distribution":"gst-review","version":gst_review::VERSION},
                 {"distribution":"lodgment-calendar","version":lodgment_calendar::VERSION}]);
         }
-        "aus-accounting://benchmark-dataset-years" => benchmark_years(&mut value)?,
+        "aus-accounting://benchmark-dataset-years" => {
+            benchmark_years(&mut value, &DataDir::Shipped)?;
+        }
         "aus-accounting://payday-coverage" => {
             let calendar = calendar::load_calendar(None).map_err(|e| e.message())?;
             let gic = rates::load_gic().map_err(|e| e.message())?;
@@ -87,15 +89,15 @@ fn worksheet_scope(line: &str, catalogue: &Value) -> Result<String, String> {
     Ok(format!("{kind}: {scope}"))
 }
 
-fn benchmark_years(value: &mut Value) -> Result<(), String> {
-    let years = dataset::available_years(&DataDir::Shipped);
+fn benchmark_years(value: &mut Value, dir: &DataDir) -> Result<(), String> {
+    let years = dataset::available_years(dir);
     value["engine_version"] = json!(ato_benchmark_compare::VERSION);
     value["latest_benchmark_year"] = json!(years.last());
     value["datasets"] = Value::Array(
         years
             .iter()
             .map(|year| {
-                let data = dataset::load(Some(year), &DataDir::Shipped).map_err(|e| e.to_string())?;
+                let data = dataset::load(Some(year), dir).map_err(|e| e.to_string())?;
                 Ok(json!({"benchmark_year":data.year,"business_types":data.business_types.len(),"source":report::raw_json(&data.source)}))
             })
             .collect::<Result<_, String>>()?,
@@ -117,4 +119,40 @@ pub fn result(uri: &str) -> Result<Value, String> {
         serde_json::to_string_pretty(&value).unwrap()
     };
     Ok(json!({"contents":[{"uri":uri,"mimeType":metadata["mimeType"],"text":text}]}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    #[test]
+    fn a_disclaimer_scope_line_that_names_no_served_kind_is_refused() {
+        for line in ["no colon here", "unknown_kind: its scope"] {
+            let text = format!("# australian-tax-calculators\n\n{line}\n\n# gst-review");
+            assert_eq!(
+                disclaimer(json!(text)).unwrap_err(),
+                "disclaimer scope",
+                "{line}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_benchmark_file_that_does_not_load_fails_the_years_resource() {
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("target")
+            .join("scratch")
+            .join(format!("resources-benchmarks-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("benchmarks-2025-26.json"), "{}").unwrap();
+        let path = ato_benchmark_compare::py::PyPath::new(dir.to_str().unwrap());
+        let error = benchmark_years(&mut json!({}), &DataDir::Path(&path)).unwrap_err();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(error.contains("benchmarks-2025-26.json"), "{error}");
+        assert!(
+            error.ends_with(": schema version None is not supported by this release (expected 1)"),
+            "{error}"
+        );
+    }
 }

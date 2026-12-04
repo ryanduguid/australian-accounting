@@ -838,3 +838,16 @@ fn a_manifest_with_a_repeated_key_past_the_recursion_limit_is_refused_as_invalid
         "Rulings run run-2099-01-01 has an invalid manifest.json: it is not readable UTF-8 JSON without duplicate keys."
     );
 }
+
+#[test]
+fn a_listing_that_fails_to_open_or_part_way_gives_the_stated_message() {
+    type Listing = io::Result<std::vec::IntoIter<io::Result<u8>>>;
+    let listed = |items: Vec<io::Result<u8>>| -> Listing { Ok(items.into_iter()) };
+    assert_eq!(read_all(listed(vec![Ok(1), Ok(2)]), "no"), Ok(vec![1, 2]));
+    assert_eq!(
+        read_all(listed(vec![Ok(1), Err(io::Error::other("x"))]), "no"),
+        Err("no")
+    );
+    let unopened: Listing = Err(io::Error::other("x"));
+    assert_eq!(read_all(unopened, "no"), Err("no"));
+}

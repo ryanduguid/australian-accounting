@@ -69,6 +69,18 @@ fn financial_year(label: &str, basis: &str) -> Result<Value, String> {
     )
 }
 
+/// The periods of shipped financial-year labels, or the first label that is not one.
+fn financial_years<S: AsRef<str>>(
+    labels: impl IntoIterator<Item = S>,
+    basis: &str,
+) -> Result<Value, String> {
+    labels
+        .into_iter()
+        .map(|label| financial_year(label.as_ref(), basis))
+        .collect::<Result<Vec<_>, _>>()
+        .map(Value::from)
+}
+
 /// The fixed key order of one dataset row; `facts` is
 /// (effective_periods, sources, retrieved, source_checked, provenance).
 struct Engine<'a> {
@@ -129,16 +141,16 @@ fn div7a() -> Result<Value, String> {
         .flat_map(|entry| [json!(entry.primary_url), json!(entry.verify_at)])
         .collect();
     let retrieved: Vec<Value> = entries.iter().map(|e| json!(e.retrieved_on)).collect();
-    let periods = entries
-        .iter()
-        .map(|entry| financial_year(&entry.year.label(), "year of income"))
-        .collect::<Result<Vec<_>, _>>()?;
+    let periods = financial_years(
+        entries.iter().map(|entry| entry.year.label()),
+        "year of income",
+    );
     let tables: Vec<Value> = table
         .sources
         .iter()
         .map(|source| source.to_json())
         .collect();
-    Ok(row(
+    periods.map(|periods| row(
         "div7a_benchmark_rates".into(),
         "Division 7A s 109N(2) benchmark interest rates by year of income.".into(),
         &["get_div7a_benchmark_rate", "review_div7a_loan"],
@@ -147,7 +159,7 @@ fn div7a() -> Result<Value, String> {
             version: engine::VERSION,
         },
         Facts {
-            periods: json!(periods),
+            periods,
             sources: urls(&links),
             retrieved: dates(&retrieved),
             checked: iso_or_unknown(&json!(table.reviewed_on)),
@@ -233,10 +245,7 @@ fn sg_parameters() -> Result<Value, String> {
         .ok_or("financial_years")?;
     let mut labels: Vec<&String> = years.keys().collect();
     labels.sort();
-    let periods = labels
-        .iter()
-        .map(|label| financial_year(label, "financial year"))
-        .collect::<Result<Vec<_>, _>>()?;
+    let periods = financial_years(&labels, "financial year");
     let sources: Map<String, Value> = years
         .iter()
         .map(|(label, entry)| {
@@ -244,7 +253,7 @@ fn sg_parameters() -> Result<Value, String> {
             (label.clone(), source)
         })
         .collect();
-    Ok(row(
+    periods.map(|periods| row(
         "payday_super_parameters".into(),
         "SG charge percentage, concessional cap and maximum contributions base by financial year."
             .into(),
@@ -254,7 +263,7 @@ fn sg_parameters() -> Result<Value, String> {
             version: payday_super_checker::VERSION,
         },
         Facts {
-            periods: json!(periods),
+            periods,
             sources: urls(
                 years
                     .values()
@@ -347,10 +356,7 @@ fn gst() -> Value {
 
 fn reviewed_rates() -> Result<Value, String> {
     let held: Vec<&Value> = super::reviewed_rates::RECORDS.values().collect();
-    let periods = super::reviewed_rates::covered_years()
-        .iter()
-        .map(|year| financial_year(year, "income year"))
-        .collect::<Result<Vec<_>, _>>()?;
+    let periods = financial_years(super::reviewed_rates::covered_years(), "income year");
     let retrieved: Vec<Value> = held
         .iter()
         .map(|record| {
@@ -364,22 +370,25 @@ fn reviewed_rates() -> Result<Value, String> {
             )
         })
         .collect();
-    Ok(row(
-        "reviewed_ato_rates".into(),
-        "Reviewed ATO rates and thresholds, each with its source page and a verbatim quote.".into(),
-        &["get_reviewed_rate"],
-        Engine {
-            name: "aus-accounting-mcp",
-            version: crate::VERSION,
-        },
-        Facts {
-            periods: json!(periods),
-            sources: urls(held.iter().map(|record| &record["source_url"])),
-            retrieved: dates(&retrieved),
-            checked: json!(UNKNOWN),
-            provenance: json!({"records":held.len()}),
-        },
-    ))
+    periods.map(|periods| {
+        row(
+            "reviewed_ato_rates".into(),
+            "Reviewed ATO rates and thresholds, each with its source page and a verbatim quote."
+                .into(),
+            &["get_reviewed_rate"],
+            Engine {
+                name: "aus-accounting-mcp",
+                version: crate::VERSION,
+            },
+            Facts {
+                periods,
+                sources: urls(held.iter().map(|record| &record["source_url"])),
+                retrieved: dates(&retrieved),
+                checked: json!(UNKNOWN),
+                provenance: json!({"records":held.len()}),
+            },
+        )
+    })
 }
 
 fn as_at_status(periods: &Value, day: &str) -> &'static str {
@@ -464,6 +473,17 @@ mod tests {
         for label in ["2025-27", "2025", "2025-2026", "abcd-26", "2025/26"] {
             assert!(financial_year(label, "x").is_err(), "{label}");
         }
+    }
+
+    #[test]
+    fn a_list_of_labels_gives_each_period_or_names_the_first_bad_one() {
+        let periods = financial_years(["2024-25", "2025-26"], "x").unwrap();
+        assert_eq!(periods[1]["id"], "2025-26");
+        assert_eq!(periods.as_array().unwrap().len(), 2);
+        assert_eq!(
+            financial_years(["2025-26", "2025-27", "x"], "x").unwrap_err(),
+            "not a financial year label: \"2025-27\""
+        );
     }
 
     #[test]

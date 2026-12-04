@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-use super::super::{Context, Lines, POLICY, linked, parse_json, terms};
+use super::super::{Context, Lines, POLICY, linked, parse_json, read_all, terms};
 use payday_super_checker::py;
 use serde_json::{Value, json};
 use std::{
@@ -56,18 +56,24 @@ pub(in crate::retrieval) fn holds(row: &Value, fields: &[&str], words: &[String]
     words.iter().all(|w| joined.contains(w))
 }
 
-pub(super) fn indexes(context: &Context, root: &Path) -> Result<Vec<PathBuf>, String> {
+/// The entries of the corpus's `markdown` folder, sorted by name.
+fn title_entries(root: &Path) -> Result<Vec<fs::DirEntry>, String> {
     let titles = root.join("markdown");
     if !titles.is_dir() || linked(&titles).unwrap_or(true) {
         return Err("The corpus folder must contain a markdown directory of title indexes.".into());
     }
-    let mut entries = fs::read_dir(titles)
-        .map_err(|_| READ_ERROR)?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|_| READ_ERROR)?;
+    let mut entries = read_all(fs::read_dir(titles), READ_ERROR)?;
     entries.sort_by_key(|e| e.file_name().to_string_lossy().into_owned());
+    Ok(entries)
+}
+
+pub(super) fn indexes(context: &Context, root: &Path) -> Result<Vec<PathBuf>, String> {
+    index_files(context, &title_entries(root)?)
+}
+
+fn index_files(context: &Context, entries: &[fs::DirEntry]) -> Result<Vec<PathBuf>, String> {
     let files: Vec<_> = entries
-        .into_iter()
+        .iter()
         .filter_map(|e| {
             let directory = e.path();
             if e.file_name().to_string_lossy().starts_with('.')
@@ -210,7 +216,8 @@ fn count_rows(path: &Path, required: &[&str]) -> Result<(usize, usize), String> 
 /// What the configured corpus holds, for `aus-accounting-mcp doctor`.
 pub(in crate::retrieval) fn census(context: &Context) -> Result<Value, String> {
     let root = root(context)?;
-    let files = indexes(context, &root)?;
+    let entries = title_entries(&root)?;
+    let files = index_files(context, &entries)?;
     let (mut rows, mut unreadable, mut size) = (0, 0, 0);
     for path in &files {
         bounded_size(context, path, &mut size)?;
@@ -228,9 +235,8 @@ pub(in crate::retrieval) fn census(context: &Context) -> Result<Value, String> {
         rates = json!(held);
         unreadable += bad;
     }
-    let entries = fs::read_dir(root.join("markdown"))
-        .map_err(|e| e.to_string())?
-        .filter_map(Result::ok)
+    let entries = entries
+        .iter()
         .filter(|e| !e.file_name().to_string_lossy().starts_with('.'))
         .count();
     Ok(

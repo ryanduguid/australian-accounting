@@ -87,6 +87,18 @@ impl Context {
     }
 }
 
+/// Every entry of an opened directory listing, or `message` for the listing's or an
+/// entry's failure.
+fn read_all<T>(
+    opened: io::Result<impl Iterator<Item = io::Result<T>>>,
+    message: &'static str,
+) -> Result<Vec<T>, &'static str> {
+    opened
+        .map_err(|_| message)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|_| message)
+}
+
 fn linked(path: &Path) -> io::Result<bool> {
     let metadata = fs::symlink_metadata(path)?;
     #[cfg(windows)]
