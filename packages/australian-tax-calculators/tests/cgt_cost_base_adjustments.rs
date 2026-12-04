@@ -533,3 +533,15 @@ fn refusals_name_what_is_out_of_scope_or_wrong() {
     entity["entity"] = json!("partnership");
     assert_eq!(code(&entity), "cgt_parcels.entity_invalid");
 }
+
+#[test]
+fn a_parcel_without_units_is_refused() {
+    let parcels = json!([{"parcel": "A", "security": "XYZ", "acquired": "2020-01-01",
+                          "acquisition_cost": "100.00", "incidental_costs": "0.00"}]);
+    let refusal = api::evaluate_coded(COMMAND, &facts("individual", "2025-26", parcels, json!([])))
+        .unwrap_err();
+    assert_eq!(
+        (refusal.code, refusal.message.as_str()),
+        ("cgt_parcels.fact_missing", "parcel 1: units is required.")
+    );
+}

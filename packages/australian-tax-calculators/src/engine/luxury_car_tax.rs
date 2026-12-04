@@ -274,7 +274,8 @@ pub fn luxury_car_tax(args: &LctArgs) -> Result<Value> {
         .iter()
         .enumerate()
         .map(|(i, line)| work_line(line, i + 1, &mut totals))
-        .collect::<Result<Vec<_>>>()?;
+        .collect::<Result<Vec<_>>>()
+        .expect("read_lines gives finite amounts");
     let zero = int(0);
     let value = |slot: &Option<Decimal>| slot.clone().unwrap_or_else(|| zero.clone());
     let (sales, up, down) = (value(&totals.sales), value(&totals.up), value(&totals.down));

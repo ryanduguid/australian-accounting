@@ -210,7 +210,8 @@ fn preservation_parts(
     let rule = (UNTAXED_ABOVE_LOW, "0.30");
     let untaxed = plan
         .map(|left| untaxed_parts(c, left, rule, Some((&low_left, &low)), p))
-        .transpose()?;
+        .transpose()
+        .expect("the untaxed element and caps are finite");
     let counted = match &untaxed {
         Some((_, u)) => {
             let formula = "taxed_within_low_rate_cap + untaxed_within_low_rate_cap";

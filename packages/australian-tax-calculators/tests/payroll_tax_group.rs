@@ -269,6 +269,16 @@ fn queensland_shares_the_excess_deduction_in_order() {
     let mut idle = with(v.clone(), "excess_deduction_order", json!(["B"]));
     idle["persons"][1]["taxable_wages"] = json!("0");
     assert_eq!(code(&idle), "payroll_tax_group.excess_order_invalid");
+    // A person the order names must be one of the group's persons.
+    let unknown = with(v.clone(), "excess_deduction_order", json!(["Z"]));
+    let refusal = api::evaluate_coded("payroll-tax-group", &unknown).unwrap_err();
+    assert_eq!(
+        (refusal.code, refusal.message.as_str()),
+        (
+            "payroll_tax_group.person_unknown",
+            r#""Z" is not a person listed in persons."#
+        )
+    );
     // B's own wages cap its share; what is left stays unshared (s 48(2)).
     // Splitting B's wages with C keeps the group's wages and the excess.
     let mut small = with(v.clone(), "excess_deduction_order", json!(["B"]));

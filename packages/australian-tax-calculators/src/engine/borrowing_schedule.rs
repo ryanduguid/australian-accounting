@@ -549,14 +549,16 @@ pub fn borrowing_expenses_schedule(
             .iter()
             .zip(&whole)
             .map(|(facts, whole)| facts.rows(*whole))
-            .collect::<Result<Vec<_>>>()?;
+            .collect::<Result<Vec<_>>>()
+            .expect("a loan's amounts and shares are finite");
         let out_loans = loans
             .iter()
             .zip(&rows)
             .zip(&refinanced_by)
             .enumerate()
             .map(|(i, ((facts, rows), by))| loan_json(i + 1, facts, rows, *by))
-            .collect::<Result<Vec<_>>>()?;
+            .collect::<Result<Vec<_>>>()
+            .expect("a loan's amounts are finite");
         let (steps, totals) = (steps(&loans, &rows, claimed)?, totals(&rows)?);
         Ok((steps, rows, out_loans, totals))
     })?;
