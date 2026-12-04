@@ -124,14 +124,14 @@ pub fn evaluate(v: &Value) -> Result<Value> {
     let exempt = money(v, "exempt_income")?;
     let nane = money(v, "non_assessable_non_exempt_income")?;
     let list = partners(v)?;
-    let weights = list
-        .iter()
-        .map(|p| p.interest.div(&d("100")))
-        .collect::<std::result::Result<Vec<_>, _>>()?;
-    let split = [&net, &loss, &exempt, &nane]
-        .iter()
-        .map(|x| share_out(x, &weights))
-        .collect::<Result<Vec<_>>>()?;
+    let mut weights = Vec::with_capacity(list.len());
+    for p in &list {
+        weights.push(p.interest.div(&d("100"))?);
+    }
+    let mut split = Vec::with_capacity(4);
+    for x in [&net, &loss, &exempt, &nane] {
+        split.push(share_out(x, &weights)?);
+    }
     let rows: Vec<Value> = list
         .iter()
         .enumerate()

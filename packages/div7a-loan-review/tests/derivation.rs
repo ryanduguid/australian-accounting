@@ -156,3 +156,10 @@ fn api_help_lists_the_commands_main_routes_beside_the_librarys() {
         assert!(listed.contains(&command), "{command} is not in {first:?}");
     }
 }
+
+#[test]
+fn a_year_without_a_reviewed_rate_derives_with_the_reason() {
+    let derived = run(&["derive"], &INPUT.replace("2026-27", "2040-41"));
+    assert_eq!(derived.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&derived.stdout).contains("No reviewed benchmark rate"));
+}

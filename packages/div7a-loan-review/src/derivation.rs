@@ -211,7 +211,7 @@ fn failure(f: Failure) -> String {
     f.to_string()
 }
 
-fn signal(s: crate::decimal::Signal) -> String {
+pub(crate) fn signal(s: crate::decimal::Signal) -> String {
     format!("decimal.{}", s.name())
 }
 

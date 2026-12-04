@@ -19,6 +19,7 @@ pub fn evaluate(name: &str, input: &Value) -> Result<Value, String> {
         "get_div7a_benchmark_rate" => div7a::rate(input),
         "review_div7a_loan" => div7a::loan(input),
         "calculate_tax_worksheet" => tax::calculate(input),
+        "describe_tax_worksheet" => tax::describe(input),
         "get_data_freshness" => freshness::report(input),
         "calc_payday_super_deadline" => payday::evaluate(input),
         _ => Err(format!(

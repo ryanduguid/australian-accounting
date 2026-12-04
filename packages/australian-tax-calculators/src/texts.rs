@@ -1,6 +1,26 @@
 //! Scope statements and sources, generated from `austaxcalc.calculations`
 //! at the base revision so their wording is exactly the original.
 
+pub(crate) const PAYG_WITHHOLDING_SCOPE: &str = "One regular weekly, fortnightly, monthly or quarterly payment of salary or wages made from 1 July 2024, in the income year given, on the scale the operator established from the payee's declarations: 1, 2, 3, 5 or 6 for a payee who gave a TFN, or 4 for one who did not, as a resident or foreign resident. The year selects the Schedule 1 coefficients and rules for payments made in it. Earnings include allowances subject to withholding. When given, the yearly tax offsets claimed on a Withholding declaration reduce scales 2, 5 and 6, the Medicare levy adjustment claimed on a Medicare levy variation declaration for a spouse or dependent children reduces scales 2 and 6, and the additional amount a payee asks for in a year of 53 weekly or 27 fortnightly pays is added. Reductions that exceed the amount withheld before them are refused. Excludes a Medicare levy variation that increases withholding, study and training support loans, bi-monthly, daily and casual pays, back payments, bonuses, termination and other schedules.";
+pub(crate) const PAYG_WITHHOLDING_SOURCE: &str = "https://www.ato.gov.au/tax-rates-and-codes/payg-withholding-schedule-1-statement-of-formulas-for-calculating-amounts-to-be-withheld";
+pub(crate) const PAYG_WITHHOLDING_EXTRA_SOURCES: &[&str] = &[
+    "https://www.ato.gov.au/tax-rates-and-codes/schedule-1-tax-table-01-july-2024-to-30-june-2026",
+];
+const WITHHOLDING_2027_28: &str = "The ATO had not published withholding schedules for payments from 1 July 2027 when this was checked on 16 November 2026.";
+
+#[cfg(not(feature = "full"))]
+pub const SCOPES: &[(&str, &str)] = &[("payg_withholding", PAYG_WITHHOLDING_SCOPE)];
+#[cfg(not(feature = "full"))]
+pub const SOURCES: &[(&str, &str)] = &[("payg_withholding", PAYG_WITHHOLDING_SOURCE)];
+#[cfg(not(feature = "full"))]
+pub const EXTRA_SOURCES: &[(&str, &[&str])] =
+    &[("payg_withholding", PAYG_WITHHOLDING_EXTRA_SOURCES)];
+#[cfg(not(feature = "full"))]
+pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[];
+#[cfg(not(feature = "full"))]
+pub const UNPUBLISHED_2027_28: &[(&str, &str)] = &[("payg_withholding", WITHHOLDING_2027_28)];
+
+#[cfg(feature = "full")]
 pub const SCOPES: &[(&str, &str)] = &[
     (
         "vic_property_taxes",
@@ -206,10 +226,7 @@ pub const SCOPES: &[(&str, &str)] = &[
         "quarterly_sg",
         "One eligible employee, one employer and one complete quarter of 2025-26. Established ordinary time earnings and qualifying contributions for that quarter. Excludes eligibility and earnings classification, defined benefits, contribution caps, Norfolk Island transitional rates, special certificates, salary-sacrifice offsets, award entitlements and SGC. Does not test timeliness. From July 2026 Payday rules require a separate calculation.",
     ),
-    (
-        "payg_withholding",
-        "One regular weekly, fortnightly, monthly or quarterly payment of salary or wages made from 1 July 2024, in the income year given, on the scale the operator established from the payee's declarations: 1, 2, 3, 5 or 6 for a payee who gave a TFN, or 4 for one who did not, as a resident or foreign resident. The year selects the Schedule 1 coefficients and rules for payments made in it. Earnings include allowances subject to withholding. When given, the yearly tax offsets claimed on a Withholding declaration reduce scales 2, 5 and 6, the Medicare levy adjustment claimed on a Medicare levy variation declaration for a spouse or dependent children reduces scales 2 and 6, and the additional amount a payee asks for in a year of 53 weekly or 27 fortnightly pays is added. Reductions that exceed the amount withheld before them are refused. Excludes a Medicare levy variation that increases withholding, study and training support loans, bi-monthly, daily and casual pays, back payments, bonuses, termination and other schedules.",
-    ),
+    ("payg_withholding", PAYG_WITHHOLDING_SCOPE),
     (
         "payg_gross_up",
         "The gross pay for one regular weekly, fortnightly, monthly or quarterly payment of salary or wages made from 1 July 2024, in the income year given, whose Schedule 1 withholding on the scale the operator established leaves the net pay given, as for pay agreed net of tax. It searches payg-withholding's own results, so payg-withholding's scope applies, with scale 4 taking foreign_resident as it does there. With study_loan, it searches study-loan-withholding's results instead, whose scope applies: Schedule 1 with Schedule 8's study and training support loan component, for the pay date where the year needs one, on scales 1, 2, 3, 5 and 6. Excludes tax offsets, the Medicare levy adjustment, the additional amount for 53 or 27 pays, super and other deductions from pay. Refused where more than one gross leaves the net, as Schedule 1 withholds whole dollars.",
@@ -720,6 +737,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
 ];
 
+#[cfg(feature = "full")]
 pub const SOURCES: &[(&str, &str)] = &[
     (
         "vic_property_taxes",
@@ -919,10 +937,7 @@ pub const SOURCES: &[(&str, &str)] = &[
         "quarterly_sg",
         "https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/super-guarantee",
     ),
-    (
-        "payg_withholding",
-        "https://www.ato.gov.au/tax-rates-and-codes/payg-withholding-schedule-1-statement-of-formulas-for-calculating-amounts-to-be-withheld",
-    ),
+    ("payg_withholding", PAYG_WITHHOLDING_SOURCE),
     (
         "payg_gross_up",
         "https://www.ato.gov.au/tax-rates-and-codes/payg-withholding-schedule-1-statement-of-formulas-for-calculating-amounts-to-be-withheld",
@@ -1426,7 +1441,9 @@ pub const SOURCES: &[(&str, &str)] = &[
 
 /// Schedule 5 (NAT 3348) for payments from 1 July 2026: its methods, and the
 /// earlier schedules and worked examples the 3 method worksheets also cite.
+#[cfg(feature = "full")]
 const SCHEDULE_5_METHODS: &str = "https://www.ato.gov.au/tax-rates-and-codes/schedule-5-tax-table-for-back-payments-commissions-bonuses-and-similar-payments/working-out-the-withholding-amount";
+#[cfg(feature = "full")]
 const SCHEDULE_5_EXTRA: &[&str] = &[
     "https://www.ato.gov.au/tax-rates-and-codes/schedule-5-tax-table-for-back-payments-commissions-bonuses-and-similar-payments/withholding-amounts-examples",
     "https://www.ato.gov.au/tax-rates-and-codes/schedule-5-tax-table-01-july-2025-to-30-june-2026/working-out-the-withholding-amount",
@@ -1435,18 +1452,24 @@ const SCHEDULE_5_EXTRA: &[&str] = &[
 
 /// The FBTAA as compiled on 1 July 2026 (compilation 97), the volume with
 /// Divisions 4 to 10A, and the ATO pages the FBT benefit worksheets share.
+#[cfg(feature = "full")]
 const FBTAA_PART_1: &str = "https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html";
+#[cfg(feature = "full")]
 const FBT_RETURN_ITEM_23: &str = "https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026";
+#[cfg(feature = "full")]
 const FBT_RATES: &str =
     "https://www.ato.gov.au/tax-rates-and-codes/fringe-benefits-tax-rates-and-thresholds";
 /// The FBTAA's volume with s 136, for the definitions the FBT benefit
 /// worksheets apply, and the employer's guide chapter on reductions (19.5, the
 /// in-house reduction), for the debt waiver, expense payment and property
 /// worksheets.
+#[cfg(feature = "full")]
 const FBTAA_PART_2: &str = "https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_2/document_2.html";
+#[cfg(feature = "full")]
 const FBT_GUIDE_REDUCTIONS: &str =
     "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00020";
 
+#[cfg(feature = "full")]
 pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
     (
         "break_even",
@@ -2128,12 +2151,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             FBT_GUIDE_REDUCTIONS,
         ],
     ),
-    (
-        "payg_withholding",
-        &[
-            "https://www.ato.gov.au/tax-rates-and-codes/schedule-1-tax-table-01-july-2024-to-30-june-2026",
-        ],
-    ),
+    ("payg_withholding", PAYG_WITHHOLDING_EXTRA_SOURCES),
     (
         "payg_gross_up",
         &[
@@ -3264,13 +3282,16 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
 /// The car worksheets' reportable fringe benefits note, read from the ATO's
 /// reportable fringe benefits page on 30 October 2026. It follows the 2
 /// warnings every worksheet carries.
+#[cfg(feature = "full")]
 const CAR_REPORTABLE_NOTE: &str = "reportable_taxable_value is this car benefit's taxable value before any exemption, not a reportable fringe benefits amount. The employee's reportable fringe benefits amount is the total reportable taxable value of all their reportable fringe benefits for the FBT year multiplied by the type 2 (lower) gross-up rate, when that total exceeds $2,000. A car benefit from the private use of a pooled or shared car is not reportable. This worksheet determines neither.";
 
 /// Warnings added after the original's 2, by worksheet.
 /// Which gross-up an expense payment or property benefit takes (the
 /// employer's guide, 2.5 and 2.6).
+#[cfg(feature = "full")]
 const GST_CREDITABLE_NOTE: &str = "Give taxable_value to fbt as part of type_one_value when the provider, or a member of its GST group, is entitled to a GST credit for providing the benefit (a GST-creditable benefit), and as part of type_two_value otherwise.";
 
+#[cfg(feature = "full")]
 pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[
     (
         "cash_forecast",
@@ -3969,6 +3990,7 @@ pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[
 
 /// A `foreign_resident_tax` warning for a year whose rates the ATO had not
 /// published when they were read from the Act.
+#[cfg(feature = "full")]
 pub const FOREIGN_RESIDENT_YEAR_WARNINGS: &[(&str, &str)] = &[
     (
         "2026-27",
@@ -3982,6 +4004,7 @@ pub const FOREIGN_RESIDENT_YEAR_WARNINGS: &[(&str, &str)] = &[
 
 /// A `resident_tax` warning for a year whose rates the ATO had not published
 /// when they were read from the Act.
+#[cfg(feature = "full")]
 pub const RESIDENT_TAX_YEAR_WARNINGS: &[(&str, &str)] = &[(
     "2027-28",
     "2027-28 uses the table Income Tax Rates Act 1986 Schedule 7 Part I sets for the 2027-28 and later years (14%, 30%, 37% and 45%), as compiled at 1 July 2026 (compilation 66). The ATO had not published 2027-28 resident rates when this was checked on 16 November 2026, and a later Act can change them for 2027-28 and change this result. From 2027-28 a resident can also owe extra income tax on a minimum tax capital gain (ITAA 1997 s 119-10, inserted by Act No. 49 of 2026), which this worksheet does not work out.",
@@ -3989,6 +4012,7 @@ pub const RESIDENT_TAX_YEAR_WARNINGS: &[(&str, &str)] = &[(
 
 /// A `medicare_levy` warning for a year whose thresholds the ATO had not
 /// published when they were read from the Act.
+#[cfg(feature = "full")]
 pub const MEDICARE_YEAR_WARNINGS: &[(&str, &str)] = &[
     (
         "2026-27",
@@ -4002,10 +4026,12 @@ pub const MEDICARE_YEAR_WARNINGS: &[(&str, &str)] = &[
 
 /// An `income_tests` warning when exempt foreign employment income is given
 /// with taxable income of $1 or more.
+#[cfg(feature = "full")]
 pub const INCOME_TESTS_EXEMPT_FOREIGN_NOTE: &str = "income_for_surcharge_purposes leaves out exempt_foreign_employment_income, as ITAA 1997 s 995-1 'income for surcharge purposes' (compilation 268) does. The ATO's 'Medicare levy surcharge income, thresholds and rates' page (last updated 22 June 2026) adds it where taxable income is $1 or more. Neither the Medicare Levy Act 1986 (compilation 53) nor the A New Tax System (Medicare Levy Surcharge—Fringe Benefits) Act 1999 (compilation 42) adds it: s 3(1) of each gives the term s 995-1's meaning. Only the lump sum offset's one-eleventh test (ITAA 1997 s 61-580(1)(d)) counts it beside those amounts. The ATO's Division 293 page leaves it out. Confirm with the ATO before using income_for_surcharge_purposes for the surcharge.";
 
 /// A `seniors_pensioners_tax_offset` warning for a year whose thresholds the
 /// ATO had not published when they were worked from the regulations.
+#[cfg(feature = "full")]
 pub const SAPTO_YEAR_NOTES: &[(&str, &str)] = &[
     (
         "2026-27",
@@ -4017,25 +4043,30 @@ pub const SAPTO_YEAR_NOTES: &[(&str, &str)] = &[
     ),
 ];
 
-const WITHHOLDING_2027_28: &str = "The ATO had not published withholding schedules for payments from 1 July 2027 when this was checked on 16 November 2026.";
+#[cfg(feature = "full")]
 const CGT_2027_28: &str = "From 2027-28 Schedule 1 to Act No. 49 of 2026 changes how capital gains are worked out, and this worksheet has not been checked against it.";
 /// The vacant-land limit for holding costs incurred from 1 July 2019.
+#[cfg(feature = "full")]
 pub const BORROWING_S26_102: &str = "ITAA 1997 s 26-102 can limit deductions for vacant land holding costs incurred from 1 July 2019, including ongoing costs of borrowing to acquire the land. The s 25-25 amounts are before any applicable limit. Check which costs and exceptions apply.";
 
 /// The flag on a borrowing expenses year from 2027-28 (ITAA 1997 s 26-155,
 /// inserted by Act No 49 of 2026 for the 2027-28 income year and later years,
 /// read on 19 November 2026).
+#[cfg(feature = "full")]
 pub const BORROWING_S26_155: &str = "From 2027-28 ITAA 1997 s 26-155(1) quarantines the amount by which deductions relating to using or holding residential dwellings as residential accommodation exceed the assessable income from them, and this deduction is one of them where the money is used that way. The amount here is s 25-25's before s 26-155: the worksheet neither applies s 26-155 nor decides its exceptions, such as a dwelling last acquired before 7.30 pm on 12 May 2026 (ACT legal time) or a new residential dwelling (s 26-155(2)), or an excepted entity (s 26-155(4)).";
 
 /// The refusal of a leisure facility under s 26-50.
+#[cfg(feature = "full")]
 pub const BORROWING_S26_50: &str = "Section 26-50 denies specified leisure-facility expenses, subject to the full-year exception in subsection (3), the reasonable part-year share in subsection (4) and the fringe-benefit exception in subsection (8). The anti-avoidance rule in subsection (7) can disapply the use exception. Establish whether section 26-50 restricts this deduction before using the worksheet.";
 
 /// The note on a borrowing expenses schedule with a row after the last year read.
+#[cfg(feature = "full")]
 pub const BORROWING_PROJECTED: &str = "A row marked projected is after 2027-28, the last income year read: it applies ITAA 1997 s 25-25 as read on 19 November 2026, which sets no figure by year, and a later amendment would change it.";
 
 /// Why a worksheet that takes an income year refuses 2027-28, added to its
 /// `period.unsupported` message: the figures not yet published, or the change
 /// in the law it does not apply.
+#[cfg(feature = "full")]
 pub const UNPUBLISHED_2027_28: &[(&str, &str)] = &[
     (
         "aml_cdd_review",
@@ -4135,6 +4166,7 @@ pub const UNPUBLISHED_2027_28: &[(&str, &str)] = &[
 ];
 
 /// A `medicare_levy` warning when s 8(3) shares the family reduction.
+#[cfg(feature = "full")]
 pub const MEDICARE_SHARED_REDUCTION_NOTE: &str = "The family reduction is shared in proportion to taxable income (s 8(3)) and worked out exactly; each amount is rounded half up to cents only for display, so the displayed levy can differ by a cent from the displayed amounts it is worked out from.";
 
 /// Every refusal code and the failure it names. A code stays when a message is
@@ -4163,20 +4195,25 @@ pub fn add_note(
 
 /// Added to a `contribution-caps` result given the downsizer inputs, whose
 /// other results are unchanged.
+#[cfg(feature = "full")]
 pub const DOWNSIZER_SOURCE: &str =
     "https://www.ato.gov.au/law/view/document?DocID=PAC/19970038/292-102";
+#[cfg(feature = "full")]
 pub const DOWNSIZER_WARNING: &str = "downsizer_covered is the part of the contribution s 292-102 covers, which does not count towards the concessional or non-concessional cap; the operator states the criteria of s 292-102(1)(b) to (f), (h), (i) and (2). downsizer_not_covered is not a downsizer contribution and is not added to non_concessional_contributions: whether the fund accepts it as a personal contribution, which would count towards the non-concessional cap, is the fund's decision.";
 
 /// Added to a `pension-minimum` result for a transition to retirement income
 /// stream, whose other results are unchanged.
+#[cfg(feature = "full")]
 pub const TTR_MAXIMUM_SOURCE: &str = "https://www.legislation.gov.au/F1996B00580/latest/text";
 /// The rewrites of the `contribution-caps` scope given the downsizer inputs.
+#[cfg(feature = "full")]
 pub const DOWNSIZER_SCOPE: &[(&str, &str)] = &[(
     "the CGT cap, downsizer and other excluded contributions,",
     "the CGT cap, other excluded contributions (the downsizer contribution given is tested under ITAA 1997 s 292-102 on the stated age, dates, limits and conditions),",
 )];
 /// The rewrites of the `pension-minimum` scope for a transition to retirement
 /// income stream.
+#[cfg(feature = "full")]
 pub const TTR_MAXIMUM_SCOPE: &[(&str, &str)] = &[
     (
         "Excludes pensions under",
@@ -4184,8 +4221,10 @@ pub const TTR_MAXIMUM_SCOPE: &[(&str, &str)] = &[
     ),
     ("the transition to retirement 10% maximum, ", ""),
 ];
+#[cfg(feature = "full")]
 pub const TTR_MAXIMUM_WARNING: &str = "maximum_payment is 10% of the account balance on 1 July, or on the commencement day in the first year, under SISR reg 6.01(2) 'transition to retirement income stream'; it is not reduced for a part year, it is shown down to the cent so a payment of it stays within the limit, it excludes commutations and includes payment splits, and it ends once the pensioner satisfies a condition of release with a nil cashing restriction.";
 
+#[cfg(feature = "full")]
 pub const REFUSAL_CODES: &[(&str, &str)] = &[
     (
         "age_pension.assets_inconsistent",
@@ -8064,6 +8103,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
 
 /// `lodgment_required`: each condition, its key, its provision in the instruments from 2023-24
 /// and in the Notices before, and what it says.
+#[cfg(feature = "full")]
 pub const LODGMENT_PROVISIONS: [(&str, &str, &str, &str); 23] = [
     (
         "payg_withheld",
@@ -8206,6 +8246,7 @@ pub const LODGMENT_PROVISIONS: [(&str, &str, &str, &str); 23] = [
 ];
 
 /// `smsf_tax`: (id, authority, formula, return label) for each amount, in order.
+#[cfg(feature = "full")]
 pub const SMSF_TAX_STEPS: [(&str, &str, &str, &str); 20] = [
     (
         "gross_income",

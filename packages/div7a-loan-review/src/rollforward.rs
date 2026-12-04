@@ -562,4 +562,16 @@ mod tests {
             assert!(parse_date(bad, "date").is_err(), "{bad}");
         }
     }
+
+    #[test]
+    fn a_later_year_carries_no_first_year_caveat() {
+        let input = json!({"year_of_income": "2026-27", "year_loan_made": "2024-25",
+            "balance_at_start_of_year": "1000.00", "repayments": []});
+        let result = rollforward(&input).unwrap();
+        assert!(
+            !result
+                .to_string()
+                .contains("first year after the loan year")
+        );
+    }
 }

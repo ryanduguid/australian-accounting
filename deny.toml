@@ -19,6 +19,15 @@ allow = [
     "Unicode-3.0",
     "Zlib",
 ]
+exceptions = [
+    # These first-party packages declare AGPL for distribution on crates.io.
+    { crate = "ato-benchmark-compare", allow = ["AGPL-3.0-or-later"] },
+    { crate = "div7a-loan-review", allow = ["AGPL-3.0-or-later"] },
+    { crate = "gst-review", allow = ["AGPL-3.0-or-later"] },
+    { crate = "lodgment-calendar", allow = ["AGPL-3.0-or-later"] },
+    { crate = "payday-super-checker", allow = ["AGPL-3.0-or-later"] },
+    { crate = "the-wip-tally", allow = ["AGPL-3.0-or-later"] },
+]
 
 [licenses.private]
 ignore = true
@@ -27,4 +36,9 @@ ignore = true
 unknown-registry = "deny"
 unknown-git = "deny"
 # The fixture scanner pins evatt to an immutable commit in this repository.
-allow-git = ["https://github.com/ryanduguid/accounting-review-pipeline"]
+# The hosted connector's core links australian-tax-calculators at its release
+# tag in this repository.
+allow-git = [
+    "https://github.com/ryanduguid/accounting-review-pipeline",
+    "https://github.com/ryanduguid/australian-accounting",
+]

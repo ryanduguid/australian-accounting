@@ -146,6 +146,9 @@ mod tests {
             Err("amount: '(5) CR' is not an amount".into())
         );
         assert_eq!(amount("  "), Err("amount: no amount given".into()));
+        // `-value` rounds to the context, so a negative past Emax overflows.
+        let huge = format!("(1{})", "0".repeat(1_000_000));
+        assert_eq!(amount(&huge), Err("decimal.Overflow".into()));
     }
 
     #[test]

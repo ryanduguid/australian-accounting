@@ -22,7 +22,18 @@ fn each_argument_refusal_is_the_python_servers() {
             continue;
         };
         let text = reply["content"][0]["text"].as_str().unwrap();
-        if expected.contains(" validation error") {
+        if let Some((head, rest)) = expected.split_once("expected tags: ") {
+            // The Python server's union has the 14 typed kinds; this core also serves
+            // the released kinds without typed facts, so only the tag list differs.
+            let tail = &rest[rest.find(" [type=").unwrap()..];
+            let listed = text
+                .strip_prefix(&format!("{head}expected tags: "))
+                .and_then(|listed| listed.strip_suffix(tail))
+                .unwrap_or_else(|| panic!("{origin}: {text}"));
+            let mut listed: Vec<&str> = listed.split(", ").collect();
+            listed.sort_unstable();
+            assert_eq!(listed, tags(), "{origin}");
+        } else if expected.contains(" validation error") {
             assert_eq!(text, expected, "{origin}");
         } else {
             // An input the checks admit reaches the adapter, whose wording is the
@@ -31,4 +42,23 @@ fn each_argument_refusal_is_the_python_servers() {
             assert!(text.starts_with(first), "{origin}: {text}");
         }
     }
+}
+
+/// The kinds the worksheet facts take, each quoted, in sorted order.
+fn tags() -> Vec<String> {
+    let tool = aus_accounting_mcp_core::contracts::tool("calculate_tax_worksheet").unwrap();
+    let schema = &tool["inputSchema"];
+    let typed = schema["properties"]["facts"]["discriminator"]["mapping"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str);
+    let other = schema["$defs"]["WorksheetFacts"]["properties"]["kind"]["enum"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|kind| kind.as_str().unwrap());
+    let mut quoted: Vec<String> = typed.chain(other).map(|kind| format!("'{kind}'")).collect();
+    quoted.sort_unstable();
+    quoted
 }

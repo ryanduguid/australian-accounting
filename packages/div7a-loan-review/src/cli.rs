@@ -223,19 +223,15 @@ fn wrapped_usage(prog: &str, opt_parts: &[Part], pos_parts: &[Part], text_width:
     };
     if (prefix_len + pytext::py_len(prog)) as f64 <= 0.75 * text_width as f64 {
         let indent = " ".repeat(prefix_len + pytext::py_len(prog) + 1);
+        // Both parsers' usages start with [-h], so `_format_usage`'s branch
+        // for a parser with no optionals is never taken.
         let mut head = vec![Part {
             plain: prog.to_string(),
             coloured: prog.to_string(),
         }];
-        let lines = if !opt_parts.is_empty() {
-            head.extend(opt_parts.iter().cloned());
-            let mut lines = get_lines(&head, &indent, true);
-            lines.extend(get_lines(pos_parts, &indent, false));
-            lines
-        } else {
-            head.extend(pos_parts.iter().cloned());
-            get_lines(&head, &indent, true)
-        };
+        head.extend(opt_parts.iter().cloned());
+        let mut lines = get_lines(&head, &indent, true);
+        lines.extend(get_lines(pos_parts, &indent, false));
         return lines.join("\n")[prog.len()..].to_string();
     }
     let indent = " ".repeat(prefix_len);
@@ -363,12 +359,9 @@ fn sequence_ratio(a: &[u32], b: &[u32]) -> f64 {
             }
         }
     }
-    let total = a.len() + b.len();
-    if total == 0 {
-        1.0
-    } else {
-        2.0 * matches as f64 / total as f64
-    }
+    // `a` is a choice argparse offers, never empty, so the total is never 0
+    // and difflib's 1.0 for two empty sequences cannot arise.
+    2.0 * matches as f64 / (a.len() + b.len()) as f64
 }
 
 /// `SequenceMatcher.find_longest_match(alo, ahi, blo, bhi)`.
@@ -526,10 +519,10 @@ fn option_prefix_matches<'a>(
 fn looks_like_negative_number(body: &str) -> bool {
     let digit = |c: char| pytext::decimal_value(c as u32).is_some();
     let mut chars = body.chars();
+    // `classify` passes the text after '-' of a token at least 2 long.
     match chars.next() {
         Some('.') => chars.next().is_some_and(digit),
-        Some(c) => digit(c),
-        None => false,
+        first => first.is_some_and(digit),
     }
 }
 
@@ -921,9 +914,7 @@ fn envelope(command: &str, payload: Value) -> Value {
     out.insert("law_content_date".into(), json!(LAW_CONTENT_DATE));
     out.insert("law_compilation".into(), json!(LAW_COMPILATION));
     out.insert("disclaimer".into(), json!(BANNER));
-    if let Value::Object(payload) = payload {
-        out.extend(payload);
-    }
+    out.extend(payload.as_object().cloned().unwrap_or_default());
     Value::Object(out)
 }
 
@@ -1036,12 +1027,12 @@ fn print_report(out: &mut String, report: &ReviewReport, show_trace: bool) -> Ca
             print_myr(out, myr)?;
         }
         if show_trace {
-            if let Some(gate) = &line.gate {
-                print_lines(out, "|", &gate.statutory_trace);
-            }
-            if let Some(myr) = &line.myr {
-                print_lines(out, "|", &myr.statutory_trace);
-            }
+            line.gate
+                .iter()
+                .for_each(|g| print_lines(out, "|", &g.statutory_trace));
+            line.myr
+                .iter()
+                .for_each(|m| print_lines(out, "|", &m.statutory_trace));
         }
         out.push('\n');
     }
@@ -1302,5 +1293,30 @@ pub fn dispatch(args: &[String]) -> (i32, String, String) {
             String::new(),
         ),
         _ => run(args),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // The command tables call `value` at compile time; this checks what it builds.
+    #[test]
+    fn a_value_option_takes_one_argument_shown_as_its_dest() {
+        let opt = value("--year", "year", true, "year of income");
+        assert!(opt.takes == Takes::Value && opt.required);
+        assert_eq!((opt.flag, opt.help), ("--year", "year of income"));
+        assert!(opt.metavar.is_none() && opt.choices.is_none());
+        assert_eq!(opt.shown_metavar(), "YEAR");
+    }
+
+    #[test]
+    fn a_tie_in_the_close_match_goes_to_the_later_name() {
+        assert_eq!(close_match("ab", &["abx", "aby"]), Some("aby"));
+    }
+
+    #[test]
+    fn a_program_name_wider_than_the_text_still_wraps_an_empty_usage() {
+        assert!(wrapped_usage(&"p".repeat(30), &[], &[], 20).starts_with('\n'));
     }
 }

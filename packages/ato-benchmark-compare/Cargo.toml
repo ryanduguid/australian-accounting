@@ -7,7 +7,7 @@ description = "Compare profit and loss figures against the ATO small business be
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/ryanduguid/australian-accounting"
 homepage = "https://duguid.com.au/tools/ato-benchmarks/"
-publish = false
+publish = ["crates-io"]
 
 [dependencies]
 num-bigint = "0.5"
@@ -50,7 +50,7 @@ test = true
 [dev-dependencies]
 roxmltree = "=0.21.2"
 rust_xlsxwriter = "=0.104.0"
-zip = { version = "=9.8.1", default-features = false, features = ["deflate"] }
+zip = { version = "=9.8.2", default-features = false, features = ["deflate"] }
 
 # Asset names the release workflow will publish once release-policy has a Rust
 # binary family; see the root README.

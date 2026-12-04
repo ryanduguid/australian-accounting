@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-use super::{GOLD, HEALTH, IVORY, InvalidBadge, PLATINUM, RED, Result, require, write_node};
+use super::{GOLD, HEALTH, InvalidBadge, PLATINUM, RED, Result, require, write_node};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use roxmltree::{Document, Node, NodeType, ParsingOptions};
 use std::collections::HashSet;
@@ -172,7 +172,7 @@ pub(super) fn number(node: Node<'_, '_>, attribute: &str, min: f64, max: f64) ->
 
 pub(super) fn grade_colour(node: Node<'_, '_>) -> Result<&'static str> {
     match node.attribute("fill") {
-        Some("#37a169") => Ok(IVORY),
+        Some("#37a169") => Ok(PLATINUM),
         Some("#f5a623") => Ok(GOLD),
         Some("#fe4a4b") => Ok(RED),
         Some("#555") => Ok(PLATINUM),
@@ -189,13 +189,6 @@ fn glyph_use(node: Node<'_, '_>, grade: bool) -> Result<()> {
         } else {
             &["href", "x", "y"]
         },
-    )?;
-    let reference = node.attribute("href").unwrap_or_default();
-    require(
-        reference
-            .strip_prefix("#g")
-            .is_some_and(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())),
-        "Only local glyph references are accepted",
     )?;
     number(node, "x", 0.0, 109.0)?;
     attribute_is(node, "y", "14")?;
@@ -274,7 +267,7 @@ fn logo(node: Node<'_, '_>) -> Result<String> {
     let mut output = String::from(
         "<svg x=\"58\" y=\"3\" width=\"10\" height=\"14\" viewBox=\"0 0 220 300\" preserveAspectRatio=\"none\">",
     );
-    write_node(&mut output, paths[0], Some(IVORY));
+    write_node(&mut output, paths[0], Some(PLATINUM));
     output.push_str("</svg>");
     Ok(output)
 }

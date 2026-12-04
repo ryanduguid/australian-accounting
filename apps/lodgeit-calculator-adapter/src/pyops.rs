@@ -4,13 +4,12 @@
 use std::cmp::Ordering;
 
 use num_bigint::BigInt;
-use num_traits::Zero;
 
 use crate::decimal::{Conversion, Signal};
 use crate::py;
 use crate::pyjson::{Json, PyStr};
 use crate::pyos::OsError;
-use crate::pyvalue::{self, Key, item_eq, repr, type_name};
+use crate::pyvalue::{self, Key, item_eq, type_name};
 
 /// Text as Python's `str` holds it.
 pub(crate) type S = Vec<u32>;
@@ -84,85 +83,9 @@ pub(crate) fn strip(text: &[u32]) -> &[u32] {
     &text[start..end]
 }
 
-/// `re.sub(r"\s+", " ", text).strip()`.
-#[expect(dead_code, reason = "used once later gates port its callers")]
-pub(crate) fn norm(text: &[u32]) -> S {
-    let mut out = Vec::with_capacity(text.len());
-    let mut in_space = false;
-    for &cp in text {
-        if is_space(cp) {
-            if !in_space {
-                out.push(u32::from(' '));
-            }
-            in_space = true;
-        } else {
-            out.push(cp);
-            in_space = false;
-        }
-    }
-    strip(&out).to_vec()
-}
-
-/// `re.sub(r"[^\S\n\t]", " ", text)`.
-#[expect(dead_code, reason = "used once later gates port its callers")]
-pub(crate) fn plain_spaces(text: &[u32]) -> S {
-    text.iter()
-        .map(|&cp| {
-            if is_space(cp) && cp != 10 && cp != 9 {
-                32
-            } else {
-                cp
-            }
-        })
-        .collect()
-}
-
 /// `needle in haystack` for strs.
 pub(crate) fn contains(haystack: &[u32], needle: &[u32]) -> bool {
     needle.is_empty() || haystack.windows(needle.len()).any(|w| w == needle)
-}
-
-/// `str.splitlines()`.
-#[expect(dead_code, reason = "used once later gates port its callers")]
-pub(crate) fn splitlines(text: &[u32]) -> Vec<&[u32]> {
-    let mut lines = Vec::new();
-    let mut start = 0;
-    let mut i = 0;
-    while i < text.len() {
-        let cp = text[i];
-        if matches!(
-            cp,
-            10 | 11 | 12 | 13 | 0x1c | 0x1d | 0x1e | 0x85 | 0x2028 | 0x2029
-        ) {
-            lines.push(&text[start..i]);
-            i += if cp == 13 && text.get(i + 1) == Some(&10) {
-                2
-            } else {
-                1
-            };
-            start = i;
-        } else {
-            i += 1;
-        }
-    }
-    if start < text.len() {
-        lines.push(&text[start..]);
-    }
-    lines
-}
-
-#[expect(dead_code, reason = "used once later gates port its callers")]
-pub(crate) fn points_of(value: &PyStr) -> S {
-    value.code_points()
-}
-
-/// `int(digits)` for a run of Unicode decimal digits.
-#[expect(dead_code, reason = "used once later gates port its callers")]
-pub(crate) fn int_of(digits: &[u32]) -> BigInt {
-    digits
-        .iter()
-        .filter_map(|&cp| char::from_u32(cp).and_then(py::decimal_value))
-        .fold(BigInt::zero(), |n, d| n * 10 + d)
 }
 
 /// A Python exception: its class, qualified as a traceback names it, its
@@ -248,21 +171,40 @@ impl Exc {
     pub(crate) fn is_any(&self, bases: &[&str]) -> bool {
         bases.iter().any(|base| self.is(base))
     }
-
-    /// `type(self).__name__`.
-    #[expect(dead_code, reason = "used once later gates port its callers")]
-    pub(crate) fn name(&self) -> &'static str {
-        self.class.rsplit('.').next().unwrap_or(self.class)
-    }
 }
 
 pub(crate) fn type_error(text: &str) -> Exc {
     Exc::msg("TypeError", text)
 }
 
-#[expect(dead_code, reason = "used once later gates port its callers")]
-pub(crate) fn value_error(text: S) -> Exc {
-    Exc::new("ValueError", text)
+/// How a `json.loads` call with no hooks failed, as an `except
+/// json.JSONDecodeError` clause sees it.
+pub(crate) enum LoadsError {
+    /// `json.JSONDecodeError`, which the clause catches: its message.
+    Decode(String),
+    /// Any other exception, which escapes the clause.
+    Other(Exc),
+}
+
+/// `pyjson`'s error for a `json.loads` with no hooks: the digit limit's plain
+/// `ValueError` and a `RecursionError` escape. `Hook` and `Duplicate` come
+/// only from a parse hook, which such a call has none of; either would be
+/// the `ValueError` a hook raises.
+pub(crate) fn loads_error(error: crate::pyjson::DecodeError) -> LoadsError {
+    use crate::pyjson::{DecodeError, recursion_message};
+    match error {
+        DecodeError::Invalid(m) if m.starts_with("Exceeds the limit") => {
+            LoadsError::Other(Exc::msg("ValueError", &m))
+        }
+        DecodeError::Invalid(m) => LoadsError::Decode(m),
+        DecodeError::Recursion(kind) => {
+            LoadsError::Other(Exc::msg("RecursionError", &recursion_message(kind)))
+        }
+        DecodeError::Hook(m) => LoadsError::Other(Exc::msg("ValueError", &m)),
+        DecodeError::Duplicate => {
+            LoadsError::Other(Exc::msg("ValueError", "duplicate JSON object member"))
+        }
+    }
 }
 
 pub(crate) fn key_error(key: &str) -> Exc {
@@ -306,12 +248,6 @@ pub(crate) fn getitem<'a>(value: &'a Json, key: &str) -> R<&'a Json> {
     }
 }
 
-/// `key in value` for a dict.
-#[expect(dead_code, reason = "used once later gates port its callers")]
-pub(crate) fn has(value: &Json, key: &str) -> bool {
-    value.get(key).is_some()
-}
-
 /// `value.get(key)`, which only a dict has.
 pub(crate) fn get_attr<'a>(value: &'a Json, key: &str) -> R<Option<&'a Json>> {
     match value {
@@ -344,26 +280,6 @@ pub(crate) fn hash_key(value: &Json, container: &str) -> R<Key> {
             "cannot use '{t}' as a {container} (unhashable type: '{t}')"
         ))
     })
-}
-
-/// `hash((a, b))` as a set element.
-#[expect(dead_code, reason = "used once later gates port its callers")]
-pub(crate) fn tuple_key(items: &[&Json]) -> R<Key> {
-    let mut keys = Vec::new();
-    for item in items {
-        keys.push(pyvalue::key(item).map_err(|_| {
-            type_error(&format!(
-                "cannot use 'tuple' as a set element (unhashable type: '{}')",
-                type_name(item)
-            ))
-        })?);
-    }
-    Ok(Key::Tuple(keys))
-}
-
-#[expect(dead_code, reason = "used once later gates port its callers")]
-pub(crate) fn repr_s(value: &Json) -> S {
-    pts(&repr(value))
 }
 
 pub(crate) enum Num {
@@ -448,15 +364,15 @@ pub(crate) fn sorted_set(values: Vec<Json>) -> R<Vec<Json>> {
     if unique.len() < 2 {
         return Ok(unique);
     }
+    // A set holds only hashable values (None, numbers, decimals and strs),
+    // and two of them compare only when both are int, bool or float or both
+    // are str. Once every neighbour compares, all of them do, so the sort
+    // below cannot fail.
     for pair in unique.windows(2) {
         py_compare(&pair[1], &pair[0], "<")?;
     }
-    let mut error = None;
     unique.sort_by(|a, b| {
-        if py_compare(a, b, "<").unwrap_or_else(|e| {
-            error.get_or_insert(e);
-            false
-        }) {
+        if py_compare(a, b, "<").unwrap_or(false) {
             Ordering::Less
         } else if py_compare(b, a, "<").unwrap_or(false) {
             Ordering::Greater
@@ -464,10 +380,7 @@ pub(crate) fn sorted_set(values: Vec<Json>) -> R<Vec<Json>> {
             Ordering::Equal
         }
     });
-    match error {
-        Some(e) => Err(e),
-        None => Ok(unique),
-    }
+    Ok(unique)
 }
 
 /// `sorted(values)`: stable, failing with the `TypeError` of the first
@@ -533,3 +446,11 @@ pub(crate) fn py_sorted(mut a: Vec<Json>) -> R<Vec<Json>> {
     }
     Ok(a)
 }
+
+#[cfg(test)]
+#[path = "pyops_tests.rs"]
+mod tests;
+
+#[cfg(test)]
+#[path = "pyops_loads_error_tests.rs"]
+mod loads_error_tests;

@@ -49,6 +49,12 @@ impl From<decimal::Signal> for Failure {
     }
 }
 
+impl From<money::AmountError> for Failure {
+    fn from(error: money::AmountError) -> Failure {
+        Failure::Value(error.0)
+    }
+}
+
 impl std::fmt::Display for Failure {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

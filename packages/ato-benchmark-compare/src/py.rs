@@ -79,11 +79,6 @@ pub fn prefix_chars(s: &str, n: usize) -> &str {
     }
 }
 
-/// `len(s)`: a count of code points.
-pub fn char_len(s: &str) -> usize {
-    s.chars().count()
-}
-
 /// `repr(s)` for a `str`.
 pub fn repr_str(s: &str) -> String {
     let quote = if s.contains('\'') && !s.contains('"') {
@@ -133,18 +128,18 @@ pub fn int_digits_error(digits: usize) -> String {
     )
 }
 
-/// Unicode digits to ASCII and Unicode spaces to ' ', as `int()` and `float()` first do.
+/// Non-ASCII digits to ASCII and non-ASCII spaces to ' ', as `int()` and `float()`
+/// first do (`_PyUnicode_TransformDecimalAndSpaceToASCII`). ASCII is kept as it
+/// is, so `\x1c`-`\x1f`, which `str.isspace` accepts, stay.
 fn number_text(s: &str) -> Option<String> {
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
-        if is_space(c) {
-            out.push(' ');
-        } else if let Some(d) = decimal_value(c) {
-            out.push(char::from_digit(d, 10).expect("digit"));
-        } else if c.is_ascii() {
+        if c.is_ascii() {
             out.push(c);
+        } else if is_space(c) {
+            out.push(' ');
         } else {
-            return None;
+            out.push(char::from_digit(decimal_value(c)?, 10).expect("digit"));
         }
     }
     Some(out)
@@ -152,20 +147,17 @@ fn number_text(s: &str) -> Option<String> {
 
 /// `int(s, base)`; the error is the `ValueError` message.
 pub fn parse_int(s: &str, base: u32) -> Result<BigInt, String> {
+    // CPython's `%.200R`: the repr of the whole string (which picks the quote),
+    // cut to 200 characters, closing quote included.
     let invalid = || {
-        let shown: String = if char_len(s) > 200 {
-            prefix_chars(s, 200).to_string()
-        } else {
-            s.to_string()
-        };
         format!(
             "invalid literal for int() with base {base}: {}",
-            repr_str(&shown)
+            prefix_chars(&repr_str(s), 200)
         )
     };
     let text = number_text(s).ok_or_else(invalid)?;
-    let text =
-        text.trim_matches(|c: char| c.is_ascii_whitespace() || ('\x1c'..='\x1f').contains(&c));
+    // `Py_ISSPACE`: ASCII whitespace with \v; str.isspace's \x1c-\x1f are kept.
+    let text = text.trim_matches(|c: char| matches!(c, ' ' | '\t' | '\n' | '\x0b' | '\x0c' | '\r'));
     let (negative, mut body) = match text.as_bytes().first() {
         Some(b'-') => (true, &text[1..]),
         Some(b'+') => (false, &text[1..]),
@@ -462,14 +454,6 @@ impl PyPath {
         out.parts.pop();
         out
     }
-
-    pub fn is_absolute(&self) -> bool {
-        if cfg!(windows) {
-            self.anchor.len() > 2 || self.anchor.starts_with("\\\\")
-        } else {
-            !self.anchor.is_empty()
-        }
-    }
 }
 
 impl std::fmt::Display for PyPath {
@@ -483,88 +467,59 @@ impl std::fmt::Display for PyPath {
 pub fn resolve_text(path: &Path) -> String {
     let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
     let components: Vec<_> = absolute.components().collect();
-    for split in (0..=components.len()).rev() {
+    // The longest prefix that exists, canonicalised.
+    let found = (0..=components.len()).rev().find_map(|split| {
         let prefix: PathBuf = components[..split].iter().collect();
-        let Ok(mut resolved) = std::fs::canonicalize(&prefix) else {
-            continue;
-        };
-        for component in &components[split..] {
-            match component {
-                std::path::Component::ParentDir => {
-                    resolved.pop();
-                }
-                std::path::Component::CurDir => {}
-                other => resolved.push(other.as_os_str()),
+        std::fs::canonicalize(&prefix)
+            .ok()
+            .map(|real| (real, split))
+    });
+    // With none (an empty path, a drive that is not there, or a relative path
+    // when the working directory is gone), the absolute path as it is.
+    let Some((mut resolved, split)) = found else {
+        return absolute.to_string_lossy().into_owned();
+    };
+    for component in &components[split..] {
+        match component {
+            std::path::Component::ParentDir => {
+                resolved.pop();
             }
+            // Only a verbatim Windows path keeps a `.` after its start.
+            #[cfg(windows)]
+            std::path::Component::CurDir => {}
+            other => resolved.push(other.as_os_str()),
         }
-        let text = resolved.to_string_lossy().into_owned();
-        return match text.strip_prefix(r"\\?\UNC\") {
-            Some(rest) => format!(r"\\{rest}"),
-            None => text.strip_prefix(r"\\?\").unwrap_or(&text).to_string(),
-        };
     }
-    absolute.to_string_lossy().into_owned()
+    without_verbatim(resolved.to_string_lossy().into_owned())
+}
+
+/// Windows' canonical form without its `\\?\` verbatim prefix, as Python shows it.
+#[cfg(windows)]
+fn without_verbatim(text: String) -> String {
+    match text.strip_prefix("\\\\?\\UNC\\") {
+        Some(rest) => format!("\\\\{rest}"),
+        None => text.strip_prefix("\\\\?\\").unwrap_or(&text).to_string(),
+    }
+}
+
+/// Elsewhere a canonical path has no verbatim prefix.
+#[cfg(not(windows))]
+fn without_verbatim(text: String) -> String {
+    text
 }
 
 /// `Path.__eq__` between resolved paths: case-insensitive on Windows.
+#[cfg(windows)]
 pub fn same_resolved(a: &str, b: &str) -> bool {
-    if cfg!(windows) {
-        a.to_lowercase() == b.to_lowercase()
-    } else {
-        a == b
-    }
+    a.to_lowercase() == b.to_lowercase()
+}
+
+/// `Path.__eq__` between resolved paths: exact elsewhere.
+#[cfg(not(windows))]
+pub fn same_resolved(a: &str, b: &str) -> bool {
+    a == b
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn repr_matches_python() {
-        assert_eq!(repr_str("a'b"), "\"a'b\"");
-        assert_eq!(repr_str("a'\"b"), "'a\\'\"b'");
-        assert_eq!(
-            repr_str("\t\u{0}\u{7f}é\u{a0}\u{2028}\u{1F600}"),
-            "'\\t\\x00\\x7fé\\xa0\\u2028\u{1F600}'"
-        );
-    }
-
-    #[test]
-    fn decode_errors_match_python() {
-        let e = decode_utf8(b"ab\xff").unwrap_err();
-        assert_eq!(
-            e.to_string(),
-            "'utf-8' codec can't decode byte 0xff in position 2: invalid start byte"
-        );
-        let e = decode_utf8(b"\xe2\x82(").unwrap_err();
-        assert_eq!(
-            e.to_string(),
-            "'utf-8' codec can't decode bytes in position 0-1: invalid continuation byte"
-        );
-        let e = decode_utf8(b"a\xe2\x82").unwrap_err();
-        assert_eq!(
-            e.to_string(),
-            "'utf-8' codec can't decode bytes in position 1-2: unexpected end of data"
-        );
-    }
-
-    #[test]
-    fn string_predicates_match_python() {
-        assert_eq!(split_whitespace("\x1c x \u{3000}y "), vec!["x", "y"]);
-        assert_eq!(casefold("Straße ΣΑΣ"), "strasse σασ");
-        assert_eq!(decimal_value('\u{0663}'), Some(3));
-        assert_eq!(parse_int(" 1\u{0661}", 10).unwrap(), BigInt::from(11));
-        assert_eq!(parse_int("0b101", 2).unwrap(), BigInt::from(5));
-        assert!(parse_int("1__0", 10).is_err());
-    }
-
-    #[test]
-    fn pyath_prints_like_pathlib() {
-        assert_eq!(
-            PyPath::new(".").join("src/data").display(),
-            format!("src{SEP}data")
-        );
-        assert_eq!(PyPath::new("./a//b/.").display(), format!("a{SEP}b"));
-        assert_eq!(PyPath::new("").display(), ".");
-    }
-}
+#[path = "py_tests.rs"]
+mod tests;

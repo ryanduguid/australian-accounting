@@ -6,7 +6,7 @@ rust-version = "1.99"
 description = "Cited Australian lodgment program dates with explicit unknown facts"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/ryanduguid/australian-accounting"
-publish = false
+publish = ["crates-io"]
 
 [dependencies]
 jiff = { version = "1.0.0", default-features = false, features = ["std", "serde"] }
@@ -22,8 +22,11 @@ codegen-units = 1
 
 [package.metadata.binstall]
 pkg-url = "{ repo }/releases/download/{ name }/v{ version }/{ name }-{ version }-{ target }{ archive-suffix }"
-bin-dir = "{ name }-{ version }-{ target }/{ bin }{ binary-ext }"
+bin-dir = "{ bin }{ binary-ext }"
 pkg-fmt = "tgz"
 
 [package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"
+
+[package.metadata.binstall.overrides.aarch64-pc-windows-msvc]
 pkg-fmt = "zip"

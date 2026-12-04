@@ -85,43 +85,128 @@ fn served_scope(kind: &str, record: &mut Value) {
     }
 }
 
-/// The engine's worksheets, periods and optional inputs this server's input schema can
-/// reach. The linked engine can hold kinds, periods outside a year the schema fixes or
-/// bounds, and optional inputs that the published contract does not advertise yet.
-pub fn advertised_worksheets() -> Result<Value, String> {
-    let mut catalogue =
-        australian_tax_calculators::api::evaluate("worksheet-catalogue", &json!({}))?;
+// WORKSHEETS: each kind of the linked engine's worksheet catalogue, with its entry and
+// the entry's freshness fields as JSON text (build.rs).
+include!(concat!(env!("OUT_DIR"), "/worksheets.rs"));
+
+const OTHER_FACTS: &str = "WorksheetFacts";
+
+/// The linked engine's worksheet kinds, in its catalogue's order.
+pub(crate) fn kinds() -> impl Iterator<Item = &'static str> {
+    WORKSHEETS.iter().map(|(kind, ..)| *kind)
+}
+
+/// One kind's engine catalogue entry, parsed alone.
+fn entry(kind: &str) -> Option<Value> {
+    let (_, text, _) = WORKSHEETS.iter().find(|(named, ..)| *named == kind)?;
+    Some(serde_json::from_str(text).expect("the build's catalogue entry"))
+}
+
+/// Give every engine worksheet without typed facts to `WorksheetFacts`, which takes
+/// what the kind's catalogue entry lists, as the local server serves them.
+pub(crate) fn open_other_kinds(schema: &mut Value) {
+    let typed = &schema["properties"]["facts"]["discriminator"]["mapping"];
+    let other: Vec<&str> = kinds().filter(|kind| typed.get(*kind).is_none()).collect();
+    schema["$defs"][OTHER_FACTS]["properties"]["kind"]["enum"] = json!(other);
+}
+
+/// The kinds `WorksheetFacts` serves.
+pub(crate) fn other_kinds(schema: &Value) -> impl Iterator<Item = &str> {
+    let kinds = schema["$defs"][OTHER_FACTS]["properties"]["kind"]["enum"].as_array();
+    kinds.into_iter().flatten().filter_map(Value::as_str)
+}
+
+/// The facts variant of `kind` in the tool's input schema, if it serves the kind.
+fn variant<'a>(schema: &'a Value, kind: &str) -> Option<&'a Value> {
+    match schema["properties"]["facts"]["discriminator"]["mapping"][kind].as_str() {
+        Some(reference) => schema.pointer(reference.strip_prefix('#')?),
+        None => other_kinds(schema)
+            .any(|other| other == kind)
+            .then(|| &schema["$defs"][OTHER_FACTS]),
+    }
+}
+
+fn input_schema() -> Result<&'static Value, String> {
     let spec =
         crate::contracts::tool("calculate_tax_worksheet").ok_or("calculate_tax_worksheet")?;
-    let schema = &spec["inputSchema"];
-    let advertised = &schema["properties"]["facts"]["discriminator"]["mapping"];
-    let kinds = catalogue.as_object_mut().ok_or("worksheet catalogue")?;
-    kinds.retain(|kind, _| advertised.get(kind).is_some());
-    for (kind, entry) in kinds {
-        let reference = advertised[kind.as_str()].as_str().ok_or("facts mapping")?;
-        let variant = reference
-            .strip_prefix('#')
-            .and_then(|pointer| schema.pointer(pointer))
-            .ok_or("facts variant")?;
-        served_scope(kind, entry);
-        let fields = entry.as_object_mut().ok_or("worksheet entry")?;
-        if let Some(Value::Object(optional)) = fields.get_mut("optional_inputs") {
-            optional.retain(|name, _| variant["properties"].get(name).is_some());
-            if optional.is_empty() {
-                fields.remove("optional_inputs");
-            }
-        }
-        if let Some(periods) = entry["supported_periods"].as_array_mut() {
-            periods.retain(|period| {
-                period["arguments"].as_object().is_none_or(|arguments| {
-                    arguments
-                        .iter()
-                        .all(|(name, value)| admits(&variant["properties"][name], value))
-                })
-            });
+    Ok(&spec["inputSchema"])
+}
+
+/// The engine's worksheets, periods and optional inputs this server's input schema can
+/// reach. The linked engine can hold periods outside a year the schema fixes or
+/// bounds, and optional inputs that the published contract does not advertise yet.
+pub fn advertised_worksheets() -> Result<Value, String> {
+    advertised(|(_, entry, _)| entry)
+}
+
+/// [`advertised_worksheets`] with only the fields the data freshness report reads,
+/// worked out on the first call: it is the same on every call.
+pub(crate) fn advertised_freshness() -> Result<&'static Value, String> {
+    static FRESHNESS: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    if let Some(freshness) = FRESHNESS.get() {
+        return Ok(freshness);
+    }
+    let freshness = advertised(|(_, _, freshness)| freshness)?;
+    Ok(FRESHNESS.get_or_init(|| freshness))
+}
+
+/// One served kind's advertised catalogue entry: its scope, inputs, periods and
+/// example, as `calculation_worksheets` lists it.
+pub fn describe(input: &Value) -> Result<Value, String> {
+    let kind = input["kind"].as_str().unwrap_or_default();
+    let schema = input_schema()?;
+    let entry = match WORKSHEETS.iter().find(|(named, ..)| *named == kind) {
+        Some(worksheet) => advertise(schema, worksheet, worksheet.1)?,
+        None => None,
+    };
+    entry.ok_or_else(|| {
+        format!(
+            "{} is not a worksheet kind this server calculates; calculate_tax_worksheet's facts.kind lists them.",
+            div7a_loan_review::raw::Raw::text(kind).py_repr()
+        )
+    })
+}
+
+type Worksheet = (&'static str, &'static str, &'static str);
+
+fn advertised(text: fn(&Worksheet) -> &'static str) -> Result<Value, String> {
+    let schema = input_schema()?;
+    let mut catalogue = serde_json::Map::new();
+    for worksheet in WORKSHEETS {
+        if let Some(entry) = advertise(schema, worksheet, text(worksheet))? {
+            catalogue.insert(worksheet.0.to_owned(), entry);
         }
     }
-    Ok(catalogue)
+    Ok(Value::Object(catalogue))
+}
+
+/// `text`, a part of `worksheet`'s entry, cut to what the input schema serves, or
+/// `None` when the schema does not serve the kind.
+fn advertise(schema: &Value, worksheet: &Worksheet, text: &str) -> Result<Option<Value>, String> {
+    let kind = worksheet.0;
+    let Some(variant) = variant(schema, kind) else {
+        return Ok(None);
+    };
+    let mut entry: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    served_scope(kind, &mut entry);
+    let typed = variant["additionalProperties"] == false;
+    let fields = entry.as_object_mut().ok_or("worksheet entry")?;
+    if typed && let Some(Value::Object(optional)) = fields.get_mut("optional_inputs") {
+        optional.retain(|name, _| variant["properties"].get(name).is_some());
+        if optional.is_empty() {
+            fields.remove("optional_inputs");
+        }
+    }
+    if let Some(periods) = entry["supported_periods"].as_array_mut() {
+        periods.retain(|period| {
+            period["arguments"].as_object().is_none_or(|arguments| {
+                arguments
+                    .iter()
+                    .all(|(name, value)| admits(&variant["properties"][name], value))
+            })
+        });
+    }
+    Ok(Some(entry))
 }
 
 /// Whether a published facts property admits a period argument, by the keywords those
@@ -144,12 +229,21 @@ fn admits(property: &Value, value: &Value) -> bool {
 pub fn calculate(input: &Value) -> Result<Value, String> {
     let mut facts = input["facts"].clone();
     let object = facts.as_object_mut().unwrap();
-    let kind = object
-        .remove("kind")
-        .unwrap()
-        .as_str()
-        .unwrap()
-        .replace('_', "-");
+    let kind = object.remove("kind").unwrap().as_str().unwrap().to_owned();
+    if variant(input_schema()?, &kind).is_some_and(|v| v["additionalProperties"] == true) {
+        other_inputs(&kind, object)?;
+    } else {
+        typed_inputs(object)?;
+    }
+    let mut result = australian_tax_calculators::api::evaluate(&kind.replace('_', "-"), &facts)?;
+    served_scope(&kind, &mut result);
+    if input["file_note"] == true {
+        result["file_note"] = json!(file_note(&input["facts"], &result)?);
+    }
+    Ok(result)
+}
+
+fn typed_inputs(object: &mut serde_json::Map<String, Value>) -> Result<(), String> {
     for (field, value) in object {
         if MONEY.contains(&field.as_str()) {
             *value = json!(super::money::amount(value.as_str().unwrap(), field)?.to_sci_string());
@@ -159,12 +253,61 @@ pub fn calculate(input: &Value) -> Result<Value, String> {
             *value = json!(parsed.to_sci_string());
         }
     }
-    let mut result = australian_tax_calculators::api::evaluate(&kind, &facts)?;
-    served_scope(&kind.replace('-', "_"), &mut result);
-    if input["file_note"] == true {
-        result["file_note"] = json!(file_note(&input["facts"], &result)?);
+    Ok(())
+}
+
+/// The local server's checks of a kind without typed facts (`calculate` and `_plain`
+/// in its adapters/tax.py): only the inputs its catalogue entry lists, and each
+/// decimal string, however deep, in plain notation and stripped. The engine
+/// validates and refuses each input.
+fn other_inputs(kind: &str, object: &mut serde_json::Map<String, Value>) -> Result<(), String> {
+    let entry = entry(kind).ok_or("worksheet catalogue")?;
+    let listed = |name: &str| {
+        ["required_inputs", "optional_inputs"]
+            .iter()
+            .any(|inputs| entry[*inputs].get(name).is_some())
+    };
+    let mut unknown: Vec<&str> = object
+        .keys()
+        .map(String::as_str)
+        .filter(|name| !listed(name))
+        .collect();
+    if !unknown.is_empty() {
+        unknown.sort_unstable();
+        return Err(format!(
+            "{kind} does not take {}; describe_tax_worksheet lists its required_inputs and optional_inputs.",
+            unknown.join(", ")
+        ));
     }
-    Ok(result)
+    object
+        .iter_mut()
+        .try_for_each(|(name, value)| plain(value, name))
+}
+
+fn plain(value: &mut Value, path: &str) -> Result<(), String> {
+    static PLAIN: std::sync::LazyLock<regex::Regex> =
+        std::sync::LazyLock::new(|| regex::Regex::new(r"^\s*-?[0-9]+(?:\.[0-9]+)?\s*$").unwrap());
+    match value {
+        Value::Object(items) => items
+            .iter_mut()
+            .try_for_each(|(key, item)| plain(item, &format!("{path}.{key}"))),
+        Value::Array(items) => items
+            .iter_mut()
+            .enumerate()
+            .try_for_each(|(index, item)| plain(item, &format!("{path}[{index}]"))),
+        Value::String(text) => match div7a_loan_review::decimal::Decimal::parse(text) {
+            Ok(number) if number.is_finite() && !PLAIN.is_match(text) => Err(format!(
+                "{path}: {} is not a decimal amount",
+                div7a_loan_review::raw::Raw::text(text).py_repr()
+            )),
+            Ok(_) => {
+                *text = text.trim().to_owned();
+                Ok(())
+            }
+            Err(_) => Ok(()),
+        },
+        _ => Ok(()),
+    }
 }
 
 /// A Python f-string's rendering of one supplied fact or result value.
@@ -196,9 +339,8 @@ fn table(heading: &str, values: &Value) -> Vec<String> {
 /// render_file_note does. Every figure, provision, date and caveat is the engine's or
 /// the operator's; the note adds none.
 fn file_note(facts: &Value, result: &Value) -> Result<String, String> {
-    let catalogue = australian_tax_calculators::api::evaluate("worksheet-catalogue", &json!({}))?;
     let calculation = result["calculation"].as_str().unwrap_or_default();
-    let passage = shown(&catalogue[calculation]["source_passage"]);
+    let passage = shown(&entry(calculation).unwrap_or_default()["source_passage"]);
     let mut lines = facts_relied_on(calculation, facts, result);
     lines.extend([String::new(), "## Calculation".into(), String::new()]);
     lines.extend(table("Amount (AUD)", &result["amounts"]));
@@ -274,297 +416,4 @@ fn sources_and_issues(passage: &str, result: &Value) -> Vec<String> {
 }
 
 #[cfg(test)]
-mod tests {
-    use serde_json::{Value, json};
-
-    fn year(date: &Value) -> u32 {
-        date.as_str().unwrap()[..4].parse().unwrap()
-    }
-
-    /// The years from `first` on that a text names. Earlier years name legislation or
-    /// history, such as ITAA 1997 or assets first held from 10 May 2006, not periods.
-    fn named_years(text: &str, first: u32) -> Vec<u32> {
-        text.split(|c: char| !c.is_ascii_alphanumeric())
-            .filter(|word| word.len() == 4)
-            .filter_map(|word| word.parse().ok())
-            .filter(|named| *named >= first)
-            .collect()
-    }
-
-    /// Every year a served worksheet scope names falls in one of the worksheet's
-    /// advertised periods, in the scope resource and in each period's result.
-    #[test]
-    fn every_year_a_scope_names_is_an_advertised_period() {
-        let catalogue = super::advertised_worksheets().unwrap();
-        let catalogue = catalogue.as_object().unwrap();
-        let periods = |entry: &Value| entry["supported_periods"].as_array().unwrap().clone();
-        let first = catalogue
-            .values()
-            .flat_map(periods)
-            .map(|period| year(&period["start"]))
-            .min()
-            .unwrap();
-        for (kind, entry) in catalogue {
-            let periods = periods(entry);
-            let mut scopes = vec![entry["scope"].clone()];
-            for period in &periods {
-                let mut facts = entry["example"]["facts"].clone();
-                let arguments = period["arguments"].as_object().unwrap();
-                facts.as_object_mut().unwrap().extend(arguments.clone());
-                let result = super::calculate(&json!({ "facts": facts })).unwrap();
-                scopes.push(result["scope"].clone());
-            }
-            for scope in &scopes {
-                let scope = scope.as_str().unwrap();
-                for named in named_years(scope, first) {
-                    assert!(
-                        periods.iter().any(|period| {
-                            (year(&period["start"])..=year(&period["end"])).contains(&named)
-                        }),
-                        "{kind} names {named}, outside its advertised periods: {scope}"
-                    );
-                }
-            }
-        }
-    }
-
-    /// The served Medicare levy scope excludes part-year residence exactly when the
-    /// published facts cannot give a part-year resident's `non_resident_days`, and the
-    /// engine's own scope, which takes them, no longer does: each narrowing matches.
-    #[test]
-    fn the_medicare_levy_scope_excludes_part_year_residence_only_without_its_days() {
-        let engine =
-            australian_tax_calculators::api::evaluate("worksheet-catalogue", &json!({})).unwrap();
-        let served = super::advertised_worksheets().unwrap();
-        for catalogue in [&engine, &served] {
-            let entry = &catalogue["medicare_levy"];
-            let takes_days = entry["optional_inputs"].get("non_resident_days").is_some();
-            let scope = entry["scope"].as_str().unwrap();
-            assert_eq!(
-                scope.contains("part-year residence."),
-                !takes_days,
-                "{scope}"
-            );
-        }
-        assert!(engine["medicare_levy"]["optional_inputs"]["non_resident_days"].is_string());
-    }
-
-    /// Each narrowing still finds its words in the engine's scope, so an engine change
-    /// that rewords a narrowed scope fails here instead of serving the wider words.
-    #[test]
-    fn every_narrowed_scope_is_in_the_engines_words() {
-        let catalogue =
-            australian_tax_calculators::api::evaluate("worksheet-catalogue", &json!({})).unwrap();
-        for (kind, wide, _) in super::NARROWED_SCOPE {
-            let scope = catalogue[kind]["scope"].as_str().unwrap();
-            assert!(scope.contains(wide), "{kind}: {wide}");
-        }
-    }
-
-    /// The published Medicare levy facts take no exemption days, so the served scope
-    /// still excludes exemptions, in the catalogue and in a result.
-    #[test]
-    fn the_medicare_levy_scope_excludes_the_exemptions_its_facts_cannot_give() {
-        let catalogue = super::advertised_worksheets().unwrap();
-        let entry = &catalogue["medicare_levy"];
-        let mut facts = entry["example"]["facts"].clone();
-        let first = entry["supported_periods"][0]["arguments"]
-            .as_object()
-            .unwrap();
-        facts.as_object_mut().unwrap().extend(first.clone());
-        let result = super::calculate(&json!({ "facts": facts })).unwrap();
-        for scope in [&entry["scope"], &result["scope"]] {
-            let scope = scope.as_str().unwrap();
-            assert!(scope.contains("not entitled to any full or half Medicare levy exemption"));
-            assert!(scope.contains("Excludes exemptions,"), "{scope}");
-        }
-    }
-
-    /// The published Medicare levy facts take no SAPTO, spouse or dependant inputs, so the
-    /// served scope neither asks for them nor describes the reductions they drive.
-    #[test]
-    fn the_medicare_levy_scope_names_no_family_inputs_its_facts_cannot_give() {
-        let catalogue = super::advertised_worksheets().unwrap();
-        let scope = catalogue["medicare_levy"]["scope"].as_str().unwrap();
-        for wide in ["SAPTO", "spouse's", "family reduction"] {
-            assert!(!scope.contains(wide), "{wide}: {scope}");
-        }
-    }
-
-    /// The served catalogue offers no optional input its kind's published facts refuse,
-    /// such as the contribution caps carry-forward inputs.
-    #[test]
-    fn every_served_optional_input_is_a_published_fact() {
-        let catalogue = super::advertised_worksheets().unwrap();
-        let spec = crate::contracts::tool("calculate_tax_worksheet").unwrap();
-        let schema = &spec["inputSchema"];
-        let mapping = &schema["properties"]["facts"]["discriminator"]["mapping"];
-        for (kind, entry) in catalogue.as_object().unwrap() {
-            let pointer = mapping[kind].as_str().unwrap().strip_prefix('#').unwrap();
-            let facts = &schema.pointer(pointer).unwrap()["properties"];
-            let optional = entry.get("optional_inputs").and_then(Value::as_object);
-            for name in optional.into_iter().flat_map(|names| names.keys()) {
-                assert!(facts.get(name).is_some(), "{kind} offers {name}");
-            }
-        }
-        assert!(
-            catalogue["contribution_caps"]
-                .get("optional_inputs")
-                .is_none()
-        );
-    }
-
-    /// The published contribution caps facts take only the unused total, so the served
-    /// scope does not describe the carry-forward by year their schema refuses.
-    #[test]
-    fn the_contribution_caps_scope_describes_only_the_supplied_unused_total() {
-        let catalogue = super::advertised_worksheets().unwrap();
-        let entry = &catalogue["contribution_caps"];
-        let mut facts = entry["example"]["facts"].clone();
-        let first = entry["supported_periods"][0]["arguments"]
-            .as_object()
-            .unwrap();
-        facts.as_object_mut().unwrap().extend(first.clone());
-        let result = super::calculate(&json!({ "facts": facts })).unwrap();
-        for scope in [&entry["scope"], &result["scope"]] {
-            let scope = scope.as_str().unwrap();
-            assert!(scope.contains("Unused concessional cap is the established total"));
-            for wide in ["year by year", "proposed", "defined benefit"] {
-                assert!(!scope.contains(wide), "{wide}: {scope}");
-            }
-        }
-    }
-
-    const GST: &str = r#"{"kind":"gst","scope_confirmed":true,"year":"2025-26","amount":"1100","gst_inclusive":true}"#;
-    const HEADINGS: [&str; 5] = [
-        "## Facts relied on",
-        "## Calculation",
-        "## Assumptions",
-        "## Provisions and sources",
-        "## Open issues",
-    ];
-
-    /// A worksheet result with its file note taken out.
-    fn noted(facts: &Value) -> (Value, String) {
-        let input = json!({ "facts": facts, "file_note": true });
-        let mut result = super::calculate(&input).unwrap();
-        let note = result.as_object_mut().unwrap().remove("file_note").unwrap();
-        (result, note.as_str().unwrap().to_owned())
-    }
-
-    fn headings(note: &str) -> Vec<&str> {
-        note.lines()
-            .filter(|line| line.starts_with("## "))
-            .collect()
-    }
-
-    /// As the Python server's tests/test_file_note.py has it.
-    #[test]
-    fn the_note_is_opt_in_and_leaves_the_result_unchanged() {
-        let facts: Value = serde_json::from_str(GST).unwrap();
-        let plain = super::calculate(&json!({ "facts": facts })).unwrap();
-        assert!(plain.get("file_note").is_none());
-        let declined = super::calculate(&json!({ "facts": facts, "file_note": false }));
-        assert_eq!(declined.unwrap(), plain);
-        assert_eq!(noted(&facts).0, plain);
-    }
-
-    /// The whole note for $1,100 including GST, in the Python server's
-    /// render_file_note order: GST is 1,100 / 11 = $100.00. The scope, sources,
-    /// warnings and source passage are the engine's own words.
-    #[test]
-    fn a_gst_note_restates_the_facts_figures_scope_sources_and_warnings() {
-        let (result, note) = noted(&serde_json::from_str(GST).unwrap());
-        let text = |key: &str| result[key].as_str().unwrap().to_owned();
-        let list = |key: &str| result[key].as_array().unwrap().iter().map(text_of);
-        let catalogue =
-            australian_tax_calculators::api::evaluate("worksheet-catalogue", &json!({})).unwrap();
-        let passage = catalogue["gst"]["source_passage"].as_str().unwrap();
-        let mut expected = vec![
-            "# File note: gst worksheet, 2025-26".to_owned(),
-            String::new(),
-            format!(
-                "Drafted from the {} {} result, which it restates without adding any figure.",
-                text("engine"),
-                text("engine_version")
-            ),
-        ];
-        expected.extend(GST_FACTS_AND_TABLES.lines().map(str::to_owned));
-        expected.push(text("scope"));
-        expected.extend(["", "## Provisions and sources", ""].map(str::to_owned));
-        expected.push(format!("The engine's source check covered: {passage}."));
-        expected.push(String::new());
-        let checked = text("source_checked");
-        expected.extend(list("sources").map(|url| format!("- {url} (checked {checked})")));
-        expected.extend(["", "## Open issues", ""].map(str::to_owned));
-        expected.extend(list("warnings").map(|warning| format!("- {warning}")));
-        expected.push(String::new());
-        assert_eq!(note, expected.join("\n"));
-        assert_eq!(headings(&note), HEADINGS);
-    }
-
-    fn text_of(value: &Value) -> String {
-        value.as_str().unwrap().to_owned()
-    }
-
-    const GST_FACTS_AND_TABLES: &str = "
-## Facts relied on
-
-Established by the operator and not verified by this server.
-
-- `kind`: gst
-- `scope_confirmed`: true
-- `year`: 2025-26
-- `amount`: 1100
-- `gst_inclusive`: true
-
-## Calculation
-
-| Amount (AUD) | Value |
-| --- | --- |
-| `gst` | 100.00 |
-| `exclusive` | 1000.00 |
-| `inclusive` | 1100.00 |
-
-| Rate | Value |
-| --- | --- |
-| `gst_rate` | 0.10 |
-
-## Assumptions
-
-The operator confirmed this scope:
-
-";
-
-    fn numbers(text: &str) -> std::collections::BTreeSet<String> {
-        let number = regex::Regex::new(r"\d+(?:\.\d+)?").unwrap();
-        number
-            .find_iter(text)
-            .map(|m| m.as_str().to_owned())
-            .collect()
-    }
-
-    /// Every advertised kind's note has the 5 sections in order and every amount,
-    /// and states no number beyond the facts, the result and the source passage.
-    #[test]
-    fn every_kind_yields_a_note_whose_every_number_comes_from_the_result() {
-        let catalogue = super::advertised_worksheets().unwrap();
-        for (kind, entry) in catalogue.as_object().unwrap() {
-            let mut facts = entry["example"]["facts"].clone();
-            let first = entry["supported_periods"][0]["arguments"]
-                .as_object()
-                .unwrap();
-            facts.as_object_mut().unwrap().extend(first.clone());
-            let (result, note) = noted(&facts);
-            assert_eq!(headings(&note), HEADINGS, "{kind}");
-            for (name, value) in result["amounts"].as_object().unwrap() {
-                let row = format!("| `{name}` | {} |", super::shown(value));
-                assert!(note.contains(&row), "{kind}: {row}");
-            }
-            let passage = entry["source_passage"].as_str().unwrap_or_default();
-            let stated = numbers(&format!("{facts}{result}{passage}"));
-            let invented: Vec<_> = numbers(&note).difference(&stated).cloned().collect();
-            assert!(invented.is_empty(), "{kind} states {invented:?}");
-        }
-    }
-}
+mod tests;

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! The native server's tool call without a transport, for the 6 tools the hosted
+//! The native server's tool call without a transport, for the 7 tools the hosted
 //! connector serves: argument checks, the effective input models, the engine
 //! adapters and the declared output schemas. No clock, file, network or MCP SDK.
 pub mod adapters;

@@ -210,9 +210,12 @@ release callers require that test job; no second pytest run is needed.
 - Each engine's Linux test matrix runs on every pull request. Its gates job requires
   that matrix to pass and allows the other jobs to skip when their paths are unchanged.
   The required `tests-gates` check depends on every engine's workflow call.
-- Codecov requires 100% project coverage and a fresh 100% report from each Python
-  component. The MCP application and lodgment calendar each upload their Linux
-  Python 3.14 report on pull requests and pushes to `main`.
+- Codecov requires a fresh 100% report from each Python component, and holds the
+  whole repository to the project target in `codecov.yml`. The MCP application and
+  lodgment calendar each upload their Linux Python 3.14 report on pull requests and
+  pushes to `main`. Each Rust crate uploads the Linux report of its coverage run under
+  its own flag (`<crate>-rust` for those 2), and a crate that did not run carries its
+  last report forward.
 - Application jobs use `.github/ci/app_ci.py` to select PR changes. An application's own
   files, its engine dependencies, root tests, shared policy and workspace files, and any
   unknown path or comparison run its complete checks. For known unrelated paths, the MCP
@@ -351,7 +354,8 @@ Registry through `publish-mcp.yml`.
 | Component | Tag | Workflow | Version source | PyPI environment |
 |---|---|---|---|---|
 | aus-accounting-mcp | `aus-accounting-mcp/vX.Y.Z` | `release-aus-accounting-mcp.yml` | `pyproject.toml` | `pypi-aus-accounting-mcp` |
-| lodgment-calendar | `lodgment-calendar/vX.Y.Z` | `release-lodgment-calendar.yml` | `pyproject.toml` | `pypi-lodgment-calendar` |
+| lodgment-calendar (Python) | `lodgment-calendar/v0.Y.Z` | `release-lodgment-calendar.yml` | `pyproject.toml` | `pypi-lodgment-calendar` |
+| lodgment-calendar (Rust) | `lodgment-calendar/vX.Y.Z`, from v1 | `release-lodgment-calendar.yml` | `Cargo.toml` and `VERSION` | none |
 | the-exchequer-tally (Rust) | reserved `the-exchequer-tally/vX.Y.Z` | native publisher pending | `Cargo.toml` | none |
 | solomons-sword (Rust) | reserved `solomons-sword/vX.Y.Z` | native publisher pending | `Cargo.toml` | none |
 | the-wip-tally (Rust) | reserved `the-wip-tally/vX.Y.Z` | native publisher pending | `Cargo.toml` | none |
@@ -361,7 +365,9 @@ Registry through `publish-mcp.yml`.
 | payday-super-checker (Rust) | reserved `payday-super-checker/vX.Y.Z` | native publisher pending | `Cargo.toml` | none |
 | gst-review (Rust) | reserved `gst-review/vX.Y.Z` | native publisher pending | `Cargo.toml` | none |
 
-Tag and push with `just release <component>...` from the repository root, with `gh`
+Use the [native release procedure](packages/lodgment-calendar/NATIVE.md#release)
+for the Rust calendar. Tag and push Python releases with `just release <component>...`
+from the repository root, with `gh`
 authenticated with Administration read access. Before tagging anything it refuses unless
 release immutability is enabled and every named component has a release workflow, a
 `RELEASE_NOTES.md` header for its pyproject version, no tag locally or on GitHub, no

@@ -63,6 +63,7 @@ mod tests {
         assert_eq!(nfkd("\u{FB01}"), "fi");
         assert_eq!(nfkd("\u{E9}"), "e\u{301}");
         assert_eq!(nfkd("\u{AC01}"), "\u{1100}\u{1161}\u{11A8}");
+        assert_eq!(nfkd("\u{AC00}"), "\u{1100}\u{1161}");
         assert_eq!(nfkd("a\u{323}\u{302}"), "a\u{323}\u{302}");
         assert_eq!(nfkd("\u{1E09}\u{323}"), "c\u{327}\u{323}\u{301}");
         assert_eq!(casefold("Stra\u{DF}e"), "strasse");

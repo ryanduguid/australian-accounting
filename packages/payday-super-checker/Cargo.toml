@@ -6,7 +6,7 @@ rust-version = "1.99"
 description = "Experimental review aid for Australian payday-super deadlines and SG charge estimates"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/ryanduguid/australian-accounting"
-publish = false
+publish = ["crates-io"]
 
 [[bin]]
 name = "payday-super-check"
@@ -38,7 +38,7 @@ codegen-units = 1
 [dev-dependencies]
 roxmltree = "=0.21.2"
 rust_xlsxwriter = "=0.104.0"
-zip = { version = "=9.8.1", default-features = false, features = ["deflate"] }
+zip = { version = "=9.8.2", default-features = false, features = ["deflate"] }
 
 # Asset names the release workflow will publish once release-policy has a Rust
 # binary family; see the root README.

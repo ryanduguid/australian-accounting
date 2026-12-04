@@ -374,21 +374,51 @@ pub fn write_evidence_pack(files: &[(String, String)], path: &str) -> Result<()>
     create_private_dir(&destination.fs())
         .map_err(|e| Failure::Os(OsError::from_io(&e, &shown, OsStyle::Native)))?;
     for (name, text) in files {
-        let target = destination.join(name);
-        let mut options = std::fs::OpenOptions::new();
-        options.write(true).create_new(true);
-        let mut file = options
-            .open(target.fs())
-            .map_err(|e| Failure::Os(OsError::from_io(&e, &target.display(), OsStyle::Errno)))?;
-        std::io::Write::write_all(&mut file, text.as_bytes())
-            .map_err(|e| Failure::Os(OsError::from_io(&e, &target.display(), OsStyle::Errno)))?;
+        write_new(&destination.join(name), text, |path| {
+            std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(path)
+        })?;
     }
     Ok(())
+}
+
+/// Create `target` with `open` and write `text` to it; either failure names `target`.
+fn write_new<W: std::io::Write>(
+    target: &PyPath,
+    text: &str,
+    open: impl FnOnce(&std::path::Path) -> std::io::Result<W>,
+) -> Result<()> {
+    let os =
+        |e: std::io::Error| Failure::Os(OsError::from_io(&e, &target.display(), OsStyle::Errno));
+    let mut file = open(&target.fs()).map_err(os)?;
+    file.write_all(text.as_bytes()).map_err(os)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_file_that_cannot_be_opened_or_written_names_its_path() {
+        let target = PyPath::new("pack/summary.md");
+        let refused = write_new(
+            &target,
+            "x",
+            |_| -> std::io::Result<std::io::Cursor<[u8; 0]>> {
+                Err(std::io::Error::from_raw_os_error(17))
+            },
+        );
+        // A file opened read-only refuses the write with an OS error.
+        let full = write_new(&target, "x", |_| {
+            std::fs::File::open(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
+        });
+        for result in [refused, full] {
+            let message = result.unwrap_err().message();
+            assert!(message.contains("summary.md"), "{message}");
+        }
+    }
 
     #[test]
     fn json_matches_pythons_indented_ascii_form() {
@@ -403,6 +433,15 @@ mod tests {
         assert_eq!(
             value.dumps(),
             "{\n  \"a\": [],\n  \"b\": {\n    \"c\": \"\\u00e9\\ud83d\\ude00\\\"\"\n  },\n  \"d\": [\n    null,\n    true\n  ]\n}"
+        );
+    }
+
+    #[test]
+    fn json_escapes_controls_as_python_does() {
+        // CPython: json.dumps("\\\n\r\t\b\f\x01") == '"\\\\\\n\\r\\t\\b\\f\\u0001"'.
+        assert_eq!(
+            Out::Str("\\\n\r\t\u{8}\u{c}\u{1}".into()).dumps(),
+            r#""\\\n\r\t\b\f\u0001""#
         );
     }
 
