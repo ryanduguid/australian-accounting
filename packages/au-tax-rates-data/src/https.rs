@@ -138,10 +138,20 @@ fn handshake(
 
 fn tls_config() -> Result<Arc<rustls::ClientConfig>, Failure> {
     use rustls_platform_verifier::BuilderVerifierExt;
+    tls_config_with(BuilderVerifierExt::with_platform_verifier)
+}
+
+type WantsVerifier = rustls::ConfigBuilder<rustls::ClientConfig, rustls::WantsVerifier>;
+type WantsClientCert = rustls::ConfigBuilder<rustls::ClientConfig, rustls::client::WantsClientCert>;
+
+/// `tls_config` with the verifier step passed in, so a failing one can be tested.
+fn tls_config_with(
+    verifier: fn(WantsVerifier) -> Result<WantsClientCert, rustls::Error>,
+) -> Result<Arc<rustls::ClientConfig>, Failure> {
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let mut config = rustls::ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
-        .and_then(BuilderVerifierExt::with_platform_verifier)
+        .and_then(verifier)
         .map_err(|e| format!("SSL: {e}"))?
         .with_no_client_auth();
     // _create_https_context offers HTTP/1.1 by ALPN.
