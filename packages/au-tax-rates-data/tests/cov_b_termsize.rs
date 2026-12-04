@@ -26,7 +26,7 @@ fn an_oversized_column_count_saturates_rather_than_wrapping() {
 fn help_on_terminal(columns: u16) -> String {
     use std::io::Read;
     use std::os::fd::FromRawFd;
-    let size = libc::winsize {
+    let mut size = libc::winsize {
         ws_row: 24,
         ws_col: columns,
         ws_xpixel: 0,
@@ -40,8 +40,8 @@ fn help_on_terminal(columns: u16) -> String {
             &mut master,
             &mut slave,
             std::ptr::null_mut(),
-            std::ptr::null(),
-            &size,
+            std::ptr::null_mut(),
+            &raw mut size,
         )
     };
     assert_eq!(made, 0, "a pseudo-terminal");
