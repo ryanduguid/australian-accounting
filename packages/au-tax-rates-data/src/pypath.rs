@@ -648,8 +648,8 @@ mod tests {
         assert_eq!(PyPath::new("\\\\?\\C:").display(), "\\\\?\\C:");
         let gone = realpath_with(
             "x",
-            |_| Ok(String::new()),
-            |_| String::new(),
+            final_path_name,
+            readlink_deep,
             || Err(std::io::Error::from_raw_os_error(2)),
         )
         .unwrap_err();
