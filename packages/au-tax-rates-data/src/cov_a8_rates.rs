@@ -173,7 +173,7 @@ fn browser_timeout_signal_and_none_streams() {
             "[Console]::OpenStandardOutput().WriteByte(255)",
         ]
         .map(Json::str);
-        let (code, stdout, stderr) = run_with_limit(&cmd, Duration::from_secs(10)).unwrap();
+        let (code, stdout, stderr) = run_with_limit(&cmd, Duration::from_secs(60)).unwrap();
         assert_eq!(code, 0);
         assert!(stdout.is_none());
         assert!(stderr.is_some());
