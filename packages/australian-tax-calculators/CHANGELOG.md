@@ -30,6 +30,8 @@
   participating State or a Territory (Act s 10)': Help to Buy Act 2024
   s 15 only administers arrangements in a cooperating State entered before
   it stopped participating, and s 17 bars new ones there.
+- `cgt-parcels` cites the ATO's 18 Capital gains 2026 instructions at their
+  current address; the address it gave now returns HTTP 404.
 
 ## 2.0.0
 
