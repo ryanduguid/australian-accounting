@@ -106,11 +106,15 @@ pub fn columns() -> i64 {
             .and_then(|value| py_int(&value))
             .unwrap_or(0)
     };
-    let columns = env_int("COLUMNS");
-    if columns > 0 && env_int("LINES") > 0 {
+    width(env_int("COLUMNS"), env_int("LINES"), stdout_terminal)
+}
+
+/// `columns` given the two variables and the way to ask the terminal.
+fn width(columns: i64, lines: i64, ask: impl FnOnce() -> Option<(i64, i64)>) -> i64 {
+    if columns > 0 && lines > 0 {
         return columns;
     }
-    let terminal = stdout_terminal();
+    let terminal = ask();
     if columns > 0 {
         return columns;
     }
@@ -133,5 +137,19 @@ mod tests {
         for bad in ["", " ", "4__0", "_40", "40_", "4.0", "0x10", "--1"] {
             assert_eq!(py_int(bad), None, "{bad}");
         }
+    }
+
+    #[test]
+    fn the_terminal_is_asked_only_without_both_variables_and_a_zero_width_falls_back() {
+        let asked = std::cell::Cell::new(false);
+        assert_eq!(
+            width(100, 30, || asked.replace(true).then_some((1, 1))),
+            100
+        );
+        assert!(!asked.get());
+        assert_eq!(width(100, 0, || Some((120, 40))), 100);
+        assert_eq!(width(0, 0, || Some((120, 40))), 120);
+        assert_eq!(width(0, 0, || Some((0, 0))), 80);
+        assert_eq!(width(0, 0, || None), 80);
     }
 }

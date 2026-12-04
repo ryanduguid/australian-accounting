@@ -246,3 +246,12 @@ fn a_case_file_json_loads_refuses_is_refused_with_its_error() {
         "RecursionError"
     );
 }
+
+#[test]
+fn a_repayment_without_an_amount_is_refused_as_python_refuses_the_key() {
+    let repayments = json(r#"[{"date": "2025-08-01"}]"#);
+    assert_eq!(
+        refusal(with_field("repayments", repayments)),
+        ("KeyError".to_owned(), "'amount'".to_owned())
+    );
+}

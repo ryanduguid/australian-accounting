@@ -141,3 +141,26 @@ fn a_signalling_nan_among_the_expected_figures_raises_invalid_operation() {
         "[<class 'decimal.InvalidOperation'>]"
     );
 }
+
+#[test]
+fn a_loan_dated_in_a_year_that_is_not_four_digits_names_the_label_it_made() {
+    // "-123-07-01" reads as year -123, labelled "-123-22".
+    let error = trial::run_local(&made_on("-123-07-01")).expect_err("no such income year");
+    assert_eq!(error.class, "div7aloan.years.YearError");
+    assert_eq!(
+        points_lossy(&error.text),
+        "case '-123-22' must be written like 2026-27"
+    );
+}
+
+#[test]
+fn a_figure_the_provider_returns_that_is_not_a_number_is_refused_by_name() {
+    let result = Json::obj([("shortfall", Json::str("a lot"))]);
+    let error = trial::extract_upstream(&result).expect_err("not a decimal");
+    assert_eq!(error.class, "lodgeitadapter.decimals.DecimalWireError");
+    assert!(
+        points_lossy(&error.text).starts_with("shortfall"),
+        "{}",
+        points_lossy(&error.text)
+    );
+}

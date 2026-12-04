@@ -244,3 +244,15 @@ fn a_traceback_prints_each_note_on_its_own_line() {
         "Traceback (most recent call last):\nValueError: x\nfirst\nsecond\n"
     );
 }
+
+#[test]
+fn a_recursion_error_is_a_runtime_error_and_a_timeout_a_subprocess_error() {
+    let is = |class: &'static str, base: &str| Exc::msg(class, "x").is(base);
+    assert!(is("RecursionError", "RuntimeError"));
+    assert!(!is("ValueError", "RuntimeError"));
+    assert!(is(
+        "subprocess.TimeoutExpired",
+        "subprocess.SubprocessError"
+    ));
+    assert!(!is("OSError", "subprocess.SubprocessError"));
+}
