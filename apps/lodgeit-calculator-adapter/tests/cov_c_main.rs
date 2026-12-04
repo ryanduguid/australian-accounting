@@ -3,11 +3,14 @@
 use std::process::Command;
 
 fn adapter(args: &[&str]) -> std::process::Output {
-    Command::new(env!("CARGO_BIN_EXE_lodgeit-adapter"))
-        .args(args)
-        .env_remove("LODGEIT_ADAPTER_ENABLED")
-        .output()
-        .expect("run the adapter")
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_lodgeit-adapter"));
+    cmd.args(args);
+    for (name, _) in std::env::vars_os() {
+        if name.to_string_lossy().starts_with("LODGEIT_ADAPTER_") {
+            cmd.env_remove(name);
+        }
+    }
+    cmd.output().expect("run the adapter")
 }
 
 #[test]
