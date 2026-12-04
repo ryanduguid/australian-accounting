@@ -97,7 +97,7 @@ coverage:
         flags:
           - ato-benchmark-compare
       au-tax-rates-data:
-        target: auto
+        target: 100%
         threshold: 0%
         if_not_found: success
         flags:

@@ -131,3 +131,18 @@ fn group_limit_and_no_else_conditional_match_cpython() {
 }
 
 const CASES: &str = include_str!("../tests/data/cov_a4_sre.json");
+
+#[test]
+fn a_sigma_is_final_only_where_no_cased_letter_follows() {
+    let lower = |s: &str| text(&str_lower(&pts(s)));
+    assert_eq!(lower("\u{391}\u{3a3}\u{391}"), "\u{3b1}\u{3c3}\u{3b1}");
+    assert_eq!(lower("\u{391}\u{3a3}"), "\u{3b1}\u{3c2}");
+    assert_eq!(lower("\u{391}\u{3a3}.\u{391}"), "\u{3b1}\u{3c3}.\u{3b1}");
+    assert_eq!(lower("\u{391}\u{3a3}."), "\u{3b1}\u{3c2}.");
+}
+
+#[test]
+fn a_repeated_set_member_still_matches_and_a_nested_lookbehind_parses() {
+    assert_eq!(answer("[aa]", 0, Some("xa")), "1-2");
+    assert_eq!(answer("(?<=(?<=a)b)c", 0, Some("abc")), "2-3");
+}

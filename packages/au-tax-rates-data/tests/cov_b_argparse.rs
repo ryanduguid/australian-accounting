@@ -162,3 +162,30 @@ fn strip_escapes(text: &str) -> String {
     }
     out
 }
+
+#[test]
+fn a_subcommand_added_without_a_subparsers_action_adds_no_choice() {
+    let parser = Parser::new("tool").sub("snap", None, |p| p);
+    let Err(Exit::Error(text)) = parser.parse(&["snap".to_string()]) else {
+        panic!("no subparsers action leaves `snap` unrecognised");
+    };
+    assert!(text.contains("unrecognized arguments: snap"), "{text}");
+}
+
+#[test]
+fn equally_close_choices_suggest_the_greater_name_not_the_later_one() {
+    let parser = Parser::new("prog")
+        .subcommands("command")
+        .sub("abd", None, |s| s)
+        .sub("abc", None, |s| s);
+    let Err(Exit::Error(text)) = parser.parse(&["abe".to_string()]) else {
+        panic!("an unknown sub-command is refused");
+    };
+    assert!(
+        strip_escapes(&text).ends_with(
+            "prog: error: argument command: invalid choice: 'abe', maybe you meant 'abd'? \
+             (choose from 'abd', 'abc')\n"
+        ),
+        "{text}"
+    );
+}
