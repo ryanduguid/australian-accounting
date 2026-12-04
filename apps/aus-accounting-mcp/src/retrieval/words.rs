@@ -143,6 +143,10 @@ mod tests {
             query_words(&strings(&["must", "not", "lodge", "cannot", "must"])),
             strings(&["must not", "lodge", "can not", "must"])
         );
+        assert_eq!(
+            query_words(&strings(&["tax", "gst", "tax"])),
+            strings(&["tax", "gst"])
+        );
         assert!(has("must", "you must lodge"));
         assert!(!has("must", "you must not lodge"));
         assert!(has("must", "you must, not lodge"));

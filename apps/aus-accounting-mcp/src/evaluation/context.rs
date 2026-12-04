@@ -136,11 +136,39 @@ mod tests {
         waker: Option<Waker>,
     }
 
-    struct BlobScopeTransport(Arc<Mutex<Queue>>);
+    #[derive(Clone, Copy, PartialEq)]
+    enum Mode {
+        Blob,
+        ToolsRefused,
+        ScopeRefused,
+        Silent,
+        ClosePanics,
+    }
 
-    fn reply_for(request: &serde_json::Value) -> Option<ServerJsonRpcMessage> {
+    struct BlobScopeTransport(Arc<Mutex<Queue>>, Mode);
+
+    fn stub(mode: Mode) -> BlobScopeTransport {
+        BlobScopeTransport(Arc::new(Mutex::new(Queue::default())), mode)
+    }
+
+    fn reply_for(request: &serde_json::Value, mode: Mode) -> Option<ServerJsonRpcMessage> {
         let id = request.get("id")?.clone();
         let method = request.get("method")?.as_str()?;
+        let refused = match method {
+            "tools/list" => mode == Mode::ToolsRefused,
+            "resources/read" => mode == Mode::ScopeRefused,
+            _ => false,
+        };
+        if mode == Mode::Silent {
+            return None;
+        }
+        if refused {
+            return serde_json::from_value(json!({
+                "jsonrpc": "2.0", "id": id,
+                "error": {"code": -32603, "message": "stub refused the request"}
+            }))
+            .ok();
+        }
         let result = if method == "initialize" {
             json!({
                 "protocolVersion": "2025-03-26",
@@ -164,9 +192,10 @@ mod tests {
             item: ClientJsonRpcMessage,
         ) -> impl Future<Output = Result<(), Self::Error>> + Send + 'static {
             let queue = self.0.clone();
+            let mode = self.1;
             let value = serde_json::to_value(&item).ok();
             async move {
-                if let Some(reply) = value.as_ref().and_then(reply_for) {
+                if let Some(reply) = value.as_ref().and_then(|request| reply_for(request, mode)) {
                     let mut state = queue.lock().unwrap();
                     state.messages.push_back(reply);
                     let _ = state.waker.take().map(Waker::wake);
@@ -189,17 +218,47 @@ mod tests {
         }
 
         async fn close(&mut self) -> Result<(), Self::Error> {
+            assert!(self.1 != Mode::ClosePanics, "stub close failed");
             Ok(())
         }
     }
 
     #[tokio::test]
     async fn load_context_refuses_non_text_scope_resource() {
-        let transport = BlobScopeTransport(Arc::new(Mutex::new(Queue::default())));
-        let error = load_context(transport, Duration::from_secs(5))
+        let error = load_context(stub(Mode::Blob), Duration::from_secs(5))
             .await
             .unwrap_err();
         assert_eq!(error, "scope resource has no text");
+    }
+
+    #[tokio::test]
+    async fn load_context_reports_a_refused_tool_list_or_scope_read() {
+        for mode in [Mode::ToolsRefused, Mode::ScopeRefused] {
+            let error = load_context(stub(mode), Duration::from_secs(5))
+                .await
+                .unwrap_err();
+            assert_eq!(error, "Mcp error: -32603: stub refused the request");
+        }
+    }
+
+    #[tokio::test]
+    async fn load_context_reports_a_server_that_never_answers() {
+        let error = load_context(stub(Mode::Silent), Duration::from_millis(50))
+            .await
+            .unwrap_err();
+        assert_eq!(error, "native server context timed out");
+    }
+
+    #[tokio::test]
+    async fn load_context_reports_a_connection_that_fails_to_close() {
+        let error = load_context(stub(Mode::ClosePanics), Duration::from_secs(5))
+            .await
+            .unwrap_err();
+        assert!(
+            error.starts_with("task ")
+                && error.ends_with("panicked with message \"stub close failed\""),
+            "{error}"
+        );
     }
 
     #[tokio::test]

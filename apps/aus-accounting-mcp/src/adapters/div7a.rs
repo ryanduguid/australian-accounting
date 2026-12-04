@@ -126,14 +126,9 @@ fn loan_parts(input: &Value) -> Result<(Value, Value), String> {
     let facts = GateFacts::from_mapping(&raw, "MCP review_div7a_loan")?;
     let gate = complying_loan_gate(&facts, None, None).map_err(|e| e.to_string())?;
     let (maximum, _, _) = maximum_term(&facts).map_err(|e| format!("decimal.{}", e.name()))?;
-    let myr = repayment_within(
-        &repayment_facts(input, &raw, &facts, &gate)?,
-        maximum.as_ref(),
-        facts.maximum_term_years.as_ref(),
-        None,
-        None,
-    )
-    .map_err(|e| e.to_string())?;
+    let repayment = repayment_facts(input, &raw, &facts, &gate)?;
+    let (longest, term) = (maximum.as_ref(), facts.maximum_term_years.as_ref());
+    let myr = repayment_within(&repayment, longest, term, None, None).map_err(|e| e.to_string())?;
     Ok((
         gate.to_json(),
         myr.to_json().map_err(|e| format!("decimal.{}", e.name()))?,

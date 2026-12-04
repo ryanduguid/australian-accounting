@@ -11,13 +11,22 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
     collections::BinaryHeap,
-    fs,
+    fs, io,
     path::{Component, Path, PathBuf},
 };
 
 const READ_ERROR: &str = "Cannot read that UTF-8 Markdown file in the configured library.";
 
 fn path(root: &Path, name: &str) -> Result<PathBuf, String> {
+    path_with(root, name, |candidate| fs::canonicalize(candidate))
+}
+
+/// `path`, resolving the checked file's real location with `canonical`.
+fn path_with(
+    root: &Path,
+    name: &str,
+    canonical: impl Fn(&Path) -> io::Result<PathBuf>,
+) -> Result<PathBuf, String> {
     let relative = Path::new(name);
     if relative.is_absolute()
         || name.contains(':')
@@ -39,7 +48,7 @@ fn path(root: &Path, name: &str) -> Result<PathBuf, String> {
             return Err("Library links and junctions are not read.".into());
         }
     }
-    if !fs::canonicalize(&candidate)
+    if !canonical(&candidate)
         .map_err(|_| READ_ERROR)?
         .starts_with(root)
     {
@@ -77,18 +86,14 @@ pub(super) fn excerpt(
     }
     let (mut heading, mut pdf_page) = (None, Value::Null);
     for line in &lines[..start] {
-        advance(line, &mut heading, &mut pdf_page)?;
+        advance(line, &mut heading, &mut pdf_page);
     }
     shape(name, digest, lines, start, count, heading, pdf_page)
 }
 
 /// Moves the heading and PDF page in force before `line` to those in force after it.
 /// The heading is kept whole so ranking sees every word; `shape` truncates it.
-fn advance<'a>(
-    line: &'a str,
-    heading: &mut Option<&'a str>,
-    pdf_page: &mut Value,
-) -> Result<(), String> {
+fn advance<'a>(line: &'a str, heading: &mut Option<&'a str>, pdf_page: &mut Value) {
     if line.starts_with('#') {
         *heading = Some(line);
     }
@@ -101,12 +106,13 @@ fn advance<'a>(
             .collect();
         if !digits.is_empty() {
             let number = digits.trim_start_matches('0');
+            // Decimal digits are 0 to 9 (`decimal_value`) and a leading zero is trimmed, so this is
+            // a JSON integer; `arbitrary_precision` keeps any length of one.
             *pdf_page = serde_json::from_str(if number.is_empty() { "0" } else { number })
-                .map_err(|_| READ_ERROR)?;
+                .expect("trimmed decimal digits are a JSON integer");
             break;
         }
     }
-    Ok(())
 }
 
 fn shape(
@@ -304,7 +310,7 @@ pub(super) fn search(
     documents(context, &root, &mut skipped, &mut |name, lines, digest| {
         let (mut heading, mut pdf_page) = (None, Value::Null);
         for (index, line) in lines.iter().enumerate() {
-            advance(line, &mut heading, &mut pdf_page)?;
+            advance(line, &mut heading, &mut pdf_page);
             if !words::holds_all(&words, &payday_super_checker::py::casefold(line)) {
                 continue;
             }
@@ -375,6 +381,22 @@ pub(super) fn census(context: &Context) -> Result<Value, String> {
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicU64, Ordering};
+
+    #[test]
+    fn path_refuses_a_file_that_cannot_be_resolved() {
+        let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("target")
+            .join("scratch")
+            .join(format!(
+                "aus-accounting-mcp-lib-gone-{}",
+                std::process::id()
+            ));
+        fs::create_dir_all(&base).unwrap();
+        fs::write(base.join("doc.md"), "# Doc\n").unwrap();
+        let err = path_with(&base, "doc.md", |_| Err(io::Error::other("gone"))).unwrap_err();
+        let _ = fs::remove_dir_all(&base);
+        assert_eq!(err, READ_ERROR);
+    }
 
     #[test]
     fn path_refuses_file_whose_canonical_target_leaves_root() {

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-use super::super::{Context, linked};
+use super::super::{Context, linked, read_all};
 use super::manifest::{manifest, validate};
 use super::{Catalogue, RUN_NAME, Run, VALIDATED};
 use std::{
@@ -19,10 +19,10 @@ fn directories(context: &Context) -> Result<Vec<PathBuf>, String> {
     if is_run(&root) {
         return Ok(vec![root]);
     }
-    let mut entries = fs::read_dir(root)
-        .map_err(|_| "Cannot read the configured rulings folder.")?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|_| "Cannot read the configured rulings folder.")?;
+    let mut entries = read_all(
+        fs::read_dir(root),
+        "Cannot read the configured rulings folder.",
+    )?;
     entries.sort_by_key(|e| e.file_name().to_string_lossy().into_owned());
     let mut runs = Vec::new();
     for entry in entries {
@@ -48,14 +48,15 @@ fn directories(context: &Context) -> Result<Vec<PathBuf>, String> {
     }
     Ok(runs)
 }
-fn member(directory: &Path, filename: &str, name: &str) -> Result<PathBuf, String> {
+/// A run's regular file and its size.
+fn member(directory: &Path, filename: &str, name: &str) -> Result<(PathBuf, u64), String> {
     let path = directory.join(filename);
-    if !path.is_file() || linked(&path).unwrap_or(true) {
-        return Err(format!(
+    match fs::metadata(&path) {
+        Ok(found) if found.is_file() && !linked(&path).unwrap_or(true) => Ok((path, found.len())),
+        _ => Err(format!(
             "Rulings run {name} must hold {filename} as a regular file, as the rulings stage writes it."
-        ));
+        )),
     }
-    Ok(path)
 }
 fn load(
     context: &Context,
@@ -107,6 +108,7 @@ fn load(
 }
 pub(super) fn catalogue(context: &Context) -> Result<Catalogue, String> {
     let mut members = Vec::new();
+    let mut total = 0;
     for directory in directories(context)? {
         let name = directory.file_name().and_then(|n| n.to_str()).unwrap_or("");
         if !RUN_NAME.fullmatch(name) {
@@ -114,15 +116,10 @@ pub(super) fn catalogue(context: &Context) -> Result<Catalogue, String> {
                 "Rulings run folder names may use only letters, digits, '.', '_' and '-'.".into(),
             );
         }
-        let manifest = member(&directory, "manifest.json", name)?;
-        let rows = member(&directory, "rulings.jsonl", name)?;
+        let (manifest, _) = member(&directory, "manifest.json", name)?;
+        let (rows, size) = member(&directory, "rulings.jsonl", name)?;
+        total += size;
         members.push((directory, manifest, rows));
-    }
-    let mut total = 0;
-    for (_, _, rows) in &members {
-        total += fs::metadata(rows)
-            .map_err(|_| "Cannot read the configured rulings folder.")?
-            .len();
     }
     let maximum = context.limit("MAX_CORPUS_BYTES", 320_000_000);
     if total > maximum as u64 {

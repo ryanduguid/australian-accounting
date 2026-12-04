@@ -88,11 +88,14 @@ fn served_scope(kind: &str, record: &mut Value) -> Result<(), String> {
 /// reach. The linked engine can hold kinds, periods outside a year the schema fixes or
 /// bounds, and optional inputs that the published contract does not advertise yet.
 pub fn advertised_worksheets() -> Result<Value, String> {
-    let mut catalogue =
-        australian_tax_calculators::api::evaluate("worksheet-catalogue", &json!({}))?;
+    let catalogue = australian_tax_calculators::api::evaluate("worksheet-catalogue", &json!({}))?;
     let spec =
         crate::contracts::tool("calculate_tax_worksheet").ok_or("calculate_tax_worksheet")?;
-    let schema = &spec["inputSchema"];
+    narrowed_worksheets(catalogue, &spec["inputSchema"])
+}
+
+/// `catalogue` cut to the kinds, optional inputs and periods that `schema` advertises.
+fn narrowed_worksheets(mut catalogue: Value, schema: &Value) -> Result<Value, String> {
     let advertised = &schema["properties"]["facts"]["discriminator"]["mapping"];
     let kinds = catalogue.as_object_mut().ok_or("worksheet catalogue")?;
     kinds.retain(|kind, _| advertised.get(kind).is_some());
@@ -306,6 +309,20 @@ mod tests {
             .filter_map(|word| word.parse().ok())
             .filter(|named| *named >= first)
             .collect()
+    }
+
+    /// An optional input that the facts schema advertises stays in the catalogue, and the
+    /// others go.
+    #[test]
+    fn narrowing_keeps_the_optional_inputs_the_schema_advertises() {
+        let catalogue = json!({"kind": {
+            "scope": "scope", "supported_periods": [],
+            "optional_inputs": {"kept": "a", "dropped": "b"}}});
+        let schema = json!({
+            "properties": {"facts": {"discriminator": {"mapping": {"kind": "#/$defs/kind"}}}},
+            "$defs": {"kind": {"properties": {"kept": {}}}}});
+        let narrowed = super::narrowed_worksheets(catalogue, &schema).unwrap();
+        assert_eq!(narrowed["kind"]["optional_inputs"], json!({"kept": "a"}));
     }
 
     /// The served Medicare levy scope excludes part-year residence exactly when the
