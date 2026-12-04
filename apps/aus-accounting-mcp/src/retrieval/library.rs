@@ -77,18 +77,14 @@ pub(super) fn excerpt(
     }
     let (mut heading, mut pdf_page) = (None, Value::Null);
     for line in &lines[..start] {
-        advance(line, &mut heading, &mut pdf_page)?;
+        advance(line, &mut heading, &mut pdf_page);
     }
     shape(name, digest, lines, start, count, heading, pdf_page)
 }
 
 /// Moves the heading and PDF page in force before `line` to those in force after it.
 /// The heading is kept whole so ranking sees every word; `shape` truncates it.
-fn advance<'a>(
-    line: &'a str,
-    heading: &mut Option<&'a str>,
-    pdf_page: &mut Value,
-) -> Result<(), String> {
+fn advance<'a>(line: &'a str, heading: &mut Option<&'a str>, pdf_page: &mut Value) {
     if line.starts_with('#') {
         *heading = Some(line);
     }
@@ -101,12 +97,13 @@ fn advance<'a>(
             .collect();
         if !digits.is_empty() {
             let number = digits.trim_start_matches('0');
+            // Decimal digits are 0 to 9 (`decimal_value`) and a leading zero is trimmed, so this is
+            // a JSON integer; `arbitrary_precision` keeps any length of one.
             *pdf_page = serde_json::from_str(if number.is_empty() { "0" } else { number })
-                .map_err(|_| READ_ERROR)?;
+                .expect("trimmed decimal digits are a JSON integer");
             break;
         }
     }
-    Ok(())
 }
 
 fn shape(
@@ -304,7 +301,7 @@ pub(super) fn search(
     documents(context, &root, &mut skipped, &mut |name, lines, digest| {
         let (mut heading, mut pdf_page) = (None, Value::Null);
         for (index, line) in lines.iter().enumerate() {
-            advance(line, &mut heading, &mut pdf_page)?;
+            advance(line, &mut heading, &mut pdf_page);
             if !words::holds_all(&words, &payday_super_checker::py::casefold(line)) {
                 continue;
             }

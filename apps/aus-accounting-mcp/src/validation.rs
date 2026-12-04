@@ -315,6 +315,13 @@ mod tests {
                 json!(-2),
                 vec!["|greater_than_equal|Input should be greater than or equal to -1|-2"],
             ),
+            // Annotated[int, Field(gt=3)]: 4 passes, 3 is refused.
+            (json!({"type": "int", "gt": 3}), json!(4), vec![]),
+            (
+                json!({"type": "int", "gt": 3}),
+                json!(3),
+                vec!["|greater_than|Input should be greater than 3|3"],
+            ),
             // A lax bool given 'maybe' and 2.
             (
                 json!({"type": "bool"}),
