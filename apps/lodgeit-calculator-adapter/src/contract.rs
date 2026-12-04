@@ -51,8 +51,6 @@ pub(crate) fn range_gap(
     {
         return Err(pts("cost additions and depreciation must be non-negative"));
     }
-    // Operands under 1e15 with at most 10 decimal places leave room for these
-    // sums in the 28-digit decimal context.
     let expected = opening
         .add(additions)
         .and_then(|sum| sum.sub(charge))

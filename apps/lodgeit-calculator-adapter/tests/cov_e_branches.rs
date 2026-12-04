@@ -85,19 +85,19 @@ fn an_append_option_given_several_values_keeps_only_single_strings() {
 }
 
 #[test]
-fn equally_close_choices_suggest_the_later_one_as_difflib_does() {
+fn equally_close_choices_suggest_the_greater_name_not_the_later_one() {
     setup();
     let p = Parser::new("prog")
         .subcommands("command")
-        .sub("abc", None, |s| s)
-        .sub("abd", None, |s| s);
+        .sub("abd", None, |s| s)
+        .sub("abc", None, |s| s);
     let Err(Exit::Error(text)) = p.parse(&args(&["abe"])) else {
         panic!("an unknown sub-command is refused")
     };
     assert!(
         text.ends_with(
             "prog: error: argument command: invalid choice: 'abe', maybe you meant 'abd'? \
-             (choose from 'abc', 'abd')\n"
+             (choose from 'abd', 'abc')\n"
         ),
         "{text}"
     );

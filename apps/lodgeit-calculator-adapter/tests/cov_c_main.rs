@@ -33,3 +33,16 @@ fn a_missing_command_is_a_usage_error() {
         "{stderr}"
     );
 }
+
+#[test]
+fn the_process_environment_leaves_the_network_off_until_asked() {
+    // The child runs without the enable variable, so nothing can be sent.
+    let out = adapter(&["discover"]);
+    assert_eq!(out.status.code(), Some(1));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        stdout.contains("\"status\": \"REFUSED_TO_SEND\""),
+        "{stdout}"
+    );
+    assert!(stdout.contains("Remote access is not enabled"), "{stdout}");
+}

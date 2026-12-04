@@ -263,16 +263,3 @@ fn a_base_url_the_configuration_refuses_ends_the_command() {
         "{stderr}"
     );
 }
-
-#[test]
-fn the_process_environment_leaves_the_network_off_until_asked() {
-    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
-    let code = cli::run_with(&["discover".to_owned()], &mut stdout, &mut stderr);
-    assert_eq!(code, 1);
-    let stdout = String::from_utf8(stdout).expect("UTF-8");
-    assert!(
-        stdout.contains("\"status\": \"REFUSED_TO_SEND\""),
-        "{stdout}"
-    );
-    assert!(stdout.contains("Remote access is not enabled"), "{stdout}");
-}

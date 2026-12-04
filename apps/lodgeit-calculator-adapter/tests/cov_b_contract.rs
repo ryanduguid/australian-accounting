@@ -152,7 +152,7 @@ fn nesting_past_the_stack_escapes_as_a_recursion_error() {
 #[test]
 fn a_snapshot_with_schemas_is_read_again_for_exact_numbers() {
     // The second reading refuses what the first lets through, a repeated member.
-    let dir = std::env::temp_dir().join(format!("lodgeit-cov-e-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lodgeit-cov-b-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("a folder");
     std::fs::write(
         dir.join("twice.json"),
