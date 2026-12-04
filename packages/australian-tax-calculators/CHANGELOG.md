@@ -12,8 +12,20 @@
   could find no member liable where a stated figure made the group liable
   with a $0.00 deduction.
 
+- `payroll-tax-group` finds no member liable in Victoria, South Australia
+  and the ACT, as it does in New South Wales, Tasmania and the Northern
+  Territory, when the group has a designated group employer and its taxable
+  and interstate wages are not more than the group threshold amount (Vic and
+  SA Sch 1 cl 8, ACT Sch 1 s 1.8): `members_liable` is `false` and the group
+  deduction is $0.00. They had worked a group deduction and found every
+  member liable.
+
 ### Fixed
 
+- `payroll-tax-group` refuses a voting or controlling-interest `percent` of
+  `NaN`, `-NaN`, `sNaN` or `-sNaN` as `payroll_tax_group.percent_invalid`
+  (`percent must be a string above 0 and at most 100.`), as it does an
+  infinity; it had refused them as `decimal.invalid_operation`.
 - `help-to-buy`'s `participating_jurisdiction` fact now reads 'a
   participating State or a Territory (Act s 10)': Help to Buy Act 2024
   s 15 only administers arrangements in a cooperating State entered before
