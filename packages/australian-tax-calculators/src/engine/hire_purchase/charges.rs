@@ -125,8 +125,14 @@ fn charge(
 }
 
 /// The cost after the credit, reduced for a car to the car limit for the
-/// financial year of `start` (s 40-230(1)).
-fn division_40_cost(after: &Decimal, car_limit: bool, start: i64) -> Result<Step> {
+/// financial year of `start` (s 40-230(1)); refused with the car limit for
+/// goods the GST facts say are not a car.
+fn division_40_cost(after: &Decimal, car_limit: bool, not_a_car: bool, start: i64) -> Result<Step> {
+    if car_limit && not_a_car {
+        return cost_unsupported(
+            "car_limit is true, but the gst facts give the asset as other, not a passenger_car.",
+        );
+    }
     if !car_limit {
         return Ok(step(
             "division_40_cost",
@@ -231,11 +237,6 @@ impl Charges {
         let Some(car_limit) = self.car_limit else {
             return Ok(Vec::new());
         };
-        if car_limit && not_a_car {
-            return cost_unsupported(
-                "car_limit is true, but the gst facts give the asset as other, not a passenger_car.",
-            );
-        }
         if !trade_in.is_zero() {
             return cost_unsupported(
                 "a trade-in is in the cost at its market value when it is provided (ITAA 1997 s 40-185(1) item 4), not at the allowance, which this worksheet does not see.",
@@ -272,7 +273,7 @@ impl Charges {
                 after.clone(),
             ),
         ];
-        steps.push(division_40_cost(&after, car_limit, start)?);
+        steps.push(division_40_cost(&after, car_limit, not_a_car, start)?);
         Ok(steps)
     }
 
