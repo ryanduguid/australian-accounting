@@ -27,9 +27,8 @@ pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
     catalogue
 });
 
-/// The native checklist and the calendar use the same entity, channel and fact vocabulary.
-fn bas_checklist_tool(dates: &Value) -> Value {
-    let input = &dates["inputSchema"];
+/// The native checklist and calendar share their entity, channel and fact vocabulary.
+fn bas_checklist_input(input: &Value) -> Value {
     let props = &input["properties"];
     let mut facts = input["$defs"]["LodgmentFactsInput"].clone();
     // The native calendar also recognises this FBT fact. Only BAS facts affect BAS dates.
@@ -37,40 +36,45 @@ fn bas_checklist_tool(dates: &Value) -> Value {
         "type":["boolean","null"],"description":"FBT return fact. It has no effect on a BAS date."
     });
     json!({
+        "type":"object", "additionalProperties":false,
+        "$defs":{"LodgmentFactsInput":facts},
+        "properties":{
+            "period_end":{"type":"string","format":"date","description":"Last day of the reporting month or quarter in 2026-27.",
+                "enum":["2026-07-31","2026-08-31","2026-09-30","2026-10-31","2026-11-30","2026-12-31",
+                        "2027-01-31","2027-02-28","2027-03-31","2027-04-30","2027-05-31","2027-06-30"]},
+            "reporting_cycle":{"type":"string","enum":["monthly","quarterly"]},
+            "accounting_basis":{"type":"string","enum":["cash","accruals"]},
+            "gst_reporting_method":{"type":"string","enum":["simpler_bas","full"]},
+            "obligations":{"type":"array","uniqueItems":true,"items":{"enum":lodgment_calendar::api::OBLIGATIONS},"description":"Additional obligations supplied by the operator. Use an empty list for GST only."},
+            "payg_instalment_method":{"enum":["amount","rate",null],"description":"Required when payg_instalments is selected. Otherwise omit or pass null."},
+            "entity_type":props["entity_type"], "channel":props["channel"],
+            "facts":{"anyOf":[{"$ref":"#/$defs/LodgmentFactsInput"},{"type":"null"}],
+                "description":"Shared calendar facts. Omit unknown facts. Only facts relevant to this BAS can affect its dates."}
+        },
+        "required":["period_end","reporting_cycle","accounting_basis","gst_reporting_method","obligations","entity_type","channel"],
+        "allOf":[
+            {
+                "if":{"properties":{"obligations":{"contains":{"const":"payg_instalments"}}}},
+                "then":{"required":["payg_instalment_method"],"properties":{"payg_instalment_method":{"enum":["amount","rate"]}}},
+                "else":{"properties":{"payg_instalment_method":{"type":"null"}}}
+            },
+            {
+                "if":{"properties":{"reporting_cycle":{"const":"quarterly"}}},
+                "then":{"properties":{"period_end":{"enum":["2026-09-30","2026-12-31","2027-03-31","2027-06-30"]}}},
+                "else":{"properties":{"obligations":{"items":{"not":{"enum":["payg_instalments","fbt_instalments"]}}}}}
+            }
+        ]
+
+    })
+}
+
+fn bas_checklist_tool(dates: &Value) -> Value {
+    json!({
         "name": "get_bas_preparation_checklist",
         "title": "Get BAS preparation checklist",
         "description": "Prepare a checklist for one monthly or quarterly 2026-27 BAS for a GST-registered business. Supply the established obligations and reporting choices. Returns checks, records, labels, cited sources and due dates, including UNKNOWN where facts are missing. It does not calculate amounts, choose a method, lodge or pay.",
         "annotations": dates["annotations"],
-        "inputSchema": {
-            "type":"object", "additionalProperties":false,
-            "$defs":{"LodgmentFactsInput":facts},
-            "properties":{
-                "period_end":{"type":"string","format":"date","description":"Last day of the reporting month or quarter in 2026-27.",
-                    "enum":["2026-07-31","2026-08-31","2026-09-30","2026-10-31","2026-11-30","2026-12-31",
-                            "2027-01-31","2027-02-28","2027-03-31","2027-04-30","2027-05-31","2027-06-30"]},
-                "reporting_cycle":{"type":"string","enum":["monthly","quarterly"]},
-                "accounting_basis":{"type":"string","enum":["cash","accruals"]},
-                "gst_reporting_method":{"type":"string","enum":["simpler_bas","full"]},
-                "obligations":{"type":"array","uniqueItems":true,"items":{"enum":lodgment_calendar::api::OBLIGATIONS},"description":"Additional obligations supplied by the operator. Use an empty list for GST only."},
-                "payg_instalment_method":{"enum":["amount","rate",null],"description":"Required when payg_instalments is selected. Otherwise omit or pass null."},
-                "entity_type":props["entity_type"], "channel":props["channel"],
-                "facts":{"anyOf":[{"$ref":"#/$defs/LodgmentFactsInput"},{"type":"null"}],
-                    "description":"Shared calendar facts. Omit unknown facts. Only facts relevant to this BAS can affect its dates."}
-            },
-            "required":["period_end","reporting_cycle","accounting_basis","gst_reporting_method","obligations","entity_type","channel"],
-            "allOf":[
-                {
-                    "if":{"properties":{"obligations":{"contains":{"const":"payg_instalments"}}}},
-                    "then":{"required":["payg_instalment_method"],"properties":{"payg_instalment_method":{"enum":["amount","rate"]}}},
-                    "else":{"properties":{"payg_instalment_method":{"type":"null"}}}
-                },
-                {
-                    "if":{"properties":{"reporting_cycle":{"const":"quarterly"}}},
-                    "then":{"properties":{"period_end":{"enum":["2026-09-30","2026-12-31","2027-03-31","2027-06-30"]}}},
-                    "else":{"properties":{"obligations":{"items":{"not":{"enum":["payg_instalments","fbt_instalments"]}}}}}
-                }
-            ]
-        },
+        "inputSchema": bas_checklist_input(&dates["inputSchema"]),
         "outputSchema": {
             "type":"object",
             "$defs":{
