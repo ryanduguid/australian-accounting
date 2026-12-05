@@ -113,7 +113,7 @@ impl AccountingPeriod {
         let (_, month, day) = dates::to_civil(end);
         if month == 2 && day >= 28 {
             return unsupported(
-                "a period ending on 28 or 29 February is not taken, as s 18 ends each later period on 'the corresponding date', which a leap year leaves unsettled.",
+                "a period ending on 28 or 29 February is not taken: this worksheet does not take a February end.",
             );
         }
         let Some(income_year) = in_lieu_of(end) else {

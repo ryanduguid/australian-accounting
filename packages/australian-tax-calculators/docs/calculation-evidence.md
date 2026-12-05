@@ -2130,7 +2130,7 @@ the same car limits.
 | $33,000 of other goods with a $3,000 trade-in, 50% creditable | s 9-75(1), s 11-30(3) | $3,000.00 GST; $1,500.00 credit |
 | $12,000, 12 monthly instalments from 15 July 2026, December substituted accounting period 2026 | ITAA 1936 s 18; PS LA 2007/21 para 4A and Example 5 | Periods 1 to 5 in 2026-27, period 6 (15 December to 15 January) apart with 17 and 14 days, periods 7 to 12 in 2027-28; the schedule unchanged |
 | Periods ending in November, July, March, May and December | PS LA 2007/21 para 4A, Examples 5 and 6 | In lieu of 2025-26, 2025-26, 2026-27, 2022-23 and 2023-24; a December period given as 2025-26 is refused |
-| 11 and 13 months, 364 days, June ends, 28 and 29 February ends | ITAA 1936 s 18 ('the 12 months ending on some date other than 30 June', 'the corresponding date') | Refused |
+| 11 and 13 months, 364 days, June ends, 28 and 29 February ends | ITAA 1936 s 18 ('the 12 months ending on some date other than 30 June'); a February end is this worksheet's own limit | Refused |
 | 7 ordinary-year contracts recorded before the substituted accounting period was added | `tests/data/chattel_mortgage_ordinary_year.jsonl` | Unchanged apart from the scope and source fields |
 
 ### Substituted accounting period
@@ -2160,13 +2160,17 @@ in the income year it is incurred, by these accounting periods, and refuses
 what the sources leave open: a period other than 12 months (the transitional
 period on adopting or changing a SAP is set by the Commissioner on approval,
 PS LA 2007/21 paras 4E to 4G, and a 52 or 53 week period is not 12 months), a
-June end other than 30 June (para 4A relates none to a 30 June year), an end
-on 28 or 29 February (s 18's 'corresponding date' differs between leap and
-other years) and a `year` other than the one para 4A gives, which is how an
-entity that kept a late December balance date is refused rather than
-relabelled. PS LA 2007/21 para 6H says 'a small number of entities retain a
+June end other than 30 June (para 4A relates none to a 30 June year) and a
+`year` other than the one para 4A gives, which is how an entity that kept a
+late December balance date is refused rather than relabelled. It also refuses
+an end on 28 or 29 February: that is this worksheet's own limit, not the
+law's. PS LA 2007/21 para 6H says 'a small number of entities retain a
 balance date of 31 December in lieu of the preceding 30 June (late December
-balancers)'; the scope excludes them. With a substituted accounting period
+balancers)'; the scope excludes them. It also excludes a partnership that
+becomes or ceases to be a VCLP, an ESVCLP, an AFOF or a VCMP during the
+contract: s 18A(1) then ends the accounting period immediately before that day
+and starts another, which the worksheet does not follow (the shorter period
+itself is not 12 months and is refused). With a substituted accounting period
 `start_date` must still fall from 1 July 2022 to 30 June 2027, the dates the
 compilations above cover. GST attribution follows tax periods and the s 69-10
 car limit the financial year of first use, so neither changes.

@@ -2539,11 +2539,12 @@ period spanning a period's end is listed apart in `interest_across_30_june`,
 with its days before and from the next period's first day, and the result
 echoes the period as `substituted_accounting_period`. A period other than 12
 months (a transitional period or a 52 or 53 week period), a June end, an end on
-28 or 29 February (whose 'corresponding date' a leap year leaves unsettled)
-and a `year` the period is not in lieu of are refused. A December end is
-taken as early balancing: a retained late December balance date (PS LA 2007/21
-para 6H) is refused when given with the preceding year and is otherwise out
-of scope. `contract-register` takes no substituted accounting period. The GST credit's tax
+28 or 29 February (this worksheet's own limit) and a `year` the period is not
+in lieu of are refused. A December end is taken as early balancing: a
+retained late December balance date (PS LA 2007/21 para 6H) is refused when
+given with the preceding year and is otherwise out of scope. So is a
+partnership that becomes or ceases to be a VCLP, an ESVCLP, an AFOF or a VCMP
+during the contract, whose accounting period ITAA 1936 s 18A ends early. `contract-register` takes no substituted accounting period. The GST credit's tax
 period and the car limit's financial year do not change.
 
 The interest is deductible

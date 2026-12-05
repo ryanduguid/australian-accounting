@@ -469,8 +469,8 @@ fn the_income_year_follows_late_or_early_balancing() {
 
 /// Section 18 takes only the 12 months ending on a day other than 30 June.
 /// A transitional period, a 52 or 53 week period, a June end that para 4A does
-/// not relate to a 30 June year, and an end on 28 or 29 February, whose
-/// 'corresponding date' differs in a leap year, are refused.
+/// not relate to a 30 June year, and an end on 28 or 29 February, which this
+/// worksheet does not take, are refused.
 #[test]
 fn an_accounting_period_the_law_does_not_settle_is_refused() {
     let unsupported = "chattel_mortgage.accounting_period_unsupported";
