@@ -95,15 +95,15 @@ fn valuation(dealing: &Dealing) -> Result<(Decimal, Decimal, &'static str, &'sta
             quantity,
             sold,
             price,
-        } => precise(|| {
+        } => {
             // In cents and 1/10,000 units, even 29 × total cents × quantity fits in
             // 35 digits. The 40-digit context distinguishes adjacent half-cent cases.
             // Multiply before dividing so an exact half cent stays exact.
             let numerator = price.mul(quantity)?;
             let value = cents(&numerator.div(sold)?)?;
             let charge = cents(&numerator.mul(&d(WINE_TAX_RATE))?.div(sold)?)?;
-            Ok((value, charge, "average_wholesale_price", AVERAGE))
-        })?,
+            (value, charge, "average_wholesale_price", AVERAGE)
+        }
     })
 }
 
@@ -239,6 +239,10 @@ fn rebate_inputs(args: &WetArgs, claimed: bool) -> Result<Option<(Decimal, bool)
 }
 
 pub fn wine_equalisation_tax(args: &WetArgs) -> Result<Value> {
+    precise(|| calculate(args))
+}
+
+fn calculate(args: &WetArgs) -> Result<Value> {
     let year = scope(args.scope_confirmed, args.year, KIND)?;
     let dealings = read_dealings(args.dealings)?;
     let claimed = dealings.iter().any(|x| x.conditions.is_some());

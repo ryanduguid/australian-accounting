@@ -208,6 +208,44 @@ fn an_average_just_below_half_a_cent_rounds_down() {
     );
 }
 
+fn high_value_own_use(quantity: &str) -> Value {
+    claiming(json!({"kind":"own_use","average_wholesale":{
+        "grape_wine":true, "wholesale_share_at_least_10_percent":true,
+        "quantity":quantity,
+        "wholesale_sales":[{"quantity":"0.0001","price_excluding_wet_and_gst":"1000000000000.00"}]
+    }}))
+}
+
+#[test]
+fn maximum_value_and_charge_fit_the_worksheet() {
+    let dealings = json!([high_value_own_use("1000000000000.0000")]);
+    let r = run(&with_rebate("2026-27", dealings, "0", false));
+    assert_eq!(
+        field(&r, 0, "taxable_value"),
+        "10000000000000000000000000000.00"
+    );
+    assert_eq!(field(&r, 0, "wine_tax"), "2900000000000000000000000000.00");
+}
+
+#[test]
+fn period_totals_and_rebate_excess_preserve_the_final_cent() {
+    let mut dealings = vec![high_value_own_use("10000000000.0000"); 4];
+    dealings.push(claiming(wholesale("0.04")));
+    let r = run(&with_rebate("2026-27", json!(dealings), "0", false));
+    assert_eq!(amount(&r, "wine_tax"), "116000000000000000000000000.01");
+    assert_eq!(
+        amount(&r, "producer_rebate_before_cap"),
+        "116000000000000000000000000.01"
+    );
+    assert_eq!(amount(&r, "producer_rebate"), "400000.00");
+    assert_eq!(
+        amount(&r, "rebate_over_cap"),
+        "115999999999999999999600000.01"
+    );
+    assert_eq!(amount(&r, "label_1c"), "116000000000000000000000000.00");
+    assert_eq!(amount(&r, "label_1d"), "400000.00");
+}
+
 /// QC22758's table of rebates in 2026-27, half retail price method: a
 /// $20,000 retail sale ($2,900 and $2,900), a $30,000 wholesale sale
 /// ($8,700 and $8,700), a $15,000 sale under quote ($0 and $4,350), a $20,000
