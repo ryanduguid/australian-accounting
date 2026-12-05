@@ -15,6 +15,17 @@
 use australian_tax_calculators::decimal::{Decimal, Rounding};
 use serde_json::{Value, json};
 
+/// Keep every original tool and reject any additional tool beyond the native checklist.
+pub fn original_definitions(definitions: &str) -> String {
+    let (original, added) = definitions
+        .split_once("## get_bas_preparation_checklist (")
+        .unwrap();
+    assert!(added.contains("bas-checklist/1"));
+    assert!(!added.contains("\n## "));
+    assert!(original.contains(aus_accounting_mcp::contracts::BAS_GUIDANCE));
+    original.replace(aus_accounting_mcp::contracts::BAS_GUIDANCE, "")
+}
+
 // fd0b593e (#543) opens 2026-27 for gst, capital gains and depreciation, b4a70733 (#551)
 // opens 2024-25 and 2025-26 for payg_withholding and d8f34dc2 (#567) opens the FBT year
 // ending 31 March 2027. Later commits widen study loan withholding, the Medicare levy,

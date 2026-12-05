@@ -3,6 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 //! Opt-in qualification of the finished CI archive, after extraction.
+mod engine;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
@@ -303,7 +304,10 @@ fn extracted_archive_is_complete_and_runs_without_python_or_checkout_assets() {
             "Calculate one of fourteen bounded tax and super worksheets",
             "Calculate one of 14 bounded tax and super worksheets",
         );
-    assert_eq!(definitions, expected_definitions);
+    assert_eq!(
+        engine::original_definitions(definitions),
+        expected_definitions
+    );
     let scope: Value = serde_json::from_str(scope).unwrap();
     let mut expected_scope = aus_accounting_mcp::resources::read("aus-accounting://scope").unwrap();
     for name in aus_accounting_mcp::resources::RETRIEVAL_FOLDERS {

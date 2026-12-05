@@ -61,10 +61,12 @@ fn linked(request: &Value, mut expected: Value) -> Value {
             .and_then(Value::as_str)
             .map(str::to_owned)
         {
-            *expected.pointer_mut(pointer).unwrap() = json!(instructions.replace(
-                "covers fourteen bounded worksheets",
-                "covers 14 bounded worksheets",
-            ));
+            *expected.pointer_mut(pointer).unwrap() = json!(
+                instructions.replace(
+                    "covers fourteen bounded worksheets",
+                    "covers 14 bounded worksheets",
+                ) + aus_accounting_mcp::contracts::BAS_GUIDANCE
+            );
         }
     }
     if let Some(tools) = expected
@@ -79,6 +81,18 @@ fn linked(request: &Value, mut expected: Value) -> Value {
             "Calculate one of fourteen bounded tax and super worksheets",
             "Calculate one of 14 bounded tax and super worksheets",
         ));
+        tools.push(
+            aus_accounting_mcp::contracts::tool("get_bas_preparation_checklist")
+                .unwrap()
+                .clone(),
+        );
+    }
+    if let Some(reviews) = expected.pointer_mut("/result/contents/0/text/review_tools") {
+        reviews["get_bas_preparation_checklist"] = aus_accounting_mcp::contracts::tool(
+            "get_bas_preparation_checklist",
+        )
+        .unwrap()["description"]
+            .clone();
     }
     if request["params"]["uri"] == "aus-accounting://disclaimer" {
         let text = expected.pointer_mut("/result/contents/0/text").unwrap();
@@ -237,6 +251,69 @@ fn original_large_pack_pagination_and_scope_over_stdio() {
 }
 
 #[test]
+fn native_bas_checklist_preserves_engine_results_and_refusals_over_stdio() {
+    let originals: Vec<Value> =
+        serde_json::from_str(include_str!("fixtures/native/wire-sessions.json")).unwrap();
+    let mut exchanges = originals[0]["exchanges"].as_array().unwrap()[..2].to_vec();
+    let tool = "get_bas_preparation_checklist";
+    let definition = aus_accounting_mcp::contracts::tool(tool).unwrap();
+    let schema = jsonschema::validator_for(&definition["inputSchema"]).unwrap();
+    let fixtures = [
+        include_str!(
+            "../../../packages/lodgment-calendar/tests/fixtures/bas-checklist/cafe-quarterly.input.json"
+        ),
+        include_str!(
+            "../../../packages/lodgment-calendar/tests/fixtures/bas-checklist/transport-quarterly.input.json"
+        ),
+        include_str!(
+            "../../../packages/lodgment-calendar/tests/fixtures/bas-checklist/winery-monthly.input.json"
+        ),
+    ];
+    let mut requests: Vec<Value> = fixtures
+        .iter()
+        .map(|text| serde_json::from_str(text).unwrap())
+        .collect();
+    let mut unknown = requests[0].clone();
+    unknown.as_object_mut().unwrap().remove("facts");
+    let base = unknown.clone();
+    let mut irrelevant = base.clone();
+    irrelevant["facts"] = json!({"on_fbt_client_list_by_21_may":true});
+    requests.extend([unknown, irrelevant]);
+    for args in &requests {
+        assert!(schema.is_valid(args));
+        let result = lodgment_calendar::api::evaluate("bas-checklist", args).unwrap();
+        if args["facts"]["lodges_electronically"].is_null() && args["channel"] == "self" {
+            assert!(
+                result["due_dates"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|row| row["status"] == "UNKNOWN")
+            );
+        }
+        let id = exchanges.len() + 1;
+        exchanges.push(json!({"request":{"jsonrpc":"2.0","id":id,"method":"tools/call","params":{"name":tool,"arguments":args}},
+            "assertions":{"/result/isError":false,"/result/structuredContent":result},"absent":["/error"]}));
+    }
+    for (key, value) in [
+        ("facts", json!({"missing_fact":true})),
+        ("facts", json!({"lodges_electronically":"true"})),
+        ("reporting_cycle", json!("annual")),
+        ("extra_holidays", json!([])),
+    ] {
+        let mut args = base.clone();
+        args[key] = value;
+        assert!(!schema.is_valid(&args));
+        let id = exchanges.len() + 1;
+        exchanges.push(json!({"request":{"jsonrpc":"2.0","id":id,"method":"tools/call","params":{"name":tool,"arguments":args}},
+            "assertions":{"/result/isError":true},"absent":["/result/structuredContent","/error"]}));
+    }
+    replay(vec![
+        json!({"label":"native BAS checklist","exchanges":exchanges}),
+    ]);
+}
+
+#[test]
 fn unknown_arguments_and_expected_input_errors_leave_the_session_usable() {
     use serde_json::json;
     let original: Vec<Value> =
@@ -266,7 +343,7 @@ fn unknown_arguments_and_expected_input_errors_leave_the_session_usable() {
             Some("misspelled_fact"),
         ));
     }
-    assert_eq!(cases.len(), 26);
+    assert_eq!(cases.len(), 27);
     let mut partial = payday.clone();
     partial["matched_amount"] = json!("50.00");
     cases.push((
@@ -329,7 +406,7 @@ fn unknown_arguments_and_expected_input_errors_leave_the_session_usable() {
         replay(vec![
             json!({"label":"original-boundary-errors-and-recovery","exchanges":exchanges})
         ]),
-        44
+        45
     );
 }
 
@@ -420,7 +497,15 @@ fn current_evaluation_answers_follow_actual_reference_calls_and_dependent_facts(
     );
     assert_eq!(questions.len(), 41);
     assert_eq!(calls, 47);
-    assert_eq!(selected, registered);
+    // The shared evaluation corpus predates the native-only BAS checklist. Its three
+    // engine fixtures and refused calls are exercised by the separate stdio test above.
+    assert_eq!(
+        registered
+            .difference(&selected)
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        ["get_bas_preparation_checklist"]
+    );
     let mut results: BTreeMap<String, Vec<Value>> = BTreeMap::new();
     replay_observed(
         vec![

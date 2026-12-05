@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 const WORKSHEET_COUNT_PLACEHOLDER: &str = "{worksheet_count}";
+pub const BAS_GUIDANCE: &str = "\n- get_bas_preparation_checklist prepares a monthly or quarterly 2026-27 BAS checklist. Each result includes the source dates for its checks and due dates.\n";
 
 pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
     let mut catalogue: Value = serde_json::from_str(include_str!("../data/catalogue.v1.json"))
@@ -15,8 +16,74 @@ pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
     let engine = australian_tax_calculators::api::evaluate("worksheet-catalogue", &json!({}))
         .expect("embedded worksheet catalogue");
     derive_worksheet_counts(&mut catalogue, engine.as_object().expect("catalogue map"));
+    let tools = catalogue["tools"].as_array_mut().expect("tools");
+    let dates = tools
+        .iter()
+        .find(|t| t["name"] == "get_lodgment_due_dates")
+        .expect("lodgment dates tool");
+    tools.push(bas_checklist_tool(dates));
+    let instructions = &mut catalogue["initialize"]["instructions"];
+    *instructions = json!(format!("{}{BAS_GUIDANCE}", instructions.as_str().unwrap()));
     catalogue
 });
+
+/// The native checklist and the calendar use the same entity, channel and fact vocabulary.
+fn bas_checklist_tool(dates: &Value) -> Value {
+    let input = &dates["inputSchema"];
+    let props = &input["properties"];
+    let mut facts = input["$defs"]["LodgmentFactsInput"].clone();
+    // The native calendar also recognises this FBT fact. Only BAS facts affect BAS dates.
+    facts["properties"]["on_fbt_client_list_by_21_may"] = json!({
+        "type":["boolean","null"],"description":"FBT return fact. It has no effect on a BAS date."
+    });
+    json!({
+        "name": "get_bas_preparation_checklist",
+        "title": "Get BAS preparation checklist",
+        "description": "Prepare a checklist for one monthly or quarterly 2026-27 BAS for a GST-registered business. Supply the established obligations and reporting choices. Returns checks, records, labels, cited sources and due dates, including UNKNOWN where facts are missing. It does not calculate amounts, choose a method, lodge or pay.",
+        "annotations": dates["annotations"],
+        "inputSchema": {
+            "type":"object", "additionalProperties":false,
+            "$defs":{"LodgmentFactsInput":facts},
+            "properties":{
+                "period_end":{"type":"string","format":"date","description":"Last day of the reporting month or quarter in 2026-27."},
+                "reporting_cycle":{"type":"string","enum":["monthly","quarterly"]},
+                "accounting_basis":{"type":"string","enum":["cash","accruals"]},
+                "gst_reporting_method":{"type":"string","enum":["simpler_bas","full"]},
+                "obligations":{"type":"array","uniqueItems":true,"items":{"enum":lodgment_calendar::api::OBLIGATIONS},"description":"Additional obligations supplied by the operator. Use an empty list for GST only."},
+                "payg_instalment_method":{"enum":["amount","rate",null],"description":"Required when payg_instalments is selected. Otherwise omit or pass null."},
+                "entity_type":props["entity_type"], "channel":props["channel"],
+                "facts":{"anyOf":[{"$ref":"#/$defs/LodgmentFactsInput"},{"type":"null"}],
+                    "description":"Shared calendar facts. Omit unknown facts. Only facts relevant to this BAS can affect its dates."}
+            },
+            "required":["period_end","reporting_cycle","accounting_basis","gst_reporting_method","obligations","entity_type","channel"]
+        },
+        "outputSchema": {
+            "type":"object",
+            "$defs":{
+                "LodgmentObligation":dates["outputSchema"]["$defs"]["LodgmentObligation"],
+                "Source":{"type":"object","required":["url","section","page_updated","read"],"properties":{
+                    "url":{"type":"string"},"section":{"type":"string"},"page_updated":{"type":"string"},"read":{"type":"string","format":"date"}
+                }}
+            },
+            "properties":{
+                "ok":{"const":true},"engine":{"const":"lodgment-calendar"},"engine_version":{"type":"string"},
+                "calendar":{"const":"bas_preparation_checklist"},"schema":{"const":lodgment_calendar::api::SCHEMA},
+                "request":{"type":"object"},"period":{"type":"string"},"facts_used":{"type":"object"},
+                "due_dates":{"type":"array","items":{"$ref":"#/$defs/LodgmentObligation"}},
+                "weekend_and_holiday_rule":{"type":"object","required":["text","sources"],"properties":{
+                    "text":{"type":"string"},"sources":{"type":"array","items":{"$ref":"#/$defs/Source"}}
+                }},
+                "items":{"type":"array","items":{"type":"object","required":["id","obligation","step","labels","text","source"],"properties":{
+                    "id":{"type":"string"},"obligation":{"type":"string"},"step":{"type":"string"},
+                    "labels":{"type":"array","items":{"type":"string"}},"text":{"type":"string"},"source":{"$ref":"#/$defs/Source"}
+                }}},
+                "not_covered":{"type":"array","items":{"type":"string"}},"privacy":{"type":"string"},"warnings":{"type":"array","items":{"type":"string"}},
+                "sources_read":{"type":"string","format":"date"}
+            },
+            "required":["ok","engine","engine_version","calendar","schema","request","period","facts_used","due_dates","weekend_and_holiday_rule","items","not_covered","privacy","warnings","sources_read"]
+        }
+    })
+}
 
 fn derive_worksheet_counts(catalogue: &mut Value, engine_kinds: &serde_json::Map<String, Value>) {
     let tool = catalogue["tools"]

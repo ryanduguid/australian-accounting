@@ -127,12 +127,15 @@ fn questions_and_complete_actual_stdio_context_match_original() {
             "Calculate one of 14 bounded tax and super worksheets",
         );
     assert_eq!(
-        definitions, expected_definitions,
+        engine::original_definitions(definitions),
+        expected_definitions,
         "full instructions, tools and schemas"
     );
     // Resource JSON formatting is incidental; every decoded field is compared.
     let actual: Value = serde_json::from_str(scope).unwrap();
     let mut expected: Value = serde_json::from_str(expected_scope).unwrap();
+    expected["review_tools"]["get_bas_preparation_checklist"] =
+        aus_accounting_mcp::contracts::tool("get_bas_preparation_checklist").unwrap()["description"].clone();
     // The linked engine's commits, named in tests/engine/mod.rs.
     for (kind, entry) in expected["calculation_worksheets"].as_object_mut().unwrap() {
         engine::catalogue(kind, entry);
