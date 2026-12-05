@@ -20,6 +20,7 @@
 use serde_json::{Value, json};
 
 use super::accounting_period::AccountingPeriod;
+use super::charges::{self, Charges};
 use super::regime::{self, Unit};
 use super::{
     Agreement, Period, by_income_year, date_arg, gst, income_year, optional_money, rates,
@@ -58,6 +59,9 @@ pub struct ChattelMortgageArgs<'a> {
     pub trade_in: Option<&'a Arg>,
     pub gst: Option<&'a Arg>,
     pub substituted_accounting_period: Option<&'a Arg>,
+    pub fees: Option<&'a Arg>,
+    pub stamp_duty: Option<&'a Arg>,
+    pub division_40_cost: Option<&'a Arg>,
     pub year: &'a Arg,
     pub scope_confirmed: &'a Arg,
 }
@@ -262,10 +266,16 @@ fn agreement(args: &ChattelMortgageArgs, terms: &Terms) -> Result<(Agreement, De
     }
 }
 
-/// The deposit, trade-in and price steps.
-fn price_steps(financed: &Decimal, deposit: &Decimal, trade_in: &Decimal) -> Result<[Step; 3]> {
-    let price = financed.add(deposit)?.add(trade_in)?;
-    Ok([
+/// The deposit, trade-in and price steps, the price last: less the fees and
+/// duty the amount financed includes, when it includes any.
+fn price_steps(
+    financed: &Decimal,
+    charges: &Decimal,
+    deposit: &Decimal,
+    trade_in: &Decimal,
+) -> Result<Vec<Step>> {
+    let price = financed.sub(charges)?.add(deposit)?.add(trade_in)?;
+    let mut steps = vec![
         step("deposit", DEPOSIT, "deposit", &[deposit], deposit.clone()),
         step(
             "trade_in",
@@ -274,14 +284,32 @@ fn price_steps(financed: &Decimal, deposit: &Decimal, trade_in: &Decimal) -> Res
             &[trade_in],
             trade_in.clone(),
         ),
-        step(
+    ];
+    if charges.is_zero() {
+        steps.push(step(
             "price",
             PRICE,
             "amount_financed + deposit + trade_in",
             &[financed, deposit, trade_in],
             price,
-        ),
-    ])
+        ));
+    } else {
+        steps.push(step(
+            "financed_charges",
+            charges::FINANCED_CHARGES,
+            "financed_charges",
+            &[charges],
+            charges.clone(),
+        ));
+        steps.push(step(
+            "price",
+            charges::PRICE_NET,
+            "amount_financed - financed_charges + deposit + trade_in",
+            &[financed, charges, deposit, trade_in],
+            price,
+        ));
+    }
+    Ok(steps)
 }
 
 /// The schedule as a printable Markdown table.
@@ -331,9 +359,17 @@ fn worked(
     start: i64,
     upfront: [&Decimal; 2],
     gst_facts: &gst::Facts,
+    extra: &Charges,
 ) -> Result<(Agreement, Worked)> {
     let (agreement, rate, mut steps) = agreement(args, terms)?;
     let financed = &agreement.financed;
+    let financed_charges = extra.financed()?;
+    if !financed_charges.lt(financed)? {
+        return refuse(
+            "chattel_mortgage.charges_exceed_financed",
+            "The fees and stamp duty given as financed come to the amount financed or more; amount_financed must include them and the part of the price it pays.",
+        );
+    }
     let charges = agreement
         .regime
         .total
@@ -349,14 +385,28 @@ fn worked(
     let (rows, periods) = agreement.schedule(&rate, start, &charges, None)?;
     let [deposit, trade_in] = upfront;
     let mut credit = None;
-    if args.deposit.is_some() || args.trade_in.is_some() || args.gst.is_some() {
-        let price = price_steps(financed, deposit, trade_in)?;
-        let price_value = price[2].value.clone();
+    if args.deposit.is_some() || args.trade_in.is_some() || args.gst.is_some() || extra.priced() {
+        let price = price_steps(financed, &financed_charges, deposit, trade_in)?;
+        let price_value = price[price.len() - 1].value.clone();
         steps.extend(price);
         credit = gst::purchase_worked(gst_facts, &price_value)?;
+        let mut input_tax_credit = None;
         if let Some(worked) = &mut credit {
+            input_tax_credit = worked
+                .steps
+                .iter()
+                .find(|s| s.id == "input_tax_credit")
+                .map(|s| s.value.clone());
             steps.append(&mut worked.steps);
         }
+        let not_a_car = matches!(gst_facts, gst::Facts::Registered { car: None, .. });
+        steps.extend(extra.cost_steps(
+            &price_value,
+            input_tax_credit.as_ref(),
+            trade_in,
+            start,
+            not_a_car,
+        )?);
     }
     Ok((agreement, (rate, rows, periods, steps, credit)))
 }
@@ -394,22 +444,40 @@ pub fn chattel_mortgage_schedule(args: &ChattelMortgageArgs) -> Result<Value> {
     let deposit = optional_money(args.deposit)?;
     let trade_in = optional_money(args.trade_in)?;
     let gst_facts = gst::read(args.gst, false)?;
-    let (agreement, (rate, rows, periods, steps, credit)) =
-        precise(|| worked(args, &terms, start, [&deposit, &trade_in], &gst_facts))?;
+    let year_of = |day| match &period {
+        Some(period) => period.income_year(day),
+        None => income_year(day),
+    };
+    let extra = Charges::read(
+        args.fees,
+        args.stamp_duty,
+        args.division_40_cost,
+        &year,
+        &year_of,
+    )?;
+    let (agreement, (rate, rows, periods, steps, credit)) = precise(|| {
+        worked(
+            args,
+            &terms,
+            start,
+            [&deposit, &trade_in],
+            &gst_facts,
+            &extra,
+        )
+    })?;
     let unit = agreement.regime.unit;
     let car_limit = credit.as_ref().and_then(|w| w.car_limit.as_ref());
     let implicit = matches!(terms, Terms::Instalment(_));
     let mut out = derived_result(KIND, &year, steps, rates(&rate, unit, implicit, car_limit)?)?;
-    let (years, across) = precise(|| match &period {
-        Some(period) => by_income_year(&periods, |day| period.income_year(day)),
-        None => by_income_year(&periods, income_year),
-    })?;
-    out["balloon_date"] = json!(dates::format(unit.date(start, agreement.term())));
+    let (years, across) = precise(|| by_income_year(&periods, year_of))?;
+    let balloon_date = unit.date(start, agreement.term());
+    out["balloon_date"] = json!(dates::format(balloon_date));
     out["statement"] = json!(printable(&rows));
     out["schedule"] = Value::Array(rows);
     out["interest_by_income_year"] = years;
     out["interest_across_30_june"] = across;
     out["gst"] = gst::purchase_summary(&gst_facts, &dates::format(start));
+    extra.annotate(&mut out, start, unit.last_day(start, agreement.term()))?;
     if let Some(period) = &period {
         period.annotate(&mut out, &year);
     }

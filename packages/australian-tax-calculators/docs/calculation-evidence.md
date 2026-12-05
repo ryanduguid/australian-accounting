@@ -2131,7 +2131,21 @@ the same car limits.
 | $12,000, 12 monthly instalments from 15 July 2026, December substituted accounting period 2026 | ITAA 1936 s 18; PS LA 2007/21 para 4A and Example 5 | Periods 1 to 5 in 2026-27, period 6 (15 December to 15 January) apart with 17 and 14 days, periods 7 to 12 in 2027-28; the schedule unchanged |
 | Periods ending in November, July, March, May and December | PS LA 2007/21 para 4A, Examples 5 and 6 | In lieu of 2025-26, 2025-26, 2026-27, 2022-23 and 2023-24; a December period given as 2025-26 is refused |
 | 11 and 13 months, 364 days, June ends, 28 and 29 February ends | ITAA 1936 s 18 ('the 12 months ending on some date other than 30 June'); a February end is this worksheet's own limit | Refused |
-| 7 ordinary-year contracts recorded before the substituted accounting period was added | `tests/data/chattel_mortgage_ordinary_year.jsonl` | Unchanged apart from the scope and source fields |
+| 7 ordinary-year contracts recorded before the substituted accounting period was added | `tests/data/chattel_mortgage_ordinary_year.jsonl` | Numerical results unchanged; only the scope and source fields differ (also after fees, duty and the cost were added) |
+| $1,000 at 12%, 3 months, of which $110.00 pays a fee; a $10.00 fee and $30.00 duty paid in cash; $100.00 deposit; other goods, registered, 100% creditable; no car limit | Worked by hand: price $1,000.00 - $110.00 + $100.00 = $990.00; credit $990.00 / 11 = $90.00; cost $990.00 + $30.00 - $90.00 = $930.00 | Interest $20.07 (on the whole $1,000.00, as without the fee); price $990.00; credit $90.00; Division 40 cost $930.00; fees $120.00 set apart, loan 15 July to 14 October 2026 (`loan_term_end`, the day before the 15 October balloon date) |
+| $1,000 at 12%, 3 months, of which $110.00 pays a fee, or $30.00 pays duty, with no deposit, trade-in, GST facts or cost | Worked by hand: price $1,000.00 - $110.00 + $0.00 + $0.00 = $890.00, or $1,000.00 - $30.00 = $970.00 | Financed charges $110.00 (or $30.00); price $890.00 (or $970.00); interest $20.07, as without the charge. The same fee paid in cash leaves no price, as before |
+| Darren's car held from 30 June 2026 and first used in 2026-27, registered, 100% creditable, car limit applies | GST Act s 69-10(1) (limit for the year of first use) and ITAA 1997 s 40-230(1) (limit for the year the purchaser started to hold it) | Credit $69,883 / 11 = $6,353.00; cost $91,242.80 - $6,353.00 = $84,889.80, reduced to the 2025-26 limit, $69,674.00 |
+| Darren's car with $3,000.00 duty, car limit applies | s 40-180(3), s 27-80(1), s 40-230(1); ATO ID 2002/933 | $91,242.80 + $3,000.00 = $94,242.80; less $6,353.00 = $87,889.80, or less $3,176.50 at 50% = $91,066.30; both reduced to the 2026-27 car limit, $69,883.00 |
+| Unregistered car costing $69,883.00 and $69,883.01 from 15 July 2026; $70,000.00 from 30 June 2023 and 1 July 2023 | s 40-230(1): reduced only if the cost exceeds the limit for the financial year the purchaser started to hold the car | $69,883.00 both; $69,883.01 without the car limit; $64,741.00 (2022-23) and $68,108.00 (2023-24) |
+| Fees dated 30 June, 1 July 2026, 30 June and 1 July 2027 for a 12-month loan made on 15 July 2026; with a period ending 31 December 2026, 31 December 2025 to 1 January 2027 | The worksheet's own limit: the income year (or accounting period) the loan is made | The first and last of each set refused, the others taken |
+| $999.98 of fees and $0.01 of duty financed out of $1,000.00, then $999.99 and $0.01 | The price must keep part of the amount financed | Price $0.01; refused |
+| A fee or duty without a date, malformed, the cost with a trade-in or without every GST fact | s 40-185(1) item 4 (a trade-in at market value); s 27-80(1) | Refused |
+| $990.11 financed, registered, accruals, 50% creditable, other goods, no car limit | s 27-80(1); GST Act s 9-90(1). Worked by hand, rounding in this order: GST $990.11 / 11 = $90.0100, $90.01 to the cent; credit $90.01 x 0.5 = $45.005, $45.01 to the cent, 0.5 up, as shown; cost $990.11 - $45.01 = $945.10 | Credit $45.01; cost $945.10, so the credit and the cost shown add back to the price. The credit is rounded to the cent, half up, before it reduces the cost; where only part of the credit is claimable, the cost can differ from one worked on the unrounded credit by up to half a cent (here $945.105, shown as $945.11) |
+| Ben: $40,000.00 at 8%, 48 months from 1 September 2025, $3,600.00 fee that day; the fees as given to `borrowing-expenses` for 2025-26 | s 25-25(4) and (5)(a): 1 September 2025 to 31 August 2029, 1,461 days; $3,600.00 x 303 / 1,461 = $746.6119 | `loan_term_end` 2029-08-31 (balloon date 2029-09-01); $746.61 |
+| $600.00 fee on 29 February 2024 for 60 months from that day; given to `borrowing-expenses` for 2023-24 | s 25-25(4) and (5)(a), months counted as `borrowing-expenses` counts them (Acts Interpretation Act 1901 s 2G(2)): 2029 has no 29 February, so the term ends on 28 February 2029, 1,827 days; 29 February to 30 June 2024 is 1 + 31 + 30 + 31 + 30 = 123 days; $600.00 x 123 / 1,827 = $40.3941 | `loan_term_end` 2029-02-28, the balloon date itself; 1,827 days, $40.39 |
+| A fee dated 14 and 15 October 2026 for the 3-month loan from 15 July 2026 | The term's last day is 14 October 2026; a later fee is refused as this worksheet's limit, not as a finding of law (s 25-25(1) tests what the expenditure is for, not its date) | Taken; refused (`chattel_mortgage.fee_after_term`) |
+| `car_limit` true with `gst` asset `other` | The facts contradict: the GST facts say the goods are not a car | Refused |
+| Fees and duty dated 1 January, 30 June and 1 July 1900, 31 December 2099, 30 June, 1 July and 31 December 2100, with and without a substituted accounting period | Inside the dates read (1900 to 2100) but outside the year the loan is made; outside them, malformed | Refused as outside the year, or as malformed, never a failure |
 
 ### Substituted accounting period
 
@@ -2170,7 +2184,9 @@ balancers)'; the scope excludes them. It also excludes a partnership that
 becomes or ceases to be a VCLP, an ESVCLP, an AFOF or a VCMP during the
 contract: s 18A(1) then ends the accounting period immediately before that day
 and starts another, which the worksheet does not follow (the shorter period
-itself is not 12 months and is refused). With a substituted accounting period
+itself is not 12 months and is refused). Under s 18A(2) the section does not
+apply to an event on the day an accounting period begins, which leaves the
+periods as they are, so that case is in scope. With a substituted accounting period
 `start_date` must still fall from 1 July 2022 to 30 June 2027, the dates the
 compilations above cover. GST attribution follows tax periods and the s 69-10
 car limit the financial year of first use, so neither changes.
@@ -2180,6 +2196,101 @@ car limit the financial year of first use, so neither changes.
 [PS LA 2007/21](https://www.ato.gov.au/law/view/document?docid=PSR/PS200721/NAT/ATO/00001),
 [Entities with a substituted accounting period](https://www.ato.gov.au/businesses-and-organisations/corporate-tax-measures-and-assurance/large-business/compliance-and-governance/entities-with-a-substituted-accounting-period)
 and [Substituted accounting periods](https://www.ato.gov.au/tax-and-super-professionals/for-tax-professionals/prepare-and-lodge/registered-agent-lodgment-program/due-dates-for-tax-returns-by-client-type/substituted-accounting-periods).
+
+### Fees, stamp duty and the Division 40 cost
+
+Added on 6 December 2026, with every source read that day on the ATO's legal
+database.
+
+- **Fees.** ITAA 1997 s 25-25(1): 'You can deduct expenditure you incur for
+  borrowing money, to the extent that you use the money for the purpose of
+  producing assessable income. In most cases the deduction is spread over the
+  period of the loan.' Subsection (4) spreads it by days, and subsection (5)
+  makes the period of the loan the shortest of the original contract's period,
+  the period to repayment and 5 years from the first borrowing. Subsection (6)
+  deducts the whole in the year incurred when the total of every amount of
+  borrowing expenditure incurred in that year, at its income-producing
+  proportion, is $100 or less. That test needs every borrowing of the year and
+  the income use, which this worksheet does not see, so it lists the fees
+  apart with `loan_start` and `loan_term_end` for `borrowing-expenses-schedule`
+  and works no deduction. Subsection (4) counts the days of the period of the
+  loan, its first and last day included: its example's 'original period of
+  the loan is 4 years starting on 1 September 1997' is '1,461 days', 1
+  September 1997 to 31 August 2001. The contract's period ends the day before
+  the balloon date (a 48-month loan from 1 September 2025 ends on 31 August
+  2029, as the half-open schedule periods show), which is shorter than the
+  period to repayment on the balloon date (s 25-25(5)(b), which counts the
+  repayment day), so `loan_term_end` is that last day, the date
+  `borrowing-expenses` takes under that name ('the last day of the period the
+  original loan contract specifies'). For Ben's $3,600.00 on that loan the
+  hand-off gives 303 ÷ 1,461 × $3,600.00 = $746.6119, so $746.61, for
+  2025-26; the balloon date (1,462 days) would give $746.10. Months are
+  counted as `borrowing-expenses` counts them (`dates::months_end`, Acts
+  Interpretation Act 1901 s 2G(2)): when the start's day of the month does
+  not exist in the final month, the term's last day is that month's last
+  day, which is the balloon date itself (60 months from 29 February 2024 end
+  on 28 February 2029). The worksheet takes the contract's period to end on
+  the term's last day as derived from the schedule; s 25-25(5)(a) takes 'the
+  period of the loan as specified in the original loan contract', so a
+  contract that states a different end date is run through
+  `borrowing-expenses` with that date. Step 1 of
+  s 25-25(4) takes the whole expenditure in the income year the period of the
+  loan begins; this worksheet takes only a fee incurred in the income year the
+  loan is made, its own limit (a fee incurred in an earlier year is refused,
+  not because step 1 excludes it), and refuses a fee dated after the term's
+  last day, also its own limit (s 25-25(1) tests what the expenditure is
+  for, not a date); a periodic fee is out of scope. A fee is not
+  interest and not consideration for the goods, so a financed fee stays in the
+  amount the interest is worked on and comes out of the price on which the
+  credit is worked.
+- **Stamp duty.** ITAA 1997 s 40-180(3): 'The first element of cost includes
+  an amount you paid or are taken to have paid in relation to starting to hold
+  the depreciating asset if that amount is directly connected with holding the
+  asset.' The operator establishes that the duty given is such an amount (for
+  example, duty on a vehicle's transfer); no ATO page read names stamp duty on
+  a car, so this is the operator's fact, not the worksheet's finding. Duty on
+  the loan is out of scope.
+- **Division 40 cost.** s 40-175 gives cost 2 elements; s 40-180(1) works the
+  first out when the purchaser began to hold the asset, as the amounts taken to
+  have been paid under s 40-185(1) (item 1, an amount paid; item 2, a
+  liability incurred; item 4, a non-cash benefit at its market value, which is
+  why a trade-in is refused). s 27-80(1) reduces the cost by the input tax
+  credit for the acquisition when, by paragraph (c), 'the entity can deduct
+  amounts for the asset under Division 40 or 328'; the operator establishes
+  that in asking for the cost. s 40-230(1): 'The first element of the cost of a
+  car designed mainly for carrying passengers (after applying section 40-225
+  and Subdivision 27-B) is reduced to the car limit for the financial year in
+  which you started to hold it if its cost exceeds that limit'; under s 40-230(2)
+  the car limit does not apply to a car '(a) fitted out for transporting
+  disabled people in wheelchairs for profit; or (b) whose first element of
+  cost exceeds that limit only because of modifications made to enable an
+  individual with a disability to use it for a taxable purpose', so the
+  operator gives `car_limit`. ATO ID 2002/933
+  reduces a $79,500 car's cost by the maximum $5,012 credit before the $55,134
+  limit, and the ATO's 'Guide to depreciating assets 2026' says to 'reduce the
+  cost of the car by GST input tax credits' before applying the limit. The
+  limits are the ones the GST credit uses, by the financial year of
+  `start_date` here rather than the year of first use. Out of scope: s 40-225
+  (a discount referable to another asset), a market value cost under
+  s 40-180(2), a jointly held car (s 40-230(4)), a pooled asset (s 27-80(6)),
+  the second element and any GST on a fee or the duty. Any other amount paid
+  in relation to starting to hold the goods that is not in the price or the
+  duty given (such as a separate acquisition charge) is outside the cost
+  worked out, which is then incomplete.
+- **Confirmed at the source.** ss 25-25, 27-80 and 40-230 as quoted here
+  match the Federal Register of Legislation's compilation 268 of ITAA 1997
+  (in force 1 October 2026), read on 6 December 2026: volume 1 live, volume
+  2 (s 40-230) from its Wayback Machine copy of 17 November 2026, as the
+  live page refused the request.
+
+[s 25-25](https://www.ato.gov.au/law/view/document?docid=PAC/19970038/25-25),
+[s 27-80](https://www.ato.gov.au/law/view/document?docid=PAC/19970038/27-80),
+[s 40-175](https://www.ato.gov.au/law/view/document?docid=PAC/19970038/40-175),
+[s 40-180](https://www.ato.gov.au/law/view/document?docid=PAC/19970038/40-180),
+[s 40-185](https://www.ato.gov.au/law/view/document?docid=PAC/19970038/40-185),
+[s 40-230](https://www.ato.gov.au/law/view/document?docid=PAC/19970038/40-230),
+[ATO ID 2002/933](https://www.ato.gov.au/law/view/document?docid=AID/AID2002933)
+and the [Guide to depreciating assets 2026](https://www.ato.gov.au/law/view/document?docid=SAV/DEPRECIATING/00001).
 
 ## Loan transactions
 

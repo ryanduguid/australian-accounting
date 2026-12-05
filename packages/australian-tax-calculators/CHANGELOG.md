@@ -4,6 +4,21 @@
 
 ### Added
 
+- `chattel-mortgage-schedule` takes optional dated `fees` and `stamp_duty`
+  (`date`, `amount`, `financed`), incurred in the income year the loan is
+  made, and `division_40_cost` (`car_limit`). Fees are listed apart as
+  borrowing expenses (ITAA 1997 s 25-25) with the loan's start and the
+  term's last day (`loan_term_end`, the day before `balloon_date`, or the
+  final month's last day when it lacks the start's day of the month, as
+  `borrowing-expenses` takes it); a financed fee or duty stays in the amount
+  the interest is worked on and comes out of the price. The Division 40 cost is the price and the duty
+  (s 40-180(3)) less the input tax credit (s 27-80(1)), reduced for a car to
+  the car limit for the financial year of `start_date` (s 40-230(1)). New
+  codes `chattel_mortgage.charge_invalid`, `chattel_mortgage.charge_undated`,
+  `chattel_mortgage.charge_outside_year`,
+  `chattel_mortgage.charges_exceed_financed`,
+  `chattel_mortgage.cost_unsupported` and `chattel_mortgage.fee_after_term`.
+  Numerical results without them are unchanged.
 - `chattel-mortgage-schedule` takes an optional
   `substituted_accounting_period` (`start` and `end`): the 12 months ending on
   a day other than in June or on 28 or 29 February that `start_date` falls in

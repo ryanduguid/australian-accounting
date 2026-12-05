@@ -525,6 +525,10 @@ fn a_rate_or_term_outside_the_worksheet_is_refused_with_its_code() {
         code(json!({"substituted_accounting_period": sap})),
         "input.field_unknown"
     );
+    // So do fees, stamp duty and the Division 40 cost.
+    for key in ["fees", "stamp_duty", "division_40_cost"] {
+        assert_eq!(code(json!({ key: {} })), "input.field_unknown", "{key}");
+    }
 }
 
 #[test]

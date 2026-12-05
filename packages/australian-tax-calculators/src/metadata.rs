@@ -1912,7 +1912,7 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
         ),
         "chattel_mortgage_schedule" => (
             "2026-12-06",
-            "ITAA 1997 ss 8-1, 240-10 and 995-1 'hire purchase agreement', compilation 268 (1 October 2026); GST Act ss 9-75, 9-90, 11-25, 11-30, 29-10, 40-5 and 69-10, compilation 96 (1 January 2026); the ATO's GST issues register 'Financial services - questions and answers' (issues 1.1, 1.14 and 1.19 to 1.21, updated to 2 May 2013), TR 93/16 (paras 2, 18 and 28 to 31) and 'Purchasing a motor vehicle' (last updated 3 June 2026: the 2026-27 car limit and Darren's example); for the earlier contracts, ITAA 1997 compilations 234 and 243, GST Act compilations 89 and 90, and the ATO's 'Assets and exclusions', Table 2; for a substituted accounting period, ITAA 1936 ss 18 and 18A (compilations 179A, 1 July 2022, and 193, 1 October 2026), ITAA 1997 s 4-10(2) and the ATO's PS LA 2007/21 para 4A (amended to 18 July 2024)",
+            "ITAA 1997 ss 8-1, 240-10 and 995-1 'hire purchase agreement', compilation 268 (1 October 2026); GST Act ss 9-75, 9-90, 11-25, 11-30, 29-10, 40-5 and 69-10, compilation 96 (1 January 2026); the ATO's GST issues register 'Financial services - questions and answers' (issues 1.1, 1.14 and 1.19 to 1.21, updated to 2 May 2013), TR 93/16 (paras 2, 18 and 28 to 31) and 'Purchasing a motor vehicle' (last updated 3 June 2026: the 2026-27 car limit and Darren's example); for the earlier contracts, ITAA 1997 compilations 234 and 243, GST Act compilations 89 and 90, and the ATO's 'Assets and exclusions', Table 2; for a substituted accounting period, ITAA 1936 ss 18 and 18A (compilations 179A, 1 July 2022, and 193, 1 October 2026), ITAA 1997 s 4-10(2) and the ATO's PS LA 2007/21 para 4A (amended to 18 July 2024); for fees, stamp duty and the Division 40 cost, ITAA 1997 ss 25-25, 27-80, 40-175, 40-180, 40-185 and 40-230 on the ATO's legal database, ATO ID 2002/933 and the ATO's 'Guide to depreciating assets 2026' (car limit), read on 6 December 2026",
         ),
         "loan_transactions" => (
             "2026-11-19",
@@ -4880,6 +4880,18 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
                 "substituted_accounting_period",
                 "object of start and end (YYYY-MM-DD): the substituted accounting period (ITAA 1936 s 18) that start_date falls in, the 12 months ending on a day other than in June or on 28 or 29 February, in lieu of the income year given (PS LA 2007/21 para 4A); later periods end on the same day each year. The interest is then totalled by these periods; the ordinary 1 July to 30 June year when omitted",
             ),
+            (
+                "fees",
+                "list of 1 to 20 objects of date (YYYY-MM-DD), amount (AUD above nil) and financed (boolean, true when amount_financed includes it): each a fee for borrowing the money, incurred in the income year (or substituted accounting period) the loan is made. A fee without a date, or dated after the term's last day, is refused. They are set apart as borrowing expenses (ITAA 1997 s 25-25) with the loan's start and term end, and a financed fee is taken out of the price",
+            ),
+            (
+                "stamp_duty",
+                "object of date (YYYY-MM-DD), amount (AUD above nil) and financed (boolean): stamp duty paid in relation to starting to hold the goods, such as duty on a vehicle's transfer, incurred in the income year (or substituted accounting period) the loan is made. It is in the goods' cost (ITAA 1997 s 40-180(3)), and taken out of the price when financed",
+            ),
+            (
+                "division_40_cost",
+                "object of car_limit (boolean, true for a car designed mainly for carrying passengers that s 40-230(2) does not except): asks for the goods' Division 40 cost, the price and stamp duty less the input tax credit (ITAA 1997 ss 40-180 and 27-80(1)), reduced for a car to the car limit for the financial year of start_date (s 40-230(1)). Needs the gst facts; refused with a trade-in, or with car_limit true when the gst asset is other",
+            ),
         ],
         "rental_property" => vec![(
             "other_taxable_income",
@@ -5887,7 +5899,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
         "chattel_mortgage_schedule" => vec![
             (
                 "amount_financed",
-                "AUD, the amount lent and paid to the supplier for the goods: the price less any deposit or trade-in",
+                "AUD, the amount lent: paid to the supplier for the goods (the price less any deposit or trade-in), with any fees and stamp duty given as financed",
             ),
             (
                 "instalments",
