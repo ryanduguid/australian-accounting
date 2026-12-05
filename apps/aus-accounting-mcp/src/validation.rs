@@ -171,6 +171,10 @@ fn boolean(
 }
 
 pub fn arguments(name: &str, input: &Value) -> Result<Value, String> {
+    // This native-only tool delegates the exact JSON request to the engine's validator.
+    if name == "get_bas_preparation_checklist" {
+        return Ok(input.clone());
+    }
     let rule = &RULES[name];
     let mut errors = vec![];
     let result = validate(rule, Some(input), "", &Value::Null, &mut errors);
