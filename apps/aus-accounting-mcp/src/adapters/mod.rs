@@ -51,6 +51,7 @@ fn evaluate_domain(name: &str, input: &Value) -> Result<Value, String> {
         "get_div7a_benchmark_rate" => div7a::rate(input),
         "review_div7a_loan" => div7a::loan(input),
         "get_lodgment_due_dates" => lodgment(input),
+        "get_bas_preparation_checklist" => lodgment_calendar::api::evaluate("bas-checklist", input),
         "list_ato_benchmark_industries" => benchmarks::list(input),
         "get_ato_benchmarks" => benchmarks::compare(input),
         "calculate_tax_worksheet" => tax::calculate(input),

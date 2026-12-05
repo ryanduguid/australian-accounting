@@ -27,6 +27,9 @@ pub fn read(uri: &str) -> Result<Value, String> {
         .clone();
     match uri {
         "aus-accounting://scope" => {
+            value["review_tools"]["get_bas_preparation_checklist"] =
+                crate::contracts::tool("get_bas_preparation_checklist").unwrap()["description"]
+                    .clone();
             value["calculation_worksheets"] = crate::adapters::tax::advertised_worksheets()?;
             for name in RETRIEVAL_FOLDERS {
                 let configured = std::env::var_os(name)

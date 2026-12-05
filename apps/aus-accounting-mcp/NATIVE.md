@@ -366,6 +366,15 @@ requires; the release moves these notes there. Against the published 0.7.1:
 
 New tools and command:
 
+- `get_bas_preparation_checklist` prepares one monthly or quarterly 2026-27
+  BAS for a GST-registered business. It accepts the native calendar engine's
+  `bas-checklist` request. The response carries preparation steps, labels,
+  records, due dates, citations and the date the checklist sources were read.
+  Missing date facts can produce `UNKNOWN`. The caller supplies the basis,
+  reporting method and obligations. This tool does not determine amounts,
+  lodge a statement or make a payment. Read `sources_read` and each item's
+  citation for checklist source dates. The native server supplies this tool.
+
 - `get_reviewed_rate` returns one bundled, reviewed ATO rate or threshold for a
   date in 2025-26 or 2026-27, with its source page and verbatim quote. Any other
   date, a date outside the record's period or an unknown id is refused with no
