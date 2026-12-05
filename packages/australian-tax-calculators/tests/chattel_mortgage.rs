@@ -216,6 +216,21 @@ fn darren_s_car_credit_is_capped_at_one_eleventh_of_the_car_limit() {
     }
     assert!(r["amounts"].get("credit_on_interest").is_none());
     assert_eq!(r["rates"]["car_limit"], "69883");
+    for (year, date, first_use, credit) in [
+        ("2022-23", "2022-07-01", "2022-23", "5885.55"),
+        ("2022-23", "2023-06-30", "2022-23", "5885.55"),
+        ("2023-24", "2023-07-01", "2023-24", "6191.64"),
+        ("2023-24", "2024-06-30", "2022-23", "5885.55"),
+    ] {
+        let mut earlier = facts("1", "accruals");
+        earlier["year"] = json!(year);
+        earlier["start_date"] = json!(date);
+        earlier["gst"]["first_used_year"] = json!(first_use);
+        let schedule = run(earlier);
+        let scope = schedule["scope"].as_str().unwrap();
+        assert!(scope.contains("$64,741 for 2022-23") && scope.contains("$68,108 for 2023-24"));
+        assert_eq!(amount(&schedule, "input_tax_credit"), credit, "{date}");
+    }
     let said = r["gst"]["attributable"].as_str().unwrap();
     assert!(
         said.contains("s 29-10(1)") && said.contains("issue 1.21"),

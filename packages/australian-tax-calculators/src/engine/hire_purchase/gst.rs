@@ -103,7 +103,7 @@ fn car(fields: &Map<String, Value>) -> Result<Option<Car>> {
                 return refuse(
                     "hire_purchase.car_limit_unknown",
                     format!(
-                        "gst: first_used_year must be 2024-25, 2025-26 or 2026-27, the financial years whose car limit the ATO has published; {y} is not one."
+                        "gst: first_used_year {y} has no car limit in this worksheet. Choose a financial year from 2022-23 to 2026-27."
                     ),
                 );
             }

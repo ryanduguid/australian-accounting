@@ -4,6 +4,10 @@
 
 ### Changed
 
+- Hire purchase and chattel mortgage schedules accept contracts starting in
+  2022-23 and 2023-24. The passenger car credit uses the limit for the year
+  the customer first uses the car.
+
 - `payroll-tax-group` refuses a group member whose `interstate_wages` is
   omitted in every jurisdiction (`payroll_tax_group.fact_invalid`), as each
   Act works the group's result on its actual interstate wages; state

@@ -495,6 +495,23 @@ fn a_capped_hire_purchase_caps_only_the_verified_goods_credit() {
     assert!(r["gst"].get("attributable").is_none());
     assert_eq!(r["journals"]["gst_booked"], false);
 
+    for (year, date, first_use, limit, credit) in [
+        ("2022-23", "2022-07-01", "2022-23", "64741", "7408.93"),
+        ("2022-23", "2023-06-30", "2022-23", "64741", "7408.93"),
+        ("2023-24", "2023-07-01", "2023-24", "68108", "7715.02"),
+        ("2023-24", "2024-06-30", "2022-23", "64741", "7408.93"),
+    ] {
+        let mut earlier = input.clone();
+        earlier["year"] = json!(year);
+        earlier["start_date"] = json!(date);
+        earlier["gst"]["first_used_year"] = json!(first_use);
+        let schedule = run(earlier).unwrap();
+        let scope = schedule["scope"].as_str().unwrap();
+        assert!(scope.contains("$64,741 for 2022-23") && scope.contains("$68,108 for 2023-24"));
+        assert_eq!(schedule["rates"]["car_limit"], limit, "{date}");
+        assert_eq!(amount(&schedule, "input_tax_credit"), credit, "{date}");
+    }
+
     input["gst"]["creditable_purpose"] = json!("0.5");
     assert_eq!(
         amount(&run(input.clone()).unwrap(), "input_tax_credit"),

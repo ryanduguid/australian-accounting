@@ -124,6 +124,17 @@ fn register(csv: &str) -> Value {
     serde_json::from_str(&out).unwrap()
 }
 
+#[test]
+fn register_accepts_both_historical_agreements_and_reports_paid_balances() {
+    let csv = format!(
+        "{HEADER}\nHP,Example,Lender,hire_purchase,2022-07-01,1200,100,12,monthly,in_arrears,0\nCM,Example,Lender,chattel_mortgage,2023-07-01,1200,100,12,monthly,in_arrears,0\n"
+    );
+    let result = register(&csv);
+    for id in ["HP", "CM"] {
+        assert_eq!(contract(&result, id)["outstanding"], "0.00", "{id}");
+    }
+}
+
 /// Cents, worked apart from the crate's decimals.
 fn cents(value: &Value) -> i64 {
     let text = value
@@ -781,10 +792,10 @@ fn a_malformed_line_is_refused_with_its_number() {
             with(
                 &good
                     .replace("HP-1,", "HP-2,")
-                    .replace("2026-03-01", "2023-05-01"),
+                    .replace("2026-03-01", "2022-05-01"),
             ),
             "period.unsupported",
-            "line 3 (contract HP-2): Unsupported period '2022-23'",
+            "line 3 (contract HP-2): Unsupported period '2021-22'",
         ),
         (
             with(
