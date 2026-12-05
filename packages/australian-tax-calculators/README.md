@@ -2345,9 +2345,14 @@ consideration less any deposit or trade-in, s 240-25(3)), the instalments,
 any balloon, whether instalments fall at each period's end (`in_arrears`) or
 start (`in_advance`), and the start date, which must fall in the income year
 given (2022-23 to 2026-27). The schedule calculates the credit for the
-acquisition. The first consideration or an earlier invoice determines the
-attribution period. For a later BAS, check the four-year claiming limit under
-GST Act s 93-5 with the `gst-credit-time-limit` worksheet. The schedule
+acquisition. For an ordinary hire purchase supply, the first consideration or
+an earlier invoice determines the attribution period, including for a cash
+basis hirer under GST Act s 158-5. If an invoice separately identifies goods
+and finance supplies, the preparer determines attribution for each supply.
+For a later BAS, the four-year limit runs from the GST return due date for the
+original attribution period, disregarding the requirement to hold a tax
+invoice. Check GST Act ss 93-5 and 93-10 with `gst-credit-time-limit`.
+The schedule
 works out the implicit interest rate, the compound rate at which the payments
 repay the amount financed, as step 3 of s 240-60(1) does, and each period's
 notional interest is the outstanding notional loan principal, less an

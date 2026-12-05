@@ -127,10 +127,10 @@ fn register(csv: &str) -> Value {
 #[test]
 fn register_accepts_both_historical_agreements_and_reports_paid_balances() {
     let csv = format!(
-        "{HEADER}\nHP,Example,Lender,hire_purchase,2022-07-01,1200,100,12,monthly,in_arrears,0\nCM,Example,Lender,chattel_mortgage,2023-07-01,1200,100,12,monthly,in_arrears,0\n"
+        "{HEADER}\nHP,Example,Lender,hire_purchase,2022-07-01,1200,100,12,monthly,in_arrears,0\nCM,Example,Lender,chattel_mortgage,2023-07-01,1200,100,12,monthly,in_arrears,0\nHPJune,Example,Lender,hire_purchase,2023-06-30,1200,100,12,monthly,in_arrears,0\nCMJune,Example,Lender,chattel_mortgage,2024-06-30,1200,100,12,monthly,in_arrears,0\n"
     );
     let result = register(&csv);
-    for id in ["HP", "CM"] {
+    for id in ["HP", "CM", "HPJune", "CMJune"] {
         assert_eq!(contract(&result, id)["outstanding"], "0.00", "{id}");
     }
 }

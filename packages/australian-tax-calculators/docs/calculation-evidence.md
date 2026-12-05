@@ -1866,9 +1866,17 @@ of ITAA 1997 ss 8-1, 40-230 and Division 240 and GST Act ss 11-25, 29-10 and
 uses the car limit for the year of first use. The ATO gives $64,741 for 2022-23
 and $68,108 for 2023-24. For a purchase whose GST exceeds the cap and full
 creditable use, one eleventh rounds to $5,885.55 and $6,191.64 respectively.
-The hire purchase fixture adds $1,523.38 GST on the separately invoiced
-finance supply. The four-year limit on claiming an old credit is a separate
-question under GST Act s 93-5. See `gst-credit-time-limit`.
+The hire purchase fixture adds $1,523.38 GST on finance separately itemised
+on the held tax invoice. One invoice may identify both supplies. The preparer
+determines attribution for each supply. For an ordinary hire purchase supply,
+the first consideration or an earlier invoice determines attribution under
+GST Act ss 29-10(1) and 158-5, including when the hirer accounts on a cash basis.
+
+Under GST Act s 93-5, the four-year period runs from the return due date for
+the original attribution period, disregarding the requirement to hold a tax
+invoice. Check the exceptions in s 93-10 when assessing a later claim.
+The `gst-credit-time-limit` worksheet handles this separately.
+[ATO time limit on GST credits](https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/claiming-gst-credits/time-limits-on-gst-credits-and-refunds)
 
 Sources checked on 5 December 2026. [ATO Table 2, yearly car limit](https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/depreciation-and-capital-expenses-and-allowances/simpler-depreciation-for-small-business/assets-and-exclusions), [ITAA 1997 at 1 July 2022](https://www.legislation.gov.au/C2004A05138/2022-07-01), [ITAA 1997 at 1 July 2023](https://www.legislation.gov.au/C2004A05138/2023-07-01), [GST Act at 1 July 2022](https://www.legislation.gov.au/C2004A00446/2022-06-22) and [GST Act at 1 July 2023](https://www.legislation.gov.au/C2004A00446/2023-07-01).
 
