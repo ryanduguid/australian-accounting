@@ -1527,6 +1527,12 @@ paying WET' (QC22762), 'Wine equalisation tax (WET)' (QC33703, 1 May 2025)
 and 'Instructions for completing your BAS' (QC17458, 14 September 2026) were
 read that day, as was the Library's GST collection at ¶22-280 and ¶22-290.
 
+Sections 5-5(3) and 19-15(1) apply 29% to the applicable value. The worksheet
+rounds the resulting tax and eligible rebate half up to cents for each dealing.
+For example, one unit out of 7 units sold for $70.12 has a displayed value of
+$10.02. Applying 29% to $70.12 / 7 gives $2.90. BAS labels use the whole-dollar
+period totals. [Wine Equalisation Tax Act 1999, Divisions 5, 9 and 19](https://www.legislation.gov.au/C2004A00452/2026-04-01/2026-04-01/text/original/pdf)
+
 The Act fixes no value basis for the 10% wholesale share of s 9-25(3), so the
 command takes it as a stated fact. The ATO rounds its tasting bottle's
 notional wholesale selling price to $5.83 where this command gives $5.84; the
