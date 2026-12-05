@@ -2344,7 +2344,16 @@ caller establishes the amount financed (the notional loan principal: the
 consideration less any deposit or trade-in, s 240-25(3)), the instalments,
 any balloon, whether instalments fall at each period's end (`in_arrears`) or
 start (`in_advance`), and the start date, which must fall in the income year
-given (2024-25 to 2026-27). The worksheet does not take an interest rate: it
+given (2022-23 to 2026-27). The schedule calculates the credit for the
+acquisition. For an ordinary hire purchase supply, the first consideration or
+an earlier invoice determines the attribution period, including for a cash
+basis hirer under GST Act s 158-5. If an invoice separately identifies goods
+and finance supplies, the preparer determines attribution for each supply.
+For a later BAS, the four-year limit runs from the GST return due date for the
+original attribution period, disregarding the requirement to hold a tax
+invoice. Use `gst-credit-time-limit` for the ordinary s 93-5 limit. Assess
+any applicable s 93-10 exceptions separately.
+The schedule
 works out the implicit interest rate, the compound rate at which the payments
 repay the amount financed, as step 3 of s 240-60(1) does, and each period's
 notional interest is the outstanding notional loan principal, less an
@@ -2461,7 +2470,8 @@ figure, and `gst.missing` names it; an unregistered hirer's credit is nil.
 `first_used_year` may come before the agreement's year, as for a car first
 used under an earlier hire. A passenger car worth more than the car limit for
 the year it is first used
-($69,674 for 2024-25 and 2025-26, $69,883 for 2026-27), where the hirer may
+($64,741 for 2022-23, $68,108 for 2023-24, $69,674 for 2024-25 and 2025-26
+and $69,883 for 2026-27), where the hirer may
 not quote an ABN for luxury car tax, needs `gst.separate_tax_invoice`.
 Set `tax_invoice_held` to true only if a held tax invoice separately identifies
 the taxable goods and any finance supply. Supply `goods_consideration`,
@@ -2497,7 +2507,7 @@ purchase: it is not a hire purchase agreement (ITAA 1997 s 995-1), so
 Division 240 does not apply. The caller establishes the amount financed, the
 number of `instalments` and their `frequency` (as for `hire_purchase_schedule`,
 monthly when omitted), the `balloon`, `timing`, the `start_date` (the day of
-the purchase and the loan, in the income year given, 2024-25 to 2026-27) and
+the purchase and the loan, in the income year given, 2022-23 to 2026-27) and
 either the `instalment` or a stated `annual_rate`. Given the instalment, the
 rate is the one the payments imply, found as `hire_purchase_schedule` finds
 it. Given `annual_rate`, for monthly or weekly instalments in arrears only,

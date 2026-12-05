@@ -10,6 +10,22 @@ use australian_tax_calculators::api;
 use australian_tax_calculators::decimal::{Decimal, Rounding};
 use serde_json::{Value, json};
 
+#[test]
+fn the_finance_worksheets_extend_only_the_two_contract_schedules() {
+    use australian_tax_calculators::metadata::supported_periods;
+    for kind in ["hire_purchase_schedule", "chattel_mortgage_schedule"] {
+        assert_eq!(
+            supported_periods(kind),
+            ["2022-23", "2023-24", "2024-25", "2025-26", "2026-27"]
+        );
+    }
+    assert_eq!(
+        supported_periods("loan_transactions"),
+        ["2024-25", "2025-26", "2026-27"]
+    );
+    assert_eq!(supported_periods("trade_in"), ["2025-26", "2026-27"]);
+}
+
 fn run(overrides: Value) -> Result<Value, String> {
     let mut input = json!({
         "amount_financed": "45000.00", "instalment": "850.00", "instalments": 60,
@@ -494,7 +510,7 @@ fn a_rate_or_term_outside_the_worksheet_is_refused_with_its_code() {
         "input.date_invalid"
     );
     assert_eq!(code(json!({"balloon": "-1.00"})), "input.amount_invalid");
-    assert_eq!(code(json!({"year": "2023-24"})), "period.unsupported");
+    assert_eq!(code(json!({"year": "2021-22"})), "period.unsupported");
     assert_eq!(
         code(json!({"scope_confirmed": false})),
         "scope.not_confirmed"

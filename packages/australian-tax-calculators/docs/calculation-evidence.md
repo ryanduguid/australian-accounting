@@ -1860,6 +1860,26 @@ exist) gives the same day, so both readings agree.
 
 ## Hire purchase schedule
 
+For agreements starting in 2022-23 or 2023-24, the starting-year compilations
+of ITAA 1997 ss 8-1, 40-230 and Division 240 and GST Act ss 11-25, 29-10 and
+69-10 apply the same schedule and credit methods used below. Section 69-10
+uses the car limit for the year of first use. The ATO gives $64,741 for 2022-23
+and $68,108 for 2023-24. For a purchase whose GST exceeds the cap and full
+creditable use, one eleventh rounds to $5,885.55 and $6,191.64 respectively.
+The hire purchase fixture adds $1,523.38 GST on finance separately itemised
+on the held tax invoice. One invoice may identify both supplies. The preparer
+determines attribution for each supply. For an ordinary hire purchase supply,
+the first consideration or an earlier invoice determines attribution under
+GST Act ss 29-10(1) and 158-5, including when the hirer accounts on a cash basis.
+
+Under GST Act s 93-5, the four-year period runs from the return due date for
+the original attribution period, disregarding the requirement to hold a tax
+invoice. The `gst-credit-time-limit` worksheet applies the ordinary s 93-5
+limit. The preparer assesses any applicable s 93-10 exceptions separately.
+[ATO time limit on GST credits](https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/claiming-gst-credits/time-limits-on-gst-credits-and-refunds)
+
+Sources checked on 5 December 2026. [ATO Table 2, yearly car limit](https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/depreciation-and-capital-expenses-and-allowances/simpler-depreciation-for-small-business/assets-and-exclusions), [ITAA 1997 at 1 July 2022](https://www.legislation.gov.au/C2004A05138/2022-07-01), [ITAA 1997 at 1 July 2023](https://www.legislation.gov.au/C2004A05138/2023-07-01), [GST Act at 1 July 2022](https://www.legislation.gov.au/C2004A00446/2022-06-22) and [GST Act at 1 July 2023](https://www.legislation.gov.au/C2004A00446/2023-07-01).
+
 This worksheet was added on 15 November 2026. ITAA 1997 ss 240-17, 240-55 and
 240-60 were read that day on the ATO's legal database and in compilation 268
 (1 October 2026) on the Federal Register of Legislation. Section 240-60(1)'s
@@ -2040,6 +2060,9 @@ a present value check and balanced journals.
 | $50,000, 260 weekly payments of $230 and a $5,000 balloon | The payments discounted at the rate shown | $50,000 to within a cent |
 
 ## Chattel mortgage schedule
+
+The [historical contract year checks](#hire-purchase-schedule) above also cover
+the purchaser’s car credit in these schedules.
 
 This worksheet was added on 19 November 2026, with every source below read
 that day (AEDT). ITAA 1997 compilation 268 (1 October 2026): s 8-1 in
