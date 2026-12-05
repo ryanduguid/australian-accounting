@@ -2131,7 +2131,13 @@ the same car limits.
 | $12,000, 12 monthly instalments from 15 July 2026, December substituted accounting period 2026 | ITAA 1936 s 18; PS LA 2007/21 para 4A and Example 5 | Periods 1 to 5 in 2026-27, period 6 (15 December to 15 January) apart with 17 and 14 days, periods 7 to 12 in 2027-28; the schedule unchanged |
 | Periods ending in November, July, March, May and December | PS LA 2007/21 para 4A, Examples 5 and 6 | In lieu of 2025-26, 2025-26, 2026-27, 2022-23 and 2023-24; a December period given as 2025-26 is refused |
 | 11 and 13 months, 364 days, June ends, 28 and 29 February ends | ITAA 1936 s 18 ('the 12 months ending on some date other than 30 June'); a February end is this worksheet's own limit | Refused |
-| 7 ordinary-year contracts recorded before the substituted accounting period was added | `tests/data/chattel_mortgage_ordinary_year.jsonl` | Unchanged apart from the scope and source fields |
+| 7 ordinary-year contracts recorded before the substituted accounting period was added | `tests/data/chattel_mortgage_ordinary_year.jsonl` | Unchanged apart from the scope and source fields (also after fees, duty and the cost were added) |
+| $1,000 at 12%, 3 months, of which $110.00 pays a fee; a $10.00 fee and $30.00 duty paid in cash; $100.00 deposit; other goods, registered, 100% creditable; no car limit | Worked by hand: price $1,000.00 - $110.00 + $100.00 = $990.00; credit $990.00 / 11 = $90.00; cost $990.00 + $30.00 - $90.00 = $930.00 | Interest $20.07 (on the whole $1,000.00, as without the fee); price $990.00; credit $90.00; Division 40 cost $930.00; fees $120.00 set apart, loan 15 July to 15 October 2026 |
+| Darren's car with $3,000.00 duty, car limit applies | s 40-180(3), s 27-80(1), s 40-230(1); ATO ID 2002/933 | $91,242.80 + $3,000.00 = $94,242.80; less $6,353.00 = $87,889.80, or less $3,176.50 at 50% = $91,066.30; both reduced to the 2026-27 car limit, $69,883.00 |
+| Unregistered car costing $69,883.00 and $69,883.01 from 15 July 2026; $70,000.00 from 30 June 2023 and 1 July 2023 | s 40-230(1): reduced only if the cost exceeds the limit for the financial year the purchaser started to hold the car | $69,883.00 both; $69,883.01 without the car limit; $64,741.00 (2022-23) and $68,108.00 (2023-24) |
+| Fees dated 30 June, 1 July 2026, 30 June and 1 July 2027 for a loan made on 15 July 2026; with a period ending 31 December 2026, 31 December 2025 to 1 January 2027 | The worksheet's own limit: the income year (or accounting period) the loan is made | The first and last of each set refused, the others taken |
+| $999.98 of fees and $0.01 of duty financed out of $1,000.00, then $999.99 and $0.01 | The price must keep part of the amount financed | Price $0.01; refused |
+| A fee or duty without a date, malformed, the cost with a trade-in or without every GST fact | s 40-185(1) item 4 (a trade-in at market value); s 27-80(1) | Refused |
 
 ### Substituted accounting period
 
@@ -2170,7 +2176,9 @@ balancers)'; the scope excludes them. It also excludes a partnership that
 becomes or ceases to be a VCLP, an ESVCLP, an AFOF or a VCMP during the
 contract: s 18A(1) then ends the accounting period immediately before that day
 and starts another, which the worksheet does not follow (the shorter period
-itself is not 12 months and is refused). With a substituted accounting period
+itself is not 12 months and is refused). Under s 18A(2) the section does not
+apply to an event on the day an accounting period begins, which leaves the
+periods as they are, so that case is in scope. With a substituted accounting period
 `start_date` must still fall from 1 July 2022 to 30 June 2027, the dates the
 compilations above cover. GST attribution follows tax periods and the s 69-10
 car limit the financial year of first use, so neither changes.
@@ -2180,6 +2188,64 @@ car limit the financial year of first use, so neither changes.
 [PS LA 2007/21](https://www.ato.gov.au/law/view/document?docid=PSR/PS200721/NAT/ATO/00001),
 [Entities with a substituted accounting period](https://www.ato.gov.au/businesses-and-organisations/corporate-tax-measures-and-assurance/large-business/compliance-and-governance/entities-with-a-substituted-accounting-period)
 and [Substituted accounting periods](https://www.ato.gov.au/tax-and-super-professionals/for-tax-professionals/prepare-and-lodge/registered-agent-lodgment-program/due-dates-for-tax-returns-by-client-type/substituted-accounting-periods).
+
+### Fees, stamp duty and the Division 40 cost
+
+Added on 6 December 2026, with every source read that day on the ATO's legal
+database.
+
+- **Fees.** ITAA 1997 s 25-25(1): 'You can deduct expenditure you incur for
+  borrowing money, to the extent that you use the money for the purpose of
+  producing assessable income. In most cases the deduction is spread over the
+  period of the loan.' Subsection (4) spreads it by days, and subsection (5)
+  makes the period of the loan the shortest of the original contract's period,
+  the period to repayment and 5 years from the first borrowing. Subsection (6)
+  deducts the whole in the year incurred when the total of every amount of
+  borrowing expenditure incurred in that year, at its income-producing
+  proportion, is $100 or less. That test needs every borrowing of the year and
+  the income use, which this worksheet does not see, so it lists the fees
+  apart with `loan_start` and `loan_term_end` for `borrowing-expenses-schedule`
+  and works no deduction. Step 1 of s 25-25(4) takes the whole expenditure in
+  the income year the period of the loan begins, so a fee is taken only in the
+  income year the loan is made; a periodic fee is out of scope. A fee is not
+  interest and not consideration for the goods, so a financed fee stays in the
+  amount the interest is worked on and comes out of the price on which the
+  credit is worked.
+- **Stamp duty.** ITAA 1997 s 40-180(3): 'The first element of cost includes
+  an amount you paid or are taken to have paid in relation to starting to hold
+  the depreciating asset if that amount is directly connected with holding the
+  asset.' The operator establishes that the duty given is such an amount (for
+  example, duty on a vehicle's transfer); no ATO page read names stamp duty on
+  a car, so this is the operator's fact, not the worksheet's finding. Duty on
+  the loan is out of scope.
+- **Division 40 cost.** s 40-175 gives cost 2 elements; s 40-180(1) works the
+  first out when the purchaser began to hold the asset, as the amounts taken to
+  have been paid under s 40-185(1) (item 1, an amount paid; item 2, a
+  liability incurred; item 4, a non-cash benefit at its market value, which is
+  why a trade-in is refused). s 27-80(1) reduces the cost by the input tax
+  credit for the acquisition. s 40-230(1): 'The first element of the cost of a
+  car designed mainly for carrying passengers (after applying section 40-225
+  and Subdivision 27-B) is reduced to the car limit for the financial year in
+  which you started to hold it if its cost exceeds that limit'; s 40-230(2)
+  excepts cars fitted out for disabled people and cost raised only by
+  disability modifications, so the operator gives `car_limit`. ATO ID 2002/933
+  reduces a $79,500 car's cost by the maximum $5,012 credit before the $55,134
+  limit, and the ATO's 'Guide to depreciating assets 2026' says to 'reduce the
+  cost of the car by GST input tax credits' before applying the limit. The
+  limits are the ones the GST credit uses, by the financial year of
+  `start_date` here rather than the year of first use. Out of scope: s 40-225
+  (a discount referable to another asset), a market value cost under
+  s 40-180(2), a jointly held car (s 40-230(4)), a pooled asset (s 27-80(6)),
+  the second element and any GST on a fee or the duty.
+
+[s 25-25](https://www.ato.gov.au/law/view/document?docid=PAC/19970038/25-25),
+[s 27-80](https://www.ato.gov.au/law/view/document?docid=PAC/19970038/27-80),
+[s 40-175](https://www.ato.gov.au/law/view/document?docid=PAC/19970038/40-175),
+[s 40-180](https://www.ato.gov.au/law/view/document?docid=PAC/19970038/40-180),
+[s 40-185](https://www.ato.gov.au/law/view/document?docid=PAC/19970038/40-185),
+[s 40-230](https://www.ato.gov.au/law/view/document?docid=PAC/19970038/40-230),
+[ATO ID 2002/933](https://www.ato.gov.au/law/view/document?docid=AID/AID2002933)
+and the [Guide to depreciating assets 2026](https://www.ato.gov.au/law/view/document?docid=SAV/DEPRECIATING/00001).
 
 ## Loan transactions
 

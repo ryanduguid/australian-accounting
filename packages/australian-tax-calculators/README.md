@@ -153,7 +153,7 @@ booleans and counts, ages, days, quarters and scales are JSON integers.
 | `borrowing-expenses` | `borrowing_expenses`, `other_borrowing_expenses_in_year`, `income_use`, `loan_start`, `loan_term_end`, `repaid_on`, `section_26_50_applies`, `year`, `scope_confirmed` |
 | `borrowing-expenses-schedule` | `loans`, `year`, `scope_confirmed`; optionally `other_borrowing_expenses`; see [Borrowing expenses schedule](#borrowing-expenses-schedule) |
 | `hire-purchase-schedule` | `amount_financed`, `balloon`, `timing`, `start_date`, `year`, `scope_confirmed`; `instalment`, `instalments` and optionally `frequency`, or `segments` in their place; optionally `deposit`, `trade_in`, `payout` and `gst`; see [Hire purchase schedule](#hire-purchase-schedule) |
-| `chattel-mortgage-schedule` | `amount_financed`, `instalments`, `balloon`, `timing`, `start_date`, `year`, `scope_confirmed`; `instalment` or `annual_rate`; optionally `frequency`, `deposit`, `trade_in`, `gst` and `substituted_accounting_period`; see [Chattel mortgage schedule](#chattel-mortgage-schedule) |
+| `chattel-mortgage-schedule` | `amount_financed`, `instalments`, `balloon`, `timing`, `start_date`, `year`, `scope_confirmed`; `instalment` or `annual_rate`; optionally `frequency`, `deposit`, `trade_in`, `gst`, `substituted_accounting_period`, `fees`, `stamp_duty` and `division_40_cost`; see [Chattel mortgage schedule](#chattel-mortgage-schedule) |
 | `loan-transactions` | `opening_balance`, `annual_rate`, `start_date`, `end_date`, `transactions`, `year`, `scope_confirmed`; optionally `rate_changes`; see [Loan transactions](#loan-transactions) |
 | `business-capital-expenditure` | `items`, `year`, `scope_confirmed`; see [Business capital expenditure](#business-capital-expenditure) |
 | `balancing-adjustment` | `cost`, `termination_value`, `asset`, `years`, `year`, `scope_confirmed`; for a car, `car_limit`; see [Balancing adjustment](#balancing-adjustment) |
@@ -2544,7 +2544,9 @@ in lieu of are refused. A December end is taken as early balancing: a
 retained late December balance date (PS LA 2007/21 para 6H) is refused when
 given with the preceding year and is otherwise out of scope. So is a
 partnership that becomes or ceases to be a VCLP, an ESVCLP, an AFOF or a VCMP
-during the contract, whose accounting period ITAA 1936 s 18A ends early. `contract-register` takes no substituted accounting period. The GST credit's tax
+during the contract, whose accounting period ITAA 1936 s 18A(1) ends early; an
+event on the day an accounting period begins changes nothing (s 18A(2)) and is
+in scope. `contract-register` takes no substituted accounting period. The GST credit's tax
 period and the car limit's financial year do not change.
 
 The interest is deductible
@@ -2565,9 +2567,37 @@ more, both or neither of `instalment` and `annual_rate`, `annual_rate` with
 other instalments, a balloon that alone repays the loan at the stated rate
 and a rounded instalment that moves the last instalment by more than a whole
 instalment (below nil or above twice the instalment) are refused.
-Fees, stamp duty, changing rates (see [Loan transactions](#loan-transactions)),
-daily interest, payouts, transitional accounting periods and the goods'
-decline in value are out of scope; see
+
+`fees` (a list of up to 20) and `stamp_duty` (one) each take `{"date",
+"amount", "financed"}`: a fee for borrowing the money, or duty paid in
+relation to starting to hold the goods (such as duty on a vehicle's
+transfer), dated in the income year (or accounting period) the loan is made.
+`financed` is true when `amount_financed` includes it: the interest is still
+on the whole amount financed, and the price becomes `amount_financed -
+financed_charges + deposit + trade_in`. The result lists them apart in `fees`
+(with their `total`, `loan_start` and `loan_term_end`, the balloon date) and
+`stamp_duty`. Fees are borrowing expenses (ITAA 1997 s 25-25): spread over the
+period of the loan unless the income year's borrowing expenses total $100 or
+less (s 25-25(6)), a test that takes every borrowing of the year, so the
+deduction is left to
+[`borrowing-expenses-schedule`](#borrowing-expenses-schedule). A fee or duty
+without a date or dated outside that income year, and financed fees and duty
+that come to the amount financed or more, are refused.
+
+`division_40_cost` as `{"car_limit": true}` (or `false`) adds the goods'
+Division 40 cost, with the `gst` facts: `first_element_of_cost` (the price and
+the duty, s 40-180(3)), `cost_less_input_tax_credit` (s 27-80(1)) and
+`division_40_cost`, which for a car designed mainly for carrying passengers
+that s 40-230(2) does not except is no more than the car limit for the
+financial year of `start_date` (s 40-230(1); ATO ID 2002/933). The operator
+establishes `car_limit`. Asked for with a trade-in, which is in the cost at
+its market value (s 40-185(1) item 4), or without every GST fact, it is
+refused.
+
+Changing rates (see [Loan transactions](#loan-transactions)),
+daily interest, payouts, transitional accounting periods, periodic fees, duty
+on the loan, GST on fees or duty, and the goods' decline in value and second
+element of cost are out of scope; see
 [calculation evidence](docs/calculation-evidence.md#chattel-mortgage-schedule).
 
 ## Loan transactions

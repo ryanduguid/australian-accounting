@@ -577,3 +577,242 @@ fn a_substituted_period_start_stays_within_the_dates_read() {
         }
     }
 }
+
+/// A fee or the duty: `{date, amount, financed}`.
+fn charge(date: &str, amount: &str, financed: bool) -> Value {
+    json!({"date": date, "amount": amount, "financed": financed})
+}
+
+/// $1,000 lent at 1% a month, of which $110.00 pays the establishment fee,
+/// with a $10.00 fee paid in cash, $30.00 duty paid in cash and a $100.00
+/// deposit, for goods other than a car bought by a registered purchaser using
+/// them wholly for a creditable purpose. Price: $1,000.00 - $110.00 + $100.00
+/// = $990.00. Credit: $990.00 / 11 = $90.00. Cost: $990.00 + $30.00 = $1,020.00,
+/// less $90.00 = $930.00. The interest is on the whole $1,000.00: $20.07.
+#[test]
+fn financed_fees_leave_the_interest_and_come_out_of_the_price_and_cost() {
+    let r = run(json!({
+        "fees": [charge("2026-07-15", "110.00", true), charge("2026-07-01", "10.00", false)],
+        "stamp_duty": charge("2026-07-20", "30.00", false),
+        "deposit": "100.00",
+        "gst": {"registered": true, "accounting_basis": "accruals",
+                "creditable_purpose": "1", "asset": "other"},
+        "division_40_cost": {"car_limit": false},
+    }));
+    let amounts = &r["amounts"];
+    assert_eq!(amounts["total_interest"], "20.07");
+    assert_eq!(amounts["financed_charges"], "110.00");
+    assert_eq!(amounts["price"], "990.00");
+    assert_eq!(amounts["input_tax_credit"], "90.00");
+    assert_eq!(amounts["stamp_duty"], "30.00");
+    assert_eq!(amounts["first_element_of_cost"], "1020.00");
+    assert_eq!(amounts["cost_less_input_tax_credit"], "930.00");
+    assert_eq!(amounts["division_40_cost"], "930.00");
+    assert_eq!(r["fees"]["total"], "120.00");
+    assert_eq!(r["fees"]["loan_start"], "2026-07-15");
+    assert_eq!(r["fees"]["loan_term_end"], "2026-10-15");
+    assert_eq!(r["fees"]["items"][1], charge("2026-07-01", "10.00", false));
+    assert!(
+        r["fees"]["treatment"]
+            .as_str()
+            .unwrap()
+            .contains("s 25-25(6)")
+    );
+    assert_eq!(r["stamp_duty"]["amount"], "30.00");
+    assert!(
+        r["stamp_duty"]["treatment"]
+            .as_str()
+            .unwrap()
+            .contains("s 40-180(3)")
+    );
+    // Unfinanced, nothing comes out of the price.
+    let cash =
+        run(json!({"fees": [charge("2026-07-15", "110.00", false)], "gst": {"registered": false}}));
+    assert_eq!(cash["amounts"]["price"], "1000.00");
+    assert!(cash["amounts"].get("financed_charges").is_none());
+    assert!(cash.get("stamp_duty").is_none());
+}
+
+/// Darren's car (price $91,242.80, credit capped at $69,883 / 11 = $6,353.00)
+/// with $3,000.00 duty: $94,242.80, less $6,353.00 = $87,889.80, over the
+/// 2026-27 car limit, so $69,883.00. At 50%, $94,242.80 - $3,176.50 =
+/// $91,066.30, also $69,883.00.
+#[test]
+fn a_car_s_cost_is_reduced_by_the_credit_then_to_the_car_limit() {
+    let facts = |purpose: &str| {
+        json!({"amount_financed": "81242.80", "deposit": "10000.00", "annual_rate": "0.0799",
+               "instalments": 60, "stamp_duty": charge("2026-07-15", "3000.00", false),
+               "division_40_cost": {"car_limit": true},
+               "gst": {"registered": true, "accounting_basis": "accruals",
+                       "creditable_purpose": purpose, "asset": "passenger_car",
+                       "first_used_year": "2026-27", "gst_inclusive_market_value": "91242.80",
+                       "luxury_car_tax": "2407.80", "quotes_abn_for_luxury_car_tax": false}})
+    };
+    let full = run(facts("1"));
+    assert_eq!(full["amounts"]["first_element_of_cost"], "94242.80");
+    assert_eq!(full["amounts"]["cost_less_input_tax_credit"], "87889.80");
+    assert_eq!(full["amounts"]["division_40_cost"], "69883.00");
+    let half = run(facts("0.5"));
+    assert_eq!(half["amounts"]["cost_less_input_tax_credit"], "91066.30");
+    assert_eq!(half["amounts"]["division_40_cost"], "69883.00");
+}
+
+/// The car limit is the one for start_date's financial year and caps only a
+/// cost that exceeds it: $69,883.00 stays, $69,883.01 falls by a cent, and a
+/// 2022-23 car is held to $64,741.00. Without the limit the cost stands.
+#[test]
+fn the_car_limit_caps_only_a_cost_above_it() {
+    let cost = |financed: &str, start: &str, year: &str, limit: bool| {
+        run(
+            json!({"amount_financed": financed, "start_date": start, "year": year,
+                   "gst": {"registered": false}, "division_40_cost": {"car_limit": limit}}),
+        )["amounts"]["division_40_cost"]
+            .clone()
+    };
+    assert_eq!(cost("69883.00", "2026-07-15", "2026-27", true), "69883.00");
+    assert_eq!(cost("69883.01", "2026-07-15", "2026-27", true), "69883.00");
+    assert_eq!(cost("69883.01", "2026-07-15", "2026-27", false), "69883.01");
+    assert_eq!(cost("70000.00", "2023-06-30", "2022-23", true), "64741.00");
+    assert_eq!(cost("70000.00", "2023-07-01", "2023-24", true), "68108.00");
+}
+
+/// A fee or duty must fall in the income year the loan is made: for a loan
+/// made on 15 July 2026, 1 July 2026 to 30 June 2027. With a period ending
+/// 31 December, in lieu of 2026-27, it is 1 January to 31 December 2026.
+#[test]
+fn a_fee_is_taken_only_in_the_year_the_loan_is_made() {
+    let fee = |date: &str| json!({"fees": [charge(date, "10.00", false)]});
+    for date in ["2026-07-01", "2027-06-30"] {
+        assert_eq!(run(fee(date))["fees"]["total"], "10.00", "{date}");
+    }
+    for date in ["2026-06-30", "2027-07-01"] {
+        assert_eq!(
+            code(fee(date)),
+            "chattel_mortgage.charge_outside_year",
+            "{date}"
+        );
+    }
+    let duty = json!({"stamp_duty": charge("2027-07-01", "10.00", false)});
+    assert_eq!(code(duty), "chattel_mortgage.charge_outside_year");
+    let sap = json!({"start": "2026-01-01", "end": "2026-12-31"});
+    let in_period = |date: &str| json!({"substituted_accounting_period": sap, "fees": [charge(date, "10.00", false)]});
+    assert_eq!(run(in_period("2026-01-01"))["fees"]["total"], "10.00");
+    assert_eq!(run(in_period("2026-12-31"))["fees"]["total"], "10.00");
+    assert_eq!(
+        code(in_period("2025-12-31")),
+        "chattel_mortgage.charge_outside_year"
+    );
+    assert_eq!(
+        code(in_period("2027-01-01")),
+        "chattel_mortgage.charge_outside_year"
+    );
+}
+
+#[test]
+fn an_undated_or_malformed_charge_is_refused() {
+    let undated = [
+        json!({"fees": [{"amount": "10.00", "financed": false}]}),
+        json!({"fees": [{"date": null, "amount": "10.00", "financed": false}]}),
+        json!({"stamp_duty": {"amount": "10.00", "financed": true}}),
+    ];
+    for given in undated {
+        assert_eq!(
+            code(given.clone()),
+            "chattel_mortgage.charge_undated",
+            "{given}"
+        );
+    }
+    let ok = charge("2026-07-15", "10.00", false);
+    let many: Vec<Value> = (0..21).map(|_| ok.clone()).collect();
+    let invalid = [
+        json!({"fees": "10.00"}),
+        json!({"fees": []}),
+        json!({"fees": many}),
+        json!({"fees": [{"date": "2026-07-15", "amount": "10.00", "financed": false, "kind": "x"}]}),
+        json!({"fees": [charge("2026-07-15", "0.00", false)]}),
+        json!({"fees": [charge("2026-07-15", "1.234", false)]}),
+        json!({"fees": [charge("2026-07-15", "-1.00", false)]}),
+        json!({"fees": [{"date": "2026-07-15", "amount": 10, "financed": false}]}),
+        json!({"fees": [{"date": "2026-07-15", "amount": "10.00", "financed": "yes"}]}),
+        json!({"fees": [charge("2026-13-01", "10.00", false)]}),
+        json!({"fees": [ok, "fee"]}),
+        json!({"stamp_duty": [ok]}),
+    ];
+    for given in invalid {
+        assert_eq!(
+            code(given.clone()),
+            "chattel_mortgage.charge_invalid",
+            "{given}"
+        );
+    }
+}
+
+/// $1,000.00 financed cannot all be fees: $999.99 can.
+#[test]
+fn financed_charges_must_leave_part_of_the_amount_financed_for_the_goods() {
+    let financed = |fee: &str| {
+        json!({"fees": [charge("2026-07-15", fee, true)],
+               "stamp_duty": charge("2026-07-15", "0.01", true), "deposit": "0.00"})
+    };
+    assert_eq!(run(financed("999.98"))["amounts"]["price"], "0.01");
+    assert_eq!(
+        code(financed("999.99")),
+        "chattel_mortgage.charges_exceed_financed"
+    );
+}
+
+#[test]
+fn the_cost_needs_the_gst_facts_and_no_trade_in() {
+    let cost = json!({"car_limit": false});
+    let unregistered = json!({"registered": false});
+    let refused = [
+        json!({"division_40_cost": cost}),
+        json!({"division_40_cost": cost, "gst": {"registered": true}}),
+        json!({"division_40_cost": cost, "gst": unregistered, "trade_in": "500.00"}),
+        json!({"division_40_cost": {}, "gst": unregistered}),
+        json!({"division_40_cost": {"car_limit": "yes"}, "gst": unregistered}),
+        json!({"division_40_cost": {"car_limit": true, "x": 1}, "gst": unregistered}),
+        json!({"division_40_cost": true, "gst": unregistered}),
+    ];
+    for given in refused {
+        assert_eq!(
+            code(given.clone()),
+            "chattel_mortgage.cost_unsupported",
+            "{given}"
+        );
+    }
+    let nil_trade_in =
+        run(json!({"division_40_cost": cost, "gst": unregistered, "trade_in": "0.00"}));
+    assert_eq!(nil_trade_in["amounts"]["division_40_cost"], "1000.00");
+}
+
+/// Any value in the new fields gives a result or a refusal, never a panic.
+#[test]
+fn no_charge_input_panics() {
+    let values = [
+        json!(null),
+        json!(true),
+        json!(0),
+        json!(-1),
+        json!(1e300),
+        json!("x"),
+        json!([]),
+        json!({}),
+        json!([null]),
+        json!([{}]),
+        json!([[]]),
+        json!({"date": "2026-07-15", "amount": "1e12", "financed": true}),
+        json!({"date": "2026-07-15", "amount": "1000000000000.01", "financed": false}),
+        json!({"date": "1899-12-31", "amount": "1.00", "financed": false}),
+        json!({"date": "2026-07-15", "amount": "NaN", "financed": false}),
+        json!({"car_limit": null}),
+    ];
+    for key in ["fees", "stamp_duty", "division_40_cost"] {
+        for value in &values {
+            for wrapped in [value.clone(), json!([value])] {
+                let given = input(json!({ key: wrapped, "gst": {"registered": false} }));
+                let _ = api::evaluate_coded("chattel-mortgage-schedule", &given);
+            }
+        }
+    }
+}

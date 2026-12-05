@@ -10,6 +10,7 @@
 //! and loan statement, which share its payment schedule.
 
 mod accounting_period;
+mod charges;
 mod chattel_mortgage;
 mod gst;
 mod journals;

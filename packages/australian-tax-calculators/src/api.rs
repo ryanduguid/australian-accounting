@@ -3083,16 +3083,19 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
         }
         "chattel-mortgage-schedule" => {
             // Optional: the instalment or the annual rate (one of them), the
-            // frequency, a deposit, trade-in, GST facts and a substituted
-            // accounting period.
+            // frequency, a deposit, trade-in, GST facts, a substituted
+            // accounting period, fees, stamp duty and the Division 40 cost.
             let [instalment, annual_rate, deposit, trade_in] =
                 ["instalment", "annual_rate", "deposit", "trade_in"]
                     .map(|key| optional(v, key, Dec));
             let frequency = optional(v, "frequency", Raw)?;
             let gst = optional(v, "gst", Json)?;
             let period = optional(v, "substituted_accounting_period", Json)?;
+            let [fees, stamp_duty, cost] =
+                ["fees", "stamp_duty", "division_40_cost"].map(|key| optional(v, key, Json));
             let (instalment, annual_rate) = (instalment?, annual_rate?);
             let (deposit, trade_in) = (deposit?, trade_in?);
+            let (fees, stamp_duty, cost) = (fees?, stamp_duty?, cost?);
             engine::chattel_mortgage_schedule(&engine::ChattelMortgageArgs {
                 amount_financed: &a[0],
                 instalment: instalment.as_ref(),
@@ -3106,6 +3109,9 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
                 trade_in: trade_in.as_ref(),
                 gst: gst.as_ref(),
                 substituted_accounting_period: period.as_ref(),
+                fees: fees.as_ref(),
+                stamp_duty: stamp_duty.as_ref(),
+                division_40_cost: cost.as_ref(),
                 year: &a[5],
                 scope_confirmed: &a[6],
             })
