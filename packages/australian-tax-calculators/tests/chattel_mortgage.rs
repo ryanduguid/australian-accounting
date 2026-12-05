@@ -876,6 +876,21 @@ fn a_charge_at_either_end_of_the_dates_read_is_outside_the_year() {
     }
 }
 
+/// `borrowing-expenses` for the fees as the result sets them apart, the only
+/// borrowing of the year, wholly for income.
+fn borrowing_expenses(fees: &Value, year: &str) -> Value {
+    api::evaluate(
+        "borrowing-expenses",
+        &json!({
+            "borrowing_expenses": fees["total"], "other_borrowing_expenses_in_year": "0.00",
+            "income_use": "1", "loan_start": fees["loan_start"],
+            "loan_term_end": fees["loan_term_end"], "repaid_on": null,
+            "section_26_50_applies": false, "year": year, "scope_confirmed": true,
+        }),
+    )
+    .unwrap()
+}
+
 /// Ben (`borrowing-expenses`, Library ¶4-160): $3,600.00 of fees on a
 /// 48-month loan from 1 September 2025. The contract's period is 1 September
 /// 2025 to 31 August 2029, 1,461 days, each counted (s 25-25(4)'s example:
@@ -892,13 +907,7 @@ fn the_fees_give_borrowing_expenses_the_term_s_last_day() {
     assert_eq!(r["balloon_date"], "2029-09-01");
     let fees = &r["fees"];
     assert_eq!(fees["loan_term_end"], "2029-08-31");
-    let ben = json!({
-        "borrowing_expenses": fees["total"], "other_borrowing_expenses_in_year": "0.00",
-        "income_use": "1", "loan_start": fees["loan_start"],
-        "loan_term_end": fees["loan_term_end"], "repaid_on": null,
-        "section_26_50_applies": false, "year": "2025-26", "scope_confirmed": true,
-    });
-    let deduction = api::evaluate("borrowing-expenses", &ben).unwrap();
+    let deduction = borrowing_expenses(fees, "2025-26");
     assert_eq!(deduction["amounts"]["deduction"], "746.61");
     assert_eq!(deduction["rates"]["remaining_loan_period_days"], "1461");
     // Weekly: 52 weeks from 15 July 2026 end on 13 July 2027.
@@ -906,6 +915,59 @@ fn the_fees_give_borrowing_expenses_the_term_s_last_day() {
                             "fees": [charge("2026-07-15", "10.00", false)]}));
     assert_eq!(weekly["balloon_date"], "2027-07-14");
     assert_eq!(weekly["fees"]["loan_term_end"], "2027-07-13");
+}
+
+/// The term's last day counts months as `borrowing-expenses` does
+/// (`dates::months_end`): the day before the balloon date when the final month
+/// has the start's day of the month, else that month's last day, the balloon
+/// date itself.
+#[test]
+fn the_term_s_last_day_counts_months_as_borrowing_expenses_does() {
+    let term_end = |start: &str, year: &str, months: i64| {
+        let fees = [charge(start, "600.00", false)];
+        let r =
+            run(json!({"start_date": start, "year": year, "instalments": months, "fees": fees}));
+        let end = r["fees"]["loan_term_end"].as_str().unwrap().to_owned();
+        (end, r["balloon_date"].as_str().unwrap().to_owned())
+    };
+    // Starts the final month lacks: the capped month end, the balloon date.
+    for (start, year, months, end) in [
+        ("2026-01-29", "2025-26", 13, "2027-02-28"),
+        ("2026-01-30", "2025-26", 25, "2028-02-29"),
+        ("2026-01-31", "2025-26", 37, "2029-02-28"),
+        ("2026-03-31", "2025-26", 6, "2026-09-30"),
+        ("2025-08-31", "2025-26", 18, "2027-02-28"),
+        ("2025-08-31", "2025-26", 30, "2028-02-29"),
+        ("2024-02-29", "2023-24", 60, "2029-02-28"),
+    ] {
+        assert_eq!(
+            term_end(start, year, months),
+            (end.into(), end.into()),
+            "{start}"
+        );
+    }
+    // Starts the final month has: the day before the balloon date.
+    for (start, year, months, end, balloon) in [
+        ("2026-01-28", "2025-26", 13, "2027-02-27", "2027-02-28"),
+        ("2026-01-29", "2025-26", 25, "2028-02-28", "2028-02-29"),
+        ("2024-02-29", "2023-24", 48, "2028-02-28", "2028-02-29"),
+        ("2025-08-30", "2025-26", 1, "2025-09-29", "2025-09-30"),
+    ] {
+        assert_eq!(
+            term_end(start, year, months),
+            (end.into(), balloon.into()),
+            "{start}"
+        );
+    }
+    // borrowing-expenses: 29 February to 30 June 2024 is 123 of the 1,827
+    // days to 28 February 2029, so $600.00 x 123 / 1,827 = $40.39.
+    let r = run(
+        json!({"start_date": "2024-02-29", "year": "2023-24", "instalments": 60,
+                       "fees": [charge("2024-02-29", "600.00", false)]}),
+    );
+    let deduction = borrowing_expenses(&r["fees"], "2023-24");
+    assert_eq!(deduction["amounts"]["deduction"], "40.39");
+    assert_eq!(deduction["rates"]["remaining_loan_period_days"], "1827");
 }
 
 /// A fee is for borrowing the money only up to the term's last day: for the
@@ -917,6 +979,11 @@ fn a_fee_after_the_term_s_last_day_is_refused() {
     for date in ["2026-10-15", "2027-06-30"] {
         assert_eq!(code(fee(date)), "chattel_mortgage.fee_after_term", "{date}");
     }
+    // A fee on a balloon date the term ends on is inside the term: 3 months
+    // from 31 March 2026 end on 30 June 2026.
+    let fee = run(json!({"start_date": "2026-03-31", "year": "2025-26",
+                         "fees": [charge("2026-06-30", "10.00", false)]}));
+    assert_eq!(fee["fees"]["loan_term_end"], "2026-06-30");
     // Duty is not a borrowing expense: it is taken in the year.
     let duty = run(json!({"stamp_duty": charge("2027-06-30", "10.00", false)}));
     assert_eq!(duty["stamp_duty"]["amount"], "10.00");

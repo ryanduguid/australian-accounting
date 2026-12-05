@@ -2576,8 +2576,9 @@ transfer), dated in the income year (or accounting period) the loan is made.
 on the whole amount financed, and the price becomes `amount_financed -
 financed_charges + deposit + trade_in`. The result lists them apart in `fees`
 (with their `total`, `loan_start` and `loan_term_end`) and `stamp_duty`.
-`loan_term_end` is the last day of the term, the day before `balloon_date`, as
-`borrowing-expenses` takes it: each day of the period of the loan is counted,
+`loan_term_end` is the last day of the term, the day before `balloon_date` (or,
+when the final month lacks the start's day of the month, `balloon_date` itself,
+that month's last day), as `borrowing-expenses` takes it: each day of the period of the loan is counted,
 so a 48-month loan from 1 September 2025 ends on 31 August 2029 (1,461 days). Fees are borrowing expenses (ITAA 1997 s 25-25): spread over the
 period of the loan unless the income year's borrowing expenses total $100 or
 less (s 25-25(6)), a test that takes every borrowing of the year, so the

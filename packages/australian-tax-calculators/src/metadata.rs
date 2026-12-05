@@ -4882,7 +4882,7 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "fees",
-                "list of 1 to 20 objects of date (YYYY-MM-DD), amount (AUD above nil) and financed (boolean, true when amount_financed includes it): each a fee for borrowing the money, incurred in the income year (or substituted accounting period) the loan is made. A fee without a date is refused. They are set apart as borrowing expenses (ITAA 1997 s 25-25) with the loan's start and term end, and a financed fee is taken out of the price",
+                "list of 1 to 20 objects of date (YYYY-MM-DD), amount (AUD above nil) and financed (boolean, true when amount_financed includes it): each a fee for borrowing the money, incurred in the income year (or substituted accounting period) the loan is made. A fee without a date, or dated after the term's last day, is refused. They are set apart as borrowing expenses (ITAA 1997 s 25-25) with the loan's start and term end, and a financed fee is taken out of the price",
             ),
             (
                 "stamp_duty",
@@ -4890,7 +4890,7 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "division_40_cost",
-                "object of car_limit (boolean, true for a car designed mainly for carrying passengers that s 40-230(2) does not except): asks for the goods' Division 40 cost, the price and stamp duty less the input tax credit (ITAA 1997 ss 40-180 and 27-80(1)), reduced for a car to the car limit for the financial year of start_date (s 40-230(1)). Needs the gst facts; refused with a trade-in",
+                "object of car_limit (boolean, true for a car designed mainly for carrying passengers that s 40-230(2) does not except): asks for the goods' Division 40 cost, the price and stamp duty less the input tax credit (ITAA 1997 ss 40-180 and 27-80(1)), reduced for a car to the car limit for the financial year of start_date (s 40-230(1)). Needs the gst facts; refused with a trade-in, or with car_limit true when the gst asset is other",
             ),
         ],
         "rental_property" => vec![(

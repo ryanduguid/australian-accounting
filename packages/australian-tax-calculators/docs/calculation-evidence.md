@@ -2140,6 +2140,7 @@ the same car limits.
 | A fee or duty without a date, malformed, the cost with a trade-in or without every GST fact | s 40-185(1) item 4 (a trade-in at market value); s 27-80(1) | Refused |
 | $990.11 financed, registered, accruals, 50% creditable, other goods, no car limit | s 27-80(1); GST Act s 9-90(1). Worked by hand, rounding in this order: GST $990.11 / 11 = $90.0100, $90.01 to the cent; credit $90.01 x 0.5 = $45.005, $45.01 to the cent, 0.5 up, as shown; cost $990.11 - $45.01 = $945.10 | Credit $45.01; cost $945.10, so the credit and the cost shown add back to the price (the unrounded credit gave $945.105, shown as $945.11) |
 | Ben: $40,000.00 at 8%, 48 months from 1 September 2025, $3,600.00 fee that day; the fees as given to `borrowing-expenses` for 2025-26 | s 25-25(4) and (5)(a): 1 September 2025 to 31 August 2029, 1,461 days; $3,600.00 x 303 / 1,461 = $746.6119 | `loan_term_end` 2029-08-31 (balloon date 2029-09-01); $746.61 |
+| $600.00 fee on 29 February 2024 for 60 months from that day; given to `borrowing-expenses` for 2023-24 | s 25-25(4) and (5)(a), months counted as `borrowing-expenses` counts them (Acts Interpretation Act 1901 s 2G(2)): 2029 has no 29 February, so the term ends on 28 February 2029, 1,827 days; 29 February to 30 June 2024 is 1 + 31 + 30 + 31 + 30 = 123 days; $600.00 x 123 / 1,827 = $40.3941 | `loan_term_end` 2029-02-28, the balloon date itself; 1,827 days, $40.39 |
 | A fee dated 14 and 15 October 2026 for the 3-month loan from 15 July 2026 | The term's last day is 14 October 2026; a later fee is not for borrowing the money the contract lent | Taken; refused (`chattel_mortgage.fee_after_term`) |
 | `car_limit` true with `gst` asset `other` | The facts contradict: the GST facts say the goods are not a car | Refused |
 | Fees and duty dated 1 January, 30 June and 1 July 1900, 31 December 2099, 30 June, 1 July and 31 December 2100, with and without a substituted accounting period | Inside the dates read (1900 to 2100) but outside the year the loan is made; outside them, malformed | Refused as outside the year, or as malformed, never a failure |
@@ -2221,7 +2222,12 @@ database.
   `borrowing-expenses` takes under that name ('the last day of the period the
   original loan contract specifies'). For Ben's $3,600.00 on that loan the
   hand-off gives 303 ÷ 1,461 × $3,600.00 = $746.6119, so $746.61, for
-  2025-26; the balloon date (1,462 days) would give $746.10. Step 1 of
+  2025-26; the balloon date (1,462 days) would give $746.10. Months are
+  counted as `borrowing-expenses` counts them (`dates::months_end`, Acts
+  Interpretation Act 1901 s 2G(2)): when the start's day of the month does
+  not exist in the final month, the term's last day is that month's last
+  day, which is the balloon date itself (60 months from 29 February 2024 end
+  on 28 February 2029). Step 1 of
   s 25-25(4) takes the whole expenditure in the income year the period of the
   loan begins; this worksheet takes only a fee incurred in the income year the
   loan is made, its own limit (a fee incurred in an earlier year is refused,

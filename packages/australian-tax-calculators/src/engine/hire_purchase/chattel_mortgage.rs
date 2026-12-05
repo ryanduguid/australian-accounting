@@ -478,7 +478,7 @@ pub fn chattel_mortgage_schedule(args: &ChattelMortgageArgs) -> Result<Value> {
     out["interest_by_income_year"] = years;
     out["interest_across_30_june"] = across;
     out["gst"] = gst::purchase_summary(&gst_facts, &dates::format(start));
-    extra.annotate(&mut out, start, balloon_date - 1)?;
+    extra.annotate(&mut out, start, unit.last_day(start, agreement.term()))?;
     if let Some(period) = &period {
         period.annotate(&mut out, &year);
     }
