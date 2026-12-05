@@ -519,6 +519,12 @@ fn a_rate_or_term_outside_the_worksheet_is_refused_with_its_code() {
         code(json!({"interest_rate": "0.08"})),
         "input.field_unknown"
     );
+    // Only the chattel mortgage schedule takes a substituted accounting period.
+    let sap = json!({"start": "2026-01-01", "end": "2026-12-31"});
+    assert_eq!(
+        code(json!({"substituted_accounting_period": sap})),
+        "input.field_unknown"
+    );
 }
 
 #[test]

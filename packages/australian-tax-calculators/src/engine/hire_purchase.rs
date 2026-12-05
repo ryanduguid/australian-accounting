@@ -9,6 +9,7 @@
 //! input tax credit. Its submodules also hold the chattel mortgage schedule
 //! and loan statement, which share its payment schedule.
 
+mod accounting_period;
 mod chattel_mortgage;
 mod gst;
 mod journals;
@@ -293,22 +294,27 @@ fn income_year(day: i64) -> (String, i64) {
     (format!("{first}-{:02}", (first + 1) % 100), ends)
 }
 
-/// The periods' interest by income year (ITAA 1997 s 240-60(2)). A period
-/// wholly in one income year counts in it. A period spanning 30 June is
-/// listed apart, with its days before and from 1 July: s 240-60(2) relates its
-/// interest to each year in accordance with generally accepted accounting
-/// principles, which this worksheet leaves to the caller.
-fn by_income_year(periods: &[Period]) -> Result<(Value, Value)> {
+/// The periods' interest by income year (ITAA 1997 s 240-60(2)), each year
+/// as `year_of` gives it: `income_year`, or a substituted accounting period's
+/// for a chattel mortgage. A period wholly in one income year counts in it. A
+/// period spanning the year's end is listed apart, with its days before and
+/// from the next year's first day: s 240-60(2) relates its interest to each
+/// year in accordance with generally accepted accounting principles, which
+/// this worksheet leaves to the caller.
+fn by_income_year(
+    periods: &[Period],
+    year_of: impl Fn(i64) -> (String, i64),
+) -> Result<(Value, Value)> {
     // (income year, first instalment, last instalment, interest)
     type Year = (String, i64, i64, Decimal);
     let (mut years, mut across): (Vec<Year>, Vec<Value>) = (Vec::new(), Vec::new());
     for period in periods {
-        let (year, ends) = income_year(period.from);
+        let (year, ends) = year_of(period.from);
         if period.to > ends {
             across.push(json!({
                 "instalment": period.instalment,
                 "interest": period.interest.fixed(2, false),
-                "income_years": [year, income_year(ends).0],
+                "income_years": [year, year_of(ends).0],
                 "days": [ends - period.from, period.to - ends],
             }));
         } else if let Some(last) = years.last_mut().filter(|last| last.0 == year) {
@@ -840,7 +846,7 @@ pub fn hire_purchase_schedule(args: &HirePurchaseArgs) -> Result<Value> {
         whole_term: payout.is_none(),
     };
     let journals = precise(|| journals::journals(&facts))?;
-    let (years, across) = precise(|| by_income_year(&periods))?;
+    let (years, across) = precise(|| by_income_year(&periods, income_year))?;
     let upfront = !deposit.is_zero() || !trade_in.is_zero();
     let first = first_consideration(&periods, start, upfront);
     // The balloon falls due at the end of the term, after an instalment in advance.

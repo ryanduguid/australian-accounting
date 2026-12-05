@@ -2521,7 +2521,27 @@ Each period's interest is the balance owing times the rate for the period,
 the actuarial method TR 93/16 accepts, shown as `hire_purchase_schedule`
 shows it, in `schedule` and as a printable Markdown table in `statement`.
 `interest_by_income_year` and `interest_across_30_june` total and set apart
-the periods as `hire_purchase_schedule` does. The interest is deductible
+the periods as `hire_purchase_schedule` does.
+
+For an entity with a substituted accounting period (ITAA 1936 s 18), give
+`substituted_accounting_period` as `{"start", "end"}`: the 12 months that
+`start_date` falls in, ending on a day other than in June or on 28 or 29
+February. Each later period ends on the same day each year, and each period is
+an income year (ITAA 1997 s 4-10(2)(b)). `interest_by_income_year` then totals
+the interest by these periods, each named for the income year it is in lieu
+of: the year ending on the preceding 30 June for a period ending from 1 July to
+30 November, and on the succeeding 30 June for one ending from 1 December to
+31 May (the ATO's PS LA 2007/21 para 4A). `year` must be that income year for
+the first period: a December period ending in 2026 is in lieu of 2026-27. A
+period spanning a period's end is listed apart in `interest_across_30_june`,
+with its days before and from the next period's first day, and the result
+echoes the period as `substituted_accounting_period`. A period other than 12
+months (a transitional period or a 52 or 53 week period), a June end, an end on
+28 or 29 February (whose 'corresponding date' a leap year leaves unsettled)
+and a `year` the period is not in lieu of are refused. The GST credit's tax
+period and the car limit's financial year do not change.
+
+The interest is deductible
 under s 8-1 to the extent the money is used to gain or produce assessable
 income, which the caller establishes; where the lender's statements give the
 interest, that figure is used (TR 93/16 para 2).
@@ -2540,7 +2560,7 @@ other instalments, a balloon that alone repays the loan at the stated rate
 and a rounded instalment that moves the last instalment by more than a whole
 instalment (below nil or above twice the instalment) are refused.
 Fees, stamp duty, changing rates (see [Loan transactions](#loan-transactions)),
-daily interest, payouts, substituted accounting periods and the goods'
+daily interest, payouts, transitional accounting periods and the goods'
 decline in value are out of scope; see
 [calculation evidence](docs/calculation-evidence.md#chattel-mortgage-schedule).
 
