@@ -25,11 +25,25 @@ pub(super) struct AccountingPeriod {
     end: i64,
 }
 
-fn invalid<T>() -> Result<T> {
-    refuse(
-        "chattel_mortgage.accounting_period_invalid",
-        "substituted_accounting_period must be an object of start and end, each a YYYY-MM-DD date from 1900 to 2100.",
-    )
+/// The period's start and end, refused unless they are its only fields.
+fn start_and_end(arg: &Arg) -> Result<(i64, i64)> {
+    let fields = match arg {
+        Arg::Json(Value::Object(fields)) if fields.len() == 2 => Some(fields),
+        _ => None,
+    };
+    let date = |key| {
+        fields
+            .and_then(|fields| fields.get(key))
+            .and_then(Value::as_str)
+            .and_then(dates::parse)
+    };
+    match (date("start"), date("end")) {
+        (Some(start), Some(end)) => Ok((start, end)),
+        _ => refuse(
+            "chattel_mortgage.accounting_period_invalid",
+            "substituted_accounting_period must be an object of start and end, each a YYYY-MM-DD date from 1900 to 2100.",
+        ),
+    }
 }
 
 fn unsupported<T>(why: &str) -> Result<T> {
@@ -55,18 +69,7 @@ impl AccountingPeriod {
     /// `substituted_accounting_period` read and checked against the income
     /// year given and `start_date`.
     pub(super) fn read(arg: &Arg, year: &str, start_date: i64) -> Result<Self> {
-        let Arg::Json(Value::Object(fields)) = arg else {
-            return invalid();
-        };
-        let date = |key: &str| {
-            fields
-                .get(key)
-                .and_then(Value::as_str)
-                .and_then(dates::parse)
-        };
-        let (Some(start), Some(end), 2) = (date("start"), date("end"), fields.len()) else {
-            return invalid();
-        };
+        let (start, end) = start_and_end(arg)?;
         let (_, month, day) = dates::to_civil(end);
         if month == 2 && day >= 28 {
             return unsupported(
