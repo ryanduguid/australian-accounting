@@ -144,7 +144,7 @@ pub(super) fn read(gst: Option<&Arg>, hire_purchase: bool) -> Result<Facts> {
     let registered = flag(fields, "registered")?;
     let allowed: Vec<&str> = match registered {
         Some(false) => vec!["registered"],
-        _ => ["registered"]
+        _ => ["registered", "tax_invoices"]
             .iter()
             .chain(&REGISTERED)
             .chain(&CAR)
@@ -191,8 +191,22 @@ fn creditable_purpose(fields: &Map<String, Value>) -> Result<Option<Decimal>> {
     }
 }
 
-/// A registered hirer's facts, as [`read`] gives them.
+/// Why a hire purchase with the goods and the credit on separate tax
+/// invoices is refused.
+const SEPARATE_INVOICES: &str = "gst: with the goods and the credit on separate tax invoices they are separate acquisitions (GSTR 2000/29 para 104A), each rounded on its own invoice (GST Act s 9-90(1)) and each input tax credit attributable to the tax period of its own first consideration or, before it, its invoice (s 29-10(1)). This worksheet is not told each invoice's date or when the instalments first provide consideration for the credit, so it works one tax invoice for both.";
+
+/// A registered hirer's facts, as [`read`] gives them. Separate tax invoices
+/// for the goods and the credit are refused for a hire purchase; for a chattel
+/// mortgage the loan is already a separate, input taxed supply, so they change
+/// nothing.
 fn read_registered(fields: &Map<String, Value>, hire_purchase: bool) -> Result<Facts> {
+    let separate = either(fields, "tax_invoices", "separate", "one")?;
+    if hire_purchase && separate == Some(true) {
+        return refuse(
+            "hire_purchase.separate_invoices_unsupported",
+            SEPARATE_INVOICES,
+        );
+    }
     let mut missing: Vec<&'static str> = REGISTERED
         .iter()
         .copied()

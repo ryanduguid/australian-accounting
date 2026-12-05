@@ -2414,6 +2414,25 @@ goods, and taken as paid or credited on the start date, which
 the loan; with either, or `gst`, the result adds `deposit`, `trade_in` and
 `consideration`, the amount financed plus both.
 
+`deposit_date` and `trade_in_date` give an earlier day, on or before
+`start_date` and in its income year, on which the deposit was paid or the
+trade-in handed over and credited. An earlier day changes no amount: the
+notional loan principal counts what is paid or credited 'at or before the
+start' (s 240-25(3)). The result lists it in `paid_before_start` (`item`,
+`date`, `amount`), and `journals.before_start` gives its entry on that day
+(to `paid_before_start`, from `bank` or the `trade_in_allowance`), which the
+start entry clears. With `gst` other than `{"registered": false}` an earlier
+day is refused: a deposit held as security is not consideration until it is
+applied (GST Act s 99-5(1)) but a part payment is, and a trade-in may be
+applied to the price when handed over or only at the start, so the tax period
+the credit is attributable to (s 29-10) turns on facts the command is not
+given (`hire_purchase.deposit_date_gst_unsettled`,
+`hire_purchase.trade_in_date_gst_unsettled`). A date after the start
+(`hire_purchase.upfront_date_after_start`), before its income year
+(`hire_purchase.upfront_date_outside_year`, this worksheet's limit, as it is
+scoped to one year) or without a deposit or trade-in above nil
+(`hire_purchase.upfront_date_without_amount`) is refused.
+
 `journals` gives balanced journal lines, each `{"account", "debit",
 "credit"}` in cents: `start` (the asset at the consideration, less any input
 tax credit on the price, against the liability at the amount financed, the
@@ -2457,7 +2476,9 @@ figure turns on, the result adds `total_consideration` (every component of
 the supply, the notional interest included, for an agreement entered into
 from 1 July 2012), `gst_payable` (1/11 of it, less luxury car tax for a car,
 rounded to the nearest cent, 0.5 up, as GST Act s 9-90 rounds GST, with
-the goods and the credit component taken as recorded on one tax invoice),
+the goods and the credit component taken as recorded on one tax invoice;
+`gst.tax_invoices` `separate` is refused, `hire_purchase.separate_invoices_unsupported`,
+as each invoice's date then fixes its own credit's tax period),
 `full_input_tax_credit` (that GST, s 11-25), `input_tax_credit` (times the
 creditable purpose, rendered to cents half up) and `credit_on_interest`
 (1/11 of the notional interest times the creditable purpose), the journals'
@@ -2564,7 +2585,18 @@ less luxury car tax for a car, rounded to the cent), `full_input_tax_credit`
 (for a passenger car worth more than the car limit and not quoted for, no
 more than 1/11 of the limit, s 69-10(1)) and `input_tax_credit` (times the
 creditable purpose). `gst.attributable` states the tax period, from the ATO's
-GST issues register (issue 1.21). A rate below nil or of 100% a month or
+GST issues register (issue 1.21). `gst.tax_invoices` (`one` or `separate`)
+gives the same figures either way, as the loan is already a separate supply
+that carries no GST.
+
+`deposit_date` and `trade_in_date` work as for `hire_purchase_schedule`, on
+or before `start_date` and in its income year (or accounting period), with
+the same refusals. An earlier day changes no amount: the price is the same
+consideration, and the Division 40 cost's first element is worked out when
+the goods are first held and counts what was paid to hold them, whenever
+paid (ITAA 1997 s 40-180(1)). The `deposit` and `trade_in` steps then say
+they were paid or credited before the purchase, and `paid_before_start`
+lists them. A rate below nil or of 100% a month or
 more, both or neither of `instalment` and `annual_rate`, `annual_rate` with
 other instalments, a balloon that alone repays the loan at the stated rate
 and a rounded instalment that moves the last instalment by more than a whole

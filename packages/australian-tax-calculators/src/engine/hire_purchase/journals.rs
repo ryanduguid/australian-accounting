@@ -8,7 +8,9 @@
 //! by its period, with the periods spanning 30 June set apart as the interest
 //! by income year is, and each payment by its day. The hire purchase
 //! liability is carried at the notional loan principal outstanding, so each
-//! period's interest is added to it and each payment taken off it.
+//! period's interest is added to it and each payment taken off it. A deposit
+//! paid or trade-in credited before the start has its own entry on its day,
+//! held in `paid_before_start` until the start entry clears it.
 
 use serde_json::{Value, json};
 
@@ -22,13 +24,22 @@ const CREDIT: &str = "gst_input_tax_credit";
 const LIABILITY: &str = "hire_purchase_liability";
 const BANK: &str = "bank";
 const TRADE_IN: &str = "trade_in_allowance";
+const PAID_BEFORE: &str = "paid_before_start";
 const DEFERRED: &str = "deferred_interest_gst";
 const INTEREST: &str = "interest_expense";
 const DIFFERENCE: &str = "payout_difference";
 
 /// The accounts in the order their lines are listed.
-const ACCOUNTS: [&str; 8] = [
-    ASSET, CREDIT, LIABILITY, INTEREST, DEFERRED, DIFFERENCE, TRADE_IN, BANK,
+const ACCOUNTS: [&str; 9] = [
+    ASSET,
+    CREDIT,
+    LIABILITY,
+    INTEREST,
+    DEFERRED,
+    DIFFERENCE,
+    PAID_BEFORE,
+    TRADE_IN,
+    BANK,
 ];
 
 /// An entry's lines: (account, debit, credit) in cents.
@@ -100,7 +111,11 @@ pub(super) struct Facts<'a> {
     pub start: i64,
     pub financed: &'a Decimal,
     pub deposit: &'a Decimal,
+    /// The day the deposit is paid: the start, or a day before it.
+    pub deposit_day: i64,
     pub trade_in: &'a Decimal,
+    /// The day the trade-in is credited: the start, or a day before it.
+    pub trade_in_day: i64,
     pub gst: Option<Booked>,
     pub periods: &'a [Period],
     /// The payout's day, the balance it discharges and its amount.
@@ -109,9 +124,19 @@ pub(super) struct Facts<'a> {
     pub whole_term: bool,
 }
 
+/// The deposit and trade-in, each with its day and the account it is paid
+/// from or credited to.
+fn upfront<'a>(facts: &Facts<'a>) -> [(i64, &'a Decimal, &'static str); 2] {
+    [
+        (facts.deposit_day, facts.deposit, BANK),
+        (facts.trade_in_day, facts.trade_in, TRADE_IN),
+    ]
+}
+
 /// The entry at the start: the asset at the consideration less the input tax
 /// credit on the price, the credit, the liability at the amount financed, the
-/// deposit, the trade-in and the credit's share of the interest deferred.
+/// deposit, the trade-in (or what was paid or credited before the start in
+/// their place) and the credit's share of the interest deferred.
 fn start_lines(facts: &Facts) -> Result<Lines> {
     let consideration = facts.financed.add(facts.deposit)?.add(facts.trade_in)?;
     let mut start: Lines = Vec::new();
@@ -124,8 +149,15 @@ fn start_lines(facts: &Facts) -> Result<Lines> {
         post(&mut start, CREDIT, &g.credit)?;
     }
     post(&mut start, LIABILITY, &facts.financed.neg()?)?;
-    post(&mut start, BANK, &facts.deposit.neg()?)?;
-    post(&mut start, TRADE_IN, &facts.trade_in.neg()?)?;
+    let mut before = int(0);
+    for (day, amount, account) in upfront(facts) {
+        if day < facts.start {
+            before = before.add(amount)?;
+        } else {
+            post(&mut start, account, &amount.neg()?)?;
+        }
+    }
+    post(&mut start, PAID_BEFORE, &before.neg()?)?;
     post(&mut start, DEFERRED, &on_interest.neg()?)?;
     Ok(start)
 }
@@ -176,10 +208,30 @@ fn payout_entry(facts: &Facts, years: &mut Vec<(String, Lines)>) -> Result<Value
     Ok(json!({"date": dates::format(*day), "lines": render(&lines)}))
 }
 
+/// The entries for a deposit paid or trade-in credited before the start, in
+/// date order, each added into its income year.
+fn before_start(facts: &Facts, years: &mut Vec<(String, Lines)>) -> Result<Vec<Value>> {
+    let mut earlier: Vec<_> = upfront(facts)
+        .into_iter()
+        .filter(|(day, _, _)| *day < facts.start)
+        .collect();
+    earlier.sort_by_key(|(day, _, _)| *day);
+    let mut entries = Vec::new();
+    for (day, amount, account) in earlier {
+        let mut lines: Lines = Vec::new();
+        post(&mut lines, PAID_BEFORE, amount)?;
+        post(&mut lines, account, &amount.neg()?)?;
+        add_to_year(years, income_year(day).0, &lines)?;
+        entries.push(json!({"date": dates::format(day), "lines": render(&lines)}));
+    }
+    Ok(entries)
+}
+
 /// The journals as structured output.
 pub(super) fn journals(facts: &Facts) -> Result<Value> {
     let start = start_lines(facts)?;
     let mut years: Vec<(String, Lines)> = vec![(income_year(facts.start).0, start.clone())];
+    let earlier = before_start(facts, &mut years)?;
     let (mut entries, mut payments, mut across) = (Vec::new(), Vec::new(), Vec::new());
     for (period, share) in facts.periods.iter().zip(shares(facts)?) {
         let mut lines: Lines = Vec::new();
@@ -210,7 +262,7 @@ pub(super) fn journals(facts: &Facts) -> Result<Value> {
         .iter()
         .map(|(year, lines)| json!({"income_year": year, "lines": render(lines)}))
         .collect();
-    Ok(json!({
+    let mut out = json!({
         "gst_booked": facts.gst.is_some(),
         "start": {"date": dates::format(facts.start), "lines": render(&start)},
         "periods": entries,
@@ -218,5 +270,9 @@ pub(super) fn journals(facts: &Facts) -> Result<Value> {
         "payout": payout,
         "by_income_year": by_income_year,
         "across_30_june": across,
-    }))
+    });
+    if !earlier.is_empty() {
+        out["before_start"] = Value::Array(earlier);
+    }
+    Ok(out)
 }

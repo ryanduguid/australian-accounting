@@ -2516,6 +2516,18 @@ fn hire_purchase_regimes_add_up_and_their_journals_balance() {
                                   "creditable_purpose": format!("0.{}", rng.int(1, 9)),
                                   "asset": "other"});
         }
+        // Without GST facts the deposit and trade-in may be dated earlier in
+        // the start's income year: each then has its own entry on its day.
+        for (key, amount) in [("deposit_date", deposit), ("trade_in_date", trade_in)] {
+            if !booked && amount > 0 && rng.bool() {
+                let day = format!("2026-{:02}-{:02}", rng.int(7, 12), rng.int(1, 28));
+                facts[key] = json!(if day <= start {
+                    day
+                } else {
+                    "2026-07-01".into()
+                });
+            }
+        }
         let r = run("hire-purchase-schedule", facts.clone());
         let rows = r["schedule"].as_array().unwrap();
         let field = |row: &Value, key: &str| d(row[key].as_str().unwrap());
@@ -2565,6 +2577,7 @@ fn hire_purchase_regimes_add_up_and_their_journals_balance() {
         let j = &r["journals"];
         let mut every: Vec<(String, Decimal, Decimal)> = Vec::new();
         let entries = std::iter::once(&j["start"])
+            .chain(j["before_start"].as_array().into_iter().flatten())
             .chain(j["periods"].as_array().unwrap())
             .chain(j["payments"].as_array().unwrap());
         for entry in entries {
@@ -2589,11 +2602,32 @@ fn hire_purchase_regimes_add_up_and_their_journals_balance() {
         for (a, b) in every.iter().zip(&grouped) {
             assert!(a.0 == b.0 && eq(&a.1, &b.1) && eq(&a.2, &b.2), "{facts}");
         }
-        for ledger in ["hire_purchase_liability", "deferred_interest_gst"] {
+        for ledger in [
+            "hire_purchase_liability",
+            "deferred_interest_gst",
+            "paid_before_start",
+        ] {
             if let Some((_, debit, credit)) = every.iter().find(|t| t.0 == ledger) {
                 assert!(eq(debit, credit), "{facts}: {ledger}");
             }
         }
+        // What leaves the bank and the trade-in is what the agreement costs.
+        let credited = |account: &str| {
+            every
+                .iter()
+                .find(|t| t.0 == account)
+                .map_or(n(0), |t| t.2.clone())
+        };
+        let paid = credited("bank")
+            .add(&credited("trade_in_allowance"))
+            .unwrap();
+        let due = amount(&r, "total_payments")
+            .add(&d(&cents(deposit)))
+            .unwrap();
+        assert!(
+            eq(&paid, &due.add(&d(&cents(trade_in))).unwrap()),
+            "{facts}"
+        );
         assert_eq!(j["gst_booked"], json!(booked), "{facts}");
         // Each payment counts in the income year of the day it is made.
         let year_of = |date: &str| {

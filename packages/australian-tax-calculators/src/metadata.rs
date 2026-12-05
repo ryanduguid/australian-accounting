@@ -4869,12 +4869,20 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
                 "AUD, paid at the purchase towards the price, beside the amount financed; 0.00 when omitted",
             ),
             (
+                "deposit_date",
+                "the day the deposit was paid (YYYY-MM-DD), on or before start_date and in its income year (or substituted accounting period); start_date when omitted. An earlier day changes no amount and is listed in paid_before_start; with gst other than registered false it is refused, as the tax period of the input tax credit (GST Act s 29-10) then turns on facts not given. Refused without a deposit above nil",
+            ),
+            (
                 "trade_in",
                 "AUD, the trade-in allowance credited at the purchase towards the price; 0.00 when omitted",
             ),
             (
+                "trade_in_date",
+                "the day the trade-in was handed over and credited (YYYY-MM-DD), on or before start_date and in its income year (or substituted accounting period); start_date when omitted. An earlier day changes no amount and is listed in paid_before_start; with gst other than registered false it is refused, as the tax period of the input tax credit (GST Act s 29-10) then turns on facts not given. Refused without a trade_in above nil",
+            ),
+            (
                 "gst",
-                "object of GST facts, for the purchaser's input tax credit on the price: as hire_purchase_schedule takes them. A passenger_car worth more than the car limit and not quoted for has its credit capped at 1/11 of the limit (GST Act s 69-10(1))",
+                "object of GST facts, for the purchaser's input tax credit on the price: as hire_purchase_schedule takes them. A passenger_car worth more than the car limit and not quoted for has its credit capped at 1/11 of the limit (GST Act s 69-10(1)). tax_invoices: one or separate gives the same figures, as the loan is a separate, input taxed supply (s 40-5(1))",
             ),
             (
                 "substituted_accounting_period",
@@ -4927,8 +4935,16 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
                 "AUD, paid at or before the start for the cost of the goods, beside the amount financed (ITAA 1997 s 240-25(3)); 0.00 when omitted",
             ),
             (
+                "deposit_date",
+                "the day the deposit was paid (YYYY-MM-DD), on or before start_date and in its income year; start_date when omitted. An earlier day changes no amount and is listed in paid_before_start; with gst other than registered false it is refused, as the tax period of the input tax credit (GST Act s 29-10) then turns on facts not given. Refused without a deposit above nil",
+            ),
+            (
                 "trade_in",
                 "AUD, credited by the financier as paid at or before the start for the cost of the goods (s 240-25(3)); 0.00 when omitted",
+            ),
+            (
+                "trade_in_date",
+                "the day the trade-in was handed over and credited (YYYY-MM-DD), on or before start_date and in its income year; start_date when omitted. An earlier day changes no amount and is listed in paid_before_start; with gst other than registered false it is refused, as the tax period of the input tax credit (GST Act s 29-10) then turns on facts not given. Refused without a trade_in above nil",
             ),
             (
                 "payout",
@@ -4936,7 +4952,7 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "gst",
-                "object of GST facts, for an input tax credit: registered (boolean); when true, accounting_basis (cash or accruals), creditable_purpose (decimal fraction from 0 to 1) and asset (passenger_car, a car GST Act s 69-10 applies to, or other); for a passenger_car, first_used_year (2022-23 to 2026-27), gst_inclusive_market_value (AUD), luxury_car_tax (AUD) and quotes_abn_for_luxury_car_tax (boolean). A missing fact gives no GST figure. For a passenger_car above the car limit where the hirer may not quote an ABN for luxury car tax, give separate_tax_invoice with the held invoice's goods and finance consideration and GST amounts, or see gst.review",
+                "object of GST facts, for an input tax credit: registered (boolean); when true, accounting_basis (cash or accruals), creditable_purpose (decimal fraction from 0 to 1) and asset (passenger_car, a car GST Act s 69-10 applies to, or other); for a passenger_car, first_used_year (2022-23 to 2026-27), gst_inclusive_market_value (AUD), luxury_car_tax (AUD) and quotes_abn_for_luxury_car_tax (boolean). A missing fact gives no GST figure. For a passenger_car above the car limit where the hirer may not quote an ABN for luxury car tax, give separate_tax_invoice with the held invoice's goods and finance consideration and GST amounts, or see gst.review. tax_invoices: one (the default) or separate; separate tax invoices for the goods and the credit are refused",
             ),
         ],
         "depreciation" => vec![(
