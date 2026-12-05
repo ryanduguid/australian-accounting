@@ -2555,7 +2555,9 @@ income, which the caller establishes; where the lender's statements give the
 interest, that figure is used (TR 93/16 para 2).
 
 `deposit`, `trade_in` and `gst` take the facts `hire_purchase_schedule` takes;
-with any of them the result adds `deposit`, `trade_in` and `price`. A
+with any of them, a financed fee or duty, or `division_40_cost`, the result
+adds `deposit`, `trade_in` and `price` (with `financed_charges` before the
+price when a fee or the duty is financed). A
 registered purchaser's credit is on the price alone, as the loan is an input
 taxed financial supply (GST Act s 40-5(1)): `gst_payable` (1/11 of the price,
 less luxury car tax for a car, rounded to the cent), `full_input_tax_credit`
