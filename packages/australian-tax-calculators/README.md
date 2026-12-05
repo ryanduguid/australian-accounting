@@ -2351,7 +2351,8 @@ basis hirer under GST Act s 158-5. If an invoice separately identifies goods
 and finance supplies, the preparer determines attribution for each supply.
 For a later BAS, the four-year limit runs from the GST return due date for the
 original attribution period, disregarding the requirement to hold a tax
-invoice. Check GST Act ss 93-5 and 93-10 with `gst-credit-time-limit`.
+invoice. Use `gst-credit-time-limit` for the ordinary s 93-5 limit. Assess
+any applicable s 93-10 exceptions separately.
 The schedule
 works out the implicit interest rate, the compound rate at which the payments
 repay the amount financed, as step 3 of s 240-60(1) does, and each period's

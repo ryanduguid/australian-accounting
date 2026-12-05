@@ -4920,7 +4920,7 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "gst",
-                "object of GST facts, for an input tax credit: registered (boolean); when true, accounting_basis (cash or accruals), creditable_purpose (decimal fraction from 0 to 1) and asset (passenger_car, a car GST Act s 69-10 applies to, or other); for a passenger_car, first_used_year (2022-23 to 2026-27), gst_inclusive_market_value (AUD), luxury_car_tax (AUD) and quotes_abn_for_luxury_car_tax (boolean). A missing fact gives no GST figure. For a passenger_car above the car limit with no ABN quoted, give separate_tax_invoice with the held invoice's goods and finance consideration and GST amounts, or see gst.review",
+                "object of GST facts, for an input tax credit: registered (boolean); when true, accounting_basis (cash or accruals), creditable_purpose (decimal fraction from 0 to 1) and asset (passenger_car, a car GST Act s 69-10 applies to, or other); for a passenger_car, first_used_year (2022-23 to 2026-27), gst_inclusive_market_value (AUD), luxury_car_tax (AUD) and quotes_abn_for_luxury_car_tax (boolean). A missing fact gives no GST figure. For a passenger_car above the car limit where the hirer may not quote an ABN for luxury car tax, give separate_tax_invoice with the held invoice's goods and finance consideration and GST amounts, or see gst.review",
             ),
         ],
         "depreciation" => vec![(

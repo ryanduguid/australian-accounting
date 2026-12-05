@@ -1874,8 +1874,8 @@ GST Act ss 29-10(1) and 158-5, including when the hirer accounts on a cash basis
 
 Under GST Act s 93-5, the four-year period runs from the return due date for
 the original attribution period, disregarding the requirement to hold a tax
-invoice. Check the exceptions in s 93-10 when assessing a later claim.
-The `gst-credit-time-limit` worksheet handles this separately.
+invoice. The `gst-credit-time-limit` worksheet applies the ordinary s 93-5
+limit. The preparer assesses any applicable s 93-10 exceptions separately.
 [ATO time limit on GST credits](https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/claiming-gst-credits/time-limits-on-gst-credits-and-refunds)
 
 Sources checked on 5 December 2026. [ATO Table 2, yearly car limit](https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/depreciation-and-capital-expenses-and-allowances/simpler-depreciation-for-small-business/assets-and-exclusions), [ITAA 1997 at 1 July 2022](https://www.legislation.gov.au/C2004A05138/2022-07-01), [ITAA 1997 at 1 July 2023](https://www.legislation.gov.au/C2004A05138/2023-07-01), [GST Act at 1 July 2022](https://www.legislation.gov.au/C2004A00446/2022-06-22) and [GST Act at 1 July 2023](https://www.legislation.gov.au/C2004A00446/2023-07-01).
