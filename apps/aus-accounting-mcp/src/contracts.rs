@@ -45,7 +45,9 @@ fn bas_checklist_tool(dates: &Value) -> Value {
             "type":"object", "additionalProperties":false,
             "$defs":{"LodgmentFactsInput":facts},
             "properties":{
-                "period_end":{"type":"string","format":"date","description":"Last day of the reporting month or quarter in 2026-27."},
+                "period_end":{"type":"string","format":"date","description":"Last day of the reporting month or quarter in 2026-27.",
+                    "enum":["2026-07-31","2026-08-31","2026-09-30","2026-10-31","2026-11-30","2026-12-31",
+                            "2027-01-31","2027-02-28","2027-03-31","2027-04-30","2027-05-31","2027-06-30"]},
                 "reporting_cycle":{"type":"string","enum":["monthly","quarterly"]},
                 "accounting_basis":{"type":"string","enum":["cash","accruals"]},
                 "gst_reporting_method":{"type":"string","enum":["simpler_bas","full"]},
@@ -55,7 +57,19 @@ fn bas_checklist_tool(dates: &Value) -> Value {
                 "facts":{"anyOf":[{"$ref":"#/$defs/LodgmentFactsInput"},{"type":"null"}],
                     "description":"Shared calendar facts. Omit unknown facts. Only facts relevant to this BAS can affect its dates."}
             },
-            "required":["period_end","reporting_cycle","accounting_basis","gst_reporting_method","obligations","entity_type","channel"]
+            "required":["period_end","reporting_cycle","accounting_basis","gst_reporting_method","obligations","entity_type","channel"],
+            "allOf":[
+                {
+                    "if":{"properties":{"obligations":{"contains":{"const":"payg_instalments"}}}},
+                    "then":{"required":["payg_instalment_method"],"properties":{"payg_instalment_method":{"enum":["amount","rate"]}}},
+                    "else":{"properties":{"payg_instalment_method":{"type":"null"}}}
+                },
+                {
+                    "if":{"properties":{"reporting_cycle":{"const":"quarterly"}}},
+                    "then":{"properties":{"period_end":{"enum":["2026-09-30","2026-12-31","2027-03-31","2027-06-30"]}}},
+                    "else":{"properties":{"obligations":{"items":{"not":{"enum":["payg_instalments","fbt_instalments"]}}}}}
+                }
+            ]
         },
         "outputSchema": {
             "type":"object",

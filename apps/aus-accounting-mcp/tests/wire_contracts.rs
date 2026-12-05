@@ -258,6 +258,36 @@ fn native_bas_checklist_preserves_engine_results_and_refusals_over_stdio() {
     let tool = "get_bas_preparation_checklist";
     let definition = aus_accounting_mcp::contracts::tool(tool).unwrap();
     let schema = jsonschema::validator_for(&definition["inputSchema"]).unwrap();
+    let output = &definition["outputSchema"];
+    let output_validator = jsonschema::validator_for(output).unwrap();
+    let required: std::collections::BTreeSet<_> = output["required"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|key| key.as_str().unwrap())
+        .collect();
+    assert_eq!(
+        required,
+        [
+            "ok",
+            "engine",
+            "engine_version",
+            "calendar",
+            "schema",
+            "request",
+            "period",
+            "facts_used",
+            "due_dates",
+            "weekend_and_holiday_rule",
+            "items",
+            "not_covered",
+            "privacy",
+            "warnings",
+            "sources_read"
+        ]
+        .into_iter()
+        .collect()
+    );
     let fixtures = [
         include_str!(
             "../../../packages/lodgment-calendar/tests/fixtures/bas-checklist/cafe-quarterly.input.json"
@@ -282,6 +312,7 @@ fn native_bas_checklist_preserves_engine_results_and_refusals_over_stdio() {
     for args in &requests {
         assert!(schema.is_valid(args));
         let result = lodgment_calendar::api::evaluate("bas-checklist", args).unwrap();
+        assert!(output_validator.is_valid(&result));
         if args["facts"]["lodges_electronically"].is_null() && args["channel"] == "self" {
             assert!(
                 result["due_dates"]
@@ -311,6 +342,77 @@ fn native_bas_checklist_preserves_engine_results_and_refusals_over_stdio() {
     replay(vec![
         json!({"label":"native BAS checklist","exchanges":exchanges}),
     ]);
+    for (obligations, method, cycle, end, allowed) in [
+        (json!([]), None, "monthly", "2026-07-31", true),
+        (
+            json!([]),
+            Some(Value::Null),
+            "quarterly",
+            "2026-09-30",
+            true,
+        ),
+        (
+            json!([]),
+            Some(json!("rate")),
+            "quarterly",
+            "2026-09-30",
+            false,
+        ),
+        (
+            json!(["payg_instalments"]),
+            None,
+            "quarterly",
+            "2026-09-30",
+            false,
+        ),
+        (
+            json!(["payg_instalments"]),
+            Some(Value::Null),
+            "quarterly",
+            "2026-09-30",
+            false,
+        ),
+        (
+            json!(["payg_instalments"]),
+            Some(json!("rate")),
+            "quarterly",
+            "2026-09-30",
+            true,
+        ),
+        (
+            json!(["payg_instalments"]),
+            Some(json!("amount")),
+            "monthly",
+            "2026-09-30",
+            false,
+        ),
+        (
+            json!(["fbt_instalments"]),
+            None,
+            "monthly",
+            "2026-09-30",
+            false,
+        ),
+        (json!([]), None, "quarterly", "2026-07-31", false),
+        (json!([]), None, "monthly", "2027-02-27", false),
+    ] {
+        let mut args = base.clone();
+        args["obligations"] = obligations;
+        args["reporting_cycle"] = json!(cycle);
+        args["period_end"] = json!(end);
+        args.as_object_mut()
+            .unwrap()
+            .remove("payg_instalment_method");
+        if let Some(method) = method {
+            args["payg_instalment_method"] = method;
+        }
+        assert_eq!(schema.is_valid(&args), allowed, "{args}");
+        assert_eq!(
+            lodgment_calendar::api::evaluate("bas-checklist", &args).is_ok(),
+            allowed,
+            "{args}"
+        );
+    }
 }
 
 #[test]
@@ -443,7 +545,7 @@ fn current_evaluation_answers_follow_actual_reference_calls_and_dependent_facts(
     let mut selected = BTreeSet::new();
     let mut unanswered = BTreeSet::new();
     let mut calls = 0;
-    let registered: BTreeSet<_> = aus_accounting_mcp::contracts::CATALOGUE["tools"]
+    let mut registered: BTreeSet<_> = aus_accounting_mcp::contracts::CATALOGUE["tools"]
         .as_array()
         .unwrap()
         .iter()
@@ -499,13 +601,8 @@ fn current_evaluation_answers_follow_actual_reference_calls_and_dependent_facts(
     assert_eq!(calls, 47);
     // The shared evaluation corpus predates the native-only BAS checklist. Its three
     // engine fixtures and refused calls are exercised by the separate stdio test above.
-    assert_eq!(
-        registered
-            .difference(&selected)
-            .map(String::as_str)
-            .collect::<Vec<_>>(),
-        ["get_bas_preparation_checklist"]
-    );
+    assert!(registered.remove("get_bas_preparation_checklist"));
+    assert_eq!(selected, registered);
     let mut results: BTreeMap<String, Vec<Value>> = BTreeMap::new();
     replay_observed(
         vec![
