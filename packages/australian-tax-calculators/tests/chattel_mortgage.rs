@@ -380,7 +380,17 @@ fn a_substituted_accounting_period_totals_interest_by_its_accounting_periods() {
     );
     let scope = r["scope"].as_str().unwrap();
     assert!(scope.contains("ITAA 1936 s 18") && scope.contains("PS LA 2007/21"));
+    assert!(scope.contains("a retained late December balance date"));
+    let warnings = r["warnings"].as_array().unwrap();
+    assert!(warnings.contains(&json!(SAP_WARNING)));
+    assert!(
+        !warnings
+            .iter()
+            .any(|w| w.as_str().unwrap().contains("30 June is listed"))
+    );
 }
+
+const SAP_WARNING: &str = "interest_by_income_year totals only the periods wholly in each substituted accounting period, the 12 months ending on 31 December each year, named for the income year it is in lieu of. A period spanning 31 December is listed in interest_across_30_june, despite its name, with its days before and from 1 January, not split: the operator establishes how much of its interest each income year incurs (ITAA 1997 s 8-1), from the lender's statements where they give it (TR 93/16 para 2).";
 
 /// Either side of the accounting period's end: from 1 January 2026 the
 /// twelfth period ends on 1 January 2027, the day the next accounting period
@@ -426,6 +436,8 @@ fn the_income_year_follows_late_or_early_balancing() {
         ("2026-04-01", "2027-03-31", "2026-27", "2026-07-15"),
         ("2022-06-01", "2023-05-31", "2022-23", "2022-07-01"),
         ("2023-01-01", "2023-12-31", "2023-24", "2023-01-01"),
+        ("2025-07-02", "2026-07-01", "2025-26", "2026-04-01"),
+        ("2025-12-02", "2026-12-01", "2026-27", "2026-07-15"),
     ] {
         let sap = json!({"start": start, "end": end});
         let r = run(json!({"year": year, "start_date": start_date,
@@ -438,10 +450,15 @@ fn the_income_year_follows_late_or_early_balancing() {
     }
     // A December period given as late balancing, as an entity that kept a
     // late December balance date would: refused, not relabelled.
+    let late = json!({"year": "2025-26", "substituted_accounting_period": december("2026-01-01")});
     assert_eq!(
-        code(json!({"year": "2025-26",
-                    "substituted_accounting_period": december("2026-01-01")})),
+        code(late.clone()),
         "chattel_mortgage.accounting_period_year_mismatch"
+    );
+    let why = api::evaluate("chattel-mortgage-schedule", &input(late)).unwrap_err();
+    assert!(
+        format!("{why:?}")
+            .contains("a late December balance date (PS LA 2007/21 para 6H) is not taken")
     );
     assert_eq!(
         code(json!({"year": "2026-27", "start_date": "2026-07-15",
@@ -508,5 +525,55 @@ fn an_ordinary_income_year_result_is_unchanged() {
             "{}",
             case["name"]
         );
+    }
+}
+
+/// A late balancer crossing its own period end: period 1 December 2025 to 30
+/// November 2026, in lieu of 2025-26. Periods 1 to 4 end by 15 November 2026:
+/// $120.00 + $110.54 + $100.98 + $91.33 = $422.85. Period 5, 15 November to 15
+/// December, spans 30 November by 16 days and 14: $81.58 apart. Periods 6 to
+/// 12 fall in the period ending 30 November 2027, 2026-27: $289.79.
+#[test]
+fn a_late_balancer_sets_apart_the_period_across_30_november() {
+    let sap = json!({"start": "2025-12-01", "end": "2026-11-30"});
+    let r = run(
+        json!({"amount_financed": "12000.00", "instalments": 12, "year": "2025-26",
+                       "substituted_accounting_period": sap}),
+    );
+    assert_eq!(
+        r["interest_by_income_year"],
+        json!([
+            {"income_year": "2025-26", "first_instalment": 1, "last_instalment": 4,
+             "interest": "422.85"},
+            {"income_year": "2026-27", "first_instalment": 6, "last_instalment": 12,
+             "interest": "289.79"},
+        ])
+    );
+    assert_eq!(
+        r["interest_across_30_june"],
+        json!([{"instalment": 5, "interest": "81.58",
+                "income_years": ["2025-26", "2026-27"], "days": [16, 14]}])
+    );
+}
+
+/// With a substituted accounting period start_date must still fall from 1 July
+/// 2022 to 30 June 2027, the dates whose law the worksheet reads.
+#[test]
+fn a_substituted_period_start_stays_within_the_dates_read() {
+    let early = json!({"start": "2022-01-01", "end": "2022-12-31"});
+    let late = json!({"start": "2026-12-01", "end": "2027-11-30"});
+    for (year, sap, start, taken) in [
+        ("2022-23", &early, "2022-06-30", false),
+        ("2022-23", &early, "2022-07-01", true),
+        ("2026-27", &late, "2027-06-30", true),
+        ("2026-27", &late, "2027-07-01", false),
+    ] {
+        let given =
+            json!({"year": year, "start_date": start, "substituted_accounting_period": sap});
+        if taken {
+            run(given);
+        } else {
+            assert_eq!(code(given), "hire_purchase.start_outside_year", "{start}");
+        }
     }
 }

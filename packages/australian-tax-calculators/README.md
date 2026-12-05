@@ -153,7 +153,7 @@ booleans and counts, ages, days, quarters and scales are JSON integers.
 | `borrowing-expenses` | `borrowing_expenses`, `other_borrowing_expenses_in_year`, `income_use`, `loan_start`, `loan_term_end`, `repaid_on`, `section_26_50_applies`, `year`, `scope_confirmed` |
 | `borrowing-expenses-schedule` | `loans`, `year`, `scope_confirmed`; optionally `other_borrowing_expenses`; see [Borrowing expenses schedule](#borrowing-expenses-schedule) |
 | `hire-purchase-schedule` | `amount_financed`, `balloon`, `timing`, `start_date`, `year`, `scope_confirmed`; `instalment`, `instalments` and optionally `frequency`, or `segments` in their place; optionally `deposit`, `trade_in`, `payout` and `gst`; see [Hire purchase schedule](#hire-purchase-schedule) |
-| `chattel-mortgage-schedule` | `amount_financed`, `instalments`, `balloon`, `timing`, `start_date`, `year`, `scope_confirmed`; `instalment` or `annual_rate`; optionally `frequency`, `deposit`, `trade_in` and `gst`; see [Chattel mortgage schedule](#chattel-mortgage-schedule) |
+| `chattel-mortgage-schedule` | `amount_financed`, `instalments`, `balloon`, `timing`, `start_date`, `year`, `scope_confirmed`; `instalment` or `annual_rate`; optionally `frequency`, `deposit`, `trade_in`, `gst` and `substituted_accounting_period`; see [Chattel mortgage schedule](#chattel-mortgage-schedule) |
 | `loan-transactions` | `opening_balance`, `annual_rate`, `start_date`, `end_date`, `transactions`, `year`, `scope_confirmed`; optionally `rate_changes`; see [Loan transactions](#loan-transactions) |
 | `business-capital-expenditure` | `items`, `year`, `scope_confirmed`; see [Business capital expenditure](#business-capital-expenditure) |
 | `balancing-adjustment` | `cost`, `termination_value`, `asset`, `years`, `year`, `scope_confirmed`; for a car, `car_limit`; see [Balancing adjustment](#balancing-adjustment) |
@@ -2507,7 +2507,9 @@ purchase: it is not a hire purchase agreement (ITAA 1997 s 995-1), so
 Division 240 does not apply. The caller establishes the amount financed, the
 number of `instalments` and their `frequency` (as for `hire_purchase_schedule`,
 monthly when omitted), the `balloon`, `timing`, the `start_date` (the day of
-the purchase and the loan, in the income year given, 2022-23 to 2026-27) and
+the purchase and the loan, in the income year given, 2022-23 to 2026-27, or
+with a substituted accounting period in that period and from 1 July 2022 to
+30 June 2027) and
 either the `instalment` or a stated `annual_rate`. Given the instalment, the
 rate is the one the payments imply, found as `hire_purchase_schedule` finds
 it. Given `annual_rate`, for monthly or weekly instalments in arrears only,
@@ -2538,7 +2540,10 @@ with its days before and from the next period's first day, and the result
 echoes the period as `substituted_accounting_period`. A period other than 12
 months (a transitional period or a 52 or 53 week period), a June end, an end on
 28 or 29 February (whose 'corresponding date' a leap year leaves unsettled)
-and a `year` the period is not in lieu of are refused. The GST credit's tax
+and a `year` the period is not in lieu of are refused. A December end is
+taken as early balancing: a retained late December balance date (PS LA 2007/21
+para 6H) is refused when given with the preceding year and is otherwise out
+of scope. `contract-register` takes no substituted accounting period. The GST credit's tax
 period and the car limit's financial year do not change.
 
 The interest is deductible

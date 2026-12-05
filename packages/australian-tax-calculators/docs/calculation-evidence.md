@@ -2164,8 +2164,12 @@ June end other than 30 June (para 4A relates none to a 30 June year), an end
 on 28 or 29 February (s 18's 'corresponding date' differs between leap and
 other years) and a `year` other than the one para 4A gives, which is how an
 entity that kept a late December balance date is refused rather than
-relabelled. GST attribution follows tax periods and the s 69-10 car limit the
-financial year of first use, so neither changes.
+relabelled. PS LA 2007/21 para 6H says 'a small number of entities retain a
+balance date of 31 December in lieu of the preceding 30 June (late December
+balancers)'; the scope excludes them. With a substituted accounting period
+`start_date` must still fall from 1 July 2022 to 30 June 2027, the dates the
+compilations above cover. GST attribution follows tax periods and the s 69-10
+car limit the financial year of first use, so neither changes.
 [ITAA 1936 compilation 193, volume 1](https://www.legislation.gov.au/C1936A00027/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html),
 [ITAA 1936 compilation 179A, volume 1](https://www.legislation.gov.au/C1936A00027/2022-07-01/2022-07-01/text/original/epub/OEBPS/document_1/document_1.html),
 [ITAA 1997 compilation 268, volume 1](https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html),

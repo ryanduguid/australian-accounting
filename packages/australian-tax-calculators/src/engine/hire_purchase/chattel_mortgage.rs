@@ -361,16 +361,36 @@ fn worked(
     Ok((agreement, (rate, rows, periods, steps, credit)))
 }
 
+/// The start date, in the income year given or, with a substituted
+/// accounting period, in that period and a supported financial year, as the
+/// law read covers those years only.
+fn start_and_period(
+    args: &ChattelMortgageArgs,
+    year: &str,
+) -> Result<(i64, Option<AccountingPeriod>)> {
+    let Some(arg) = args.substituted_accounting_period else {
+        return Ok((start_in_year(args.start_date, year)?, None));
+    };
+    let start = date_arg(args.start_date, "start_date")?;
+    let period = AccountingPeriod::read(arg, year, start)?;
+    let supported = crate::metadata::supported_periods(KIND);
+    let financial_year = income_year(start).0;
+    if !supported.contains(&financial_year.as_str()) {
+        return refuse(
+            "hire_purchase.start_outside_year",
+            format!(
+                "start_date falls in {financial_year}; with a substituted accounting period it must still fall in a financial year this worksheet supports: {}.",
+                supported.join(", ")
+            ),
+        );
+    }
+    Ok((start, Some(period)))
+}
+
 pub fn chattel_mortgage_schedule(args: &ChattelMortgageArgs) -> Result<Value> {
     let year = scope(args.scope_confirmed, args.year, KIND)?;
     let terms = terms(args)?;
-    let (start, period) = match args.substituted_accounting_period {
-        Some(arg) => {
-            let start = date_arg(args.start_date, "start_date")?;
-            (start, Some(AccountingPeriod::read(arg, &year, start)?))
-        }
-        None => (start_in_year(args.start_date, &year)?, None),
-    };
+    let (start, period) = start_and_period(args, &year)?;
     let deposit = optional_money(args.deposit)?;
     let trade_in = optional_money(args.trade_in)?;
     let gst_facts = gst::read(args.gst, false)?;
@@ -391,7 +411,7 @@ pub fn chattel_mortgage_schedule(args: &ChattelMortgageArgs) -> Result<Value> {
     out["interest_across_30_june"] = across;
     out["gst"] = gst::purchase_summary(&gst_facts, &dates::format(start));
     if let Some(period) = &period {
-        out["substituted_accounting_period"] = period.summary(&year);
+        period.annotate(&mut out, &year);
     }
     Ok(out)
 }

@@ -53,6 +53,46 @@ fn unsupported<T>(why: &str) -> Result<T> {
     )
 }
 
+/// Refused unless `year` is the one para 4A puts the period ending on `end` in
+/// lieu of. A December end is early balancing: the few entities that kept a
+/// late December balance date (para 6H) are refused, not relabelled.
+fn same_year(end: i64, income_year: &str, year: &str) -> Result<()> {
+    if income_year == year {
+        return Ok(());
+    }
+    let december = match dates::to_civil(end).1 {
+        12 => "; a late December balance date (PS LA 2007/21 para 6H) is not taken",
+        _ => "",
+    };
+    refuse(
+        "chattel_mortgage.accounting_period_year_mismatch",
+        format!(
+            "substituted_accounting_period: a period ending on {} is in lieu of the {income_year} income year (PS LA 2007/21 para 4A), not {year}{december}.",
+            dates::format(end)
+        ),
+    )
+}
+
+/// `day` as '31 December'.
+fn day_and_month(day: i64) -> String {
+    const MONTHS: [&str; 12] = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ];
+    let (_, m, d) = dates::to_civil(day);
+    format!("{d} {}", MONTHS[(m - 1) as usize])
+}
+
 /// The income year, as `2026-27`, that the accounting period ending on `end`
 /// is in lieu of (PS LA 2007/21 para 4A), or `None` for a June end.
 fn in_lieu_of(end: i64) -> Option<String> {
@@ -89,15 +129,7 @@ impl AccountingPeriod {
                 dates::format(twelve_months)
             ));
         }
-        if income_year != year {
-            return refuse(
-                "chattel_mortgage.accounting_period_year_mismatch",
-                format!(
-                    "substituted_accounting_period: a period ending on {} is in lieu of the {income_year} income year (PS LA 2007/21 para 4A), not {year}.",
-                    dates::format(end)
-                ),
-            );
-        }
+        same_year(end, &income_year, year)?;
         if start_date < start || start_date > end {
             return refuse(
                 "hire_purchase.start_outside_year",
@@ -122,11 +154,22 @@ impl AccountingPeriod {
         (in_lieu_of(end).expect("not June"), end + 1)
     }
 
-    pub(super) fn summary(&self, year: &str) -> Value {
-        json!({
+    /// Echoes the period in `out` and puts the warning on
+    /// `interest_by_income_year` in its terms, in place of the 30 June one.
+    pub(super) fn annotate(&self, out: &mut Value, year: &str) {
+        out["substituted_accounting_period"] = json!({
             "start": dates::format(self.start),
             "end": dates::format(self.end),
             "income_year": year,
-        })
+        });
+        let (end, next) = (day_and_month(self.end), day_and_month(self.end + 1));
+        let warnings = out["warnings"].as_array_mut().expect("warnings");
+        let split = warnings.iter_mut().find(|w| {
+            w.as_str()
+                .is_some_and(|w| w.starts_with("interest_by_income_year"))
+        });
+        *split.expect("the 30 June warning") = json!(format!(
+            "interest_by_income_year totals only the periods wholly in each substituted accounting period, the 12 months ending on {end} each year, named for the income year it is in lieu of. A period spanning {end} is listed in interest_across_30_june, despite its name, with its days before and from {next}, not split: the operator establishes how much of its interest each income year incurs (ITAA 1997 s 8-1), from the lender's statements where they give it (TR 93/16 para 2)."
+        ));
     }
 }

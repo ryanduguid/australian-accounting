@@ -31,7 +31,9 @@ is a fabricated register of 8 contracts.
 The columns may come in any order. `hire-purchase-schedule` sets out each
 hire purchase contract, and `chattel-mortgage-schedule` each chattel mortgage
 (given `instalment` or `annual_rate`, not both), on its line's facts, with `year` the income year its start falls
-in, so a contract it would refuse, such as one starting before 1 July 2024,
+in. The register takes no substituted accounting period (ITAA 1936 s 18): its
+income years run from 1 July to 30 June, and each chattel mortgage is set out
+without one. So a contract it would refuse, such as one starting before 1 July 2024,
 is refused with that command's code and message, after the line number and
 contract. The register changes no schedule: it dates and adds the payments
 and interest each one gives. A line is refused, by its number, for a quote
