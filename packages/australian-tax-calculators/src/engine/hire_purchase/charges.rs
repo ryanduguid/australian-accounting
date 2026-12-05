@@ -212,9 +212,10 @@ impl Charges {
         })
     }
 
-    /// Whether the cost is asked for.
-    pub(super) fn wants_cost(&self) -> bool {
-        self.car_limit.is_some()
+    /// Whether the price is worked: the cost is asked for, or a fee or the
+    /// duty is financed and so comes out of the price.
+    pub(super) fn priced(&self) -> bool {
+        self.car_limit.is_some() || self.fees.iter().chain(&self.duty).any(|c| c.financed)
     }
 
     /// The fees and duty the amount financed includes.
@@ -279,8 +280,8 @@ impl Charges {
 
     /// The fees and duty, set apart in the result, with `term_end`, the last
     /// day of the contract's period, which `borrowing-expenses` takes as
-    /// `loan_term_end`. A fee dated after it is refused: a fee then is not
-    /// for borrowing the money the contract lent.
+    /// `loan_term_end`. A fee dated after it is refused as this worksheet's
+    /// limit, not as a finding that it is not for borrowing (s 25-25(1)).
     pub(super) fn annotate(&self, out: &mut Value, start: i64, last_day: i64) -> Result<()> {
         let term_end = dates::format(last_day);
         if let Some(late) = self.fees.iter().find(|f| f.date > last_day) {

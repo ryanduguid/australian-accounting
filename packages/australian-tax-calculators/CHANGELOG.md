@@ -18,7 +18,7 @@
   `chattel_mortgage.charge_outside_year`,
   `chattel_mortgage.charges_exceed_financed`,
   `chattel_mortgage.cost_unsupported` and `chattel_mortgage.fee_after_term`.
-  Results without them are unchanged.
+  Numerical results without them are unchanged.
 - `chattel-mortgage-schedule` takes an optional
   `substituted_accounting_period` (`start` and `end`): the 12 months ending on
   a day other than in June or on 28 or 29 February that `start_date` falls in

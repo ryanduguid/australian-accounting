@@ -1005,6 +1005,45 @@ fn the_cost_takes_off_the_credit_as_shown() {
     assert_eq!(amounts["division_40_cost"], "945.10");
 }
 
+/// A financed fee or duty alone, with no deposit, trade-in, GST facts or cost,
+/// still comes out of the price: $1,000.00 - $110.00 = $890.00, and
+/// $1,000.00 - $30.00 = $970.00. The interest stays on the whole $1,000.00.
+#[test]
+fn a_financed_charge_alone_comes_out_of_the_price() {
+    let fee = json!({"fees": [charge("2026-07-15", "110.00", true)]});
+    let duty = json!({"stamp_duty": charge("2026-07-15", "30.00", true)});
+    for (extra, charges, price) in [(fee, "110.00", "890.00"), (duty, "30.00", "970.00")] {
+        let amounts = &run(extra)["amounts"];
+        assert_eq!(amounts["financed_charges"], charges);
+        assert_eq!(amounts["price"], price);
+        assert_eq!(amounts["total_interest"], "20.07");
+    }
+    // A fee paid in cash leaves the result without a price, as before.
+    let cash = run(json!({"fees": [charge("2026-07-15", "110.00", false)]}));
+    assert!(cash["amounts"].get("price").is_none());
+}
+
+/// A car held from 30 June 2026 and first used on 1 July 2026: the credit is
+/// capped at 1/11 of the 2026-27 limit, $69,883 / 11 = $6,353.00, but the
+/// cost, $91,242.80 - $6,353.00 = $84,889.80, falls to the 2025-26 limit,
+/// $69,674.00, for the year the car started to be held (s 40-230(1)).
+#[test]
+fn the_cost_takes_the_year_held_not_the_year_first_used() {
+    let r = run(json!({
+        "amount_financed": "81242.80", "deposit": "10000.00", "annual_rate": "0.0799",
+        "instalments": 60, "start_date": "2026-06-30", "year": "2025-26",
+        "division_40_cost": {"car_limit": true},
+        "gst": {"registered": true, "accounting_basis": "accruals", "creditable_purpose": "1",
+                "asset": "passenger_car", "first_used_year": "2026-27",
+                "gst_inclusive_market_value": "91242.80", "luxury_car_tax": "2407.80",
+                "quotes_abn_for_luxury_car_tax": false},
+    }));
+    let amounts = &r["amounts"];
+    assert_eq!(amounts["input_tax_credit"], "6353.00");
+    assert_eq!(amounts["cost_less_input_tax_credit"], "84889.80");
+    assert_eq!(amounts["division_40_cost"], "69674.00");
+}
+
 /// With a substituted accounting period in lieu of 2025-26 (1 December 2025
 /// to 30 November 2026), a car bought on 10 August 2026 takes the 2026-27 car
 /// limit, the one for the financial year it started to be held (s 40-230(1)).

@@ -385,8 +385,7 @@ fn worked(
     let (rows, periods) = agreement.schedule(&rate, start, &charges, None)?;
     let [deposit, trade_in] = upfront;
     let mut credit = None;
-    if args.deposit.is_some() || args.trade_in.is_some() || args.gst.is_some() || extra.wants_cost()
-    {
+    if args.deposit.is_some() || args.trade_in.is_some() || args.gst.is_some() || extra.priced() {
         let price = price_steps(financed, &financed_charges, deposit, trade_in)?;
         let price_value = price[price.len() - 1].value.clone();
         steps.extend(price);

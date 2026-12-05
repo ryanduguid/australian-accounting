@@ -2579,9 +2579,10 @@ financed_charges + deposit + trade_in`. The result lists them apart in `fees`
 `loan_term_end` is the last day of the term, the day before `balloon_date` (or,
 when the final month lacks the start's day of the month, `balloon_date` itself,
 that month's last day), as `borrowing-expenses` takes it: each day of the period of the loan is counted,
-so a 48-month loan from 1 September 2025 ends on 31 August 2029 (1,461 days). Fees are borrowing expenses (ITAA 1997 s 25-25): spread over the
-period of the loan unless the income year's borrowing expenses total $100 or
-less (s 25-25(6)), a test that takes every borrowing of the year, so the
+so a 48-month loan from 1 September 2025 ends on 31 August 2029 (1,461 days). A contract that states a different end date is run through
+`borrowing-expenses` with that date. Fees are borrowing expenses (ITAA 1997 s 25-25): spread over the
+period of the loan unless the income year's borrowing expenses, at their
+income-producing proportion, total $100 or less (s 25-25(6)), a test that takes every borrowing of the year, so the
 deduction is left to
 [`borrowing-expenses-schedule`](#borrowing-expenses-schedule). A fee or duty
 without a date or dated outside that income year, a fee dated after
@@ -2590,7 +2591,8 @@ or more, are refused.
 
 `division_40_cost` as `{"car_limit": true}` (or `false`) adds the goods'
 Division 40 cost, with the `gst` facts: `first_element_of_cost` (the price and
-the duty, s 40-180(3)), `cost_less_input_tax_credit` (s 27-80(1); the credit as shown, rounded to
+the duty, s 40-180(3)), `cost_less_input_tax_credit` (s 27-80(1), for a purchaser that can deduct
+amounts for the goods under Division 40 or 328; the credit as shown, rounded to
 the cent, 0.5 up, before it is taken off) and
 `division_40_cost`, which for a car designed mainly for carrying passengers
 that s 40-230(2) does not except is no more than the car limit for the
@@ -2602,7 +2604,9 @@ refused.
 
 Changing rates (see [Loan transactions](#loan-transactions)),
 daily interest, payouts, transitional accounting periods, periodic fees, duty
-on the loan, GST on fees or duty, and the goods' decline in value and second
+on the loan, GST on fees or duty, any other amount paid to start to hold the
+goods that is not in the price or the duty given (a separate acquisition
+charge leaves the cost incomplete), and the goods' decline in value and second
 element of cost are out of scope; see
 [calculation evidence](docs/calculation-evidence.md#chattel-mortgage-schedule).
 
