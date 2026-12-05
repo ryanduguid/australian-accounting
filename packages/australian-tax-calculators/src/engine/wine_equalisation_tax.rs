@@ -18,22 +18,22 @@ use serde_json::{Value, json};
 mod input;
 use input::{CONDITIONS, Dealing, Valuation, parse_dealing};
 
-use super::{Arg, Result, d, flag, int, money, rate, refuse, result, scope};
+use super::{Arg, Result, d, flag, int, money, precise, rate, refuse, result, scope};
 use crate::decimal::{Decimal, Rounding};
 
 const KIND: &str = "wine_equalisation_tax";
 const MAX_DEALINGS: usize = 1000;
 const WINE_TAX_RATE: &str = "0.29";
 
-const TAX: &str = "WET Act s 5-5(3): the wine tax is the taxable value of the dealing (Division 9) x 29%, rounded half up to the cent";
+const TAX: &str = "WET Act s 5-5(3): the wine tax is the taxable value of the dealing (Division 9) x 29%. The worksheet rounds the tax half up to the cent";
 const WHOLESALE: &str = "WET Act s 5-5, Assessable Dealings Table items AD1a, AD1b and AD11b: a wholesale sale's taxable value is the price (excluding wine tax and GST) for which the wine was sold";
-const HALF_RETAIL: &str = "WET Act ss 9-25(2), 9-30 and 9-35: the notional wholesale selling price by the half retail price method is 50% of the price of the retail sale, or for an AOU connected with retail sales 50% of the price for which the wine would normally be sold by retail; the price includes wine tax and GST (WETR 2009/1 para 143), rounded half up to the cent";
-const AVERAGE: &str = "WET Act ss 9-25(3) and 9-40: the notional wholesale selling price by the average wholesale price method is the weighted average of the prices (excluding wine tax and GST) of the tax period's wholesale sales of grape wine of the same vintage and grape varieties, here their total price / their total quantity x this dealing's quantity, rounded half up to the cent";
+const HALF_RETAIL: &str = "WET Act ss 9-25(2), 9-30 and 9-35: the notional wholesale selling price by the half retail price method is 50% of the price of the retail sale, or for an AOU connected with retail sales 50% of the price for which the wine would normally be sold by retail; the price includes wine tax and GST (WETR 2009/1 para 143). The worksheet displays the value to cents and applies 29% before rounding";
+const AVERAGE: &str = "WET Act ss 9-25(3) and 9-40: the notional wholesale selling price by the average wholesale price method is the weighted average of the prices (excluding wine tax and GST) of the tax period's wholesale sales of grape wine of the same vintage and grape varieties, here their total price / their total quantity x this dealing's quantity. The worksheet displays the value to cents and applies 29% before rounding";
 const PURCHASE: &str = "WET Act s 5-5, Assessable Dealings Table items AD3c(a) and AD13c(a): an AOU of wine purchased under quote is valued at the purchase price (excluding GST)";
 const QUOTED: &str = "WET Act s 7-10(1): a sale is not taxable if the purchaser quotes for it at or before the time of the sale; the producer rebate is worked out on the price (excluding wine tax and GST) as if it were a wholesale sale (s 19-5(1)(b)(ii) and s 19-15(1)(a))";
 const GST_ON_WET: &str = "GST Act ss 9-70 and 9-75; the ATO's 'Wholesale sales' (QC22750): GST is 10% of the WET inclusive price, assuming a taxable supply, rounded half up to the cent";
 const GST_IN_RETAIL: &str = "GST Act ss 9-70 and 9-75; WETR 2009/1 paras 145 and 151: the GST in a GST inclusive retail price is 1/11 of it, assuming a taxable supply, rounded half up to the cent";
-const REBATE: &str = "WET Act s 19-15(1): the producer rebate is 29% of the price (excluding wine tax and GST) for a wholesale sale, and 29% of the notional wholesale selling price for a retail sale or AOU; rounded half up to the cent";
+const REBATE: &str = "WET Act s 19-15(1): the producer rebate is 29% of the price (excluding wine tax and GST) for a wholesale sale, and 29% of the notional wholesale selling price for a retail sale or AOU. The worksheet rounds the rebate half up to the cent";
 const CAP: &str = "WET Act s 19-15(2) and (3), as amended by the Treasury Laws Amendment (Supporting Choice in Superannuation and Other Measures) Act 2026 Schedule 6 for assessable dealings from 1 July 2026: the producer rebates for a financial year are at most $400,000 ($350,000 for dealings before 1 July 2026), for a producer or for a group of associated producers (s 19-20)";
 const PROGRESSIVE: &str = "WETR 2009/2 para 67 and note 37: the Commissioner accepts producer rebates claimed in the activity statement for the tax period to which the dealing's wine tax is attributed, so rebate_claimed_earlier_in_year reduces the cap left";
 const LABELS: &str = "The ATO's 'Reporting and paying WET' (QC22762) and 'Wine equalisation tax (WET)' (QC33703): wine tax payable at 1C and the producer rebate at 1D, never netted off; 'Instructions for completing your BAS' (QC17458): round down to whole dollars";
@@ -71,28 +71,39 @@ fn rebate_cap(year: &str) -> Decimal {
     int(if year >= "2026-27" { 400_000 } else { 350_000 })
 }
 
-/// A dealing's taxable value, the method's name and its authority.
-fn taxable_value(dealing: &Dealing) -> Result<(Decimal, &'static str, &'static str)> {
+/// The displayed taxable value and 29% of its unrounded value, with their valuation basis.
+fn valuation(dealing: &Dealing) -> Result<(Decimal, Decimal, &'static str, &'static str)> {
     Ok(match &dealing.valuation {
-        Valuation::Price(price) => match dealing.kind {
-            "wholesale_sale" => (price.clone(), "price", WHOLESALE),
-            "quoted_sale" => (price.clone(), "price", QUOTED),
-            _ => (price.clone(), "purchase_price", PURCHASE),
-        },
-        Valuation::HalfRetail(price) => (
-            cents(&price.mul(&d("0.5"))?)?,
-            "half_retail_price",
-            HALF_RETAIL,
-        ),
+        Valuation::Price(price) => {
+            let (method, authority) = match dealing.kind {
+                "wholesale_sale" => ("price", WHOLESALE),
+                "quoted_sale" => ("price", QUOTED),
+                _ => ("purchase_price", PURCHASE),
+            };
+            (price.clone(), at_rate(price)?, method, authority)
+        }
+        Valuation::HalfRetail(price) => {
+            let value = price.mul(&d("0.5"))?;
+            (
+                cents(&value)?,
+                at_rate(&value)?,
+                "half_retail_price",
+                HALF_RETAIL,
+            )
+        }
         Valuation::AverageWholesale {
             quantity,
             sold,
             price,
-        } => (
-            cents(&price.mul(quantity)?.div(sold)?)?,
-            "average_wholesale_price",
-            AVERAGE,
-        ),
+        } => precise(|| {
+            // In cents and 1/10,000 units, even 29 × total cents × quantity fits in
+            // 35 digits. The 40-digit context distinguishes adjacent half-cent cases.
+            // Multiply before dividing so an exact half cent stays exact.
+            let numerator = price.mul(quantity)?;
+            let value = cents(&numerator.div(sold)?)?;
+            let charge = cents(&numerator.mul(&d(WINE_TAX_RATE))?.div(sold)?)?;
+            Ok((value, charge, "average_wholesale_price", AVERAGE))
+        })?,
     })
 }
 
@@ -117,7 +128,7 @@ fn gst(
 }
 
 /// The rebate conditions as rows, and the rebate the dealing earns.
-fn rebate(dealing: &Dealing, met: [bool; 3], value: &Decimal) -> Result<(Value, Decimal)> {
+fn rebate(dealing: &Dealing, met: [bool; 3], charge: &Decimal) -> Result<(Value, Decimal)> {
     let liable = dealing.intention.is_none_or(|i| i == "taxable_dealing");
     let mut rows: Vec<Value> = CONDITIONS
         .iter()
@@ -132,7 +143,7 @@ fn rebate(dealing: &Dealing, met: [bool; 3], value: &Decimal) -> Result<(Value, 
         json!({"condition": "liable_to_wine_tax_or_quoted_for_a_taxable_dealing", "met": liable, "authority": LIABLE}),
     );
     let all = liable && met.iter().all(|m| *m);
-    let amount = if all { at_rate(value)? } else { int(0) };
+    let amount = if all { charge.clone() } else { int(0) };
     let out = json!({
         "conditions": rows,
         "all_met": all,
@@ -144,11 +155,11 @@ fn rebate(dealing: &Dealing, met: [bool; 3], value: &Decimal) -> Result<(Value, 
 
 /// Dealing `n`'s working, its wine tax and the rebate it earns.
 fn work_dealing(dealing: &Dealing, n: usize) -> Result<(Value, Decimal, Decimal)> {
-    let (value, method, authority) = taxable_value(dealing)?;
+    let (value, charge, method, authority) = valuation(dealing)?;
     let tax = if dealing.kind == "quoted_sale" {
         int(0)
     } else {
-        at_rate(&value)?
+        charge.clone()
     };
     let mut out = json!({
         "dealing": n,
@@ -169,7 +180,7 @@ fn work_dealing(dealing: &Dealing, n: usize) -> Result<(Value, Decimal, Decimal)
     }
     let mut earned = int(0);
     if let Some(met) = dealing.conditions {
-        let (working, amount) = rebate(dealing, met, &value)?;
+        let (working, amount) = rebate(dealing, met, &charge)?;
         out["producer_rebate"] = working;
         earned = amount;
     }

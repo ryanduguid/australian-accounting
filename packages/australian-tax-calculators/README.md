@@ -1752,7 +1752,10 @@ dealings in wine and the producer rebate on them, for dealings in 2023-24 to
 - `own_use_purchased_under_quote`: taxed on the purchase price excluding GST
   (AD3c(a) and AD13c(a)).
 
-The tax is 29% of the taxable value (s 5-5(3)), rounded half up to the cent.
+The worksheet displays the notional wholesale selling price to cents. It applies
+29% to the unrounded value (s 5-5(3)) and rounds each dealing's tax and eligible rebate
+half up to the cent.
+
 A dealing claims the producer rebate with `rebate_conditions`: whether the
 seller is the producer, owned at least 85% of the source product and meets
 the container and trade mark conditions in force since 1 July 2018 (s 19-5).

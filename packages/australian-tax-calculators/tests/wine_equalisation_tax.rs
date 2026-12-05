@@ -160,6 +160,54 @@ fn an_average_wholesale_price_on_a_half_cent_rounds_up() {
     assert_eq!(field(&r, 0, "wine_tax"), "145.00");
 }
 
+#[test]
+fn wine_tax_and_rebate_round_once_per_dealing() {
+    let average = |price: &str, quantity: &str| {
+        claiming(json!({"kind":"own_use","average_wholesale":{
+            "grape_wine":true,"wholesale_share_at_least_10_percent":true,"quantity":"1",
+            "wholesale_sales":[{"quantity":quantity,"price_excluding_wet_and_gst":price}]
+        }}))
+    };
+    let r = run(&with_rebate(
+        "2026-27",
+        json!([
+            claiming(retail("100.03")),
+            average("70.12", "7"),
+            average("0.50", "29")
+        ]),
+        "0.00",
+        false,
+    ));
+    for (i, (display, tax)) in [("50.02", "14.50"), ("10.02", "2.90"), ("0.02", "0.01")]
+        .into_iter()
+        .enumerate()
+    {
+        assert_eq!(field(&r, i, "taxable_value"), display);
+        assert_eq!(field(&r, i, "wine_tax"), tax);
+        assert_eq!(r["dealings"][i]["producer_rebate"]["rebate"], tax);
+    }
+    assert_eq!(amount(&r, "wine_tax"), "17.41");
+    assert_eq!(amount(&r, "producer_rebate"), "17.41");
+    assert_eq!(amount(&r, "label_1c"), "17.00");
+    assert_eq!(amount(&r, "label_1d"), "17.00");
+}
+
+#[test]
+fn an_average_just_below_half_a_cent_rounds_down() {
+    let dealing = claiming(json!({"kind":"own_use","average_wholesale":{
+        "grape_wine":true, "wholesale_share_at_least_10_percent":true,
+        "quantity":"30024137935.5381",
+        "wholesale_sales":[{"quantity":"870700000131.4756", "price_excluding_wet_and_gst":"10000000001.51"}]
+    }}));
+    let result = run(&with_rebate("2026-27", json!([dealing]), "0", false));
+    assert_eq!(field(&result, 0, "taxable_value"), "344827586.26");
+    assert_eq!(field(&result, 0, "wine_tax"), "100000000.01");
+    assert_eq!(
+        result["dealings"][0]["producer_rebate"]["rebate"],
+        "100000000.01"
+    );
+}
+
 /// QC22758's table of rebates in 2026-27, half retail price method: a
 /// $20,000 retail sale ($2,900 and $2,900), a $30,000 wholesale sale
 /// ($8,700 and $8,700), a $15,000 sale under quote ($0 and $4,350), a $20,000
