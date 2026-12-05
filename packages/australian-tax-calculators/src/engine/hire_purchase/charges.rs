@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 
 use super::income_year;
 use crate::dates;
-use crate::decimal::Decimal;
+use crate::decimal::{Decimal, Rounding};
 use crate::engine::trade_in::CAR_LIMITS;
 use crate::engine::{Arg, Result, Step, d, int, money, py_min, refuse, step};
 
@@ -32,7 +32,7 @@ const FIRST: &str = "ITAA 1997 ss 40-180(1) and (3) and 40-185(1) items 1 and 2:
 const CREDIT_REDUCTION: &str = "ITAA 1997 s 27-80(1): the cost is reduced by the input tax credit for the acquisition of the goods (nil when no credit is due)";
 const CAR_LIMITED: &str = "ITAA 1997 s 40-230(1): the first element of the cost of a car designed mainly for carrying passengers, after Subdivision 27-B, is reduced to the car limit for the financial year the purchaser started to hold it if it exceeds that limit (ATO ID 2002/933)";
 const NOT_LIMITED: &str = "ITAA 1997 s 40-175: the cost, with no car limit, as the operator establishes that s 40-230 does not apply to the goods";
-const FEES_APART: &str = "Fees for borrowing the money: not interest and not part of the price, so they are in neither the schedule nor the GST credit. They are deductible under ITAA 1997 s 25-25 to the extent the money is used to produce assessable income, spread by days over the period of the loan (s 25-25(4)): the shortest of the contract's period (loan_start to loan_term_end), the period to an earlier repayment and 5 years from loan_start (s 25-25(5)). Under s 25-25(6) they are instead deducted in full when the income year's borrowing expenses, at their income-producing proportion, total $100 or less. That test takes every borrowing expense of the year, which this worksheet does not see, so the deduction is set apart: borrowing-expenses-schedule works it out for 1 July to 30 June income years.";
+const FEES_APART: &str = "Fees for borrowing the money: not interest and not part of the price, so they are not in the schedule's interest or the GST credit (a fee the amount financed includes is in the balance the schedule repays, and interest runs on it). They are deductible under ITAA 1997 s 25-25 to the extent the money is used to produce assessable income, spread by days over the period of the loan (s 25-25(4)): the shortest of the contract's period (loan_start to loan_term_end, each day counted, so loan_term_end is the day before balloon_date), the period to an earlier repayment and 5 years from loan_start (s 25-25(5)). Under s 25-25(6) they are instead deducted in full when the income year's borrowing expenses, at their income-producing proportion, total $100 or less. That test takes every borrowing expense of the year, which this worksheet does not see, so the deduction is set apart: borrowing-expenses-schedule works it out for 1 July to 30 June income years.";
 const DUTY_APART: &str = "Stamp duty paid in relation to starting to hold the goods: not interest, not part of the price and not a borrowing expense. It is in the first element of the goods' cost (ITAA 1997 s 40-180(3)), which division_40_cost works out.";
 
 /// One fee, or the duty, as given.
@@ -218,17 +218,24 @@ impl Charges {
 
     /// The Division 40 cost steps when asked for: refused with a trade-in,
     /// whose amount for the cost is its market value (s 40-185(1) item 4),
-    /// or without the GST facts that fix the credit reducing it.
+    /// without the GST facts that fix the credit reducing it, or with the car
+    /// limit for goods the GST facts say are not a car.
     pub(super) fn cost_steps(
         &self,
         price: &Decimal,
         credit: Option<&Decimal>,
         trade_in: &Decimal,
         start: i64,
+        not_a_car: bool,
     ) -> Result<Vec<Step>> {
         let Some(car_limit) = self.car_limit else {
             return Ok(Vec::new());
         };
+        if car_limit && not_a_car {
+            return cost_unsupported(
+                "car_limit is true, but the gst facts give the asset as other, not a passenger_car.",
+            );
+        }
         if !trade_in.is_zero() {
             return cost_unsupported(
                 "a trade-in is in the cost at its market value when it is provided (ITAA 1997 s 40-185(1) item 4), not at the allowance, which this worksheet does not see.",
@@ -243,6 +250,9 @@ impl Charges {
             .duty
             .as_ref()
             .map_or_else(|| int(0), |c| c.amount.clone());
+        // The credit as shown, to the cent (0.5 up), so the cost and the
+        // credit shown add back to the first element.
+        let credit = &credit.quantize(-2, Rounding::HalfUp)?;
         let first = price.add(&duty)?;
         let after = first.sub(credit)?;
         let mut steps = vec![
@@ -266,8 +276,21 @@ impl Charges {
         Ok(steps)
     }
 
-    /// The fees and duty, set apart in the result.
-    pub(super) fn annotate(&self, out: &mut Value, start: i64, term_end: &str) -> Result<()> {
+    /// The fees and duty, set apart in the result, with `term_end`, the last
+    /// day of the contract's period, which `borrowing-expenses` takes as
+    /// `loan_term_end`. A fee dated after it is refused: a fee then is not
+    /// for borrowing the money the contract lent.
+    pub(super) fn annotate(&self, out: &mut Value, start: i64, last_day: i64) -> Result<()> {
+        let term_end = dates::format(last_day);
+        if let Some(late) = self.fees.iter().find(|f| f.date > last_day) {
+            return refuse(
+                "chattel_mortgage.fee_after_term",
+                format!(
+                    "fees: a fee dated {} is after the loan's term ends on {term_end}: this worksheet takes fees for borrowing the money, incurred by the term's last day.",
+                    dates::format(late.date)
+                ),
+            );
+        }
         if !self.fees.is_empty() {
             out["fees"] = json!({
                 "items": self.fees.iter().map(Charge::json).collect::<Vec<_>>(),

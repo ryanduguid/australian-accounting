@@ -2132,12 +2132,17 @@ the same car limits.
 | Periods ending in November, July, March, May and December | PS LA 2007/21 para 4A, Examples 5 and 6 | In lieu of 2025-26, 2025-26, 2026-27, 2022-23 and 2023-24; a December period given as 2025-26 is refused |
 | 11 and 13 months, 364 days, June ends, 28 and 29 February ends | ITAA 1936 s 18 ('the 12 months ending on some date other than 30 June'); a February end is this worksheet's own limit | Refused |
 | 7 ordinary-year contracts recorded before the substituted accounting period was added | `tests/data/chattel_mortgage_ordinary_year.jsonl` | Unchanged apart from the scope and source fields (also after fees, duty and the cost were added) |
-| $1,000 at 12%, 3 months, of which $110.00 pays a fee; a $10.00 fee and $30.00 duty paid in cash; $100.00 deposit; other goods, registered, 100% creditable; no car limit | Worked by hand: price $1,000.00 - $110.00 + $100.00 = $990.00; credit $990.00 / 11 = $90.00; cost $990.00 + $30.00 - $90.00 = $930.00 | Interest $20.07 (on the whole $1,000.00, as without the fee); price $990.00; credit $90.00; Division 40 cost $930.00; fees $120.00 set apart, loan 15 July to 15 October 2026 |
+| $1,000 at 12%, 3 months, of which $110.00 pays a fee; a $10.00 fee and $30.00 duty paid in cash; $100.00 deposit; other goods, registered, 100% creditable; no car limit | Worked by hand: price $1,000.00 - $110.00 + $100.00 = $990.00; credit $990.00 / 11 = $90.00; cost $990.00 + $30.00 - $90.00 = $930.00 | Interest $20.07 (on the whole $1,000.00, as without the fee); price $990.00; credit $90.00; Division 40 cost $930.00; fees $120.00 set apart, loan 15 July to 14 October 2026 (`loan_term_end`, the day before the 15 October balloon date) |
 | Darren's car with $3,000.00 duty, car limit applies | s 40-180(3), s 27-80(1), s 40-230(1); ATO ID 2002/933 | $91,242.80 + $3,000.00 = $94,242.80; less $6,353.00 = $87,889.80, or less $3,176.50 at 50% = $91,066.30; both reduced to the 2026-27 car limit, $69,883.00 |
 | Unregistered car costing $69,883.00 and $69,883.01 from 15 July 2026; $70,000.00 from 30 June 2023 and 1 July 2023 | s 40-230(1): reduced only if the cost exceeds the limit for the financial year the purchaser started to hold the car | $69,883.00 both; $69,883.01 without the car limit; $64,741.00 (2022-23) and $68,108.00 (2023-24) |
-| Fees dated 30 June, 1 July 2026, 30 June and 1 July 2027 for a loan made on 15 July 2026; with a period ending 31 December 2026, 31 December 2025 to 1 January 2027 | The worksheet's own limit: the income year (or accounting period) the loan is made | The first and last of each set refused, the others taken |
+| Fees dated 30 June, 1 July 2026, 30 June and 1 July 2027 for a 12-month loan made on 15 July 2026; with a period ending 31 December 2026, 31 December 2025 to 1 January 2027 | The worksheet's own limit: the income year (or accounting period) the loan is made | The first and last of each set refused, the others taken |
 | $999.98 of fees and $0.01 of duty financed out of $1,000.00, then $999.99 and $0.01 | The price must keep part of the amount financed | Price $0.01; refused |
 | A fee or duty without a date, malformed, the cost with a trade-in or without every GST fact | s 40-185(1) item 4 (a trade-in at market value); s 27-80(1) | Refused |
+| $990.11 financed, registered, accruals, 50% creditable, other goods, no car limit | s 27-80(1); GST Act s 9-90(1). Worked by hand, rounding in this order: GST $990.11 / 11 = $90.0100, $90.01 to the cent; credit $90.01 x 0.5 = $45.005, $45.01 to the cent, 0.5 up, as shown; cost $990.11 - $45.01 = $945.10 | Credit $45.01; cost $945.10, so the credit and the cost shown add back to the price (the unrounded credit gave $945.105, shown as $945.11) |
+| Ben: $40,000.00 at 8%, 48 months from 1 September 2025, $3,600.00 fee that day; the fees as given to `borrowing-expenses` for 2025-26 | s 25-25(4) and (5)(a): 1 September 2025 to 31 August 2029, 1,461 days; $3,600.00 x 303 / 1,461 = $746.6119 | `loan_term_end` 2029-08-31 (balloon date 2029-09-01); $746.61 |
+| A fee dated 14 and 15 October 2026 for the 3-month loan from 15 July 2026 | The term's last day is 14 October 2026; a later fee is not for borrowing the money the contract lent | Taken; refused (`chattel_mortgage.fee_after_term`) |
+| `car_limit` true with `gst` asset `other` | The facts contradict: the GST facts say the goods are not a car | Refused |
+| Fees and duty dated 1 January, 30 June and 1 July 1900, 31 December 2099, 30 June, 1 July and 31 December 2100, with and without a substituted accounting period | Inside the dates read (1900 to 2100) but outside the year the loan is made; outside them, malformed | Refused as outside the year, or as malformed, never a failure |
 
 ### Substituted accounting period
 
@@ -2205,9 +2210,23 @@ database.
   proportion, is $100 or less. That test needs every borrowing of the year and
   the income use, which this worksheet does not see, so it lists the fees
   apart with `loan_start` and `loan_term_end` for `borrowing-expenses-schedule`
-  and works no deduction. Step 1 of s 25-25(4) takes the whole expenditure in
-  the income year the period of the loan begins, so a fee is taken only in the
-  income year the loan is made; a periodic fee is out of scope. A fee is not
+  and works no deduction. Subsection (4) counts the days of the period of the
+  loan, its first and last day included: its example's 'original period of
+  the loan is 4 years starting on 1 September 1997' is '1,461 days', 1
+  September 1997 to 31 August 2001. The contract's period ends the day before
+  the balloon date (a 48-month loan from 1 September 2025 ends on 31 August
+  2029, as the half-open schedule periods show), which is shorter than the
+  period to repayment on the balloon date (s 25-25(5)(b), which counts the
+  repayment day), so `loan_term_end` is that last day, the date
+  `borrowing-expenses` takes under that name ('the last day of the period the
+  original loan contract specifies'). For Ben's $3,600.00 on that loan the
+  hand-off gives 303 ÷ 1,461 × $3,600.00 = $746.6119, so $746.61, for
+  2025-26; the balloon date (1,462 days) would give $746.10. Step 1 of
+  s 25-25(4) takes the whole expenditure in the income year the period of the
+  loan begins; this worksheet takes only a fee incurred in the income year the
+  loan is made, its own limit (a fee incurred in an earlier year is refused,
+  not because step 1 excludes it), and refuses a fee dated after the term's
+  last day; a periodic fee is out of scope. A fee is not
   interest and not consideration for the goods, so a financed fee stays in the
   amount the interest is worked on and comes out of the price on which the
   credit is worked.

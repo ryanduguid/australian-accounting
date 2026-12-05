@@ -548,7 +548,7 @@ const REGISTER: &str = "the ATO's GST issues register 'Financial services - ques
 /// The input tax credit on goods bought with a loan secured over them (a
 /// chattel mortgage), when every fact it turns on is given: the GST on the
 /// price alone, capped for a car by s 69-10(1). `price` is the amount
-/// financed, deposit and trade-in.
+/// financed less any fees and duty it finances, with the deposit and trade-in.
 pub(super) fn purchase_worked(facts: &Facts, price: &Decimal) -> Result<Option<Worked>> {
     let (purpose, car) = match facts {
         Facts::Missing(_) | Facts::Review => return Ok(None),

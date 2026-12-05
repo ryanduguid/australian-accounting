@@ -291,7 +291,8 @@ struct Period {
 fn income_year(day: i64) -> (String, i64) {
     let (y, m, _) = dates::to_civil(day);
     let first = if m >= 7 { y } else { y - 1 };
-    let ends = dates::parse(&format!("{}-07-01", first + 1)).expect("1 July");
+    // Not `dates::parse`: a day in July to December 2100 ends its year in 2101.
+    let ends = dates::from_civil(first + 1, 7, 1);
     (format!("{first}-{:02}", (first + 1) % 100), ends)
 }
 

@@ -5899,7 +5899,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
         "chattel_mortgage_schedule" => vec![
             (
                 "amount_financed",
-                "AUD, the amount lent and paid to the supplier for the goods: the price less any deposit or trade-in",
+                "AUD, the amount lent: paid to the supplier for the goods (the price less any deposit or trade-in), with any fees and stamp duty given as financed",
             ),
             (
                 "instalments",

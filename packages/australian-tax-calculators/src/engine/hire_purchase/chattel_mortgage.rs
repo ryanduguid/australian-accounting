@@ -400,7 +400,14 @@ fn worked(
                 .map(|s| s.value.clone());
             steps.append(&mut worked.steps);
         }
-        steps.extend(extra.cost_steps(&price_value, input_tax_credit.as_ref(), trade_in, start)?);
+        let not_a_car = matches!(gst_facts, gst::Facts::Registered { car: None, .. });
+        steps.extend(extra.cost_steps(
+            &price_value,
+            input_tax_credit.as_ref(),
+            trade_in,
+            start,
+            not_a_car,
+        )?);
     }
     Ok((agreement, (rate, rows, periods, steps, credit)))
 }
@@ -464,14 +471,14 @@ pub fn chattel_mortgage_schedule(args: &ChattelMortgageArgs) -> Result<Value> {
     let implicit = matches!(terms, Terms::Instalment(_));
     let mut out = derived_result(KIND, &year, steps, rates(&rate, unit, implicit, car_limit)?)?;
     let (years, across) = precise(|| by_income_year(&periods, year_of))?;
-    let balloon_date = dates::format(unit.date(start, agreement.term()));
-    out["balloon_date"] = json!(&balloon_date);
+    let balloon_date = unit.date(start, agreement.term());
+    out["balloon_date"] = json!(dates::format(balloon_date));
     out["statement"] = json!(printable(&rows));
     out["schedule"] = Value::Array(rows);
     out["interest_by_income_year"] = years;
     out["interest_across_30_june"] = across;
     out["gst"] = gst::purchase_summary(&gst_facts, &dates::format(start));
-    extra.annotate(&mut out, start, &balloon_date)?;
+    extra.annotate(&mut out, start, balloon_date - 1)?;
     if let Some(period) = &period {
         period.annotate(&mut out, &year);
     }

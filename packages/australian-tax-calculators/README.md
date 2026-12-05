@@ -2575,23 +2575,28 @@ transfer), dated in the income year (or accounting period) the loan is made.
 `financed` is true when `amount_financed` includes it: the interest is still
 on the whole amount financed, and the price becomes `amount_financed -
 financed_charges + deposit + trade_in`. The result lists them apart in `fees`
-(with their `total`, `loan_start` and `loan_term_end`, the balloon date) and
-`stamp_duty`. Fees are borrowing expenses (ITAA 1997 s 25-25): spread over the
+(with their `total`, `loan_start` and `loan_term_end`) and `stamp_duty`.
+`loan_term_end` is the last day of the term, the day before `balloon_date`, as
+`borrowing-expenses` takes it: each day of the period of the loan is counted,
+so a 48-month loan from 1 September 2025 ends on 31 August 2029 (1,461 days). Fees are borrowing expenses (ITAA 1997 s 25-25): spread over the
 period of the loan unless the income year's borrowing expenses total $100 or
 less (s 25-25(6)), a test that takes every borrowing of the year, so the
 deduction is left to
 [`borrowing-expenses-schedule`](#borrowing-expenses-schedule). A fee or duty
-without a date or dated outside that income year, and financed fees and duty
-that come to the amount financed or more, are refused.
+without a date or dated outside that income year, a fee dated after
+`loan_term_end`, and financed fees and duty that come to the amount financed
+or more, are refused.
 
 `division_40_cost` as `{"car_limit": true}` (or `false`) adds the goods'
 Division 40 cost, with the `gst` facts: `first_element_of_cost` (the price and
-the duty, s 40-180(3)), `cost_less_input_tax_credit` (s 27-80(1)) and
+the duty, s 40-180(3)), `cost_less_input_tax_credit` (s 27-80(1); the credit as shown, rounded to
+the cent, 0.5 up, before it is taken off) and
 `division_40_cost`, which for a car designed mainly for carrying passengers
 that s 40-230(2) does not except is no more than the car limit for the
 financial year of `start_date` (s 40-230(1); ATO ID 2002/933). The operator
 establishes `car_limit`. Asked for with a trade-in, which is in the cost at
-its market value (s 40-185(1) item 4), or without every GST fact, it is
+its market value (s 40-185(1) item 4), without every GST fact, or with
+`car_limit` true where the `gst` facts give the asset as `other`, it is
 refused.
 
 Changing rates (see [Loan transactions](#loan-transactions)),

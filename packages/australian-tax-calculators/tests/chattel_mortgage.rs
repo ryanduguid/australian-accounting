@@ -610,7 +610,8 @@ fn financed_fees_leave_the_interest_and_come_out_of_the_price_and_cost() {
     assert_eq!(amounts["division_40_cost"], "930.00");
     assert_eq!(r["fees"]["total"], "120.00");
     assert_eq!(r["fees"]["loan_start"], "2026-07-15");
-    assert_eq!(r["fees"]["loan_term_end"], "2026-10-15");
+    assert_eq!(r["balloon_date"], "2026-10-15");
+    assert_eq!(r["fees"]["loan_term_end"], "2026-10-14");
     assert_eq!(r["fees"]["items"][1], charge("2026-07-01", "10.00", false));
     assert!(
         r["fees"]["treatment"]
@@ -676,12 +677,13 @@ fn the_car_limit_caps_only_a_cost_above_it() {
     assert_eq!(cost("70000.00", "2023-07-01", "2023-24", true), "68108.00");
 }
 
-/// A fee or duty must fall in the income year the loan is made: for a loan
-/// made on 15 July 2026, 1 July 2026 to 30 June 2027. With a period ending
-/// 31 December, in lieu of 2026-27, it is 1 January to 31 December 2026.
+/// A fee or duty must fall in the income year the loan is made: for a
+/// 12-month loan made on 15 July 2026, 1 July 2026 to 30 June 2027. With a
+/// period ending 31 December, in lieu of 2026-27, it is 1 January to 31
+/// December 2026.
 #[test]
 fn a_fee_is_taken_only_in_the_year_the_loan_is_made() {
-    let fee = |date: &str| json!({"fees": [charge(date, "10.00", false)]});
+    let fee = |date: &str| json!({"instalments": 12, "fees": [charge(date, "10.00", false)]});
     for date in ["2026-07-01", "2027-06-30"] {
         assert_eq!(run(fee(date))["fees"]["total"], "10.00", "{date}");
     }
@@ -695,7 +697,7 @@ fn a_fee_is_taken_only_in_the_year_the_loan_is_made() {
     let duty = json!({"stamp_duty": charge("2027-07-01", "10.00", false)});
     assert_eq!(code(duty), "chattel_mortgage.charge_outside_year");
     let sap = json!({"start": "2026-01-01", "end": "2026-12-31"});
-    let in_period = |date: &str| json!({"substituted_accounting_period": sap, "fees": [charge(date, "10.00", false)]});
+    let in_period = |date: &str| json!({"instalments": 12, "substituted_accounting_period": sap, "fees": [charge(date, "10.00", false)]});
     assert_eq!(run(in_period("2026-01-01"))["fees"]["total"], "10.00");
     assert_eq!(run(in_period("2026-12-31"))["fees"]["total"], "10.00");
     assert_eq!(
@@ -773,6 +775,10 @@ fn the_cost_needs_the_gst_facts_and_no_trade_in() {
         json!({"division_40_cost": {"car_limit": "yes"}, "gst": unregistered}),
         json!({"division_40_cost": {"car_limit": true, "x": 1}, "gst": unregistered}),
         json!({"division_40_cost": true, "gst": unregistered}),
+        // The GST facts say the goods are not a car.
+        json!({"division_40_cost": {"car_limit": true},
+               "gst": {"registered": true, "accounting_basis": "accruals",
+                       "creditable_purpose": "1", "asset": "other"}}),
     ];
     for given in refused {
         assert_eq!(
@@ -786,10 +792,12 @@ fn the_cost_needs_the_gst_facts_and_no_trade_in() {
     assert_eq!(nil_trade_in["amounts"]["division_40_cost"], "1000.00");
 }
 
-/// Any value in the new fields gives a result or a refusal, never a panic.
+/// Every malformed value in the new fields, null included, and every date at
+/// either end of the dates read (1900 to 2100), is refused, never a panic,
+/// with and without a substituted accounting period.
 #[test]
 fn no_charge_input_panics() {
-    let values = [
+    let mut values = vec![
         json!(null),
         json!(true),
         json!(0),
@@ -807,12 +815,138 @@ fn no_charge_input_panics() {
         json!({"date": "2026-07-15", "amount": "NaN", "financed": false}),
         json!({"car_limit": null}),
     ];
-    for key in ["fees", "stamp_duty", "division_40_cost"] {
-        for value in &values {
-            for wrapped in [value.clone(), json!([value])] {
-                let given = input(json!({ key: wrapped, "gst": {"registered": false} }));
-                let _ = api::evaluate_coded("chattel-mortgage-schedule", &given);
+    for date in [
+        "1899-12-31",
+        "1900-01-01",
+        "1900-06-30",
+        "1900-07-01",
+        "2099-12-31",
+        "2100-06-30",
+        "2100-07-01",
+        "2100-12-31",
+        "2101-01-01",
+    ] {
+        values.push(charge(date, "1.00", false));
+    }
+    let sap = json!({"start": "2026-01-01", "end": "2026-12-31"});
+    for period in [Value::Null, sap] {
+        for key in ["fees", "stamp_duty", "division_40_cost"] {
+            for value in &values {
+                for wrapped in [value.clone(), json!([value])] {
+                    // Set after `input`, which drops a null override.
+                    let mut given = input(json!({
+                        "gst": {"registered": false},
+                        "substituted_accounting_period": period,
+                    }));
+                    given[key] = wrapped.clone();
+                    let refused = api::evaluate_coded("chattel-mortgage-schedule", &given);
+                    assert!(refused.is_err(), "{given}");
+                    let envelope = json!({"command": "chattel-mortgage-schedule", "input": given});
+                    assert!(
+                        api::evaluate("derive", &envelope).is_err(),
+                        "derive {given}"
+                    );
+                }
             }
         }
     }
+}
+
+/// A fee or duty dated 1 July to 31 December 2100, a year that ends in 2101,
+/// is refused as outside the year the loan is made, like one in 1900.
+#[test]
+fn a_charge_at_either_end_of_the_dates_read_is_outside_the_year() {
+    for date in [
+        "1900-01-01",
+        "1900-06-30",
+        "2100-06-30",
+        "2100-07-01",
+        "2100-12-31",
+    ] {
+        for given in [
+            json!({"fees": [charge(date, "10.00", false)]}),
+            json!({"stamp_duty": charge(date, "10.00", true)}),
+        ] {
+            assert_eq!(
+                code(given.clone()),
+                "chattel_mortgage.charge_outside_year",
+                "{given}"
+            );
+        }
+    }
+}
+
+/// Ben (`borrowing-expenses`, Library ¶4-160): $3,600.00 of fees on a
+/// 48-month loan from 1 September 2025. The contract's period is 1 September
+/// 2025 to 31 August 2029, 1,461 days, each counted (s 25-25(4)'s example:
+/// '4 years starting on 1 September 1997 (1,461 days)'): the day before the
+/// balloon date. The fees as given to `borrowing-expenses` deduct $3,600.00 x
+/// 303 / 1,461 = $746.6119, so $746.61, for 2025-26.
+#[test]
+fn the_fees_give_borrowing_expenses_the_term_s_last_day() {
+    let r = run(json!({
+        "amount_financed": "40000.00", "annual_rate": "0.08", "instalments": 48,
+        "start_date": "2025-09-01", "year": "2025-26",
+        "fees": [charge("2025-09-01", "3600.00", false)],
+    }));
+    assert_eq!(r["balloon_date"], "2029-09-01");
+    let fees = &r["fees"];
+    assert_eq!(fees["loan_term_end"], "2029-08-31");
+    let ben = json!({
+        "borrowing_expenses": fees["total"], "other_borrowing_expenses_in_year": "0.00",
+        "income_use": "1", "loan_start": fees["loan_start"],
+        "loan_term_end": fees["loan_term_end"], "repaid_on": null,
+        "section_26_50_applies": false, "year": "2025-26", "scope_confirmed": true,
+    });
+    let deduction = api::evaluate("borrowing-expenses", &ben).unwrap();
+    assert_eq!(deduction["amounts"]["deduction"], "746.61");
+    assert_eq!(deduction["rates"]["remaining_loan_period_days"], "1461");
+    // Weekly: 52 weeks from 15 July 2026 end on 13 July 2027.
+    let weekly = run(json!({"frequency": "weekly", "instalments": 52,
+                            "fees": [charge("2026-07-15", "10.00", false)]}));
+    assert_eq!(weekly["balloon_date"], "2027-07-14");
+    assert_eq!(weekly["fees"]["loan_term_end"], "2027-07-13");
+}
+
+/// A fee is for borrowing the money only up to the term's last day: for the
+/// 3-month loan from 15 July 2026, 14 October 2026.
+#[test]
+fn a_fee_after_the_term_s_last_day_is_refused() {
+    let fee = |date: &str| json!({"fees": [charge(date, "10.00", false)]});
+    assert_eq!(run(fee("2026-10-14"))["fees"]["total"], "10.00");
+    for date in ["2026-10-15", "2027-06-30"] {
+        assert_eq!(code(fee(date)), "chattel_mortgage.fee_after_term", "{date}");
+    }
+    // Duty is not a borrowing expense: it is taken in the year.
+    let duty = run(json!({"stamp_duty": charge("2027-06-30", "10.00", false)}));
+    assert_eq!(duty["stamp_duty"]["amount"], "10.00");
+}
+
+/// $990.11 at 50%: GST $90.01; the credit $45.005 is shown as $45.01, and the
+/// cost takes off the credit as shown, $990.11 - $45.01 = $945.10.
+#[test]
+fn the_cost_takes_off_the_credit_as_shown() {
+    let r = run(json!({
+        "amount_financed": "990.11", "division_40_cost": {"car_limit": false},
+        "gst": {"registered": true, "accounting_basis": "accruals",
+                "creditable_purpose": "0.5", "asset": "other"},
+    }));
+    let amounts = &r["amounts"];
+    assert_eq!(amounts["first_element_of_cost"], "990.11");
+    assert_eq!(amounts["input_tax_credit"], "45.01");
+    assert_eq!(amounts["cost_less_input_tax_credit"], "945.10");
+    assert_eq!(amounts["division_40_cost"], "945.10");
+}
+
+/// With a substituted accounting period in lieu of 2025-26 (1 December 2025
+/// to 30 November 2026), a car bought on 10 August 2026 takes the 2026-27 car
+/// limit, the one for the financial year it started to be held (s 40-230(1)).
+#[test]
+fn the_car_limit_follows_start_date_s_financial_year_in_a_substituted_period() {
+    let r = run(json!({
+        "amount_financed": "69900.00", "start_date": "2026-08-10", "year": "2025-26",
+        "substituted_accounting_period": {"start": "2025-12-01", "end": "2026-11-30"},
+        "gst": {"registered": false}, "division_40_cost": {"car_limit": true},
+    }));
+    assert_eq!(r["amounts"]["division_40_cost"], "69883.00");
 }
