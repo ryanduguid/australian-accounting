@@ -5,8 +5,9 @@
 //! `chattel_mortgage_schedule`: a loan to buy goods, secured by a chattel
 //! mortgage over them, repaid by level instalments and any balloon, with each
 //! payment split into interest and principal by the actuarial method at a
-//! stated rate or the rate the payments imply, the interest by income year and
-//! the purchaser's input tax credit on the price. The buyer owns the goods
+//! stated rate or the rate the payments imply, the interest by income year (or
+//! substituted accounting period: see `accounting_period`) and the
+//! purchaser's input tax credit on the price. The buyer owns the goods
 //! from the purchase, so the agreement is not a hire purchase agreement (ITAA
 //! 1997 s 995-1) and Division 240 does not apply (s 240-10). Sources: ITAA
 //! 1997 compilation 268 (1 October 2026), ss 8-1, 240-10 and 995-1; GST Act
@@ -18,9 +19,11 @@
 
 use serde_json::{Value, json};
 
+use super::accounting_period::AccountingPeriod;
 use super::regime::{self, Unit};
 use super::{
-    Agreement, Period, by_income_year, gst, optional_money, rates, start_in_year, statement, timing,
+    Agreement, Period, by_income_year, date_arg, gst, income_year, optional_money, rates,
+    start_in_year, statement, timing,
 };
 use crate::dates;
 use crate::decimal::{Decimal, Rounding};
@@ -54,6 +57,7 @@ pub struct ChattelMortgageArgs<'a> {
     pub deposit: Option<&'a Arg>,
     pub trade_in: Option<&'a Arg>,
     pub gst: Option<&'a Arg>,
+    pub substituted_accounting_period: Option<&'a Arg>,
     pub year: &'a Arg,
     pub scope_confirmed: &'a Arg,
 }
@@ -357,10 +361,36 @@ fn worked(
     Ok((agreement, (rate, rows, periods, steps, credit)))
 }
 
+/// The start date, in the income year given or, with a substituted
+/// accounting period, in that period and a supported financial year, as the
+/// law read covers those years only.
+fn start_and_period(
+    args: &ChattelMortgageArgs,
+    year: &str,
+) -> Result<(i64, Option<AccountingPeriod>)> {
+    let Some(arg) = args.substituted_accounting_period else {
+        return Ok((start_in_year(args.start_date, year)?, None));
+    };
+    let start = date_arg(args.start_date, "start_date")?;
+    let period = AccountingPeriod::read(arg, year, start)?;
+    let supported = crate::metadata::supported_periods(KIND);
+    let financial_year = income_year(start).0;
+    if !supported.contains(&financial_year.as_str()) {
+        return refuse(
+            "hire_purchase.start_outside_year",
+            format!(
+                "start_date falls in {financial_year}; with a substituted accounting period it must still fall in a financial year this worksheet supports: {}.",
+                supported.join(", ")
+            ),
+        );
+    }
+    Ok((start, Some(period)))
+}
+
 pub fn chattel_mortgage_schedule(args: &ChattelMortgageArgs) -> Result<Value> {
     let year = scope(args.scope_confirmed, args.year, KIND)?;
     let terms = terms(args)?;
-    let start = start_in_year(args.start_date, &year)?;
+    let (start, period) = start_and_period(args, &year)?;
     let deposit = optional_money(args.deposit)?;
     let trade_in = optional_money(args.trade_in)?;
     let gst_facts = gst::read(args.gst, false)?;
@@ -370,13 +400,19 @@ pub fn chattel_mortgage_schedule(args: &ChattelMortgageArgs) -> Result<Value> {
     let car_limit = credit.as_ref().and_then(|w| w.car_limit.as_ref());
     let implicit = matches!(terms, Terms::Instalment(_));
     let mut out = derived_result(KIND, &year, steps, rates(&rate, unit, implicit, car_limit)?)?;
-    let (years, across) = precise(|| by_income_year(&periods))?;
+    let (years, across) = precise(|| match &period {
+        Some(period) => by_income_year(&periods, |day| period.income_year(day)),
+        None => by_income_year(&periods, income_year),
+    })?;
     out["balloon_date"] = json!(dates::format(unit.date(start, agreement.term())));
     out["statement"] = json!(printable(&rows));
     out["schedule"] = Value::Array(rows);
     out["interest_by_income_year"] = years;
     out["interest_across_30_june"] = across;
     out["gst"] = gst::purchase_summary(&gst_facts, &dates::format(start));
+    if let Some(period) = &period {
+        period.annotate(&mut out, &year);
+    }
     Ok(out)
 }
 

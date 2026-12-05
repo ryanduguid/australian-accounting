@@ -1911,8 +1911,8 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
             "ITAA 1997 Division 240 (ss 240-17, 240-20, 240-25, 240-55, 240-60, 240-65, 240-70, 240-75, 240-85, 240-105 and 240-110), s 40-230 and s 995-1 'termination amount', compilation 268 (1 October 2026); GST Act ss 9-70, 9-75, 9-90, 11-5, 11-25, 11-30, 29-10, 69-10 and 158-5, compilation 96 (1 January 2026); the ATO's 'GST – Hire purchase and leasing' (last updated 6 April 2017), 'Purchasing a motor vehicle' (last updated 3 June 2026: the 2026-27 car limit), 'Assets and exclusions' (last updated 27 May 2026: the 2022-23 to 2025-26 car limits) and the GST issues register 'Financial services - questions and answers' (issues 1.1, 1.3, 1.9, 1.15 and 1.17, updated to 7 September 2012 and 2 May 2013); for the earlier contracts, ITAA 1997 compilations 234 and 243, GST Act compilations 89 and 90, and the ATO's 'Assets and exclusions', Table 2",
         ),
         "chattel_mortgage_schedule" => (
-            "2026-12-05",
-            "ITAA 1997 ss 8-1, 240-10 and 995-1 'hire purchase agreement', compilation 268 (1 October 2026); GST Act ss 9-75, 9-90, 11-25, 11-30, 29-10, 40-5 and 69-10, compilation 96 (1 January 2026); the ATO's GST issues register 'Financial services - questions and answers' (issues 1.1, 1.14 and 1.19 to 1.21, updated to 2 May 2013), TR 93/16 (paras 2, 18 and 28 to 31) and 'Purchasing a motor vehicle' (last updated 3 June 2026: the 2026-27 car limit and Darren's example); for the earlier contracts, ITAA 1997 compilations 234 and 243, GST Act compilations 89 and 90, and the ATO's 'Assets and exclusions', Table 2",
+            "2026-12-06",
+            "ITAA 1997 ss 8-1, 240-10 and 995-1 'hire purchase agreement', compilation 268 (1 October 2026); GST Act ss 9-75, 9-90, 11-25, 11-30, 29-10, 40-5 and 69-10, compilation 96 (1 January 2026); the ATO's GST issues register 'Financial services - questions and answers' (issues 1.1, 1.14 and 1.19 to 1.21, updated to 2 May 2013), TR 93/16 (paras 2, 18 and 28 to 31) and 'Purchasing a motor vehicle' (last updated 3 June 2026: the 2026-27 car limit and Darren's example); for the earlier contracts, ITAA 1997 compilations 234 and 243, GST Act compilations 89 and 90, and the ATO's 'Assets and exclusions', Table 2; for a substituted accounting period, ITAA 1936 ss 18 and 18A (compilations 179A, 1 July 2022, and 193, 1 October 2026), ITAA 1997 s 4-10(2) and the ATO's PS LA 2007/21 para 4A (amended to 18 July 2024)",
         ),
         "loan_transactions" => (
             "2026-11-19",
@@ -4875,6 +4875,10 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             (
                 "gst",
                 "object of GST facts, for the purchaser's input tax credit on the price: as hire_purchase_schedule takes them. A passenger_car worth more than the car limit and not quoted for has its credit capped at 1/11 of the limit (GST Act s 69-10(1))",
+            ),
+            (
+                "substituted_accounting_period",
+                "object of start and end (YYYY-MM-DD): the substituted accounting period (ITAA 1936 s 18) that start_date falls in, the 12 months ending on a day other than in June or on 28 or 29 February, in lieu of the income year given (PS LA 2007/21 para 4A); later periods end on the same day each year. The interest is then totalled by these periods; the ordinary 1 July to 30 June year when omitted",
             ),
         ],
         "rental_property" => vec![(

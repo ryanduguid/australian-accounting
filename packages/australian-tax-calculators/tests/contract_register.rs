@@ -124,6 +124,25 @@ fn register(csv: &str) -> Value {
     serde_json::from_str(&out).unwrap()
 }
 
+/// The register takes no substituted accounting period: its own scope and the
+/// chattel mortgage scope it embeds both say its income years run from 1 July
+/// to 30 June.
+#[test]
+fn the_register_states_it_takes_no_substituted_accounting_period() {
+    let csv = format!(
+        "{HEADER}
+CM,Example,Lender,chattel_mortgage,2025-07-01,1200,100,12,monthly,in_arrears,0
+"
+    );
+    let result = register(&csv);
+    let excluded = "takes no substituted accounting period (ITAA 1936 s 18): its income years run from 1 July to 30 June";
+    assert!(result["scope"].as_str().unwrap().contains(excluded));
+    let embedded = result["kinds"]["chattel_mortgage"]["scope"]
+        .as_str()
+        .unwrap();
+    assert!(embedded.ends_with(&format!("The contract register {excluded}.")));
+}
+
 #[test]
 fn register_accepts_both_historical_agreements_and_reports_paid_balances() {
     let csv = format!(

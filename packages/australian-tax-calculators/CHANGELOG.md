@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Added
+
+- `chattel-mortgage-schedule` takes an optional
+  `substituted_accounting_period` (`start` and `end`): the 12 months ending on
+  a day other than in June or on 28 or 29 February that `start_date` falls in
+  (ITAA 1936 s 18). The interest is then totalled by these accounting periods,
+  each named for the income year it is in lieu of (PS LA 2007/21 para 4A),
+  and the result echoes the period. A period of other than 12 months, a June
+  or end-of-February end and a `year` the period is not in lieu of are
+  refused: new codes `chattel_mortgage.accounting_period_invalid`,
+  `chattel_mortgage.accounting_period_unsupported` and
+  `chattel_mortgage.accounting_period_year_mismatch`. Results without it are
+  unchanged.
+
 ### Changed
 
 - Hire purchase and chattel mortgage schedules accept contracts starting in

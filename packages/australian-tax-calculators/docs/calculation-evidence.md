@@ -2128,6 +2128,58 @@ the same car limits.
 | $1,000, 2 x $100 and a $1,000 balloon; the same in advance with $979 | As `hire-purchase-schedule` | 10% a month; $90.00 and $89.00 |
 | Darren's car: $91,242.80 with $2,407.80 luxury car tax, 2026-27, $10,000 deposit | 'Purchasing a motor vehicle'; s 69-10(1) and (3) | GST $8,075.91; credit $6,353.00, $3,176.50 at 50%; $8,075.91 when an ABN is quoted |
 | $33,000 of other goods with a $3,000 trade-in, 50% creditable | s 9-75(1), s 11-30(3) | $3,000.00 GST; $1,500.00 credit |
+| $12,000, 12 monthly instalments from 15 July 2026, December substituted accounting period 2026 | ITAA 1936 s 18; PS LA 2007/21 para 4A and Example 5 | Periods 1 to 5 in 2026-27, period 6 (15 December to 15 January) apart with 17 and 14 days, periods 7 to 12 in 2027-28; the schedule unchanged |
+| Periods ending in November, July, March, May and December | PS LA 2007/21 para 4A, Examples 5 and 6 | In lieu of 2025-26, 2025-26, 2026-27, 2022-23 and 2023-24; a December period given as 2025-26 is refused |
+| 11 and 13 months, 364 days, June ends, 28 and 29 February ends | ITAA 1936 s 18 ('the 12 months ending on some date other than 30 June'); a February end is this worksheet's own limit | Refused |
+| 7 ordinary-year contracts recorded before the substituted accounting period was added | `tests/data/chattel_mortgage_ordinary_year.jsonl` | Unchanged apart from the scope and source fields |
+
+### Substituted accounting period
+
+Added on 6 December 2026, with every source read that day. ITAA 1936 s 18 in
+compilation 193 (1 October 2026), volume 1 on the Federal Register of
+Legislation, and the same text in compilation 179A (1 July 2022): 'Any person
+may, with the leave of the Commissioner, adopt an accounting period being the
+12 months ending on some date other than 30 June. For the purposes of this
+Act, the person's accounting period in each succeeding year shall end on the
+corresponding date of that year', unless another date is adopted with leave or
+s 18A ends it earlier. ITAA 1997 s 4-10(2)(b), compilation 268 (1 October
+2026): 'if you have an accounting period that is not the same as the financial
+year, each such accounting period ... is an income year'. The ATO's PS LA
+2007/21 'Substituted accounting periods (SAPs)' (amended to 18 July 2024),
+para 4A: a SAP ending 'on any date between 1 July and 30 November' is in lieu
+of the income year ending on the preceding 30 June (late balancing), and one
+ending 'on any date between 1 December and 31 May' is in lieu of the income
+year ending on the succeeding 30 June (early balancing); Examples 5 and 6 work
+a 31 December and a 30 November balance date. The ATO's 'Entities with a
+substituted accounting period' (last updated 20 July 2026) gives the same
+rule, and its 'Substituted accounting periods' lodgment page (last updated 1
+July 2026) says a late December balance date can no longer be requested.
+
+So the worksheet totals a chattel mortgage's interest, deductible under s 8-1
+in the income year it is incurred, by these accounting periods, and refuses
+what the sources leave open: a period other than 12 months (the transitional
+period on adopting or changing a SAP is set by the Commissioner on approval,
+PS LA 2007/21 paras 4E to 4G, and a 52 or 53 week period is not 12 months), a
+June end other than 30 June (para 4A relates none to a 30 June year) and a
+`year` other than the one para 4A gives, which is how an entity that kept a
+late December balance date is refused rather than relabelled. It also refuses
+an end on 28 or 29 February: that is this worksheet's own limit, not the
+law's. PS LA 2007/21 para 6H says 'a small number of entities retain a
+balance date of 31 December in lieu of the preceding 30 June (late December
+balancers)'; the scope excludes them. It also excludes a partnership that
+becomes or ceases to be a VCLP, an ESVCLP, an AFOF or a VCMP during the
+contract: s 18A(1) then ends the accounting period immediately before that day
+and starts another, which the worksheet does not follow (the shorter period
+itself is not 12 months and is refused). With a substituted accounting period
+`start_date` must still fall from 1 July 2022 to 30 June 2027, the dates the
+compilations above cover. GST attribution follows tax periods and the s 69-10
+car limit the financial year of first use, so neither changes.
+[ITAA 1936 compilation 193, volume 1](https://www.legislation.gov.au/C1936A00027/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html),
+[ITAA 1936 compilation 179A, volume 1](https://www.legislation.gov.au/C1936A00027/2022-07-01/2022-07-01/text/original/epub/OEBPS/document_1/document_1.html),
+[ITAA 1997 compilation 268, volume 1](https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html),
+[PS LA 2007/21](https://www.ato.gov.au/law/view/document?docid=PSR/PS200721/NAT/ATO/00001),
+[Entities with a substituted accounting period](https://www.ato.gov.au/businesses-and-organisations/corporate-tax-measures-and-assurance/large-business/compliance-and-governance/entities-with-a-substituted-accounting-period)
+and [Substituted accounting periods](https://www.ato.gov.au/tax-and-super-professionals/for-tax-professionals/prepare-and-lodge/registered-agent-lodgment-program/due-dates-for-tax-returns-by-client-type/substituted-accounting-periods).
 
 ## Loan transactions
 
