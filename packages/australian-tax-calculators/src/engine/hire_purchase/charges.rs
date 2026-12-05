@@ -124,6 +124,33 @@ fn charge(
     })
 }
 
+/// The cost after the credit, reduced for a car to the car limit for the
+/// financial year of `start` (s 40-230(1)).
+fn division_40_cost(after: &Decimal, car_limit: bool, start: i64) -> Result<Step> {
+    if !car_limit {
+        return Ok(step(
+            "division_40_cost",
+            NOT_LIMITED,
+            "cost_less_input_tax_credit",
+            &[after],
+            after.clone(),
+        ));
+    }
+    let year = income_year(start).0;
+    let (_, limit) = CAR_LIMITS
+        .iter()
+        .find(|(y, _)| *y == year)
+        .expect("a supported financial year");
+    let limit = d(limit);
+    Ok(step(
+        "division_40_cost",
+        CAR_LIMITED,
+        "min(cost_less_input_tax_credit, car_limit)",
+        &[after, &limit],
+        py_min(after.clone(), limit.clone())?,
+    ))
+}
+
 fn total<'a>(mut charges: impl Iterator<Item = &'a Charge>) -> Result<Decimal> {
     charges.try_fold(int(0), |sum, c| Ok(sum.add(&c.amount)?))
 }
@@ -154,20 +181,17 @@ impl Charges {
         };
         let duty = match duty {
             None => None,
-            Some(Arg::Json(value)) => Some(charge(value, "stamp_duty", year, year_of)?),
+            Some(Arg::Json(value @ Value::Object(_))) => {
+                Some(charge(value, "stamp_duty", year, year_of)?)
+            }
             Some(_) => return invalid("stamp_duty"),
         };
         let car_limit = match cost {
             None => None,
-            Some(Arg::Json(Value::Object(fields))) if fields.len() == 1 => {
-                match fields.get("car_limit") {
-                    Some(Value::Bool(applies)) => Some(*applies),
-                    _ => {
-                        return cost_unsupported(
-                            "give an object of car_limit (a boolean) and nothing else.",
-                        );
-                    }
-                }
+            Some(Arg::Json(Value::Object(fields)))
+                if fields.len() == 1 && fields.get("car_limit").is_some_and(Value::is_boolean) =>
+            {
+                fields["car_limit"].as_bool()
             }
             Some(_) => {
                 return cost_unsupported(
@@ -238,29 +262,7 @@ impl Charges {
                 after.clone(),
             ),
         ];
-        steps.push(if car_limit {
-            let year = income_year(start).0;
-            let (_, limit) = CAR_LIMITS
-                .iter()
-                .find(|(y, _)| *y == year)
-                .expect("a supported financial year");
-            let limit = d(limit);
-            step(
-                "division_40_cost",
-                CAR_LIMITED,
-                "min(cost_less_input_tax_credit, car_limit)",
-                &[&after, &limit],
-                py_min(after.clone(), limit.clone())?,
-            )
-        } else {
-            step(
-                "division_40_cost",
-                NOT_LIMITED,
-                "cost_less_input_tax_credit",
-                &[&after],
-                after.clone(),
-            )
-        });
+        steps.push(division_40_cost(&after, car_limit, start)?);
         Ok(steps)
     }
 
