@@ -242,8 +242,13 @@ GST Regulations 2019 compilation 5 (F2025C01015, from 1 November 2025) regs
 168-5.01 to 168-5.17, the WET Act compilation 32 (C2026C00149) ss 25-5 and
 31-10, and the WET Regulations 2019 as made (F2019L01154) regs 25-5.01 to
 25-5.07. The ABF's 'Tourist Refund Scheme (TRS)' and 'Making the claim' pages
-were read for context: they state the $300, the 60 days and the 30 minutes as
-the regulations do, and add that no cash refund is paid.
+were read for context; they add that no cash refund is paid. Read on 6
+December 2026, the ABF's 'Information for retailers' page (last updated 1
+October 2026) and the ATO's 'Tourist refund scheme' page (last updated 22
+April 2022) count towards the $300 only purchases made within 60 days of
+departure (the ABF: 'provided each purchase is made within 60 days of the
+customer's departure from Australia'). That is administrative guidance, not
+words of the regulations.
 
 Reg 168-5.04 sets the $300 for the acquisition Subdivision 168-A specifies;
 the 60 days are in Subdivision 168-C. Items failing a Subdivision 168-A
@@ -251,8 +256,11 @@ condition never count. Where the qualifying items fall short of $300 but
 items failing only the 60 days would bring the total to $300, the command
 refuses (`tourist_refund.threshold_unsettled`) when every other claim condition
 holds, and otherwise returns an ineligible result listing every failing
-condition with nil refunds: neither the regulations nor the
-ABF's pages settle whether such items count. The GST Regulations compilation 4
+condition with nil refunds. Reg 168-5.04 counts items from the same registered
+entity without a time limit, but whether goods exported more than 60 days
+after acquisition (reg 168-5.09) can make up the $300 for the other goods is
+not settled by the Act or regulations; the ABF counts only purchases made
+within 60 days of departure. The command refuses rather than decide it. The GST Regulations compilation 4
 (1 July 2023) and GST Act compilation 95 (1 November 2025) read the same for
 these provisions (checked by the review on 24 November 2026), so 1 November
 2025 marks the coverage of the law read, not a change in it. Reg
