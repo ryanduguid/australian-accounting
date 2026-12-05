@@ -205,7 +205,7 @@ fn hire_purchase_refuses_2027_28_without_a_rental_reason() {
     assert_eq!(refusal.code, "period.unsupported");
     assert_eq!(
         refusal.message,
-        "Unsupported period '2027-28'; supported: 2024-25, 2025-26, 2026-27."
+        "Unsupported period '2027-28'; supported: 2022-23, 2023-24, 2024-25, 2025-26, 2026-27."
     );
 }
 
