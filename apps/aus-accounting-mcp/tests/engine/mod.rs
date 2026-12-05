@@ -20,10 +20,27 @@ pub fn original_definitions(definitions: &str) -> String {
     let (original, added) = definitions
         .split_once("## get_bas_preparation_checklist (")
         .unwrap();
-    assert!(added.contains("bas-checklist/1"));
-    assert!(!added.contains("\n## "));
-    assert!(original.contains(aus_accounting_mcp::contracts::BAS_GUIDANCE));
-    original.replace(aus_accounting_mcp::contracts::BAS_GUIDANCE, "")
+    let checklist = aus_accounting_mcp::contracts::CATALOGUE["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|tool| tool["name"] == "get_bas_preparation_checklist")
+        .unwrap();
+    let (title, body) = added.split_once(")\n\n").unwrap();
+    let (description, schemas) = body.split_once("\n\nInput schema:\n\n").unwrap();
+    let (input, output) = schemas.split_once("\n\nOutput schema:\n\n").unwrap();
+    assert_eq!(title, checklist["title"].as_str().unwrap());
+    assert_eq!(description, checklist["description"].as_str().unwrap());
+    for (actual, key) in [(input, "inputSchema"), (output, "outputSchema")] {
+        assert_eq!(
+            serde_json::from_str::<Value>(actual).unwrap(),
+            checklist[key]
+        );
+    }
+    let tools = "\n\n# Tools\n\n";
+    let guidance = format!("{}{tools}", aus_accounting_mcp::contracts::BAS_GUIDANCE);
+    assert!(original.contains(&guidance));
+    original.replacen(&guidance, tools, 1)
 }
 
 // fd0b593e (#543) opens 2026-27 for gst, capital gains and depreciation, b4a70733 (#551)
