@@ -10,7 +10,7 @@
 //! worked out when the goods are first held (s 40-180(1)). It can change the
 //! tax period an input tax credit is attributable to (GST Act s 29-10), on
 //! facts this worksheet is not told, so it is worked only without GST facts
-//! or for an entity not registered.
+//! or for an entity neither registered nor required to be registered.
 
 use serde_json::{Value, json};
 

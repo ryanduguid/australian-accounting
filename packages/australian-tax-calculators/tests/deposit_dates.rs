@@ -438,8 +438,8 @@ fn a_hire_purchase_on_separate_invoices_is_refused_whatever_else_the_gst_facts_s
     }
 }
 
-/// A hirer or purchaser not registered has no input tax credit (GST Act
-/// s 11-5(d)), so separate tax invoices settle nothing to attribute: either
+/// A hirer or purchaser neither registered nor required to be registered has no input
+/// tax credit (GST Act s 11-5(d)), so separate tax invoices settle nothing to attribute: either
 /// command gives the figures of one invoice. A chattel mortgage gives them for
 /// `registered` absent too, as it did before.
 #[test]
@@ -543,7 +543,7 @@ fn walk_through_a_registered_hirer_on_separate_invoices_is_refused() {
     assert_eq!(refusal.code, "hire_purchase.separate_invoices_unsupported");
     assert_eq!(
         refusal.message,
-        "gst: with the goods and the credit on separate tax invoices they are separate acquisitions (GSTR 2000/29 para 104A), each rounded on its own invoice (GST Act s 9-90(1)) and each input tax credit attributable to the tax period in which any of the consideration for that acquisition is provided or, if before then an invoice relating to it is issued, the tax period in which that invoice is issued (s 29-10(1)). This worksheet is not told when each invoice was issued or when the instalments first provide consideration for the credit, so it works separate invoices only for a hirer not registered, who has no input tax credit (s 11-5(d))."
+        "gst: with the goods and the credit on separate tax invoices they are separate acquisitions (GSTR 2000/29 para 104A), each rounded on its own invoice (GST Act s 9-90(1)) and each input tax credit attributable to the tax period in which any of the consideration for that acquisition is provided or, if before then an invoice relating to it is issued, the tax period in which that invoice is issued (s 29-10(1)). This worksheet is not told when each invoice was issued or when the instalments first provide consideration for the credit, so it works separate invoices only for a hirer neither registered nor required to be registered, who has no input tax credit (s 11-5(d))."
     );
 }
 

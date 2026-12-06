@@ -13,7 +13,8 @@
   other than `registered: false`, and a hire purchase on separate tax
   invoices for a hirer registered or not saying, are refused, as the
   credit's tax period then turns on facts not given (GST Act ss 29-10 and
-  99-5). A hirer not registered has no input tax credit (s 11-5(d)), so
+  99-5). A hirer neither registered nor required to be registered has no
+  input tax credit (s 11-5(d)), so
   separate invoices beside `registered: false` give the figures of one
   invoice. New codes
   `hire_purchase.deposit_date_gst_unsettled`,

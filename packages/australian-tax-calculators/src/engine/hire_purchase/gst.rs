@@ -161,8 +161,9 @@ pub(super) fn read(gst: Option<&Arg>, hire_purchase: bool) -> Result<Facts> {
         return refuse("input.field_unknown", format!("gst: {key} {why}"));
     }
     // Read before the other facts, so a hire purchase on separate invoices is
-    // refused whatever else is given or missing, unless the hirer is not
-    // registered: then there is no credit to attribute (GST Act s 11-5(d)).
+    // refused whatever else is given or missing, unless the hirer is neither
+    // registered nor required to be registered: then there is no credit to
+    // attribute (GST Act s 11-5(d)).
     let separate = either(fields, "tax_invoices", "separate", "one")?;
     if hire_purchase && separate == Some(true) && registered != Some(false) {
         return refuse(
@@ -203,7 +204,7 @@ fn creditable_purpose(fields: &Map<String, Value>) -> Result<Option<Decimal>> {
 
 /// Why a hire purchase with the goods and the credit on separate tax
 /// invoices is refused.
-const SEPARATE_INVOICES: &str = "gst: with the goods and the credit on separate tax invoices they are separate acquisitions (GSTR 2000/29 para 104A), each rounded on its own invoice (GST Act s 9-90(1)) and each input tax credit attributable to the tax period in which any of the consideration for that acquisition is provided or, if before then an invoice relating to it is issued, the tax period in which that invoice is issued (s 29-10(1)). This worksheet is not told when each invoice was issued or when the instalments first provide consideration for the credit, so it works separate invoices only for a hirer not registered, who has no input tax credit (s 11-5(d)).";
+const SEPARATE_INVOICES: &str = "gst: with the goods and the credit on separate tax invoices they are separate acquisitions (GSTR 2000/29 para 104A), each rounded on its own invoice (GST Act s 9-90(1)) and each input tax credit attributable to the tax period in which any of the consideration for that acquisition is provided or, if before then an invoice relating to it is issued, the tax period in which that invoice is issued (s 29-10(1)). This worksheet is not told when each invoice was issued or when the instalments first provide consideration for the credit, so it works separate invoices only for a hirer neither registered nor required to be registered, who has no input tax credit (s 11-5(d)).";
 
 /// A registered hirer's facts, as [`read`] gives them. For a chattel
 /// mortgage, separate tax invoices change nothing: the loan is already a

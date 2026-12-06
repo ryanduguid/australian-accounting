@@ -2362,7 +2362,8 @@ omitted, and a date equal to it gives the same result byte for byte.
   command is not told when each invoice was issued or when the instalments
   first provide consideration for the credit, so a hire purchase on separate
   invoices is refused unless `registered` is `false`.
-  A hirer not registered makes no creditable acquisition (s 11-5(d): 'you are
+  A hirer neither registered nor required to be registered makes no creditable
+  acquisition (s 11-5(d): 'you are
   registered, or required to be registered'), so there is no credit to
   attribute and `separate` beside `registered: false` gives the figures of
   one invoice. A chattel mortgage's loan is already a separate supply, input

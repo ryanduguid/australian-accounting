@@ -2468,7 +2468,10 @@ seller, s 240-110 for the hirer, to the extent s 240-110(3) allows) and
 `payout.review` what a reviewer must establish. A payout with `gst` is
 refused.
 
-`gst` holds the hirer's GST facts: `registered`; when true, `accounting_basis`
+`gst` holds the hirer's GST facts: `registered` (`true` for a hirer registered
+or required to be registered for GST, `false` for one neither registered
+nor required to be registered for GST, GST Act s 11-5(d)); when true,
+`accounting_basis`
 (`cash` or `accruals`), `creditable_purpose` (a fraction from 0 to 1) and
 `asset` (`passenger_car`, a car GST Act s 69-10 applies to, or `other`); and
 for a passenger car `first_used_year`, `gst_inclusive_market_value`,
@@ -2482,9 +2485,9 @@ the goods and the credit component taken as recorded on one tax invoice;
 unless `registered` is `false`, as each credit is then attributable to the
 tax period in which any consideration for its own acquisition is provided
 or, if earlier, an invoice relating to it is issued (s 29-10(1)), and the
-command is not told those days; a hirer not registered has no credit
-(s 11-5(d)), so `separate` beside `registered: false` gives the figures of
-one invoice),
+command is not told those days; a hirer neither registered nor required to
+be registered has no credit (s 11-5(d)), so `separate` beside
+`registered: false` gives the figures of one invoice),
 `full_input_tax_credit` (that GST, s 11-25), `input_tax_credit` (times the
 creditable purpose, rendered to cents half up) and `credit_on_interest`
 (1/11 of the notional interest times the creditable purpose), the journals'
@@ -2492,7 +2495,8 @@ allocation of the credit to the interest, booked through
 `deferred_interest_gst`; it is not a credit of its own.
 `gst.attributable` states the tax period: the whole credit up front, on a
 cash basis too (GST Act ss 29-10(1) and 158-5). A missing fact gives no
-figure, and `gst.missing` names it; an unregistered hirer's credit is nil.
+figure, and `gst.missing` names it; the credit of a hirer neither registered
+nor required to be registered is nil.
 
 `first_used_year` may come before the agreement's year, as for a car first
 used under an earlier hire. A passenger car worth more than the car limit for
