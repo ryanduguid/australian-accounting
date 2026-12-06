@@ -4,18 +4,10 @@
 
 """List the repository's Rust crates for the CI matrices.
 
-usage: python .github/ci/rust_crates.py >> "$GITHUB_OUTPUT"
-
 Every packages/*/Cargo.toml and apps/*/Cargo.toml is a crate CI checks; the
-manifests are the only list, so adding a crate edits no workflow. Writes:
-
-- ci-matrix: the ci-rust.yml include list (package, root, binary, smoke and
-  candidate archive inputs) of
-  every crate except those whose own workflow calls ci-rust.yml
-  ([package.metadata.ci] workflow), for ci.yml;
-- parity: the artefact names, as a brace pattern, of au-accounting and the
-  engines it links by path;
-- parity-count: how many native commands that pattern unpacks.
+manifests are the only list, so adding a crate edits no workflow. app_ci.py
+selects ci.yml's crate jobs with these functions until it is ported to
+tools/ci-tools, whose rust-crates command lists the same crates the same way.
 
 CI smokes one command per crate: its one [[bin]] name, or the crate name from
 src/main.rs. A crate with more commands names the one CI smokes in
@@ -25,12 +17,12 @@ the listing. Its smoke arguments are [package.metadata.ci] smoke, or --api-help;
 The optional extra-binaries, extra-examples and candidate-files lists name what
 the archive includes alongside the primary command. [package.metadata.ci]
 windows-coverage = true also measures and uploads the crate's Windows run, for
-a crate with cfg(windows) lines.
+a crate with cfg(windows) lines. A crate whose own workflow calls ci-rust.yml
+([package.metadata.ci] workflow) is left out of ci.yml's matrix.
 """
 
 from __future__ import annotations
 
-import json
 import sys
 import tomllib
 from pathlib import Path
@@ -147,13 +139,3 @@ def crate_dependencies(root: Path = ROOT, ci_yml: bool = True) -> dict[str, set[
                 deps[name].add(owner)
     return deps
 
-
-def main() -> None:
-    parity = [*linked(), Path(UMBRELLA).name]
-    print("ci-matrix=" + json.dumps({"include": crates(ci_yml=True)}, separators=(",", ":")))
-    print("parity={" + ",".join(parity) + "}")
-    print(f"parity-count={len(parity)}")
-
-
-if __name__ == "__main__":
-    main()
