@@ -11,7 +11,8 @@ a request body.
 There is no sign-in and no session. Anyone who can reach the route can call the
 7 tools, so the admission limits are the boundary:
 
-- `cpu_ms = 10`, the Workers Free limit.
+- Cloudflare Workers Free applies a 10 ms CPU allowance per invocation. Free
+  deployments omit custom CPU limits.
 - 60 requests a minute per caller address in each Cloudflare location, through
   the Workers rate-limit binding `LIMITER` in its own namespace. Its counters
   are approximate and per location. If the binding is missing or fails, the

@@ -12,9 +12,6 @@ routes = [{ pattern = "duguid.com.au/mcp-test*", zone_name = "duguid.com.au" }]
 [vars]
 MCP_PATH = "/mcp-test"
 
-[limits]
-cpu_ms = 10
-
 [observability]
 enabled = false
 
