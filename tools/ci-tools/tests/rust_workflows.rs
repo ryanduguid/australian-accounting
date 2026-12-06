@@ -233,6 +233,11 @@ fn the_python_lists_match_these() {
     // tests/test_boundaries.py keeps its own copies; a change to either side
     // fails here until both agree.
     let python = read("tests/test_boundaries.py");
+    let binaries = BINARY_RELEASES.map(|c| format!("\"{c}\"")).join(", ");
+    assert!(
+        read("tests/test_rust_engine.py")
+            .contains(&format!("\nBINARY_RELEASES = {{{binaries}}}\n"))
+    );
     let natives = NATIVE_CANDIDATES.map(|c| format!("\"{c}\"")).join(", ");
     assert!(python.contains(&format!("\nNATIVE_CANDIDATES = {{{natives}}}\n")));
     assert!(python.contains(&format!(
