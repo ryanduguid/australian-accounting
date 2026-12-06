@@ -187,6 +187,30 @@ fn anchor_required_checks_are_not_suppressed_by_path_filters() {
 }
 
 #[test]
+fn the_ci_tools_required_check_is_always_reported_under_its_own_name() {
+    // The release callers require `boundaries.yml: ci-tools`. A trigger path
+    // filter, a job-level `if:` or a `name:` override would leave that check
+    // absent, skipped or renamed on a main push, and the release would stop.
+    let text = workflow("boundaries.yml");
+    assert_eq!(trigger_path_filters(&text), Vec::<String>::new());
+    let job: Vec<&str> = text
+        .split_once("\n  ci-tools:\n")
+        .unwrap()
+        .1
+        .lines()
+        .take_while(|line| line.is_empty() || line.starts_with("   "))
+        .collect();
+    assert!(job.contains(&"    steps:"));
+    for key in ["if", "name"] {
+        assert!(
+            !job.iter()
+                .any(|line| line.starts_with(&format!("    {key}:"))),
+            "{key}"
+        );
+    }
+}
+
+#[test]
 fn release_callers_pin_the_reviewed_policy_and_matching_identity() {
     let pin = Regex::new(
         r"(?m)^\s*uses: ryanduguid/release-policy/\.github/workflows/release-python\.yml@[0-9a-f]{40}\s*$",
