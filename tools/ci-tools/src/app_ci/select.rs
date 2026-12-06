@@ -352,11 +352,14 @@ pub fn crate_dependencies(
         dirs.push((name, resolve(&root.join(parent).join(name))));
         prefixes.push((format!("{parent}/{name}/"), name));
     }
+    // The manifests found are resolved, so their paths are shown from the
+    // resolved root.
+    let real_root = resolve(root);
     let mut deps: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for (row, (name, own_dir)) in listed.iter().zip(&dirs) {
         let links = deps.entry((*name).to_owned()).or_default();
         for manifest in manifests(own_dir) {
-            for target in manifest_path_deps(&manifest, root)? {
+            for target in manifest_path_deps(&manifest, &real_root)? {
                 if target.starts_with(own_dir) {
                     continue;
                 }

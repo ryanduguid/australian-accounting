@@ -431,7 +431,8 @@ fn dependencies_follow_every_table_and_candidate_file() {
     // A manifest it cannot read stops it.
     write(root, "packages/a/Cargo.toml", "[package]\nname = \"a\"\n");
     write(root, "packages/a/nested/Cargo.toml", "[dependencies\n");
-    let stop = crate_dependencies(root, true).unwrap_err();
+    // The path is the checkout's, also from a root that is not canonical, as the binary's.
+    let stop = crate_dependencies(&root.join("packages").join(".."), true).unwrap_err();
     assert!(
         matches!(&stop, Stop::Failed(why) if why.starts_with("packages/a/nested/Cargo.toml: ")),
         "{stop:?}"
@@ -1086,4 +1087,20 @@ fn the_repository_selects_through_the_command() {
             &b"matrix={\"include\":[{\"os\":\"ubuntu-latest\",\"python\":\"3.14\"}]}\n"[..]
         )
     );
+    // A byte that is not UTF-8 arrives as U+FFFD.
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let results = b"{\"x\xff\": {\"result\": \"failure\"}, \"changes\": {\"result\": \"success\", \"outputs\": {\"run\": \"false\"}}, \
+            \"test\": {\"result\": \"success\"}, \"lint\": {\"result\": \"skipped\"}, \"dependency-audit\": {\"result\": \"skipped\"}}";
+        let done = Command::new(env!("CARGO_BIN_EXE_ci-tools"))
+            .args(["app-ci", "gate", app_ci::MCP])
+            .env("GITHUB_EVENT_NAME", "pull_request")
+            .env("RESULTS", std::ffi::OsStr::from_bytes(results))
+            .output()
+            .unwrap();
+        let err = String::from_utf8(done.stderr).unwrap();
+        assert_eq!(done.status.code(), Some(1));
+        assert!(err.ends_with(": x\u{FFFD}\n"), "{err}");
+    }
 }
