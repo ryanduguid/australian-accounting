@@ -138,6 +138,7 @@ pub enum CellKind {
     Num(String),
     Bool(bool),
     Err(String),
+    Date(String),
 }
 
 #[derive(Clone, Debug)]
@@ -145,6 +146,7 @@ pub struct Cell {
     pub kind: CellKind,
     pub formula: Option<String>,
     pub number_format: String,
+    pub is_date_format: bool,
 }
 
 pub struct TableColumn {
@@ -259,9 +261,11 @@ impl Worksheet {
 ///
 /// Intentional scope limits for the shipped workbooks: supports stored and
 /// deflate non-ZIP64 entries only, evaluates cell-level `s` style indices
-/// without `<col>`/`<row>` inheritance (mapping built-in number format IDs
-/// `0, 14, 15, 16, 17, 22, 49` and falling back to the ID string otherwise)
-/// and rejects shared formulas (`<f t="shared">`).
+/// without `<col>`/`<row>` inheritance (recognising built-in date IDs
+/// `14..=17, 22, 27..=36, 45..=47, 50..=58` and custom unquoted `y`/`m`/`d`
+/// formats whilst mapping display labels for built-in IDs `0, 14, 15, 16, 17,
+/// 22, 49` and falling back to the ID string otherwise) and rejects shared
+/// formulas (`<f t="shared">`).
 pub struct Workbook {
     names: Vec<String>,
     entries: BTreeMap<String, Vec<u8>>,
@@ -396,9 +400,10 @@ pub fn assert_calculated_columns(book: &Workbook, columns: &[&str]) {
 pub fn opt_str(cell: Option<&Cell>) -> Option<&str> {
     match cell.map(|c| &c.kind) {
         None | Some(CellKind::Empty) => None,
-        Some(CellKind::Str(s)) | Some(CellKind::Num(s)) | Some(CellKind::Err(s)) => {
-            (!s.is_empty()).then_some(s.as_str())
-        }
+        Some(CellKind::Str(s))
+        | Some(CellKind::Num(s))
+        | Some(CellKind::Err(s))
+        | Some(CellKind::Date(s)) => (!s.is_empty()).then_some(s.as_str()),
         Some(CellKind::Bool(true)) => Some("True"),
         Some(CellKind::Bool(false)) => Some("False"),
     }
@@ -412,6 +417,7 @@ pub fn as_decimal(cell: Option<&Cell>) -> Option<Decimal> {
     match cell.map(|c| &c.kind) {
         None | Some(CellKind::Empty) | Some(CellKind::Bool(_)) => None,
         Some(CellKind::Err(err)) => panic!("error cell where decimal expected: {err:?}"),
+        Some(CellKind::Date(raw)) => panic!("date cell where decimal expected: {raw:?}"),
         Some(CellKind::Num(raw)) => (!raw.is_empty()).then(|| Decimal::from_excel_num(raw)),
         Some(CellKind::Str(s)) => (!s.is_empty()).then(|| Decimal::parse(s)),
     }
@@ -421,6 +427,7 @@ pub fn as_i64(cell: Option<&Cell>) -> Option<i64> {
     match cell.map(|c| &c.kind) {
         None | Some(CellKind::Empty) | Some(CellKind::Bool(_)) => None,
         Some(CellKind::Err(err)) => panic!("error cell where integer expected: {err:?}"),
+        Some(CellKind::Date(raw)) => panic!("date cell where integer expected: {raw:?}"),
         Some(CellKind::Num(raw)) => {
             let trimmed = raw.trim();
             if trimmed.is_empty() {
@@ -442,11 +449,38 @@ pub fn as_i64(cell: Option<&Cell>) -> Option<i64> {
     }
 }
 
+fn parse_ooxml_iso_date(raw: &str) -> NaiveDate {
+    if raw.contains('T') {
+        let clean = raw.strip_suffix('Z').unwrap_or(raw);
+        chrono::NaiveDateTime::parse_from_str(clean, "%Y-%m-%dT%H:%M:%S")
+            .or_else(|_| chrono::NaiveDateTime::parse_from_str(clean, "%Y-%m-%dT%H:%M:%S%.f"))
+            .unwrap_or_else(|e| panic!("invalid ISO datetime {raw:?}: {e}"))
+            .date()
+    } else {
+        NaiveDate::parse_from_str(raw, "%Y-%m-%d")
+            .unwrap_or_else(|e| panic!("invalid ISO date {raw:?}: {e}"))
+    }
+}
+
 pub fn as_date(cell: Option<&Cell>) -> Option<NaiveDate> {
-    match cell.map(|c| &c.kind) {
-        None | Some(CellKind::Empty) | Some(CellKind::Bool(_)) => None,
-        Some(CellKind::Err(err)) => panic!("error cell where date expected: {err:?}"),
-        Some(CellKind::Num(raw)) => {
+    let c = cell?;
+    match &c.kind {
+        CellKind::Empty => None,
+        CellKind::Err(err) => panic!("error cell where date expected: {err:?}"),
+        CellKind::Date(raw) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                None
+            } else {
+                Some(parse_ooxml_iso_date(trimmed))
+            }
+        }
+        CellKind::Num(raw) => {
+            assert!(
+                c.is_date_format,
+                "numeric cell {raw:?} missing date number format (got {:?})",
+                c.number_format
+            );
             let trimmed = raw.trim();
             if trimmed.is_empty() {
                 return None;
@@ -462,17 +496,8 @@ pub fn as_date(cell: Option<&Cell>) -> Option<NaiveDate> {
                     .unwrap_or_else(|| panic!("overflowed Excel serial date {raw:?}")),
             )
         }
-        Some(CellKind::Str(s)) => {
-            let trimmed = s.trim();
-            if trimmed.is_empty() {
-                None
-            } else {
-                Some(
-                    NaiveDate::parse_from_str(trimmed, "%Y-%m-%d")
-                        .unwrap_or_else(|e| panic!("invalid ISO date {s:?}: {e}")),
-                )
-            }
-        }
+        CellKind::Str(s) => panic!("text cell where date expected: {s:?}"),
+        CellKind::Bool(b) => panic!("boolean cell where date expected: {b:?}"),
     }
 }
 
@@ -648,9 +673,15 @@ fn read_zip(bytes: &[u8]) -> (Vec<String>, BTreeMap<String, Vec<u8>>) {
         let packed = raw_packed as usize;
         let size = raw_size as usize;
         assert!(
-            size <= MAX_ENTRY_BYTES,
+            packed <= MAX_ENTRY_BYTES && size <= MAX_ENTRY_BYTES,
             "zip entry exceeds {MAX_ENTRY_BYTES} bytes"
         );
+        if method == 0 {
+            assert_eq!(
+                packed, size,
+                "stored zip entry packed/unpacked size mismatch ({packed} != {size})"
+            );
+        }
         let local_offset = raw_local_offset as usize;
 
         let name_bytes = slice_at(bytes, pos + 46, name_len, "zip entry name");
@@ -1072,7 +1103,57 @@ fn builtin_format(id: u32) -> String {
     .to_owned()
 }
 
-fn parse_styles(xml: &str) -> Vec<String> {
+#[derive(Clone, Debug)]
+struct StyleFormat {
+    number_format: String,
+    is_date: bool,
+}
+
+fn is_date_format_code(code: &str) -> bool {
+    let bytes = code.as_bytes();
+    let mut i = 0;
+    let mut in_quotes = false;
+    let mut in_brackets = false;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if in_quotes {
+            if b == b'"' {
+                in_quotes = false;
+            }
+            i += 1;
+            continue;
+        }
+        if in_brackets {
+            if b == b']' {
+                in_brackets = false;
+            }
+            i += 1;
+            continue;
+        }
+        match b {
+            b'"' => in_quotes = true,
+            b'[' => in_brackets = true,
+            b'\\' | b'_' | b'*' => {
+                i += 1;
+                if i < bytes.len() {
+                    let ch = code[i..].chars().next().unwrap();
+                    i += ch.len_utf8();
+                }
+                continue;
+            }
+            b'y' | b'Y' | b'd' | b'D' | b'm' | b'M' => return true,
+            _ => {}
+        }
+        i += 1;
+    }
+    false
+}
+
+fn is_builtin_date_format_id(id: u32) -> bool {
+    matches!(id, 14..=17 | 22 | 27..=36 | 45..=47 | 50..=58)
+}
+
+fn parse_styles(xml: &str) -> Vec<StyleFormat> {
     let doc = parse_xml(xml);
     let mut custom = BTreeMap::new();
     for nf in doc.descendants("numFmt") {
@@ -1085,10 +1166,16 @@ fn parse_styles(xml: &str) -> Vec<String> {
             xfs.children("xf")
                 .map(|xf| {
                     let id: u32 = xf.attr("numFmtId").unwrap_or("0").parse().unwrap();
-                    custom
-                        .get(&id)
-                        .cloned()
-                        .unwrap_or_else(|| builtin_format(id))
+                    match custom.get(&id) {
+                        Some(code) => StyleFormat {
+                            is_date: is_date_format_code(code),
+                            number_format: code.clone(),
+                        },
+                        None => StyleFormat {
+                            is_date: is_builtin_date_format_id(id),
+                            number_format: builtin_format(id),
+                        },
+                    }
                 })
                 .collect()
         })
@@ -1132,7 +1219,7 @@ fn parse_table(xml: &str) -> (String, Table) {
 fn parse_worksheet(
     xml: &str,
     shared: &[String],
-    styles: &[String],
+    styles: &[StyleFormat],
     sheet_rels: &BTreeMap<String, String>,
     entries: &BTreeMap<String, Vec<u8>>,
 ) -> Worksheet {
@@ -1200,10 +1287,11 @@ fn parse_worksheet(
                 };
                 max_row = max_row.max(r);
                 let style_idx: usize = cell_el.attr("s").unwrap_or("0").parse().unwrap();
-                let number_format = styles
-                    .get(style_idx)
-                    .cloned()
+                let style = styles.get(style_idx);
+                let number_format = style
+                    .map(|s| s.number_format.clone())
                     .unwrap_or_else(|| "General".to_owned());
+                let is_date_format = style.is_some_and(|s| s.is_date);
                 let formula = match cell_el.child("f") {
                     Some(f) => {
                         assert_ne!(
@@ -1223,6 +1311,7 @@ fn parse_worksheet(
                         kind,
                         formula,
                         number_format,
+                        is_date_format,
                     },
                 );
             }
@@ -1266,7 +1355,7 @@ fn parse_cell_kind(data_type: &str, cell_el: &XmlElement, shared: &[String]) -> 
         "b" => CellKind::Bool(raw.trim() != "0"),
         "e" => CellKind::Err(raw),
         "str" => CellKind::Str(decode_ooxml_escapes(&raw)),
-        "d" => CellKind::Str(raw),
+        "d" => CellKind::Date(raw),
         other => panic!("unsupported cell type {other:?}"),
     }
 }
@@ -1325,17 +1414,40 @@ mod unit_tests {
             kind: parse_cell_kind("e", &err_el, &[]),
             formula: None,
             number_format: "General".into(),
+            is_date_format: false,
         };
         assert_eq!(err_cell.kind, CellKind::Err("#VALUE!".into()));
         assert_eq!(opt_str(Some(&err_cell)), Some("#VALUE!"));
+
+        let styles = parse_styles(
+            r#"<styleSheet><numFmts><numFmt numFmtId="164" formatCode="yyyy\-mm\-dd"/><numFmt numFmtId="165" formatCode="0 &quot;days&quot;"/><numFmt numFmtId="166" formatCode="[Red]#,##0.00"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="164"/><xf numFmtId="14"/><xf numFmtId="10"/><xf numFmtId="165"/><xf numFmtId="166"/></cellXfs></styleSheet>"#,
+        );
+        assert!(!styles[0].is_date);
+        assert!(styles[1].is_date);
+        assert!(styles[2].is_date);
+        assert!(!styles[3].is_date);
+        assert!(!styles[4].is_date);
+        assert!(!styles[5].is_date);
+
+        let ws = parse_worksheet(
+            r#"<worksheet><sheetData><row r="1"><c r="A1" s="2"><v>46244</v></c><c r="B1" t="d"><v>2026-08-10</v></c><c r="C1" t="d"><v>2026-08-10T00:00:00Z</v></c></row></sheetData></worksheet>"#,
+            &[],
+            &styles,
+            &BTreeMap::new(),
+            &BTreeMap::new(),
+        );
+        let want_date = NaiveDate::from_ymd_opt(2026, 8, 10);
+        assert_eq!(as_date(ws.at("A1")), want_date);
+        assert_eq!(as_date(ws.at("B1")), want_date);
+        assert_eq!(as_date(ws.at("C1")), want_date);
 
         let bool_cell = Cell {
             kind: CellKind::Bool(true),
             formula: None,
             number_format: "General".into(),
+            is_date_format: false,
         };
         assert_eq!(opt_str(Some(&bool_cell)), Some("True"));
-        assert_eq!(as_date(Some(&bool_cell)), None);
         assert_eq!(as_i64(Some(&bool_cell)), None);
         assert_eq!(as_decimal(Some(&bool_cell)), None);
     }
@@ -1347,17 +1459,19 @@ mod unit_tests {
             kind: CellKind::Err("#VALUE!".into()),
             formula: None,
             number_format: "General".into(),
+            is_date_format: false,
         };
         let _ = as_date(Some(&err_cell));
     }
 
     #[test]
     #[should_panic(expected = "invalid ISO date")]
-    fn as_date_rejects_invalid_date_text() {
+    fn as_date_rejects_invalid_iso_date_cell() {
         let bad_cell = Cell {
-            kind: CellKind::Str("not-a-date".into()),
+            kind: CellKind::Date("not-a-date".into()),
             formula: None,
             number_format: "General".into(),
+            is_date_format: false,
         };
         let _ = as_date(Some(&bad_cell));
     }
@@ -1368,9 +1482,142 @@ mod unit_tests {
         let bad_cell = Cell {
             kind: CellKind::Num("bad".into()),
             formula: None,
-            number_format: "General".into(),
+            number_format: "yyyy-mm-dd".into(),
+            is_date_format: true,
         };
         let _ = as_date(Some(&bad_cell));
+    }
+
+    #[test]
+    #[should_panic(expected = "missing date number format")]
+    fn as_date_rejects_general_formatted_numeric_cell() {
+        let styles =
+            parse_styles(r#"<styleSheet><cellXfs><xf numFmtId="0"/></cellXfs></styleSheet>"#);
+        let ws = parse_worksheet(
+            r#"<worksheet><sheetData><row r="1"><c r="A1"><v>46244</v></c></row></sheetData></worksheet>"#,
+            &[],
+            &styles,
+            &BTreeMap::new(),
+            &BTreeMap::new(),
+        );
+        let _ = as_date(ws.at("A1"));
+    }
+
+    #[test]
+    #[should_panic(expected = "text cell where date expected")]
+    fn as_date_rejects_shared_text_date_cell() {
+        let styles = parse_styles(
+            r#"<styleSheet><numFmts><numFmt numFmtId="164" formatCode="yyyy\-mm\-dd"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="164"/></cellXfs></styleSheet>"#,
+        );
+        let ws = parse_worksheet(
+            r#"<worksheet><sheetData><row r="1"><c r="A1" s="1" t="s"><v>0</v></c></row></sheetData></worksheet>"#,
+            &["2026-08-10".to_owned()],
+            &styles,
+            &BTreeMap::new(),
+            &BTreeMap::new(),
+        );
+        let _ = as_date(ws.at("A1"));
+    }
+
+    #[test]
+    #[should_panic(expected = "text cell where date expected")]
+    fn as_date_rejects_inline_text_date_cell() {
+        let ws = parse_worksheet(
+            r#"<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>2026-08-10</t></is></c></row></sheetData></worksheet>"#,
+            &[],
+            &[],
+            &BTreeMap::new(),
+            &BTreeMap::new(),
+        );
+        let _ = as_date(ws.at("A1"));
+    }
+
+    #[test]
+    #[should_panic(expected = "text cell where date expected")]
+    fn as_date_rejects_formula_text_date_cell() {
+        let ws = parse_worksheet(
+            r#"<worksheet><sheetData><row r="1"><c r="A1" t="str"><v>2026-08-10</v></c></row></sheetData></worksheet>"#,
+            &[],
+            &[],
+            &BTreeMap::new(),
+            &BTreeMap::new(),
+        );
+        let _ = as_date(ws.at("A1"));
+    }
+
+    #[test]
+    #[should_panic(expected = "boolean cell where date expected")]
+    fn as_date_rejects_boolean_cell() {
+        let bool_cell = Cell {
+            kind: CellKind::Bool(true),
+            formula: None,
+            number_format: "General".into(),
+            is_date_format: false,
+        };
+        let _ = as_date(Some(&bool_cell));
+    }
+
+    #[test]
+    #[should_panic(expected = "overflowed Excel serial date")]
+    fn as_date_rejects_overflowed_serial_number() {
+        let huge = Cell {
+            kind: CellKind::Num("1e20".into()),
+            formula: None,
+            number_format: "yyyy-mm-dd".into(),
+            is_date_format: true,
+        };
+        let _ = as_date(Some(&huge));
+    }
+
+    #[test]
+    #[should_panic(expected = "stored zip entry packed/unpacked size mismatch")]
+    fn stored_zip_entry_size_mismatch_is_rejected() {
+        let mut zip = Vec::new();
+        // Minimal local header at offset 0 (30 bytes + 1 byte name)
+        zip.extend_from_slice(b"PK\x03\x04");
+        zip.extend_from_slice(&20u16.to_le_bytes()); // version
+        zip.extend_from_slice(&0u16.to_le_bytes()); // flags
+        zip.extend_from_slice(&0u16.to_le_bytes()); // method 0 (stored)
+        zip.extend_from_slice(&0u16.to_le_bytes()); // time
+        zip.extend_from_slice(&0u16.to_le_bytes()); // date
+        zip.extend_from_slice(&0u32.to_le_bytes()); // crc
+        zip.extend_from_slice(&1u32.to_le_bytes()); // packed
+        zip.extend_from_slice(&2u32.to_le_bytes()); // size (mismatch!)
+        zip.extend_from_slice(&1u16.to_le_bytes()); // name_len
+        zip.extend_from_slice(&0u16.to_le_bytes()); // extra_len
+        zip.push(b'a');
+        zip.push(b'x');
+        let cd_offset = zip.len() as u32;
+        // Minimal central directory entry (46 + 1 bytes)
+        zip.extend_from_slice(b"PK\x01\x02");
+        zip.extend_from_slice(&20u16.to_le_bytes());
+        zip.extend_from_slice(&20u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes()); // method 0 (stored)
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u32.to_le_bytes());
+        zip.extend_from_slice(&1u32.to_le_bytes()); // packed = 1
+        zip.extend_from_slice(&2u32.to_le_bytes()); // size = 2
+        zip.extend_from_slice(&1u16.to_le_bytes()); // name_len
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u32.to_le_bytes());
+        zip.extend_from_slice(&0u32.to_le_bytes()); // local_offset = 0
+        zip.push(b'a');
+        let cd_size = (zip.len() as u32) - cd_offset;
+        // EOCD
+        zip.extend_from_slice(b"PK\x05\x06");
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&1u16.to_le_bytes());
+        zip.extend_from_slice(&1u16.to_le_bytes());
+        zip.extend_from_slice(&cd_size.to_le_bytes());
+        zip.extend_from_slice(&cd_offset.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        let _ = read_zip(&zip);
     }
 
     #[test]
