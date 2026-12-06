@@ -35,6 +35,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+# PYTHON_ENGINES, DATASETS and NATIVE_CANDIDATES have Rust copies in
+# tools/ci-tools/tests (boundary_workflows.rs and rust_workflows.rs), which
+# fail until both sides agree.
 PYTHON_ENGINES = {
     "packages/lodgment-calendar": "lodgmentcalendar",
 }

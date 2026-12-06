@@ -227,3 +227,15 @@ fn ci_yml_passes_the_candidate_archive_inputs() {
         );
     }
 }
+
+#[test]
+fn the_python_lists_match_these() {
+    // tests/test_boundaries.py keeps its own copies; a change to either side
+    // fails here until both agree.
+    let python = read("tests/test_boundaries.py");
+    let natives = NATIVE_CANDIDATES.map(|c| format!("\"{c}\"")).join(", ");
+    assert!(python.contains(&format!("\nNATIVE_CANDIDATES = {{{natives}}}\n")));
+    assert!(python.contains(&format!(
+        "\nDATASETS = {{\n    \"{DATASET}\": \"rates\",\n}}\n"
+    )));
+}

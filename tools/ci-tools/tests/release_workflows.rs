@@ -13,13 +13,14 @@ use regex::Regex;
 
 const CALENDAR: &str = "release-lodgment-calendar.yml";
 const CONNECTOR: &str = "release-aus-accounting-connector.yml";
-const CONNECTOR_CHECKS: [&str; 8] = [
+const CONNECTOR_CHECKS: [&str; 9] = [
     ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
     ".github/workflows/aus-accounting-connector.yml: core",
     ".github/workflows/aus-accounting-connector.yml: dependency-audit (apps/aus-accounting-mcp/core)",
     ".github/workflows/aus-accounting-connector.yml: dependency-audit (tools/aus-accounting-connector)",
     ".github/workflows/aus-accounting-connector.yml: worker",
     ".github/workflows/boundaries.yml: boundaries",
+    ".github/workflows/boundaries.yml: ci-tools",
     ".github/workflows/codeql.yml: Analyze Rust",
     ".github/workflows/codeql.yml: codeql-gates",
 ];
@@ -68,6 +69,7 @@ jobs:
         .github/workflows/ci.yml: rust australian-tax-calculators / check (macos-latest)
         .github/workflows/ci.yml: rust australian-tax-calculators / dependency-audit
         .github/workflows/boundaries.yml: boundaries
+        .github/workflows/boundaries.yml: ci-tools
         .github/workflows/codeql.yml: Analyze Rust
         .github/workflows/codeql.yml: codeql-gates
       source-directory: packages/australian-tax-calculators

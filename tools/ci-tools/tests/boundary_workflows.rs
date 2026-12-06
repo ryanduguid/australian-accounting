@@ -63,6 +63,21 @@ fn ci_package_diffs_without_renames() {
 }
 
 #[test]
+fn the_python_engine_list_matches_this_one() {
+    // tests/test_boundaries.py keeps its own copy; a change to either side
+    // fails here until both agree.
+    let python = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/test_boundaries.py"),
+    )
+    .unwrap();
+    let entries: String = PYTHON_ENGINES
+        .iter()
+        .map(|(name, module)| format!("    \"packages/{name}\": \"{module}\",\n"))
+        .collect();
+    assert!(python.contains(&format!("\nPYTHON_ENGINES = {{\n{entries}}}\n")));
+}
+
+#[test]
 fn ci_package_asks_for_the_tag_on_every_main_push() {
     // The release gate needs the component's own push checks on the tagged
     // commit, so on main the selection also asks whether the version is tagged.
