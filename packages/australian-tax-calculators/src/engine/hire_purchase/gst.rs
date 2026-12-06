@@ -160,6 +160,15 @@ pub(super) fn read(gst: Option<&Arg>, hire_purchase: bool) -> Result<Facts> {
         };
         return refuse("input.field_unknown", format!("gst: {key} {why}"));
     }
+    // Read before the other facts, so a hire purchase on separate invoices is
+    // refused whatever else is given or missing.
+    let separate = either(fields, "tax_invoices", "separate", "one")?;
+    if hire_purchase && separate == Some(true) {
+        return refuse(
+            "hire_purchase.separate_invoices_unsupported",
+            SEPARATE_INVOICES,
+        );
+    }
     match registered {
         None => Ok(Facts::Missing(vec!["registered"])),
         Some(false) => Ok(Facts::NotRegistered),
@@ -195,18 +204,10 @@ fn creditable_purpose(fields: &Map<String, Value>) -> Result<Option<Decimal>> {
 /// invoices is refused.
 const SEPARATE_INVOICES: &str = "gst: with the goods and the credit on separate tax invoices they are separate acquisitions (GSTR 2000/29 para 104A), each rounded on its own invoice (GST Act s 9-90(1)) and each input tax credit attributable to the tax period of its own first consideration or, before it, its invoice (s 29-10(1)). This worksheet is not told each invoice's date or when the instalments first provide consideration for the credit, so it works one tax invoice for both.";
 
-/// A registered hirer's facts, as [`read`] gives them. Separate tax invoices
-/// for the goods and the credit are refused for a hire purchase; for a chattel
-/// mortgage the loan is already a separate, input taxed supply, so they change
-/// nothing.
+/// A registered hirer's facts, as [`read`] gives them. For a chattel
+/// mortgage, separate tax invoices change nothing: the loan is already a
+/// separate, input taxed supply.
 fn read_registered(fields: &Map<String, Value>, hire_purchase: bool) -> Result<Facts> {
-    let separate = either(fields, "tax_invoices", "separate", "one")?;
-    if hire_purchase && separate == Some(true) {
-        return refuse(
-            "hire_purchase.separate_invoices_unsupported",
-            SEPARATE_INVOICES,
-        );
-    }
     let mut missing: Vec<&'static str> = REGISTERED
         .iter()
         .copied()

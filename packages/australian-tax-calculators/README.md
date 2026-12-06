@@ -152,8 +152,8 @@ booleans and counts, ages, days, quarters and scales are JSON integers.
 | `main-residence` | `capital_gain`, `capital_loss`, `market_value_basis`, `ownership_start`, `ownership_end`, `lived_periods`, `income_use_periods`, `absence_choice_periods`, `new_home_acquired`, `year`, `scope_confirmed` |
 | `borrowing-expenses` | `borrowing_expenses`, `other_borrowing_expenses_in_year`, `income_use`, `loan_start`, `loan_term_end`, `repaid_on`, `section_26_50_applies`, `year`, `scope_confirmed` |
 | `borrowing-expenses-schedule` | `loans`, `year`, `scope_confirmed`; optionally `other_borrowing_expenses`; see [Borrowing expenses schedule](#borrowing-expenses-schedule) |
-| `hire-purchase-schedule` | `amount_financed`, `balloon`, `timing`, `start_date`, `year`, `scope_confirmed`; `instalment`, `instalments` and optionally `frequency`, or `segments` in their place; optionally `deposit`, `trade_in`, `payout` and `gst`; see [Hire purchase schedule](#hire-purchase-schedule) |
-| `chattel-mortgage-schedule` | `amount_financed`, `instalments`, `balloon`, `timing`, `start_date`, `year`, `scope_confirmed`; `instalment` or `annual_rate`; optionally `frequency`, `deposit`, `trade_in`, `gst`, `substituted_accounting_period`, `fees`, `stamp_duty` and `division_40_cost`; see [Chattel mortgage schedule](#chattel-mortgage-schedule) |
+| `hire-purchase-schedule` | `amount_financed`, `balloon`, `timing`, `start_date`, `year`, `scope_confirmed`; `instalment`, `instalments` and optionally `frequency`, or `segments` in their place; optionally `deposit`, `deposit_date`, `trade_in`, `trade_in_date`, `payout` and `gst`; see [Hire purchase schedule](#hire-purchase-schedule) |
+| `chattel-mortgage-schedule` | `amount_financed`, `instalments`, `balloon`, `timing`, `start_date`, `year`, `scope_confirmed`; `instalment` or `annual_rate`; optionally `frequency`, `deposit`, `deposit_date`, `trade_in`, `trade_in_date`, `gst`, `substituted_accounting_period`, `fees`, `stamp_duty` and `division_40_cost`; see [Chattel mortgage schedule](#chattel-mortgage-schedule) |
 | `loan-transactions` | `opening_balance`, `annual_rate`, `start_date`, `end_date`, `transactions`, `year`, `scope_confirmed`; optionally `rate_changes`; see [Loan transactions](#loan-transactions) |
 | `business-capital-expenditure` | `items`, `year`, `scope_confirmed`; see [Business capital expenditure](#business-capital-expenditure) |
 | `balancing-adjustment` | `cost`, `termination_value`, `asset`, `years`, `year`, `scope_confirmed`; for a car, `car_limit`; see [Balancing adjustment](#balancing-adjustment) |
@@ -2409,7 +2409,8 @@ periods add up to the total interest.
 
 `deposit` and `trade_in` (an amount the financier credits as paid, such as a
 trade-in allowance) are paid at or before the start for the cost of the
-goods, and taken as paid or credited on the start date, which
+goods, and taken as paid or credited on the start date (or on an earlier
+`deposit_date` or `trade_in_date`, below), which
 `gst.first_consideration_date` and the start journal use. They do not change
 the loan; with either, or `gst`, the result adds `deposit`, `trade_in` and
 `consideration`, the amount financed plus both.
@@ -2478,7 +2479,9 @@ from 1 July 2012), `gst_payable` (1/11 of it, less luxury car tax for a car,
 rounded to the nearest cent, 0.5 up, as GST Act s 9-90 rounds GST, with
 the goods and the credit component taken as recorded on one tax invoice;
 `gst.tax_invoices` `separate` is refused, `hire_purchase.separate_invoices_unsupported`,
-as each invoice's date then fixes its own credit's tax period),
+whatever other GST facts are given, as each invoice's date then fixes its
+own credit's tax period; beside `registered: false` no GST fact but
+`registered` is taken),
 `full_input_tax_credit` (that GST, s 11-25), `input_tax_credit` (times the
 creditable purpose, rendered to cents half up) and `credit_on_interest`
 (1/11 of the notional interest times the creditable purpose), the journals'

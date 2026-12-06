@@ -855,10 +855,11 @@ fn upfront_payout_gst(
         (args.trade_in, args.trade_in_date),
         start,
         &income_year,
+        true,
     )?;
     let payout = payout_without_gst(args, agreement, start)?;
     let gst_facts = gst::read(args.gst, true)?;
-    upfront::gst_settled(&upfront, start, &gst_facts, args.gst.is_some())?;
+    upfront::gst_settled(&upfront, start, &gst_facts, args.gst.is_some(), true)?;
     Ok((upfront, payout, gst_facts))
 }
 

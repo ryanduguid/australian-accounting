@@ -2306,7 +2306,10 @@ Added on 6 December 2026 for `hire-purchase-schedule` and
 `chattel-mortgage-schedule`. Sources read that day: the GST Act compilation 96
 (C2026C00081, 1 January 2026) and the ITAA 1997 compilation 268
 (C2026C00471, 1 October 2026), as Word text through the Federal Register of
-Legislation, and GSTR 2000/29 and GSTR 2006/2 on the ATO's legal database.
+Legislation, and
+[GSTR 2000/29](https://www.ato.gov.au/law/view/document?docid=GST/GSTR200029/NAT/ATO/00001)
+and [GSTR 2006/2](https://www.ato.gov.au/law/view/document?docid=GST/GSTR20062/NAT/ATO/00001)
+on the ATO's legal database.
 
 `deposit_date` and `trade_in_date` give the day a deposit was paid or a
 trade-in handed over and credited, on or before `start_date` and in the income

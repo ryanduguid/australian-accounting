@@ -36,6 +36,7 @@ fn dated(
     date: Option<&Arg>,
     start: i64,
     year_of: &dyn Fn(i64) -> (String, i64),
+    hire_purchase: bool,
 ) -> Result<Upfront> {
     let Some(date) = date else {
         return Ok(Upfront {
@@ -53,11 +54,14 @@ fn dated(
         );
     }
     if day > start {
+        let why = if hire_purchase {
+            "an amount paid or credited after the start is not paid or credited at or before the start of the arrangement (ITAA 1997 s 240-25(3)) but an arrangement payment"
+        } else {
+            "a deposit or trade-in is paid or credited at or before the purchase, and start_date is the day of the purchase"
+        };
         return refuse(
             "hire_purchase.upfront_date_after_start",
-            format!(
-                "{key} must be on or before start_date: an amount paid or credited after the start is not paid at or before the start (ITAA 1997 s 240-25(3)) or at the purchase, but one of the payments."
-            ),
+            format!("{key} must be on or before start_date: {why}."),
         );
     }
     if year_of(day).0 != year_of(start).0 {
@@ -81,11 +85,19 @@ pub(super) fn both(
     trade_in: (Option<&Arg>, Option<&Arg>),
     start: i64,
     year_of: &dyn Fn(i64) -> (String, i64),
+    hire_purchase: bool,
 ) -> Result<[Upfront; 2]> {
     let amount = optional_money(deposit.0)?;
-    let deposit = dated("deposit", &amount, deposit.1, start, year_of)?;
+    let deposit = dated("deposit", &amount, deposit.1, start, year_of, hire_purchase)?;
     let amount = optional_money(trade_in.0)?;
-    let trade_in = dated("trade_in", &amount, trade_in.1, start, year_of)?;
+    let trade_in = dated(
+        "trade_in",
+        &amount,
+        trade_in.1,
+        start,
+        year_of,
+        hire_purchase,
+    )?;
     Ok([deposit, trade_in])
 }
 
@@ -97,18 +109,28 @@ pub(super) fn gst_settled(
     start: i64,
     facts: &gst::Facts,
     given: bool,
+    hire_purchase: bool,
 ) -> Result<()> {
     if !given || matches!(facts, gst::Facts::NotRegistered) {
         return Ok(());
     }
+    // A hirer is treated as not on a cash basis (GST Act s 158-5); a
+    // purchaser on one attributes the credit by each payment's tax period.
+    let cash = if hire_purchase {
+        ""
+    } else {
+        ", and on a cash basis also on the tax period of each payment (s 29-10(2)(b))"
+    };
     match upfront.iter().find(|u| u.day < start).map(|u| u.item) {
         Some("deposit") => refuse(
             "hire_purchase.deposit_date_gst_unsettled",
-            "A deposit paid before start_date is consideration when paid if it is a part payment of the price, but a deposit held as security for performance is not consideration until it is applied (GST Act s 99-5(1)), so the tax period the input tax credit is attributable to (s 29-10) turns on which it was, and on a cash basis also on the tax period of each payment (s 29-10(2)(b)). This worksheet is not told, so it works an earlier deposit only without gst or with registered false.",
+            format!(
+                "A deposit paid before start_date is consideration when paid if it is a part payment of the price, but a deposit held as security for performance is not consideration until it is applied (GST Act s 99-5(1)), so the tax period the input tax credit is attributable to (s 29-10) turns on which it was{cash}. This worksheet is not told, so it works an earlier deposit only without gst or with registered false."
+            ),
         ),
         Some(_) => refuse(
             "hire_purchase.trade_in_date_gst_unsettled",
-            "A trade-in handed over before start_date is consideration provided that day if it was then applied to the price, but not if it was held until the purchase, so the tax period the input tax credit is attributable to (GST Act s 29-10) turns on the terms it was handed over on. This worksheet is not told, so it works an earlier trade-in only without gst or with registered false.",
+            "A trade-in handed over before start_date is consideration provided that day if it was then applied to the price, but not if it was held until start_date, so the tax period the input tax credit is attributable to (GST Act s 29-10) turns on the terms it was handed over on. This worksheet is not told, so it works an earlier trade-in only without gst or with registered false.",
         ),
         None => Ok(()),
     }

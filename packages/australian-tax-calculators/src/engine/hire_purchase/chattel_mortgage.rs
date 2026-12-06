@@ -473,9 +473,10 @@ fn upfront_and_gst(
         (args.trade_in, args.trade_in_date),
         start,
         year_of,
+        false,
     )?;
     let gst_facts = gst::read(args.gst, false)?;
-    upfront::gst_settled(&upfront, start, &gst_facts, args.gst.is_some())?;
+    upfront::gst_settled(&upfront, start, &gst_facts, args.gst.is_some(), false)?;
     Ok((upfront, gst_facts))
 }
 

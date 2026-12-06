@@ -74,7 +74,7 @@ fn money(text: &Value) -> i64 {
     text.as_str().unwrap().replace('.', "").parse().unwrap()
 }
 
-/// Safety property 1: the new inputs at their defaults (the start date, one
+/// The new inputs at their defaults (the start date, one
 /// tax invoice) give the result the command gives without them, byte for byte.
 #[test]
 fn the_new_inputs_at_their_defaults_change_nothing() {
@@ -215,6 +215,18 @@ fn a_chattel_mortgage_deposit_paid_earlier_changes_no_amount() {
         authority(&given, "trade_in")
     );
     assert_eq!(r["schedule"], start["schedule"]);
+    // A trade-in handed over on 12 July: its step says so; the price is the
+    // same $1,000.00 + $100.00 + $250.00 = $1,350.00.
+    let traded = json!({"deposit": "100.00", "trade_in": "250.00", "trade_in_date": "2026-07-12",
+                        "gst": {"registered": false}});
+    let text = authority(&traded, "trade_in");
+    assert!(
+        text.as_str()
+            .unwrap()
+            .contains("handed over before the purchase")
+    );
+    assert_eq!(authority(&traded, "deposit"), authority(&given, "deposit"));
+    assert_eq!(run(CM, traded)["amounts"]["price"], "1350.00");
 }
 
 /// The loan is a separate, input taxed supply (GST Act s 40-5(1)), so separate
@@ -229,7 +241,7 @@ fn separate_invoices_change_no_chattel_mortgage_figure() {
     );
 }
 
-/// Safety property 4: for every computed shape the payments listed come to
+/// For every computed shape the payments listed come to
 /// what is paid, deposit and trade-in included, to the cent, and no credit is
 /// split (a purchaser not registered has a nil credit).
 #[test]
@@ -244,11 +256,16 @@ fn the_payments_listed_come_to_what_is_paid() {
             .iter()
             .map(|p| money(&p["amount"]))
             .sum();
-        let at_start = if trade_in_date == "2026-07-15" {
+        // What the result shows was paid or credited up front, less what it
+        // lists before the start, was paid at it.
+        let upfront = money(&r["amounts"]["deposit"]) + money(&r["amounts"]["trade_in"]);
+        let at_start = upfront - before;
+        let expected = if trade_in_date == "2026-07-15" {
             5_000
         } else {
             0
         };
+        assert_eq!(at_start, expected, "{command} {trade_in_date}");
         let scheduled: i64 = r["schedule"]
             .as_array()
             .unwrap()
@@ -279,6 +296,12 @@ fn the_earliest_day_is_the_first_of_the_start_s_year_or_period() {
         run(CM, given.clone())["paid_before_start"][0]["date"],
         "2026-03-01"
     );
+    // The period's first day is taken; the day before it is refused.
+    let mut edge = given.clone();
+    edge["deposit_date"] = json!("2026-01-01");
+    run(CM, edge.clone());
+    edge["deposit_date"] = json!("2025-12-31");
+    assert_eq!(code(CM, edge), "hire_purchase.upfront_date_outside_year");
     let mut ordinary = given;
     ordinary["substituted_accounting_period"] = Value::Null;
     assert_eq!(
@@ -300,7 +323,7 @@ fn the_earliest_day_is_the_first_of_the_start_s_year_or_period() {
     }
 }
 
-/// Safety properties 2 and 3: each shape the law read does not settle, and
+/// Each shape the law read does not settle, and
 /// each date that cannot be a deposit's or trade-in's, is refused with its
 /// own code and no figure; a date is never ignored.
 #[test]
@@ -392,7 +415,50 @@ fn each_unsettled_or_impossible_shape_is_refused_with_its_own_code() {
     );
 }
 
-/// Safety property 5: no date panics, at either end of the dates read, on 29
+/// A hire purchase on separate tax invoices is refused whatever else the GST
+/// facts give, complete, incomplete or without `registered`; never a schedule.
+#[test]
+fn a_hire_purchase_on_separate_invoices_is_refused_whatever_else_the_gst_facts_say() {
+    let mut complete = registered();
+    complete["tax_invoices"] = json!("separate");
+    for gst in [
+        complete,
+        json!({"registered": true, "tax_invoices": "separate"}),
+        json!({"tax_invoices": "separate"}),
+        json!({"tax_invoices": "separate", "asset": "passenger_car"}),
+    ] {
+        let given = json!({"gst": gst});
+        assert!(api::evaluate(HP, &input(HP, &given)).is_err(), "{given}");
+        assert_eq!(
+            code(HP, given.clone()),
+            "hire_purchase.separate_invoices_unsupported",
+            "{given}"
+        );
+    }
+}
+
+/// Each shared refusal states the law of the command that raised it: a hirer
+/// is treated as not on a cash basis (GST Act s 158-5(2)), and only a hire
+/// purchase has arrangement payments (ITAA 1997 s 240-25(3)).
+#[test]
+fn each_shared_refusal_states_its_own_command_s_law() {
+    let message = |command: &str, given: Value| {
+        api::evaluate_coded(command, &input(command, &given))
+            .unwrap_err()
+            .message
+    };
+    let early = json!({"deposit": "100.00", "deposit_date": "2026-07-10", "gst": registered()});
+    assert!(!message(HP, early.clone()).contains("29-10(2)(b)"));
+    assert!(message(CM, early).contains("29-10(2)(b)"));
+    let late = json!({"deposit": "100.00", "deposit_date": "2026-07-16"});
+    let hire_purchase = message(HP, late.clone());
+    assert!(hire_purchase.contains("s 240-25(3)") && hire_purchase.contains("arrangement payment"));
+    let chattel_mortgage = message(CM, late);
+    assert!(!chattel_mortgage.contains("240-25") && !chattel_mortgage.contains("payments"));
+    assert!(chattel_mortgage.contains("day of the purchase"));
+}
+
+/// No date panics, at either end of the dates read, on 29
 /// February or in 2100, for either command, with and without GST facts or a
 /// substituted accounting period.
 #[test]
