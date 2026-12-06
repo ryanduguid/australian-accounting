@@ -32,6 +32,7 @@ jobs:
         .github/workflows/ci.yml: package lodgment-calendar / lint
         .github/workflows/ci.yml: package lodgment-calendar / test (3.14)
         .github/workflows/boundaries.yml: boundaries
+        .github/workflows/boundaries.yml: ci-tools
         .github/workflows/codeql.yml: Analyze Python
         .github/workflows/codeql.yml: codeql-gates
       source-directory: packages/lodgment-calendar
@@ -55,6 +56,7 @@ jobs:
         .github/workflows/ci.yml: rust lodgment-calendar / check (macos-latest)
         .github/workflows/ci.yml: rust lodgment-calendar / Rust dependency-audit
         .github/workflows/boundaries.yml: boundaries
+        .github/workflows/boundaries.yml: ci-tools
         .github/workflows/codeql.yml: Analyze Rust
         .github/workflows/codeql.yml: codeql-gates
       source-directory: packages/lodgment-calendar
