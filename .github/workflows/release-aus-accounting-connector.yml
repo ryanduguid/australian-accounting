@@ -75,6 +75,7 @@ jobs:
             .github/workflows/aus-accounting-connector.yml: dependency-audit (tools/aus-accounting-connector)
             .github/workflows/aus-accounting-connector.yml: worker
             .github/workflows/boundaries.yml: boundaries
+            .github/workflows/boundaries.yml: ci-tools
             .github/workflows/codeql.yml: Analyze Rust
             .github/workflows/codeql.yml: codeql-gates
         shell: bash

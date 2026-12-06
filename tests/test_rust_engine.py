@@ -5,7 +5,6 @@
 """Rust owns its checks, command and release format independently of Python."""
 import tomllib
 import unittest
-from pathlib import Path
 
 from test_boundaries import (
     DATASETS,
@@ -28,12 +27,6 @@ REMOVED_IMPORTS = {
 }
 # Crates release-policy's release-binary.yml publishes as executables.
 BINARY_RELEASES = {"australian-tax-calculators", "solomons-sword", "the-exchequer-tally"}
-# The line each audit step ends with: cargo-audit 0.22.2 prints one of these and
-# exits 0 when it cannot fetch, open or read the crates.io index.
-UNCHECKED_YANKED = (
-    "! grep -qE \"couldn't (check if the package is yanked|update crates.io index|"
-    "open crates.io index)\" \"$RUNNER_TEMP/audit.log\""
-)
 # Runtime crates an engine may use; none is another engine or a path dependency.
 ALLOWED_DEPENDENCIES = {"num-bigint", "num-integer", "num-traits", "serde_json", "jiff", "sha2"}
 
@@ -67,11 +60,8 @@ class RustEngineTests(unittest.TestCase):
             "pkg-fmt": "tgz",
             "overrides": {"x86_64-pc-windows-msvc": {"pkg-fmt": "zip"}},
         }
+        # tools/ci-tools/tests/rust_workflows.rs holds ci-rust.yml to that layout.
         released = {**layout, "bin-dir": "{ bin }{ binary-ext }"}
-        workflow = (ROOT / ".github/workflows/ci-rust.yml").read_text()
-        self.assertIn('base="$CRATE-$version-$target"', workflow)
-        self.assertIn('7z a -tzip "$base.zip" "$base"', workflow)
-        self.assertIn('tar -C dist -czf "dist/$base.tgz" "$base"', workflow)
         for component in [*RUST_ENGINES, "apps/au-accounting"]:
             with self.subTest(component=component):
                 manifest = tomllib.loads((ROOT / component / "Cargo.toml").read_text())
@@ -107,57 +97,6 @@ class RustEngineTests(unittest.TestCase):
         for name in RUST_ENGINES.values():
             self.assertIn(name.replace("-", "_") + "::", source)
 
-    def test_cargo_ci_security_and_publisher_boundary(self):
-        workflows = ROOT / ".github/workflows"
-        caller = (workflows / "ci.yml").read_text()
-        self.assertIn(
-            "needs: [changes, packages, crates, rust, umbrella-parity, dependency-policy, test, dependency-audit, lint]",
-            caller,
-        )
-        workflow = (workflows / "ci-rust.yml").read_text()
-        for gate in ("cargo fmt --check", "cargo clippy --locked --all-targets -- -D warnings", "cargo clippy --locked --all-targets --all-features -- -D warnings", "cargo test --locked", "cargo build --locked --release", "cargo audit", "cargo llvm-cov --locked --fail-under-lines"):
-            self.assertIn(gate, workflow)
-        self.assertIn("os: [ubuntu-latest, windows-latest, macos-latest]", workflow)
-        self.assertNotIn("contents: write", workflow)
-        self.assertNotIn("id-token: write", workflow)
-        self.assertIn("language: rust", (workflows / "codeql.yml").read_text())
-        for name in RUST_ENGINES.values():
-            with self.subTest(engine=name):
-                release = workflows / f"release-{name}.yml"
-                self.assertEqual(release.exists(), name in BINARY_RELEASES)
-                if name in BINARY_RELEASES:
-                    # Only the pinned policy workflow, which holds the write scopes
-                    # in its publisher job, releases a crate; nothing reaches crates.io.
-                    text = release.read_text()
-                    self.assertRegex(text, r"(?m)^    uses: ryanduguid/release-policy/"
-                                           r"\.github/workflows/release-binary\.yml@[0-9a-f]{40}$")
-                    self.assertIn(f"tag-prefix: {name}\n", text)
-                    self.assertIn(f"source-directory: packages/{name}\n", text)
-                    # The policy refuses a tag unless these agree with the literal
-                    # Cargo.toml version and the toolchain names an exact patch.
-                    directory = ROOT / "packages" / name
-                    version = tomllib.loads((directory / "Cargo.toml").read_text())["package"]["version"]
-                    self.assertEqual((directory / "VERSION").read_text(), f"{version}\n")
-                    notes = (directory / "RELEASE_NOTES.md").read_text()
-                    self.assertTrue(notes.startswith(f"# v{version}\n"))
-                    toolchain = tomllib.loads((directory / "rust-toolchain.toml").read_text())
-                    self.assertRegex(toolchain["toolchain"]["channel"], r"^\d+\.\d+\.\d+$")
-
-    def test_every_cargo_audit_denies_unmaintained_crates_only_on_its_weekly_run(self):
-        # Ryan, 18 November 2026: a vulnerability, an unsound or a yanked crate fails
-        # every run; an unmaintained crate fails only the scheduled run.
-        audit = "cargo audit ${{ github.event_name == 'schedule' && '--deny warnings' || '--deny unsound --deny yanked' }}"
-        for path in sorted((ROOT / ".github/workflows").glob("*.yml")):
-            text = path.read_text()
-            if "cargo audit" in text:
-                with self.subTest(workflow=path.name):
-                    self.assertEqual(text.count("cargo audit"), text.count(audit))
-                    # cargo-audit exits 0 when its yanked lookup fails; the step must not.
-                    self.assertEqual(text.count(audit), text.count(UNCHECKED_YANKED))
-            if ("cargo audit" in text and "workflow_call:" not in text) or "uses: ./.github/workflows/ci-rust.yml" in text:
-                with self.subTest(workflow=path.name, trigger="schedule"):
-                    self.assertIn("  schedule:\n", text)
-
     def test_crate_lists_follow_the_manifests(self):
         # The Cargo.toml files are the one list of Rust crates. CI and the justfile
         # derive theirs; the lists that cannot be derived must match them.
@@ -180,25 +119,8 @@ class RustEngineTests(unittest.TestCase):
         cargo = dependabot_directories("cargo", (ROOT / ".github/dependabot.yml").read_text())
         self.assertEqual(len(cargo), len(set(cargo)))
         self.assertEqual(set(cargo), {f"/{d}" for d in directories | fuzz | wasm | tools})
-        workflows = ROOT / ".github/workflows"
-        caller = (workflows / "ci.yml").read_text()
-        self.assertIn("matrix: ${{ fromJSON(needs.crates.outputs.ci-matrix) }}", caller)
-        # A crate with its own caller workflow is checked there, not again in ci.yml.
-        self.assertIn("package: lodgeit-calculator-adapter\n", (workflows / "ci-lodgeit-adapter.yml").read_text())
-        self.assertIn('pattern: "${{ needs.crates.outputs.parity }}-${{ matrix.os }}"', caller)
-        for directory in sorted(directories):
-            # A native candidate's Python component keeps its own CI callers.
-            if directory in NATIVE_CANDIDATES:
-                continue
-            with self.subTest(crate=directory):
-                self.assertNotIn(f"package: {Path(directory).name}\n", caller)
-        self.assertIn("      windows-coverage: ${{ matrix.windows-coverage }}\n", caller)
-
-    def test_mcp_candidate_archive_inputs_reach_ci(self):
-        # tools/ci-tools/tests/rust_crates.rs checks the candidate's row.
-        caller = (ROOT / ".github/workflows/ci.yml").read_text()
-        for key in ("extra-binaries", "extra-examples", "candidate-files", "candidate-test"):
-            self.assertIn(f"      {key}: ${{{{ matrix.{key} }}}}", caller)
+        # tools/ci-tools/tests/rust_workflows.rs checks that ci.yml takes its
+        # crate matrix from that list.
 
     def test_dependabot_reader_sees_every_directory(self):
         base = ("version: 2\nupdates:\n  - package-ecosystem: cargo\n    directories:\n"

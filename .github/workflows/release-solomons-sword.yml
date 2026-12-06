@@ -35,6 +35,7 @@ jobs:
         .github/workflows/ci.yml: rust solomons-sword / check (macos-latest)
         .github/workflows/ci.yml: rust solomons-sword / dependency-audit
         .github/workflows/boundaries.yml: boundaries
+        .github/workflows/boundaries.yml: ci-tools
         .github/workflows/codeql.yml: Analyze Rust
         .github/workflows/codeql.yml: codeql-gates
       source-directory: packages/solomons-sword

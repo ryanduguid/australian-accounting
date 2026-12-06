@@ -198,7 +198,8 @@ mapping.
 The lodgment rules have 2 implementations in `packages/lodgment-calendar` until
 MCP cutover: the Python source for the supported release and rollback, and the
 Rust crate bound to its results by oracle. Rust owns the rules from cutover, when
-the Python source and `NATIVE_CANDIDATES` in `tests/test_boundaries.py` retire.
+the Python source and `NATIVE_CANDIDATES` in `tests/test_boundaries.py` and
+`tools/ci-tools/tests/rust_workflows.rs` retire.
 `to_ics` is Python only and is not exposed through MCP.
 
 ## Runtime qualification

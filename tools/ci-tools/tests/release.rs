@@ -771,47 +771,189 @@ fn reads_the_required_checks_block_as_python_did() {
     assert_eq!(release(&mut fake, &["--dry-run", "solomons-sword"]).0, 0);
 }
 
-/// The selectors of each release caller, as tests/test_release_checks.py's REQUIRED lists them.
-fn required_lists(root: &Path) -> BTreeMap<String, Vec<String>> {
-    let text = std::fs::read_to_string(root.join("tests/test_release_checks.py")).unwrap();
-    let block = text
-        .split_once("\nREQUIRED = {\n")
+/// The checks each release caller requires: component jobs from successful
+/// main-branch runs, plus aggregates that require every job in their
+/// workflow to succeed; never a skip-tolerant aggregate gate. Review the list
+/// when a component's CI contract changes.
+const REQUIRED: [(&str, &[&str]); 5] = [
+    (
+        "release-aus-accounting-mcp.yml",
+        &[
+            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
+            ".github/workflows/ci.yml: dependency-audit",
+            ".github/workflows/ci.yml: lint",
+            ".github/workflows/ci.yml: test (ubuntu-latest, 3.14)",
+            ".github/workflows/ci.yml: test (windows-latest, 3.14)",
+            ".github/workflows/boundaries.yml: boundaries",
+            ".github/workflows/boundaries.yml: ci-tools",
+            ".github/workflows/codeql.yml: Analyze Python",
+            ".github/workflows/codeql.yml: codeql-gates",
+        ],
+    ),
+    (
+        "release-australian-tax-calculators.yml",
+        &[
+            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
+            ".github/workflows/ci.yml: rust australian-tax-calculators / check (ubuntu-latest)",
+            ".github/workflows/ci.yml: rust australian-tax-calculators / check (windows-latest)",
+            ".github/workflows/ci.yml: rust australian-tax-calculators / check (macos-latest)",
+            ".github/workflows/ci.yml: rust australian-tax-calculators / dependency-audit",
+            ".github/workflows/boundaries.yml: boundaries",
+            ".github/workflows/boundaries.yml: ci-tools",
+            ".github/workflows/codeql.yml: Analyze Rust",
+            ".github/workflows/codeql.yml: codeql-gates",
+        ],
+    ),
+    (
+        "release-lodgment-calendar.yml",
+        &[
+            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
+            ".github/workflows/ci.yml: package lodgment-calendar / build",
+            ".github/workflows/ci.yml: package lodgment-calendar / dependency-audit",
+            ".github/workflows/ci.yml: package lodgment-calendar / lint",
+            ".github/workflows/ci.yml: package lodgment-calendar / test (3.14)",
+            ".github/workflows/boundaries.yml: boundaries",
+            ".github/workflows/boundaries.yml: ci-tools",
+            ".github/workflows/codeql.yml: Analyze Python",
+            ".github/workflows/codeql.yml: codeql-gates",
+        ],
+    ),
+    (
+        "release-solomons-sword.yml",
+        &[
+            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
+            ".github/workflows/ci.yml: rust solomons-sword / check (ubuntu-latest)",
+            ".github/workflows/ci.yml: rust solomons-sword / check (windows-latest)",
+            ".github/workflows/ci.yml: rust solomons-sword / check (macos-latest)",
+            ".github/workflows/ci.yml: rust solomons-sword / dependency-audit",
+            ".github/workflows/boundaries.yml: boundaries",
+            ".github/workflows/boundaries.yml: ci-tools",
+            ".github/workflows/codeql.yml: Analyze Rust",
+            ".github/workflows/codeql.yml: codeql-gates",
+        ],
+    ),
+    (
+        "release-the-exchequer-tally.yml",
+        &[
+            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
+            ".github/workflows/ci.yml: rust the-exchequer-tally / check (ubuntu-latest)",
+            ".github/workflows/ci.yml: rust the-exchequer-tally / check (windows-latest)",
+            ".github/workflows/ci.yml: rust the-exchequer-tally / check (macos-latest)",
+            ".github/workflows/ci.yml: rust the-exchequer-tally / dependency-audit",
+            ".github/workflows/boundaries.yml: boundaries",
+            ".github/workflows/boundaries.yml: ci-tools",
+            ".github/workflows/codeql.yml: Analyze Rust",
+            ".github/workflows/codeql.yml: codeql-gates",
+        ],
+    ),
+];
+const CALENDAR_NATIVE_CHECKS: [&str; 9] = [
+    ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
+    ".github/workflows/ci.yml: rust lodgment-calendar / check (ubuntu-latest)",
+    ".github/workflows/ci.yml: rust lodgment-calendar / check (windows-latest)",
+    ".github/workflows/ci.yml: rust lodgment-calendar / check (macos-latest)",
+    ".github/workflows/ci.yml: rust lodgment-calendar / Rust dependency-audit",
+    ".github/workflows/boundaries.yml: boundaries",
+    ".github/workflows/boundaries.yml: ci-tools",
+    ".github/workflows/codeql.yml: Analyze Rust",
+    ".github/workflows/codeql.yml: codeql-gates",
+];
+
+#[test]
+fn every_release_caller_requires_its_component_checks() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let workflows = root.join(".github/workflows");
+    let mut callers: Vec<String> = std::fs::read_dir(&workflows)
         .unwrap()
-        .1
-        .split_once("\n}\n")
-        .unwrap()
-        .0;
-    let mut lists = BTreeMap::new();
-    let mut current = None;
-    for line in block.lines().map(str::trim) {
-        if let Some(name) = line.strip_suffix("\": [").and_then(|l| l.strip_prefix('"')) {
-            current = Some(name.to_owned());
-            lists.insert(name.to_owned(), Vec::new());
-        } else if let Some(selector) = line
-            .trim_end_matches(',')
-            .strip_prefix('"')
-            .and_then(|l| l.strip_suffix('"'))
-        {
-            let list: &mut Vec<String> = lists.get_mut(current.as_ref().unwrap()).unwrap();
-            list.push(selector.into());
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .filter(|name| {
+            name.starts_with("release") && (name.ends_with(".yml") || name.ends_with(".yaml"))
+        })
+        .collect();
+    callers.sort();
+    let mut expected_callers: Vec<&str> = REQUIRED.iter().map(|(caller, _)| *caller).collect();
+    expected_callers.push("release-aus-accounting-connector.yml");
+    expected_callers.sort_unstable();
+    assert_eq!(callers, expected_callers);
+    let next_job = regex::Regex::new(r"\n  [a-z][a-z-]*:\n").unwrap();
+    let pin = regex::Regex::new(
+        r"(?m)^    uses: ryanduguid/release-policy/\.github/workflows/release-(?:python|archive|skills|binary)\.yml@([0-9a-f]{40})$",
+    )
+    .unwrap();
+    let actions = regex::Regex::new(r"(?m)^      actions: read(?: #.*)?$").unwrap();
+    let block =
+        regex::Regex::new(r"(?m)^      required-checks: \|\n((?:        [^\n]*\n)+)").unwrap();
+    // The pin is the callers' to set; a re-pin edits the callers and nothing here.
+    let mut pins = HashSet::new();
+    let mut jobs: Vec<(&str, &str, &[&str])> = REQUIRED
+        .iter()
+        .map(|(caller, checks)| (*caller, "release", *checks))
+        .collect();
+    jobs.push((
+        "release-lodgment-calendar.yml",
+        "native",
+        &CALENDAR_NATIVE_CHECKS,
+    ));
+    for (caller, name, expected) in jobs {
+        let text = std::fs::read_to_string(workflows.join(caller)).unwrap();
+        let (_, following) = text.split_once(&format!("\n  {name}:\n")).unwrap();
+        let job = next_job.split(following).next().unwrap();
+        let found = pin
+            .captures(job)
+            .unwrap_or_else(|| panic!("{caller}: release-policy is not pinned by full commit"));
+        pins.insert(found[1].to_owned());
+        let permissions = job
+            .split_once("    permissions:\n")
+            .unwrap()
+            .1
+            .split("    uses:")
+            .next()
+            .unwrap();
+        assert!(actions.is_match(permissions), "{caller}");
+        let listed = block
+            .captures(job)
+            .unwrap_or_else(|| panic!("{caller}: missing explicit component checks"));
+        let mut actual: Vec<&str> = listed[1].lines().map(str::trim).collect();
+        let count = actual.len();
+        actual.sort_unstable();
+        let mut wanted = expected.to_vec();
+        wanted.sort_unstable();
+        assert_eq!(actual, wanted, "{caller} {name}");
+        actual.dedup();
+        assert_eq!(actual.len(), count, "{caller}: duplicate check selector");
+        for selector in actual {
+            let (path, check) = selector.split_once(": ").unwrap();
+            assert!(root.join(path).is_file(), "{path}");
+            assert!(!check.ends_with(" / gates"), "{check}");
         }
     }
-    lists
+    assert_eq!(
+        pins.len(),
+        1,
+        "release callers pin different policies: {pins:?}"
+    );
+    let connector =
+        std::fs::read_to_string(workflows.join("release-aus-accounting-connector.yml")).unwrap();
+    let pin = pins.into_iter().next().unwrap();
+    assert_eq!(
+        connector
+            .matches(&format!("          ref: {pin}\n"))
+            .count(),
+        2
+    );
 }
 
 #[test]
 fn reads_every_selector_from_each_release_caller() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let lists = required_lists(&root);
-    assert!(lists.len() >= 3, "{lists:?}");
-    for (caller, expected) in lists {
+    for (caller, expected) in REQUIRED {
         let component = caller
             .strip_prefix("release-")
             .unwrap()
             .strip_suffix(".yml")
             .unwrap();
         let workflow =
-            std::fs::read_to_string(root.join(".github/workflows").join(&caller)).unwrap();
+            std::fs::read_to_string(root.join(".github/workflows").join(caller)).unwrap();
         // One run per workflow with every expected job successful passes; with
         // any one job missing, the refusal names that selector.
         let mut fake = Fake::new();
@@ -826,7 +968,7 @@ fn reads_every_selector_from_each_release_caller() {
         );
         fake.ci.clear();
         let mut paths: Vec<&str> = Vec::new();
-        for selector in &expected {
+        for selector in expected {
             let (path, job) = selector.split_once(": ").unwrap();
             if !paths.contains(&path) {
                 paths.push(path);
@@ -839,7 +981,7 @@ fn reads_every_selector_from_each_release_caller() {
         assert_eq!(code, 0, "{caller}: {err}");
         assert!(out.contains(&format!("  {component}/v1.0.0")), "{out}");
         let full = fake.ci.clone();
-        for selector in &expected {
+        for selector in expected {
             let (path, job) = selector.split_once(": ").unwrap();
             let id = 200 + paths.iter().position(|p| *p == path).unwrap() as u64;
             fake.ci = full.clone();
