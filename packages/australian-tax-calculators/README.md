@@ -2409,9 +2409,9 @@ periods add up to the total interest.
 
 `deposit` and `trade_in` (an amount the financier credits as paid, such as a
 trade-in allowance) are paid at or before the start for the cost of the
-goods, and taken as paid or credited on the start date (or on an earlier
-`deposit_date` or `trade_in_date`, below), which
-`gst.first_consideration_date` and the start journal use. They do not change
+goods, and taken as paid or credited on the start date, which
+`gst.first_consideration_date` and the start journal use, unless an earlier
+`deposit_date` or `trade_in_date` is given, below. They do not change
 the loan; with either, or `gst`, the result adds `deposit`, `trade_in` and
 `consideration`, the amount financed plus both.
 
@@ -2507,13 +2507,18 @@ must reconcile to the agreement and luxury car tax and agree with separate
 cent rounding for each supply under GST Act s 9-90. Enter zero for both finance
 amounts where there is no finance charge. Without that evidence, `gst.review`
 explains the missing figure. If the invoice rounds GST differently, review the
-figures with the preparer.
+figures with the preparer. `gst.separate_tax_invoice` describes one held tax
+invoice that separately identifies the 2 supplies; it is not
+`gst.tax_invoices` `separate` (the goods and the credit on 2 tax invoices),
+which is refused for a registered hirer, with or without
+`separate_tax_invoice`.
 
 GST Act s 69-10(1) limits the goods credit to 1/11 of the car limit. The tax
 on the separate taxable finance supply is added, and the creditable-purpose
 fraction applies to both. See the ATO's GST issues register 'Financial services
 - questions and answers', issues 1.1, 1.2 and 1.17. The worksheet leaves the
-attribution date and GST journals for these separate supplies to the preparer.
+attribution date and GST journals for these separately identified supplies on
+one held tax invoice to the preparer.
 
 The ATO's Albert example ('GST – Hire purchase and leasing') prints a credit
 of $3,654.54, one-eleventh of $40,200; the worksheet gives $3,654.55, as

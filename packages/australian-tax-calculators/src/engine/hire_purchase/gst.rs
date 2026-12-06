@@ -529,7 +529,7 @@ pub(super) fn summary(facts: &Facts, first_consideration: &str) -> Value {
             "registered": true,
             "accounting_basis": if *cash_basis { "cash" } else { "accruals" },
             "first_used_year": car.as_ref().map(|c| c.first_used_year),
-            "notes": ["The goods and finance credits are calculated from separate invoiced supplies. Establish attribution for each supply before claiming or booking GST."],
+            "notes": ["The goods and finance credits are calculated from separately identified supplies on one held tax invoice. Establish attribution for each supply before claiming or booking GST."],
         }),
         Facts::Registered {
             cash_basis, car, ..
