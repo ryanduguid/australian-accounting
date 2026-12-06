@@ -347,15 +347,18 @@ fn what_it_cannot_read_stops_it() {
             .env("GIT_COMMITTER_EMAIL", "t@example.invalid")
             .status()
             .unwrap();
-        if done.success() {
-            let (code, _, err) = select_with(
-                scratch.path(),
-                raw.as_bytes(),
-                &["solomons-sword", "--on-main"],
-            );
-            assert_eq!(code, 1);
-            assert!(err.starts_with("ci-tools: git tag: "), "{err}");
-        }
+        // Where the file system refuses the name, the missing version stops it.
+        let (code, _, err) = select_with(
+            scratch.path(),
+            raw.as_bytes(),
+            &["solomons-sword", "--on-main"],
+        );
+        let expected = if done.success() {
+            "ci-tools: git tag: "
+        } else {
+            "ci-tools: solomons-sword: no static package version\n"
+        };
+        assert_eq!((code, err.starts_with(expected)), (1, true), "{err}");
     }
 }
 
@@ -419,4 +422,46 @@ fn the_repository_selects_through_the_command() {
         (done.status.code(), done.stdout.as_slice()),
         (Some(0), &b"run=true\n"[..])
     );
+}
+
+/// Written out rather than read from `SHARED_PATHS`, so dropping a root policy
+/// file from that list fails here: a change to it alone would skip every gate.
+#[test]
+fn root_policy_changes_run_every_engine() {
+    let shared = [
+        "AGENTS.md",
+        "CONTRIBUTING.md",
+        "README.md",
+        "SECURITY.md",
+        "IMPORTS.md",
+        ".editorconfig",
+        ".gitignore",
+        ".mailmap",
+        ".gitattributes",
+        ".github/workflows/ci.yml",
+        "pyproject.toml",
+        "uv.lock",
+        "justfile",
+    ];
+    for package in PACKAGES {
+        for path in shared {
+            assert!(should_run(package, &[path.to_owned()]), "{package} {path}");
+        }
+    }
+}
+
+/// The release check over the repository's own engines: each version reads,
+/// and only its own tag ends the wait.
+#[test]
+fn an_untagged_version_runs_on_every_main_push() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let semver = regex::Regex::new(r"^\d+\.\d+\.\d+").unwrap();
+    for package in PACKAGES {
+        let version = project_version(package, &root).unwrap();
+        assert!(semver.is_match(&version), "{package} {version}");
+        let pending = |tag: &str| release_pending(package, &[tag.to_owned()], &root).unwrap();
+        assert!(release_pending(package, &[], &root).unwrap(), "{package}");
+        assert!(pending(&format!("{package}/v0.0.0")), "{package}");
+        assert!(!pending(&format!("{package}/v{version}")), "{package}");
+    }
 }
