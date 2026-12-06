@@ -80,9 +80,13 @@ Intended differences, for both commands:
 
 - The usage line names `ci-tools app-ci` or `ci-tools select-package` rather than the script's path; the exit code is 2 as before.
 - Both read the checkout the binary was built from. `app_ci.py select` read the current folder; every workflow ran it from the checkout's root, which is the same folder.
-- Invalid JSON in `RESULTS` is refused with exit 1 as before, with serde_json's message rather than Python's. JSON that only Python read (`NaN`, `Infinity`) is refused; `toJSON(needs)` never writes it.
-- Where Python raised an exception and printed a traceback, the command prints one `ci-tools: <what>: <why>` line and still exits 1: a missing or unreadable pyproject.toml or Cargo.toml, one with no static version, `git tag` failing or listing a tag that is not UTF-8. A manifest that is not TOML is refused with one `ci-tools: <path>: <why>` line where `app_ci.py` printed `tomllib`'s message alone; both exit 1.
+- Invalid JSON in `RESULTS` is refused with exit 1 as before, with serde_json's message rather than Python's. JSON that Python read and serde_json does not is now refused with exit 1 where Python's gate passed: `NaN`, `Infinity` or `-Infinity`, a lone surrogate escape such as `\ud800`, a number too large for a float such as `1e999`, and arrays or objects nested more than 128 deep. `toJSON(needs)` writes none of them.
+- Where Python raised an exception and printed a traceback, the command prints one `ci-tools: <what>: <why>` line and still exits 1: a missing or unreadable pyproject.toml or Cargo.toml, one with no static version, `git tag` failing or listing a tag that is not UTF-8. A manifest that is not TOML is refused with one `ci-tools: <path>: <why>` line, the path relative to the checkout, where `app_ci.py` printed `tomllib`'s message alone; both exit 1.
+- A `Cargo.toml` inside a crate that is not a file (a folder of that name, or a link to nothing) is skipped, where `app_ci.py select crates` stopped with a traceback. The crate holding it is still selected.
+- A dependency name in `apps/au-accounting/Cargo.toml` holding a control character, such as a line break that would start a new `$GITHUB_OUTPUT` line, is refused with exit 1; `app_ci.py` wrote it out as it was.
 - An environment value that is not UTF-8 is read with U+FFFD in place of each bad byte.
+
+The parity run gave both versions 1,536 cases: every command-line case of the scripts' tests in `tests/test_ci_gates.py`, the gate truth table and ci.yml's gate matrix through the command line, the MCP matrix for 45 environment combinations, the usage errors, and every selection and event on the current tree. It compared exit code, stdout and stderr. 1,509 matched byte for byte once the usage line's program name was set aside; the other 27 exit 1 in both with nothing on stdout and differ only in the message (3 `select-package` tracebacks and 24 invalid `RESULTS` values). The harness was a one-off and is not kept. A later run of 601 other cases found the `RESULTS`, nested `Cargo.toml` and manifest path differences above, which those 1,536 cases did not reach.
 
 ## `ci-tools orphan-tests`
 
