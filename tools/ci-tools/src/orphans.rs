@@ -853,17 +853,7 @@ fn holds(
     let Some(condition) = condition else {
         return Ok(free);
     };
-    let condition = py_str(condition);
-    let text = LITERAL_OR_SPACE.replace_all(&condition, |found: &Captures| {
-        found
-            .get(1)
-            .map_or(" ", |literal| literal.as_str())
-            .to_owned()
-    });
-    let mut text = strip(&text);
-    if text.starts_with("${{") && text.ends_with("}}") {
-        text = strip(&text[3..text.len() - 2]);
-    }
+    let text = condition_text(condition);
     let known = free.is_some();
     let (mut possible, mut free) = (known, free.unwrap_or_default());
     for term in text.split(" && ") {
@@ -891,42 +881,65 @@ fn holds(
             possible &= *free.entry(key).or_insert_with(|| value.clone()) == value;
             continue;
         }
-        let choice = CHOICE.captures(term);
-        let parts: Vec<&str> = match &choice {
-            Some(choice) => choice
-                .get(1)
-                .map_or("", |inner| inner.as_str())
-                .split(" || ")
-                .collect(),
-            None => vec![term],
-        };
-        let tests: Vec<Captures> = parts
-            .iter()
-            .filter_map(|part| BOUND.captures(part))
-            .collect();
-        if tests.len() < parts.len() {
-            return Err(unreadable(format!(
-                "{where_}: {} is outside the condition grammar",
-                repr(term)
-            )));
-        }
-        for test in &tests {
-            if names
-                .get(&test["name"])
-                .is_none_or(|value| value.contains("${{"))
-            {
-                return Err(unreadable(format!(
-                    "{where_}: cannot decide {} without a known {}",
-                    repr(term),
-                    &test["name"]
-                )));
-            }
-        }
-        possible &= tests.iter().any(|test| {
-            (casefold(&names[&test["name"]]) == casefold(&test["value"])) == (&test["op"] == "==")
-        });
+        possible &= decides(term, where_, names)?;
     }
     Ok(possible.then_some(free))
+}
+
+/// Whether a term other than an output test can hold, from the known names.
+fn decides(term: &str, where_: &str, names: &Names) -> Result<bool, Stop> {
+    let choice = CHOICE.captures(term);
+    let parts: Vec<&str> = match &choice {
+        Some(choice) => choice
+            .get(1)
+            .map_or("", |inner| inner.as_str())
+            .split(" || ")
+            .collect(),
+        None => vec![term],
+    };
+    let tests: Vec<Captures> = parts
+        .iter()
+        .filter_map(|part| BOUND.captures(part))
+        .collect();
+    if tests.len() < parts.len() {
+        return Err(unreadable(format!(
+            "{where_}: {} is outside the condition grammar",
+            repr(term)
+        )));
+    }
+    for test in &tests {
+        if names
+            .get(&test["name"])
+            .is_none_or(|value| value.contains("${{"))
+        {
+            return Err(unreadable(format!(
+                "{where_}: cannot decide {} without a known {}",
+                repr(term),
+                &test["name"]
+            )));
+        }
+    }
+    Ok(tests.iter().any(|test| {
+        (casefold(&names[&test["name"]]) == casefold(&test["value"])) == (&test["op"] == "==")
+    }))
+}
+
+/// A condition's text with its literals kept, spaces collapsed and any
+/// expression braces removed.
+fn condition_text(condition: &Node) -> String {
+    let condition = py_str(condition);
+    let text = LITERAL_OR_SPACE.replace_all(&condition, |found: &Captures| {
+        found
+            .get(1)
+            .map_or(" ", |literal| literal.as_str())
+            .to_owned()
+    });
+    let text = strip(&text);
+    if text.starts_with("${{") && text.ends_with("}}") {
+        strip(&text[3..text.len() - 2]).to_owned()
+    } else {
+        text.to_owned()
+    }
 }
 
 /// A step's run setting, else its job's default, else its workflow's.
@@ -1058,48 +1071,14 @@ impl Check<'_> {
                     .collect(),
             ),
             Some(Node::Map(matrix)) if matrix.len() == 1 && matrix[0].0 == "include" => {
-                match &matrix[0].1 {
-                    Node::List(rows) if !rows.is_empty() => rows
-                        .iter()
-                        .map(|row| match row {
-                            Node::Map(row) => row
-                                .iter()
-                                .map(|(key, value)| match value {
-                                    Node::Str(value) => Some((key.clone(), value.clone())),
-                                    _ => None,
-                                })
-                                .collect(),
-                            _ => None,
-                        })
-                        .collect(),
-                    _ => None,
-                }
+                include_rows(&matrix[0].1)
             }
             Some(Node::Map(matrix))
                 if !matrix
                     .iter()
                     .any(|(key, _)| key == "include" || key == "exclude") =>
             {
-                matrix
-                    .iter()
-                    .map(|(_, values)| items(Some(values)))
-                    .collect::<Option<Vec<_>>>()
-                    .map(|axes| {
-                        axes.iter().zip(matrix).fold(
-                            vec![Vec::new()],
-                            |rows: Vec<Row>, (axis, (key, _))| {
-                                rows.iter()
-                                    .flat_map(|row| {
-                                        axis.iter().map(move |value| {
-                                            let mut row = row.clone();
-                                            row.push((key.clone(), value.clone()));
-                                            row
-                                        })
-                                    })
-                                    .collect()
-                            },
-                        )
-                    })
+                product_rows(matrix)
             }
             _ => None,
         };
@@ -1149,16 +1128,7 @@ impl Check<'_> {
             .iter()
             .find(|flow| flow.name == name)
             .map(|flow| &flow.node);
-        let mut defaults = Inputs::new();
-        if let Some(Node::Map(specs)) = at(flow, &["on", "workflow_call", "inputs"]) {
-            for (key, spec) in specs {
-                // Conditions compare strings; GitHub compares a boolean or number otherwise.
-                if at(Some(spec), &["type"]) == Some(&Node::Str("string".into())) {
-                    let default = at(Some(spec), &["default"]).filter(|value| truthy(Some(value)));
-                    defaults.insert(key.clone(), default.map(py_str).unwrap_or_default());
-                }
-            }
-        }
+        let defaults = input_defaults(flow);
         let uses = Node::Str(format!("./{WORKFLOWS}/{name}"));
         let mut found = Vec::new();
         for Flow {
@@ -1211,65 +1181,18 @@ impl Check<'_> {
         {
             for (job_id, job) in jobs {
                 let where_ = format!("{WORKFLOWS}/{name} job {job_id}");
-                let mut steps = Vec::new();
-                let listed = match at(Some(job), &["steps"]) {
-                    Some(Node::List(steps)) => steps.as_slice(),
-                    _ => &[],
-                };
-                for (index, step) in listed.iter().enumerate() {
-                    let Some(Node::Str(script)) = at(Some(step), &["run"]) else {
-                        continue;
-                    };
-                    if !TESTS.is_match(&script.replace("\\\n", "")) {
-                        continue;
-                    }
-                    steps.push(self.read_step(
-                        flow,
-                        job,
-                        step,
-                        format!("{where_} step {}", index + 1),
-                        script,
-                    )?);
-                }
+                let steps = self.job_steps(flow, job, &where_)?;
                 if steps.is_empty() {
                     continue;
                 }
                 let rows = self.matrix_rows(job, &where_)?;
-                let mut calling = if reusable(flow) {
-                    self.calls(name)?
-                } else {
-                    vec![(Inputs::new(), Some(Needs::new()))]
-                };
-                // Without a call, its steps are read without inputs, in a run that cannot happen.
-                if calling.is_empty() {
-                    calling.push((Inputs::new(), None));
-                }
+                let calling = self.calling(flow, name)?;
                 for (inputs, free) in calling {
                     let running = self.runnable(name, job_id, &inputs, free, 0)?;
                     let names = context(&inputs, job, jobs, &where_)?;
                     for row in &rows {
                         for step in &steps {
-                            let label = match at(Some(job), &["runs-on"]) {
-                                Some(Node::Str(label)) => substitute(label, &inputs, row),
-                                _ => String::new(),
-                            };
-                            let mut names = names.clone();
-                            let os = HOSTED
-                                .iter()
-                                .find(|(image, _)| *image == label)
-                                .map(|(_, os)| *os);
-                            if let Some(os) = os {
-                                names.insert("runner.os".into(), os.into());
-                            }
-                            // Unset off Linux and macOS, the shell is PowerShell, where a failing
-                            // native command fails the step only if it is the last.
-                            if step.several && !matches!(os, Some("Linux" | "macOS")) {
-                                return Err(unreadable(format!(
-                                    "{}: several lines on {} need shell: bash",
-                                    step.here,
-                                    repr(&label)
-                                )));
-                            }
+                            let names = step_names(&names, job, &inputs, row, step)?;
                             let reached = holds(
                                 at(Some(step.step), &["if"]),
                                 &step.here,
@@ -1294,6 +1217,50 @@ impl Check<'_> {
         Ok(())
     }
 
+    /// A job's steps that name a test runner.
+    fn job_steps<'a>(
+        &self,
+        flow: &'a Node,
+        job: &'a Node,
+        where_: &str,
+    ) -> Result<Vec<Step<'a>>, Stop> {
+        let mut steps = Vec::new();
+        let listed = match at(Some(job), &["steps"]) {
+            Some(Node::List(steps)) => steps.as_slice(),
+            _ => &[],
+        };
+        for (index, step) in listed.iter().enumerate() {
+            let Some(Node::Str(script)) = at(Some(step), &["run"]) else {
+                continue;
+            };
+            if !TESTS.is_match(&script.replace("\\\n", "")) {
+                continue;
+            }
+            steps.push(self.read_step(
+                flow,
+                job,
+                step,
+                format!("{where_} step {}", index + 1),
+                script,
+            )?);
+        }
+        Ok(steps)
+    }
+
+    /// The inputs and needs outputs of each call of a workflow's jobs.
+    fn calling(&self, flow: &Node, name: &str) -> Result<Vec<(Inputs, Option<Needs>)>, Stop> {
+        let mut calling = if reusable(flow) {
+            self.calls(name)?
+        } else {
+            vec![(Inputs::new(), Some(Needs::new()))]
+        };
+        // Without a call, its steps are read without inputs, in a run that cannot happen.
+        if calling.is_empty() {
+            calling.push((Inputs::new(), None));
+        }
+        Ok(calling)
+    }
+
     fn read_step<'a>(
         &self,
         flow: &'a Node,
@@ -1314,37 +1281,7 @@ impl Check<'_> {
                 repr_node(shell.expect("checked"))
             )));
         }
-        // A step's env overrides its job's, which overrides its workflow's.
-        let mut env = Map::new();
-        for variables in [
-            at(Some(flow), &["env"]),
-            at(Some(job), &["env"]),
-            at(Some(step), &["env"]),
-        ] {
-            let unknown = match variables {
-                Some(Node::Map(map)) => {
-                    let mut unknown: Vec<Node> = map
-                        .iter()
-                        .filter(|(key, _)| !ENVIRONMENT.contains(&key.as_str()))
-                        .map(|(key, _)| Node::Str(key.clone()))
-                        .collect();
-                    unknown.sort_by_key(py_str);
-                    (!unknown.is_empty()).then_some(Node::List(unknown))
-                }
-                other => other.filter(|other| truthy(Some(other))).cloned(),
-            };
-            if let Some(unknown) = unknown {
-                return Err(unreadable(format!(
-                    "{here}: env {} is outside the step grammar",
-                    repr_node(&unknown)
-                )));
-            }
-            if let Some(Node::Map(map)) = variables {
-                for (key, value) in map {
-                    insert(&mut env, key.clone(), value.clone());
-                }
-            }
-        }
+        let env = step_env(flow, job, step, &here)?;
         let directory = setting(flow, job, step, "working-directory")
             .filter(|directory| truthy(Some(directory)))
             .map_or_else(|| ".".into(), py_str);
@@ -1362,16 +1299,8 @@ impl Check<'_> {
         })
     }
 
-    /// The files pytest collects from base: those under its testpaths that its
-    /// python_files match and it reaches. It takes no paths, so every argument is
-    /// an option.
-    fn pytest_runs(
-        &self,
-        where_: &str,
-        base: &str,
-        arguments: &str,
-        addopts: &str,
-    ) -> Result<BTreeSet<String>, Stop> {
+    /// The pytest settings of the pyproject.toml in base, refused outside the grammar.
+    fn pytest_config(&self, where_: &str, base: &str) -> Result<toml::Table, Stop> {
         let directory = self.root.join(base);
         let pyproject = directory.join("pyproject.toml");
         let mut table = None;
@@ -1406,7 +1335,8 @@ impl Check<'_> {
                 ))
             })?,
             _ => &table,
-        };
+        }
+        .clone();
         if let Some(unknown) = config
             .keys()
             .filter(|key| !PYTEST_SETTINGS.contains(&key.as_str()))
@@ -1417,6 +1347,20 @@ impl Check<'_> {
                 repr(unknown)
             )));
         }
+        Ok(config)
+    }
+
+    /// The files pytest collects from base: those under its testpaths that its
+    /// python_files match and it reaches. It takes no paths, so every argument is
+    /// an option.
+    fn pytest_runs(
+        &self,
+        where_: &str,
+        base: &str,
+        arguments: &str,
+        addopts: &str,
+    ) -> Result<BTreeSet<String>, Stop> {
+        let config = self.pytest_config(where_, base)?;
         let listed = |key: &str, default: &[&str]| -> Result<Vec<String>, Stop> {
             match config.get(key) {
                 None => Ok(default.iter().map(|value| (*value).to_owned()).collect()),
@@ -1439,29 +1383,11 @@ impl Check<'_> {
                     }),
             }
         };
-        let mut addopts = addopts.to_owned();
-        if addopts.contains("${{") {
-            let joined = py_split(&addopts).join(" ");
-            let expression = ADDOPTS.captures(&joined).ok_or_else(|| {
-                unreadable(format!(
-                    "{where_}: PYTEST_ADDOPTS {} is outside the step grammar",
-                    repr(&addopts)
-                ))
-            })?;
-            addopts = expression["options"].to_owned();
-        }
+        let from_env = env_options(where_, addopts)?;
         let mut options: Vec<String> = py_split(arguments).into_iter().map(String::from).collect();
         options.extend(listed("addopts", &[])?);
-        options.extend(py_split(&addopts).into_iter().map(String::from));
-        if let Some(argument) = options
-            .iter()
-            .find(|argument| !PYTEST_OPTION.is_match(argument))
-        {
-            return Err(unreadable(format!(
-                "{where_}: pytest argument {} is outside the step grammar",
-                repr(argument)
-            )));
-        }
+        options.extend(from_env);
+        check_options(where_, &options)?;
         let patterns = listed("python_files", &PYTEST_FILES)?;
         // pytest matches a pattern with a separator against the whole path.
         if let Some(pattern) = patterns
@@ -1511,24 +1437,6 @@ impl Check<'_> {
         let mut run = BTreeSet::new();
         for command in found {
             match command {
-                Command::Cargo {
-                    manifest,
-                    part: false,
-                } => {
-                    run.insert(
-                        manifest.as_ref().map_or_else(
-                            || base.clone(),
-                            |manifest| dirname(&join(&base, manifest)),
-                        ),
-                    );
-                }
-                Command::Cargo { part: true, .. } => {}
-                Command::Coverage => {
-                    run.insert(base.clone());
-                }
-                Command::Fuzz => {
-                    run.insert(join(&base, "fuzz"));
-                }
                 Command::Pytest(arguments) => {
                     run.extend(self.pytest_runs(where_, &base, arguments, addopts)?)
                 }
@@ -1542,12 +1450,33 @@ impl Check<'_> {
                         depth,
                     )?);
                 }
-                Command::Files(files) => {
-                    run.extend(py_split(files).into_iter().map(|path| join(&base, path)))
-                }
+                other => run.extend(direct_runs(other, &base)),
             }
         }
         Ok(run)
+    }
+
+    /// The scripts of the package.json in base; none without one.
+    fn npm_scripts(&self, base: &str) -> Result<serde_json::Map<String, serde_json::Value>, Stop> {
+        let package = self.root.join(base).join("package.json");
+        if !package.is_file() {
+            return Ok(serde_json::Map::new());
+        }
+        let label = format!("{base}/package.json");
+        let data: serde_json::Value = serde_json::from_str(&read_text(&package, &label)?)
+            .map_err(|e| failed(format!("{label}: {e}")))?;
+        let object = data
+            .as_object()
+            .ok_or_else(|| failed(format!("{label}: not an object")))?;
+        object.get("scripts").map_or_else(
+            || Ok(serde_json::Map::new()),
+            |found| {
+                found
+                    .as_object()
+                    .cloned()
+                    .ok_or_else(|| failed(format!("{label}: scripts is not an object")))
+            },
+        )
     }
 
     fn npm_runs(
@@ -1559,22 +1488,7 @@ impl Check<'_> {
         addopts: &str,
         depth: usize,
     ) -> Result<BTreeSet<String>, Stop> {
-        let package = self.root.join(base).join("package.json");
-        let mut scripts = serde_json::Map::new();
-        if package.is_file() {
-            let label = format!("{base}/package.json");
-            let data: serde_json::Value = serde_json::from_str(&read_text(&package, &label)?)
-                .map_err(|e| failed(format!("{label}: {e}")))?;
-            let object = data
-                .as_object()
-                .ok_or_else(|| failed(format!("{label}: not an object")))?;
-            if let Some(found) = object.get("scripts") {
-                scripts = found
-                    .as_object()
-                    .cloned()
-                    .ok_or_else(|| failed(format!("{label}: scripts is not an object")))?;
-            }
-        }
+        let scripts = self.npm_scripts(base)?;
         // npm runs preNAME before NAME and postNAME after it.
         for hook in [format!("pre{name}"), format!("post{name}")] {
             if scripts.contains_key(&hook) {
@@ -1612,6 +1526,184 @@ impl Check<'_> {
         }
         self.runs(where_, directory, &[single], addopts, depth + 1)
     }
+}
+
+/// The rows of a matrix's include list of string maps.
+fn include_rows(include: &Node) -> Option<Vec<Row>> {
+    match include {
+        Node::List(rows) if !rows.is_empty() => rows
+            .iter()
+            .map(|row| match row {
+                Node::Map(row) => row
+                    .iter()
+                    .map(|(key, value)| match value {
+                        Node::Str(value) => Some((key.clone(), value.clone())),
+                        _ => None,
+                    })
+                    .collect(),
+                _ => None,
+            })
+            .collect(),
+        _ => None,
+    }
+}
+
+/// The product of a matrix's axes, in their order.
+fn product_rows(matrix: &Map) -> Option<Vec<Row>> {
+    matrix
+        .iter()
+        .map(|(_, values)| items(Some(values)))
+        .collect::<Option<Vec<_>>>()
+        .map(|axes| {
+            axes.iter()
+                .zip(matrix)
+                .fold(vec![Vec::new()], |rows: Vec<Row>, (axis, (key, _))| {
+                    rows.iter()
+                        .flat_map(|row| {
+                            axis.iter().map(move |value| {
+                                let mut row = row.clone();
+                                row.push((key.clone(), value.clone()));
+                                row
+                            })
+                        })
+                        .collect()
+                })
+        })
+}
+
+/// A reusable workflow's string inputs with their defaults.
+fn input_defaults(flow: Option<&Node>) -> Inputs {
+    let mut defaults = Inputs::new();
+    if let Some(Node::Map(specs)) = at(flow, &["on", "workflow_call", "inputs"]) {
+        for (key, spec) in specs {
+            // Conditions compare strings; GitHub compares a boolean or number otherwise.
+            if at(Some(spec), &["type"]) == Some(&Node::Str("string".into())) {
+                let default = at(Some(spec), &["default"]).filter(|value| truthy(Some(value)));
+                defaults.insert(key.clone(), default.map(py_str).unwrap_or_default());
+            }
+        }
+    }
+    defaults
+}
+
+/// The names a step's condition sees on its runner, refusing several lines
+/// off Linux and macOS.
+fn step_names(
+    names: &Names,
+    job: &Node,
+    inputs: &Inputs,
+    row: &Row,
+    step: &Step,
+) -> Result<Names, Stop> {
+    let label = match at(Some(job), &["runs-on"]) {
+        Some(Node::Str(label)) => substitute(label, inputs, row),
+        _ => String::new(),
+    };
+    let mut names = names.clone();
+    let os = HOSTED
+        .iter()
+        .find(|(image, _)| *image == label)
+        .map(|(_, os)| *os);
+    if let Some(os) = os {
+        names.insert("runner.os".into(), os.into());
+    }
+    // Unset off Linux and macOS, the shell is PowerShell, where a failing
+    // native command fails the step only if it is the last.
+    if step.several && !matches!(os, Some("Linux" | "macOS")) {
+        return Err(unreadable(format!(
+            "{}: several lines on {} need shell: bash",
+            step.here,
+            repr(&label)
+        )));
+    }
+    Ok(names)
+}
+
+/// A step's env over its job's over its workflow's, refused outside the grammar.
+fn step_env(flow: &Node, job: &Node, step: &Node, here: &str) -> Result<Map, Stop> {
+    // A step's env overrides its job's, which overrides its workflow's.
+    let mut env = Map::new();
+    for variables in [
+        at(Some(flow), &["env"]),
+        at(Some(job), &["env"]),
+        at(Some(step), &["env"]),
+    ] {
+        let unknown = match variables {
+            Some(Node::Map(map)) => {
+                let mut unknown: Vec<Node> = map
+                    .iter()
+                    .filter(|(key, _)| !ENVIRONMENT.contains(&key.as_str()))
+                    .map(|(key, _)| Node::Str(key.clone()))
+                    .collect();
+                unknown.sort_by_key(py_str);
+                (!unknown.is_empty()).then_some(Node::List(unknown))
+            }
+            other => other.filter(|other| truthy(Some(other))).cloned(),
+        };
+        if let Some(unknown) = unknown {
+            return Err(unreadable(format!(
+                "{here}: env {} is outside the step grammar",
+                repr_node(&unknown)
+            )));
+        }
+        if let Some(Node::Map(map)) = variables {
+            for (key, value) in map {
+                insert(&mut env, key.clone(), value.clone());
+            }
+        }
+    }
+    Ok(env)
+}
+
+/// The targets a command runs that reads no file to know them.
+fn direct_runs(command: &Command, base: &str) -> Vec<String> {
+    match command {
+        Command::Cargo {
+            manifest,
+            part: false,
+        } => vec![manifest.as_ref().map_or_else(
+            || base.to_owned(),
+            |manifest| dirname(&join(base, manifest)),
+        )],
+        Command::Coverage => vec![base.to_owned()],
+        Command::Fuzz => vec![join(base, "fuzz")],
+        Command::Files(files) => py_split(files)
+            .into_iter()
+            .map(|path| join(base, path))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The arguments PYTEST_ADDOPTS gives, refused outside the grammar.
+fn env_options(where_: &str, addopts: &str) -> Result<Vec<String>, Stop> {
+    let mut addopts = addopts.to_owned();
+    if addopts.contains("${{") {
+        let joined = py_split(&addopts).join(" ");
+        let expression = ADDOPTS.captures(&joined).ok_or_else(|| {
+            unreadable(format!(
+                "{where_}: PYTEST_ADDOPTS {} is outside the step grammar",
+                repr(&addopts)
+            ))
+        })?;
+        addopts = expression["options"].to_owned();
+    }
+    Ok(py_split(&addopts).into_iter().map(String::from).collect())
+}
+
+/// Refuse a pytest argument, from the step, the addopts setting or
+/// PYTEST_ADDOPTS, outside the grammar.
+fn check_options(where_: &str, options: &[String]) -> Result<(), Stop> {
+    if let Some(argument) = options
+        .iter()
+        .find(|argument| !PYTEST_OPTION.is_match(argument))
+    {
+        return Err(unreadable(format!(
+            "{where_}: pytest argument {} is outside the step grammar",
+            repr(argument)
+        )));
+    }
+    Ok(())
 }
 
 fn inside(path: &str, directory: &str) -> bool {
