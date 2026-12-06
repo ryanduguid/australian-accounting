@@ -24,7 +24,7 @@ jobs:
     # The Python leg keeps the name Analyze Python, which release callers select.
     name: Analyze ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 1
+    timeout-minutes: 30
     permissions:
       contents: read
       security-events: write # Upload CodeQL results for this job only.
@@ -39,8 +39,6 @@ jobs:
           - language: actions
             name: Actions
     steps:
-      - name: Outlast the timeout on purpose
-        run: sleep 300
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
