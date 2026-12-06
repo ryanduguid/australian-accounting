@@ -1072,4 +1072,18 @@ fn the_repository_selects_through_the_command() {
         done.stderr,
         b"Application checks: relevant or unknown change\n"
     );
+    // The process environment reaches the command.
+    let done = Command::new(env!("CARGO_BIN_EXE_ci-tools"))
+        .args(["app-ci", "mcp-python-matrix"])
+        .env("GITHUB_EVENT_NAME", "pull_request")
+        .env("CI_APP_SELECTED", "false")
+        .output()
+        .unwrap();
+    assert_eq!(
+        (done.status.code(), done.stdout.as_slice()),
+        (
+            Some(0),
+            &b"matrix={\"include\":[{\"os\":\"ubuntu-latest\",\"python\":\"3.14\"}]}\n"[..]
+        )
+    );
 }
