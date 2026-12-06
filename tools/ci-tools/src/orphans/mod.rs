@@ -71,7 +71,7 @@
 //! them has continue-on-error.
 //!
 //! Matrices. Plain axes, include rows alone or the matrices ci.yml computes with
-//! `ci-tools rust-crates`' listing and app_ci.py; runs-on and a caller's with:
+//! `ci-tools app-ci select crates` and `app-ci mcp-python-matrix`; runs-on and a caller's with:
 //! values may name a row's values.
 //!
 //! A reusable workflow's steps run for each call of it (a job of a workflow that
@@ -112,6 +112,7 @@ use grammar::*;
 use python::*;
 use yaml::*;
 
+pub(crate) use python::fnmatch;
 pub use python::repr;
 pub use yaml::load_yaml;
 
@@ -146,14 +147,6 @@ const PYTEST_SKIPPED: [&str; 10] = [
 const PYTEST_FIRST: [&str; 4] = ["pytest.toml", ".pytest.toml", "pytest.ini", ".pytest.ini"];
 const CRATE_MATRIX: &str = "${{ fromJSON(needs.crates.outputs.ci-matrix) }}";
 const PYTHON_MATRIX: &str = "${{ fromJSON(needs.changes.outputs.python-matrix) }}";
-/// The scheduled run's rows of the MCP application's test matrix, as app_ci.py's
-/// mcp_python_matrix("schedule", "") gives them.
-const PYTHON_ROWS: [(&str, &str); 4] = [
-    ("ubuntu-latest", "3.14"),
-    ("ubuntu-latest", "3.15"),
-    ("windows-latest", "3.14"),
-    ("macos-latest", "3.14"),
-];
 /// runner.os on the GitHub-hosted images main's workflows use.
 const HOSTED: [(&str, &str); 3] = [
     ("ubuntu-latest", "Linux"),

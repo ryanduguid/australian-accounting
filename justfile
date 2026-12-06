@@ -98,7 +98,7 @@ check: lint typecheck test
 
 # Every standalone Rust crate (the engines, the au-accounting command and the
 # rates dataset's validator), outside the virtual Python workspace. CI lists them
-# the same way, in .github/ci/rust_crates.py.
+# the same way, in tools/ci-tools (src/crates.rs).
 rust_manifests := "packages/*/Cargo.toml apps/*/Cargo.toml"
 
 # For example: just rust-test packages/australian-tax-calculators apps/au-accounting

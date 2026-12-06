@@ -66,9 +66,23 @@ Intended differences (a test in `tests/release.rs` pins each, except the refusal
 - The PyPI read uses `ureq`: it honours `ALL_PROXY`, `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` (Python's `urllib` read the `*_proxy` variables and did not apply `ALL_PROXY` to https) and trusts the bundled `webpki` roots rather than the system store or `SSL_CERT_FILE`, so behind a TLS-inspecting proxy PyPI is refused where Python reached it. No other environment value or file is read.
 - PyPI's 30-second limit covers the whole request rather than each socket wait.
 
-## `ci-tools rust-crates`
+## `ci-tools app-ci`
 
-Replaces the command line of `.github/ci/rust_crates.py`, which no workflow called: ci.yml's crate jobs come from `app_ci.py select crates`. It prints the same `ci-matrix`, `parity` and `parity-count` lines from the same manifests, with the same refusals and exit codes, and `ci-tools orphan-tests` uses its crate list. The script keeps its functions, without its command line, because `app_ci.py` imports them until it is ported too.
+Replaces `.github/ci/app_ci.py`: `select <app>`, `gate <app> [<app> ...]` and `mcp-python-matrix`, with the same arguments, environment variables (`GITHUB_EVENT_NAME`, `GITHUB_REF`, `CI_APP_SELECTED`, `CI_PATHS`, `RESULTS`), output lines, messages and exit codes. Each workflow step that ran the script now builds `tools/ci-tools` in a step of its own and runs the binary; a build failure fails the job, and a failed selection or gate fails closed as before. `select crates` lists the crates with module `crates`, the same list `ci-tools orphan-tests` reads, and `orphan-tests` takes the MCP matrix rows from `mcp_python_matrix`, so each has one source. The cases of the script's tests in `tests/test_ci_gates.py` are in `tests/app_ci.rs`; the workflow wiring tests stay in Python.
+
+It replaces the earlier `ci-tools rust-crates` command too, which no workflow called: its `ci-matrix` and `parity` lines are part of `app-ci select crates`. `rust_crates.py` keeps `crates()` and `linked()`, without a command line, for the root tests that still call them.
+
+## `ci-tools select-package`
+
+Replaces `.github/ci/select_package.py` in `ci-package.yml`: the same package name rule, NUL-delimited paths on stdin, `--on-main` tag check and `run=` line. Its CLI cases from `tests/test_ci_gates.py` are in `tests/select_package.rs`. The script keeps `should_run`, `project_version` and `release_pending`, without its command line, for `tests/test_boundaries.py` and `tests/test_rust_engine.py`.
+
+Intended differences, for both commands:
+
+- The usage line names `ci-tools app-ci` or `ci-tools select-package` rather than the script's path; the exit code is 2 as before.
+- Both read the checkout the binary was built from. `app_ci.py select` read the current folder; every workflow ran it from the checkout's root, which is the same folder.
+- Invalid JSON in `RESULTS` is refused with exit 1 as before, with serde_json's message rather than Python's. JSON that only Python read (`NaN`, `Infinity`) is refused; `toJSON(needs)` never writes it.
+- Where Python raised an exception and printed a traceback, the command prints one `ci-tools: <what>: <why>` line and still exits 1: a missing or unreadable pyproject.toml or Cargo.toml, one with no static version, `git tag` failing or listing a tag that is not UTF-8. A manifest that is not TOML is refused with one `ci-tools: <path>: <why>` line where `app_ci.py` printed `tomllib`'s message alone; both exit 1.
+- An environment value that is not UTF-8 is read with U+FFFD in place of each bad byte.
 
 ## `ci-tools orphan-tests`
 
@@ -81,15 +95,14 @@ Intended differences:
 - Where Python raised an exception and printed a traceback, the command prints one `ci-tools: <what>: <why>` line and still exits 1. That covers an unreadable or non-UTF-8 file, a missing allow list, workflows folder or umbrella manifest, `git ls-files` failing or listing a path that is not UTF-8, a pyproject that is not TOML, a package.json that is not JSON or whose top level or `scripts` is not an object, pytest settings of another type, and a crate manifest without `[package]` or `name` or with a `[package.metadata.ci]` value of another type (the script wrote a non-string `smoke` into the matrix; the command refuses it).
 - Job `needs` that loop, and npm scripts that run themselves, stop after 100 levels with one line, where Python hit its recursion limit.
 - `\w` and `\b` follow Rust's Unicode classes, case folding is Rust's lowercase, and a quoted value escapes controls, separators, format and private-use characters but not unassigned code points. Each differs from Python only outside ASCII.
-- The MCP matrix rows (`needs.changes.outputs.python-matrix`) are `app_ci.py`'s scheduled rows, fixed in the command until `app_ci.py` is ported.
+- The MCP matrix rows (`needs.changes.outputs.python-matrix`) are the scheduled rows of `app-ci mcp-python-matrix`, the widest that matrix gets, read from the same function.
 
 ## Helpers still in Python
 
 | Helper | Why it stays for now |
 |---|---|
 | `check_gates.py` | No constraint; planned as one shared gate command for this and other repositories, then used here. |
-| `rust_crates.py` | Its functions stay for `app_ci.py`, which imports them; removed when `app_ci.py` is ported. |
-| `select_package.py` | An open pull request changes its tests and callers; ported after that merges. |
-| `app_ci.py` | An open pull request changes its callers; ported after that merges. |
+| `rust_crates.py` | `crates()` and `linked()` stay for `tests/test_rust_engine.py` and `tests/test_components.py`; removed when those tests move to `tools/ci-tools`. |
+| `select_package.py` | `should_run`, `project_version` and `release_pending` stay for `tests/test_boundaries.py` and `tests/test_rust_engine.py`; removed when those tests move to `tools/ci-tools`. |
 
 The shell, PowerShell and Node helpers stay in those languages: they test the install steps users run and load the WebAssembly build in Node.

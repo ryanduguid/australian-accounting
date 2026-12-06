@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! `ci-tools rust-crates`, with the crate lister's cases from
+//! The crate listing behind `app-ci select crates`, with the crate lister's cases from
 //! tests/test_rust_engine.py and the refusals of manifests CI cannot read.
 
 use std::path::Path;
@@ -33,10 +33,16 @@ fn listed(manifest: &str, sources: &[&str]) -> Result<Vec<Vec<(String, String)>>
     crates::crates(engine(manifest, sources).path(), true)
 }
 
-/// Exit code, stdout and stderr of the command on `root`.
+/// `app-ci select crates` off a pull request, which lists every crate.
+fn select(root: &Path, out: &mut dyn std::io::Write, err: &mut dyn std::io::Write) -> u8 {
+    let args = ["select".to_owned(), "crates".to_owned()];
+    ci_tools::app_ci::run(root, &args, &|_| None, out, err)
+}
+
+/// Exit code, stdout and stderr of the crate selection on `root`.
 fn run(root: &Path) -> (u8, String, String) {
     let (mut out, mut err) = (Vec::new(), Vec::new());
-    let code = crates::run(root, &mut out, &mut err);
+    let code = select(root, &mut out, &mut err);
     (
         code,
         String::from_utf8(out).unwrap(),
@@ -157,15 +163,21 @@ fn the_rows_hold_each_input_in_the_scripts_order_and_form() {
     // pathlib sorted apps/ before packages/.
     assert_eq!(all, ["au-accounting", "own", "engine"]);
     let (code, out, err) = run(scratch.path());
-    assert_eq!((code, err.as_str()), (0, ""));
+    assert_eq!(
+        (code, err.as_str()),
+        (
+            0,
+            "Crate checks: selected 2 crate(s): au-accounting, engine\n"
+        )
+    );
     assert_eq!(
         out,
-        "ci-matrix={\"include\":[\
+        "run=true\nparity-run=true\nci-matrix={\"include\":[\
          {\"package\":\"au-accounting\",\"root\":\"apps\",\"binary\":\"au-accounting\",\"smoke\":\"--api-help\",\"candidate-test\":\"\",\
          \"extra-binaries\":\"\",\"extra-examples\":\"\",\"candidate-files\":\"\",\"windows-coverage\":\"false\"},\
          {\"package\":\"engine\",\"root\":\"packages\",\"binary\":\"engine\",\"smoke\":\"validate\",\"candidate-test\":\"t\",\
          \"extra-binaries\":\"x y\",\"extra-examples\":\"a b\",\"candidate-files\":\"\",\"windows-coverage\":\"true\"}]}\n\
-         parity={engine,au-accounting}\nparity-count=2\n"
+         parity={engine,au-accounting}\nparity-count=2\nparity-engines=\n"
     );
 }
 
@@ -268,6 +280,15 @@ fn values_of_another_type_are_refused() {
 #[test]
 fn the_umbrella_manifest_must_be_readable() {
     let scratch = TempDir::new().unwrap();
+    // The crates are listed before the umbrella manifest is read.
+    let (code, out, err) = run(scratch.path());
+    assert_eq!((code, out.as_str()), (1, ""));
+    assert_eq!(
+        err,
+        "No Rust crates found; run from a checkout with packages/ and apps/\n"
+    );
+    write(scratch.path(), "packages/engine/Cargo.toml", ENGINE);
+    write(scratch.path(), "packages/engine/src/main.rs", "");
     let (code, out, err) = run(scratch.path());
     assert_eq!((code, out.as_str()), (1, ""));
     assert!(
@@ -333,39 +354,40 @@ fn a_closed_stdout_fails() {
     );
     write(checkout.path(), "apps/au-accounting/src/main.rs", "");
     let mut err = Vec::new();
-    assert_eq!(crates::run(checkout.path(), &mut Closed, &mut err), 1);
+    assert_eq!(select(checkout.path(), &mut Closed, &mut err), 1);
     assert_eq!(
         String::from_utf8(err).unwrap(),
-        "ci-tools: stdout: closed\n"
+        "Crate checks: selected 2 crate(s): au-accounting, engine\nci-tools: stdout: closed\n"
     );
     // With stderr closed too, the exit code still says it.
-    assert_eq!(crates::run(checkout.path(), &mut Closed, &mut Closed), 1);
+    assert_eq!(select(checkout.path(), &mut Vec::new(), &mut Closed), 1);
 }
 
 #[test]
 fn the_repository_lists_through_the_command() {
     let out = Command::new(env!("CARGO_BIN_EXE_ci-tools"))
-        .arg("rust-crates")
+        .args(["app-ci", "select", "crates"])
+        .env_remove("GITHUB_EVENT_NAME")
         .output()
         .unwrap();
-    assert_eq!(
-        (out.status.code(), out.stderr.as_slice()),
-        (Some(0), &b""[..])
-    );
+    assert_eq!(out.status.code(), Some(0));
+    assert!(out.stderr.starts_with(b"Crate checks: selected "));
     let out = String::from_utf8(out.stdout).unwrap();
     let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(lines[..2], ["run=true", "parity-run=true"]);
     assert!(
-        lines[0].starts_with("ci-matrix={\"include\":[{\"package\":\""),
+        lines[2].starts_with("ci-matrix={\"include\":[{\"package\":\""),
         "{out}"
     );
-    let parity = lines[1]
+    let parity = lines[3]
         .strip_prefix("parity={")
         .unwrap()
         .strip_suffix('}')
         .unwrap();
     assert!(parity.ends_with(",au-accounting"));
     assert_eq!(
-        lines[2],
+        lines[4],
         format!("parity-count={}", parity.split(',').count())
     );
+    assert_eq!(lines[5], "parity-engines=");
 }

@@ -4,32 +4,14 @@
 
 """Decide whether one engine's CI gates run for a set of changed paths.
 
-`ci.yml` calls `ci-package.yml` once per engine, unconditionally, so that every
-gate keeps a stable check name. The path filter therefore lives here instead of
-on the workflow trigger: a change under `packages/<name>/` runs that engine, a
-change to a root policy file or to anything under `.github/` runs every engine,
-and anything else runs none of them.
-
-Read NUL-delimited Git paths from standard input, and write the
-GitHub Actions output line to standard output:
-
-    git diff --name-only --no-renames -z "$BASE" "$HEAD" -- | python3 .github/ci/select_package.py wiptally
-
-Empty input means the caller could not work out what changed, so every gate
-runs rather than one being skipped by accident.
-
-On a push to `main` the caller adds `--on-main`. A package whose pyproject
-version has no `<package>/v<version>` tag yet then runs as well, whatever
-changed, so its release can be tagged on whichever commit is `main`'s head: the
-release gate needs this package's push checks on that exact commit. Once every
-version is tagged this adds nothing.
+`ci-tools select-package` (tools/ci-tools) makes this decision in CI. The root
+tests still call these functions on the repository's engines until they move to
+tools/ci-tools too.
 """
 
 from __future__ import annotations
 
 import re
-import subprocess
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -63,20 +45,6 @@ def is_shared(path: str) -> bool:
     return path in SHARED_PATHS or path.startswith(SHARED_PREFIXES)
 
 
-def parse_changed_paths(raw: bytes) -> list[str]:
-    """Parse Git -z output without stripping filenames; uncertainty runs all."""
-    if not raw or not raw.endswith(b"\0"):
-        return []
-    try:
-        paths = raw[:-1].decode("utf-8").split("\0")
-    except UnicodeDecodeError:
-        return []
-    if any(not path or any(part in {"", ".", ".."} for part in path.split("/"))
-           for path in paths):
-        return []
-    return paths
-
-
 def should_run(package: str, changed_paths: list[str]) -> bool:
     """True when ``package`` must run its gates for this set of changed paths."""
     if not changed_paths:
@@ -107,31 +75,3 @@ def project_version(package: str, root: Path = ROOT) -> str:
 def release_pending(package: str, tags: list[str], root: Path = ROOT) -> bool:
     """True when this commit's version of ``package`` has no release tag yet."""
     return f"{package}/v{project_version(package, root)}" not in tags
-
-
-# A distribution directory name under packages/. Anything else, such as a value
-# starting with "-" or holding "/", could reach git as an option or leave packages/.
-PACKAGE_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-
-
-def main(argv: list[str]) -> int:
-    args = [arg for arg in argv[1:] if arg != "--on-main"]
-    if len(args) != 1 or not PACKAGE_NAME.fullmatch(args[0]):
-        print(f"usage: {argv[0]} <package> [--on-main]", file=sys.stderr)
-        return 2
-    package = args[0]
-    changed_paths = parse_changed_paths(sys.stdin.buffer.read())
-    run = should_run(package, changed_paths)
-    if not run and "--on-main" in argv:
-        # The package name is checked above, and "--" ends git's options; no shell runs.
-        tags = subprocess.run(  # NOSONAR
-            ["git", "tag", "--list", "--", f"{package}/v*"],
-            capture_output=True, text=True, check=True, cwd=ROOT,
-        ).stdout.split()
-        run = release_pending(package, tags)
-    print(f"run={'true' if run else 'false'}")
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main(sys.argv))

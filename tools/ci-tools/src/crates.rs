@@ -2,16 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! `ci-tools rust-crates` lists the repository's Rust crates for the CI
-//! matrices, as `.github/ci/rust_crates.py` did, writing 3 lines for
-//! `$GITHUB_OUTPUT`:
-//!
-//! - `ci-matrix`: the ci-rust.yml include list (package, root, binary, smoke and
-//!   candidate archive inputs) of every crate except those whose own workflow
-//!   calls ci-rust.yml (`[package.metadata.ci] workflow`), for ci.yml;
-//! - `parity`: the artefact names, as a brace pattern, of au-accounting and the
-//!   engines it links by path;
-//! - `parity-count`: how many native commands that pattern unpacks.
+//! The repository's Rust crates for the CI matrices, as
+//! `.github/ci/rust_crates.py` listed them: `app-ci select crates` writes
+//! ci.yml's crate matrix and parity lines from them, and `orphan-tests` reads
+//! the same matrix.
 //!
 //! Every packages/*/Cargo.toml and apps/*/Cargo.toml is a crate CI checks; the
 //! manifests are the only list, so adding a crate edits no workflow. CI smokes
@@ -23,9 +17,8 @@
 //! optional extra-binaries, extra-examples and candidate-files lists name what
 //! the archive includes alongside the primary command. `windows-coverage = true`
 //! also measures and uploads the crate's Windows run, for a crate with
-//! cfg(windows) lines.
-//!
-//! Exit codes: 0 with the 3 lines on stdout, 1 with one line on stderr.
+//! cfg(windows) lines. A crate whose own workflow calls ci-rust.yml
+//! (`[package.metadata.ci] workflow`) is left out of ci.yml's matrix.
 
 use std::io::Write;
 use std::path::Path;
@@ -44,30 +37,6 @@ pub type Row = Vec<(String, String)>;
 pub enum Stop {
     Exit(String),
     Failed(String),
-}
-
-/// Writes the 3 output lines for the checkout at `root`; returns the exit code.
-pub fn run(root: &Path, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
-    let lines = (|| {
-        let mut parity = linked(root)?;
-        parity.push("au-accounting".into());
-        let include = crates(root, true)?;
-        Ok::<_, Stop>(format!(
-            "ci-matrix={{\"include\":[{}]}}\nparity={{{}}}\nparity-count={}\n",
-            include
-                .iter()
-                .map(|row| json_object(row))
-                .collect::<Vec<_>>()
-                .join(","),
-            parity.join(","),
-            parity.len()
-        ))
-    })()
-    .and_then(|lines| {
-        out.write_all(lines.as_bytes())
-            .map_err(|e| Stop::Failed(format!("stdout: {e}")))
-    });
-    report(lines, err)
 }
 
 /// Prints a stop on stderr as the script did (its own message, or one line in
@@ -223,7 +192,7 @@ pub fn linked(root: &Path) -> Result<Vec<String>, Stop> {
     Ok(found)
 }
 
-fn read_toml(path: &Path, where_: &str) -> Result<Table, Stop> {
+pub(crate) fn read_toml(path: &Path, where_: &str) -> Result<Table, Stop> {
     let text = std::fs::read_to_string(path).map_err(|e| Stop::Failed(format!("{where_}: {e}")))?;
     toml::from_str(&text).map_err(|e| Stop::Failed(format!("{where_}: {}", e.message())))
 }

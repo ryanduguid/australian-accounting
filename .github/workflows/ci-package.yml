@@ -59,18 +59,18 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       run: ${{ steps.select.outputs.run }}
     steps:
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The comparison point has to be in the checkout for the diff below.
           fetch-depth: 0
           persist-credentials: false
+      - name: Build ci-tools
+        working-directory: tools/ci-tools
+        run: cargo build --locked --quiet
       - name: decide whether this package's gates run
         id: select
         env:
@@ -85,7 +85,7 @@ jobs:
         run: |
           set -euo pipefail
           # On a push to main, a package whose version is not tagged yet runs
-          # too, so its release can be tagged on main's head (select_package.py).
+          # too, so its release can be tagged on main's head (ci-tools select-package).
           ON_MAIN=()
           if [ "$EVENT" = "push" ] && [ "$REF" = "refs/heads/main" ]; then
             ON_MAIN=(--on-main)
@@ -95,12 +95,12 @@ jobs:
           # skip one by accident.
           if [ "$EVENT" = "workflow_dispatch" ] || [ -z "$BASE" ] \
              || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
-            : | python3 .github/ci/select_package.py "$PACKAGE" "${ON_MAIN[@]}" >> "$GITHUB_OUTPUT"
+            : | tools/ci-tools/target/debug/ci-tools select-package "$PACKAGE" "${ON_MAIN[@]}" >> "$GITHUB_OUTPUT"
           else
             # --no-renames, or a file moved between packages is reported as its
             # destination alone and the package that lost it never runs.
             git diff --name-only --no-renames -z "$BASE" "$HEAD" -- \
-              | python3 .github/ci/select_package.py "$PACKAGE" "${ON_MAIN[@]}" >> "$GITHUB_OUTPUT"
+              | tools/ci-tools/target/debug/ci-tools select-package "$PACKAGE" "${ON_MAIN[@]}" >> "$GITHUB_OUTPUT"
           fi
 
   test:

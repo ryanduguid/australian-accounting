@@ -162,7 +162,7 @@ pub(super) fn relpath(path: &str, start: &str) -> String {
 }
 
 /// fnmatch.fnmatchcase: `*`, `?` and `[...]` classes as Python translates them.
-pub(super) fn fnmatch(name: &str, pattern: &str) -> bool {
+pub(crate) fn fnmatch(name: &str, pattern: &str) -> bool {
     let name: Vec<char> = name.chars().collect();
     matches(&name, &compile(pattern))
 }
