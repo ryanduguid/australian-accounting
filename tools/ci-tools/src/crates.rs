@@ -85,6 +85,29 @@ pub(crate) fn report(result: Result<(), Stop>, err: &mut dyn Write) -> u8 {
 
 /// Every crate, or with `ci_yml` only those no workflow of their own calls.
 pub fn crates(root: &Path, ci_yml: bool) -> Result<Vec<Row>, Stop> {
+    let mut found = Vec::new();
+    let empty = Table::new();
+    for (parent, name) in manifests(root) {
+        let where_ = format!("{parent}/{name}/Cargo.toml");
+        let dir = root.join(parent).join(&name);
+        let data = read_toml(&dir.join("Cargo.toml"), &where_)?;
+        let ci = ci_table(&data, &name, &where_)?.unwrap_or(&empty);
+        let binary = binary(&data, ci, &dir, &name, &where_)?;
+        if ci_yml && ci.contains_key("workflow") {
+            continue;
+        }
+        found.push(row(ci, name, parent, binary, &where_)?);
+    }
+    if found.is_empty() {
+        return Err(Stop::Exit(
+            "No Rust crates found; run from a checkout with packages/ and apps/".into(),
+        ));
+    }
+    Ok(found)
+}
+
+/// Each packages/* and apps/* folder with a Cargo.toml, in pathlib's order.
+fn manifests(root: &Path) -> Vec<(&'static str, String)> {
     let mut manifests = Vec::new();
     for parent in ["packages", "apps"] {
         for entry in std::fs::read_dir(root.join(parent))
@@ -100,85 +123,84 @@ pub fn crates(root: &Path, ci_yml: bool) -> Result<Vec<Row>, Stop> {
     }
     // pathlib sorted the paths part by part.
     manifests.sort_by(|a, b| (a.0 != "apps", &a.1).cmp(&(b.0 != "apps", &b.1)));
-    let mut found = Vec::new();
-    for (parent, name) in manifests {
-        let where_ = format!("{parent}/{name}/Cargo.toml");
-        let dir = root.join(parent).join(&name);
-        let data = read_toml(&dir.join("Cargo.toml"), &where_)?;
-        let package = table(data.get("package"), &where_, "package")?;
-        // ci-rust.yml uses one input as both the directory and the crate name.
-        if package.get("name").and_then(Value::as_str) != Some(name.as_str()) {
+    manifests
+}
+
+/// The manifest's `[package.metadata.ci]` table, once its package is named as
+/// its folder.
+fn ci_table<'a>(data: &'a Table, name: &str, where_: &str) -> Result<Option<&'a Table>, Stop> {
+    let package = table(data.get("package"), where_, "package")?;
+    // ci-rust.yml uses one input as both the directory and the crate name.
+    if package.get("name").and_then(Value::as_str) != Some(name) {
+        return Err(Stop::Exit(format!(
+            "{where_}: the crate must be named as its directory"
+        )));
+    }
+    let ci = match package.get("metadata") {
+        None => None,
+        Some(metadata) => table(Some(metadata), where_, "package.metadata")?.get("ci"),
+    };
+    match ci {
+        None => Ok(None),
+        ci => table(ci, where_, "package.metadata.ci").map(Some),
+    }
+}
+
+/// The one command CI smokes for the crate.
+fn binary(data: &Table, ci: &Table, dir: &Path, name: &str, where_: &str) -> Result<String, Stop> {
+    let mut names = Vec::new();
+    for bin in data.get("bin").map_or(Ok(&Vec::new()), |bins| {
+        bins.as_array().ok_or_else(|| wrong(where_, "bin"))
+    })? {
+        names.push(text(bin.get("name"), where_, "[[bin]] name")?);
+    }
+    if names.is_empty() && dir.join("src/main.rs").is_file() {
+        names.push(name.to_owned());
+    }
+    let more = format!("{where_}: ci-rust.yml smokes one command; this crate builds more");
+    if !ci.contains_key("binary") && dir.join("src/bin").exists() {
+        return Err(Stop::Exit(more));
+    }
+    if let Some(binary) = ci.get("binary") {
+        if !names.iter().any(|name| binary.as_str() == Some(name)) {
             return Err(Stop::Exit(format!(
-                "{where_}: the crate must be named as its directory"
+                "{where_}: [package.metadata.ci] binary is not one of its [[bin]] names"
             )));
         }
-        let ci = match package.get("metadata") {
-            None => None,
-            Some(metadata) => table(Some(metadata), &where_, "package.metadata")?.get("ci"),
-        };
-        let ci = match ci {
-            None => &Table::new(),
-            ci => table(ci, &where_, "package.metadata.ci")?,
-        };
-        let mut names = Vec::new();
-        for bin in data.get("bin").map_or(Ok(&Vec::new()), |bins| {
-            bins.as_array().ok_or_else(|| wrong(&where_, "bin"))
-        })? {
-            names.push(text(bin.get("name"), &where_, "[[bin]] name")?);
-        }
-        if names.is_empty() && dir.join("src/main.rs").is_file() {
-            names.push(name.clone());
-        }
-        let more = format!("{where_}: ci-rust.yml smokes one command; this crate builds more");
-        if !ci.contains_key("binary") && dir.join("src/bin").exists() {
-            return Err(Stop::Exit(more));
-        }
-        if let Some(binary) = ci.get("binary") {
-            if !names.iter().any(|name| binary.as_str() == Some(name)) {
-                return Err(Stop::Exit(format!(
-                    "{where_}: [package.metadata.ci] binary is not one of its [[bin]] names"
-                )));
-            }
-            names = vec![binary.as_str().unwrap_or_default().to_owned()];
-        }
-        if names.len() > 1 {
-            return Err(Stop::Exit(more));
-        }
-        let Some(binary) = names.pop() else {
-            return Err(Stop::Exit(format!(
-                "{where_}: ci-rust.yml smokes a command; this crate builds none"
-            )));
-        };
-        if ci_yml && ci.contains_key("workflow") {
-            continue;
-        }
-        let setting = |key: &str, default: &str| match ci.get(key) {
-            None => Ok(default.to_owned()),
-            value => text(value, &where_, &format!("[package.metadata.ci] {key}")),
-        };
-        let list = |key: &str| match ci.get(key) {
-            None => Ok(String::new()),
-            Some(value) => joined(value).ok_or_else(|| wrong(&where_, key)),
-        };
-        let windows = ci.get("windows-coverage").is_some_and(truthy);
-        found.push(vec![
-            ("package".into(), name.clone()),
-            ("root".into(), parent.into()),
-            ("binary".into(), binary),
-            ("smoke".into(), setting("smoke", "--api-help")?),
-            ("candidate-test".into(), setting("candidate-test", "")?),
-            ("extra-binaries".into(), list("extra-binaries")?),
-            ("extra-examples".into(), list("extra-examples")?),
-            ("candidate-files".into(), list("candidate-files")?),
-            ("windows-coverage".into(), windows.to_string()),
-        ]);
+        names = vec![binary.as_str().unwrap_or_default().to_owned()];
     }
-    if found.is_empty() {
-        return Err(Stop::Exit(
-            "No Rust crates found; run from a checkout with packages/ and apps/".into(),
-        ));
+    if names.len() > 1 {
+        return Err(Stop::Exit(more));
     }
-    Ok(found)
+    names.pop().ok_or_else(|| {
+        Stop::Exit(format!(
+            "{where_}: ci-rust.yml smokes a command; this crate builds none"
+        ))
+    })
+}
+
+/// The crate's ci-rust.yml inputs.
+fn row(ci: &Table, name: String, parent: &str, binary: String, where_: &str) -> Result<Row, Stop> {
+    let setting = |key: &str, default: &str| match ci.get(key) {
+        None => Ok(default.to_owned()),
+        value => text(value, where_, &format!("[package.metadata.ci] {key}")),
+    };
+    let list = |key: &str| match ci.get(key) {
+        None => Ok(String::new()),
+        Some(value) => joined(value).ok_or_else(|| wrong(where_, key)),
+    };
+    let windows = ci.get("windows-coverage").is_some_and(truthy);
+    Ok(vec![
+        ("package".into(), name),
+        ("root".into(), parent.into()),
+        ("binary".into(), binary),
+        ("smoke".into(), setting("smoke", "--api-help")?),
+        ("candidate-test".into(), setting("candidate-test", "")?),
+        ("extra-binaries".into(), list("extra-binaries")?),
+        ("extra-examples".into(), list("extra-examples")?),
+        ("candidate-files".into(), list("candidate-files")?),
+        ("windows-coverage".into(), windows.to_string()),
+    ])
 }
 
 /// The crates au-accounting links by path, by their package names.
