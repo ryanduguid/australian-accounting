@@ -36,24 +36,27 @@ env:
 jobs:
   changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 10
     outputs:
       run: ${{ steps.select.outputs.run }}
       python-matrix: ${{ steps.python-matrix.outputs.matrix }}
     steps:
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 2
+      - name: Install the pinned toolchain
+        working-directory: tools/ci-tools
+        run: rustup toolchain install
+      - name: Build ci-tools
+        working-directory: tools/ci-tools
+        run: cargo build --locked --quiet
       - id: select
-        run: python3 .github/ci/app_ci.py select aus-accounting-mcp >> "$GITHUB_OUTPUT"
+        run: tools/ci-tools/target/debug/ci-tools app-ci select aus-accounting-mcp >> "$GITHUB_OUTPUT"
       - id: python-matrix
         env:
           CI_APP_SELECTED: ${{ steps.select.outputs.run }}
-        run: python3 .github/ci/app_ci.py mcp-python-matrix >> "$GITHUB_OUTPUT"
+        run: tools/ci-tools/target/debug/ci-tools app-ci mcp-python-matrix >> "$GITHUB_OUTPUT"
 
   packages:
     name: ${{ matrix.package }}
@@ -81,7 +84,7 @@ jobs:
 
   crates:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 10
     outputs:
       ci-matrix: ${{ steps.select.outputs.ci-matrix }}
       parity: ${{ steps.select.outputs.parity }}
@@ -90,18 +93,21 @@ jobs:
       parity-run: ${{ steps.select.outputs.parity-run }}
       run: ${{ steps.select.outputs.run }}
     steps:
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 2
+      - name: Install the pinned toolchain
+        working-directory: tools/ci-tools
+        run: rustup toolchain install
+      - name: Build ci-tools
+        working-directory: tools/ci-tools
+        run: cargo build --locked --quiet
       - id: select
-        run: python3 .github/ci/app_ci.py select crates >> "$GITHUB_OUTPUT"
+        run: tools/ci-tools/target/debug/ci-tools app-ci select crates >> "$GITHUB_OUTPUT"
 
   # One ci-rust.yml call for each Rust crate: every packages/*/Cargo.toml and
-  # apps/*/Cargo.toml, as rust_crates.py lists them, except a crate whose own
+  # apps/*/Cargo.toml, as ci-tools lists them, except a crate whose own
   # workflow calls it ([package.metadata.ci] workflow). umbrella-parity skips
   # with it.
   rust:
@@ -517,7 +523,7 @@ jobs:
     needs: [changes, packages, crates, rust, umbrella-parity, dependency-policy, test, dependency-audit, lint]
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -529,11 +535,19 @@ jobs:
           persist-credentials: false
           # The merge commit's first parent holds the base branch's workflow.
           fetch-depth: 2
-          sparse-checkout: .github
+          sparse-checkout: |
+            .github
+            tools/ci-tools
+      - name: Install the pinned toolchain
+        working-directory: tools/ci-tools
+        run: rustup toolchain install
+      - name: Build ci-tools
+        working-directory: tools/ci-tools
+        run: cargo build --locked --quiet
       - name: Require selected checks to succeed and unselected checks to skip
         env:
           RESULTS: ${{ toJSON(needs) }}
-        run: python3 .github/ci/app_ci.py gate aus-accounting-mcp crates
+        run: tools/ci-tools/target/debug/ci-tools app-ci gate aus-accounting-mcp crates
       - name: Require every job to be listed and kept
         env:
           RESULTS: ${{ toJSON(needs) }}

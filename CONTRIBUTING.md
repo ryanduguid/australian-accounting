@@ -195,7 +195,7 @@ release callers require that test job; no second pytest run is needed.
   `requires-python`), a `pip-audit` dependency audit, and a build of the distribution
   followed by an install of the one built wheel into a clean environment, an import of
   the engine from it, and the engine's own wheel smoke script.
-- The path filter is applied inside each call, by `.github/ci/select_package.py`, rather
+- The path filter is applied inside each call, by `ci-tools select-package`, rather
   than on the trigger. A change under `packages/<engine>/` runs that engine and skips the
   rest; a change to a root policy file (`AGENTS.md`, `CONTRIBUTING.md`, `README.md`,
   `SECURITY.md`, `IMPORTS.md`, `.editorconfig`, `.gitignore`, `.mailmap`, `.gitattributes`),
@@ -216,7 +216,7 @@ release callers require that test job; no second pytest run is needed.
   pushes to `main`. Each Rust crate uploads the Linux report of its coverage run under
   its own flag (`<crate>-rust` for those 2), and a crate that did not run carries its
   last report forward.
-- Application jobs use `.github/ci/app_ci.py` to select PR changes. An application's own
+- Application jobs use `ci-tools app-ci` (tools/ci-tools) to select PR changes. An application's own
   files, its engine dependencies, root tests, shared policy and workspace files, and any
   unknown path or comparison run its complete checks. For known unrelated paths, the MCP
   application's Linux Python 3.14 test still runs and its other checks can skip.
@@ -234,7 +234,7 @@ release callers require that test job; no second pytest run is needed.
 - `devcontainer.yml`, `glama-badges.yml` and `readme-quick-start.yml` have no pull request
   path filter, so `devcontainer-gates`, `glama-badges-gates` and `readme-quick-start-gates`
   report on every pull request. Each changes job passes its former trigger paths to
-  `app_ci.py` in `CI_PATHS`. A pull request runs the other jobs only when its merge
+  `ci-tools app-ci` in `CI_PATHS`. A pull request runs the other jobs only when its merge
   changes one of those paths or what changed is unknown; any other run executes them all.
 - `.github/ci/<engine>/checks.sh` holds an engine's own source guards, and
   `.github/ci/<engine>/smoke.sh` its checks against the built wheel. Both are optional.

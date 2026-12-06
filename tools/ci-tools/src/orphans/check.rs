@@ -25,7 +25,8 @@ impl Check<'_> {
                 return Ok(crates::crates(self.root, true)?);
             }
             Some(Node::Str(matrix)) if matrix == PYTHON_MATRIX => Some(
-                PYTHON_ROWS
+                // The scheduled run's rows, the widest the matrix gets.
+                crate::app_ci::mcp_python_matrix("schedule", "", true)
                     .iter()
                     .map(|(os, python)| {
                         vec![
