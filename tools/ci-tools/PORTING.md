@@ -101,11 +101,14 @@ Intended differences:
 - `\w` and `\b` follow Rust's Unicode classes, case folding is Rust's lowercase, and a quoted value escapes controls, separators, format and private-use characters but not unassigned code points. Each differs from Python only outside ASCII.
 - The MCP matrix rows (`needs.changes.outputs.python-matrix`) are the scheduled rows of `app-ci mcp-python-matrix`, the widest that matrix gets, read from the same function.
 
+## The aggregate gate check
+
+The gate jobs run the released `release-policy check-gates` from `ryanduguid/release-policy`, pinned in each workflow by version and by the SHA-256 of its `x86_64-unknown-linux-musl` archive, in place of the copied `.github/ci/check_gates.py`. The job verifies the archive against the pinned digest before extracting it. `tests/test_ci_gates.py` checks that every gate job runs it on its own workflow, needs every other job and keeps `if: always()`, and that every workflow copy of the pin agrees. The command's own tests live in that repository. Its reader accepts a `# removed-jobs:` declaration only at the start of a line, so the 2 indented declarations in `ci.yml` and `boundaries.yml` moved to the start of their lines; the script had read them with indentation.
+
 ## Helpers still in Python
 
 | Helper | Why it stays for now |
 |---|---|
-| `check_gates.py` | No constraint; planned as one shared gate command for this and other repositories, then used here. |
 | `rust_crates.py` | `crates()` and `linked()` stay for `tests/test_rust_engine.py` and `tests/test_components.py`; removed when those tests move to `tools/ci-tools`. |
 | `select_package.py` | `should_run`, `project_version` and `release_pending` stay for `tests/test_boundaries.py` and `tests/test_rust_engine.py`; removed when those tests move to `tools/ci-tools`. |
 

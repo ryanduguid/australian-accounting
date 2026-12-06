@@ -181,7 +181,7 @@ workflow, `tests-gates`, `boundaries-gates`, `lodgeit-gates`, `public-fixtures-g
 and `codeql-gates`, plus the `CodeQL` results check and `Attribution policy`. Each
 aggregate also fails when a job in its workflow is missing from its `needs`, or when
 a pull request removes a job without adding a `# removed-jobs: <job>` comment to that
-workflow (`.github/ci/check_gates.py`). Release callers select these aggregates as
+workflow (`release-policy check-gates`). Release callers select these aggregates as
 well as the named component jobs.
 
 For engines with held files, the Python 3.14 test job filters its existing coverage
