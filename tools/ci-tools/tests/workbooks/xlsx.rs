@@ -13,7 +13,6 @@ use std::path::{Path, PathBuf};
 use chrono::{Days, NaiveDate};
 use flate2::Crc;
 use flate2::read::DeflateDecoder;
-use regex::Regex;
 
 /// Canonical decimal representation matching Python `Decimal` equality.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -138,6 +137,7 @@ pub enum CellKind {
     Str(String),
     Num(String),
     Bool(bool),
+    Err(String),
 }
 
 #[derive(Clone, Debug)]
@@ -148,6 +148,7 @@ pub struct Cell {
 }
 
 pub struct TableColumn {
+    pub name: String,
     pub calculated_formula: Option<String>,
 }
 
@@ -157,6 +158,10 @@ pub struct Table {
 }
 
 impl Table {
+    pub fn column(&self, name: &str) -> Option<&TableColumn> {
+        self.columns.iter().find(|col| col.name == name)
+    }
+
     pub fn last_row(&self) -> usize {
         let digits: String = self
             .reference
@@ -250,6 +255,13 @@ impl Worksheet {
     }
 }
 
+/// Minimal in-memory OOXML workbook reader for the repository workbook tests.
+///
+/// Intentional scope limits for the shipped workbooks: supports stored and
+/// deflate non-ZIP64 entries only, evaluates cell-level `s` style indices
+/// without `<col>`/`<row>` inheritance (mapping built-in number format IDs
+/// `0, 14, 15, 16, 17, 22, 49` and falling back to the ID string otherwise)
+/// and rejects shared formulas (`<f t="shared">`).
 pub struct Workbook {
     names: Vec<String>,
     entries: BTreeMap<String, Vec<u8>>,
@@ -342,16 +354,6 @@ impl Workbook {
         self.defined_names.get(name).map(String::as_str)
     }
 
-    pub fn tables_xml_joined(&self) -> String {
-        let mut joined = String::new();
-        for name in &self.names {
-            if name.starts_with("xl/tables/") {
-                joined.push_str(std::str::from_utf8(&self.entries[name]).unwrap());
-            }
-        }
-        joined
-    }
-
     pub fn sheet(&self, name: &str) -> &Worksheet {
         self.sheets
             .get(name)
@@ -377,23 +379,26 @@ pub fn assert_clean_workbook(book: &Workbook, expected_sheets: &[&str], table_co
 }
 
 pub fn assert_calculated_columns(book: &Workbook, columns: &[&str]) {
-    if columns.is_empty() {
-        return;
-    }
-    let tables = book.tables_xml_joined();
     for column in columns {
-        let pattern = Regex::new(&format!(
-            r#"name="{column}"[^>]*>\s*<calculatedColumnFormula>"#
-        ))
-        .unwrap();
-        assert!(pattern.is_match(&tables), "{column}");
+        let has_formula = book
+            .sheets
+            .values()
+            .flat_map(|ws| ws.tables.values())
+            .any(|tbl| {
+                tbl.columns
+                    .iter()
+                    .any(|col| col.name == *column && col.calculated_formula.is_some())
+            });
+        assert!(has_formula, "{column}");
     }
 }
 
 pub fn opt_str(cell: Option<&Cell>) -> Option<&str> {
     match cell.map(|c| &c.kind) {
         None | Some(CellKind::Empty) => None,
-        Some(CellKind::Str(s)) | Some(CellKind::Num(s)) => (!s.is_empty()).then_some(s.as_str()),
+        Some(CellKind::Str(s)) | Some(CellKind::Num(s)) | Some(CellKind::Err(s)) => {
+            (!s.is_empty()).then_some(s.as_str())
+        }
         Some(CellKind::Bool(true)) => Some("True"),
         Some(CellKind::Bool(false)) => Some("False"),
     }
@@ -406,6 +411,7 @@ pub fn str_or_empty(cell: Option<&Cell>) -> &str {
 pub fn as_decimal(cell: Option<&Cell>) -> Option<Decimal> {
     match cell.map(|c| &c.kind) {
         None | Some(CellKind::Empty) | Some(CellKind::Bool(_)) => None,
+        Some(CellKind::Err(err)) => panic!("error cell where decimal expected: {err:?}"),
         Some(CellKind::Num(raw)) => (!raw.is_empty()).then(|| Decimal::from_excel_num(raw)),
         Some(CellKind::Str(s)) => (!s.is_empty()).then(|| Decimal::parse(s)),
     }
@@ -414,6 +420,7 @@ pub fn as_decimal(cell: Option<&Cell>) -> Option<Decimal> {
 pub fn as_i64(cell: Option<&Cell>) -> Option<i64> {
     match cell.map(|c| &c.kind) {
         None | Some(CellKind::Empty) | Some(CellKind::Bool(_)) => None,
+        Some(CellKind::Err(err)) => panic!("error cell where integer expected: {err:?}"),
         Some(CellKind::Num(raw)) => {
             let trimmed = raw.trim();
             if trimmed.is_empty() {
@@ -421,8 +428,11 @@ pub fn as_i64(cell: Option<&Cell>) -> Option<i64> {
             } else if let Ok(v) = trimmed.parse::<i64>() {
                 Some(v)
             } else {
-                let f: f64 = trimmed.parse().ok()?;
-                (f.is_finite() && f.fract() == 0.0).then_some(f as i64)
+                let f: f64 = trimmed
+                    .parse()
+                    .unwrap_or_else(|e| panic!("invalid integer {raw:?}: {e}"));
+                assert!(f.is_finite() && f.fract() == 0.0, "non-integer {raw:?}");
+                Some(f as i64)
             }
         }
         Some(CellKind::Str(s)) => {
@@ -435,18 +445,32 @@ pub fn as_i64(cell: Option<&Cell>) -> Option<i64> {
 pub fn as_date(cell: Option<&Cell>) -> Option<NaiveDate> {
     match cell.map(|c| &c.kind) {
         None | Some(CellKind::Empty) | Some(CellKind::Bool(_)) => None,
+        Some(CellKind::Err(err)) => panic!("error cell where date expected: {err:?}"),
         Some(CellKind::Num(raw)) => {
-            let f: f64 = raw.trim().parse().ok()?;
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                return None;
+            }
+            let f: f64 = trimmed
+                .parse()
+                .unwrap_or_else(|e| panic!("invalid Excel serial date {raw:?}: {e}"));
             assert!(f.is_finite() && f >= 61.0 && f.fract() == 0.0, "{raw:?}");
             let epoch = NaiveDate::from_ymd_opt(1899, 12, 30).unwrap();
-            epoch.checked_add_days(Days::new(f as u64))
+            Some(
+                epoch
+                    .checked_add_days(Days::new(f as u64))
+                    .unwrap_or_else(|| panic!("overflowed Excel serial date {raw:?}")),
+            )
         }
         Some(CellKind::Str(s)) => {
             let trimmed = s.trim();
             if trimmed.is_empty() {
                 None
             } else {
-                NaiveDate::parse_from_str(trimmed, "%Y-%m-%d").ok()
+                Some(
+                    NaiveDate::parse_from_str(trimmed, "%Y-%m-%d")
+                        .unwrap_or_else(|e| panic!("invalid ISO date {s:?}: {e}")),
+                )
             }
         }
     }
@@ -525,21 +549,34 @@ fn split_csv_records(text: &str) -> Vec<Vec<String>> {
 // ZIP reader (stored & raw-deflate entries using flate2 already in Cargo.lock)
 // ---------------------------------------------------------------------------
 
+const MAX_ENTRY_BYTES: usize = 64 * 1024 * 1024;
+
+fn slice_at<'a>(bytes: &'a [u8], start: usize, len: usize, label: &str) -> &'a [u8] {
+    let end = start
+        .checked_add(len)
+        .unwrap_or_else(|| panic!("{label} offset overflow"));
+    bytes
+        .get(start..end)
+        .unwrap_or_else(|| panic!("{label} out of bounds ({start}..{end})"))
+}
+
 fn u16_at(bytes: &[u8], at: usize) -> u16 {
-    u16::from_le_bytes([bytes[at], bytes[at + 1]])
+    let s = slice_at(bytes, at, 2, "zip u16");
+    u16::from_le_bytes([s[0], s[1]])
 }
 
 fn u32_at(bytes: &[u8], at: usize) -> u32 {
-    u32::from_le_bytes([bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]])
+    let s = slice_at(bytes, at, 4, "zip u32");
+    u32::from_le_bytes([s[0], s[1], s[2], s[3]])
 }
 
 fn find_eocd(bytes: &[u8]) -> usize {
     assert!(bytes.len() >= 22, "not a zip archive");
     let min_pos = bytes.len().saturating_sub((1 << 16) + 22);
     for pos in (min_pos..=bytes.len() - 22).rev() {
-        if &bytes[pos..pos + 4] == b"PK\x05\x06" {
+        if slice_at(bytes, pos, 4, "zip eocd") == b"PK\x05\x06" {
             let comment_len = u16_at(bytes, pos + 20) as usize;
-            if pos + 22 + comment_len == bytes.len() {
+            if pos.checked_add(22).and_then(|p| p.checked_add(comment_len)) == Some(bytes.len()) {
                 return pos;
             }
         }
@@ -547,44 +584,112 @@ fn find_eocd(bytes: &[u8]) -> usize {
     panic!("missing zip end of central directory");
 }
 
+fn validate_zip_entry_name(name: &str) {
+    assert!(
+        !name.is_empty()
+            && !name.starts_with('/')
+            && !name.contains('\\')
+            && !name.contains(':')
+            && !name.contains('\0')
+            && !name
+                .split('/')
+                .any(|seg| seg.is_empty() || seg == "." || seg == ".."),
+        "unsafe zip entry name {name:?}"
+    );
+}
+
 fn read_zip(bytes: &[u8]) -> (Vec<String>, BTreeMap<String, Vec<u8>>) {
     let eocd = find_eocd(bytes);
     assert!(
-        !(eocd >= 20 && &bytes[eocd - 20..eocd - 16] == b"PK\x06\x07"),
+        !(eocd >= 20 && slice_at(bytes, eocd - 20, 4, "zip64 locator") == b"PK\x06\x07"),
         "ZIP64 not supported"
     );
-    let cd_size = u32_at(bytes, eocd + 12) as usize;
-    let cd_offset = u32_at(bytes, eocd + 16) as usize;
+    let disk = u16_at(bytes, eocd + 4);
+    let cd_disk = u16_at(bytes, eocd + 6);
+    let disk_entries = u16_at(bytes, eocd + 8);
+    let total_entries = u16_at(bytes, eocd + 10);
+    let raw_cd_size = u32_at(bytes, eocd + 12);
+    let raw_cd_offset = u32_at(bytes, eocd + 16);
+    assert!(
+        disk == 0
+            && cd_disk == 0
+            && disk_entries == total_entries
+            && total_entries != u16::MAX
+            && raw_cd_size != u32::MAX
+            && raw_cd_offset != u32::MAX,
+        "ZIP64 or multi-disk archive not supported"
+    );
+    let cd_size = raw_cd_size as usize;
+    let cd_offset = raw_cd_offset as usize;
+    let end = cd_offset
+        .checked_add(cd_size)
+        .expect("zip central directory overflow");
+    assert!(end <= eocd, "zip central directory extends past EOCD");
+
     let mut names = Vec::new();
     let mut entries = BTreeMap::new();
     let mut pos = cd_offset;
-    let end = cd_offset + cd_size;
     while pos < end {
-        assert_eq!(&bytes[pos..pos + 4], b"PK\x01\x02");
+        assert_eq!(slice_at(bytes, pos, 4, "zip cd header"), b"PK\x01\x02");
         let flags = u16_at(bytes, pos + 8);
         assert_eq!(flags & 0x01, 0, "encrypted zip entry not supported");
         let method = u16_at(bytes, pos + 10);
         let expected_crc = u32_at(bytes, pos + 16);
-        let packed = u32_at(bytes, pos + 20) as usize;
-        let size = u32_at(bytes, pos + 24) as usize;
+        let raw_packed = u32_at(bytes, pos + 20);
+        let raw_size = u32_at(bytes, pos + 24);
         let name_len = u16_at(bytes, pos + 28) as usize;
         let extra_len = u16_at(bytes, pos + 30) as usize;
         let comment_len = u16_at(bytes, pos + 32) as usize;
-        let local_offset = u32_at(bytes, pos + 42) as usize;
-        let name = String::from_utf8(bytes[pos + 46..pos + 46 + name_len].to_vec()).unwrap();
-        pos += 46 + name_len + extra_len + comment_len;
+        let raw_local_offset = u32_at(bytes, pos + 42);
+        assert!(
+            raw_packed != u32::MAX && raw_size != u32::MAX && raw_local_offset != u32::MAX,
+            "ZIP64 entry not supported"
+        );
+        let packed = raw_packed as usize;
+        let size = raw_size as usize;
+        assert!(
+            size <= MAX_ENTRY_BYTES,
+            "zip entry exceeds {MAX_ENTRY_BYTES} bytes"
+        );
+        let local_offset = raw_local_offset as usize;
 
-        assert_eq!(&bytes[local_offset..local_offset + 4], b"PK\x03\x04");
+        let name_bytes = slice_at(bytes, pos + 46, name_len, "zip entry name");
+        let name = String::from_utf8(name_bytes.to_vec()).expect("non-UTF-8 zip entry name");
+        validate_zip_entry_name(&name);
+        assert!(!entries.contains_key(&name), "duplicate zip entry {name:?}");
+        pos = pos
+            .checked_add(46)
+            .and_then(|p| p.checked_add(name_len))
+            .and_then(|p| p.checked_add(extra_len))
+            .and_then(|p| p.checked_add(comment_len))
+            .expect("zip central directory entry overflow");
+        assert!(
+            pos <= end,
+            "zip entry header extends past central directory"
+        );
+
+        assert_eq!(
+            slice_at(bytes, local_offset, 4, "zip local header"),
+            b"PK\x03\x04"
+        );
         let l_name_len = u16_at(bytes, local_offset + 26) as usize;
         let l_extra_len = u16_at(bytes, local_offset + 28) as usize;
-        let data_start = local_offset + 30 + l_name_len + l_extra_len;
-        let compressed = &bytes[data_start..data_start + packed];
+        let data_start = local_offset
+            .checked_add(30)
+            .and_then(|p| p.checked_add(l_name_len))
+            .and_then(|p| p.checked_add(l_extra_len))
+            .expect("zip local data offset overflow");
+        let compressed = slice_at(bytes, data_start, packed, "zip entry data");
         let out = match method {
             0 => compressed.to_vec(),
             8 => {
-                let mut dec = DeflateDecoder::new(compressed);
-                let mut buf = Vec::with_capacity(size);
-                dec.read_to_end(&mut buf).unwrap();
+                let mut dec = DeflateDecoder::new(compressed).take((MAX_ENTRY_BYTES + 1) as u64);
+                let mut buf = Vec::with_capacity(size.min(64 * 1024));
+                dec.read_to_end(&mut buf).expect("deflate decode failed");
+                assert!(
+                    buf.len() <= MAX_ENTRY_BYTES,
+                    "zip entry {name:?} inflated past {MAX_ENTRY_BYTES} bytes"
+                );
                 buf
             }
             other => panic!("unsupported zip method {other} for {name}"),
@@ -596,6 +701,11 @@ fn read_zip(bytes: &[u8]) -> (Vec<String>, BTreeMap<String, Vec<u8>>) {
         names.push(name.clone());
         entries.insert(name, out);
     }
+    assert_eq!(
+        names.len(),
+        total_entries as usize,
+        "zip entry count mismatch"
+    );
     (names, entries)
 }
 
@@ -721,16 +831,30 @@ fn parse_attrs(raw: &str) -> Vec<(String, String)> {
             i += 1;
         }
         let key = &raw[k_start..i];
+        assert!(!key.is_empty(), "empty XML attribute name in {raw:?}");
+        let mut seen_eq = false;
         while i < bytes.len() && (bytes[i].is_ascii_whitespace() || bytes[i] == b'=') {
+            if bytes[i] == b'=' {
+                assert!(!seen_eq, "duplicate '=' for attribute {key:?} in {raw:?}");
+                seen_eq = true;
+            }
             i += 1;
         }
+        assert!(
+            seen_eq && i < bytes.len(),
+            "missing value for attribute {key:?} in {raw:?}"
+        );
         let quote = bytes[i];
         assert!(quote == b'"' || quote == b'\'', "expected quote in {raw:?}");
         i += 1;
         let v_start = i;
-        while bytes[i] != quote {
+        while i < bytes.len() && bytes[i] != quote {
             i += 1;
         }
+        assert!(
+            i < bytes.len(),
+            "unterminated attribute value for {key:?} in {raw:?}"
+        );
         let val = unescape_xml(&raw[v_start..i]);
         i += 1;
         attrs.push((key.to_owned(), val));
@@ -774,8 +898,11 @@ fn parse_xml(input: &str) -> XmlElement {
             let inside = &after_lt[..gt];
             rest = &after_lt[gt + 1..];
             if let Some(close_name) = inside.strip_prefix('/') {
+                let close_name = close_name.trim();
+                assert!(!close_name.is_empty(), "empty closing XML tag");
+                assert!(stack.len() > 1, "unexpected closing tag </{close_name}>");
                 let el = stack.pop().unwrap();
-                assert_eq!(el.name, close_name.trim());
+                assert_eq!(el.name, close_name);
                 stack
                     .last_mut()
                     .unwrap()
@@ -783,7 +910,8 @@ fn parse_xml(input: &str) -> XmlElement {
                     .push(XmlNode::Element(el));
             } else {
                 let self_closing = inside.ends_with('/');
-                let body = inside.strip_suffix('/').unwrap_or(inside).trim_end();
+                let body = inside.strip_suffix('/').unwrap_or(inside).trim();
+                assert!(!body.is_empty(), "empty XML tag");
                 let (name, attr_str) = match body.find(|c: char| c.is_ascii_whitespace()) {
                     Some(sp) => (&body[..sp], &body[sp..]),
                     None => (body, ""),
@@ -805,19 +933,23 @@ fn parse_xml(input: &str) -> XmlElement {
             }
         }
     }
+    assert!(rest.trim().is_empty(), "trailing XML text outside root");
     assert_eq!(stack.len(), 1, "unclosed XML elements");
-    match stack
+    let mut roots = stack
         .pop()
         .unwrap()
         .children
         .into_iter()
-        .find_map(|n| match n {
+        .filter_map(|n| match n {
             XmlNode::Element(el) => Some(el),
-            XmlNode::Text(_) => None,
-        }) {
-        Some(root) => root,
-        None => panic!("empty XML document"),
-    }
+            XmlNode::Text(t) => {
+                assert!(t.trim().is_empty(), "unexpected text outside root: {t:?}");
+                None
+            }
+        });
+    let root = roots.next().expect("empty XML document");
+    assert!(roots.next().is_none(), "multiple root XML elements");
+    root
 }
 
 fn find_tag_end(s: &str) -> usize {
@@ -843,7 +975,10 @@ fn resolve_rel(source: &str, target: &str) -> String {
     for seg in target.split('/') {
         match seg {
             ".." => {
-                parts.pop();
+                assert!(
+                    parts.pop().is_some(),
+                    "relative path escapes root: {target:?}"
+                );
             }
             "." | "" => {}
             _ => parts.push(seg),
@@ -887,11 +1022,39 @@ fn extract_ooxml_text(node: &XmlElement) -> String {
     out
 }
 
+fn decode_ooxml_escapes(s: &str) -> String {
+    if !s.contains("_x") {
+        return s.to_owned();
+    }
+    let bytes = s.as_bytes();
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if i + 7 <= bytes.len()
+            && bytes[i] == b'_'
+            && bytes[i + 1] == b'x'
+            && bytes[i + 6] == b'_'
+            && bytes[i + 2..i + 6].iter().all(|b| b.is_ascii_hexdigit())
+            && let Some(ch) = u32::from_str_radix(&s[i + 2..i + 6], 16)
+                .ok()
+                .and_then(char::from_u32)
+        {
+            out.push(ch);
+            i += 7;
+            continue;
+        }
+        let ch = s[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
 fn parse_shared_strings(xml: &str) -> Vec<String> {
     parse_xml(xml)
         .descendants("si")
         .into_iter()
-        .map(|si| extract_ooxml_text(si).replace("x005F_", ""))
+        .map(|si| decode_ooxml_escapes(&extract_ooxml_text(si)))
         .collect()
 }
 
@@ -959,6 +1122,7 @@ fn parse_table(xml: &str) -> (String, Table) {
         .descendants("tableColumn")
         .into_iter()
         .map(|col| TableColumn {
+            name: col.attr("name").unwrap().to_owned(),
             calculated_formula: col.child("calculatedColumnFormula").map(XmlElement::text),
         })
         .collect();
@@ -1040,7 +1204,17 @@ fn parse_worksheet(
                     .get(style_idx)
                     .cloned()
                     .unwrap_or_else(|| "General".to_owned());
-                let formula = cell_el.child("f").map(XmlElement::text);
+                let formula = match cell_el.child("f") {
+                    Some(f) => {
+                        assert_ne!(
+                            f.attr("t"),
+                            Some("shared"),
+                            "shared formulas are not supported at ({r}, {c})"
+                        );
+                        Some(f.text())
+                    }
+                    None => None,
+                };
                 let data_type = cell_el.attr("t").unwrap_or("n");
                 let kind = parse_cell_kind(data_type, cell_el, shared);
                 cells.insert(
@@ -1068,7 +1242,7 @@ fn parse_cell_kind(data_type: &str, cell_el: &XmlElement, shared: &[String]) -> 
     if data_type == "inlineStr" {
         let text = cell_el
             .child("is")
-            .map(extract_ooxml_text)
+            .map(|el| decode_ooxml_escapes(&extract_ooxml_text(el)))
             .unwrap_or_default();
         return if text.is_empty() {
             CellKind::Empty
@@ -1090,7 +1264,9 @@ fn parse_cell_kind(data_type: &str, cell_el: &XmlElement, shared: &[String]) -> 
             CellKind::Str(shared[idx].clone())
         }
         "b" => CellKind::Bool(raw.trim() != "0"),
-        "str" | "e" | "d" => CellKind::Str(raw),
+        "e" => CellKind::Err(raw),
+        "str" => CellKind::Str(decode_ooxml_escapes(&raw)),
+        "d" => CellKind::Str(raw),
         other => panic!("unsupported cell type {other:?}"),
     }
 }
@@ -1128,7 +1304,7 @@ mod unit_tests {
     }
 
     #[test]
-    fn csv_and_xml_helpers() {
+    fn csv_xml_and_ooxml_escape_helpers() {
         let rows = parse_csv("# comment\na,b\n1,\"hello, \"\"world\"\"\"\n", true);
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0]["a"], "1");
@@ -1136,14 +1312,89 @@ mod unit_tests {
         let doc = parse_xml("<!-- c --><root k='&amp;&#x27;&#39;'><t><![CDATA[a<b]]></t></root>");
         assert_eq!(doc.attr("k"), Some("&''"));
         assert_eq!(doc.child("t").unwrap().text(), "a<b");
-        let cell = Cell {
+
+        assert_eq!(
+            parse_shared_strings(
+                "<sst><si><t>x005F_ literal</t></si><si><t>a_x000D_b _x005F_x000D_</t></si></sst>"
+            ),
+            vec!["x005F_ literal", "a\rb _x000D_"]
+        );
+
+        let err_el = parse_xml(r#"<c t="e"><v>#VALUE!</v></c>"#);
+        let err_cell = Cell {
+            kind: parse_cell_kind("e", &err_el, &[]),
+            formula: None,
+            number_format: "General".into(),
+        };
+        assert_eq!(err_cell.kind, CellKind::Err("#VALUE!".into()));
+        assert_eq!(opt_str(Some(&err_cell)), Some("#VALUE!"));
+
+        let bool_cell = Cell {
             kind: CellKind::Bool(true),
             formula: None,
             number_format: "General".into(),
         };
-        assert_eq!(opt_str(Some(&cell)), Some("True"));
-        assert_eq!(as_date(Some(&cell)), None);
-        assert_eq!(as_i64(Some(&cell)), None);
-        assert_eq!(as_decimal(Some(&cell)), None);
+        assert_eq!(opt_str(Some(&bool_cell)), Some("True"));
+        assert_eq!(as_date(Some(&bool_cell)), None);
+        assert_eq!(as_i64(Some(&bool_cell)), None);
+        assert_eq!(as_decimal(Some(&bool_cell)), None);
+    }
+
+    #[test]
+    #[should_panic(expected = "error cell where date expected")]
+    fn as_date_rejects_error_cell() {
+        let err_cell = Cell {
+            kind: CellKind::Err("#VALUE!".into()),
+            formula: None,
+            number_format: "General".into(),
+        };
+        let _ = as_date(Some(&err_cell));
+    }
+
+    #[test]
+    #[should_panic(expected = "invalid ISO date")]
+    fn as_date_rejects_invalid_date_text() {
+        let bad_cell = Cell {
+            kind: CellKind::Str("not-a-date".into()),
+            formula: None,
+            number_format: "General".into(),
+        };
+        let _ = as_date(Some(&bad_cell));
+    }
+
+    #[test]
+    #[should_panic(expected = "invalid Excel serial date")]
+    fn as_date_rejects_invalid_serial_number() {
+        let bad_cell = Cell {
+            kind: CellKind::Num("bad".into()),
+            formula: None,
+            number_format: "General".into(),
+        };
+        let _ = as_date(Some(&bad_cell));
+    }
+
+    #[test]
+    #[should_panic(expected = "shared formulas are not supported")]
+    fn shared_formulas_are_rejected() {
+        let ws = "<worksheet><sheetData><row r='1'><c r='A1'><f t='shared' si='0'/></c></row></sheetData></worksheet>";
+        let _ = parse_worksheet(ws, &[], &[], &BTreeMap::new(), &BTreeMap::new());
+    }
+
+    #[test]
+    #[should_panic(expected = "missing value for attribute")]
+    fn malformed_xml_attribute_is_rejected() {
+        let _ = parse_xml("<c r=>");
+    }
+
+    #[test]
+    #[should_panic(expected = "empty closing XML tag")]
+    fn bare_closing_xml_tag_is_rejected() {
+        let _ = parse_xml("</>");
+    }
+
+    #[test]
+    #[should_panic(expected = "unsafe zip entry name")]
+    fn zip_path_traversal_is_rejected() {
+        validate_zip_entry_name("../xl/workbook.xml");
     }
 }

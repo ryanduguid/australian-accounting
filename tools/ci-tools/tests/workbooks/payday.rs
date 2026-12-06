@@ -8,7 +8,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use chrono::NaiveDate;
-use regex::Regex;
 use serde_json::Value;
 
 use super::xlsx::{
@@ -59,7 +58,7 @@ fn workbook_is_macro_free_and_carries_no_build_path() {
 #[test]
 fn charge_estimate_is_withheld_past_the_gic_table() {
     let book = open_workbook();
-    let tables = book.tables_xml_joined();
+    let lines = book.sheet("Register").table("tblLines");
     for column in [
         "NEC",
         "NEC_r",
@@ -68,14 +67,11 @@ fn charge_estimate_is_withheld_past_the_gic_table() {
         "SGC_low",
         "SGC_high",
     ] {
-        let pattern = Regex::new(&format!(
-            r#"name="{column}"[^>]*>\s*<calculatedColumnFormula>([^<]*)<"#
-        ))
-        .unwrap();
-        let found = pattern
-            .captures(&tables)
-            .unwrap_or_else(|| panic!("{column}"));
-        assert!(found[1].contains(r#"[Past_gic_table]]=1,"","#), "{column}");
+        let formula = lines
+            .column(column)
+            .and_then(|col| col.calculated_formula.as_deref())
+            .unwrap_or_else(|| panic!("missing calculated column {column:?}"));
+        assert!(formula.contains(r#"[Past_gic_table]]=1,"","#), "{column}");
     }
     let ws = book.sheet("GIC");
     let last_row = ws.table("tblGic").last_row();
