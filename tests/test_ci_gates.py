@@ -28,12 +28,21 @@ GATES = {
     "joined-fixtures.yml": "public-fixtures-gates",
     "readme-quick-start.yml": "readme-quick-start-gates",
 }
-PIN_PATTERNS = {
-    "version": r"^\s*POLICY_VERSION: (.+)$",
-    "sha256": r"^\s*POLICY_SHA256: (.+)$",
-    "archive": r"^\s*archive=(\"\$RUNNER_TEMP/release-policy-.+)$",
-    "url": r"^\s*\"(https://github\.com/ryanduguid/release-policy/releases/download/.+)\"\s*\\?$",
-}
+# Each gate's step before it runs the command: download, verify, then extract.
+DOWNLOAD = [
+    "set -euo pipefail",
+    'archive="$RUNNER_TEMP/release-policy-${POLICY_VERSION}-x86_64-unknown-linux-musl.tar.gz"',
+    """curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 -o "$archive" \\""",
+    '  "https://github.com/ryanduguid/release-policy/releases/download/v${POLICY_VERSION}'
+    '/release-policy-${POLICY_VERSION}-x86_64-unknown-linux-musl.tar.gz"',
+    """printf '%s  %s\\n' "$POLICY_SHA256" "$archive" | sha256sum --check""",
+    'tar -xzf "$archive" -C "$RUNNER_TEMP" release-policy',
+]
+CALL = '          "$RUNNER_TEMP/release-policy" check-gates '
+# The one whole-expression name form the command resolves to its 2 literal results.
+CONDITIONAL = re.compile(
+    r"\$\{\{\s*matrix\.\w+\s*==\s*'(?:[^']|'')*'\s*&&\s*'(?:[^']|'')+'\s*\|\|\s*'(?:[^']|'')+'\s*\}\}"
+)
 
 
 def job_ids(text: str) -> set[str]:
@@ -196,19 +205,114 @@ class GateWiringTests(unittest.TestCase):
                 self.assertEqual(job_ids(text) - {gate} - exempt, listed)
 
 
-class PinTests(unittest.TestCase):
-    """Every workflow copy of the binary's download, version and digest agrees."""
+def readable_jobs(text: str) -> dict[str, list[str]]:
+    """Each job's lines, refusing a jobs block release-policy check-gates cannot read."""
+    if "\njobs:\n" not in text:
+        raise ValueError("no plain 'jobs:' line")
+    jobs: dict[str, list[str]] = {}
+    for line in text.split("\njobs:\n", 1)[1].splitlines():
+        if not line.strip() or line.lstrip(" \t").startswith("#"):
+            continue
+        if not line.startswith(" "):
+            break  # the next top-level key ends the jobs block
+        if line[2:3] != " ":
+            key = re.fullmatch(r"  ([A-Za-z_][\w-]*):\s*(?:#.*)?", line)
+            if key is None or key[1] in jobs:
+                raise ValueError(f"unreadable or repeated job key {line!r}")
+            jobs[key[1]] = []
+        elif jobs:
+            jobs[next(reversed(jobs))].append(line)
+        else:
+            raise ValueError(f"a line before the first job {line!r}")
+    if not jobs:
+        raise ValueError("no jobs")
+    return jobs
 
-    def test_every_copy_of_the_pin_is_identical(self) -> None:
-        found: dict[str, list[tuple[str, str]]] = {name: [] for name in PIN_PATTERNS}
+
+def job_names(lines: list[str]) -> list[str]:
+    """A job's name, if any, refusing properties the command reads as unknown."""
+    keys = [re.match(r"    ([\w-]+):(.*)$", line) for line in lines if line[4:5] not in ("", " ")]
+    if not lines or lines[0][4:5] in ("", " ") or None in keys:
+        raise ValueError("unreadable job property")
+    if len({key[1] for key in keys}) != len(keys):
+        raise ValueError("repeated job property")
+    for line, following in zip(lines, lines[1:]):
+        if line.startswith("    name:") and following[4:5] == " ":
+            raise ValueError("a name over more than one line")
+    names = [key[2].split(" #", 1)[0].strip() for key in keys if key[1] == "name"]
+    if any(not name or name[0] in ">|&*!" for name in names):
+        raise ValueError(f"a name the command cannot read: {names}")
+    return [name[1:-1] if name[0] in "'\"" and name[-1] == name[0] else name for name in names]
+
+
+def gate_contexts() -> set[str]:
+    contexts = set()
+    for workflow, gate in GATES.items():
+        names = job_names(readable_jobs((WORKFLOWS / workflow).read_text(encoding="utf-8"))[gate])
+        contexts.add(names[0] if names else gate)
+    return contexts
+
+
+def unresolved_names(text: str, contexts: set[str]) -> list[str]:
+    """Job names whose literal ends cannot rule out a gate's check name."""
+    found = []
+    for lines in readable_jobs(text).values():
+        for name in job_names(lines):
+            if "${{" not in name or CONDITIONAL.fullmatch(name):
+                continue
+            prefix, suffix = name.split("${{", 1)[0], name.rsplit("}}", 1)[-1]
+            if any(
+                len(c) >= len(prefix) + len(suffix) and c.startswith(prefix) and c.endswith(suffix)
+                for c in contexts
+            ):
+                found.append(name)
+    return found
+
+
+class BaseReadabilityTests(unittest.TestCase):
+    """On a pull request the command reads every base workflow, so a workflow it cannot read,
+    or a job name it cannot rule out, passes its own pull request and then fails the gates of
+    every later one, including the fix. Refuse both on the pull request that adds them."""
+
+    def test_every_workflow_is_readable_with_no_name_that_could_be_a_gate(self) -> None:
+        contexts = gate_contexts()
         for workflow in sorted(WORKFLOWS.glob("*.yml")):
-            text = workflow.read_text(encoding="utf-8")
-            for name, pattern in PIN_PATTERNS.items():
-                found[name] += [(workflow.name, value) for value in re.findall(pattern, text, re.MULTILINE)]
-        self.assertEqual(len(found["sha256"]), len(GATES))
-        for name, entries in found.items():
-            self.assertEqual(len(entries), len(GATES), f"{name}: every copy needs one {name} literal")
-            self.assertEqual(len({value for _, value in entries}), 1, f"{name} differs between copies: {entries}")
+            with self.subTest(workflow=workflow.name):
+                self.assertEqual(unresolved_names(workflow.read_text(encoding="utf-8"), contexts), [])
+
+    def test_the_guard_refuses_what_locks_the_gates_out(self) -> None:
+        contexts = gate_contexts()
+        job = "  build:\n    runs-on: ubuntu-latest\n"
+        named = "on: push\njobs:\n  build:\n    name: {}\n    runs-on: ubuntu-latest\n"
+        self.assertEqual(unresolved_names(named.format("${{ matrix.name }}"), contexts), ["${{ matrix.name }}"])
+        self.assertEqual(unresolved_names(named.format("Analyze ${{ matrix.name }}"), contexts), [])
+        for broken in (
+            f"on: push\njobs: # every job\n{job}",
+            f"on: push\njobs:\n{job}{job}",
+            f"on: push\njobs:\n{job}    runs-on: windows-latest\n",
+            "on: push\njobs:\n  build:\n    name: >\n      Build\n",
+            "on: push\njobs:\n  build:\n    name: Build\n      it\n",
+        ):
+            with self.subTest(broken=broken), self.assertRaises(ValueError):
+                unresolved_names(broken, contexts)
+
+
+class PinTests(unittest.TestCase):
+    def test_every_gate_verifies_the_same_pinned_archive_before_running_it(self) -> None:
+        pins = set()
+        for workflow, gate in GATES.items():
+            with self.subTest(workflow=workflow):
+                job = job_block((WORKFLOWS / workflow).read_text(encoding="utf-8"), gate)
+                self.assertEqual(job.count(CALL), 1)
+                script = job.split(CALL, 1)[0].rsplit("        run: |\n", 1)[1]
+                self.assertEqual(script.splitlines(), ["          " + line for line in DOWNLOAD])
+                pins.add(tuple(re.findall(r"(?m)^          (POLICY_VERSION|POLICY_SHA256): (.+)$", job)))
+        self.assertEqual(len(pins), 1, pins)
+        self.assertEqual([key for key, _ in next(iter(pins))], ["POLICY_VERSION", "POLICY_SHA256"])
+        copies = [
+            w.name for w in WORKFLOWS.glob("*.yml") for _ in range(w.read_text(encoding="utf-8").count("POLICY_SHA256: "))
+        ]
+        self.assertEqual(len(copies), len(GATES), copies)
 
 
 if __name__ == "__main__":
