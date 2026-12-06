@@ -2479,9 +2479,12 @@ from 1 July 2012), `gst_payable` (1/11 of it, less luxury car tax for a car,
 rounded to the nearest cent, 0.5 up, as GST Act s 9-90 rounds GST, with
 the goods and the credit component taken as recorded on one tax invoice;
 `gst.tax_invoices` `separate` is refused, `hire_purchase.separate_invoices_unsupported`,
-whatever other GST facts are given, as each invoice's date then fixes its
-own credit's tax period; beside `registered: false` no GST fact but
-`registered` is taken),
+unless `registered` is `false`, as each credit is then attributable to the
+tax period in which any consideration for its own acquisition is provided
+or, if earlier, an invoice relating to it is issued (s 29-10(1)), and the
+command is not told those days; a hirer not registered has no credit
+(s 11-5(d)), so `separate` beside `registered: false` gives the figures of
+one invoice),
 `full_input_tax_credit` (that GST, s 11-25), `input_tax_credit` (times the
 creditable purpose, rendered to cents half up) and `credit_on_interest`
 (1/11 of the notional interest times the creditable purpose), the journals'

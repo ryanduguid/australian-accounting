@@ -2355,11 +2355,18 @@ omitted, and a date equal to it gives the same result byte for byte.
   agreement 'involves both the supply and acquisition of goods and the supply
   and acquisition of credit'. On separate invoices each is rounded alone (GST
   Act s 9-90(1): 'the only taxable supply recorded on a particular invoice')
-  and each credit is attributable by its own consideration or invoice
-  (s 29-10(1)); the command is not told each invoice's date, so a hire
-  purchase on separate invoices is refused. A chattel mortgage's loan is
-  already a separate supply, input taxed (s 40-5(1)), so its figures do not
-  change.
+  and each credit is attributable, under s 29-10(1), to 'the tax period in
+  which you provide any of the consideration for the acquisition' or, 'if,
+  before you provide any of the consideration, an invoice is issued relating
+  to the acquisition—the tax period in which the invoice is issued'. The
+  command is not told when each invoice was issued or when the instalments
+  first provide consideration for the credit, so a hire purchase on separate
+  invoices is refused unless `registered` is `false`.
+  A hirer not registered makes no creditable acquisition (s 11-5(d): 'you are
+  registered, or required to be registered'), so there is no credit to
+  attribute and `separate` beside `registered: false` gives the figures of
+  one invoice. A chattel mortgage's loan is already a separate supply, input
+  taxed (s 40-5(1)), so its figures do not change.
 - **The earliest day.** Neither s 240-25(3) nor s 40-180(1) sets one. The
   commands take the first day of the income year (or accounting period) the
   start falls in, as their limit: each is scoped to that one year, and a
@@ -2378,7 +2385,8 @@ payments, deposit and trade-in.
 | Both commands, $100 deposit on 1 July and $50 trade-in, not registered | By hand: what is listed before the start, at it and in the schedule comes to the total payments plus $150.00 | Equal to the cent; one nil `input_tax_credit` |
 | A chattel mortgage with a period from 1 January 2026; a deposit on 1 March 2026; without the period | The worksheet's limit | Taken; refused (`hire_purchase.upfront_date_outside_year`) |
 | A deposit or trade-in dated before the start with GST facts, registered or incomplete | GST Act ss 29-10 and 99-5(1); GSTR 2006/2 paras 31 and 36 | Refused (`hire_purchase.deposit_date_gst_unsettled`, `hire_purchase.trade_in_date_gst_unsettled`) |
-| A hire purchase with `gst.tax_invoices` `separate`; a chattel mortgage the same | GST Act ss 9-90(1), 29-10(1), 40-5(1); GSTR 2000/29 para 104A | Refused (`hire_purchase.separate_invoices_unsupported`); the same figures as one invoice |
+| A hire purchase with `gst.tax_invoices` `separate` and `registered` true or absent; a chattel mortgage the same | GST Act ss 9-90(1), 29-10(1), 40-5(1); GSTR 2000/29 para 104A | Refused (`hire_purchase.separate_invoices_unsupported`); the same figures as one invoice |
+| Either command with `gst` `{"registered": false, "tax_invoices": "separate"}` | GST Act s 11-5(d) | The same figures as `{"registered": false}` |
 | A date after the start, before its income year, without an amount above nil, or malformed | s 240-25(3) ('at or before the start'); the worksheet's limit | Refused (`hire_purchase.upfront_date_after_start`, `hire_purchase.upfront_date_outside_year`, `hire_purchase.upfront_date_without_amount`, `input.date_invalid`) |
 
 ## Loan transactions

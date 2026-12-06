@@ -408,7 +408,7 @@ fn each_unsettled_or_impossible_shape_is_refused_with_its_own_code() {
         "hire_purchase.separate_invoices_unsupported"
     );
     let mut not_registered = json!({"registered": false});
-    not_registered["tax_invoices"] = json!("one");
+    not_registered["accounting_basis"] = json!("cash");
     assert_eq!(
         code(HP, json!({"gst": not_registered})),
         "input.field_unknown"
@@ -416,7 +416,8 @@ fn each_unsettled_or_impossible_shape_is_refused_with_its_own_code() {
 }
 
 /// A hire purchase on separate tax invoices is refused whatever else the GST
-/// facts give, complete, incomplete or without `registered`; never a schedule.
+/// facts give, complete, incomplete or without `registered`, unless
+/// `registered` is false; never a schedule.
 #[test]
 fn a_hire_purchase_on_separate_invoices_is_refused_whatever_else_the_gst_facts_say() {
     let mut complete = registered();
@@ -435,6 +436,181 @@ fn a_hire_purchase_on_separate_invoices_is_refused_whatever_else_the_gst_facts_s
             "{given}"
         );
     }
+}
+
+/// A hirer or purchaser not registered has no input tax credit (GST Act
+/// s 11-5(d)), so separate tax invoices settle nothing to attribute: either
+/// command gives the figures of one invoice. A chattel mortgage gives them for
+/// `registered` absent too, as it did before.
+#[test]
+fn separate_invoices_beside_registered_false_give_the_one_invoice_figures() {
+    for command in [HP, CM] {
+        let plain = run(command, json!({"gst": {"registered": false}})).to_string();
+        for tax_invoices in ["one", "separate"] {
+            let gst = json!({"registered": false, "tax_invoices": tax_invoices});
+            assert_eq!(
+                run(command, json!({"gst": gst})).to_string(),
+                plain,
+                "{command}"
+            );
+        }
+        let dated = json!({"deposit": "100.00", "deposit_date": "2026-07-10",
+                           "gst": {"registered": false, "tax_invoices": "separate"}});
+        let mut plain = dated.clone();
+        plain["gst"] = json!({"registered": false});
+        assert_eq!(
+            run(command, dated).to_string(),
+            run(command, plain).to_string()
+        );
+    }
+    assert_eq!(
+        run(CM, json!({"gst": {"tax_invoices": "separate"}})).to_string(),
+        run(CM, json!({"gst": {"tax_invoices": "one"}})).to_string()
+    );
+}
+
+/// Walk-through, by hand: a hirer not registered, on separate tax invoices,
+/// pays a $100 deposit on 1 July 2026 and hands over a $250 trade-in on 10
+/// July for the agreement from 15 July. The notional loan principal stays
+/// $1,000.00 (s 240-25(3)); at exactly 10% a month each month's interest is
+/// $100.00, paid on 15 August with the first $100 instalment and on 15
+/// September with the second and the $1,000 balloon ($1,100.00). There is no
+/// credit, so no GST line. The year's totals: asset $1,350.00 debit;
+/// liability $1,200.00 debit (2 payments) and credit (start $1,000.00 and
+/// interest $200.00); interest $200.00; `paid_before_start` $350.00 each way;
+/// trade-in $250.00 credit; bank $1,300.00 credit ($100 + $100 + $1,100);
+/// debits and credits $3,100.00 each.
+#[test]
+fn walk_through_a_hirer_not_registered_with_earlier_payments() {
+    let given = json!({"deposit": "100.00", "deposit_date": "2026-07-01",
+                       "trade_in": "250.00", "trade_in_date": "2026-07-10",
+                       "gst": {"registered": false, "tax_invoices": "separate"}});
+    let r = run(HP, given.clone());
+    let mut one = given;
+    one["gst"] = json!({"registered": false});
+    assert_eq!(r.to_string(), run(HP, one).to_string());
+    let line = |account: &str, debit: &str, credit: &str| json!({"account": account, "debit": debit, "credit": credit});
+    let interest = json!([
+        line("hire_purchase_liability", "0.00", "100.00"),
+        line("interest_expense", "100.00", "0.00")
+    ]);
+    assert_eq!(
+        r["journals"],
+        json!({
+            "gst_booked": false,
+            "before_start": [
+                {"date": "2026-07-01", "lines": [
+                    line("paid_before_start", "100.00", "0.00"),
+                    line("bank", "0.00", "100.00")]},
+                {"date": "2026-07-10", "lines": [
+                    line("paid_before_start", "250.00", "0.00"),
+                    line("trade_in_allowance", "0.00", "250.00")]}],
+            "start": {"date": "2026-07-15", "lines": [
+                line("hire_purchase_asset", "1350.00", "0.00"),
+                line("hire_purchase_liability", "0.00", "1000.00"),
+                line("paid_before_start", "0.00", "350.00")]},
+            "periods": [
+                {"instalment": 1, "date": "2026-08-15", "lines": interest},
+                {"instalment": 2, "date": "2026-09-15", "lines": interest}],
+            "payments": [
+                {"instalment": 1, "date": "2026-08-15", "lines": [
+                    line("hire_purchase_liability", "100.00", "0.00"),
+                    line("bank", "0.00", "100.00")]},
+                {"instalment": 2, "date": "2026-09-15", "lines": [
+                    line("hire_purchase_liability", "1100.00", "0.00"),
+                    line("bank", "0.00", "1100.00")]}],
+            "payout": null,
+            "by_income_year": [{"income_year": "2026-27", "lines": [
+                line("hire_purchase_asset", "1350.00", "0.00"),
+                line("hire_purchase_liability", "1200.00", "1200.00"),
+                line("interest_expense", "200.00", "0.00"),
+                line("paid_before_start", "350.00", "350.00"),
+                line("trade_in_allowance", "0.00", "250.00"),
+                line("bank", "0.00", "1300.00")]}],
+            "across_30_june": []
+        })
+    );
+    assert_eq!(r["amounts"]["input_tax_credit"], "0.00");
+}
+
+/// Walk-through: a registered hirer with the goods and the credit on separate
+/// tax invoices is refused, with this message and no figure.
+#[test]
+fn walk_through_a_registered_hirer_on_separate_invoices_is_refused() {
+    let mut gst = registered();
+    gst["tax_invoices"] = json!("separate");
+    let refusal = api::evaluate_coded(HP, &input(HP, &json!({"gst": gst}))).unwrap_err();
+    assert_eq!(refusal.code, "hire_purchase.separate_invoices_unsupported");
+    assert_eq!(
+        refusal.message,
+        "gst: with the goods and the credit on separate tax invoices they are separate acquisitions (GSTR 2000/29 para 104A), each rounded on its own invoice (GST Act s 9-90(1)) and each input tax credit attributable to the tax period in which any of the consideration for that acquisition is provided or, if before then an invoice relating to it is issued, the tax period in which that invoice is issued (s 29-10(1)). This worksheet is not told when each invoice was issued or when the instalments first provide consideration for the credit, so it works separate invoices only for a hirer not registered, who has no input tax credit (s 11-5(d))."
+    );
+}
+
+/// Walk-through, by hand: a December balancer (accounting period 1 January to
+/// 31 December 2026, in lieu of 2026-27) pays a $100 deposit on 1 January
+/// 2026, the period's first day and in the 2025-26 income year, for a
+/// purchase on 15 December 2026 financed at 12% a year over 3 months
+/// ($340.02, $340.02, $340.03, as `chattel_mortgage.rs` works by hand).
+/// Period 1, 15 December to 15 January 2027, spans 31 December (17 days
+/// before 1 January, 14 from it): its $10.00 is set apart. Periods 2 and 3
+/// ($6.70 and $3.37) fall in the 2027 period, in lieu of 2027-28: $10.07.
+/// A deposit on 31 December 2025, the day before the period, is refused.
+#[test]
+fn walk_through_a_substituted_period_with_payments_either_side_of_its_end() {
+    let period = json!({"start": "2026-01-01", "end": "2026-12-31"});
+    let given = json!({"deposit": "100.00", "deposit_date": "2026-01-01",
+                       "start_date": "2026-12-15", "gst": {"registered": false},
+                       "substituted_accounting_period": period});
+    let r = run(CM, given.clone());
+    assert_eq!(
+        r["paid_before_start"],
+        json!([{"item": "deposit", "date": "2026-01-01", "amount": "100.00"}])
+    );
+    // Instalment, period start and end, paid, opening, interest, payment,
+    // principal, closing.
+    let keys = [
+        "instalment",
+        "period_start",
+        "period_end",
+        "payment_date",
+        "opening",
+        "interest",
+        "payment",
+        "principal",
+        "closing",
+    ];
+    let rows: Vec<String> = r["schedule"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| {
+            let cells = keys.map(|k| row[k].as_str().map_or(row[k].to_string(), str::to_owned));
+            cells.join(" ")
+        })
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            "1 2026-12-15 2027-01-15 2027-01-15 1000.00 10.00 340.02 330.02 669.98",
+            "2 2027-01-15 2027-02-15 2027-02-15 669.98 6.70 340.02 333.32 336.66",
+            "3 2027-02-15 2027-03-15 2027-03-15 336.66 3.37 340.03 336.66 0.00",
+        ]
+    );
+    assert_eq!(
+        r["interest_by_income_year"],
+        json!([{"income_year": "2027-28", "first_instalment": 2, "last_instalment": 3,
+                "interest": "10.07"}])
+    );
+    assert_eq!(
+        r["interest_across_30_june"],
+        json!([{"instalment": 1, "interest": "10.00",
+                "income_years": ["2026-27", "2027-28"], "days": [17, 14]}])
+    );
+    assert_eq!(r["amounts"]["price"], "1100.00");
+    let mut earlier = given;
+    earlier["deposit_date"] = json!("2025-12-31");
+    assert_eq!(code(CM, earlier), "hire_purchase.upfront_date_outside_year");
 }
 
 /// Each shared refusal states the law of the command that raised it: a hirer
