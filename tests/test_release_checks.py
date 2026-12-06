@@ -29,40 +29,40 @@ REQUIRED = {
     ],
     "release-australian-tax-calculators.yml": [
         ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
-        ".github/workflows/ci.yml: australian-tax-calculators / check (ubuntu-latest)",
-        ".github/workflows/ci.yml: australian-tax-calculators / check (windows-latest)",
-        ".github/workflows/ci.yml: australian-tax-calculators / check (macos-latest)",
-        ".github/workflows/ci.yml: australian-tax-calculators / dependency-audit",
+        ".github/workflows/ci.yml: rust australian-tax-calculators / check (ubuntu-latest)",
+        ".github/workflows/ci.yml: rust australian-tax-calculators / check (windows-latest)",
+        ".github/workflows/ci.yml: rust australian-tax-calculators / check (macos-latest)",
+        ".github/workflows/ci.yml: rust australian-tax-calculators / dependency-audit",
         ".github/workflows/boundaries.yml: boundaries",
         ".github/workflows/codeql.yml: Analyze Rust",
         ".github/workflows/codeql.yml: codeql-gates"
     ],
     "release-lodgment-calendar.yml": [
         ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
-        ".github/workflows/ci.yml: lodgment-calendar / build",
-        ".github/workflows/ci.yml: lodgment-calendar / dependency-audit",
-        ".github/workflows/ci.yml: lodgment-calendar / lint",
-        ".github/workflows/ci.yml: lodgment-calendar / test (3.14)",
+        ".github/workflows/ci.yml: package lodgment-calendar / build",
+        ".github/workflows/ci.yml: package lodgment-calendar / dependency-audit",
+        ".github/workflows/ci.yml: package lodgment-calendar / lint",
+        ".github/workflows/ci.yml: package lodgment-calendar / test (3.14)",
         ".github/workflows/boundaries.yml: boundaries",
         ".github/workflows/codeql.yml: Analyze Python",
         ".github/workflows/codeql.yml: codeql-gates"
     ],
     "release-solomons-sword.yml": [
         ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
-        ".github/workflows/ci.yml: solomons-sword / check (ubuntu-latest)",
-        ".github/workflows/ci.yml: solomons-sword / check (windows-latest)",
-        ".github/workflows/ci.yml: solomons-sword / check (macos-latest)",
-        ".github/workflows/ci.yml: solomons-sword / dependency-audit",
+        ".github/workflows/ci.yml: rust solomons-sword / check (ubuntu-latest)",
+        ".github/workflows/ci.yml: rust solomons-sword / check (windows-latest)",
+        ".github/workflows/ci.yml: rust solomons-sword / check (macos-latest)",
+        ".github/workflows/ci.yml: rust solomons-sword / dependency-audit",
         ".github/workflows/boundaries.yml: boundaries",
         ".github/workflows/codeql.yml: Analyze Rust",
         ".github/workflows/codeql.yml: codeql-gates"
     ],
     "release-the-exchequer-tally.yml": [
         ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
-        ".github/workflows/ci.yml: the-exchequer-tally / check (ubuntu-latest)",
-        ".github/workflows/ci.yml: the-exchequer-tally / check (windows-latest)",
-        ".github/workflows/ci.yml: the-exchequer-tally / check (macos-latest)",
-        ".github/workflows/ci.yml: the-exchequer-tally / dependency-audit",
+        ".github/workflows/ci.yml: rust the-exchequer-tally / check (ubuntu-latest)",
+        ".github/workflows/ci.yml: rust the-exchequer-tally / check (windows-latest)",
+        ".github/workflows/ci.yml: rust the-exchequer-tally / check (macos-latest)",
+        ".github/workflows/ci.yml: rust the-exchequer-tally / dependency-audit",
         ".github/workflows/boundaries.yml: boundaries",
         ".github/workflows/codeql.yml: Analyze Rust",
         ".github/workflows/codeql.yml: codeql-gates"
@@ -70,10 +70,10 @@ REQUIRED = {
 }
 CALENDAR_NATIVE_CHECKS = [
     ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
-    ".github/workflows/ci.yml: lodgment-calendar / check (ubuntu-latest)",
-    ".github/workflows/ci.yml: lodgment-calendar / check (windows-latest)",
-    ".github/workflows/ci.yml: lodgment-calendar / check (macos-latest)",
-    ".github/workflows/ci.yml: lodgment-calendar / Rust dependency-audit",
+    ".github/workflows/ci.yml: rust lodgment-calendar / check (ubuntu-latest)",
+    ".github/workflows/ci.yml: rust lodgment-calendar / check (windows-latest)",
+    ".github/workflows/ci.yml: rust lodgment-calendar / check (macos-latest)",
+    ".github/workflows/ci.yml: rust lodgment-calendar / Rust dependency-audit",
     ".github/workflows/boundaries.yml: boundaries",
     ".github/workflows/codeql.yml: Analyze Rust",
     ".github/workflows/codeql.yml: codeql-gates",
@@ -129,10 +129,10 @@ jobs:
       artifact-stem: australian-tax-calculators
       required-checks: |
         .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
-        .github/workflows/ci.yml: australian-tax-calculators / check (ubuntu-latest)
-        .github/workflows/ci.yml: australian-tax-calculators / check (windows-latest)
-        .github/workflows/ci.yml: australian-tax-calculators / check (macos-latest)
-        .github/workflows/ci.yml: australian-tax-calculators / dependency-audit
+        .github/workflows/ci.yml: rust australian-tax-calculators / check (ubuntu-latest)
+        .github/workflows/ci.yml: rust australian-tax-calculators / check (windows-latest)
+        .github/workflows/ci.yml: rust australian-tax-calculators / check (macos-latest)
+        .github/workflows/ci.yml: rust australian-tax-calculators / dependency-audit
         .github/workflows/boundaries.yml: boundaries
         .github/workflows/codeql.yml: Analyze Rust
         .github/workflows/codeql.yml: codeql-gates

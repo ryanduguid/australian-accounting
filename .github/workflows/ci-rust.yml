@@ -313,7 +313,8 @@ jobs:
 
   dependency-audit:
     # The calendar also runs a Python audit. Each release gate must select one job.
-    name: ${{ inputs.package == 'lodgment-calendar' && 'Rust dependency-audit' || 'dependency-audit' }}
+    # The literal suffix lets the aggregate gate check rule this name out as a gate's.
+    name: ${{ inputs.package == 'lodgment-calendar' && 'Rust ' || '' }}dependency-audit
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
