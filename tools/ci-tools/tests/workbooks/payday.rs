@@ -129,49 +129,60 @@ fn sample_matches_the_engine_line_by_line() {
     let rows = book.sheet("Register").named_rows();
     let expected_rows = engine["rows"].as_array().unwrap();
     assert_eq!(rows.len(), expected_rows.len());
-    for (row, result) in rows.iter().zip(expected_rows) {
-        let employee = result["employee_id"].as_str().unwrap();
-        assert_eq!(opt_str(row["employee_id"]), Some(employee));
+    for (row_idx, (row, result)) in rows.iter().zip(expected_rows).enumerate() {
+        let row_num = row_idx + 2;
+        let record_key = result["employee_id"].as_str().unwrap();
+        assert!(
+            opt_str(row["employee_id"]) == Some(record_key),
+            "row {row_num} id mismatch"
+        );
         let verdict = result["verdict"].as_str().unwrap();
-        assert_eq!(opt_str(row["Verdict"]), Some(verdict), "{employee}");
+        assert_eq!(opt_str(row["Verdict"]), Some(verdict), "row {row_num}");
         assert_eq!(
             opt_str(row["Pathway"]),
             result["pathway"].as_str(),
-            "{employee}"
+            "row {row_num}"
         );
         let due = result["final_due"]
             .as_str()
             .map(|s| NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap());
-        assert_eq!(as_date(row["Final_due"]), due, "{employee}");
+        assert_eq!(as_date(row["Final_due"]), due, "row {row_num}");
         assert_eq!(
             str_or_empty(row["Unassessable_between"]),
             result["unassessable_between"].as_str().unwrap(),
-            "{employee}"
+            "row {row_num}"
         );
         if !EXPOSED.contains(&verdict) {
-            assert!(opt_str(row["Shortfall_r"]).is_none(), "{employee}");
+            assert!(opt_str(row["Shortfall_r"]).is_none(), "row {row_num}");
             continue;
         }
         assert_eq!(
             as_i64(row["Days_late"]),
             result["days_late"].as_i64(),
-            "{employee}"
+            "row {row_num}"
         );
         assert_eq!(
             opt_str(row["Lateness_basis"]),
             result["lateness_basis"].as_str(),
-            "{employee}"
+            "row {row_num}"
         );
-        for (column, key) in [
+        for (col_idx, (column, key)) in [
             ("Shortfall_r", "shortfall"),
             ("NEC_r", "nec"),
             ("Uplift_best", "up_low"),
             ("Uplift_worst", "up_high"),
             ("SGC_low", "low"),
             ("SGC_high", "high"),
-        ] {
+        ]
+        .into_iter()
+        .enumerate()
+        {
             let want = Decimal::parse(result[key].as_str().unwrap());
-            assert_eq!(as_decimal(row[column]), Some(want), "{employee} {column}");
+            assert_eq!(
+                as_decimal(row[column]),
+                Some(want),
+                "row {row_num} field {col_idx}"
+            );
         }
     }
 
