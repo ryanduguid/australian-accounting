@@ -22,9 +22,10 @@ use serde_json::{Value, json};
 use super::accounting_period::AccountingPeriod;
 use super::charges::{self, Charges};
 use super::regime::{self, Unit};
+use super::upfront::{self, Upfront};
 use super::{
-    Agreement, Period, by_income_year, date_arg, gst, income_year, optional_money, rates,
-    start_in_year, statement, timing,
+    Agreement, Period, by_income_year, date_arg, gst, income_year, rates, start_in_year, statement,
+    timing,
 };
 use crate::dates;
 use crate::decimal::{Decimal, Rounding};
@@ -43,6 +44,8 @@ const TOTAL_INTEREST: &str = "TR 93/16 paras 18 and 29 (the actuarial method): e
 const DEPOSIT: &str = "As established: paid by the purchaser at the purchase towards the price";
 const TRADE_IN: &str =
     "As established: the trade-in allowance the supplier credits at the purchase towards the price";
+const DEPOSIT_BEFORE: &str = "As established: paid by the purchaser towards the price before the purchase, on deposit_date; it is part of the price all the same";
+const TRADE_IN_BEFORE: &str = "As established: the trade-in allowance the supplier credits towards the price for goods handed over before the purchase, on trade_in_date; it is part of the price all the same";
 const PRICE: &str = "The price of the goods: the amount financed, which is paid to the supplier at the purchase, with the deposit and the trade-in allowance (the consideration for the supply, GST Act s 9-75(1))";
 
 /// The facts as the command passes them; see the README for each.
@@ -56,7 +59,9 @@ pub struct ChattelMortgageArgs<'a> {
     pub timing: &'a Arg,
     pub start_date: &'a Arg,
     pub deposit: Option<&'a Arg>,
+    pub deposit_date: Option<&'a Arg>,
     pub trade_in: Option<&'a Arg>,
+    pub trade_in_date: Option<&'a Arg>,
     pub gst: Option<&'a Arg>,
     pub substituted_accounting_period: Option<&'a Arg>,
     pub fees: Option<&'a Arg>,
@@ -266,24 +271,27 @@ fn agreement(args: &ChattelMortgageArgs, terms: &Terms) -> Result<(Agreement, De
     }
 }
 
+/// The deposit or trade-in step: `texts` gives its authority when paid or
+/// credited at the purchase, then before it.
+fn upfront_step(given: &Upfront, start: i64, texts: [&'static str; 2]) -> Step {
+    let authority = texts[usize::from(given.day < start)];
+    let amount = &given.amount;
+    step(given.item, authority, given.item, &[amount], amount.clone())
+}
+
 /// The deposit, trade-in and price steps, the price last: less the fees and
 /// duty the amount financed includes, when it includes any.
 fn price_steps(
     financed: &Decimal,
     charges: &Decimal,
-    deposit: &Decimal,
-    trade_in: &Decimal,
+    upfront: &[Upfront; 2],
+    start: i64,
 ) -> Result<Vec<Step>> {
+    let [deposit, trade_in] = [&upfront[0].amount, &upfront[1].amount];
     let price = financed.sub(charges)?.add(deposit)?.add(trade_in)?;
     let mut steps = vec![
-        step("deposit", DEPOSIT, "deposit", &[deposit], deposit.clone()),
-        step(
-            "trade_in",
-            TRADE_IN,
-            "trade_in",
-            &[trade_in],
-            trade_in.clone(),
-        ),
+        upfront_step(&upfront[0], start, [DEPOSIT, DEPOSIT_BEFORE]),
+        upfront_step(&upfront[1], start, [TRADE_IN, TRADE_IN_BEFORE]),
     ];
     if charges.is_zero() {
         steps.push(step(
@@ -357,7 +365,7 @@ fn worked(
     args: &ChattelMortgageArgs,
     terms: &Terms,
     start: i64,
-    upfront: [&Decimal; 2],
+    upfront: &[Upfront; 2],
     gst_facts: &gst::Facts,
     extra: &Charges,
 ) -> Result<(Agreement, Worked)> {
@@ -383,32 +391,48 @@ fn worked(
         charges.clone(),
     ));
     let (rows, periods) = agreement.schedule(&rate, start, &charges, None)?;
-    let [deposit, trade_in] = upfront;
     let mut credit = None;
-    if args.deposit.is_some() || args.trade_in.is_some() || args.gst.is_some() || extra.priced() {
-        let price = price_steps(financed, &financed_charges, deposit, trade_in)?;
-        let price_value = price[price.len() - 1].value.clone();
-        steps.extend(price);
-        credit = gst::purchase_worked(gst_facts, &price_value)?;
-        let mut input_tax_credit = None;
-        if let Some(worked) = &mut credit {
-            input_tax_credit = worked
-                .steps
-                .iter()
-                .find(|s| s.id == "input_tax_credit")
-                .map(|s| s.value.clone());
-            steps.append(&mut worked.steps);
-        }
-        let not_a_car = matches!(gst_facts, gst::Facts::Registered { car: None, .. });
-        steps.extend(extra.cost_steps(
-            &price_value,
-            input_tax_credit.as_ref(),
-            trade_in,
-            start,
-            not_a_car,
-        )?);
+    // The price is worked when it is asked about, or when a financed fee or
+    // the duty comes out of it.
+    let priced = extra.cost_asked() || !financed_charges.is_zero();
+    if args.deposit.is_some() || args.trade_in.is_some() || args.gst.is_some() || priced {
+        let price = price_steps(financed, &financed_charges, upfront, start)?;
+        credit = credit_and_cost(&mut steps, price, gst_facts, extra, upfront, start)?;
     }
     Ok((agreement, (rate, rows, periods, steps, credit)))
+}
+
+/// Adds to `steps` the `price` steps, the input tax credit on the price and
+/// any Division 40 cost, and gives the credit worked.
+fn credit_and_cost(
+    steps: &mut Vec<Step>,
+    price: Vec<Step>,
+    gst_facts: &gst::Facts,
+    extra: &Charges,
+    upfront: &[Upfront; 2],
+    start: i64,
+) -> Result<Option<gst::Worked>> {
+    let price_value = price[price.len() - 1].value.clone();
+    steps.extend(price);
+    let mut credit = gst::purchase_worked(gst_facts, &price_value)?;
+    let mut input_tax_credit = None;
+    if let Some(worked) = &mut credit {
+        input_tax_credit = worked
+            .steps
+            .iter()
+            .find(|s| s.id == "input_tax_credit")
+            .map(|s| s.value.clone());
+        steps.append(&mut worked.steps);
+    }
+    let not_a_car = matches!(gst_facts, gst::Facts::Registered { car: None, .. });
+    steps.extend(extra.cost_steps(
+        &price_value,
+        input_tax_credit.as_ref(),
+        &upfront[1].amount,
+        start,
+        not_a_car,
+    )?);
+    Ok(credit)
 }
 
 /// The start date, in the income year given or, with a substituted
@@ -437,17 +461,34 @@ fn start_and_period(
     Ok((start, Some(period)))
 }
 
+/// The deposit and trade-in, then the GST facts, refusing a dated deposit or
+/// trade-in the GST facts leave unsettled.
+fn upfront_and_gst(
+    args: &ChattelMortgageArgs,
+    start: i64,
+    year_of: &dyn Fn(i64) -> (String, i64),
+) -> Result<([Upfront; 2], gst::Facts)> {
+    let upfront = upfront::both(
+        (args.deposit, args.deposit_date),
+        (args.trade_in, args.trade_in_date),
+        start,
+        year_of,
+        false,
+    )?;
+    let gst_facts = gst::read(args.gst, false)?;
+    upfront::gst_settled(&upfront, start, &gst_facts, args.gst.is_some(), false)?;
+    Ok((upfront, gst_facts))
+}
+
 pub fn chattel_mortgage_schedule(args: &ChattelMortgageArgs) -> Result<Value> {
     let year = scope(args.scope_confirmed, args.year, KIND)?;
     let terms = terms(args)?;
     let (start, period) = start_and_period(args, &year)?;
-    let deposit = optional_money(args.deposit)?;
-    let trade_in = optional_money(args.trade_in)?;
-    let gst_facts = gst::read(args.gst, false)?;
     let year_of = |day| match &period {
         Some(period) => period.income_year(day),
         None => income_year(day),
     };
+    let (upfront, gst_facts) = upfront_and_gst(args, start, &year_of)?;
     let extra = Charges::read(
         args.fees,
         args.stamp_duty,
@@ -455,16 +496,8 @@ pub fn chattel_mortgage_schedule(args: &ChattelMortgageArgs) -> Result<Value> {
         &year,
         &year_of,
     )?;
-    let (agreement, (rate, rows, periods, steps, credit)) = precise(|| {
-        worked(
-            args,
-            &terms,
-            start,
-            [&deposit, &trade_in],
-            &gst_facts,
-            &extra,
-        )
-    })?;
+    let (agreement, (rate, rows, periods, steps, credit)) =
+        precise(|| worked(args, &terms, start, &upfront, &gst_facts, &extra))?;
     let unit = agreement.regime.unit;
     let car_limit = credit.as_ref().and_then(|w| w.car_limit.as_ref());
     let implicit = matches!(terms, Terms::Instalment(_));
@@ -478,6 +511,9 @@ pub fn chattel_mortgage_schedule(args: &ChattelMortgageArgs) -> Result<Value> {
     out["interest_across_30_june"] = across;
     out["gst"] = gst::purchase_summary(&gst_facts, &dates::format(start));
     extra.annotate(&mut out, start, unit.last_day(start, agreement.term()))?;
+    if let Some(earlier) = upfront::paid_before(&upfront, start) {
+        out["paid_before_start"] = earlier;
+    }
     if let Some(period) = &period {
         period.annotate(&mut out, &year);
     }

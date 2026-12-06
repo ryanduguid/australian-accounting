@@ -152,8 +152,8 @@ booleans and counts, ages, days, quarters and scales are JSON integers.
 | `main-residence` | `capital_gain`, `capital_loss`, `market_value_basis`, `ownership_start`, `ownership_end`, `lived_periods`, `income_use_periods`, `absence_choice_periods`, `new_home_acquired`, `year`, `scope_confirmed` |
 | `borrowing-expenses` | `borrowing_expenses`, `other_borrowing_expenses_in_year`, `income_use`, `loan_start`, `loan_term_end`, `repaid_on`, `section_26_50_applies`, `year`, `scope_confirmed` |
 | `borrowing-expenses-schedule` | `loans`, `year`, `scope_confirmed`; optionally `other_borrowing_expenses`; see [Borrowing expenses schedule](#borrowing-expenses-schedule) |
-| `hire-purchase-schedule` | `amount_financed`, `balloon`, `timing`, `start_date`, `year`, `scope_confirmed`; `instalment`, `instalments` and optionally `frequency`, or `segments` in their place; optionally `deposit`, `trade_in`, `payout` and `gst`; see [Hire purchase schedule](#hire-purchase-schedule) |
-| `chattel-mortgage-schedule` | `amount_financed`, `instalments`, `balloon`, `timing`, `start_date`, `year`, `scope_confirmed`; `instalment` or `annual_rate`; optionally `frequency`, `deposit`, `trade_in`, `gst`, `substituted_accounting_period`, `fees`, `stamp_duty` and `division_40_cost`; see [Chattel mortgage schedule](#chattel-mortgage-schedule) |
+| `hire-purchase-schedule` | `amount_financed`, `balloon`, `timing`, `start_date`, `year`, `scope_confirmed`; `instalment`, `instalments` and optionally `frequency`, or `segments` in their place; optionally `deposit`, `deposit_date`, `trade_in`, `trade_in_date`, `payout` and `gst`; see [Hire purchase schedule](#hire-purchase-schedule) |
+| `chattel-mortgage-schedule` | `amount_financed`, `instalments`, `balloon`, `timing`, `start_date`, `year`, `scope_confirmed`; `instalment` or `annual_rate`; optionally `frequency`, `deposit`, `deposit_date`, `trade_in`, `trade_in_date`, `gst`, `substituted_accounting_period`, `fees`, `stamp_duty` and `division_40_cost`; see [Chattel mortgage schedule](#chattel-mortgage-schedule) |
 | `loan-transactions` | `opening_balance`, `annual_rate`, `start_date`, `end_date`, `transactions`, `year`, `scope_confirmed`; optionally `rate_changes`; see [Loan transactions](#loan-transactions) |
 | `business-capital-expenditure` | `items`, `year`, `scope_confirmed`; see [Business capital expenditure](#business-capital-expenditure) |
 | `balancing-adjustment` | `cost`, `termination_value`, `asset`, `years`, `year`, `scope_confirmed`; for a car, `car_limit`; see [Balancing adjustment](#balancing-adjustment) |
@@ -2410,9 +2410,29 @@ periods add up to the total interest.
 `deposit` and `trade_in` (an amount the financier credits as paid, such as a
 trade-in allowance) are paid at or before the start for the cost of the
 goods, and taken as paid or credited on the start date, which
-`gst.first_consideration_date` and the start journal use. They do not change
+`gst.first_consideration_date` and the start journal use, unless an earlier
+`deposit_date` or `trade_in_date` is given, below. They do not change
 the loan; with either, or `gst`, the result adds `deposit`, `trade_in` and
 `consideration`, the amount financed plus both.
+
+`deposit_date` and `trade_in_date` give an earlier day, on or before
+`start_date` and in its income year, on which the deposit was paid or the
+trade-in handed over and credited. An earlier day changes no amount: the
+notional loan principal counts what is paid or credited 'at or before the
+start' (s 240-25(3)). The result lists it in `paid_before_start` (`item`,
+`date`, `amount`), and `journals.before_start` gives its entry on that day
+(to `paid_before_start`, from `bank` or the `trade_in_allowance`), which the
+start entry clears. With `gst` other than `{"registered": false}` an earlier
+day is refused: a deposit held as security is not consideration until it is
+applied (GST Act s 99-5(1)) but a part payment is, and a trade-in may be
+applied to the price when handed over or only at the start, so the tax period
+the credit is attributable to (s 29-10) turns on facts the command is not
+given (`hire_purchase.deposit_date_gst_unsettled`,
+`hire_purchase.trade_in_date_gst_unsettled`). A date after the start
+(`hire_purchase.upfront_date_after_start`), before its income year
+(`hire_purchase.upfront_date_outside_year`, this worksheet's limit, as it is
+scoped to one year) or without a deposit or trade-in above nil
+(`hire_purchase.upfront_date_without_amount`) is refused.
 
 `journals` gives balanced journal lines, each `{"account", "debit",
 "credit"}` in cents: `start` (the asset at the consideration, less any input
@@ -2448,7 +2468,10 @@ seller, s 240-110 for the hirer, to the extent s 240-110(3) allows) and
 `payout.review` what a reviewer must establish. A payout with `gst` is
 refused.
 
-`gst` holds the hirer's GST facts: `registered`; when true, `accounting_basis`
+`gst` holds the hirer's GST facts: `registered` (`true` for a hirer registered
+or required to be registered for GST, `false` for one neither registered
+nor required to be registered for GST, GST Act s 11-5(d)); when true,
+`accounting_basis`
 (`cash` or `accruals`), `creditable_purpose` (a fraction from 0 to 1) and
 `asset` (`passenger_car`, a car GST Act s 69-10 applies to, or `other`); and
 for a passenger car `first_used_year`, `gst_inclusive_market_value`,
@@ -2457,7 +2480,14 @@ figure turns on, the result adds `total_consideration` (every component of
 the supply, the notional interest included, for an agreement entered into
 from 1 July 2012), `gst_payable` (1/11 of it, less luxury car tax for a car,
 rounded to the nearest cent, 0.5 up, as GST Act s 9-90 rounds GST, with
-the goods and the credit component taken as recorded on one tax invoice),
+the goods and the credit component taken as recorded on one tax invoice;
+`gst.tax_invoices` `separate` is refused, `hire_purchase.separate_invoices_unsupported`,
+unless `registered` is `false`, as each credit is then attributable to the
+tax period in which any consideration for its own acquisition is provided
+or, if earlier, an invoice relating to it is issued (s 29-10(1)), and the
+command is not told those days; a hirer neither registered nor required to
+be registered has no credit (s 11-5(d)), so `separate` beside
+`registered: false` gives the figures of one invoice),
 `full_input_tax_credit` (that GST, s 11-25), `input_tax_credit` (times the
 creditable purpose, rendered to cents half up) and `credit_on_interest`
 (1/11 of the notional interest times the creditable purpose), the journals'
@@ -2465,7 +2495,8 @@ allocation of the credit to the interest, booked through
 `deferred_interest_gst`; it is not a credit of its own.
 `gst.attributable` states the tax period: the whole credit up front, on a
 cash basis too (GST Act ss 29-10(1) and 158-5). A missing fact gives no
-figure, and `gst.missing` names it; an unregistered hirer's credit is nil.
+figure, and `gst.missing` names it; the credit of a hirer neither registered
+nor required to be registered is nil.
 
 `first_used_year` may come before the agreement's year, as for a car first
 used under an earlier hire. A passenger car worth more than the car limit for
@@ -2480,13 +2511,18 @@ must reconcile to the agreement and luxury car tax and agree with separate
 cent rounding for each supply under GST Act s 9-90. Enter zero for both finance
 amounts where there is no finance charge. Without that evidence, `gst.review`
 explains the missing figure. If the invoice rounds GST differently, review the
-figures with the preparer.
+figures with the preparer. `gst.separate_tax_invoice` describes one held tax
+invoice that separately identifies the 2 supplies; it is not
+`gst.tax_invoices` `separate` (the goods and the credit on 2 tax invoices),
+which is refused for a registered hirer, with or without
+`separate_tax_invoice`.
 
 GST Act s 69-10(1) limits the goods credit to 1/11 of the car limit. The tax
 on the separate taxable finance supply is added, and the creditable-purpose
 fraction applies to both. See the ATO's GST issues register 'Financial services
 - questions and answers', issues 1.1, 1.2 and 1.17. The worksheet leaves the
-attribution date and GST journals for these separate supplies to the preparer.
+attribution date and GST journals for these separately identified supplies on
+one held tax invoice to the preparer.
 
 The ATO's Albert example ('GST – Hire purchase and leasing') prints a credit
 of $3,654.54, one-eleventh of $40,200; the worksheet gives $3,654.55, as
@@ -2555,14 +2591,27 @@ income, which the caller establishes; where the lender's statements give the
 interest, that figure is used (TR 93/16 para 2).
 
 `deposit`, `trade_in` and `gst` take the facts `hire_purchase_schedule` takes;
-with any of them the result adds `deposit`, `trade_in` and `price`. A
+with any of them, a financed fee or duty, or `division_40_cost`, the result
+adds `deposit`, `trade_in` and `price` (with `financed_charges` before the
+price when a fee or the duty is financed). A
 registered purchaser's credit is on the price alone, as the loan is an input
 taxed financial supply (GST Act s 40-5(1)): `gst_payable` (1/11 of the price,
 less luxury car tax for a car, rounded to the cent), `full_input_tax_credit`
 (for a passenger car worth more than the car limit and not quoted for, no
 more than 1/11 of the limit, s 69-10(1)) and `input_tax_credit` (times the
 creditable purpose). `gst.attributable` states the tax period, from the ATO's
-GST issues register (issue 1.21). A rate below nil or of 100% a month or
+GST issues register (issue 1.21). `gst.tax_invoices` (`one` or `separate`)
+gives the same figures either way, as the loan is already a separate supply
+that carries no GST.
+
+`deposit_date` and `trade_in_date` work as for `hire_purchase_schedule`, on
+or before `start_date` and in its income year (or accounting period), with
+the same refusals. An earlier day changes no amount: the price is the same
+consideration, and the Division 40 cost's first element is worked out when
+the goods are first held and counts what was paid to hold them, whenever
+paid (ITAA 1997 s 40-180(1)). The `deposit` and `trade_in` steps then say
+they were paid or credited before the purchase, and `paid_before_start`
+lists them. A rate below nil or of 100% a month or
 more, both or neither of `instalment` and `annual_rate`, `annual_rate` with
 other instalments, a balloon that alone repays the loan at the stated rate
 and a rounded instalment that moves the last instalment by more than a whole
@@ -5738,11 +5787,15 @@ total_refund     = gst_refund + wine_tax_refund
 ```
 
 Both refunds are nil unless every condition holds. An item failing a
-Subdivision 168-A condition does not count towards $300; where the total
-reaches $300 only with items exported after 60 days, the command refuses
-(`tourist_refund.threshold_unsettled`) when every other claim condition holds (as
-the sources read do not settle it), and otherwise returns an ineligible result
-listing every failing condition with nil refunds.
+Subdivision 168-A condition does not count towards $300. Reg 168-5.04 counts
+items from the same registered entity without a time limit, but whether goods
+exported more than 60 days after acquisition (reg 168-5.09) can make up the
+$300 for the other goods is not settled by the Act or regulations; the ABF
+counts only purchases made within 60 days of departure. Where the total
+reaches $300 only with such goods, the command refuses
+(`tourist_refund.threshold_unsettled`) rather than decide it when every other
+claim condition holds, and otherwise returns an ineligible result listing
+every failing condition with nil refunds.
 Wine tax refunded or credited earlier is refused. The refund is the unrounded
 amount displayed to the cent and not rounded for cash: regs 168-5.11 and
 25-5.04 round a cash payment to 5 cents, and the ABF states that it pays no

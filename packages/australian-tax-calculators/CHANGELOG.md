@@ -4,6 +4,26 @@
 
 ### Added
 
+- `hire-purchase-schedule` and `chattel-mortgage-schedule` take optional
+  `deposit_date` and `trade_in_date`, on or before `start_date` and in its
+  income year (or accounting period), and the GST fact `tax_invoices` (`one`
+  or `separate`). An earlier day changes no amount (ITAA 1997 s 240-25(3),
+  s 40-180(1)); the result lists it in `paid_before_start`, and the hire
+  purchase journals give it its own entry. An earlier day beside GST facts
+  other than `registered: false`, and a hire purchase on separate tax
+  invoices for a hirer registered or not saying, are refused, as the
+  credit's tax period then turns on facts not given (GST Act ss 29-10 and
+  99-5). A hirer neither registered nor required to be registered has no
+  input tax credit (s 11-5(d)), so
+  separate invoices beside `registered: false` give the figures of one
+  invoice. New codes
+  `hire_purchase.deposit_date_gst_unsettled`,
+  `hire_purchase.trade_in_date_gst_unsettled`,
+  `hire_purchase.separate_invoices_unsupported`,
+  `hire_purchase.upfront_date_after_start`,
+  `hire_purchase.upfront_date_outside_year` and
+  `hire_purchase.upfront_date_without_amount`. Results without the new inputs
+  are unchanged.
 - `chattel-mortgage-schedule` takes optional dated `fees` and `stamp_duty`
   (`date`, `amount`, `financed`), incurred in the income year the loan is
   made, and `division_40_cost` (`car_limit`). Fees are listed apart as
