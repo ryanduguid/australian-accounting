@@ -3054,15 +3054,17 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
         "hire-purchase-schedule" => {
             // Optional: the level regime's instalment, their number and
             // frequency, or segments in their place; a deposit, trade-in,
-            // payout and GST facts.
+            // the days they were paid or credited, payout and GST facts.
             let [instalment, deposit, trade_in] =
                 ["instalment", "deposit", "trade_in"].map(|key| optional(v, key, Dec));
-            let [instalments, frequency] =
-                ["instalments", "frequency"].map(|key| optional(v, key, Raw));
+            let [instalments, frequency, deposit_date, trade_in_date] =
+                ["instalments", "frequency", "deposit_date", "trade_in_date"]
+                    .map(|key| optional(v, key, Raw));
             let [segments, payout, gst] =
                 ["segments", "payout", "gst"].map(|key| optional(v, key, Json));
             let (instalment, deposit, trade_in) = (instalment?, deposit?, trade_in?);
             let (instalments, frequency) = (instalments?, frequency?);
+            let (deposit_date, trade_in_date) = (deposit_date?, trade_in_date?);
             let (segments, payout, gst) = (segments?, payout?, gst?);
             engine::hire_purchase_schedule(&engine::HirePurchaseArgs {
                 amount_financed: &a[0],
@@ -3074,7 +3076,9 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
                 timing: &a[2],
                 start_date: &a[3],
                 deposit: deposit.as_ref(),
+                deposit_date: deposit_date.as_ref(),
                 trade_in: trade_in.as_ref(),
+                trade_in_date: trade_in_date.as_ref(),
                 payout: payout.as_ref(),
                 gst: gst.as_ref(),
                 year: &a[4],
@@ -3083,12 +3087,16 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
         }
         "chattel-mortgage-schedule" => {
             // Optional: the instalment or the annual rate (one of them), the
-            // frequency, a deposit, trade-in, GST facts, a substituted
-            // accounting period, fees, stamp duty and the Division 40 cost.
+            // frequency, a deposit, trade-in, the days they were paid or
+            // credited, GST facts, a substituted accounting period, fees,
+            // stamp duty and the Division 40 cost.
             let [instalment, annual_rate, deposit, trade_in] =
                 ["instalment", "annual_rate", "deposit", "trade_in"]
                     .map(|key| optional(v, key, Dec));
-            let frequency = optional(v, "frequency", Raw)?;
+            let [frequency, deposit_date, trade_in_date] =
+                ["frequency", "deposit_date", "trade_in_date"].map(|key| optional(v, key, Raw));
+            let (frequency, deposit_date, trade_in_date) =
+                (frequency?, deposit_date?, trade_in_date?);
             let gst = optional(v, "gst", Json)?;
             let period = optional(v, "substituted_accounting_period", Json)?;
             let [fees, stamp_duty, cost] =
@@ -3106,7 +3114,9 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
                 timing: &a[3],
                 start_date: &a[4],
                 deposit: deposit.as_ref(),
+                deposit_date: deposit_date.as_ref(),
                 trade_in: trade_in.as_ref(),
+                trade_in_date: trade_in_date.as_ref(),
                 gst: gst.as_ref(),
                 substituted_accounting_period: period.as_ref(),
                 fees: fees.as_ref(),

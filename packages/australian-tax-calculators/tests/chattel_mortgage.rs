@@ -970,8 +970,9 @@ fn the_term_s_last_day_counts_months_as_borrowing_expenses_does() {
     assert_eq!(deduction["rates"]["remaining_loan_period_days"], "1827");
 }
 
-/// A fee is for borrowing the money only up to the term's last day: for the
-/// 3-month loan from 15 July 2026, 14 October 2026.
+/// This worksheet takes a fee only up to the term's last day, as its limit and
+/// not as a finding under s 25-25(1): for the 3-month loan from 15 July 2026,
+/// 14 October 2026.
 #[test]
 fn a_fee_after_the_term_s_last_day_is_refused() {
     let fee = |date: &str| json!({"fees": [charge(date, "10.00", false)]});

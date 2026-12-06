@@ -212,10 +212,9 @@ impl Charges {
         })
     }
 
-    /// Whether the price is worked: the cost is asked for, or a fee or the
-    /// duty is financed and so comes out of the price.
-    pub(super) fn priced(&self) -> bool {
-        self.car_limit.is_some() || self.fees.iter().chain(&self.duty).any(|c| c.financed)
+    /// Whether the Division 40 cost is asked for.
+    pub(super) fn cost_asked(&self) -> bool {
+        self.car_limit.is_some()
     }
 
     /// The fees and duty the amount financed includes.

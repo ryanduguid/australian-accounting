@@ -17,6 +17,7 @@ mod journals;
 mod loan_transactions;
 mod regime;
 mod statement;
+mod upfront;
 
 pub use chattel_mortgage::{ChattelMortgageArgs, chattel_mortgage_schedule};
 pub use loan_transactions::{LoanTransactionsArgs, loan_transactions};
@@ -30,6 +31,7 @@ use super::{
 use crate::dates;
 use crate::decimal::{Calc, Decimal, Rounding};
 use regime::{Regime, Unit};
+use upfront::Upfront;
 
 const KIND: &str = "hire_purchase_schedule";
 
@@ -82,7 +84,9 @@ pub struct HirePurchaseArgs<'a> {
     pub timing: &'a Arg,
     pub start_date: &'a Arg,
     pub deposit: Option<&'a Arg>,
+    pub deposit_date: Option<&'a Arg>,
     pub trade_in: Option<&'a Arg>,
+    pub trade_in_date: Option<&'a Arg>,
     pub payout: Option<&'a Arg>,
     pub gst: Option<&'a Arg>,
     pub year: &'a Arg,
@@ -813,21 +817,64 @@ fn payout_without_gst(
     Ok(payout)
 }
 
+/// The journals, from the rendered result and the worked amounts.
+fn journal_lines(
+    out: &Value,
+    start: i64,
+    financed: &Decimal,
+    upfront: &[Upfront; 2],
+    gst_worked: Option<&gst::Worked>,
+    periods: &[Period],
+    payout: Option<&Payout>,
+) -> Result<Value> {
+    let [deposit, trade_in] = upfront;
+    let facts = journals::Facts {
+        start,
+        financed,
+        deposit: &deposit.amount,
+        deposit_day: deposit.day,
+        trade_in: &trade_in.amount,
+        trade_in_day: trade_in.day,
+        gst: booked(out, gst_worked),
+        periods,
+        payout: payout.map(|p| (p.day, amount(out, "balance_at_payout"), p.amount.clone())),
+        whole_term: payout.is_none(),
+    };
+    precise(|| journals::journals(&facts))
+}
+
+/// The deposit and trade-in, the payout and the GST facts, in that order,
+/// refusing a dated deposit or trade-in the GST facts leave unsettled.
+fn upfront_payout_gst(
+    args: &HirePurchaseArgs,
+    agreement: &Agreement,
+    start: i64,
+) -> Result<([Upfront; 2], Option<Payout>, gst::Facts)> {
+    let upfront = upfront::both(
+        (args.deposit, args.deposit_date),
+        (args.trade_in, args.trade_in_date),
+        start,
+        &income_year,
+        true,
+    )?;
+    let payout = payout_without_gst(args, agreement, start)?;
+    let gst_facts = gst::read(args.gst, true)?;
+    upfront::gst_settled(&upfront, start, &gst_facts, args.gst.is_some(), true)?;
+    Ok((upfront, payout, gst_facts))
+}
+
 pub fn hire_purchase_schedule(args: &HirePurchaseArgs) -> Result<Value> {
     let year = scope(args.scope_confirmed, args.year, KIND)?;
     let (agreement, start, level) = agreement(args, &year)?;
-    let deposit = optional_money(args.deposit)?;
-    let trade_in = optional_money(args.trade_in)?;
-    let payout = payout_without_gst(args, &agreement, start)?;
-    let gst_facts = gst::read(args.gst, true)?;
-    let financed = &agreement.financed;
+    let (upfront, payout, gst_facts) = upfront_payout_gst(args, &agreement, start)?;
+    let (deposit, trade_in) = (&upfront[0].amount, &upfront[1].amount);
     let (r, rows, periods, steps, gst_worked) = precise(|| {
         amounts(
             args,
             &agreement,
             start,
             level.as_ref(),
-            [&deposit, &trade_in],
+            [deposit, trade_in],
             &gst_facts,
             payout.as_ref(),
         )
@@ -835,22 +882,17 @@ pub fn hire_purchase_schedule(args: &HirePurchaseArgs) -> Result<Value> {
     let unit = agreement.regime.unit;
     let car_limit = gst_worked.as_ref().and_then(|w| w.car_limit.as_ref());
     let mut out = derived_result(KIND, &year, steps, rates(&r, unit, true, car_limit)?)?;
-    let facts = journals::Facts {
+    let journals = journal_lines(
+        &out,
         start,
-        financed,
-        deposit: &deposit,
-        trade_in: &trade_in,
-        gst: booked(&out, gst_worked.as_ref()),
-        periods: &periods,
-        payout: payout
-            .as_ref()
-            .map(|p| (p.day, amount(&out, "balance_at_payout"), p.amount.clone())),
-        whole_term: payout.is_none(),
-    };
-    let journals = precise(|| journals::journals(&facts))?;
+        &agreement.financed,
+        &upfront,
+        gst_worked.as_ref(),
+        &periods,
+        payout.as_ref(),
+    )?;
     let (years, across) = precise(|| by_income_year(&periods, income_year))?;
-    let upfront = !deposit.is_zero() || !trade_in.is_zero();
-    let first = first_consideration(&periods, start, upfront);
+    let first = first_consideration(&periods, start, !deposit.is_zero() || !trade_in.is_zero());
     // The balloon falls due at the end of the term, after an instalment in advance.
     out["balloon_date"] = json!(dates::format(unit.date(start, agreement.term())));
     out["schedule"] = Value::Array(rows);
@@ -858,6 +900,9 @@ pub fn hire_purchase_schedule(args: &HirePurchaseArgs) -> Result<Value> {
     out["interest_across_30_june"] = across;
     out["journals"] = journals;
     out["gst"] = gst::summary(&gst_facts, &dates::format(first));
+    if let Some(earlier) = upfront::paid_before(&upfront, start) {
+        out["paid_before_start"] = earlier;
+    }
     if let Some(payout) = &payout {
         out["payout"] = payout_summary(&out, payout);
     }
