@@ -2,21 +2,17 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-"""Exercise the merge gates: result rules, job lists and the removed-job tripwire."""
+"""Hold the merge gates' wiring: each gate runs the pinned released
+`release-policy check-gates` on its own workflow and needs every job. The
+command's own behaviour is tested in ryanduguid/release-policy.
+"""
 
-import json
-import os
 import re
-import shutil
-import subprocess
-import sys
-import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github/workflows"
-CHECK = ROOT / ".github/ci/check_gates.py"
 # Each aggregate that branch protection requires or can require, or that a
 # required one needs.
 GATES = {
@@ -32,21 +28,33 @@ GATES = {
     "joined-fixtures.yml": "public-fixtures-gates",
     "readme-quick-start.yml": "readme-quick-start-gates",
 }
-SAMPLE = """name: ci
-on: [push]
-jobs:
-  lint:
-    runs-on: ubuntu-latest
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          echo "  looks: like a key"
-  ci-gates:
-    needs: [lint, test]
-"""
-SAMPLE_PATH = ".github/workflows/ci.yml"
-OK = {"lint": {"result": "success"}, "test": {"result": "success"}}
+# Each gate's step before it runs the command: download, verify, then extract.
+DOWNLOAD = [
+    "set -euo pipefail",
+    'archive="$RUNNER_TEMP/release-policy-${POLICY_VERSION}-x86_64-unknown-linux-musl.tar.gz"',
+    """curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 -o "$archive" \\""",
+    '  "https://github.com/ryanduguid/release-policy/releases/download/v${POLICY_VERSION}'
+    '/release-policy-${POLICY_VERSION}-x86_64-unknown-linux-musl.tar.gz"',
+    """printf '%s  %s\\n' "$POLICY_SHA256" "$archive" | sha256sum --check""",
+    'tar -xzf "$archive" -C "$RUNNER_TEMP" release-policy',
+]
+CALL = '          "$RUNNER_TEMP/release-policy" check-gates '
+# The one whole-expression name form the command resolves to its 2 literal results.
+CONDITIONAL = re.compile(
+    r"\$\{\{\s*matrix\.\w+\s*==\s*'(?:[^']|'')*'\s*&&\s*'(?:[^']|'')+'\s*\|\|\s*'(?:[^']|'')+'\s*\}\}"
+)
+
+
+def job_ids(text: str) -> set[str]:
+    """The job ids of a workflow: two-space keys in its jobs block, comments aside."""
+    jobs = text.split("\njobs:\n", 1)[1]
+    ids: set[str] = set()
+    for line in jobs.splitlines():
+        if line[:1] not in ("", " ", "#"):
+            break  # the next top-level key ends the jobs block
+        if line.startswith("  ") and line[2:3] not in ("", " ", "#"):
+            ids.add(line[2:].split(":", 1)[0])
+    return ids
 
 
 def gate_job(workflow: str, gate: str) -> str:
@@ -72,19 +80,6 @@ def app_ci_selections() -> tuple[dict[str, set[str]], list[str]]:
     }
     paths = source.split("pub const PATH_JOBS", 1)[1].split("];", 1)[0]
     return jobs, re.findall(r'"([\w-]+)"', paths.split("= [", 1)[1])
-
-
-def git(cwd: Path, *args: str) -> bytes:
-    executable = shutil.which("git")
-    if executable is None:
-        raise FileNotFoundError("Git is required for the repository fixtures")
-    identity = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
-                "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
-    # Fixed test arguments run the resolved Git executable without a shell.
-    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-    return subprocess.run(  # nosec B603
-        [executable, *args], cwd=cwd, check=True, capture_output=True, env={**os.environ, **identity},
-    ).stdout
 
 
 class GateWiringTests(unittest.TestCase):
@@ -166,7 +161,7 @@ class GateWiringTests(unittest.TestCase):
             selections = f"{app} crates" if workflow == "ci.yml" else app
             self.assertIn("run: cargo build --locked --quiet", gate)
             self.assertIn(f"run: tools/ci-tools/target/debug/ci-tools app-ci gate {selections}\n", gate)
-            self.assertIn(f"check_gates.py .github/workflows/{workflow} {GATES[workflow]} --no-results", gate)
+            self.assertIn(f"check-gates .github/workflows/{workflow} {GATES[workflow]} --no-results", gate)
             if workflow == "ci.yml":
                 packages = job_block(text, "packages")
                 self.assertNotIn("needs: changes", packages)
@@ -193,139 +188,131 @@ class GateWiringTests(unittest.TestCase):
         self.assertIn("run: cargo test --locked --release", job_block(owner, "fixture-screen"))
 
     def test_every_gate_runs_the_check_on_its_own_workflow_and_needs_every_job(self) -> None:
-        sys.path.insert(0, str(CHECK.parent))
-        try:
-            import check_gates
-        finally:
-            sys.path.pop(0)
         for workflow, gate in GATES.items():
             with self.subTest(workflow=workflow):
                 job = gate_job(workflow, gate)
                 self.assertIn("if: always()", job)
                 self.assertIn("fetch-depth: 2", job)
-                call = re.search(r"(?m)^        run: python3 \.github/ci/check_gates\.py (\S+) (\S+)(.*)$", job)
+                call = re.search(r'(?m)^          "\$RUNNER_TEMP/release-policy" check-gates (\S+) (\S+)(.*)$', job)
                 assert call is not None, workflow
                 self.assertEqual(call.group(1, 2), (f".github/workflows/{workflow}", gate))
                 needs = re.search(r"(?m)^    needs: \[(.*)\]$", job)
                 assert needs is not None, workflow
                 listed = {name.strip() for name in needs.group(1).split(",")}
                 text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
-                # check_gates.py exempts every argument after --exempt.
+                # check-gates exempts every argument after --exempt.
                 exempt = set(call.group(3).partition("--exempt")[2].split())
-                self.assertEqual(check_gates.job_ids(text) - {gate} - exempt, listed)
+                self.assertEqual(job_ids(text) - {gate} - exempt, listed)
 
 
-class CheckGatesTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self.tmp.name)
-        (self.root / ".github/workflows").mkdir(parents=True)
-        git(self.root, "init", "-q", "-b", "main")
+def readable_jobs(text: str) -> dict[str, list[str]]:
+    """Each job's lines, refusing a jobs block release-policy check-gates cannot read."""
+    if "\njobs:\n" not in text:
+        raise ValueError("no plain 'jobs:' line")
+    jobs: dict[str, list[str]] = {}
+    for line in text.split("\njobs:\n", 1)[1].splitlines():
+        if not line.strip() or line.lstrip(" \t").startswith("#"):
+            continue
+        if not line.startswith(" "):
+            break  # the next top-level key ends the jobs block
+        if line[2:3] != " ":
+            key = re.fullmatch(r"  ([A-Za-z_][\w-]*):\s*(?:#.*)?", line)
+            if key is None or key[1] in jobs:
+                raise ValueError(f"unreadable or repeated job key {line!r}")
+            jobs[key[1]] = []
+        elif jobs:
+            jobs[next(reversed(jobs))].append(line)
+        else:
+            raise ValueError(f"a line before the first job {line!r}")
+    if not jobs:
+        raise ValueError("no jobs")
+    return jobs
 
-    def tearDown(self) -> None:
-        self.tmp.cleanup()
 
-    def write(self, text: str) -> None:
-        (self.root / SAMPLE_PATH).write_text(text, encoding="utf-8")
+def job_names(lines: list[str]) -> list[str]:
+    """A job's name, if any, refusing properties the command reads as unknown."""
+    keys = [re.match(r"    ([\w-]+):(.*)$", line) for line in lines if line[4:5] not in ("", " ")]
+    if not lines or lines[0][4:5] in ("", " ") or None in keys:
+        raise ValueError("unreadable job property")
+    if len({key[1] for key in keys}) != len(keys):
+        raise ValueError("repeated job property")
+    for line, following in zip(lines, lines[1:]):
+        if line.startswith("    name:") and following[4:5] == " ":
+            raise ValueError("a name over more than one line")
+    names = [key[2].split(" #", 1)[0].strip() for key in keys if key[1] == "name"]
+    if any(not name or name[0] in ">|&*!" for name in names):
+        raise ValueError(f"a name the command cannot read: {names}")
+    return [name[1:-1] if name[0] in "'\"" and name[-1] == name[0] else name for name in names]
 
-    def check(self, results: dict, *extra: str, event: str = "push", body: str = "") -> tuple[int, str]:
-        env = {**os.environ, "RESULTS": json.dumps(results), "GITHUB_EVENT_NAME": event, "PR_BODY": body}
-        done = subprocess.run([sys.executable, str(CHECK), SAMPLE_PATH, "ci-gates", *extra], cwd=self.root,
-                              env=env, capture_output=True, text=True, check=False)
-        return done.returncode, (done.stdout + done.stderr).strip()
 
-    def test_results_and_completeness(self) -> None:
-        self.write(SAMPLE)
-        self.assertEqual(self.check(OK)[0], 0)
-        for bad in ("failure", "cancelled", "skipped"):
-            self.assertEqual(self.check({**OK, "test": {"result": bad}}), (1, "Jobs did not succeed: test"))
-        self.assertEqual(self.check({**OK, "test": {"result": "skipped"}}, "--no-results")[0], 0)
-        self.assertEqual(self.check({"lint": OK["lint"]}), (1, "Add these jobs to needs: test"))
-        self.assertEqual(self.check({"lint": OK["lint"]}, "--exempt", "test")[0], 0)
+def gate_contexts() -> set[str]:
+    contexts = set()
+    for workflow, gate in GATES.items():
+        names = job_names(readable_jobs((WORKFLOWS / workflow).read_text(encoding="utf-8"))[gate])
+        contexts.add(names[0] if names else gate)
+    return contexts
 
-    def test_every_job_key_spelling_is_seen_or_fails_closed(self) -> None:
-        for spelling in ("extra:", "'extra':", '"extra":', "extra :", "'extra' :", "extra: # note"):
-            with self.subTest(spelling=spelling):
-                self.write(SAMPLE + f"  {spelling}\n    runs-on: ubuntu-latest\n")
-                self.assertEqual(self.check(OK), (1, "Add these jobs to needs: extra"))
-        for unreadable in ("? extra", '"ex\\x74ra":'):
-            with self.subTest(unreadable=unreadable):
-                self.write(SAMPLE + f"  {unreadable}\n    runs-on: ubuntu-latest\n")
-                code, out = self.check(OK)
-                self.assertEqual(code, 1)
-                self.assertIn("Cannot read the job key", out)
-        self.write(SAMPLE.replace("\n  ", "\n    "))
-        self.assertIn("Cannot find ci-gates", self.check(OK)[1])
-        self.write(SAMPLE + "# note\nenv:\n  FOO: bar\n")
-        self.assertEqual(self.check(OK)[0], 0)
 
-    def test_the_workflow_must_be_inside_github_workflows(self) -> None:
-        self.write(SAMPLE)
-        (self.root / "elsewhere.yml").write_text(SAMPLE, encoding="utf-8")
-        for outside in ("elsewhere.yml", ".github/workflows/../../elsewhere.yml"):
-            env = {**os.environ, "RESULTS": json.dumps(OK), "GITHUB_EVENT_NAME": "push", "PR_BODY": ""}
-            done = subprocess.run([sys.executable, str(CHECK), outside, "ci-gates"], cwd=self.root,
-                                  env=env, capture_output=True, text=True, check=False)
-            self.assertEqual(done.returncode, 1, outside)
-            self.assertIn("is not a file in .github/workflows", done.stderr)
+def unresolved_names(text: str, contexts: set[str]) -> list[str]:
+    """Job names whose literal ends cannot rule out a gate's check name."""
+    found = []
+    for lines in readable_jobs(text).values():
+        for name in job_names(lines):
+            if "${{" not in name or CONDITIONAL.fullmatch(name):
+                continue
+            prefix, suffix = name.split("${{", 1)[0], name.rsplit("}}", 1)[-1]
+            if any(
+                len(c) >= len(prefix) + len(suffix) and c.startswith(prefix) and c.endswith(suffix)
+                for c in contexts
+            ):
+                found.append(name)
+    return found
 
-    def test_a_removed_job_needs_a_comment_declaring_it_on_a_pull_request(self) -> None:
-        without_test = SAMPLE.replace(
-            "  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n"
-            '          echo "  looks: like a key"\n',
-            "",
-        ).replace("[lint, test]", "[lint]")
-        lint_only = {"lint": OK["lint"]}
-        # A declaration naming a job that still exists (lint) would waive a later removal.
-        removed_message = f"These jobs were removed from {SAMPLE_PATH}: test"
-        cases = (("", removed_message), ("# removed-jobs: test\n", ""), ("# removed-jobs: tests\n", removed_message),
-                 ("# removed-jobs: lint, test\n", "declarations name jobs that still exist: lint"))
-        for comment, message in cases:
-            expected = 1 if message else 0
-            with self.subTest(comment=comment):
-                self.tearDown()
-                self.setUp()
-                self.write(SAMPLE)
-                git(self.root, "add", "-A")
-                git(self.root, "commit", "-q", "-m", "base")
-                git(self.root, "checkout", "-q", "-b", "feature")
-                self.write(comment + without_test)
-                git(self.root, "commit", "-q", "-am", "drop test")
-                git(self.root, "checkout", "-q", "main")
-                git(self.root, "merge", "-q", "--no-ff", "--no-edit", "feature")
-                code, out = self.check(lint_only, event="pull_request")
-                self.assertEqual(code, expected, out)
-                if message:
-                    self.assertIn(message, out)
-                # A push run never compares with a base, but a live-job declaration fails anywhere.
-                live = "still exist" in message
-                self.assertEqual(self.check(lint_only, event="push")[0], 1 if live else 0)
 
-    def test_a_renamed_workflow_is_compared_with_the_base_workflow_holding_its_gate(self) -> None:
-        self.write(SAMPLE)
-        git(self.root, "add", "-A")
-        git(self.root, "commit", "-q", "-m", "base")
-        git(self.root, "checkout", "-q", "-b", "feature")
-        (self.root / SAMPLE_PATH).unlink()
-        renamed = ".github/workflows/build.yml"
-        without_test = SAMPLE.replace("  test:\n    runs-on: ubuntu-latest\n", "  unit:\n    runs-on: ubuntu-latest\n")
-        (self.root / renamed).write_text(without_test.replace("[lint, test]", "[lint, unit]"), encoding="utf-8")
-        git(self.root, "add", "-A")
-        git(self.root, "commit", "-q", "-m", "rename and drop test")
-        git(self.root, "checkout", "-q", "main")
-        git(self.root, "merge", "-q", "--no-ff", "--no-edit", "feature")
-        env = {**os.environ, "RESULTS": json.dumps({"lint": OK["lint"], "unit": OK["test"]}),
-               "GITHUB_EVENT_NAME": "pull_request"}
-        done = subprocess.run([sys.executable, str(CHECK), renamed, "ci-gates"], cwd=self.root, env=env,
-                              capture_output=True, text=True, check=False)
-        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
-        self.assertIn(f"These jobs were removed from {renamed}: test", done.stderr)
+class BaseReadabilityTests(unittest.TestCase):
+    """On a pull request the command reads every base workflow, so a workflow it cannot read,
+    or a job name it cannot rule out, passes its own pull request and then fails the gates of
+    every later one, including the fix. Refuse both on the pull request that adds them."""
 
-    def test_a_missing_merge_parent_fails_closed(self) -> None:
-        self.write(SAMPLE)
-        git(self.root, "add", "-A")
-        git(self.root, "commit", "-q", "-m", "only")
-        self.assertNotEqual(self.check(OK, event="pull_request")[0], 0)
+    def test_every_workflow_is_readable_with_no_name_that_could_be_a_gate(self) -> None:
+        contexts = gate_contexts()
+        for workflow in sorted(WORKFLOWS.glob("*.yml")):
+            with self.subTest(workflow=workflow.name):
+                self.assertEqual(unresolved_names(workflow.read_text(encoding="utf-8"), contexts), [])
+
+    def test_the_guard_refuses_what_locks_the_gates_out(self) -> None:
+        contexts = gate_contexts()
+        job = "  build:\n    runs-on: ubuntu-latest\n"
+        named = "on: push\njobs:\n  build:\n    name: {}\n    runs-on: ubuntu-latest\n"
+        self.assertEqual(unresolved_names(named.format("${{ matrix.name }}"), contexts), ["${{ matrix.name }}"])
+        self.assertEqual(unresolved_names(named.format("Analyze ${{ matrix.name }}"), contexts), [])
+        for broken in (
+            f"on: push\njobs: # every job\n{job}",
+            f"on: push\njobs:\n{job}{job}",
+            f"on: push\njobs:\n{job}    runs-on: windows-latest\n",
+            "on: push\njobs:\n  build:\n    name: >\n      Build\n",
+            "on: push\njobs:\n  build:\n    name: Build\n      it\n",
+        ):
+            with self.subTest(broken=broken), self.assertRaises(ValueError):
+                unresolved_names(broken, contexts)
+
+
+class PinTests(unittest.TestCase):
+    def test_every_gate_verifies_the_same_pinned_archive_before_running_it(self) -> None:
+        pins = set()
+        for workflow, gate in GATES.items():
+            with self.subTest(workflow=workflow):
+                job = job_block((WORKFLOWS / workflow).read_text(encoding="utf-8"), gate)
+                self.assertEqual(job.count(CALL), 1)
+                script = job.split(CALL, 1)[0].rsplit("        run: |\n", 1)[1]
+                self.assertEqual(script.splitlines(), ["          " + line for line in DOWNLOAD])
+                pins.add(tuple(re.findall(r"(?m)^          (POLICY_VERSION|POLICY_SHA256): (.+)$", job)))
+        self.assertEqual(len(pins), 1, pins)
+        self.assertEqual([key for key, _ in next(iter(pins))], ["POLICY_VERSION", "POLICY_SHA256"])
+        copies = [
+            w.name for w in WORKFLOWS.glob("*.yml") for _ in range(w.read_text(encoding="utf-8").count("POLICY_SHA256: "))
+        ]
+        self.assertEqual(len(copies), len(GATES), copies)
 
 
 if __name__ == "__main__":
