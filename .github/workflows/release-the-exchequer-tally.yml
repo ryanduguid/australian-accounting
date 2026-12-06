@@ -30,10 +30,10 @@ jobs:
       artifact-stem: the-exchequer-tally
       required-checks: |
         .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
-        .github/workflows/ci.yml: the-exchequer-tally / check (ubuntu-latest)
-        .github/workflows/ci.yml: the-exchequer-tally / check (windows-latest)
-        .github/workflows/ci.yml: the-exchequer-tally / check (macos-latest)
-        .github/workflows/ci.yml: the-exchequer-tally / dependency-audit
+        .github/workflows/ci.yml: rust the-exchequer-tally / check (ubuntu-latest)
+        .github/workflows/ci.yml: rust the-exchequer-tally / check (windows-latest)
+        .github/workflows/ci.yml: rust the-exchequer-tally / check (macos-latest)
+        .github/workflows/ci.yml: rust the-exchequer-tally / dependency-audit
         .github/workflows/boundaries.yml: boundaries
         .github/workflows/codeql.yml: Analyze Rust
         .github/workflows/codeql.yml: codeql-gates

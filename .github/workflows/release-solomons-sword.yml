@@ -30,10 +30,10 @@ jobs:
       artifact-stem: solomons-sword
       required-checks: |
         .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
-        .github/workflows/ci.yml: solomons-sword / check (ubuntu-latest)
-        .github/workflows/ci.yml: solomons-sword / check (windows-latest)
-        .github/workflows/ci.yml: solomons-sword / check (macos-latest)
-        .github/workflows/ci.yml: solomons-sword / dependency-audit
+        .github/workflows/ci.yml: rust solomons-sword / check (ubuntu-latest)
+        .github/workflows/ci.yml: rust solomons-sword / check (windows-latest)
+        .github/workflows/ci.yml: rust solomons-sword / check (macos-latest)
+        .github/workflows/ci.yml: rust solomons-sword / dependency-audit
         .github/workflows/boundaries.yml: boundaries
         .github/workflows/codeql.yml: Analyze Rust
         .github/workflows/codeql.yml: codeql-gates

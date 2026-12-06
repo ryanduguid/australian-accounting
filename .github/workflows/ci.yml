@@ -59,7 +59,7 @@ jobs:
         run: tools/ci-tools/target/debug/ci-tools app-ci mcp-python-matrix >> "$GITHUB_OUTPUT"
 
   packages:
-    name: ${{ matrix.package }}
+    name: package ${{ matrix.package }}
     permissions:
       contents: read
       id-token: write # ci-package.yml's codecov job authenticates its upload with OIDC.
@@ -111,7 +111,7 @@ jobs:
   # workflow calls it ([package.metadata.ci] workflow). umbrella-parity skips
   # with it.
   rust:
-    name: ${{ matrix.package }}
+    name: rust ${{ matrix.package }}
     needs: crates
     if: needs.crates.result == 'success' && needs.crates.outputs.run == 'true'
     strategy:
