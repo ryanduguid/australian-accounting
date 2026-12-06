@@ -4,21 +4,23 @@
 
 """Run each component's existing suite from its own working directory.
 
-ci.yml's rust job runs the same cargo test for the crates rust_crates.py lists
-for it, on Linux, Windows and macOS, so this file leaves those crates out.
+ci.yml's rust job runs the same cargo test for every crate whose manifest names
+no workflow of its own ([package.metadata.ci] workflow), on Linux, Windows and macOS, so this file leaves those crates out.
 """
 
-import runpy
 import subprocess
 import sys
+import tomllib
 
 import pytest
 
 from test_boundaries import APPLICATIONS, DATASETS, ENGINES, ROOT, RUST_APPLICATIONS, RUST_ENGINES
 
 CI_YML_CRATES = {
-    f"{crate['root']}/{crate['package']}"
-    for crate in runpy.run_path(str(ROOT / ".github/ci/rust_crates.py"))["crates"](ci_yml=True)
+    manifest.parent.relative_to(ROOT).as_posix()
+    for manifest in [*ROOT.glob("packages/*/Cargo.toml"), *ROOT.glob("apps/*/Cargo.toml")]
+    if "workflow" not in tomllib.loads(manifest.read_text(encoding="utf-8"))["package"]
+    .get("metadata", {}).get("ci", {})
 }
 
 

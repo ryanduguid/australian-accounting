@@ -465,3 +465,74 @@ fn an_untagged_version_runs_on_every_main_push() {
         assert!(!pending(&format!("{package}/v{version}")), "{package}");
     }
 }
+
+/// `PACKAGES` is every folder under packages/ but the rates dataset, so the
+/// cases that walk it reach every engine, as the root tests' list did.
+#[test]
+fn the_engine_list_follows_the_packages_folder() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages");
+    let mut found: Vec<String> = std::fs::read_dir(root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .filter(|name| name != "au-tax-rates-data")
+        .collect();
+    found.sort();
+    assert_eq!(found, PACKAGES);
+}
+
+/// A change inside one engine runs that engine alone, and a change to an
+/// application alone runs none, since no engine depends on one.
+#[test]
+fn a_change_to_one_engine_does_not_run_another() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let apps: Vec<String> = std::fs::read_dir(root.join("apps"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    for package in PACKAGES {
+        let siblings: Vec<String> = PACKAGES
+            .iter()
+            .filter(|other| **other != package)
+            .map(|other| format!("packages/{other}/engine.py"))
+            .collect();
+        assert!(should_run(
+            package,
+            &[format!("packages/{package}/engine.py")]
+        ));
+        assert!(!should_run(package, &siblings), "{package}");
+        for app in &apps {
+            assert!(
+                !should_run(package, &[format!("apps/{app}/module.py")]),
+                "{package} {app}"
+            );
+        }
+    }
+}
+
+/// A dispatch, a new branch and a force push give no list of changed paths:
+/// selection fails open rather than skip a gate.
+#[test]
+fn an_unknown_comparison_point_runs_every_gate() {
+    for package in PACKAGES {
+        assert!(should_run(package, &[]), "{package}");
+    }
+}
+
+/// Each Rust engine's release version is the one its Cargo.toml declares.
+#[test]
+fn component_and_root_routing_takes_the_cargo_version() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for package in PACKAGES {
+        let directory = root.join("packages").join(package);
+        if directory.join("pyproject.toml").is_file() {
+            continue;
+        }
+        let text = std::fs::read_to_string(directory.join("Cargo.toml")).unwrap();
+        let cargo: toml::Table = toml::from_str(&text).unwrap();
+        assert_eq!(
+            project_version(package, &root).unwrap(),
+            cargo["package"]["version"].as_str().unwrap(),
+            "{package}"
+        );
+    }
+}

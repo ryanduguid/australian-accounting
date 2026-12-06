@@ -9,7 +9,7 @@ repository = "https://github.com/ryanduguid/australian-accounting"
 publish = false
 
 # What CI runs: the command it smokes, with these arguments, from its own
-# workflow rather than ci.yml (.github/ci/rust_crates.py).
+# workflow rather than ci.yml (tools/ci-tools).
 [package.metadata.ci]
 binary = "lodgeit-adapter"
 smoke = "contract"
