@@ -185,6 +185,12 @@ pub fn linked(root: &Path) -> Result<Vec<String>, Stop> {
             let package = spec.get("package").map_or(Ok(name.clone()), |package| {
                 text(Some(package), &where_, "package")
             })?;
+            // The names reach `$GITHUB_OUTPUT`, where a line break starts a new output.
+            if package.chars().any(char::is_control) {
+                return Err(Stop::Failed(format!(
+                    "{where_}: dependency {package:?} holds a control character"
+                )));
+            }
             found.push(package);
         }
     }

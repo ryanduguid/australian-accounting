@@ -391,3 +391,25 @@ fn the_repository_lists_through_the_command() {
     );
     assert_eq!(lines[5], "parity-engines=");
 }
+
+/// A control character would add lines to `$GITHUB_OUTPUT`, where the names go.
+#[test]
+fn a_linked_name_holding_a_control_character_is_refused() {
+    let scratch = TempDir::new().unwrap();
+    for (spec, name) in [
+        ("\"a\\nrun=false\" = { path = \"x\" }", "\"a\\nrun=false\""),
+        ("gst = { path = \"x\", package = \"a\\rb\" }", "\"a\\rb\""),
+    ] {
+        write(
+            scratch.path(),
+            "apps/au-accounting/Cargo.toml",
+            &format!("[package]\nname = \"au-accounting\"\n[dependencies]\n{spec}\n"),
+        );
+        assert_eq!(
+            crates::linked(scratch.path()),
+            Err(Stop::Failed(format!(
+                "apps/au-accounting/Cargo.toml: dependency {name} holds a control character"
+            )))
+        );
+    }
+}
