@@ -70,11 +70,11 @@ Intended differences (a test in `tests/release.rs` pins each, except the refusal
 
 Replaces `.github/ci/app_ci.py`: `select <app>`, `gate <app> [<app> ...]` and `mcp-python-matrix`, with the same arguments, environment variables (`GITHUB_EVENT_NAME`, `GITHUB_REF`, `CI_APP_SELECTED`, `CI_PATHS`, `RESULTS`), output lines, messages and exit codes. Each workflow step that ran the script now builds `tools/ci-tools` in a step of its own and runs the binary; a build failure fails the job, and a failed selection or gate fails closed as before. `select crates` lists the crates with module `crates`, the same list `ci-tools orphan-tests` reads, and `orphan-tests` takes the MCP matrix rows from `mcp_python_matrix`, so each has one source. The cases of the script's tests in `tests/test_ci_gates.py` are in `tests/app_ci.rs`; the workflow wiring tests stay in Python.
 
-It replaces the earlier `ci-tools rust-crates` command too, which no workflow called: its `ci-matrix` and `parity` lines are part of `app-ci select crates`. `rust_crates.py` keeps `crates()` and `linked()`, without a command line, for the root tests that still call them.
+It replaces the earlier `ci-tools rust-crates` command too, which no workflow called: its `ci-matrix` and `parity` lines are part of `app-ci select crates`. `.github/ci/rust_crates.py` is deleted: the root tests' cases for its `crates()` and `linked()` are in `tests/rust_crates.rs`, and `tests/test_components.py` reads the manifests' `[package.metadata.ci] workflow` keys itself to leave out the crates ci.yml tests.
 
 ## `ci-tools select-package`
 
-Replaces `.github/ci/select_package.py` in `ci-package.yml`: the same package name rule, NUL-delimited paths on stdin, `--on-main` tag check and `run=` line. Its CLI cases from `tests/test_ci_gates.py` are in `tests/select_package.rs`. The script keeps `should_run`, `project_version` and `release_pending`, without its command line, for `tests/test_boundaries.py` and `tests/test_rust_engine.py`.
+Replaces `.github/ci/select_package.py` in `ci-package.yml`: the same package name rule, NUL-delimited paths on stdin, `--on-main` tag check and `run=` line. Its CLI cases from `tests/test_ci_gates.py` are in `tests/select_package.rs`. The script is deleted: the cases in `tests/test_boundaries.py` and `tests/test_rust_engine.py` that called its `should_run`, `project_version` and `release_pending` are in `tests/select_package.rs`, and the workflow halves of those cases stay in Python.
 
 Intended differences, for both commands:
 
@@ -105,11 +105,6 @@ Intended differences:
 
 The gate jobs run the released `release-policy check-gates` from `ryanduguid/release-policy`, pinned in each workflow by version and by the SHA-256 of its `x86_64-unknown-linux-musl` archive, in place of the copied `.github/ci/check_gates.py`. The job verifies the archive against the pinned digest before extracting it. `tests/test_ci_gates.py` checks that every gate job runs it on its own workflow, needs every other job and keeps `if: always()`, that every gate verifies the archive with the same commands before running it, and that every workflow copy of the pin agrees. Because the command reads every base workflow on a pull request, a workflow it cannot read, or a job name that is only an expression, would pass its own pull request and then fail the gates of every later one, including the fix, which would then have to merge past the required checks; `tests/test_ci_gates.py` refuses both on the pull request that adds them. The command's own tests live in that repository. Its reader accepts a `# removed-jobs:` declaration only at the start of a line, so the 2 indented declarations in `ci.yml` and `boundaries.yml` moved to the start of their lines; the script had read them with indentation.
 
-## Helpers still in Python
+## Helpers still in other languages
 
-| Helper | Why it stays for now |
-|---|---|
-| `rust_crates.py` | `crates()` and `linked()` stay for `tests/test_rust_engine.py` and `tests/test_components.py`; removed when those tests move to `tools/ci-tools`. |
-| `select_package.py` | `should_run`, `project_version` and `release_pending` stay for `tests/test_boundaries.py` and `tests/test_rust_engine.py`; removed when those tests move to `tools/ci-tools`. |
-
-The shell, PowerShell and Node helpers stay in those languages: they test the install steps users run and load the WebAssembly build in Node.
+No Python helper is left in `.github/ci`. The shell, PowerShell and Node helpers stay in those languages: they test the install steps users run and load the WebAssembly build in Node.

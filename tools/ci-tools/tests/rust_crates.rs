@@ -8,6 +8,7 @@
 use std::path::Path;
 use std::process::Command;
 
+use ci_tools::app_ci::PACKAGES;
 use ci_tools::crates::{self, Stop};
 use tempfile::TempDir;
 
@@ -411,5 +412,140 @@ fn a_linked_name_holding_a_control_character_is_refused() {
                 "apps/au-accounting/Cargo.toml: dependency {name} holds a control character"
             )))
         );
+    }
+}
+
+fn repo() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// One input of a listed crate's row.
+fn field<'a>(row: &'a crates::Row, key: &str) -> &'a str {
+    &row.iter().find(|(name, _)| name == key).unwrap().1
+}
+
+/// CI compares au-accounting with exactly the engines it links: every engine
+/// but the Python one.
+#[test]
+fn umbrella_links_every_engine_by_path() {
+    let root = repo();
+    let engines: Vec<&str> = PACKAGES
+        .into_iter()
+        .filter(|package| {
+            !root
+                .join("packages")
+                .join(package)
+                .join("pyproject.toml")
+                .is_file()
+        })
+        .collect();
+    assert_eq!(crates::linked(&root).unwrap(), engines);
+}
+
+/// The Cargo.toml files are the one list of Rust crates, and the rows CI
+/// smokes each crate with hold their inputs.
+#[test]
+fn crate_lists_follow_the_manifests() {
+    let root = repo();
+    let mut manifests = Vec::new();
+    for parent in ["apps", "packages"] {
+        for entry in std::fs::read_dir(root.join(parent)).unwrap() {
+            let name = entry.unwrap().file_name().into_string().unwrap();
+            if root.join(parent).join(&name).join("Cargo.toml").is_file() {
+                manifests.push(format!("{parent}/{name}"));
+            }
+        }
+    }
+    manifests.sort();
+    let all = crates::crates(&root, false).unwrap();
+    let listed: Vec<String> = all
+        .iter()
+        .map(|row| format!("{}/{}", field(row, "root"), field(row, "package")))
+        .collect();
+    assert_eq!(listed, manifests);
+    // A crate with its own caller workflow is checked there, not again in ci.yml.
+    let ci_yml = crates::crates(&root, true).unwrap();
+    let own: Vec<&str> = all
+        .iter()
+        .filter(|row| !ci_yml.contains(row))
+        .map(|row| field(row, "package"))
+        .collect();
+    assert_eq!(own, ["lodgeit-calculator-adapter"]);
+    let by_name = |name: &str| {
+        all.iter()
+            .find(|row| field(row, "package") == name)
+            .unwrap()
+    };
+    let keys = [
+        "package",
+        "root",
+        "binary",
+        "smoke",
+        "candidate-test",
+        "extra-binaries",
+        "extra-examples",
+        "candidate-files",
+        "windows-coverage",
+    ];
+    // Each with no candidate test and no extra binaries, examples or files.
+    for (package, parent, binary, smoke, windows) in [
+        ("au-tax-rates-data", "packages", "rates", "validate", "true"),
+        (
+            "au-accounting",
+            "apps",
+            "au-accounting",
+            "--version",
+            "false",
+        ),
+        (
+            "lodgeit-calculator-adapter",
+            "apps",
+            "lodgeit-adapter",
+            "contract",
+            "false",
+        ),
+    ] {
+        let values = [package, parent, binary, smoke, "", "", "", "", windows];
+        let row: crates::Row = keys
+            .into_iter()
+            .zip(values)
+            .map(|(key, value)| (key.to_owned(), value.to_owned()))
+            .collect();
+        assert_eq!(*by_name(package), row);
+    }
+    assert_eq!(field(by_name("the-wip-tally"), "binary"), "wip-tally");
+    assert_eq!(field(by_name("gst-review"), "smoke"), "--api-help");
+}
+
+/// The MCP candidate's archive inputs reach ci.yml's matrix, and the files it
+/// names exist.
+#[test]
+fn mcp_candidate_archive_inputs_reach_ci() {
+    let root = repo();
+    let rows = crates::crates(&root, true).unwrap();
+    let candidate = rows
+        .iter()
+        .find(|row| field(row, "package") == "aus-accounting-mcp")
+        .unwrap();
+    for key in [
+        "extra-binaries",
+        "extra-examples",
+        "candidate-files",
+        "candidate-test",
+    ] {
+        assert!(
+            !field(candidate, key).is_empty(),
+            "MCP candidate has no {key}"
+        );
+    }
+    let words = |key| field(candidate, key).split_whitespace().collect::<Vec<_>>();
+    assert_eq!(
+        words("extra-binaries"),
+        ["aus-accounting-mcp-demo", "aus-accounting-mcp-evaluate"]
+    );
+    assert_eq!(words("extra-examples"), ["group_review"]);
+    assert_eq!(field(candidate, "candidate-test"), "native_candidate");
+    for path in words("candidate-files") {
+        assert!(root.join(path).is_file(), "{path}");
     }
 }

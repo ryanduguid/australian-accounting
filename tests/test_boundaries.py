@@ -17,8 +17,9 @@ network crate, directly or transitively.
 
 Each property has an in-memory positive control so a scan that silently finds
 nothing cannot pass. The remaining tests hold the CI routing: every engine is
-called with the same gates, and the package path filter still routes a change to
-the engine that owns it. Run from the repository root:
+called with the same gates, and the workflow gives the package path filter what
+it needs (tools/ci-tools tests that the filter routes a change to the engine that
+owns it). Run from the repository root:
 
     python -m unittest -v tests/test_boundaries.py
 """
@@ -26,28 +27,14 @@ the engine that owns it. Run from the repository root:
 from __future__ import annotations
 
 import ast
-import importlib.util
 import os
 import re
-import tempfile
 import tomllib
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-
-def _load_select_package():
-    """Import the CI package selector, which lives outside any import path."""
-    path = ROOT / ".github" / "ci" / "select_package.py"
-    spec = importlib.util.spec_from_file_location("select_package", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-select_package = _load_select_package()
 
 RELEASE_CALLERS = {
     "aus-accounting-mcp": "apps/aus-accounting-mcp",
@@ -67,7 +54,7 @@ DATASETS = {
 # then each crate's oracle binds it to the Python results.
 NATIVE_CANDIDATES = {"packages/lodgment-calendar", "apps/aus-accounting-mcp"}
 # Every other packages/*/Cargo.toml is a standalone Rust engine, named as its
-# directory (.github/ci/rust_crates.py enforces that); the manifests are the list.
+# directory (tools/ci-tools enforces that); the manifests are the list.
 RUST_ENGINES = {
     manifest.parent.relative_to(ROOT).as_posix(): manifest.parent.name
     for manifest in sorted(ROOT.glob("packages/*/Cargo.toml"))
@@ -200,40 +187,8 @@ def production_modules(component: str, package: str) -> list[tuple[Path, int]]:
 
 
 class BoundaryTests(unittest.TestCase):
-    def test_root_policy_changes_run_every_engine(self) -> None:
-        # The root workspace files belong here with the policy files: the root
-        # uv.lock is what `uv run --locked` validates from inside every component
-        # directory, so a change to it changes what every component resolves.
-        shared_paths = {
-            "AGENTS.md", "CONTRIBUTING.md", "README.md", "SECURITY.md",
-            "IMPORTS.md", ".editorconfig", ".gitignore", ".mailmap",
-            ".gitattributes", ".github/workflows/ci.yml",
-            "pyproject.toml", "uv.lock", "justfile",
-        }
-        for component in ENGINES:
-            package = Path(component).name
-            for path in shared_paths:
-                with self.subTest(package=package, path=path):
-                    self.assertTrue(select_package.should_run(package, [path]))
-
-    def test_a_change_to_one_engine_does_not_run_another(self) -> None:
-        for component in ENGINES:
-            package = Path(component).name
-            siblings = [
-                f"{other}/engine.py" for other in ENGINES if other != component
-            ]
-            with self.subTest(package=package):
-                self.assertTrue(
-                    select_package.should_run(package, [f"{component}/engine.py"])
-                )
-                self.assertFalse(select_package.should_run(package, siblings))
-                # An application is not an engine dependency, so an application
-                # change alone does not run an engine's gates.
-                for application in APPLICATIONS | RUST_APPLICATIONS:
-                    self.assertFalse(
-                        select_package.should_run(package, [f"{application}/module.py"])
-                    )
-
+    # tools/ci-tools/tests/select_package.rs holds the engine selection cases;
+    # these hold the workflow side of them.
     def test_a_cross_package_move_runs_both_packages(self) -> None:
         # git reports a detected rename as its destination alone, so a file moved
         # out of one package would leave that package's gates unrun even though
@@ -243,48 +198,14 @@ class BoundaryTests(unittest.TestCase):
         )
         self.assertIn("git diff --name-only --no-renames", reusable)
 
-        moved = ["packages/the-wip-tally/moved.py", "packages/solomons-sword/moved.py"]
-        for package in ("the-wip-tally", "solomons-sword"):
-            with self.subTest(package=package):
-                self.assertTrue(select_package.should_run(package, moved))
-
     def test_an_untagged_version_runs_on_every_main_push(self) -> None:
         # The release gate needs the component's own push checks on the tagged
-        # commit, so a version waiting for its tag must run whatever changed.
-        for component in ENGINES:
-            package = Path(component).name
-            version = select_package.project_version(package)
-            with self.subTest(package=package):
-                self.assertRegex(version, r"^\d+\.\d+\.\d+")
-                self.assertTrue(select_package.release_pending(package, []))
-                self.assertTrue(
-                    select_package.release_pending(package, [f"{package}/v0.0.0"])
-                )
-                self.assertFalse(
-                    select_package.release_pending(package, [f"{package}/v{version}"])
-                )
-        with tempfile.TemporaryDirectory() as scratch:
-            for quoted in ('"1.2.3"', "'1.2.3'"):
-                project = Path(scratch) / "packages" / "demo"
-                project.mkdir(parents=True, exist_ok=True)
-                (project / "pyproject.toml").write_text(
-                    f'[build-system]\nrequires = ["setuptools"]\n\n[project]\nname = "demo"\nversion = {quoted}\n',
-                    encoding="utf-8",
-                )
-                with self.subTest(quoted=quoted):
-                    self.assertEqual(select_package.project_version("demo", Path(scratch)), "1.2.3")
+        # commit, so on main the selection also asks whether the version is tagged.
         reusable = (ROOT / ".github" / "workflows" / "ci-package.yml").read_text(
             encoding="utf-8"
         )
         self.assertIn('[ "$REF" = "refs/heads/main" ]', reusable)
         self.assertEqual(reusable.count('"${ON_MAIN[@]}"'), 2)
-
-    def test_an_unknown_comparison_point_runs_every_gate(self) -> None:
-        # A dispatch, a new branch and a force push give the workflow no list of
-        # changed paths. Selection must fail open rather than skip a gate.
-        for component in ENGINES:
-            with self.subTest(package=Path(component).name):
-                self.assertTrue(select_package.should_run(Path(component).name, []))
 
     def test_every_engine_is_called_with_the_same_gates(self) -> None:
         caller = (ROOT / ".github" / "workflows" / "ci.yml").read_text(
