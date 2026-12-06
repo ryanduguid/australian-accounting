@@ -156,12 +156,12 @@ pub(super) fn repr(text: &str) -> String {
 }
 
 /// Python's `str.isspace()`.
-pub(super) fn is_space(c: char) -> bool {
+pub(crate) fn is_space(c: char) -> bool {
     c.is_whitespace() || ('\x1c'..='\x1f').contains(&c)
 }
 
 /// Python's `str.strip()`.
-pub(super) fn strip(text: &str) -> &str {
+pub(crate) fn strip(text: &str) -> &str {
     text.trim_matches(is_space)
 }
 
@@ -171,7 +171,7 @@ pub(super) fn indent(line: &str) -> usize {
 }
 
 /// Python's `str.splitlines()`.
-pub(super) fn splitlines(text: &str) -> Vec<&str> {
+pub(crate) fn splitlines(text: &str) -> Vec<&str> {
     let mut lines = Vec::new();
     let mut start = 0;
     let mut chars = text.char_indices().peekable();

@@ -24,6 +24,17 @@ fn main() -> ExitCode {
         .iter()
         .map(|arg| arg.to_string_lossy().into_owned())
         .collect();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    // Like the scripts they replace, these 2 take no arguments and ignore any given.
+    match args.first().map(String::as_str) {
+        Some("rust-crates") => {
+            return ExitCode::from(ci_tools::crates::run(&root, &mut stdout(), &mut stderr()));
+        }
+        Some("orphan-tests") => {
+            return ExitCode::from(ci_tools::orphans::run(&root, &mut stdout(), &mut stderr()));
+        }
+        _ => {}
+    }
     if let Some(("release", rest)) = args
         .split_first()
         .map(|(first, rest)| (first.as_str(), rest))
@@ -31,7 +42,6 @@ fn main() -> ExitCode {
         let mut host = System { pypi: PYPI.into() };
         return ExitCode::from(release::run(rest, &mut host, &mut stdout(), &mut stderr()));
     }
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let today = chrono::Local::now().date_naive();
     ExitCode::from(ci_tools::run(
         &args,

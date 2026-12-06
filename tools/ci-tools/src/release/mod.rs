@@ -40,7 +40,7 @@ use serde_json::Value;
 
 mod args;
 mod check;
-mod python;
+pub(crate) mod python;
 
 use args::{HELP, Parsed, USAGE, parse};
 use python::{display, first, get, is_space, item, json, repr, strip};

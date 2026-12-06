@@ -66,13 +66,29 @@ Intended differences (a test in `tests/release.rs` pins each, except the refusal
 - The PyPI read uses `ureq`: it honours `ALL_PROXY`, `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` (Python's `urllib` read the `*_proxy` variables and did not apply `ALL_PROXY` to https) and trusts the bundled `webpki` roots rather than the system store or `SSL_CERT_FILE`, so behind a TLS-inspecting proxy PyPI is refused where Python reached it. No other environment value or file is read.
 - PyPI's 30-second limit covers the whole request rather than each socket wait.
 
+## `ci-tools rust-crates`
+
+Replaces the command line of `.github/ci/rust_crates.py`, which no workflow called: ci.yml's crate jobs come from `app_ci.py select crates`. It prints the same `ci-matrix`, `parity` and `parity-count` lines from the same manifests, with the same refusals and exit codes, and `ci-tools orphan-tests` uses its crate list. The script keeps its functions, without its command line, because `app_ci.py` imports them until it is ported too.
+
+## `ci-tools orphan-tests`
+
+Replaces `.github/ci/check_orphan_tests.py` and its tests in `tests/test_orphan_tests.py`; the `ci-tools` job in `boundaries.yml` runs it on every change. It reads `orphan_tests_allowed.txt` unchanged, accepts the same workflow grammar, and prints the same problem lines, messages and exit codes. Every case of the Python tests is ported to `tests/orphan_tests.rs` under the same name.
+
+The parity run gave both every fixture of the script's tests (86) and of the crate lister's tests in `tests/test_rust_engine.py` (14, each with and without the umbrella manifest), each as a git checkout, and compared exit code, stdout and stderr byte for byte; on main's tree both also gave the same output. 93 matched exactly; the 7 others were Python tracebacks, listed below.
+
+Intended differences:
+
+- Where Python raised an exception and printed a traceback, the command prints one `ci-tools: <what>: <why>` line and still exits 1. That covers an unreadable or non-UTF-8 file, a missing allow list, workflows folder or umbrella manifest, `git ls-files` failing or listing a path that is not UTF-8, a pyproject that is not TOML, a package.json that is not JSON or whose top level or `scripts` is not an object, pytest settings of another type, and a crate manifest without `[package]` or `name` or with a `[package.metadata.ci]` value of another type (the script wrote a non-string `smoke` into the matrix; the command refuses it).
+- Job `needs` that loop, and npm scripts that run themselves, stop after 100 levels with one line, where Python hit its recursion limit.
+- `\w` and `\b` follow Rust's Unicode classes, case folding is Rust's lowercase, and a quoted value escapes controls, separators, format and private-use characters but not unassigned code points. Each differs from Python only outside ASCII.
+- The MCP matrix rows (`needs.changes.outputs.python-matrix`) are `app_ci.py`'s scheduled rows, fixed in the command until `app_ci.py` is ported.
+
 ## Helpers still in Python
 
 | Helper | Why it stays for now |
 |---|---|
-| `check_orphan_tests.py` | No constraint; ported after `app_ci.py`, which it imports. |
 | `check_gates.py` | No constraint; planned as one shared gate command for this and other repositories, then used here. |
-| `rust_crates.py` | An open pull request changes it; ported after that merges. |
+| `rust_crates.py` | Its functions stay for `app_ci.py`, which imports them; removed when `app_ci.py` is ported. |
 | `select_package.py` | An open pull request changes its tests and callers; ported after that merges. |
 | `app_ci.py` | An open pull request changes its callers; ported after that merges. |
 
