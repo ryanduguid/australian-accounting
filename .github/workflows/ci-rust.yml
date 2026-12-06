@@ -283,7 +283,7 @@ jobs:
           BASE: ${{ steps.archive.outputs.base }}
         run: |
           set -euo pipefail
-          # The next step names its ignored test literally, as check_orphan_tests.py reads it.
+          # The next step names its ignored test literally, as ci-tools orphan-tests reads it.
           if [[ "$CANDIDATE_TEST" != native_candidate ]]; then
             echo "::error::No step verifies candidate test $CANDIDATE_TEST."
             exit 1

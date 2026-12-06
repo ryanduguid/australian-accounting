@@ -27,10 +27,18 @@
 //!
 //! `ci-tools calculators-wheel ARCHIVE OUT_DIR` wraps a calculators release
 //! archive's executable in a PyPI wheel (module [`wheel`]).
+//!
+//! `ci-tools rust-crates` lists the Rust crates for the CI matrices (module
+//! [`crates`]), and `ci-tools orphan-tests` fails on a test file or crate that
+//! no workflow step runs (module [`orphans`]).
 
 pub mod wheel;
 
 pub mod release;
+
+pub mod crates;
+
+pub mod orphans;
 
 use std::io::Write;
 use std::path::Path;

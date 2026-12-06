@@ -1,0 +1,371 @@
+// Copyright 2026 Ryan Duguid
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional terms under AGPL-3.0 section 7(b): see NOTICE.
+
+//! `ci-tools rust-crates`, with the crate lister's cases from
+//! tests/test_rust_engine.py and the refusals of manifests CI cannot read.
+
+use std::path::Path;
+use std::process::Command;
+
+use ci_tools::crates::{self, Stop};
+use tempfile::TempDir;
+
+const ENGINE: &str = "[package]\nname = \"engine\"\n";
+
+fn write(root: &Path, path: &str, text: &str) {
+    let path = root.join(path);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, text).unwrap();
+}
+
+/// A checkout holding packages/engine with this manifest and these sources.
+fn engine(manifest: &str, sources: &[&str]) -> TempDir {
+    let scratch = TempDir::new().unwrap();
+    for source in sources {
+        write(scratch.path(), &format!("packages/engine/{source}"), "");
+    }
+    write(scratch.path(), "packages/engine/Cargo.toml", manifest);
+    scratch
+}
+
+fn listed(manifest: &str, sources: &[&str]) -> Result<Vec<Vec<(String, String)>>, Stop> {
+    crates::crates(engine(manifest, sources).path(), true)
+}
+
+/// Exit code, stdout and stderr of the command on `root`.
+fn run(root: &Path) -> (u8, String, String) {
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let code = crates::run(root, &mut out, &mut err);
+    (
+        code,
+        String::from_utf8(out).unwrap(),
+        String::from_utf8(err).unwrap(),
+    )
+}
+
+#[test]
+fn the_crate_lister_rejects_what_ci_rust_cannot_check() {
+    let cases = [
+        (
+            "renamed",
+            "[package]\nname = \"other\"\n".to_owned(),
+            vec!["src/main.rs"],
+            "the crate must be named as its directory",
+        ),
+        (
+            "two commands",
+            format!("{ENGINE}[[bin]]\nname = \"a\"\n[[bin]]\nname = \"b\"\n"),
+            vec!["src/main.rs"],
+            "this crate builds more",
+        ),
+        (
+            "an implicit second command",
+            ENGINE.to_owned(),
+            vec!["src/main.rs", "src/bin/extra.rs"],
+            "this crate builds more",
+        ),
+        (
+            "no command",
+            ENGINE.to_owned(),
+            vec!["src/lib.rs"],
+            "this crate builds none",
+        ),
+        (
+            "a chosen command it does not build",
+            format!(
+                "{ENGINE}[package.metadata.ci]\nbinary = \"c\"\n[[bin]]\nname = \"a\"\n[[bin]]\nname = \"b\"\n"
+            ),
+            vec!["src/main.rs"],
+            "binary is not one of its [[bin]] names",
+        ),
+    ];
+    for (case, manifest, sources, why) in cases {
+        match listed(&manifest, &sources) {
+            Err(Stop::Exit(message)) => {
+                assert!(
+                    message.starts_with("packages/engine/Cargo.toml: "),
+                    "{case}: {message}"
+                );
+                assert!(message.ends_with(why), "{case}: {message}");
+            }
+            other => panic!("{case}: {other:?}"),
+        }
+    }
+    let empty = TempDir::new().unwrap();
+    assert_eq!(
+        crates::crates(empty.path(), false),
+        Err(Stop::Exit(
+            "No Rust crates found; run from a checkout with packages/ and apps/".into()
+        ))
+    );
+}
+
+#[test]
+fn the_crate_lister_takes_the_chosen_command_of_several() {
+    let manifest = format!(
+        "{ENGINE}[package.metadata.ci]\nbinary = \"a\"\n[[bin]]\nname = \"a\"\npath = \"src/main.rs\"\n[[bin]]\nname = \"b\"\npath = \"src/bin/b.rs\"\n"
+    );
+    let found = listed(&manifest, &["src/bin/b.rs"]).unwrap();
+    assert_eq!(found[0][2], ("binary".into(), "a".into()));
+}
+
+#[test]
+fn parity_names_a_renamed_dependency_by_its_crate() {
+    let scratch = TempDir::new().unwrap();
+    write(
+        scratch.path(),
+        "apps/au-accounting/Cargo.toml",
+        "[package]\nname = \"au-accounting\"\n[dependencies]\nserde_json = \"1\"\n\
+         gst = { path = \"../../packages/gst-review\", package = \"gst-review\" }\n\
+         wip = { path = \"../../packages/the-wip-tally\" }\n",
+    );
+    assert_eq!(
+        crates::linked(scratch.path()).unwrap(),
+        ["gst-review", "wip"]
+    );
+}
+
+#[test]
+fn the_rows_hold_each_input_in_the_scripts_order_and_form() {
+    let scratch = engine(
+        &format!(
+            "{ENGINE}[package.metadata.ci]\nsmoke = \"validate\"\ncandidate-test = \"t\"\n\
+             extra-binaries = [\"x\", \"y\"]\nextra-examples = \"ab\"\nwindows-coverage = true\n"
+        ),
+        &["src/main.rs"],
+    );
+    write(
+        scratch.path(),
+        "apps/own/Cargo.toml",
+        "[package]\nname = \"own\"\n[package.metadata.ci]\nworkflow = \"own.yml\"\n",
+    );
+    write(scratch.path(), "apps/own/src/main.rs", "");
+    write(
+        scratch.path(),
+        "apps/au-accounting/Cargo.toml",
+        "[package]\nname = \"au-accounting\"\n[dependencies]\nengine = { path = \"../../packages/engine\" }\n",
+    );
+    write(scratch.path(), "apps/au-accounting/src/main.rs", "");
+    // A directory without a manifest is no crate.
+    std::fs::create_dir_all(scratch.path().join("apps/empty")).unwrap();
+    let all: Vec<String> = crates::crates(scratch.path(), false)
+        .unwrap()
+        .iter()
+        .map(|row| row[0].1.clone())
+        .collect();
+    // pathlib sorted apps/ before packages/.
+    assert_eq!(all, ["au-accounting", "own", "engine"]);
+    let (code, out, err) = run(scratch.path());
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert_eq!(
+        out,
+        "ci-matrix={\"include\":[\
+         {\"package\":\"au-accounting\",\"root\":\"apps\",\"binary\":\"au-accounting\",\"smoke\":\"--api-help\",\"candidate-test\":\"\",\
+         \"extra-binaries\":\"\",\"extra-examples\":\"\",\"candidate-files\":\"\",\"windows-coverage\":\"false\"},\
+         {\"package\":\"engine\",\"root\":\"packages\",\"binary\":\"engine\",\"smoke\":\"validate\",\"candidate-test\":\"t\",\
+         \"extra-binaries\":\"x y\",\"extra-examples\":\"a b\",\"candidate-files\":\"\",\"windows-coverage\":\"true\"}]}\n\
+         parity={engine,au-accounting}\nparity-count=2\n"
+    );
+}
+
+#[test]
+fn windows_coverage_takes_python_truth() {
+    for (value, wanted) in [
+        ("false", "false"),
+        ("1", "true"),
+        ("0", "false"),
+        ("0.5", "true"),
+        ("0.0", "false"),
+        ("\"\"", "false"),
+        ("\"no\"", "true"),
+        ("[]", "false"),
+        ("[1]", "true"),
+        ("{}", "false"),
+        ("{ a = 1 }", "true"),
+        ("1979-05-27", "true"),
+    ] {
+        let found = listed(
+            &format!("{ENGINE}[package.metadata.ci]\nwindows-coverage = {value}\n"),
+            &["src/main.rs"],
+        )
+        .unwrap();
+        assert_eq!(found[0][8].1, wanted, "{value}");
+    }
+}
+
+#[test]
+fn strings_are_written_as_python_json_wrote_them() {
+    let found = listed(&format!("{ENGINE}[package.metadata.ci]\nsmoke = \"\\\"\\\\\\n\\r\\t\\b\\f\\u0001\\u007f é 😀\"\n"), &["src/main.rs"]).unwrap();
+    assert_eq!(found[0][3].1, "\"\\\n\r\t\u{8}\u{c}\u{1}\u{7f} é 😀");
+    let manifest = format!(
+        "{ENGINE}[package.metadata.ci]\nsmoke = \"\\\"\\\\\\n\\r\\t\\b\\f\\u0001\\u007f é 😀\"\n"
+    );
+    let checkout = engine(&manifest, &["src/main.rs"]);
+    write(
+        checkout.path(),
+        "apps/au-accounting/Cargo.toml",
+        "[package]\nname = \"au-accounting\"\n[dependencies]\n",
+    );
+    write(checkout.path(), "apps/au-accounting/src/main.rs", "");
+    let (_, out, _) = run(checkout.path());
+    // Each character outside ASCII as its UTF-16 escapes, as ensure_ascii writes them.
+    let escaped: String = [
+        0x22, 0x5c, 0x0a, 0x0d, 0x09, 0x08, 0x0c, 0x01, 0x7f, 0x20, 0xe9, 0x20, 0xd83d, 0xde00,
+    ]
+    .iter()
+    .map(|unit: &u32| match unit {
+        0x22 => "\\\"".to_owned(),
+        0x5c => "\\\\".to_owned(),
+        0x0a => "\\n".to_owned(),
+        0x0d => "\\r".to_owned(),
+        0x09 => "\\t".to_owned(),
+        0x08 => "\\b".to_owned(),
+        0x0c => "\\f".to_owned(),
+        0x20 => " ".to_owned(),
+        unit => format!("{}u{unit:04x}", '\\'),
+    })
+    .collect();
+    assert!(out.contains(&format!("\"smoke\":\"{escaped}\"")), "{out}");
+}
+
+#[test]
+fn values_of_another_type_are_refused() {
+    let wrong = |manifest: &str, key: &str| {
+        assert_eq!(
+            listed(manifest, &["src/main.rs"]),
+            Err(Stop::Failed(format!(
+                "packages/engine/Cargo.toml: {key} is not of the type CI reads"
+            ))),
+            "{manifest}"
+        );
+    };
+    wrong("[project]\n", "package");
+    wrong(&format!("{ENGINE}metadata = 1\n"), "package.metadata");
+    wrong(
+        &format!("{ENGINE}[package.metadata]\nci = 1\n"),
+        "package.metadata.ci",
+    );
+    wrong(&format!("bin = 1\n{ENGINE}"), "bin");
+    wrong(&format!("{ENGINE}[[bin]]\nname = 1\n"), "[[bin]] name");
+    wrong(
+        &format!("{ENGINE}[package.metadata.ci]\nsmoke = 1\n"),
+        "[package.metadata.ci] smoke",
+    );
+    wrong(
+        &format!("{ENGINE}[package.metadata.ci]\ncandidate-files = 1\n"),
+        "candidate-files",
+    );
+    wrong(
+        &format!("{ENGINE}[package.metadata.ci]\nextra-examples = [1]\n"),
+        "extra-examples",
+    );
+    assert!(
+        matches!(listed("[package\n", &[]), Err(Stop::Failed(why)) if why.starts_with("packages/engine/Cargo.toml: "))
+    );
+}
+
+#[test]
+fn the_umbrella_manifest_must_be_readable() {
+    let scratch = TempDir::new().unwrap();
+    let (code, out, err) = run(scratch.path());
+    assert_eq!((code, out.as_str()), (1, ""));
+    assert!(
+        err.starts_with("ci-tools: apps/au-accounting/Cargo.toml: "),
+        "{err}"
+    );
+    write(
+        scratch.path(),
+        "apps/au-accounting/Cargo.toml",
+        "[package]\nname = \"au-accounting\"\n",
+    );
+    assert_eq!(
+        crates::linked(scratch.path()),
+        Err(Stop::Failed(
+            "apps/au-accounting/Cargo.toml: dependencies is not of the type CI reads".into()
+        ))
+    );
+    write(
+        scratch.path(),
+        "apps/au-accounting/Cargo.toml",
+        "[package]\nname = \"au-accounting\"\n[dependencies]\ngst = { path = \"x\", package = 1 }\n",
+    );
+    assert_eq!(
+        crates::linked(scratch.path()),
+        Err(Stop::Failed(
+            "apps/au-accounting/Cargo.toml: package is not of the type CI reads".into()
+        ))
+    );
+    // The listing's own refusal prints as the script printed it, with nothing on stdout.
+    write(
+        scratch.path(),
+        "apps/au-accounting/Cargo.toml",
+        "[package]\nname = \"au-accounting\"\n[dependencies]\n",
+    );
+    let (code, out, err) = run(scratch.path());
+    assert_eq!((code, out.as_str()), (1, ""));
+    assert_eq!(
+        err,
+        "apps/au-accounting/Cargo.toml: ci-rust.yml smokes a command; this crate builds none\n"
+    );
+}
+
+/// A stream that refuses every write.
+struct Closed;
+
+impl std::io::Write for Closed {
+    fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+        Err(std::io::Error::other("closed"))
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[test]
+fn a_closed_stdout_fails() {
+    let checkout = engine(ENGINE, &["src/main.rs"]);
+    write(
+        checkout.path(),
+        "apps/au-accounting/Cargo.toml",
+        "[package]\nname = \"au-accounting\"\n[dependencies]\n",
+    );
+    write(checkout.path(), "apps/au-accounting/src/main.rs", "");
+    let mut err = Vec::new();
+    assert_eq!(crates::run(checkout.path(), &mut Closed, &mut err), 1);
+    assert_eq!(
+        String::from_utf8(err).unwrap(),
+        "ci-tools: stdout: closed\n"
+    );
+    // With stderr closed too, the exit code still says it.
+    assert_eq!(crates::run(checkout.path(), &mut Closed, &mut Closed), 1);
+}
+
+#[test]
+fn the_repository_lists_through_the_command() {
+    let out = Command::new(env!("CARGO_BIN_EXE_ci-tools"))
+        .arg("rust-crates")
+        .output()
+        .unwrap();
+    assert_eq!(
+        (out.status.code(), out.stderr.as_slice()),
+        (Some(0), &b""[..])
+    );
+    let out = String::from_utf8(out.stdout).unwrap();
+    let lines: Vec<&str> = out.lines().collect();
+    assert!(
+        lines[0].starts_with("ci-matrix={\"include\":[{\"package\":\""),
+        "{out}"
+    );
+    let parity = lines[1]
+        .strip_prefix("parity={")
+        .unwrap()
+        .strip_suffix('}')
+        .unwrap();
+    assert!(parity.ends_with(",au-accounting"));
+    assert_eq!(
+        lines[2],
+        format!("parity-count={}", parity.split(',').count())
+    );
+}
