@@ -68,6 +68,9 @@ jobs:
           # The comparison point has to be in the checkout for the diff below.
           fetch-depth: 0
           persist-credentials: false
+      - name: Install the pinned toolchain
+        working-directory: tools/ci-tools
+        run: rustup toolchain install
       - name: Build ci-tools
         working-directory: tools/ci-tools
         run: cargo build --locked --quiet

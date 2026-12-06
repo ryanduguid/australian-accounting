@@ -40,6 +40,9 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
+      - name: Install the pinned toolchain
+        working-directory: tools/ci-tools
+        run: rustup toolchain install
       - name: Build ci-tools
         working-directory: tools/ci-tools
         run: cargo build --locked --quiet
@@ -174,6 +177,9 @@ jobs:
           sparse-checkout: |
             .github
             tools/ci-tools
+      - name: Install the pinned toolchain
+        working-directory: tools/ci-tools
+        run: rustup toolchain install
       - name: Build ci-tools
         working-directory: tools/ci-tools
         run: cargo build --locked --quiet

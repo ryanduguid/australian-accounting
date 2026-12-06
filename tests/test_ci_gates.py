@@ -122,6 +122,23 @@ class GateWiringTests(unittest.TestCase):
         self.assertIn("run: uv run --locked --group dev pytest\n", root)
         self.assertNotIn("--ignore", root)
 
+    def test_each_ci_tools_build_installs_the_pinned_toolchain_first(self) -> None:
+        # Left to rustup's implicit install, a runner that stopped installing
+        # implicitly would fail every selection and gate at once.
+        build = "      - name: Build ci-tools\n"
+        install = (
+            "      - name: Install the pinned toolchain\n"
+            "        working-directory: tools/ci-tools\n"
+            "        run: rustup toolchain install\n" + build
+        )
+        builds = 0
+        for path in sorted(WORKFLOWS.glob("*.yml")):
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(workflow=path.name):
+                self.assertEqual(text.count(install), text.count(build))
+            builds += text.count(build)
+        self.assertEqual(builds, 16)
+
     def test_application_selection_wiring_preserves_required_guards(self) -> None:
         selected_jobs, path_jobs = app_ci_selections()
         self.assertEqual(len(path_jobs), 5)
