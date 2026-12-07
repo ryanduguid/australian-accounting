@@ -47,7 +47,7 @@ are the retired Python package; see Install for the releases after 1.4.0.
 
 ## Install
 
-These commands install 2.0.0, the release paired with MCP server 0.14.1.
+These commands install 2.0.0, the release paired with MCP server 0.14.2.
 For an existing MCP installation, use the calculator version its release pins.
 
 Each `australian-tax-calculators/v*` release on GitHub Releases carries the
