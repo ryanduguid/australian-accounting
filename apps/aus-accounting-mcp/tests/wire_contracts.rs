@@ -257,9 +257,8 @@ fn native_bas_checklist_preserves_engine_results_and_refusals_over_stdio() {
     let mut exchanges = originals[0]["exchanges"].as_array().unwrap()[..2].to_vec();
     let tool = "get_bas_preparation_checklist";
     let definition = aus_accounting_mcp::contracts::tool(tool).unwrap();
-    let schema = jsonschema::validator_for(&definition["inputSchema"]).unwrap();
+    let input_schema = &definition["inputSchema"];
     let output = &definition["outputSchema"];
-    let output_validator = jsonschema::validator_for(output).unwrap();
     let required: std::collections::BTreeSet<_> = output["required"]
         .as_array()
         .unwrap()
@@ -310,9 +309,9 @@ fn native_bas_checklist_preserves_engine_results_and_refusals_over_stdio() {
     irrelevant["facts"] = json!({"on_fbt_client_list_by_21_may":true});
     requests.extend([unknown, irrelevant]);
     for args in &requests {
-        assert!(schema.is_valid(args));
+        assert!(aus_accounting_mcp::contracts::validate_schema(input_schema, args).is_ok());
         let result = lodgment_calendar::api::evaluate("bas-checklist", args).unwrap();
-        assert!(output_validator.is_valid(&result));
+        assert!(aus_accounting_mcp::contracts::validate_schema(output, &result).is_ok());
         if args["facts"]["lodges_electronically"].is_null() && args["channel"] == "self" {
             assert!(
                 result["due_dates"]
@@ -334,7 +333,7 @@ fn native_bas_checklist_preserves_engine_results_and_refusals_over_stdio() {
     ] {
         let mut args = base.clone();
         args[key] = value;
-        assert!(!schema.is_valid(&args));
+        assert!(aus_accounting_mcp::contracts::validate_schema(input_schema, &args).is_err());
         let id = exchanges.len() + 1;
         exchanges.push(json!({"request":{"jsonrpc":"2.0","id":id,"method":"tools/call","params":{"name":tool,"arguments":args}},
             "assertions":{"/result/isError":true},"absent":["/result/structuredContent","/error"]}));
@@ -406,7 +405,11 @@ fn native_bas_checklist_preserves_engine_results_and_refusals_over_stdio() {
         if let Some(method) = method {
             args["payg_instalment_method"] = method;
         }
-        assert_eq!(schema.is_valid(&args), allowed, "{args}");
+        assert_eq!(
+            aus_accounting_mcp::contracts::validate_schema(input_schema, &args).is_ok(),
+            allowed,
+            "{args}"
+        );
         assert_eq!(
             lodgment_calendar::api::evaluate("bas-checklist", &args).is_ok(),
             allowed,

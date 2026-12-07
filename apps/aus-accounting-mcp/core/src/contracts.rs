@@ -3,8 +3,9 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 //! Frozen discovery is metadata, never a replacement calculation or dataset.
+pub use crate::schema::validate_schema;
 use serde_json::{Value, json};
-use std::sync::{LazyLock, OnceLock};
+use std::sync::LazyLock;
 
 const WORKSHEET_COUNT_PLACEHOLDER: &str = "{worksheet_count}";
 
@@ -79,30 +80,10 @@ pub fn check_arguments(name: &str, args: &Value) -> Result<(), String> {
     Ok(())
 }
 
-/// Output models permit additional engine fields but validate declared values. Each
-/// tool's validator is compiled on its first call.
+/// Output models permit additional engine fields but validate declared values.
 pub fn validate_output(name: &str, result: &Value) -> Result<(), String> {
-    let tools = CATALOGUE["tools"].as_array().unwrap();
-    static VALIDATORS: LazyLock<Vec<OnceLock<jsonschema::Validator>>> = LazyLock::new(|| {
-        CATALOGUE["tools"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|_| OnceLock::new())
-            .collect()
-    });
-    let index = tools
-        .iter()
-        .position(|tool| tool["name"] == name)
-        .ok_or("Unknown tool")?;
-    let validator = VALIDATORS[index].get_or_init(|| {
-        jsonschema::draft202012::options()
-            .should_validate_formats(true)
-            .build(&tools[index]["outputSchema"])
-            .expect("reviewed embedded output schema")
-    });
-    validator
-        .validate(result)
+    let spec = tool(name).ok_or("Unknown tool")?;
+    validate_schema(&spec["outputSchema"], result)
         .map_err(|e| format!("Invalid output for {name}: {e}"))
 }
 

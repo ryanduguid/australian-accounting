@@ -129,10 +129,7 @@ fn exactly_the_original_46_money_paths_publish_the_runtime_grammar() {
 }
 
 fn valid(name: &str, arguments: Value) -> bool {
-    jsonschema::draft202012::options()
-        .build(&contracts::tool(name).unwrap()["inputSchema"])
-        .unwrap()
-        .is_valid(&arguments)
+    contracts::validate_schema(&contracts::tool(name).unwrap()["inputSchema"], &arguments).is_ok()
 }
 
 #[test]
