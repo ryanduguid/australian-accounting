@@ -4,6 +4,7 @@
 
 //! Narrowly scoped, fail-closed JSON Schema Draft 2020-12 validator for embedded tool schemas.
 mod decimal;
+mod structure;
 #[cfg(test)]
 mod tests;
 
@@ -11,54 +12,11 @@ use decimal::{JsonDecimal, json_equal};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
-
-const ALLOWED_KEYWORDS: &[&str] = &[
-    "$schema",
-    "$id",
-    "$comment",
-    "$defs",
-    "title",
-    "description",
-    "default",
-    "examples",
-    "discriminator",
-    "$ref",
-    "type",
-    "const",
-    "enum",
-    "anyOf",
-    "allOf",
-    "oneOf",
-    "not",
-    "if",
-    "then",
-    "else",
-    "minLength",
-    "maxLength",
-    "pattern",
-    "format",
-    "minimum",
-    "maximum",
-    "exclusiveMinimum",
-    "exclusiveMaximum",
-    "required",
-    "properties",
-    "additionalProperties",
-    "maxProperties",
-    "propertyNames",
-    "minItems",
-    "maxItems",
-    "uniqueItems",
-    "items",
-    "contains",
-];
-
-const VALID_TYPES: &[&str] = &[
-    "null", "boolean", "integer", "number", "string", "array", "object",
-];
+use structure::validate_schema_structure;
 
 /// Validates a JSON value against the reviewed Draft 2020-12 subset used in embedded tool schemas.
 pub fn validate_schema(schema: &Value, value: &Value) -> Result<(), String> {
+    validate_schema_structure(schema, schema)?;
     validate_node(schema, schema, value, "$")
 }
 
@@ -70,14 +28,7 @@ fn validate_node(root: &Value, schema: &Value, value: &Value, path: &str) -> Res
             Err(format!("{path}: schema is false"))
         };
     }
-    let obj = schema
-        .as_object()
-        .ok_or_else(|| format!("{path}: schema must be an object or boolean"))?;
-    for key in obj.keys() {
-        if !ALLOWED_KEYWORDS.contains(&key.as_str()) {
-            return Err(format!("{path}: unsupported schema keyword {key}"));
-        }
-    }
+    let obj = schema.as_object().expect("validated schema object");
     validate_ref_and_type(root, obj, value, path)?;
     validate_combinators(root, obj, value, path)?;
     match value {
@@ -96,62 +47,32 @@ fn validate_ref_and_type(
     value: &Value,
     path: &str,
 ) -> Result<(), String> {
-    if let Some(raw_ref) = obj.get("$ref") {
-        let target = req_str(raw_ref, "$ref", path)?;
-        let def_name = target
-            .strip_prefix("#/$defs/")
-            .ok_or_else(|| format!("{path}: unsupported $ref {target}"))?;
-        let def = root
-            .get("$defs")
-            .and_then(|defs| defs.get(def_name))
-            .ok_or_else(|| format!("{path}: missing $defs entry {def_name}"))?;
+    if let Some(target) = obj.get("$ref").and_then(Value::as_str) {
+        let def_name = target.strip_prefix("#/$defs/").expect("validated $ref");
+        let def = &root["$defs"][def_name];
         validate_node(root, def, value, path)?;
     }
     if let Some(ty) = obj.get("type") {
-        validate_type(ty, value, path)?;
+        let matched = ty.as_str().is_some_and(|name| matches_type(name, value))
+            || ty.as_array().is_some_and(|names| {
+                names
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .any(|name| matches_type(name, value))
+            });
+        if !matched {
+            return Err(format!("{path}: expected type {ty}"));
+        }
     }
     if let Some(expected) = obj.get("const")
         && !json_equal(value, expected)
     {
         return Err(format!("{path}: expected const {expected}"));
     }
-    if let Some(raw_enum) = obj.get("enum") {
-        let options = req_array(raw_enum, "enum", path)?;
-        if !options.iter().any(|item| json_equal(item, value)) {
-            return Err(format!("{path}: value not in enum"));
-        }
-    }
-    Ok(())
-}
-
-fn validate_type(ty: &Value, value: &Value, path: &str) -> Result<(), String> {
-    let matched = match ty {
-        Value::String(name) => {
-            check_type_name(name, path)?;
-            matches_type(name, value)
-        }
-        Value::Array(names) => {
-            let mut hit = false;
-            for item in names {
-                let name = req_str(item, "type", path)?;
-                check_type_name(name, path)?;
-                if matches_type(name, value) {
-                    hit = true;
-                }
-            }
-            hit
-        }
-        _ => return Err(format!("{path}: type must be string or array")),
-    };
-    if !matched {
-        return Err(format!("{path}: expected type {ty}"));
-    }
-    Ok(())
-}
-
-fn check_type_name(name: &str, path: &str) -> Result<(), String> {
-    if !VALID_TYPES.contains(&name) {
-        return Err(format!("{path}: unknown schema type {name}"));
+    if let Some(options) = obj.get("enum").and_then(Value::as_array)
+        && !options.iter().any(|item| json_equal(item, value))
+    {
+        return Err(format!("{path}: value not in enum"));
     }
     Ok(())
 }
@@ -177,22 +98,20 @@ fn validate_combinators(
     value: &Value,
     path: &str,
 ) -> Result<(), String> {
-    if let Some(raw) = obj.get("anyOf") {
-        let branches = req_array(raw, "anyOf", path)?;
-        if !branches
+    if let Some(branches) = obj.get("anyOf").and_then(Value::as_array)
+        && !branches
             .iter()
             .any(|branch| validate_node(root, branch, value, path).is_ok())
-        {
-            return Err(format!("{path}: value did not match anyOf"));
-        }
+    {
+        return Err(format!("{path}: value did not match anyOf"));
     }
-    if let Some(raw) = obj.get("allOf") {
-        for branch in req_array(raw, "allOf", path)? {
+    if let Some(branches) = obj.get("allOf").and_then(Value::as_array) {
+        for branch in branches {
             validate_node(root, branch, value, path)?;
         }
     }
-    if let Some(raw) = obj.get("oneOf") {
-        let matched = req_array(raw, "oneOf", path)?
+    if let Some(branches) = obj.get("oneOf").and_then(Value::as_array) {
+        let matched = branches
             .iter()
             .filter(|branch| validate_node(root, branch, value, path).is_ok())
             .count();
@@ -221,50 +140,47 @@ fn validate_combinators(
 }
 
 fn validate_string(obj: &Map<String, Value>, text: &str, path: &str) -> Result<(), String> {
-    if let Some(raw) = obj.get("minLength") {
-        let min_len = req_nonneg_int(raw, "minLength", path)?;
-        if (text.chars().count() as u64) < min_len {
-            return Err(format!("{path}: string shorter than minLength {min_len}"));
-        }
+    if let Some(min_len) = obj.get("minLength").and_then(Value::as_u64)
+        && (text.chars().count() as u64) < min_len
+    {
+        return Err(format!("{path}: string shorter than minLength {min_len}"));
     }
-    if let Some(raw) = obj.get("maxLength") {
-        let max_len = req_nonneg_int(raw, "maxLength", path)?;
-        if (text.chars().count() as u64) > max_len {
-            return Err(format!("{path}: string longer than maxLength {max_len}"));
-        }
+    if let Some(max_len) = obj.get("maxLength").and_then(Value::as_u64)
+        && (text.chars().count() as u64) > max_len
+    {
+        return Err(format!("{path}: string longer than maxLength {max_len}"));
     }
-    if let Some(raw) = obj.get("pattern") {
-        let pattern = req_str(raw, "pattern", path)?;
-        if !matches_pattern(pattern, text)? {
-            return Err(format!("{path}: string did not match pattern {pattern}"));
-        }
+    if let Some(pattern) = obj.get("pattern").and_then(Value::as_str)
+        && !matches_pattern(pattern, text)
+    {
+        return Err(format!("{path}: string did not match pattern {pattern}"));
     }
-    if let Some(raw) = obj.get("format") {
-        let fmt = req_str(raw, "format", path)?;
-        if fmt != "date" {
-            return Err(format!("{path}: unsupported format {fmt}"));
-        }
-        if !(text.len() == 10
+    if obj.get("format").is_some()
+        && !(text.len() == 10
             && jiff::civil::Date::strptime("%Y-%m-%d", text)
                 .is_ok_and(|date| date.to_string() == text))
-        {
-            return Err(format!("{path}: invalid date format {text:?}"));
-        }
+    {
+        return Err(format!("{path}: invalid date format {text:?}"));
     }
     Ok(())
 }
 
-fn matches_pattern(pattern: &str, text: &str) -> Result<bool, String> {
-    static CACHE: LazyLock<Mutex<HashMap<String, regex::Regex>>> =
-        LazyLock::new(|| Mutex::new(HashMap::new()));
-    let mut cache = CACHE.lock().expect("regex cache");
-    if let Some(re) = cache.get(pattern) {
-        return Ok(re.is_match(text));
+static REGEX_CACHE: LazyLock<Mutex<HashMap<String, regex::Regex>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+
+pub(super) fn compile_pattern(pattern: &str) -> Result<(), String> {
+    let mut cache = REGEX_CACHE.lock().expect("regex cache");
+    if !cache.contains_key(pattern) {
+        let re =
+            regex::Regex::new(pattern).map_err(|e| format!("invalid pattern {pattern}: {e}"))?;
+        cache.insert(pattern.to_owned(), re);
     }
-    let re = regex::Regex::new(pattern).map_err(|e| format!("invalid pattern {pattern}: {e}"))?;
-    let matched = re.is_match(text);
-    cache.insert(pattern.to_owned(), re);
-    Ok(matched)
+    Ok(())
+}
+
+fn matches_pattern(pattern: &str, text: &str) -> bool {
+    let cache = REGEX_CACHE.lock().expect("regex cache");
+    cache[pattern].is_match(text)
 }
 
 fn validate_number(
@@ -273,29 +189,25 @@ fn validate_number(
     path: &str,
 ) -> Result<(), String> {
     let val = JsonDecimal::parse(&number.to_string())?;
-    if let Some(raw) = obj.get("minimum") {
-        let min = req_decimal(raw, "minimum", path)?;
-        if val < min {
-            return Err(format!("{path}: number below minimum {raw}"));
-        }
+    if let Some(raw) = obj.get("minimum")
+        && val < JsonDecimal::parse(&raw.to_string())?
+    {
+        return Err(format!("{path}: number below minimum {raw}"));
     }
-    if let Some(raw) = obj.get("maximum") {
-        let max = req_decimal(raw, "maximum", path)?;
-        if val > max {
-            return Err(format!("{path}: number above maximum {raw}"));
-        }
+    if let Some(raw) = obj.get("maximum")
+        && val > JsonDecimal::parse(&raw.to_string())?
+    {
+        return Err(format!("{path}: number above maximum {raw}"));
     }
-    if let Some(raw) = obj.get("exclusiveMinimum") {
-        let min = req_decimal(raw, "exclusiveMinimum", path)?;
-        if val <= min {
-            return Err(format!("{path}: number not above exclusiveMinimum {raw}"));
-        }
+    if let Some(raw) = obj.get("exclusiveMinimum")
+        && val <= JsonDecimal::parse(&raw.to_string())?
+    {
+        return Err(format!("{path}: number not above exclusiveMinimum {raw}"));
     }
-    if let Some(raw) = obj.get("exclusiveMaximum") {
-        let max = req_decimal(raw, "exclusiveMaximum", path)?;
-        if val >= max {
-            return Err(format!("{path}: number not below exclusiveMaximum {raw}"));
-        }
+    if let Some(raw) = obj.get("exclusiveMaximum")
+        && val >= JsonDecimal::parse(&raw.to_string())?
+    {
+        return Err(format!("{path}: number not below exclusiveMaximum {raw}"));
     }
     Ok(())
 }
@@ -306,11 +218,10 @@ fn validate_object(
     map: &Map<String, Value>,
     path: &str,
 ) -> Result<(), String> {
-    if let Some(raw) = obj.get("maxProperties") {
-        let max_props = req_nonneg_int(raw, "maxProperties", path)?;
-        if (map.len() as u64) > max_props {
-            return Err(format!("{path}: more than {max_props} properties"));
-        }
+    if let Some(max_props) = obj.get("maxProperties").and_then(Value::as_u64)
+        && (map.len() as u64) > max_props
+    {
+        return Err(format!("{path}: more than {max_props} properties"));
     }
     if let Some(prop_names) = obj.get("propertyNames") {
         for key in map.keys() {
@@ -322,18 +233,14 @@ fn validate_object(
             )?;
         }
     }
-    if let Some(raw) = obj.get("required") {
-        for item in req_array(raw, "required", path)? {
-            let key = req_str(item, "required", path)?;
+    if let Some(required) = obj.get("required").and_then(Value::as_array) {
+        for key in required.iter().filter_map(Value::as_str) {
             if !map.contains_key(key) {
                 return Err(format!("{path}: missing required property {key}"));
             }
         }
     }
-    let properties = match obj.get("properties") {
-        Some(raw) => Some(req_object(raw, "properties", path)?),
-        None => None,
-    };
+    let properties = obj.get("properties").and_then(Value::as_object);
     if let Some(props) = properties {
         for (key, prop_schema) in props {
             if let Some(prop_val) = map.get(key) {
@@ -342,28 +249,12 @@ fn validate_object(
         }
     }
     if let Some(additional) = obj.get("additionalProperties") {
-        validate_additional_properties(root, additional, properties, map, path)?;
-    }
-    Ok(())
-}
-
-fn validate_additional_properties(
-    root: &Value,
-    additional: &Value,
-    properties: Option<&Map<String, Value>>,
-    map: &Map<String, Value>,
-    path: &str,
-) -> Result<(), String> {
-    if !additional.is_boolean() && !additional.is_object() {
-        return Err(format!(
-            "{path}: additionalProperties must be boolean or object"
-        ));
-    }
-    for (key, prop_val) in map {
-        if properties.is_some_and(|props| props.contains_key(key)) {
-            continue;
+        for (key, prop_val) in map {
+            if properties.is_some_and(|props| props.contains_key(key)) {
+                continue;
+            }
+            validate_node(root, additional, prop_val, &format!("{path}.{key}"))?;
         }
-        validate_node(root, additional, prop_val, &format!("{path}.{key}"))?;
     }
     Ok(())
 }
@@ -374,21 +265,17 @@ fn validate_array(
     items: &[Value],
     path: &str,
 ) -> Result<(), String> {
-    if let Some(raw) = obj.get("minItems") {
-        let min_items = req_nonneg_int(raw, "minItems", path)?;
-        if (items.len() as u64) < min_items {
-            return Err(format!("{path}: fewer than {min_items} items"));
-        }
-    }
-    if let Some(raw) = obj.get("maxItems") {
-        let max_items = req_nonneg_int(raw, "maxItems", path)?;
-        if (items.len() as u64) > max_items {
-            return Err(format!("{path}: more than {max_items} items"));
-        }
-    }
-    if let Some(raw) = obj.get("uniqueItems")
-        && req_bool(raw, "uniqueItems", path)?
+    if let Some(min_items) = obj.get("minItems").and_then(Value::as_u64)
+        && (items.len() as u64) < min_items
     {
+        return Err(format!("{path}: fewer than {min_items} items"));
+    }
+    if let Some(max_items) = obj.get("maxItems").and_then(Value::as_u64)
+        && (items.len() as u64) > max_items
+    {
+        return Err(format!("{path}: more than {max_items} items"));
+    }
+    if obj.get("uniqueItems").and_then(Value::as_bool) == Some(true) {
         for (i, left) in items.iter().enumerate() {
             if items[i + 1..].iter().any(|right| json_equal(left, right)) {
                 return Err(format!("{path}: duplicate array item at index {i}"));
@@ -408,37 +295,4 @@ fn validate_array(
         return Err(format!("{path}: array did not match contains"));
     }
     Ok(())
-}
-
-fn req_str<'a>(val: &'a Value, kw: &str, path: &str) -> Result<&'a str, String> {
-    val.as_str()
-        .ok_or_else(|| format!("{path}: {kw} must be a string"))
-}
-
-fn req_array<'a>(val: &'a Value, kw: &str, path: &str) -> Result<&'a [Value], String> {
-    val.as_array()
-        .map(Vec::as_slice)
-        .ok_or_else(|| format!("{path}: {kw} must be an array"))
-}
-
-fn req_object<'a>(val: &'a Value, kw: &str, path: &str) -> Result<&'a Map<String, Value>, String> {
-    val.as_object()
-        .ok_or_else(|| format!("{path}: {kw} must be an object"))
-}
-
-fn req_bool(val: &Value, kw: &str, path: &str) -> Result<bool, String> {
-    val.as_bool()
-        .ok_or_else(|| format!("{path}: {kw} must be a boolean"))
-}
-
-fn req_nonneg_int(val: &Value, kw: &str, path: &str) -> Result<u64, String> {
-    val.as_u64()
-        .ok_or_else(|| format!("{path}: {kw} must be a non-negative integer"))
-}
-
-fn req_decimal(val: &Value, kw: &str, path: &str) -> Result<JsonDecimal, String> {
-    let number = val
-        .as_number()
-        .ok_or_else(|| format!("{path}: {kw} must be a number"))?;
-    JsonDecimal::parse(&number.to_string())
 }

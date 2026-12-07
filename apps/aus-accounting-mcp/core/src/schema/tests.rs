@@ -196,3 +196,25 @@ fn positive_keyword_paths_cover_all_branches() {
         .is_ok()
     );
 }
+
+#[test]
+fn schema_structure_fails_closed_independently_of_instance() {
+    assert!(validate_schema(&json!({"minimum": "invalid"}), &json!("hello")).is_err());
+    assert!(
+        validate_schema(
+            &json!({"anyOf": [{"type": "string"}, {"unknownKeyword": 1}]}),
+            &json!("hello")
+        )
+        .is_err()
+    );
+    assert!(validate_schema(&json!({"not": {"minLength": "bad"}}), &json!(123)).is_err());
+    assert!(
+        validate_schema(
+            &json!({"$defs": {"bad": {"unknown": 1}}, "type": "string"}),
+            &json!("ok")
+        )
+        .is_err()
+    );
+    assert!(validate_schema(&json!({"$defs": []}), &json!({})).is_err());
+    assert!(validate_schema(&json!({"required": [123]}), &json!({})).is_err());
+}
