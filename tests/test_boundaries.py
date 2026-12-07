@@ -28,6 +28,7 @@ from __future__ import annotations
 import ast
 import os
 import re
+import subprocess
 import tomllib
 import unittest
 from pathlib import Path
@@ -158,6 +159,60 @@ def production_modules(component: str, package: str) -> list[tuple[Path, int]]:
     package_dir = ROOT / component / package
     modules = sorted(package_dir.rglob("*.py"))
     return [(path, len(path.relative_to(package_dir).parts)) for path in modules]
+
+
+def _iter_cargo_dep_tables(manifest: dict[str, object]) -> list[dict[str, object]]:
+    tables: list[dict[str, object]] = []
+    for section in ("dependencies", "dev-dependencies", "build-dependencies"):
+        table = manifest.get(section)
+        if isinstance(table, dict):
+            tables.append(table)
+    targets = manifest.get("target")
+    if isinstance(targets, dict):
+        for target_cfg in targets.values():
+            if not isinstance(target_cfg, dict):
+                continue
+            for section in ("dependencies", "dev-dependencies", "build-dependencies"):
+                table = target_cfg.get(section)
+                if isinstance(table, dict):
+                    tables.append(table)
+    return tables
+
+
+def cargo_external_path_deps(manifest_text: str, crate_dir: Path) -> list[str]:
+    """Return path dependencies that resolve outside ``crate_dir``."""
+    data = tomllib.loads(manifest_text)
+    crate_root = crate_dir.resolve()
+    external: list[str] = []
+    for table in _iter_cargo_dep_tables(data):
+        for dep_key, spec in table.items():
+            if not isinstance(spec, dict) or not isinstance(spec.get("path"), str):
+                continue
+            target = (crate_root / spec["path"]).resolve()
+            if target != crate_root and crate_root not in target.parents:
+                external.append(f"{dep_key} -> {spec['path']}")
+    return sorted(external)
+
+
+def validate_root_virtual_workspace(pyproject_text: str) -> list[str]:
+    data = tomllib.loads(pyproject_text)
+    errors: list[str] = []
+    if "project" in data:
+        errors.append("root pyproject.toml must not declare [project]")
+    if "build-system" in data:
+        errors.append("root pyproject.toml must not declare [build-system]")
+    uv_cfg = data.get("tool", {}).get("uv", {}) if isinstance(data.get("tool"), dict) else {}
+    if not isinstance(uv_cfg, dict) or "workspace" not in uv_cfg:
+        errors.append("root pyproject.toml must declare [tool.uv.workspace]")
+    return errors
+
+
+def nested_github_dirs(tracked_paths: list[str]) -> list[str]:
+    return sorted(
+        rel
+        for rel in tracked_paths
+        if rel.startswith(("packages/", "apps/")) and ".github" in rel.split("/")[1:]
+    )
 
 
 class BoundaryTests(unittest.TestCase):
@@ -296,6 +351,53 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(
             escaping_relative_imports(escaping, depth=1),
             ["level 2 import of . (other_engine)", "level 3 import of apps (server)"],
+        )
+
+    def test_rust_engines_have_no_external_path_dependencies(self) -> None:
+        self.assertGreaterEqual(len(RUST_ENGINES), 6)
+        for component in sorted(RUST_ENGINES):
+            crate_dir = ROOT / component
+            with self.subTest(component=component):
+                manifest = (crate_dir / "Cargo.toml").read_text(encoding="utf-8")
+                self.assertEqual(cargo_external_path_deps(manifest, crate_dir), [])
+
+    def test_root_virtual_workspace_and_no_nested_github(self) -> None:
+        self.assertEqual(
+            validate_root_virtual_workspace((ROOT / "pyproject.toml").read_text(encoding="utf-8")),
+            [],
+        )
+        tracked = subprocess.run(
+            ["git", "-C", str(ROOT), "ls-files"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.splitlines()
+        self.assertEqual(nested_github_dirs(tracked), [])
+
+    def test_controls_for_rust_path_deps_workspace_and_nested_github(self) -> None:
+        engine_dir = ROOT / "packages" / "div7a-loan-review"
+        bad_path = '[dependencies]\nadapter = { path = "../../apps/lodgeit-calculator-adapter" }\n'
+        good_path = '[dependencies]\nlocal = { path = "sub" }\n'
+        self.assertEqual(
+            cargo_external_path_deps(bad_path, engine_dir),
+            ["adapter -> ../../apps/lodgeit-calculator-adapter"],
+        )
+        self.assertEqual(cargo_external_path_deps(good_path, engine_dir), [])
+
+        self.assertEqual(
+            len(validate_root_virtual_workspace('[project]\nname = "x"\n[build-system]\nrequires = []\n')),
+            3,
+        )
+        self.assertEqual(validate_root_virtual_workspace('[tool.uv.workspace]\nmembers = []\n'), [])
+        self.assertEqual(
+            nested_github_dirs(
+                [
+                    ".github/workflows/ci.yml",
+                    "packages/gst-review/.github/workflows/ci.yml",
+                    "apps/aus-accounting-mcp/README.md",
+                ]
+            ),
+            ["packages/gst-review/.github/workflows/ci.yml"],
         )
 
 
