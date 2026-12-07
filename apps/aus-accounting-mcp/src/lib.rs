@@ -12,6 +12,7 @@ mod identifiers;
 pub mod prompts;
 pub mod resources;
 mod retrieval;
+mod schema;
 mod validation;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
