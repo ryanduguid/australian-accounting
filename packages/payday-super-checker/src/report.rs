@@ -465,12 +465,11 @@ pub fn console_summary(results: &[Assessed], facts: &SummaryFacts) -> Result<Str
             .filter(|(_, others)| !others.is_empty())
             .collect();
         for (r, others) in flagged.iter().take(10) {
-            let due = supported_due(r)?;
+            let due = r.deadline.due_display();
             lines.push(format!(
-                "  row {}  QE day {}  due {}",
+                "  row {}  QE day {}  due {due}",
                 r.line.row,
                 r.line.qe_day.isoformat(),
-                due.isoformat()
             ));
             for caveat in others {
                 lines.push(format!("      note: {caveat}"));
@@ -495,12 +494,16 @@ pub fn console_summary(results: &[Assessed], facts: &SummaryFacts) -> Result<Str
         ));
         for r in indeterminate.iter().take(10) {
             let (worse, better) = r.horizon_verdicts.as_ref().expect("indeterminate");
-            let due = supported_due(r)?;
+            let due = r.deadline.due_display();
+            let verdicts_label = if worse == better {
+                format!("{worse} (due date unresolved)")
+            } else {
+                format!("{worse} or {better}")
+            };
             lines.push(format!(
-                "  row {}  QE day {}  due {}  super ${}  {worse} or {better}",
+                "  row {}  QE day {}  due {due}  super ${}  {verdicts_label}",
                 r.line.row,
                 r.line.qe_day.isoformat(),
-                due.isoformat(),
                 money(Some(&r.line.sg_amount))?
             ));
             for caveat in &r.caveats {

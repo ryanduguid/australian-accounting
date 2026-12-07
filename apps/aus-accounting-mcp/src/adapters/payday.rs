@@ -217,6 +217,19 @@ fn serialise(result: &Assessed, single: bool) -> Result<Value, String> {
     if qualified {
         output["verdict_qualification"] = qualification(false);
     }
+    if result.deadline.is_unresolved() {
+        output["status"] = json!(result.deadline.status);
+        output["possible_dues"] = json!(
+            result
+                .deadline
+                .possible_dues
+                .iter()
+                .map(|d| d.isoformat())
+                .collect::<Vec<_>>()
+        );
+        output["due_date_note"] = json!(result.deadline.due_date_note);
+        output["unresolved_days"] = json!(result.deadline.unresolved_days.iter().map(|u|json!({"date":u.day.isoformat(),"name":u.name,"jurisdictions":u.jurisdictions,"reason":u.reason})).collect::<Vec<_>>());
+    }
     if !single {
         output["input_row"] = json!(line.row);
     }

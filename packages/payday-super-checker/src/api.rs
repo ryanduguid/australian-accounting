@@ -12,7 +12,7 @@ use serde_json::{Map, Value, json};
 
 use crate::Failure;
 use crate::assess::{self, Assessed, Options};
-use crate::calendar::{self, BusinessCalendar, Holiday};
+use crate::calendar::{self, BusinessCalendar, Holiday, UnresolvedDay};
 use crate::csv_io::{self, Mapping};
 use crate::deadlines::{self, ContribEvent, ContribLine, Deadline, EventKind};
 use crate::decimal::Decimal;
@@ -365,12 +365,25 @@ fn calendar_of(v: &Value) -> Result<BusinessCalendar> {
             provisional: required_flag(item, "provisional")?,
         });
     }
-    Ok(BusinessCalendar::new(
+    let mut cal = BusinessCalendar::new(
         holidays,
         date(spec, "verified_from")?,
         date(spec, "verified_until")?,
         optional_date(spec, "coverage_until")?,
-    ))
+    );
+    if let Some(Value::Array(items)) = selector(spec, "unresolved_days", "a list")? {
+        let mut unresolved = Vec::new();
+        for item in items {
+            unresolved.push(UnresolvedDay {
+                day: date(item, "day")?,
+                name: text(item, "name")?.to_string(),
+                jurisdictions: required_strings(item, "jurisdictions")?,
+                reason: text_or(item, "reason", "UNRESOLVED")?.to_string(),
+            });
+        }
+        cal = cal.with_unresolved(unresolved);
+    }
+    Ok(cal)
 }
 
 fn calendar_json(cal: &BusinessCalendar) -> Value {
@@ -417,7 +430,7 @@ fn gic_json(gic: &GicTable) -> Value {
 }
 
 pub(crate) fn deadline_json(dl: &Deadline) -> Value {
-    json!({
+    let mut out = json!({
         "due": iso(dl.due),
         "pathway": dl.pathway,
         "notes": dl.notes,
@@ -425,7 +438,29 @@ pub(crate) fn deadline_json(dl: &Deadline) -> Value {
         "own_due": iso(dl.own_due),
         "item2_due": iso(dl.item2_due),
         "possible_item4_due": iso(dl.possible_item4_due),
-    })
+    });
+    if dl.is_unresolved() {
+        out["status"] = json!(dl.status);
+        out["possible_dues"] = json!(
+            dl.possible_dues
+                .iter()
+                .map(|d| d.isoformat())
+                .collect::<Vec<_>>()
+        );
+        out["due_date_note"] = json!(dl.due_date_note);
+        out["unresolved_days"] = json!(
+            dl.unresolved_days
+                .iter()
+                .map(|u| json!({
+                    "date": u.day.isoformat(),
+                    "name": u.name,
+                    "jurisdictions": u.jurisdictions,
+                    "reason": u.reason,
+                }))
+                .collect::<Vec<_>>()
+        );
+    }
+    out
 }
 
 fn uplift_json(uplift: &sgc::Uplift) -> Value {
