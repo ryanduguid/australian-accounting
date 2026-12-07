@@ -188,12 +188,10 @@ impl ServerHandler for AccountingServer {
         _: Option<PaginatedRequestParams>,
         context: RequestContext<RoleServer>,
     ) -> Result<ListPromptsResult, ErrorData> {
-        Ok(
-            serde_json::from_value(
-                self.envelope(json!({"prompts":CATALOGUE["prompts"]}), &context),
-            )
-            .unwrap(),
+        Ok(serde_json::from_value(
+            self.envelope(json!({"prompts": crate::prompts::list()}), &context),
         )
+        .unwrap())
     }
     async fn get_prompt(
         &self,

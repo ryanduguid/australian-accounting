@@ -342,4 +342,23 @@ mod tests {
             413
         );
     }
+
+    #[test]
+    fn root_server_json_satisfies_mcp_registry_2025_12_11_constraints() {
+        let doc: Value = serde_json::from_str(include_str!("../../../server.json")).unwrap();
+        assert_eq!(
+            doc["$schema"],
+            "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json"
+        );
+        let desc = doc["description"].as_str().unwrap();
+        assert!(!desc.is_empty() && desc.chars().count() <= 100, "{desc}");
+        assert!(doc["version"].as_str().unwrap().split('.').count() == 3);
+        let remote = &doc["remotes"][0];
+        assert_eq!(remote["type"], "streamable-http");
+        assert_eq!(remote["url"], "https://duguid.com.au/mcp");
+        let pkg = &doc["packages"][0];
+        assert_eq!(pkg["registryType"], "pypi");
+        assert_eq!(pkg["identifier"], "aus-accounting-mcp");
+        assert_eq!(pkg["transport"]["type"], "stdio");
+    }
 }

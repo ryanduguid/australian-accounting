@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! Executable worked-example reproduction tests verifying official Revenue NSW,
-//! SRO Victoria, Queensland Revenue Office (QRO) payroll tax examples and ATO
-//! worked examples against `australian-tax-calculators`. All employers and
-//! taxpayers below are synthetic.
+//! Executable worked-example reproduction and statutory-rate verification tests
+//! for `australian-tax-calculators`. Official revenue-office examples cite
+//! their published source and financial year; synthetic boundary and rate checks
+//! are labelled explicitly as synthetic verification cases.
 
 use australian_tax_calculators::api;
 use serde_json::{Value, json};
@@ -31,11 +31,14 @@ fn payroll(place: &str, wages: &str, australian: &str, extra: Value) -> Value {
     api::evaluate("payroll-tax", &input).unwrap()
 }
 
-/// Revenue NSW worked examples: full-year threshold ($1.2M at 5.45%),
-/// interstate apportionment ($900k NSW / $3M AU -> $360k deduction),
-/// and part-year pro-rata threshold (182 of 365 days in 2026-27).
+/// Revenue NSW published examples ('Payroll tax thresholds and rates', 2026-27,
+/// https://www.revenue.nsw.gov.au/taxes-duties-levies-royalties/payroll-tax/thresholds):
+/// full-year $1,500,000 ($1,200,000 threshold, $300,000 taxable at 5.45% = $16,350),
+/// interstate apportionment $900,000 NSW / $3,000,000 Australian wages ($360,000
+/// deduction, $540,000 taxable at 5.45% = $29,430), plus coded refusal for
+/// part-year employers (`payroll_tax.part_year`).
 #[test]
-fn revenue_nsw_pro_rata_and_interstate_apportionment() {
+fn revenue_nsw_published_examples_and_part_year_refusal() {
     let single = payroll("nsw", "1500000.00", "1500000.00", json!({}));
     assert_eq!(single["amounts"]["deduction"], "1200000.00");
     assert_eq!(single["amounts"]["payroll_tax"], "16350.00");
@@ -61,9 +64,13 @@ fn revenue_nsw_pro_rata_and_interstate_apportionment() {
     assert_eq!(part_year.code, "payroll_tax.part_year");
 }
 
-/// SRO Victoria worked examples: deduction phase-out ($3M-$5M at 50%),
-/// regional employer rate (1.2125%), and interstate Mental Health & Wellbeing
-/// + COVID-19 Debt surcharges above $10M and $100M.
+/// SRO Victoria published examples (2026-27,
+/// https://www.sro.vic.gov.au/payroll-tax/current-rates and
+/// https://www.sro.vic.gov.au/payroll-tax/payroll-tax-surcharges):
+/// deduction phase-out at 50% between $3M and $5M ($4.2M -> $400k deduction),
+/// regional employer rate (1.2125%, Payroll Tax Act 2007 (Vic) s 3A), and
+/// interstate Mental Health & Wellbeing + COVID-19 Debt surcharges example 2
+/// ($80M VIC / $150M AU -> $506,666.67 each, $4,893,333.34 total).
 #[test]
 fn sro_victoria_phase_out_regional_and_interstate_surcharges() {
     let phase = payroll("vic", "4200000.00", "4200000.00", json!({}));
@@ -91,16 +98,20 @@ fn sro_victoria_phase_out_regional_and_interstate_surcharges() {
     assert_eq!(surcharges["amounts"]["total"], "4893333.34");
 }
 
-/// Queensland Revenue Office worked examples: interstate deduction taper,
-/// regional 1% discount, and Mental Health Levy above $10M and $100M.
+/// Queensland Revenue Office published annual deduction example (2026-27,
+/// https://qro.qld.gov.au/payroll-tax/liability/deductions/):
+/// $1,356,789 QLD / $1,789,776 AU -> $932,459.64 deduction and $20,155.64 tax;
+/// plus synthetic statutory-rate verification of the Mental Health Levy tiers
+/// above $10M (0.25% primary = $275,000) and $100M (0.50% additional = $100,000)
+/// on $120M QLD wages, and confirmation that `regional_employer` is refused for
+/// Queensland (only Victoria's s 3A regional rate is modelled in `payroll-tax`).
 #[test]
-fn qro_queensland_interstate_deduction_and_mental_health_levy() {
+fn qro_queensland_deduction_mental_health_levy_and_regional_boundary() {
     let qld_interstate = payroll("qld", "1356789.00", "1789776.00", json!({}));
     assert_eq!(qld_interstate["amounts"]["deduction"], "932459.64");
     assert_eq!(qld_interstate["amounts"]["payroll_tax"], "20155.64");
 
     let qld_levy = payroll("qld", "120000000.00", "120000000.00", json!({}));
-    // Mental health levy: 0.25% on ($120M - $10M) = $275,000 + 0.50% on ($120M - $100M) = $100,000
     assert_eq!(
         qld_levy["amounts"]["mental_health_levy_primary"],
         "275000.00"
@@ -110,12 +121,31 @@ fn qro_queensland_interstate_deduction_and_mental_health_levy() {
         "100000.00"
     );
     assert_eq!(qld_levy["amounts"]["deduction"], "0.00");
+
+    let qld_regional = api::evaluate_coded(
+        "payroll-tax",
+        &json!({
+            "jurisdiction": "qld",
+            "taxable_wages": "1500000.00",
+            "australian_wages": "1500000.00",
+            "group_member": false,
+            "employed_all_year": true,
+            "regional_employer": true,
+            "year": "2026-27",
+            "scope_confirmed": true,
+        }),
+    )
+    .unwrap_err();
+    assert!(qld_regional.message.contains("Victoria"));
 }
 
-/// ATO worked examples: GST inclusive/exclusive 1/11th, SG at 12% on OTE,
-/// and 2026-27 resident individual income tax + Medicare levy.
+/// Synthetic statutory-rate verification cases against ATO published rates:
+/// - GST Act s 9-70 / s 9-75(1) 1/11th inclusive calculation (2026-27)
+/// - SGAA s 19(2) 12% quarterly SG on $25,000 OTE (2025-26 Q1, prior to Payday Super)
+/// - Medicare Levy Act 1986 2% levy on $120,000 taxable income (2026-27)
+/// - ITAA 1997 s 61-115(1) maximum $700 low income tax offset at $37,500 (2026-27)
 #[test]
-fn ato_worked_examples_gst_sg_and_resident_income_tax() {
+fn ato_statutory_rate_verification_gst_sg_medicare_and_lito() {
     let gst_inc = api::evaluate(
         "gst",
         &json!({"year": "2026-27", "amount": "1100.00", "gst_inclusive": true, "scope_confirmed": true}),

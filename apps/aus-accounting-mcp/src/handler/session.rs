@@ -28,6 +28,7 @@ pub fn stdio() -> (
     AccountingService,
     impl rmcp::transport::Transport<RoleServer, Error = std::io::Error>,
 ) {
+    crate::audit_log::rotate_session();
     let bootstrap = Arc::new(AtomicBool::new(true));
     let (read, write) = rmcp::transport::stdio();
     let transport = BootstrapTransport {

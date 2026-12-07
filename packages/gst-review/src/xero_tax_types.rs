@@ -9,6 +9,11 @@
 //! `clearing`), GST amount consistency and separate `INPUTTAXED` treatment
 //! govern placement. Lines that cannot be placed unambiguously are returned in
 //! `unplaced_lines` with an explicit `reason` and optional `human_decision`.
+//!
+//! For `GSTONIMPORTS` and `GSTONCAPITALIMPORTS`, placement follows Xero's
+//! GST-only customs bill pattern (`G11`+`1B` for non-capital imports,
+//! `G10`+`1B` for capital imports), assuming the overseas supplier bill is
+//! coded `BASEXCLUDED` to avoid double-counting.
 
 use crate::{Result, VERSION, array, date, field, money, object, repr};
 use serde_json::{Value, json};
@@ -54,7 +59,8 @@ pub fn review(input: &Value) -> Result<Value> {
         "placed_lines": placed_lines,
         "unplaced_lines": unplaced_lines,
         "warnings": [
-            "Xero TaxType codes do not map 1-to-1 to BAS labels; account classification, transaction side and INPUTTAXED treatment govern placement.",
+            "Xero TaxType codes do not map 1-to-1 to BAS labels; account classification, transaction side, GST consistency and INPUTTAXED treatment govern placement.",
+            "GSTONIMPORTS and GSTONCAPITALIMPORTS assume Xero's GST-only customs bill pattern with the overseas supplier bill coded BASEXCLUDED to avoid double-counting.",
             "Review aid only, not advice, an assessment or a lodgment. Obtain human review for all unplaced lines."
         ]
     }))
@@ -160,36 +166,50 @@ fn classify_line(
     if let Some(res) = classify_import(tax_type, side, account_class, gst_is_zero) {
         return res;
     }
-    if tax_type == "INPUTTAXED" {
-        return place_input_taxed(side, gst_is_zero);
+    if let Some(res) = classify_taxable(tax_type, side, account_class, gst_is_zero) {
+        return res;
     }
-    match tax_type {
-        "OUTPUT" => place(
-            "sale",
-            side,
-            account_class,
-            "revenue",
-            vec!["G1", "1A"],
-            "taxable_sale",
-        ),
-        "INPUT" => place(
+    if tax_type == "INPUTTAXED" {
+        return place_input_taxed(side, account_class, gst_is_zero);
+    }
+    classify_zero_gst(tax_type, side, account_class, gst_is_zero)
+}
+
+fn classify_taxable(
+    tax_type: &str,
+    side: &str,
+    account_class: &str,
+    gst_is_zero: bool,
+) -> Option<std::result::Result<(Vec<&'static str>, &'static str), String>> {
+    let (expected_side, expected_class, labels, treatment) = match tax_type {
+        "OUTPUT" => ("sale", "revenue", vec!["G1", "1A"], "taxable_sale"),
+        "INPUT" => (
             "purchase",
-            side,
-            account_class,
             "expense",
             vec!["G11", "1B"],
             "non_capital_taxable_purchase",
         ),
-        "CAPITALEXINPUT" => place(
+        "CAPITALEXINPUT" => (
             "purchase",
-            side,
-            account_class,
             "capital",
             vec!["G10", "1B"],
             "capital_taxable_purchase",
         ),
-        _ => classify_zero_gst(tax_type, side, account_class, gst_is_zero),
+        _ => return None,
+    };
+    if gst_is_zero {
+        return Some(Err(format!(
+            "Taxable TaxType '{tax_type}' has zero GST; verify GST consistency before BAS placement."
+        )));
     }
+    Some(place(
+        expected_side,
+        side,
+        account_class,
+        expected_class,
+        labels,
+        treatment,
+    ))
 }
 
 fn classify_import(
@@ -205,7 +225,8 @@ fn classify_import(
             account_class,
             "expense",
             gst_is_zero,
-            "gst_only_non_capital_import",
+            vec!["G11", "1B"],
+            "gst_only_non_capital_import_customs_bill",
         )),
         "GSTONCAPITALIMPORTS" => Some(place_gst_only_import(
             tax_type,
@@ -213,7 +234,8 @@ fn classify_import(
             account_class,
             "capital",
             gst_is_zero,
-            "gst_only_capital_import",
+            vec!["G10", "1B"],
+            "gst_only_capital_import_customs_bill",
         )),
         _ => None,
     }
@@ -294,13 +316,20 @@ fn place(
 
 fn place_input_taxed(
     side: &str,
+    account_class: &str,
     gst_is_zero: bool,
 ) -> std::result::Result<(Vec<&'static str>, &'static str), String> {
     require_zero_gst("INPUTTAXED", gst_is_zero)?;
-    if side == "sale" {
-        Ok((vec!["G1"], "input_taxed_sale_separate_treatment"))
-    } else {
-        Ok((vec!["G11"], "input_taxed_purchase_no_1b_credit"))
+    match (side, account_class) {
+        ("sale", "revenue") => Ok((vec!["G1"], "input_taxed_sale_separate_treatment")),
+        ("purchase", "expense") => Ok((vec!["G11"], "input_taxed_purchase_no_1b_credit")),
+        ("purchase", "capital") => Err(
+            "INPUTTAXED capital purchases require human review for G10 placement and creditable-purpose apportionment."
+                .into(),
+        ),
+        _ => Err(format!(
+            "INPUTTAXED on '{side}' with account class '{account_class}' requires human review."
+        )),
     }
 }
 
@@ -310,6 +339,7 @@ fn place_gst_only_import(
     account_class: &str,
     expected_class: &str,
     gst_is_zero: bool,
+    labels: Vec<&'static str>,
     treatment: &'static str,
 ) -> std::result::Result<(Vec<&'static str>, &'static str), String> {
     if side != "purchase" {
@@ -323,7 +353,7 @@ fn place_gst_only_import(
             "{tax_type} requires '{expected_class}' account classification, not '{account_class}'."
         ));
     }
-    Ok((vec!["1B"], treatment))
+    Ok((labels, treatment))
 }
 
 #[cfg(test)]
@@ -357,18 +387,18 @@ mod tests {
             out["placed_lines"][8]["treatment"],
             "input_taxed_purchase_no_1b_credit"
         );
-        assert_eq!(out["placed_lines"][10]["labels"], json!(["1B"]));
-        assert_eq!(out["placed_lines"][11]["labels"], json!(["1B"]));
+        assert_eq!(out["placed_lines"][10]["labels"], json!(["G11", "1B"]));
+        assert_eq!(out["placed_lines"][11]["labels"], json!(["G10", "1B"]));
     }
 
     #[test]
-    fn ambiguous_or_mismatched_lines_go_to_unplaced_with_optional_human_decision() {
+    fn ambiguous_mismatched_zero_gst_and_input_taxed_lines_go_to_unplaced() {
         let input = json!({
             "lines": [
                 {"id": "u1", "tax_type": "UNKNOWN", "side": "sale", "account_class": "revenue", "gst": "0.00"},
                 {"id": "u2", "tax_type": "OUTPUT", "side": "purchase", "account_class": "revenue", "gst": "10.00"},
                 {"id": "u3", "tax_type": "OUTPUT", "side": "sale", "account_class": "expense", "gst": "10.00"},
-                {"id": "u4", "tax_type": "CAPITALEXINPUT", "side": "sale", "account_class": "capital", "gst": "10.00"},
+                {"id": "u4", "tax_type": "OUTPUT", "side": "sale", "account_class": "revenue", "gst": "0.00"},
                 {"id": "u5", "tax_type": "CAPITALEXINPUT", "side": "purchase", "account_class": "expense", "gst": "10.00",
                  "human_decision": {
                      "decided_by": "reviewer@practice.example",
@@ -379,13 +409,15 @@ mod tests {
                 {"id": "u6", "tax_type": "BASEXCLUDED", "side": "purchase", "account_class": "clearing", "gst": "5.00"},
                 {"id": "u7", "tax_type": "GSTONIMPORTS", "side": "sale", "account_class": "expense", "gst": "50.00"},
                 {"id": "u8", "tax_type": "GSTONIMPORTS", "side": "purchase", "account_class": "expense", "gst": "0.00"},
-                {"id": "u9", "tax_type": "GSTONCAPITALIMPORTS", "side": "purchase", "account_class": "expense", "gst": "50.00"}
+                {"id": "u9", "tax_type": "GSTONCAPITALIMPORTS", "side": "purchase", "account_class": "expense", "gst": "50.00"},
+                {"id": "u10", "tax_type": "INPUTTAXED", "side": "purchase", "account_class": "capital", "gst": "0.00"},
+                {"id": "u11", "tax_type": "INPUTTAXED", "side": "sale", "account_class": "clearing", "gst": "0.00"}
             ]
         });
         let out = review(&input).unwrap();
         assert!(out["placed_lines"].as_array().unwrap().is_empty());
         let unplaced = out["unplaced_lines"].as_array().unwrap();
-        assert_eq!(unplaced.len(), 9);
+        assert_eq!(unplaced.len(), 11);
         assert_eq!(unplaced[4]["human_decision_recorded"], true);
         assert_eq!(unplaced[4]["human_decision"]["assigned_label"], "G10");
         assert_eq!(unplaced[0]["human_decision_recorded"], false);

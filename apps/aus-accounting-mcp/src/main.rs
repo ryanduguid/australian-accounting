@@ -19,7 +19,7 @@ async fn main() {
     }
     if args.len() == 1 && (args[0] == "--help" || args[0] == "-h") {
         println!(
-            "Run the Aus Accounting MCP server over stdio. An MCP client such as Claude Desktop, Claude Code, Cursor or Codex starts this command itself; run by hand, it waits silently for a client.\n\nUsage: aus-accounting-mcp [--version] [doctor]\n\nCommands:\n  doctor  {}\n\nOptional retrieval folders: set AUS_ACCOUNTING_LIBRARY_ROOT to a Markdown library, or AUS_ACCOUNTING_CORPUS_ROOT to a legislation corpus, in the client's server configuration, then run `aus-accounting-mcp doctor` with the same variables to check them. Setup guide: https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/docs/REFERENCE.md#client-setup{LICENCE_NOTICE}",
+            "Run the Aus Accounting MCP server over stdio. An MCP client such as Claude Desktop, Claude Code, Cursor or Codex starts this command itself; run by hand, it waits silently for a client.\n\nUsage: aus-accounting-mcp [--version] [--audit-log <path>] [doctor]\n\nCommands:\n  doctor  {}\n\nOptional retrieval folders: set AUS_ACCOUNTING_LIBRARY_ROOT to a Markdown library, or AUS_ACCOUNTING_CORPUS_ROOT to a legislation corpus, in the client's server configuration, then run `aus-accounting-mcp doctor` with the same variables to check them. Setup guide: https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/docs/REFERENCE.md#client-setup{LICENCE_NOTICE}",
             doctor::HELP
         );
         return;

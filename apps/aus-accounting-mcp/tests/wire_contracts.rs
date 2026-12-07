@@ -87,6 +87,28 @@ fn linked(request: &Value, mut expected: Value) -> Value {
                 .clone(),
         );
     }
+    if let Some(prompts) = expected
+        .pointer_mut("/result/prompts")
+        .and_then(Value::as_array_mut)
+    {
+        *prompts = aus_accounting_mcp::prompts::list()
+            .as_array()
+            .unwrap()
+            .clone();
+    }
+    if request["method"] == "prompts/get"
+        && let Some(text) = expected
+            .pointer("/result/messages/0/content/text")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+    {
+        *expected
+            .pointer_mut("/result/messages/0/content/text")
+            .unwrap() = json!(format!(
+            "{} {text}",
+            aus_accounting_mcp::prompts::READ_ONLY_TAG
+        ));
+    }
     if let Some(reviews) = expected.pointer_mut("/result/contents/0/text/review_tools") {
         reviews["get_bas_preparation_checklist"] = aus_accounting_mcp::contracts::tool(
             "get_bas_preparation_checklist",

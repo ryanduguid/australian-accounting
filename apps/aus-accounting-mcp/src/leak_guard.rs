@@ -4,7 +4,8 @@
 
 //! Input raw-TFN and BSB leak refusal guard for free-text query tools.
 //! Refuses queries containing suspected raw Australian TFNs or BSB numbers
-//! without echoing the sensitive digits back in the error message.
+//! without echoing the sensitive digits back in the error message, whilst
+//! permitting statutory citations such as `s 295-550` or `section 118-110`.
 
 use regex::Regex;
 use serde_json::Value;
@@ -20,12 +21,39 @@ const FREE_TEXT_QUERY_TOOLS: [&str; 5] = [
 
 const TFN_WEIGHTS: [u32; 9] = [1, 4, 3, 7, 5, 8, 6, 9, 10];
 
-static TFN_CANDIDATE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(?:tfn[\s:#-]*\d[\d\s-]{6,10}\d|\d{3}[\s-]\d{3}[\s-]\d{3}|\d{9})\b").unwrap()
+const STATUTORY_PREFIXES: [&str; 17] = [
+    "s",
+    "s.",
+    "sec",
+    "sec.",
+    "section",
+    "sections",
+    "subdiv",
+    "subdivision",
+    "div",
+    "division",
+    "item",
+    "para",
+    "paragraph",
+    "itaa",
+    "taa",
+    "sgaa",
+    "fbtaa",
+];
+
+static TFN_LABELLED: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)(?:\b|_)(?:tfns?|tax[ _-]?file[ _-]?(?:number|no\.?))(?:\b|_)[^0-9\n]{0,20}\d[\d\s-]{6,10}\d\b")
+        .unwrap()
 });
 
-static BSB_CANDIDATE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)\bbsb[\s:#-]*\d{3}[\s-]?\d{3}\b").unwrap());
+static TFN_UNLABELLED: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\b\d[\d\s-]{7,11}\d\b").unwrap());
+
+static BSB_LABELLED: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)(?:\b|_)bsb(?:\b|_)[^0-9\n]{0,20}\d{3}[\s-]?\d{3}\b").unwrap()
+});
+
+static BSB_UNLABELLED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b\d{3}-\d{3}\b").unwrap());
 
 /// Checks free-text query arguments for suspected raw TFN or BSB leaks.
 pub fn check_query_arguments(tool: &str, arguments: &Value) -> Result<(), String> {
@@ -44,24 +72,45 @@ pub fn check_query_arguments(tool: &str, arguments: &Value) -> Result<(), String
 }
 
 fn check_text(tool: &str, text: &str) -> Result<(), String> {
-    if BSB_CANDIDATE.is_match(text) {
+    if BSB_LABELLED.is_match(text) || has_unlabelled_bsb(text) {
         return Err(format!(
             "{tool}: refused — query appears to contain a raw BSB number. Remove client bank details before querying."
         ));
     }
-    for m in TFN_CANDIDATE.find_iter(text) {
-        let raw = m.as_str();
-        let explicit = raw.to_ascii_lowercase().starts_with("tfn");
-        let digits: Vec<u32> = raw.chars().filter_map(|c| c.to_digit(10)).collect();
-        if (explicit && (digits.len() == 8 || digits.len() == 9))
-            || (digits.len() == 9 && tfn_checksum_passes(&digits))
-        {
-            return Err(format!(
-                "{tool}: refused — query appears to contain a raw Australian Tax File Number (TFN). Remove TFNs before querying."
-            ));
+    for m in TFN_LABELLED.find_iter(text) {
+        let digits: Vec<u32> = m.as_str().chars().filter_map(|c| c.to_digit(10)).collect();
+        if digits.len() == 8 || digits.len() == 9 {
+            return Err(tfn_error(tool));
+        }
+    }
+    for m in TFN_UNLABELLED.find_iter(text) {
+        let digits: Vec<u32> = m.as_str().chars().filter_map(|c| c.to_digit(10)).collect();
+        if digits.len() == 9 && tfn_checksum_passes(&digits) {
+            return Err(tfn_error(tool));
         }
     }
     Ok(())
+}
+
+fn tfn_error(tool: &str) -> String {
+    format!(
+        "{tool}: refused — query appears to contain a raw Australian Tax File Number (TFN). Remove TFNs before querying."
+    )
+}
+
+fn has_unlabelled_bsb(text: &str) -> bool {
+    for m in BSB_UNLABELLED.find_iter(text) {
+        let prefix = text[..m.start()].trim_end();
+        let prev_word = prefix
+            .split_whitespace()
+            .next_back()
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        if !STATUTORY_PREFIXES.contains(&prev_word.as_str()) {
+            return true;
+        }
+    }
+    false
 }
 
 fn tfn_checksum_passes(digits: &[u32]) -> bool {
@@ -75,50 +124,66 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn leak_guard_refuses_raw_tfn_and_bsb_without_echoing_digits() {
-        // Construct synthetic test strings at runtime so no literal identifier
-        // appears in tracked source files or git diffs.
-        let synthetic_tfn = ["123", "456", "782"].join(" ");
-        let err = check_query_arguments(
-            "search_tax_legislation",
-            &json!({"query": format!("client {synthetic_tfn} deduction")}),
-        )
-        .unwrap_err();
-        assert!(err.contains("Tax File Number"));
-        assert!(!err.contains(&synthetic_tfn));
+    fn leak_guard_refuses_labelled_and_unlabelled_tfn_and_bsb() {
+        let spaced = ["123", "456", "782"].join(" ");
+        let grouped = ["1234", "56782"].join(" ");
+        let eight = ["1234", "5678"].concat();
+        for (tool, q, secret) in [
+            (
+                "search_tax_legislation",
+                format!("client {spaced} deduction"),
+                &spaced,
+            ),
+            (
+                "search_tax_legislation",
+                format!("ref {grouped} check"),
+                &grouped,
+            ),
+            ("search_ato_rulings", format!("client_tfn: {eight}"), &eight),
+            (
+                "search_ato_rulings",
+                format!("tax file number {eight}"),
+                &eight,
+            ),
+        ] {
+            let err = check_query_arguments(tool, &json!({"query": q})).unwrap_err();
+            assert!(err.contains("Tax File Number"), "{q}");
+            assert!(!err.contains(secret), "{q}");
+        }
 
-        let explicit_digits = ["1234", "5678"].concat();
-        let err_explicit = check_query_arguments(
-            "search_ato_rulings",
-            &json!({"query": format!("TFN: {explicit_digits}")}),
-        )
-        .unwrap_err();
-        assert!(err_explicit.contains("Tax File Number"));
-        assert!(!err_explicit.contains(&explicit_digits));
-
-        let synthetic_bsb = ["062", "000"].join("-");
-        let err_bsb = check_query_arguments(
-            "search_accounting_library",
-            &json!({"query": format!("refund to BSB {synthetic_bsb}")}),
-        )
-        .unwrap_err();
-        assert!(err_bsb.contains("raw BSB"));
-        assert!(!err_bsb.contains(&synthetic_bsb));
+        let bsb = ["062", "000"].join("-");
+        let bsb2 = ["082", "001"].join("-");
+        for (q, secret) in [
+            (format!("refund to BSB {bsb}"), &bsb),
+            (format!("client_bsb = {bsb}"), &bsb),
+            (format!("BSB is {bsb}"), &bsb),
+            (bsb.clone(), &bsb),
+            (format!("transfer to {bsb2}"), &bsb2),
+        ] {
+            let err = check_query_arguments("search_accounting_library", &json!({"query": q}))
+                .unwrap_err();
+            assert!(err.contains("raw BSB"), "{q}");
+            assert!(!err.contains(secret), "{q}");
+        }
     }
 
     #[test]
-    fn leak_guard_allows_ordinary_tax_queries_and_non_query_tools() {
-        assert!(
-            check_query_arguments(
-                "search_tax_legislation",
-                &json!({"query": "Division 7A s 109N 2026-27 benchmark rate"})
-            )
-            .is_ok()
-        );
-        // Non-query tools and non-object arguments are untouched.
+    fn leak_guard_allows_statutory_citations_ordinary_queries_and_non_query_tools() {
+        for ok_query in [
+            "Division 7A s 109N 2026-27 benchmark rate",
+            "s 295-550 ITAA 1997",
+            "section 118-110 main residence",
+            "Subdivision 328-110 small business",
+            "TFN reference 12345678901",
+        ] {
+            assert!(
+                check_query_arguments("search_tax_legislation", &json!({"query": ok_query}))
+                    .is_ok(),
+                "{ok_query}"
+            );
+        }
         assert!(check_query_arguments("refuse_div7a", &json!({"x": "plain text"})).is_ok());
         assert!(check_query_arguments("search_tax_legislation", &json!(123)).is_ok());
-        // 9-digit number failing mod-11 (not prefixed with TFN) is allowed.
         let non_tfn = ["12345", "6789"].concat();
         assert!(
             check_query_arguments(
