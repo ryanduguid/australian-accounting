@@ -53,23 +53,44 @@ pub const RESIDENT_TAX_SCALES: &[(&str, &[(i64, Option<i64>, &str)])] = &[
     ),
 ];
 
-#[cfg(feature = "full")]
-const FOREIGN_RESIDENT_STAGE_3_BRACKETS: &[(i64, Option<i64>, &str)] = &[
-    (0, Some(135000), "0.30"),
-    (135000, Some(190000), "0.37"),
-    (190000, None, "0.45"),
-];
-
 /// Foreign resident basic tax scale per income year, in the same form. Income
 /// Tax Rates Act 1986, Schedule 7 Part II clause 1: the second and third
 /// resident personal tax rates (Part I items 2 and 3 for the year) to $135,000
 /// and $190,000, then 45%, from $0, for the 2024-25 and later years.
 #[cfg(feature = "full")]
 pub const FOREIGN_RESIDENT_TAX_SCALES: &[(&str, &[(i64, Option<i64>, &str)])] = &[
-    ("2024-25", FOREIGN_RESIDENT_STAGE_3_BRACKETS),
-    ("2025-26", FOREIGN_RESIDENT_STAGE_3_BRACKETS),
-    ("2026-27", FOREIGN_RESIDENT_STAGE_3_BRACKETS),
-    ("2027-28", FOREIGN_RESIDENT_STAGE_3_BRACKETS),
+    (
+        "2024-25",
+        &[
+            (0, Some(135000), "0.30"),
+            (135000, Some(190000), "0.37"),
+            (190000, None, "0.45"),
+        ],
+    ),
+    (
+        "2025-26",
+        &[
+            (0, Some(135000), "0.30"),
+            (135000, Some(190000), "0.37"),
+            (190000, None, "0.45"),
+        ],
+    ),
+    (
+        "2026-27",
+        &[
+            (0, Some(135000), "0.30"),
+            (135000, Some(190000), "0.37"),
+            (190000, None, "0.45"),
+        ],
+    ),
+    (
+        "2027-28",
+        &[
+            (0, Some(135000), "0.30"),
+            (135000, Some(190000), "0.37"),
+            (190000, None, "0.45"),
+        ],
+    ),
 ];
 
 /// Schedule 1 (NAT 1004) weekly coefficients for payments from 1 July 2024 to
@@ -1187,6 +1208,7 @@ const YEARS_2020_TO_2027: &[&str] = &[
     "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
 ];
 
+#[cfg(feature = "full")]
 fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
     Some(match kind {
         // The GST rate (GST Act s 9-70) has no year; the years are those read.
