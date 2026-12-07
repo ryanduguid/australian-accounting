@@ -632,131 +632,74 @@ fn tasbuild_requires_paid_on_time_and_applies_discount_or_standard_rate() {
 
 #[test]
 fn project_cost_schemes_enforce_thresholds_and_statutory_rounding() {
-    // NSW: threshold $250,000 incl. GST, 0.25%
-    let nsw_below = run(&json!({
-        "jurisdiction": "nsw",
-        "scheme": "construction",
-        "year": "2026-27",
-        "scope_confirmed": true,
-        "project_cost": "249999.99"
-    }));
-    assert_eq!(nsw_below["amounts"]["levy"], "0.00");
+    let project = |jurisdiction: &str, cost: &str| {
+        json!({
+            "jurisdiction": jurisdiction,
+            "scheme": "construction",
+            "year": "2026-27",
+            "scope_confirmed": true,
+            "project_cost": cost
+        })
+    };
 
-    let nsw_at = run(&json!({
-        "jurisdiction": "nsw",
-        "scheme": "construction",
-        "year": "2026-27",
-        "scope_confirmed": true,
-        "project_cost": "250000.00",
-        "partial_exemption": false
-    }));
-    assert_eq!(nsw_at["amounts"]["levy"], "625.00");
+    // NSW: threshold $250,000 incl. GST, 0.25%
+    assert_eq!(run(&project("nsw", "249999.99"))["amounts"]["levy"], "0.00");
+
+    let mut nsw_at_facts = project("nsw", "250000.00");
+    nsw_at_facts["partial_exemption"] = json!(false);
+    assert_eq!(run(&nsw_at_facts)["amounts"]["levy"], "625.00");
 
     // NSW LSC Building Levy Calculator rounds down to the whole dollar:
     // $250,399 x 0.25% = $625.9975 -> $625.00; $250,400 -> $626.00; $300,200 -> $750.00
-    let nsw_floor = run(&json!({
-        "jurisdiction": "nsw",
-        "scheme": "construction",
-        "year": "2026-27",
-        "scope_confirmed": true,
-        "project_cost": "250399.00"
-    }));
-    assert_eq!(nsw_floor["amounts"]["levy"], "625.00");
-
-    let nsw_next_dollar = run(&json!({
-        "jurisdiction": "nsw",
-        "scheme": "construction",
-        "year": "2026-27",
-        "scope_confirmed": true,
-        "project_cost": "250400.00"
-    }));
-    assert_eq!(nsw_next_dollar["amounts"]["levy"], "626.00");
-
-    let nsw_half = run(&json!({
-        "jurisdiction": "nsw",
-        "scheme": "construction",
-        "year": "2026-27",
-        "scope_confirmed": true,
-        "project_cost": "300200.00"
-    }));
-    assert_eq!(nsw_half["amounts"]["levy"], "750.00");
+    assert_eq!(
+        run(&project("nsw", "250399.00"))["amounts"]["levy"],
+        "625.00"
+    );
+    assert_eq!(
+        run(&project("nsw", "250400.00"))["amounts"]["levy"],
+        "626.00"
+    );
+    assert_eq!(
+        run(&project("nsw", "300200.00"))["amounts"]["levy"],
+        "750.00"
+    );
 
     // Qld: threshold $150,000 excl. GST; s 72(2) nearest dollar, 50c rounded downwards
-    let qld_below = run(&json!({
-        "jurisdiction": "qld",
-        "scheme": "construction",
-        "year": "2026-27",
-        "scope_confirmed": true,
-        "project_cost": "149999.99"
-    }));
+    let qld_below = run(&project("qld", "149999.99"));
     assert_eq!(qld_below["amounts"]["lsl_levy"], "0.00");
     assert_eq!(qld_below["amounts"]["training_levy"], "0.00");
     assert_eq!(qld_below["amounts"]["whs_levy"], "0.00");
     assert_eq!(qld_below["amounts"]["levy"], "0.00");
 
     // At $150,000: LSL = 525.00, training = 150.00, WHS = 187.50 -> 50c rounded DOWN = 187.00 -> total 862.00
-    let qld_at = run(&json!({
-        "jurisdiction": "qld",
-        "scheme": "construction",
-        "year": "2026-27",
-        "scope_confirmed": true,
-        "project_cost": "150000.00"
-    }));
+    let qld_at = run(&project("qld", "150000.00"));
     assert_eq!(qld_at["amounts"]["lsl_levy"], "525.00");
     assert_eq!(qld_at["amounts"]["training_levy"], "150.00");
     assert_eq!(qld_at["amounts"]["whs_levy"], "187.00");
     assert_eq!(qld_at["amounts"]["levy"], "862.00");
 
     // At $150,008: LSL = 525.028 -> 525, training = 150.008 -> 150, WHS = 187.51 -> 188 (>50c rounds UP!) -> total 863
-    let qld_up = run(&json!({
-        "jurisdiction": "qld",
-        "scheme": "construction",
-        "year": "2026-27",
-        "scope_confirmed": true,
-        "project_cost": "150008.00"
-    }));
+    let qld_up = run(&project("qld", "150008.00"));
     assert_eq!(qld_up["amounts"]["whs_levy"], "188.00");
     assert_eq!(qld_up["amounts"]["levy"], "863.00");
 
     // NT: $1,000,000 to $5,000,000,000 incl. GST, 0.1%, s 33(2) nearest dollar, 50c rounded downwards
-    let nt_below = run(&json!({
-        "jurisdiction": "nt",
-        "scheme": "construction",
-        "year": "2026-27",
-        "scope_confirmed": true,
-        "project_cost": "999999.99"
-    }));
-    assert_eq!(nt_below["amounts"]["levy"], "0.00");
-
+    assert_eq!(run(&project("nt", "999999.99"))["amounts"]["levy"], "0.00");
     // $1,000,500 x 0.1% = 1000.50 -> 50c rounded DOWN = $1,000.00
-    let nt_half_down = run(&json!({
-        "jurisdiction": "nt",
-        "scheme": "construction",
-        "year": "2026-27",
-        "scope_confirmed": true,
-        "project_cost": "1000500.00"
-    }));
-    assert_eq!(nt_half_down["amounts"]["levy"], "1000.00");
-
+    assert_eq!(
+        run(&project("nt", "1000500.00"))["amounts"]["levy"],
+        "1000.00"
+    );
     // $1,000,501 x 0.1% = 1000.501 -> >50c rounded UP = $1,001.00
-    let nt_over_half = run(&json!({
-        "jurisdiction": "nt",
-        "scheme": "construction",
-        "year": "2026-27",
-        "scope_confirmed": true,
-        "project_cost": "1000501.00"
-    }));
-    assert_eq!(nt_over_half["amounts"]["levy"], "1001.00");
-
+    assert_eq!(
+        run(&project("nt", "1000501.00"))["amounts"]["levy"],
+        "1001.00"
+    );
     // $5,000,000,000 (inclusive upper bound) -> $5,000,000.00
-    let nt_cap = run(&json!({
-        "jurisdiction": "nt",
-        "scheme": "construction",
-        "year": "2026-27",
-        "scope_confirmed": true,
-        "project_cost": "5000000000.00"
-    }));
-    assert_eq!(nt_cap["amounts"]["levy"], "5000000.00");
+    assert_eq!(
+        run(&project("nt", "5000000000.00"))["amounts"]["levy"],
+        "5000000.00"
+    );
 
     // Over $5 billion refused
     assert_eq!(

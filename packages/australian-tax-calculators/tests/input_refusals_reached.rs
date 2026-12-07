@@ -74,7 +74,6 @@ fn cases() -> Vec<Case> {
     let mut sample = example("gst_food_retailer_sam")["purchases_sample"].clone();
     sample["extra"] = json!("1");
     vec![
-        // api_lsl
         (
             "unused-leave-payment",
             with(
@@ -84,35 +83,30 @@ fn cases() -> Vec<Case> {
             "input.decimal_unreadable",
             r#"decimal.InvalidOperation"#,
         ),
-        // alcohol_strength
         (
             "alcohol-excise",
             alcohol("strength_percent"),
             "input.missing_field",
             r#"line 1: strength_percent is required"#,
         ),
-        // alcohol_container
         (
             "alcohol-excise",
             alcohol("container_litres"),
             "input.missing_field",
             r#"line 1: container_litres is required"#,
         ),
-        // capital_entity_test
         (
             "business-capital-expenditure",
             capital,
             "business_capital.fact_invalid",
             r#"item 2: entity_test must be one of small_business_entity, covered_by_2b, not_in_business_and_unconnected, none."#,
         ),
-        // ess_last_before
         (
             "ess-discount",
             early_right("2023-07-31"),
             "ess_discount.valuation_unavailable",
             r#"The regulations value a right whose last exercise day is on or after the valuation day and within 15 years after acquisition (s 83A-315.01(1)): give the right's market value."#,
         ),
-        // fbt_ev_flag
         (
             "fbt-ev-exemption-check",
             with(
@@ -122,7 +116,6 @@ fn cases() -> Vec<Case> {
             "input.flag_invalid",
             r#"luxury_car_tax_on_other_supply must be a boolean."#,
         ),
-        // gst_annual_flag
         (
             "gst-annual-apportionment",
             with(
@@ -132,7 +125,6 @@ fn cases() -> Vec<Case> {
             "input.flag_invalid",
             r#"annual_tax_period_election must be a boolean."#,
         ),
-        // gst_div93_flag
         (
             "gst-error-correction",
             with(
@@ -142,7 +134,6 @@ fn cases() -> Vec<Case> {
             "input.flag_invalid",
             r#"credit_ceased_under_division_93 must be a boolean."#,
         ),
-        // gst_105_65_flag
         (
             "gst-error-correction",
             with(
@@ -152,7 +143,6 @@ fn cases() -> Vec<Case> {
             "input.flag_invalid",
             r#"unrefundable_under_section_105_65 must be a boolean."#,
         ),
-        // gst_earlier_flag
         (
             "gst-credit-time-limit",
             with(
@@ -162,7 +152,6 @@ fn cases() -> Vec<Case> {
             "input.flag_invalid",
             r#"earlier_attributable_return_given must be a boolean."#,
         ),
-        // gst_review_flag
         (
             "gst-credit-time-limit",
             with(
@@ -172,14 +161,12 @@ fn cases() -> Vec<Case> {
             "input.flag_invalid",
             r#"supplier_review_ended_without_invoice must be a boolean."#,
         ),
-        // sam_sample_key
         (
             "gst-food-retailer-sam",
             with("gst_food_retailer_sam", json!({"purchases_sample": sample})),
             "input.field_unknown",
             r#"purchases_sample: extra is not an input of a sample"#,
         ),
-        // margin_government_flag
         (
             "gst-margin-scheme",
             with(
@@ -189,7 +176,6 @@ fn cases() -> Vec<Case> {
             "input.flag_invalid",
             r#"government_unimproved_on_1_july_2000 must be a boolean."#,
         ),
-        // margin_later_registration
         (
             "gst-margin-scheme",
             with(
@@ -199,28 +185,24 @@ fn cases() -> Vec<Case> {
             "input.field_unknown",
             r#"improved_on_1_july_2000 is an input only for a later registration under item 2"#,
         ),
-        // margin_consideration_item_2
         (
             "gst-margin-scheme",
             json!({"interest": "freehold_interest", "agreement": "written_on_or_before_supply", "acquisition": "before_1_july_2000", "consideration": "144000.00", "method": "consideration", "recipient_associate": false, "acquisition_consideration": "75000.00", "unpaid_acquisition_consideration": "0.00", "year": "2025-26", "scope_confirmed": true, "improved_on_1_july_2000": true}),
             "input.field_unknown",
             r#"improved_on_1_july_2000 is an input only with method approved_valuation under item 2"#,
         ),
-        // margin_consideration_item_4
         (
             "gst-margin-scheme",
             json!({"interest": "freehold_interest", "agreement": "written_on_or_before_supply", "acquisition": "before_1_july_2000", "consideration": "144000.00", "method": "consideration", "recipient_associate": false, "acquisition_consideration": "75000.00", "unpaid_acquisition_consideration": "0.00", "year": "2025-26", "scope_confirmed": true, "supply_day": "2025-08-01"}),
             "input.field_unknown",
             r#"supply_day is an input only with method approved_valuation under item 4"#,
         ),
-        // minors_excepted_key
         (
             "minors-income",
             with("minors_income", json!({"excepted_income": excepted})),
             "input.field_unknown",
             r#"excepted income item 1: extra is not an input of an excepted income item"#,
         ),
-        // minors_trust_key
         (
             "minors-income",
             with(
@@ -230,14 +212,12 @@ fn cases() -> Vec<Case> {
             "input.field_unknown",
             r#"trust share 1: extra is not an input of a trust share"#,
         ),
-        // ncl_year_key
         (
             "non-commercial-losses",
             with("non_commercial_losses", json!({"earlier_years": years})),
             "input.field_unknown",
             r#"earlier year 1: extra is not an input of an earlier year"#,
         ),
-        // voluntary_flag
         (
             "voluntary-agreement-withholding",
             with(
@@ -247,7 +227,6 @@ fn cases() -> Vec<Case> {
             "input.flag_invalid",
             r#"agreement_applies_instalment_rate must be a boolean."#,
         ),
-        // group_dge_unknown
         (
             "payroll-tax-group",
             with(
@@ -257,7 +236,6 @@ fn cases() -> Vec<Case> {
             "payroll_tax_group.person_unknown",
             r#""Z" is not a person listed in persons."#,
         ),
-        // group_control_key
         (
             "payroll-tax-group",
             with(
@@ -267,7 +245,6 @@ fn cases() -> Vec<Case> {
             "input.field_unknown",
             r#"controlling_interests does not take extra; it takes holders, business, test, percent."#,
         ),
-        // group_voting_key
         (
             "payroll-tax-group",
             with(
@@ -277,14 +254,12 @@ fn cases() -> Vec<Case> {
             "input.field_unknown",
             r#"voting_interests does not take extra; it takes holders, corporation, percent."#,
         ),
-        // coal_ordinary_wages
         (
             "portable-lsl-levy",
             with("portable_lsl_levy", json!({"ordinary_wages": "100.00"})),
             "portable_lsl_levy.branch_field_mismatch",
             r#"ordinary_wages does not apply to Coal LSL."#,
         ),
-        // coal_salary_missing
         (
             "portable-lsl-levy",
             with(
@@ -294,7 +269,6 @@ fn cases() -> Vec<Case> {
             "input.missing_field",
             r#"annual_salary_paid is required for Coal LSL annual_salary."#,
         ),
-        // coal_casual_salary
         (
             "portable-lsl-levy",
             with(
@@ -304,21 +278,18 @@ fn cases() -> Vec<Case> {
             "portable_lsl_levy.branch_field_mismatch",
             r#"annual_salary_paid does not apply to Coal LSL casual branch."#,
         ),
-        // tas_project_cost
         (
             "portable-lsl-levy",
             json!({"year": "2026-27", "scope_confirmed": true, "jurisdiction": "tas", "scheme": "construction", "project_cost": "100.00", "paid_on_time": true, "ordinary_wages": "100.00"}),
             "portable_lsl_levy.branch_field_mismatch",
             r#"project_cost does not apply to Tasmania construction portable LSL levy."#,
         ),
-        // tas_wages_missing
         (
             "portable-lsl-levy",
             json!({"year": "2026-27", "scope_confirmed": true, "jurisdiction": "tas", "scheme": "construction", "paid_on_time": true}),
             "input.missing_field",
             r#"ordinary_wages is required for Tasmania construction portable LSL levy."#,
         ),
-        // vacancy_flag
         (
             "residential-vacancy-fee",
             with(
@@ -328,7 +299,6 @@ fn cases() -> Vec<Case> {
             "input.flag_invalid",
             r#"vacancy_fee_waiver_or_remission must be a boolean."#,
         ),
-        // packaging_flag
         (
             "salary-packaging",
             with(
@@ -338,21 +308,18 @@ fn cases() -> Vec<Case> {
             "input.flag_invalid",
             r#"meal_entertainment_type_one must be a boolean."#,
         ),
-        // smsf_flag
         (
             "smsf-tax",
             with("smsf_tax", json!({"disregarded_small_fund_assets": "yes"})),
             "input.flag_invalid",
             r#"disregarded_small_fund_assets must be a boolean."#,
         ),
-        // stream_disability_flag
         (
             "super-withholding",
             json!({"benefit": "1400.00", "interest_value": "1400.00", "interest_tax_free_component": "300.00", "untaxed_element": "0.00", "recipient": "member", "payment_date": "2026-09-01", "date_of_birth": "1968-01-15", "disability_superannuation_benefit": "yes", "income_stream_period": "fortnightly", "tax_free_threshold_claimed": true, "capped_defined_benefit": false, "tfn_provided": true, "foreign_resident": false, "year": "2026-27", "scope_confirmed": true}),
             "input.flag_invalid",
             r#"disability_superannuation_benefit must be a boolean."#,
         ),
-        // trade_in_flag
         (
             "trade-in",
             with(
@@ -362,14 +329,12 @@ fn cases() -> Vec<Case> {
             "input.flag_invalid",
             r#"replacement_creditable_acquisition must be a boolean."#,
         ),
-        // home_office_flag
         (
             "work-expenses",
             with("work_expenses", json!({"running_expenses_incurred": "yes"})),
             "input.flag_invalid",
             r#"running_expenses_incurred must be a boolean."#,
         ),
-        // excess_other_question_key
         (
             "excess-contributions",
             with(
@@ -379,7 +344,6 @@ fn cases() -> Vec<Case> {
             "input.field_unknown",
             r#"question concessional_charge: excess is not an input of concessional_charge"#,
         ),
-        // contribution_caps_by_year_decimal
         (
             "contribution-caps",
             with(
@@ -389,7 +353,6 @@ fn cases() -> Vec<Case> {
             "input.decimal_unreadable",
             r#"decimal.InvalidOperation"#,
         ),
-        // help_indexation_decimal
         (
             "help-indexation",
             with(
@@ -399,7 +362,6 @@ fn cases() -> Vec<Case> {
             "input.decimal_unreadable",
             r#"decimal.InvalidOperation"#,
         ),
-        // foreign_pension_upp_decimal
         (
             "foreign-pension-upp",
             with(
@@ -409,14 +371,12 @@ fn cases() -> Vec<Case> {
             "input.decimal_unreadable",
             r#"decimal.InvalidOperation"#,
         ),
-        // gst_food_retailer_sam_decimal
         (
             "gst-food-retailer-sam",
             with("gst_food_retailer_sam", json!({"total_sales": "abc"})),
             "input.decimal_unreadable",
             r#"decimal.InvalidOperation"#,
         ),
-        // government_super_amounts_spouse_decimal
         (
             "government-super-amounts",
             with(
@@ -426,28 +386,24 @@ fn cases() -> Vec<Case> {
             "input.decimal_unreadable",
             r#"decimal.InvalidOperation"#,
         ),
-        // help_reduction_flag
         (
             "help-indexation",
             json!({"year": "2024-25", "scope_confirmed": true, "location_preferred": false, "previous_accumulated_debt": "10000.00", "debts_already_reduced": "yes"}),
             "input.flag_invalid",
             r#"debts_already_reduced must be a boolean."#,
         ),
-        // monthly_previous_payer_flag
         (
             "payroll-tax-monthly",
             json!({"jurisdiction": "qld", "month": "2026-07", "taxable_wages": "1.00", "interstate_wages": "0.00", "estimated_taxable_wages": "1.00", "estimated_interstate_wages": "0.00", "group_member": false, "employed_all_year": true, "year": "2026-27", "scope_confirmed": true, "regional_employer": false, "previous_interstate_wage_payer": "yes"}),
             "input.flag_invalid",
             r#"previous_interstate_wage_payer must be a boolean."#,
         ),
-        // zone_sole_parent_days
         (
             "zone-tax-offset",
             json!({"year": "2025-26", "scope_confirmed": true, "area": "zone_a", "days": 365, "sole_parent_days": 366}),
             "input.day_count_invalid",
             r#"sole_parent_days must be an integer from 0 to 365."#,
         ),
-        // hire_purchase_car_market_value
         (
             "hire-purchase-schedule",
             json!({"amount_financed": "91242.80", "instalment": "1800.00", "instalments": 60, "balloon": "0.00", "timing": "in_arrears", "start_date": "2026-07-12", "year": "2026-27", "scope_confirmed": true,
