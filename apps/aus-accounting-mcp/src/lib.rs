@@ -12,6 +12,7 @@ mod identifiers;
 pub mod prompts;
 pub mod resources;
 mod retrieval;
+#[path = "../core/src/schema/mod.rs"]
 mod schema;
 mod validation;
 
