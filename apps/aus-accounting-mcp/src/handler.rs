@@ -13,10 +13,101 @@ use serde_json::{Value, json};
 pub use session::{AccountingService, stdio};
 use std::borrow::Cow;
 
+fn server_info() -> ServerConfig {
+    let mut info = CATALOGUE["initialize"].clone();
+    info["serverInfo"]["version"] = json!(VERSION);
+    info["capabilities"] = json!({"prompts":{"listChanged":true},"resources":{"listChanged":true,"subscribe":true},"tools":{"listChanged":true}});
+    serde_json::from_value(info).expect("embedded initialize metadata")
+}
+
+fn compact_payday_summary(name: &str, args: &Value, result: &Value) -> Option<String> {
+    if name == "build_payday_super_evidence_pack" && args["response_detail"] == "compact" {
+        Some(format!(
+            "Review exit code: {} (0: no exception indicators; 2: review required).\nFour private review files are in structuredContent.files. Read their warnings and retain the exact file contents. No decisions or sign-off recorded.\n{}\n{}",
+            result["review_exit_code"],
+            result["disclaimer"].as_str().unwrap(),
+            result["caveats"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_str().unwrap())
+                .collect::<Vec<_>>()
+                .join("\n")
+        ))
+    } else {
+        None
+    }
+}
+
 #[derive(Clone, Default)]
 pub struct AccountingServer;
 
 impl AccountingServer {
+    pub fn get_info(&self) -> ServerConfig {
+        server_info()
+    }
+
+    pub fn call(&self, name: &str, arguments: &Value) -> Value {
+        let session_hash = crate::audit_log::new_session_hash();
+        self.call_in_session(name, arguments, &session_hash)
+    }
+
+    pub fn call_in_session(&self, name: &str, arguments: &Value, session_hash: &str) -> Value {
+        if let Err(error) = crate::leak_guard::check_query_arguments(name, arguments) {
+            crate::audit_log::record_if_enabled(session_hash, "stdio", name, false);
+            return contracts::error(error);
+        }
+        if let Err(error) = contracts::check_arguments(name, arguments) {
+            crate::audit_log::record_if_enabled(session_hash, "stdio", name, false);
+            return contracts::error(error);
+        }
+        let args = match crate::validation::arguments(name, arguments) {
+            Ok(args) => args,
+            Err(error) => {
+                crate::audit_log::record_if_enabled(session_hash, "stdio", name, false);
+                return contracts::error(format!("Error executing tool {name}: {error}"));
+            }
+        };
+        match adapters::evaluate(name, &args).and_then(|result| {
+            contracts::validate_output(name, &result)?;
+            Ok(result)
+        }) {
+            Ok(result) => {
+                let compact = compact_payday_summary(name, &args, &result);
+                let mut response = contracts::success(result);
+                if let Some(text) = compact {
+                    response["content"][0]["text"] = json!(text);
+                }
+                crate::audit_log::record_if_enabled(session_hash, "stdio", name, true);
+                response
+            }
+            Err(error) => {
+                crate::audit_log::record_if_enabled(session_hash, "stdio", name, false);
+                contracts::error(format!("Error executing tool {name}: {error}"))
+            }
+        }
+    }
+}
+
+pub(super) struct SessionServer {
+    session_hash: String,
+}
+
+impl SessionServer {
+    pub(super) fn new() -> Self {
+        Self {
+            session_hash: crate::audit_log::new_session_hash(),
+        }
+    }
+
+    pub(super) fn session_hash(&self) -> &str {
+        &self.session_hash
+    }
+
+    pub(super) fn call(&self, name: &str, arguments: &Value) -> Value {
+        AccountingServer.call_in_session(name, arguments, &self.session_hash)
+    }
+
     fn envelope(&self, mut value: Value, context: &RequestContext<RoleServer>) -> Value {
         if context
             .protocol_version()
@@ -28,54 +119,11 @@ impl AccountingServer {
         }
         value
     }
-    pub fn call(&self, name: &str, arguments: &Value) -> Value {
-        if let Err(error) = contracts::check_arguments(name, arguments) {
-            return contracts::error(error);
-        }
-        let args = match crate::validation::arguments(name, arguments) {
-            Ok(args) => args,
-            Err(error) => return contracts::error(format!("Error executing tool {name}: {error}")),
-        };
-        match adapters::evaluate(name, &args).and_then(|result| {
-            contracts::validate_output(name, &result)?;
-            Ok(result)
-        }) {
-            Ok(result) => {
-                let compact = if name == "build_payday_super_evidence_pack"
-                    && args["response_detail"] == "compact"
-                {
-                    Some(format!(
-                        "Review exit code: {} (0: no exception indicators; 2: review required).\nFour private review files are in structuredContent.files. Read their warnings and retain the exact file contents. No decisions or sign-off recorded.\n{}\n{}",
-                        result["review_exit_code"],
-                        result["disclaimer"].as_str().unwrap(),
-                        result["caveats"]
-                            .as_array()
-                            .unwrap()
-                            .iter()
-                            .map(|v| v.as_str().unwrap())
-                            .collect::<Vec<_>>()
-                            .join("\n")
-                    ))
-                } else {
-                    None
-                };
-                let mut response = contracts::success(result);
-                if let Some(text) = compact {
-                    response["content"][0]["text"] = json!(text);
-                }
-                response
-            }
-            Err(error) => contracts::error(format!("Error executing tool {name}: {error}")),
-        }
-    }
 }
 
-impl ServerHandler for AccountingServer {
+impl ServerHandler for SessionServer {
     fn get_info(&self) -> ServerConfig {
-        let mut info = CATALOGUE["initialize"].clone();
-        info["serverInfo"]["version"] = json!(VERSION);
-        info["capabilities"] = json!({"prompts":{"listChanged":true},"resources":{"listChanged":true,"subscribe":true},"tools":{"listChanged":true}});
-        serde_json::from_value(info).expect("embedded initialize metadata")
+        server_info()
     }
     async fn initialize(
         &self,
@@ -176,12 +224,10 @@ impl ServerHandler for AccountingServer {
         _: Option<PaginatedRequestParams>,
         context: RequestContext<RoleServer>,
     ) -> Result<ListPromptsResult, ErrorData> {
-        Ok(
-            serde_json::from_value(
-                self.envelope(json!({"prompts":CATALOGUE["prompts"]}), &context),
-            )
-            .unwrap(),
+        Ok(serde_json::from_value(
+            self.envelope(json!({"prompts": crate::prompts::list()}), &context),
         )
+        .unwrap())
     }
     async fn get_prompt(
         &self,
