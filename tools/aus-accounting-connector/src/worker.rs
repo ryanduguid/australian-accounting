@@ -4,7 +4,11 @@
 
 //! The Workers glue: no storage, no outbound request and no logging.
 
-use crate::{BODY_LIMIT, Reply, admit, allow_origin, respond, served_path, today};
+use crate::{
+    BODY_LIMIT, Reply, admit, allow_origin,
+    http_api::{HttpRoute, admit_http, is_http_path, respond_http},
+    respond, served_path, today,
+};
 use futures_util::StreamExt;
 use worker::{Context, Date, Env, Request, Response, Result, event};
 
@@ -49,17 +53,7 @@ async fn fetch(mut request: Request, env: Env, _context: Context) -> Result<Resp
     send(allow_origin(reply, &Incoming(request.headers())))
 }
 
-async fn handle(request: &mut Request, env: &Env) -> Result<Reply> {
-    let url = request.url()?;
-    let var = env.var("MCP_PATH").ok().map(|var| var.to_string());
-    if let Err(reply) = admit(
-        request.method().as_ref(),
-        url.path(),
-        served_path(var.as_deref()),
-        &Incoming(request.headers()),
-    ) {
-        return Ok(reply);
-    }
+async fn check_rate_limit(request: &Request, env: &Env) -> Result<Option<Reply>> {
     // Fails closed: a missing or failing limiter refuses the request.
     let address = request
         .headers()
@@ -70,9 +64,49 @@ async fn handle(request: &mut Request, env: &Env) -> Result<Reply> {
         Err(error) => Err(error),
     };
     match admitted {
-        Ok(true) => {}
-        Ok(false) => return Ok(Reply::new(429, None).header("retry-after", "60")),
-        Err(_) => return Ok(Reply::new(503, None)),
+        Ok(true) => Ok(None),
+        Ok(false) => Ok(Some(Reply::new(429, None).header("retry-after", "60"))),
+        Err(_) => Ok(Some(Reply::new(503, None))),
+    }
+}
+
+async fn handle(request: &mut Request, env: &Env) -> Result<Reply> {
+    let url = request.url()?;
+    let path = url.path();
+    if is_http_path(path) {
+        let route = match admit_http(
+            request.method().as_ref(),
+            path,
+            &Incoming(request.headers()),
+        ) {
+            Ok(route) => route,
+            Err(reply) => return Ok(reply),
+        };
+        if let Some(reply) = check_rate_limit(request, env).await? {
+            return Ok(reply);
+        }
+        let body = if matches!(route, HttpRoute::ApiPost(_)) {
+            let Some(bytes) = bounded(request).await? else {
+                return Ok(Reply::new(413, None));
+            };
+            bytes
+        } else {
+            Vec::new()
+        };
+        let today = today(Date::now().as_millis());
+        return Ok(respond_http(&route, &body, &today));
+    }
+    let var = env.var("MCP_PATH").ok().map(|var| var.to_string());
+    if let Err(reply) = admit(
+        request.method().as_ref(),
+        path,
+        served_path(var.as_deref()),
+        &Incoming(request.headers()),
+    ) {
+        return Ok(reply);
+    }
+    if let Some(reply) = check_rate_limit(request, env).await? {
+        return Ok(reply);
     }
     let Some(body) = bounded(request).await? else {
         return Ok(Reply::new(413, None));

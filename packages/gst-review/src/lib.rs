@@ -10,6 +10,7 @@ pub mod coding;
 pub mod decimal;
 mod pytext;
 mod tables;
+pub mod xero_tax_types;
 
 use decimal::Decimal;
 use jiff::civil::Date;
