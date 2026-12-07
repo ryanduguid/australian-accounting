@@ -1,3 +1,15 @@
+# v0.14.2
+
+## Changed
+
+- Adds optional PII-free JSONL `--audit-log <path>` recording with per-session
+  isolated opaque hashes, raw-TFN and BSB leak guards on free-text query tools,
+  and `[READ-ONLY]` / `[PREPARE FOR APPROVAL]` safety tags on MCP prompts.
+- Retains `payday-super-checker` 0.2.3, `ato-benchmark-compare` 0.2.2,
+  `div7a-loan-review` 0.3.2, `gst-review` 0.1.0, `lodgment-calendar` 0.2.0 and
+  `australian-tax-calculators` 2.0.0 unchanged, with the same 179 worksheet kinds.
+- Aligns citation, compatibility, MCP Bundle and MCP Registry metadata with 0.14.2.
+
 # v0.14.1
 
 ## Changed

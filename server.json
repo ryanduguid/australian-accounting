@@ -24,7 +24,7 @@
     "url": "https://github.com/ryanduguid/australian-accounting",
     "source": "github"
   },
-  "version": "0.14.1",
+  "version": "0.14.2",
   "remotes": [
     {
       "type": "streamable-http",
@@ -35,7 +35,7 @@
     {
       "registryType": "pypi",
       "identifier": "aus-accounting-mcp",
-      "version": "0.14.1",
+      "version": "0.14.2",
       "transport": {
         "type": "stdio"
       }
