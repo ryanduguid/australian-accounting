@@ -344,14 +344,14 @@ fn the_openaccountants_handoff_matches_the_engine_run() {
     assert_eq!(code, 2);
     let document = read("docs/openaccountants-handoff.md");
     for claim in [
-        "ON_TIME: 0  AT_RISK: 0  LATE: 7  UNPAID: 0  UNKNOWN: 0  SKIPPED: 0",
-        "experimental estimated SG charge $62.49 - $99.98",
+        "ON_TIME: 0  AT_RISK: 0  LATE: 6  UNPAID: 0  UNKNOWN: 1  SKIPPED: 0",
+        "experimental estimated SG charge $60.21 - $96.33",
     ] {
         assert!(stdout.contains(claim), "{claim}");
         assert!(squeeze(&document).contains(&squeeze(claim)), "{claim}");
     }
     assert!(stdout.contains("LATE, 101 days late"));
-    assert!(stdout.contains("LATE, 15 days late"));
+    assert!(stdout.contains("due 2026-10-07 to 2026-10-08"));
     assert!(document.contains(case));
 }
 

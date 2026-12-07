@@ -14,7 +14,7 @@
 //!
 //! Exceptional-circumstances determinations (item 3) are not modelled.
 
-use crate::calendar::BusinessCalendar;
+use crate::calendar::{BusinessCalendar, UnresolvedDay};
 use crate::csv_io::zero;
 use crate::decimal::Decimal;
 use crate::py::Date;
@@ -30,7 +30,14 @@ pub const USUAL_7BD: &str = "USUAL_7BD";
 pub const EXTENDED_20BD: &str = "EXTENDED_20BD";
 pub const OUT_OF_CYCLE: &str = "OUT_OF_CYCLE";
 pub const ITEM4_ALIGNED: &str = "ITEM4_ALIGNED";
+pub const LATEST_APPLICABLE: &str = "S18C_2_LATEST";
 pub const SKIP_DB: &str = "SKIP_DB";
+
+pub const STATUS_SKIPPED: &str = "SKIPPED";
+pub const STATUS_SETTLED: &str = "SETTLED";
+pub const STATUS_UNRESOLVED: &str = "UNRESOLVED";
+
+const UNRESOLVED_CAVEAT_PREFIX: &str = "this deadline depends on unresolved holiday";
 
 /// Plain-English name for each pathway.
 pub fn pathway_words(pathway: &str) -> &str {
@@ -39,6 +46,7 @@ pub fn pathway_words(pathway: &str) -> &str {
         EXTENDED_20BD => "20-business-day",
         OUT_OF_CYCLE => "out-of-cycle",
         ITEM4_ALIGNED => "item 4 aligned",
+        LATEST_APPLICABLE => "latest applicable s 18C(2)",
         other => other,
     }
 }
@@ -117,10 +125,26 @@ pub struct Deadline {
     pub own_due: Option<Date>,
     pub item2_due: Option<Date>,
     pub possible_item4_due: Option<Date>,
+    pub possible_dues: Vec<Date>,
+    pub unresolved_days: Vec<UnresolvedDay>,
+    pub status: String,
+    pub due_date_note: Option<String>,
+    pub item2_possible_dues: Vec<Date>,
 }
 
 impl Deadline {
-    fn new(due: Option<Date>, pathway: &str) -> Deadline {
+    pub(crate) fn new(due: Option<Date>, pathway: &str) -> Deadline {
+        let (possible_dues, status) = match due {
+            Some(d) => (vec![d], STATUS_SETTLED.to_string()),
+            None => (
+                Vec::new(),
+                if pathway == SKIP_DB {
+                    STATUS_SKIPPED.to_string()
+                } else {
+                    STATUS_UNRESOLVED.to_string()
+                },
+            ),
+        };
         Deadline {
             due,
             pathway: pathway.to_string(),
@@ -129,8 +153,76 @@ impl Deadline {
             own_due: None,
             item2_due: None,
             possible_item4_due: None,
+            possible_dues,
+            unresolved_days: Vec::new(),
+            status,
+            due_date_note: None,
+            item2_possible_dues: Vec::new(),
         }
     }
+
+    pub fn earliest_due(&self) -> Option<Date> {
+        self.due.or_else(|| self.possible_dues.first().copied())
+    }
+
+    pub fn latest_due(&self) -> Option<Date> {
+        self.due.or_else(|| self.possible_dues.last().copied())
+    }
+
+    pub fn is_unresolved(&self) -> bool {
+        self.possible_dues.len() > 1
+    }
+
+    pub fn due_display(&self) -> String {
+        if let Some(d) = self.due {
+            d.isoformat()
+        } else if let (Some(first), Some(last)) =
+            (self.possible_dues.first(), self.possible_dues.last())
+        {
+            format!("{} to {}", first.isoformat(), last.isoformat())
+        } else {
+            "not applicable".to_string()
+        }
+    }
+}
+
+fn format_date_list(dates: &[Date]) -> String {
+    dates
+        .iter()
+        .map(|d| d.isoformat())
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn format_unresolved_days(unresolved: &[UnresolvedDay]) -> String {
+    unresolved
+        .iter()
+        .map(|u| {
+            format!(
+                "{} ({}, {})",
+                u.day.isoformat(),
+                u.name,
+                u.jurisdictions.join("/")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+fn unresolved_texts(possible: &[Date], unresolved: &[UnresolvedDay]) -> (String, String) {
+    let dates = format_date_list(possible);
+    let holidays = format_unresolved_days(unresolved);
+    let note = format!(
+        "No fixed due date emitted: depends on unresolved s 6(1) holiday(s) {holidays}. \
+         Possible due dates: {dates}."
+    );
+    let caveat = format!(
+        "{UNRESOLVED_CAVEAT_PREFIX}(s) {holidays}: SGAA 1992 s 6(1) does not settle whether \
+         an evening part-day holiday is 'a day which is a public holiday' or whether a statewide \
+         holiday replaced locally in part of a state is a public holiday 'for the whole of' that \
+         state. Possible due dates are {dates}; apply --holidays-override if confirmed"
+    );
+    (note, caveat)
 }
 
 pub fn compute_due(line: &ContribLine, cal: &BusinessCalendar) -> Result<Deadline> {
@@ -153,8 +245,7 @@ pub fn compute_due(line: &ContribLine, cal: &BusinessCalendar) -> Result<Deadlin
     }
     let mut notes = Vec::new();
     let mut caveats = Vec::new();
-    let mut candidates: Vec<(Date, &str, String)> = Vec::new();
-    let mut item2 = None;
+    let mut valid_next: Option<Date> = None;
 
     if line.out_of_cycle {
         let Some(next) = line.next_standard_qe_day else {
@@ -173,17 +264,7 @@ pub fn compute_due(line: &ContribLine, cal: &BusinessCalendar) -> Result<Deadlin
                 line.row
             )));
         }
-        candidates.push((
-            cal.add_business_days(next, 7)?,
-            OUT_OF_CYCLE,
-            format!(
-                "out-of-cycle earnings: deadline is the usual period of the next \
-                 schedule-consistent day on which the employer actually made a \
-                 subsequent non-out-of-cycle QE payment, {} \
-                 (s 18C(2) item 2; F2026L00784 s 5)",
-                next.isoformat()
-            ),
-        ));
+        valid_next = Some(next);
     } else if let Some(next) = line.next_standard_qe_day {
         if next <= line.qe_day {
             caveats.push(format!(
@@ -193,80 +274,247 @@ pub fn compute_due(line: &ContribLine, cal: &BusinessCalendar) -> Result<Deadlin
                 line.qe_day.isoformat()
             ));
         } else {
-            item2 = Some(cal.add_business_days(next, 7)?);
+            valid_next = Some(next);
         }
     }
 
+    let all_unresolved: Vec<Date> = cal.unresolved_days().map(|u| u.day).collect();
+    let mut max_end = line.qe_day;
+    if line.out_of_cycle
+        && let Some(next) = valid_next
+    {
+        max_end = max_end.max(cal.add_business_days_excluding(next, 7, &all_unresolved)?);
+    }
+    if !line.out_of_cycle
+        && let Some(next) = valid_next
+    {
+        max_end = max_end.max(cal.add_business_days_excluding(next, 7, &all_unresolved)?);
+    }
     if line.first_to_fund {
-        candidates.push((
-            cal.add_business_days(line.qe_day, 20)?,
-            EXTENDED_20BD,
-            "first eligible contribution to this fund: extended usual period, \
-             20 business days (s 18C(2) item 1)"
-                .into(),
-        ));
+        max_end = max_end.max(cal.add_business_days_excluding(line.qe_day, 20, &all_unresolved)?);
     }
-    if candidates.is_empty() {
-        candidates.push((
-            cal.add_business_days(line.qe_day, 7)?,
-            USUAL_7BD,
-            String::new(),
-        ));
+    if !line.out_of_cycle && !line.first_to_fund {
+        max_end = max_end.max(cal.add_business_days_excluding(line.qe_day, 7, &all_unresolved)?);
     }
-    // `max` keeps the first of equal candidates.
-    let mut best = 0;
-    for (i, c) in candidates.iter().enumerate() {
-        if c.0 > candidates[best].0 {
-            best = i;
+
+    let active = cal.unresolved_in_range(line.qe_day, max_end);
+    if active.len() > 16 {
+        return Err(Failure::Value(format!(
+            "row {}: too many unresolved holidays ({}) in deadline window",
+            line.row,
+            active.len()
+        )));
+    }
+
+    let mut scenario_results: Vec<(Date, &'static str, String)> =
+        Vec::with_capacity(1usize << active.len());
+    let mut possible_dues: Vec<Date> = Vec::new();
+    let mut item2_possible_dues: Vec<Date> = Vec::new();
+
+    for mask in 0..(1usize << active.len()) {
+        let excluded: Vec<Date> = active
+            .iter()
+            .enumerate()
+            .filter(|(idx, _)| (mask >> idx) & 1 == 1)
+            .map(|(_, u)| u.day)
+            .collect();
+        let mut candidates: Vec<(Date, &'static str, String)> = Vec::new();
+        if line.out_of_cycle
+            && let Some(next) = valid_next
+        {
+            candidates.push((
+                cal.add_business_days_excluding(next, 7, &excluded)?,
+                OUT_OF_CYCLE,
+                format!(
+                    "out-of-cycle earnings: deadline is the usual period of the next \
+                     schedule-consistent day on which the employer actually made a \
+                     subsequent non-out-of-cycle QE payment, {} \
+                     (s 18C(2) item 2; F2026L00784 s 5)",
+                    next.isoformat()
+                ),
+            ));
+        } else if let Some(next) = valid_next {
+            let item2 = cal.add_business_days_excluding(next, 7, &excluded)?;
+            if !item2_possible_dues.contains(&item2) {
+                item2_possible_dues.push(item2);
+            }
         }
+        if line.first_to_fund {
+            candidates.push((
+                cal.add_business_days_excluding(line.qe_day, 20, &excluded)?,
+                EXTENDED_20BD,
+                "first eligible contribution to this fund: extended usual period, \
+                 20 business days (s 18C(2) item 1)"
+                    .into(),
+            ));
+        }
+        if candidates.is_empty() {
+            candidates.push((
+                cal.add_business_days_excluding(line.qe_day, 7, &excluded)?,
+                USUAL_7BD,
+                String::new(),
+            ));
+        }
+        // `max` keeps the first of equal candidates within each scenario.
+        let mut best = 0;
+        for (i, c) in candidates.iter().enumerate() {
+            if c.0 > candidates[best].0 {
+                best = i;
+            }
+        }
+        let chosen = candidates.swap_remove(best);
+        if !possible_dues.contains(&chosen.0) {
+            possible_dues.push(chosen.0);
+        }
+        scenario_results.push(chosen);
     }
-    let (due, pathway, note) = candidates.swap_remove(best);
-    if !note.is_empty() {
-        notes.push(note);
+
+    possible_dues.sort();
+    item2_possible_dues.sort();
+    let causal_unresolved: Vec<UnresolvedDay> = active
+        .into_iter()
+        .enumerate()
+        .filter(|(idx, _)| {
+            let step = 1usize << idx;
+            (0..scenario_results.len())
+                .filter(|m| m & step == 0)
+                .any(|m| scenario_results[m].0 != scenario_results[m | step].0)
+        })
+        .map(|(_, u)| u)
+        .collect();
+
+    let first_pathway = scenario_results[0].1;
+    let same_pathway = scenario_results.iter().all(|(_, p, _)| *p == first_pathway);
+
+    if possible_dues.len() == 1 {
+        let (due, pathway, note) = scenario_results.swap_remove(0);
+        if !note.is_empty() {
+            notes.push(note);
+        }
+        if line.out_of_cycle && line.first_to_fund && line.next_standard_qe_day.is_some() {
+            notes.push(
+                "both the out-of-cycle and first-contribution rules apply; using the \
+                 later deadline"
+                    .into(),
+            );
+        }
+        let mut dl = Deadline::new(Some(due), pathway);
+        dl.notes = notes;
+        dl.caveats = caveats;
+        dl.item2_due = if item2_possible_dues.len() == 1 {
+            Some(item2_possible_dues[0])
+        } else {
+            None
+        };
+        dl.item2_possible_dues = item2_possible_dues;
+        Ok(dl)
+    } else {
+        let pathway = if same_pathway {
+            first_pathway
+        } else {
+            LATEST_APPLICABLE
+        };
+        if same_pathway && !scenario_results[0].2.is_empty() {
+            notes.push(scenario_results[0].2.clone());
+        }
+        if line.out_of_cycle && line.first_to_fund && line.next_standard_qe_day.is_some() {
+            notes.push(
+                "both the out-of-cycle and first-contribution rules apply; using the \
+                 later deadline"
+                    .into(),
+            );
+        }
+        let (note, caveat) = unresolved_texts(&possible_dues, &causal_unresolved);
+        caveats.push(caveat);
+        let mut dl = Deadline::new(None, pathway);
+        dl.notes = notes;
+        dl.caveats = caveats;
+        dl.possible_dues = possible_dues;
+        dl.unresolved_days = causal_unresolved;
+        dl.status = STATUS_UNRESOLVED.to_string();
+        dl.due_date_note = Some(note);
+        dl.item2_due = if item2_possible_dues.len() == 1 {
+            Some(item2_possible_dues[0])
+        } else {
+            None
+        };
+        dl.item2_possible_dues = item2_possible_dues;
+        Ok(dl)
     }
-    if line.out_of_cycle && line.first_to_fund && line.next_standard_qe_day.is_some() {
-        notes.push(
-            "both the out-of-cycle and first-contribution rules apply; using the \
-             later deadline"
-                .into(),
-        );
-    }
-    let mut dl = Deadline::new(Some(due), pathway);
-    dl.notes = notes;
-    dl.caveats = caveats;
-    dl.item2_due = item2;
-    Ok(dl)
 }
 
 /// Caveat rows that supply a next standard QE day without the flag,
 /// written against the final deadline.
 pub fn annotate_missing_flag(pairs: &mut [(ContribLine, Deadline)]) {
     for (line, dl) in pairs.iter_mut() {
-        let (Some(item2), Some(due), Some(next)) =
-            (dl.item2_due, dl.due, line.next_standard_qe_day)
-        else {
+        let Some(next) = line.next_standard_qe_day else {
             continue;
         };
+        let Some(due_min) = dl.earliest_due() else {
+            continue;
+        };
+        let due_max = dl.latest_due().expect("earliest implies latest");
         let words = pathway_words(&dl.pathway).to_string();
-        if item2 > due {
+        if let (Some(item2), Some(due)) = (dl.item2_due, dl.due) {
+            if item2 > due {
+                dl.caveats.push(format!(
+                    "a next standard QE day {} is supplied but the out-of-cycle flag is not set, \
+                     so the {words} deadline {} was used. If this payday \
+                     is out of cycle, set out_of_cycle=yes and the deadline becomes \
+                     {} (s 18C(2) item 2; F2026L00784)",
+                    next.isoformat(),
+                    due.isoformat(),
+                    item2.isoformat()
+                ));
+            } else {
+                dl.caveats.push(format!(
+                    "a next standard QE day {} is supplied but the out-of-cycle flag is not set. \
+                     The {words} deadline {} was used, and setting out_of_cycle=yes \
+                     would not change it: the item 2 deadline is {}, which is no later \
+                     (s 18C(2) items 1, 2 and 4)",
+                    next.isoformat(),
+                    due.isoformat(),
+                    item2.isoformat()
+                ));
+            }
+            continue;
+        }
+        let item2_candidates = if !dl.item2_possible_dues.is_empty() {
+            &dl.item2_possible_dues
+        } else {
+            continue;
+        };
+        let i2_min = item2_candidates[0];
+        let i2_max = *item2_candidates.last().expect("non-empty");
+        let i2_label = if i2_min == i2_max {
+            i2_min.isoformat()
+        } else {
+            format!("{} to {}", i2_min.isoformat(), i2_max.isoformat())
+        };
+        let due_label = dl.due_display();
+        if i2_min > due_max {
             dl.caveats.push(format!(
                 "a next standard QE day {} is supplied but the out-of-cycle flag is not set, \
-                 so the {words} deadline {} was used. If this payday \
+                 so the {words} deadline ({due_label}) was used. If this payday \
                  is out of cycle, set out_of_cycle=yes and the deadline becomes \
-                 {} (s 18C(2) item 2; F2026L00784)",
-                next.isoformat(),
-                due.isoformat(),
-                item2.isoformat()
+                 {i2_label} (s 18C(2) item 2; F2026L00784)",
+                next.isoformat()
+            ));
+        } else if i2_max <= due_min {
+            dl.caveats.push(format!(
+                "a next standard QE day {} is supplied but the out-of-cycle flag is not set. \
+                 The {words} deadline ({due_label}) was used, and setting out_of_cycle=yes \
+                 would not change it: the item 2 deadline is {i2_label}, which is no later \
+                 (s 18C(2) items 1, 2 and 4)",
+                next.isoformat()
             ));
         } else {
             dl.caveats.push(format!(
                 "a next standard QE day {} is supplied but the out-of-cycle flag is not set. \
-                 The {words} deadline {} was used, and setting out_of_cycle=yes \
-                 would not change it: the item 2 deadline is {}, which is no later \
+                 The {words} deadline ({due_label}) was used; depending on unresolved \
+                 holidays, setting out_of_cycle=yes yields {i2_label} \
                  (s 18C(2) items 1, 2 and 4)",
-                next.isoformat(),
-                due.isoformat(),
-                item2.isoformat()
+                next.isoformat()
             ));
         }
     }
@@ -360,12 +608,34 @@ fn item4_evidence(
     Ok(Evidence::Possible)
 }
 
+fn set_item4_unresolved(
+    dl: &mut Deadline,
+    possible: Vec<Date>,
+    extra_unresolved: &[UnresolvedDay],
+) {
+    dl.possible_dues = possible;
+    dl.due = None;
+    dl.pathway = ITEM4_ALIGNED.into();
+    dl.status = STATUS_UNRESOLVED.into();
+    for u in extra_unresolved {
+        if !dl.unresolved_days.iter().any(|x| x.day == u.day) {
+            dl.unresolved_days.push(u.clone());
+        }
+    }
+    dl.unresolved_days.sort_by_key(|u| u.day);
+    let (note, caveat) = unresolved_texts(&dl.possible_dues, &dl.unresolved_days);
+    dl.caveats
+        .retain(|c| !c.starts_with(UNRESOLVED_CAVEAT_PREFIX));
+    dl.due_date_note = Some(note);
+    dl.caveats.push(caveat);
+}
+
 /// Apply SGAA s 18C(2) item 4 without manufacturing its missing facts.
 pub fn apply_item4(pairs: &mut [(ContribLine, Deadline)], as_at: Option<Date>) -> Result<()> {
     // Employees in first-appearance order, each with its pairs' indices.
     let mut grouped: crate::Groups<usize> = crate::Groups::default();
     for (i, (line, dl)) in pairs.iter().enumerate() {
-        if dl.due.is_some() {
+        if dl.pathway != SKIP_DB && !dl.possible_dues.is_empty() {
             grouped.push(line.employee_id.clone(), i);
         }
     }
@@ -402,7 +672,8 @@ pub fn apply_item4(pairs: &mut [(ContribLine, Deadline)], as_at: Option<Date>) -
     for (_, indices) in &by_employee {
         let mut items = indices.clone();
         items.sort_by_key(|&i| (pairs[i].0.qe_day, pairs[i].0.row));
-        let mut confirmed_latest: Option<Date> = None;
+        let mut confirmed_possible: Vec<Date> = Vec::new();
+        let mut confirmed_unresolved: Vec<UnresolvedDay> = Vec::new();
         let mut possible_latest: Option<Date> = None;
         let mut index = 0;
         while index < items.len() {
@@ -410,33 +681,102 @@ pub fn apply_item4(pairs: &mut [(ContribLine, Deadline)], as_at: Option<Date>) -
             while end < items.len() && pairs[items[end]].0.qe_day == pairs[items[index]].0.qe_day {
                 end += 1;
             }
-            let mut group_confirmed = confirmed_latest;
+            let mut group_confirmed_possible = confirmed_possible.clone();
+            let mut group_confirmed_unresolved = confirmed_unresolved.clone();
             let mut group_possible = possible_latest;
             for &i in &items[index..end] {
                 let (line, dl) = &mut pairs[i];
-                if let (Some(confirmed), Some(due)) = (confirmed_latest, dl.due)
-                    && due < confirmed
-                {
-                    dl.notes.push(format!(
-                        "deadline aligned to an evidenced earlier eligible \
-                         contribution's latest due day {} (s 18C(2) item 4)",
-                        confirmed.isoformat()
-                    ));
-                    dl.own_due = dl.due;
-                    dl.due = Some(confirmed);
-                    dl.pathway = ITEM4_ALIGNED.into();
+                let row_min = dl
+                    .earliest_due()
+                    .expect("non-skipped lines have candidates");
+                let row_max = dl.latest_due().expect("earliest implies latest");
+
+                if !confirmed_possible.is_empty() {
+                    let c_floor = confirmed_possible[0];
+                    let c_ceil = *confirmed_possible.last().expect("non-empty");
+                    if confirmed_possible.len() == 1 && c_floor > row_min {
+                        dl.own_due = dl.due;
+                        if c_floor >= row_max {
+                            dl.notes.push(format!(
+                                "deadline aligned to an evidenced earlier eligible \
+                                 contribution's latest due day {} (s 18C(2) item 4)",
+                                c_floor.isoformat()
+                            ));
+                            dl.possible_dues = vec![c_floor];
+                            dl.due = Some(c_floor);
+                            dl.pathway = ITEM4_ALIGNED.into();
+                            dl.status = STATUS_SETTLED.into();
+                            dl.due_date_note = None;
+                            dl.unresolved_days.clear();
+                            dl.caveats
+                                .retain(|c| !c.starts_with(UNRESOLVED_CAVEAT_PREFIX));
+                        } else {
+                            let mut raised: Vec<Date> =
+                                dl.possible_dues.iter().map(|d| (*d).max(c_floor)).collect();
+                            raised.sort();
+                            raised.dedup();
+                            dl.notes.push(format!(
+                                "deadline aligned where earlier than evidenced earlier \
+                                 eligible contribution's due day {} (s 18C(2) item 4)",
+                                c_floor.isoformat()
+                            ));
+                            set_item4_unresolved(dl, raised, &[]);
+                        }
+                    } else if confirmed_possible.len() > 1 && c_floor >= row_max {
+                        dl.own_due = dl.due;
+                        dl.notes.push(format!(
+                            "deadline aligned to an evidenced earlier eligible \
+                             contribution's later due period {} to {} (s 18C(2) item 4)",
+                            c_floor.isoformat(),
+                            c_ceil.isoformat()
+                        ));
+                        set_item4_unresolved(dl, confirmed_possible.clone(), &confirmed_unresolved);
+                    } else if confirmed_possible.len() > 1 && c_ceil > row_min {
+                        dl.own_due = dl.due;
+                        let mut merged: Vec<Date> = Vec::new();
+                        for &r in &dl.possible_dues {
+                            for &c in &confirmed_possible {
+                                let d = r.max(c);
+                                if !merged.contains(&d) {
+                                    merged.push(d);
+                                }
+                            }
+                        }
+                        merged.sort();
+                        set_item4_unresolved(dl, merged, &confirmed_unresolved);
+                    }
                 }
-                let Some(due) = dl.due else { continue };
-                let mut widest = due;
+
+                let due_min = dl
+                    .earliest_due()
+                    .expect("non-skipped lines have candidates");
+                let due_max = dl.latest_due().expect("earliest implies latest");
+                let mut widest = due_max;
                 if let Some(possible) = possible_latest
                     && possible > widest
                 {
                     widest = possible;
                     dl.possible_item4_due = Some(possible);
                 }
-                match item4_evidence(line, due, widest, as_at)? {
+                match item4_evidence(line, due_min, widest, as_at)? {
                     Evidence::Confirmed => {
-                        group_confirmed = Some(group_confirmed.map_or(due, |g| g.max(due)));
+                        let cur_floor = group_confirmed_possible.first().copied();
+                        if cur_floor.is_none_or(|f| due_min > f) {
+                            group_confirmed_possible = dl.possible_dues.clone();
+                            group_confirmed_unresolved = dl.unresolved_days.clone();
+                        } else if cur_floor == Some(due_min) {
+                            for &d in &dl.possible_dues {
+                                if !group_confirmed_possible.contains(&d) {
+                                    group_confirmed_possible.push(d);
+                                }
+                            }
+                            group_confirmed_possible.sort();
+                            for u in &dl.unresolved_days {
+                                if !group_confirmed_unresolved.iter().any(|x| x.day == u.day) {
+                                    group_confirmed_unresolved.push(u.clone());
+                                }
+                            }
+                        }
                         group_possible = Some(group_possible.map_or(widest, |g| g.max(widest)));
                     }
                     Evidence::Possible => {
@@ -445,7 +785,8 @@ pub fn apply_item4(pairs: &mut [(ContribLine, Deadline)], as_at: Option<Date>) -
                     Evidence::Impossible => {}
                 }
             }
-            confirmed_latest = group_confirmed;
+            confirmed_possible = group_confirmed_possible;
+            confirmed_unresolved = group_confirmed_unresolved;
             possible_latest = group_possible;
             index = end;
         }
@@ -456,7 +797,7 @@ pub fn apply_item4(pairs: &mut [(ContribLine, Deadline)], as_at: Option<Date>) -
 /// Attach calendar caveats to the final due date.
 pub fn annotate_calendar_risk(pairs: &mut [(ContribLine, Deadline)], cal: &BusinessCalendar) {
     for (line, dl) in pairs.iter_mut() {
-        let Some(due) = dl.due else { continue };
+        let Some(due) = dl.latest_due() else { continue };
         if let Some(horizon) = cal.check_horizon(due) {
             dl.caveats.push(horizon);
         }
@@ -566,7 +907,7 @@ mod tests {
     #[test]
     fn ato_example_1_a_30_july_2026_payday_is_due_11_august_2026() {
         let cal = bundled_calendar();
-        assert!(!cal.is_business_day(day(2026, 8, 3)));
+        assert_eq!(cal.is_business_day(day(2026, 8, 3)), Some(false));
         let payday = ContribLine {
             qe_day: day(2026, 7, 30),
             ..line()
@@ -613,7 +954,7 @@ mod tests {
             bundled.verified_until,
             declared_until,
         );
-        assert!(cal.is_business_day(day(2026, 8, 3)));
+        assert_eq!(cal.is_business_day(day(2026, 8, 3)), Some(true));
         let payday = ContribLine {
             qe_day: day(2026, 7, 30),
             ..line()
@@ -629,5 +970,228 @@ mod tests {
             twelve_months_before(first).unwrap_err().message(),
             "year 0 is out of range"
         );
+    }
+
+    #[test]
+    fn skip_db_due_display_and_latest_applicable_pathway_words() {
+        assert_eq!(Deadline::new(None, SKIP_DB).due_display(), "not applicable");
+        assert_eq!(
+            pathway_words(LATEST_APPLICABLE),
+            "latest applicable s 18C(2)"
+        );
+
+        let cal = bundled_calendar();
+        let payday = ContribLine {
+            qe_day: day(2026, 12, 23),
+            first_to_fund: true,
+            out_of_cycle: true,
+            next_standard_qe_day: Some(day(2027, 1, 15)),
+            ..line()
+        };
+        let dl = compute_due(&payday, &cal).unwrap();
+        assert_eq!(dl.due, None);
+        assert_eq!(dl.pathway, LATEST_APPLICABLE);
+        assert_eq!(dl.possible_dues, vec![day(2027, 1, 27), day(2027, 1, 28)]);
+        assert!(
+            dl.notes
+                .iter()
+                .any(|n| n.contains("both the out-of-cycle and first-contribution rules apply")),
+            "{:?}",
+            dl.notes
+        );
+    }
+
+    #[test]
+    fn rejects_more_than_16_unresolved_holidays_in_deadline_window() {
+        let mut unresolved = Vec::new();
+        let mut d = day(2026, 7, 2);
+        while unresolved.len() < 17 {
+            if d.weekday() < 5 {
+                unresolved.push(UnresolvedDay {
+                    day: d,
+                    name: "Unresolved Weekday".into(),
+                    jurisdictions: vec!["NSW".into()],
+                    reason: "UNRESOLVED".into(),
+                });
+            }
+            d = d.add_days(1).unwrap();
+        }
+        let cal = crate::calendar::BusinessCalendar::new(
+            Vec::new(),
+            day(2026, 7, 1),
+            day(2027, 6, 30),
+            None,
+        )
+        .with_unresolved(unresolved);
+        let payday = ContribLine {
+            qe_day: day(2026, 7, 1),
+            first_to_fund: true,
+            ..line()
+        };
+        let err = compute_due(&payday, &cal).unwrap_err();
+        assert!(
+            err.message().contains("too many unresolved holidays"),
+            "{}",
+            err.message()
+        );
+    }
+
+    #[test]
+    fn annotate_missing_flag_handles_unresolved_item2_comparisons() {
+        let cal = bundled_calendar();
+        let make_pair = |qe_day: Date, first_to_fund: bool, next: Date| {
+            let l = ContribLine {
+                qe_day,
+                first_to_fund,
+                next_standard_qe_day: Some(next),
+                ..line()
+            };
+            let dl = compute_due(&l, &cal).unwrap();
+            (l, dl)
+        };
+        let mut pairs = vec![
+            make_pair(day(2026, 9, 21), false, day(2026, 10, 5)),
+            make_pair(day(2026, 9, 21), true, day(2026, 9, 22)),
+            make_pair(day(2026, 12, 23), true, day(2027, 1, 15)),
+        ];
+        annotate_missing_flag(&mut pairs);
+        assert!(
+            pairs[0]
+                .1
+                .caveats
+                .iter()
+                .any(|c| c.contains("becomes 2026-10-14")),
+            "{:?}",
+            pairs[0].1.caveats
+        );
+        assert!(
+            pairs[1]
+                .1
+                .caveats
+                .iter()
+                .any(|c| c.contains("would not change it")),
+            "{:?}",
+            pairs[1].1.caveats
+        );
+        assert!(
+            pairs[2].1.caveats.iter().any(|c| c.contains(
+                "depending on unresolved holidays, setting out_of_cycle=yes yields 2027-01-27"
+            )),
+            "{:?}",
+            pairs[2].1.caveats
+        );
+    }
+
+    #[test]
+    fn apply_item4_resolves_partially_raises_and_merges_unresolved_windows() {
+        let cal = bundled_calendar();
+        let make_row = |id: &str, qe_day: Date, rec: Option<Date>| ContribLine {
+            employee_id: id.into(),
+            qe_day,
+            received: rec,
+            matched_amount: rec.map(|_| dec("600.00")),
+            ..line()
+        };
+        let mut rows = vec![
+            // E1: settled earlier deadline partially raises unresolved 2026-12-23 first_to_fund row.
+            ContribLine {
+                out_of_cycle: true,
+                next_standard_qe_day: Some(day(2027, 1, 15)),
+                ..make_row("E1", day(2026, 12, 22), Some(day(2026, 12, 22)))
+            },
+            ContribLine {
+                first_to_fund: true,
+                row: 3,
+                ..make_row("E1", day(2026, 12, 23), None)
+            },
+            // E2: unresolved earlier deadline raises a later row cleanly (c_floor >= row_max).
+            ContribLine {
+                first_to_fund: true,
+                ..make_row("E2", day(2026, 12, 18), Some(day(2026, 12, 18)))
+            },
+            ContribLine {
+                row: 5,
+                ..make_row("E2", day(2026, 12, 23), None)
+            },
+            // E3: unresolved earlier deadline overlaps with later unresolved deadline (c_ceil > row_min).
+            ContribLine {
+                first_to_fund: true,
+                ..make_row("E3", day(2026, 12, 18), Some(day(2026, 12, 18)))
+            },
+            ContribLine {
+                first_to_fund: true,
+                row: 7,
+                ..make_row("E3", day(2026, 12, 21), None)
+            },
+            // E4: settled earlier confirmed (2026-10-22) shares due_min with unresolved 2026-09-22 first_to_fund.
+            ContribLine {
+                out_of_cycle: true,
+                next_standard_qe_day: Some(day(2026, 10, 13)),
+                ..make_row("E4", day(2026, 9, 18), Some(day(2026, 9, 18)))
+            },
+            ContribLine {
+                first_to_fund: true,
+                row: 9,
+                ..make_row("E4", day(2026, 9, 22), Some(day(2026, 9, 22)))
+            },
+            ContribLine {
+                row: 10,
+                ..make_row("E4", day(2026, 9, 23), None)
+            },
+            // E5: same-QE-day shorter confirmed row must not displace an earlier longer confirmed ceiling.
+            ContribLine {
+                out_of_cycle: true,
+                next_standard_qe_day: Some(day(2026, 10, 13)),
+                row: 11,
+                ..make_row("E5", day(2026, 9, 21), Some(day(2026, 9, 21)))
+            },
+            ContribLine {
+                row: 12,
+                ..make_row("E5", day(2026, 9, 21), Some(day(2026, 9, 21)))
+            },
+            ContribLine {
+                row: 13,
+                ..make_row("E5", day(2026, 9, 22), None)
+            },
+        ];
+        let mut pairs: Vec<(ContribLine, Deadline)> = rows
+            .drain(..)
+            .map(|l| {
+                let dl = compute_due(&l, &cal).unwrap();
+                (l, dl)
+            })
+            .collect();
+        apply_item4(&mut pairs, None).unwrap();
+
+        // E1 row 2 partially raised to [2027-01-27, 2027-01-28].
+        assert_eq!(pairs[1].1.pathway, ITEM4_ALIGNED);
+        assert_eq!(pairs[1].1.status, STATUS_UNRESOLVED);
+        assert_eq!(
+            pairs[1].1.possible_dues,
+            vec![day(2027, 1, 27), day(2027, 1, 28)]
+        );
+        // E2 row 2 raised cleanly by earlier unresolved window.
+        assert_eq!(pairs[3].1.pathway, ITEM4_ALIGNED);
+        assert_eq!(pairs[3].1.possible_dues, pairs[2].1.possible_dues);
+        // E3 row 2 merged across overlapping unresolved windows.
+        assert_eq!(pairs[5].1.pathway, ITEM4_ALIGNED);
+        assert_eq!(pairs[5].1.possible_dues[0], day(2027, 1, 21));
+        assert!(pairs[5].1.possible_dues.contains(&day(2027, 1, 25)));
+        // E4 row 3 expanded with E4 row 2's 2026-10-23 and 2026-09-28 unresolved day.
+        assert_eq!(pairs[8].1.pathway, ITEM4_ALIGNED);
+        assert_eq!(
+            pairs[8].1.possible_dues,
+            vec![day(2026, 10, 22), day(2026, 10, 23)]
+        );
+        assert!(
+            pairs[8]
+                .1
+                .unresolved_days
+                .iter()
+                .any(|u| u.day == day(2026, 9, 28))
+        );
+        // E5 row 3 inherits 2026-10-22 from E5 row 1 rather than the shorter E5 row 2 ceiling.
+        assert_eq!(pairs[11].1.pathway, ITEM4_ALIGNED);
+        assert_eq!(pairs[11].1.due, Some(day(2026, 10, 22)));
     }
 }

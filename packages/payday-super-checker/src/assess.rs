@@ -432,7 +432,14 @@ fn item4_unknown_text(possible: Date) -> String {
 
 fn assessment_facts(result: &mut Assessed, cal: &BusinessCalendar, as_at: Date) -> Result<Facts> {
     let line = result.line.clone();
-    let due = result.deadline.due.expect("assessed lines have a deadline");
+    let due_min = result
+        .deadline
+        .earliest_due()
+        .expect("assessed lines have a deadline");
+    let due_max = result
+        .deadline
+        .latest_due()
+        .expect("assessed lines have a deadline");
     let settled = line.received.filter(|r| *r <= as_at);
     let remitted = line.remitted.filter(|r| *r <= as_at);
     result.receipt_established = settled.is_some();
@@ -505,11 +512,11 @@ fn assessment_facts(result: &mut Assessed, cal: &BusinessCalendar, as_at: Date) 
             money(Some(&operational_unremitted))?
         ));
     }
-    let past_horizon = due > cal.coverage_until;
+    let past_horizon = due_max > cal.coverage_until;
     let horizon_unknown = horizon_unknown_text();
-    let horizon_figures = horizon_figures_text(due, cal);
+    let horizon_figures = horizon_figures_text(due_min, cal);
     let possible_item4_due = result.deadline.possible_item4_due;
-    let item4_uncertain = possible_item4_due.is_some_and(|p| p > due);
+    let item4_uncertain = possible_item4_due.is_some_and(|p| p > due_max);
     let item4_unknown = match possible_item4_due {
         Some(p) if item4_uncertain => item4_unknown_text(p),
         _ => String::new(),
@@ -577,36 +584,51 @@ fn assess_received(
     facts: &Facts,
 ) -> Result<(Decimal, bool, bool)> {
     let line = result.line.clone();
-    let due = result.deadline.due.expect("assessed lines have a deadline");
+    let due_min = result
+        .deadline
+        .earliest_due()
+        .expect("assessed lines have a deadline");
+    let due_max = result
+        .deadline
+        .latest_due()
+        .expect("assessed lines have a deadline");
+    let due_unresolved = result.deadline.is_unresolved();
     let settled = facts.settled.expect("a settled receipt");
     let mut stale_prepayment = false;
     let mut on_time = zero();
-    if facts.receipt_amount_unevidenced && receipt_could_be_timely(&line, due, settled, facts)? {
-        result.verdict = UNKNOWN.into();
-        let worse = if settled > due {
-            LATE
-        } else if due < as_at {
-            UNPAID
-        } else {
-            NOT_YET_DUE
-        };
-        result.horizon_verdicts = verdicts(worse, ON_TIME);
-        if settled > due {
-            if facts.item4_uncertain {
-                result.caveats.push(facts.item4_unknown.clone());
+    if facts.receipt_amount_unevidenced {
+        if receipt_could_be_timely(&line, due_max, settled, facts)? {
+            result.verdict = UNKNOWN.into();
+            let worse = if settled > due_min {
+                LATE
+            } else if due_min < as_at {
+                UNPAID
+            } else {
+                NOT_YET_DUE
+            };
+            result.horizon_verdicts = verdicts(worse, ON_TIME);
+            if settled > due_min {
+                if facts.item4_uncertain {
+                    result.caveats.push(facts.item4_unknown.clone());
+                }
+                if facts.past_horizon {
+                    result.caveats.push(facts.horizon_unknown.clone());
+                }
+                result.caveats.push(
+                    "because the receipt amount is not evidenced, UNPAID is also \
+                     possible: that is the outcome if the receipt covered only part \
+                     of the SG amount and the actual deadline falls on or after the \
+                     receipt date but on or before the as-at date"
+                        .into(),
+                );
             }
-            if facts.past_horizon {
-                result.caveats.push(facts.horizon_unknown.clone());
-            }
-            result.caveats.push(
-                "because the receipt amount is not evidenced, UNPAID is also \
-                 possible: that is the outcome if the receipt covered only part \
-                 of the SG amount and the actual deadline falls on or after the \
-                 receipt date but on or before the as-at date"
-                    .into(),
-            );
+            return Ok((on_time, stale_prepayment, true));
         }
-        return Ok((on_time, stale_prepayment, true));
+        if due_unresolved {
+            result.verdict = UNKNOWN.into();
+            result.horizon_verdicts = verdicts(LATE, LATE);
+            return Ok((on_time, stale_prepayment, true));
+        }
     }
     if settled < line.qe_day {
         let earliest = earliest_prepayment_day(line.qe_day)?;
@@ -619,7 +641,7 @@ fn assess_received(
             ));
             if facts.receipt_covers_all {
                 result.verdict = ON_TIME.into();
-            } else if due >= as_at {
+            } else if due_min >= as_at {
                 result.caveats.push(
                     "the eligible pre-payment covers only part of the SG amount, \
                      but the deadline has not passed, so there is nothing to \
@@ -627,7 +649,10 @@ fn assess_received(
                         .into(),
                 );
                 return Ok((on_time, stale_prepayment, true));
-            } else if facts.past_horizon || item4_open(facts, as_at) {
+            } else if facts.past_horizon
+                || item4_open(facts, as_at)
+                || (due_unresolved && due_max >= as_at)
+            {
                 result.verdict = UNKNOWN.into();
                 result.horizon_verdicts = verdicts(UNPAID, NOT_YET_DUE);
                 if facts.past_horizon {
@@ -643,6 +668,10 @@ fn assess_received(
                     result.caveats.push(facts.item4_unknown.clone());
                 }
                 return Ok((on_time, stale_prepayment, true));
+            } else if due_unresolved {
+                result.verdict = UNKNOWN.into();
+                result.horizon_verdicts = verdicts(UNPAID, UNPAID);
+                return Ok((on_time, stale_prepayment, true));
             } else {
                 result.verdict = UNPAID.into();
             }
@@ -654,7 +683,7 @@ fn assess_received(
                  The payday is treated as unfunded",
                 settled.isoformat()
             ));
-            if due >= as_at {
+            if due_min >= as_at {
                 result.caveats.push(
                     "the deadline has not passed, so there is nothing to assess \
                      on this payday yet"
@@ -662,7 +691,10 @@ fn assess_received(
                 );
                 return Ok((on_time, stale_prepayment, true));
             }
-            if facts.past_horizon || item4_open(facts, as_at) {
+            if facts.past_horizon
+                || item4_open(facts, as_at)
+                || (due_unresolved && due_max >= as_at)
+            {
                 result.verdict = UNKNOWN.into();
                 result.horizon_verdicts = verdicts(LATE, NOT_YET_DUE);
                 if facts.past_horizon {
@@ -679,11 +711,16 @@ fn assess_received(
                 }
                 return Ok((on_time, stale_prepayment, true));
             }
+            if due_unresolved {
+                result.verdict = UNKNOWN.into();
+                result.horizon_verdicts = verdicts(LATE, LATE);
+                return Ok((on_time, stale_prepayment, true));
+            }
             result.verdict = LATE.into();
         }
     } else if facts.item4_uncertain
         && let Some(possible) = facts.possible_item4_due
-        && due < settled
+        && due_max < settled
         && settled <= possible
     {
         result.verdict = UNKNOWN.into();
@@ -715,7 +752,7 @@ fn assess_received(
             }
         }
         return Ok((on_time, stale_prepayment, true));
-    } else if facts.past_horizon && settled > due {
+    } else if facts.past_horizon && settled > due_min {
         result.verdict = UNKNOWN.into();
         result.horizon_verdicts = verdicts(
             LATE,
@@ -730,11 +767,29 @@ fn assess_received(
             result.caveats.push(facts.horizon_partial_unknown.clone());
         }
         return Ok((on_time, stale_prepayment, true));
-    } else if settled <= due {
+    } else if due_unresolved && settled > due_min {
+        result.verdict = UNKNOWN.into();
+        let better = if settled <= due_max {
+            if facts.receipt_covers_all {
+                ON_TIME
+            } else if as_at <= due_max {
+                NOT_YET_DUE
+            } else {
+                UNPAID
+            }
+        } else {
+            LATE
+        };
+        result.horizon_verdicts = verdicts(LATE, better);
+        return Ok((on_time, stale_prepayment, true));
+    } else if settled <= due_min {
         on_time = facts.receipt_credit.clone();
         if facts.receipt_covers_all {
             result.verdict = ON_TIME.into();
-        } else if facts.past_horizon || item4_open(facts, as_at) {
+        } else if facts.past_horizon
+            || item4_open(facts, as_at)
+            || (due_unresolved && due_min < as_at && due_max >= as_at)
+        {
             result.verdict = UNKNOWN.into();
             result.horizon_verdicts = verdicts(UNPAID, NOT_YET_DUE);
             if facts.past_horizon {
@@ -750,7 +805,11 @@ fn assess_received(
                 result.caveats.push(facts.item4_unknown.clone());
             }
             return Ok((on_time, stale_prepayment, true));
-        } else if due < as_at {
+        } else if due_unresolved && due_max < as_at {
+            result.verdict = UNKNOWN.into();
+            result.horizon_verdicts = verdicts(UNPAID, UNPAID);
+            return Ok((on_time, stale_prepayment, true));
+        } else if !due_unresolved && due_max < as_at {
             result.verdict = UNPAID.into();
         } else {
             result.caveats.push(
@@ -787,27 +846,41 @@ fn joined_dates(dates: &[Date]) -> String {
 
 fn assess_without_receipt(result: &mut Assessed, as_at: Date, facts: &Facts) -> Result<bool> {
     let line = result.line.clone();
-    let due = result.deadline.due.expect("assessed lines have a deadline");
+    let due_min = result
+        .deadline
+        .earliest_due()
+        .expect("assessed lines have a deadline");
+    let due_max = result
+        .deadline
+        .latest_due()
+        .expect("assessed lines have a deadline");
+    let due_unresolved = result.deadline.is_unresolved();
     if let (Some(remitted), true) = (facts.remitted, facts.fully_remitted) {
         if facts.item4_uncertain
             && facts
                 .possible_item4_due
-                .is_some_and(|p| due < remitted && remitted <= p)
+                .is_some_and(|p| due_max < remitted && remitted <= p)
         {
             result.verdict = UNKNOWN.into();
             result.horizon_verdicts = verdicts(LATE, AT_RISK);
             result.caveats.push(facts.item4_unknown.clone());
             return Ok(true);
         }
-        if facts.past_horizon && remitted > due {
+        if facts.past_horizon && remitted > due_min {
             result.verdict = UNKNOWN.into();
             result.horizon_verdicts = verdicts(LATE, AT_RISK);
             result.caveats.push(facts.horizon_unknown.clone());
             return Ok(true);
         }
-        result.verdict = if remitted <= due { AT_RISK } else { LATE }.into();
-    } else if due < as_at {
-        if facts.past_horizon || item4_open(facts, as_at) {
+        if due_unresolved && remitted > due_min {
+            result.verdict = UNKNOWN.into();
+            result.horizon_verdicts =
+                verdicts(LATE, if remitted <= due_max { AT_RISK } else { LATE });
+            return Ok(true);
+        }
+        result.verdict = if remitted <= due_min { AT_RISK } else { LATE }.into();
+    } else if due_min < as_at {
+        if facts.past_horizon || item4_open(facts, as_at) || (due_unresolved && due_max >= as_at) {
             result.verdict = UNKNOWN.into();
             result.horizon_verdicts = verdicts(UNPAID, NOT_YET_DUE);
             if facts.past_horizon {
@@ -817,7 +890,7 @@ fn assess_without_receipt(result: &mut Assessed, as_at: Date, facts: &Facts) -> 
                      coverage and may not have passed. The row is left unassessed \
                      with no exposure until the missing whole-of-jurisdiction \
                      holiday facts are supplied",
-                    due.isoformat()
+                    due_min.isoformat()
                 ));
             }
             if facts.item4_uncertain {
@@ -825,7 +898,6 @@ fn assess_without_receipt(result: &mut Assessed, as_at: Date, facts: &Facts) -> 
             }
             return Ok(true);
         }
-        result.verdict = UNPAID.into();
         let ignored = ignored_dates(&line, as_at);
         let none_recorded = if facts.credit.gt(&zero())? {
             format!(
@@ -845,12 +917,24 @@ fn assess_without_receipt(result: &mut Assessed, as_at: Date, facts: &Facts) -> 
                 joined_dates(&ignored)
             )
         };
+        if due_unresolved {
+            result.verdict = UNKNOWN.into();
+            result.horizon_verdicts = verdicts(UNPAID, UNPAID);
+            result.caveats.push(format!(
+                "the possible deadlines ({}) have passed and {none_recorded}, \
+                 but SG charge figures are withheld because the exact due date is \
+                 unresolved",
+                result.deadline.due_display()
+            ));
+            return Ok(true);
+        }
+        result.verdict = UNPAID.into();
         result.caveats.push(format!(
             "the deadline passed on {} and {none_recorded}. \
              Figures assume the contribution is \
              still unpaid; if your export has no date columns, supply them \
              before relying on this",
-            due.isoformat()
+            due_min.isoformat()
         ));
     } else {
         let ignored = ignored_dates(&line, as_at);
@@ -1048,8 +1132,9 @@ fn apply_exposure(
         && !stale_prepayment
         && landed >= line.qe_day
     {
-        let extended = cal.add_business_days(line.qe_day, 20)?;
-        if landed <= extended {
+        let extended = cal.add_business_days_scenarios(line.qe_day, 20)?;
+        let extended_max = *extended.possible.last().expect("at least one candidate");
+        if landed <= extended_max {
             let unfunded = cents(Some(&line.sg_amount))?.sub(&facts.receipt_credit)?;
             let becomes = if settled.is_some() && facts.receipt_covers_all {
                 "the line becomes on time".to_string()
@@ -1069,14 +1154,22 @@ fn apply_exposure(
                     money(Some(&line.sg_amount))?
                 )
             };
+            let due_hint = if extended.possible.len() == 1 {
+                format!("due {}", extended_max.isoformat())
+            } else {
+                format!(
+                    "due {} to {}, unresolved holiday window",
+                    extended.possible[0].isoformat(),
+                    extended_max.isoformat()
+                )
+            };
             result.caveats.push(format!(
                 "this assumes the contribution is not the first to this fund. If \
                  it is the first after employment starts or recommences \
                  (including rehiring a worker under a new arrangement), or \
                  after a fund switch, set \
                  first_contribution_to_fund=yes and {becomes} \
-                 (due {})",
-                extended.isoformat()
+                 ({due_hint})"
             ));
         }
     }
@@ -1096,20 +1189,27 @@ fn later_contribution_due(
     line: &ContribLine,
     deadline: &Deadline,
     cal: &BusinessCalendar,
-) -> Result<Date> {
-    let due = deadline.due.expect("assessed lines have a deadline");
+) -> Result<(Date, Date)> {
+    let due_min = deadline
+        .earliest_due()
+        .expect("assessed lines have a deadline");
+    let due_max = deadline
+        .latest_due()
+        .expect("assessed lines have a deadline");
     if !line.first_to_fund {
-        return Ok(due);
+        return Ok((due_min, due_max));
     }
     let paid = match (line.out_of_cycle, line.next_standard_qe_day) {
         (true, Some(next)) => next,
         _ => line.qe_day,
     };
-    let own = cal.add_business_days(paid, 7)?;
+    let outcomes = cal.add_business_days_scenarios(paid, 7)?;
+    let own_min = outcomes.possible[0];
+    let own_max = *outcomes.possible.last().expect("at least one candidate");
     Ok(if deadline.pathway == ITEM4_ALIGNED {
-        own.max(due)
+        (own_min.max(due_min), own_max.max(due_max))
     } else {
-        own
+        (own_min, own_max)
     })
 }
 
@@ -1162,8 +1262,12 @@ struct EventTerms {
     line: ContribLine,
     as_at: Date,
     options: Options,
-    due: Date,
-    later_due: Date,
+    due_min: Date,
+    due_max: Date,
+    due_label: String,
+    due_unresolved: bool,
+    later_min: Date,
+    later_max: Date,
     earliest: Date,
     past_horizon: bool,
     possible: Option<Date>,
@@ -1178,19 +1282,31 @@ fn event_terms(
     options: Options,
 ) -> Result<EventTerms> {
     let line = result.line.clone();
-    let due = result.deadline.due.expect("assessed lines have a deadline");
-    let later_due = later_contribution_due(&line, &result.deadline, cal)?;
+    let due_min = result
+        .deadline
+        .earliest_due()
+        .expect("assessed lines have a deadline");
+    let due_max = result
+        .deadline
+        .latest_due()
+        .expect("assessed lines have a deadline");
+    let due_unresolved = result.deadline.is_unresolved();
+    let (later_min, later_max) = later_contribution_due(&line, &result.deadline, cal)?;
     let earliest = earliest_prepayment_day(line.qe_day)?;
-    let past_horizon = due > cal.coverage_until;
-    let possible = result.deadline.possible_item4_due.filter(|p| *p > due);
+    let past_horizon = due_max > cal.coverage_until;
+    let possible = result.deadline.possible_item4_due.filter(|p| *p > due_max);
     let doubtful = returned::cannot_reconcile(&line);
     let owed = cents(Some(&line.sg_amount))?;
     Ok(EventTerms {
         line,
         as_at,
         options,
-        due,
-        later_due,
+        due_min,
+        due_max,
+        due_label: result.deadline.due_display(),
+        due_unresolved,
+        later_min,
+        later_max,
         earliest,
         past_horizon,
         possible,
@@ -1235,7 +1351,6 @@ fn push_trail_caveats(
 fn push_return_caveats(result: &mut Assessed, terms: &EventTerms, not_shown: &[(Date, Date)]) {
     let line = &terms.line;
     let as_at = terms.as_at;
-    let due = terms.due;
     for event in &line.events {
         let EventKind::Returned { receipt, notified } = event.kind else {
             continue;
@@ -1249,7 +1364,7 @@ fn push_return_caveats(result: &mut Assessed, terms: &EventTerms, not_shown: &[(
                 as_at.isoformat()
             ));
         }
-        if let Some(told) = notified.filter(|n| *n > due) {
+        if let Some(told) = notified.filter(|n| *n > terms.due_min) {
             let posture = if line.qe_day <= FIRST_YEAR_END {
                 " For this first-year QE day, correcting the error as soon as reasonably \
                  practicable can lower the ATO's compliance risk rating (PCG 2026/1 \
@@ -1262,7 +1377,7 @@ fn push_return_caveats(result: &mut Assessed, terms: &EventTerms, not_shown: &[(
                  notice does not move the deadline: s 18C has no notice exception and the \
                  ATO says the timeframe does not change.{posture}",
                 told.isoformat(),
-                due.isoformat()
+                terms.due_label
             ));
         }
     }
@@ -1275,6 +1390,7 @@ struct ReceiptTally {
     late_counted: Decimal,
     any_late: bool,
     undecided: bool,
+    unresolved_late: bool,
     first: bool,
     last_credit: Option<Date>,
     last_counted: Option<Date>,
@@ -1292,6 +1408,7 @@ impl ReceiptTally {
             late_counted: zero(),
             any_late: false,
             undecided: false,
+            unresolved_late: false,
             first: true,
             last_credit: None,
             last_counted: None,
@@ -1315,7 +1432,7 @@ fn tally_receipts(
     for r in returned::receipts(line)? {
         if not_shown.iter().any(|(day, _)| *day == r.date)
             && r.date <= as_at
-            && (terms.past_horizon || r.date <= terms.possible.unwrap_or(terms.due))
+            && (terms.past_horizon || r.date <= terms.possible.unwrap_or(terms.due_max))
         {
             tally.unsettled_on_time = true;
         }
@@ -1326,10 +1443,10 @@ fn tally_receipts(
         if receipt_out_of_reach(result, terms, &r) {
             continue;
         }
-        let window = if tally.first {
-            terms.due
+        let (window_min, window_max) = if tally.first {
+            (terms.due_min, terms.due_max)
         } else {
-            terms.later_due
+            (terms.later_min, terms.later_max)
         };
         tally.first = false;
         tally.kept_receipts += 1;
@@ -1337,9 +1454,9 @@ fn tally_receipts(
         tally.remaining = tally.remaining.sub(&credit)?;
         tally.last_credit = Some(r.date);
         if needs_allocation {
-            weigh_allocation(result, terms, &mut tally, &r, &credit, window)?;
+            weigh_allocation(result, terms, &mut tally, &r, &credit, window_min)?;
         }
-        match place_receipt(result, terms, &mut tally, &r, window) {
+        match place_receipt(result, terms, &mut tally, &r, (window_min, window_max)) {
             Placed::OnTime => tally.on_time = tally.on_time.add(&credit)?,
             Placed::Undecided => {}
             Placed::Late => count_late_receipt(terms, &mut tally, &r, &credit, needs_allocation)?,
@@ -1419,15 +1536,15 @@ fn place_receipt(
     terms: &EventTerms,
     tally: &mut ReceiptTally,
     r: &returned::Receipt,
-    window: Date,
+    window: (Date, Date),
 ) -> Placed {
-    let due = terms.due;
+    let (window_min, window_max) = window;
     let possible = terms.possible;
     let past_horizon = terms.past_horizon;
-    if r.date <= window {
+    if r.date <= window_min {
         return Placed::OnTime;
     }
-    if r.date <= due {
+    if r.date <= terms.due_min {
         tally.undecided = true;
         result.caveats.push(format!(
             "the receipt dated {} is not the first eligible contribution, because the \
@@ -1436,10 +1553,22 @@ fn place_receipt(
              period starts only after {}, so whether it counts as a late contribution \
              is not established here. No exposure is calculated",
             r.date.isoformat(),
-            terms.later_due.isoformat(),
-            due.isoformat()
+            if terms.later_min == terms.later_max {
+                terms.later_min.isoformat()
+            } else {
+                format!(
+                    "{} to {}",
+                    terms.later_min.isoformat(),
+                    terms.later_max.isoformat()
+                )
+            },
+            terms.due_label
         ));
-    } else if past_horizon || possible.is_some_and(|p| r.date <= p) {
+    } else if past_horizon
+        || possible.is_some_and(|p| r.date <= p)
+        || r.date <= window_max
+        || r.date <= terms.due_max
+    {
         tally.undecided = true;
         if past_horizon {
             result.caveats.push(horizon_unknown_text());
@@ -1447,6 +1576,8 @@ fn place_receipt(
         if let Some(p) = possible {
             result.caveats.push(item4_unknown_text(p));
         }
+    } else if terms.due_unresolved {
+        tally.unresolved_late = true;
     } else {
         return Placed::Late;
     }
@@ -1481,28 +1612,34 @@ fn count_late_receipt(
 fn mark_unresolved(result: &mut Assessed, terms: &EventTerms, tally: &ReceiptTally) -> Result<()> {
     let line = &terms.line;
     let as_at = terms.as_at;
-    let due = terms.due;
+    let due_max = terms.due_max;
     let possible = terms.possible;
     let past_horizon = terms.past_horizon;
     let doubtful = terms.doubtful;
     let row_receipt_late = line
         .received
         .filter(|r| *r <= as_at)
-        .is_some_and(|r| r > possible.unwrap_or(due) && !past_horizon);
+        .is_some_and(|r| r > possible.unwrap_or(due_max) && !past_horizon);
     let settled_any = tally.last_credit.is_some()
         || tally.unsettled_on_time
         || line.received.is_some_and(|r| r <= as_at);
     let window_left = if tally.first {
-        possible.unwrap_or(due)
+        possible.unwrap_or(due_max)
     } else {
-        possible.unwrap_or(terms.later_due)
+        possible.unwrap_or(terms.later_max)
     };
     let window_open = past_horizon || as_at <= window_left;
     let on_time_possible = tally.unsettled_on_time
-        || (!tally.any_late && !row_receipt_late && (window_open || (doubtful && settled_any)));
+        || (!tally.any_late
+            && !tally.unresolved_late
+            && !row_receipt_late
+            && (window_open || (doubtful && settled_any)));
     // A return not shown to be a rejection may leave the first receipt in
     // place, so a late replacement covering the amount reads LATE at worst.
-    let worst = if tally.unsettled_on_time && tally.any_late && !tally.remaining.gt(&zero())? {
+    let worst = if tally.unsettled_on_time
+        && (tally.any_late || tally.unresolved_late)
+        && !tally.remaining.gt(&zero())?
+    {
         LATE
     } else {
         UNPAID
@@ -1515,7 +1652,6 @@ fn mark_unresolved(result: &mut Assessed, terms: &EventTerms, tally: &ReceiptTal
 /// Why the row's own receipt could not be read as what the fund kept.
 fn explain_unread_receipt(result: &mut Assessed, terms: &EventTerms) {
     let line = &terms.line;
-    let due = terms.due;
     if line.returned_by_fund && !returned::has_return_event(line) {
         result.caveats.push(format!(
             "returned_by_fund=yes: a fund returned some or all of this contribution, and \
@@ -1524,7 +1660,7 @@ fn explain_unread_receipt(result: &mut Assessed, terms: &EventTerms) {
              this row is read as eligible. The deadline {} does not restart. No exposure \
              is calculated; reconcile the contribution with the fund or clearing house \
              and supply the dated return with --events",
-            due.isoformat()
+            terms.due_label
         ));
     } else if line.received.is_some() && !receipt_amount_evidenced(line) {
         result.caveats.push(
@@ -1543,7 +1679,6 @@ fn explain_short_amount(
     tally: &ReceiptTally,
 ) -> Result<()> {
     let line = &terms.line;
-    let due = terms.due;
     let owed = &terms.owed;
     let remaining = &tally.remaining;
     if remaining.gt(&zero())? && !line.events.is_empty() && !line.return_not_shown {
@@ -1554,13 +1689,14 @@ fn explain_short_amount(
              receipt for that amount is evidenced",
             money(Some(remaining))?,
             money(Some(owed))?,
-            due.isoformat()
+            terms.due_label
         ));
         if !terms.doubtful
             && !tally.undecided
+            && !terms.due_unresolved
             && !terms.past_horizon
             && terms.possible.is_none()
-            && terms.as_at > due
+            && terms.as_at > terms.due_max
         {
             result.caveats.push(format!(
                 "if these events are complete and the fund allocated what it kept, s 18C \
@@ -1586,7 +1722,14 @@ fn decide_covered(
     result.receipt_established = true;
     if !tally.unallocated.is_empty() {
         result.verdict = UNKNOWN.into();
-        result.horizon_verdicts = verdicts(UNPAID, if tally.any_late { LATE } else { ON_TIME });
+        result.horizon_verdicts = verdicts(
+            UNPAID,
+            if tally.any_late || tally.unresolved_late {
+                LATE
+            } else {
+                ON_TIME
+            },
+        );
         return Ok(());
     }
     if !tally.allocated_at_assessment.is_empty() {
@@ -1609,6 +1752,11 @@ fn decide_covered(
         result.horizon_verdicts = verdicts(LATE, ON_TIME);
         return Ok(());
     }
+    if tally.unresolved_late || (terms.due_unresolved && tally.any_late) {
+        result.verdict = UNKNOWN.into();
+        result.horizon_verdicts = verdicts(LATE, LATE);
+        return Ok(());
+    }
     if !tally.any_late {
         result.verdict = ON_TIME.into();
         return Ok(());
@@ -1628,7 +1776,7 @@ fn decide_covered(
 }
 
 fn covered_late_facts(cal: &BusinessCalendar, terms: &EventTerms, tally: &ReceiptTally) -> Facts {
-    let due = terms.due;
+    let due = terms.due_min;
     let possible = terms.possible;
     Facts {
         settled: tally.last_counted.or(tally.last_credit),
@@ -1692,21 +1840,41 @@ fn assess_line(
     }
     let join_caveats = result.line.join_caveats.clone();
     result.caveats.extend(join_caveats);
-    let Some(due) = result
-        .deadline
-        .due
-        .filter(|_| result.deadline.pathway != SKIP_DB)
-    else {
+    if result.deadline.pathway == SKIP_DB {
         result.verdict = SKIPPED.into();
         return Ok(result);
-    };
+    }
+    let due_min = result
+        .deadline
+        .earliest_due()
+        .expect("non-skipped lines have a candidate deadline");
+    let due_max = result
+        .deadline
+        .latest_due()
+        .expect("non-skipped lines have a candidate deadline");
     if result.line.sg_amount.le(&zero())? {
-        if due < as_at {
+        if due_max < as_at {
+            if result.deadline.is_unresolved() {
+                result.caveats.push(format!(
+                    "the possible deadlines ({}) have passed, but this row records \
+                     no SG amount, so there is nothing to assess. Check the amount \
+                     column if this payday should have carried super",
+                    result.deadline.due_display()
+                ));
+            } else {
+                result.caveats.push(format!(
+                    "the deadline passed on {}, but this row records \
+                     no SG amount, so there is nothing to assess. Check the amount \
+                     column if this payday should have carried super",
+                    due_min.isoformat()
+                ));
+            }
+        } else if due_min < as_at {
             result.caveats.push(format!(
-                "the deadline passed on {}, but this row records \
-                 no SG amount, so there is nothing to assess. Check the amount \
-                 column if this payday should have carried super",
-                due.isoformat()
+                "depending on unresolved holiday status, the deadline ({}) may \
+                 already have passed, and this row records no SG amount. Check the \
+                 amount column if this payday should have carried super",
+                result.deadline.due_display()
             ));
         } else {
             result.caveats.push(
@@ -1791,15 +1959,7 @@ pub(crate) mod tests {
     pub(crate) fn result(due: Date, verdict: &str) -> Assessed {
         Assessed {
             line: line(),
-            deadline: Deadline {
-                due: Some(due),
-                pathway: USUAL_7BD.into(),
-                notes: Vec::new(),
-                caveats: Vec::new(),
-                own_due: None,
-                item2_due: None,
-                possible_item4_due: None,
-            },
+            deadline: Deadline::new(Some(due), USUAL_7BD),
             verdict: verdict.into(),
             days_late: None,
             lateness_basis: String::new(),
