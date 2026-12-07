@@ -5,6 +5,8 @@
 //! Stateless Streamable HTTP for the native server's 7 hosted tools. Everything
 //! but the Workers glue in `worker.rs` is plain Rust, tested natively.
 
+pub mod http_api;
+
 use aus_accounting_mcp_core::contracts;
 use base64::Engine;
 use serde_json::{Value, json};
@@ -21,16 +23,17 @@ pub const MODERN: &str = "2026-07-28";
 const LEGACY: [&str; 2] = ["2025-11-25", "2025-06-18"];
 const VERSION_KEY: &str = "io.modelcontextprotocol/protocolVersion";
 const CAPABILITIES_KEY: &str = "io.modelcontextprotocol/clientCapabilities";
-const ORIGINS: [&str; 4] = [
+pub(crate) const ORIGINS: [&str; 4] = [
     "https://claude.ai",
     "https://claude.com",
     "https://chatgpt.com",
     "https://duguid.com.au",
 ];
-const LOCAL: &str =
+pub(crate) const LOCAL: &str =
     "https://github.com/ryanduguid/australian-accounting/tree/main/apps/aus-accounting-mcp";
 const TTL_MS: u64 = 3_600_000;
 
+#[derive(Debug)]
 pub struct Reply {
     pub status: u16,
     pub headers: Vec<(&'static str, String)>,
@@ -38,7 +41,7 @@ pub struct Reply {
 }
 
 impl Reply {
-    fn new(status: u16, body: Option<String>) -> Self {
+    pub(crate) fn new(status: u16, body: Option<String>) -> Self {
         let mut headers = vec![
             ("cache-control", "no-store".to_owned()),
             ("x-content-type-options", "nosniff".to_owned()),
@@ -54,7 +57,7 @@ impl Reply {
             body,
         }
     }
-    fn json(status: u16, value: &Value) -> Self {
+    pub(crate) fn json(status: u16, value: &Value) -> Self {
         Self::new(status, Some(value.to_string()))
     }
     fn error(status: u16, id: &Value, code: i64, message: &str, data: Option<Value>) -> Self {
@@ -64,7 +67,7 @@ impl Reply {
         }
         Self::json(status, &json!({"jsonrpc":"2.0","id":id,"error":error}))
     }
-    fn header(mut self, name: &'static str, value: &str) -> Self {
+    pub(crate) fn header(mut self, name: &'static str, value: &str) -> Self {
         self.headers.push((name, value.to_owned()));
         self
     }

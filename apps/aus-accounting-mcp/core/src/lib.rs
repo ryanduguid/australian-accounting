@@ -7,6 +7,7 @@
 //! adapters and the declared output schemas. No clock, file, network or MCP SDK.
 pub mod adapters;
 pub mod contracts;
+mod schema;
 mod validation;
 
 use serde_json::Value;

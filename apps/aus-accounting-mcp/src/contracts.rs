@@ -3,8 +3,8 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 //! Frozen discovery is metadata, never a replacement calculation or dataset.
+pub use crate::schema::validate_schema;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::sync::LazyLock;
 
 const WORKSHEET_COUNT_PLACEHOLDER: &str = "{worksheet_count}";
@@ -157,23 +157,8 @@ pub fn check_arguments(name: &str, args: &Value) -> Result<(), String> {
 
 /// Output models permit additional engine fields but validate declared values.
 pub fn validate_output(name: &str, result: &Value) -> Result<(), String> {
-    static VALIDATORS: LazyLock<HashMap<String, jsonschema::Validator>> = LazyLock::new(|| {
-        CATALOGUE["tools"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|tool| {
-                let validator = jsonschema::draft202012::options()
-                    .should_validate_formats(true)
-                    .build(&tool["outputSchema"])
-                    .expect("reviewed embedded output schema");
-                (tool["name"].as_str().unwrap().to_owned(), validator)
-            })
-            .collect()
-    });
-    let validator = VALIDATORS.get(name).ok_or("Unknown tool")?;
-    validator
-        .validate(result)
+    let spec = tool(name).ok_or("Unknown tool")?;
+    validate_schema(&spec["outputSchema"], result)
         .map_err(|e| format!("Invalid output for {name}: {e}"))
 }
 
@@ -247,6 +232,19 @@ mod tests {
         assert_eq!(
             catalogue["tools"][0]["description"],
             "Calculate one of 70 bounded tax and super worksheets."
+        );
+    }
+
+    #[test]
+    fn validate_output_rejects_unknown_tool_and_invalid_payload() {
+        assert_eq!(
+            validate_output("unknown_tool", &json!({})),
+            Err("Unknown tool".into())
+        );
+        assert!(
+            validate_output("refuse_div7a", &json!({"ok": "bad"}))
+                .unwrap_err()
+                .starts_with("Invalid output for refuse_div7a:")
         );
     }
 }
