@@ -48,10 +48,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = ROOT / "packages"
 
-# No Python definition is copied across components at present: the workbook
-# builders' helpers left with the payday and div7a Python builders.
-GROUPS: dict[str, dict] = {}
-
 PAYDAY_TOOLS = PACKAGES / "payday-super-checker" / "examples" / "build_workbook"
 RUST_COPIES = {
     # Each copy's directory, then file: (payday text, copy text) pairs; every
@@ -229,11 +225,6 @@ EXACT_UNICODE = (
 )
 
 
-def _definitions(path: Path) -> dict[str, str]:
-    """Every top-level definition and simple assignment, by name, as written."""
-    return _definitions_in(path.read_text(encoding="utf-8"))
-
-
 def _definitions_in(text: str) -> dict[str, str]:
     lines = text.splitlines(keepends=True)
     found: dict[str, str] = {}
@@ -288,29 +279,6 @@ class SharedBlockTests(unittest.TestCase):
             _executable(_definitions_in(plain)["writer"]),
             _executable(_definitions_in(decorated)["writer"]),
         )
-    def test_every_pinned_name_is_still_defined_in_every_copy(self) -> None:
-        """A renamed or deleted helper must fail here, not quietly stop being compared."""
-        for group, spec in GROUPS.items():
-            pinned = set(spec["identical"]) | set(spec["same_logic"])
-            for path in spec["files"]:
-                with self.subTest(group=group, file=str(path.relative_to(ROOT))):
-                    self.assertLessEqual(pinned, set(_definitions(path)))
-
-    def test_the_shared_definitions_are_byte_identical(self) -> None:
-        for group, spec in GROUPS.items():
-            reference, *copies = [_definitions(path) for path in spec["files"]]
-            for copy, path in zip(copies, spec["files"][1:]):
-                for name in spec["identical"]:
-                    with self.subTest(group=group, name=name, file=str(path.relative_to(ROOT))):
-                        self.assertEqual(reference[name], copy[name])
-
-    def test_the_shared_code_is_identical_where_only_the_prose_differs(self) -> None:
-        for group, spec in GROUPS.items():
-            reference, *copies = [_definitions(path) for path in spec["files"]]
-            for copy, path in zip(copies, spec["files"][1:]):
-                for name in spec["same_logic"]:
-                    with self.subTest(group=group, name=name, file=str(path.relative_to(ROOT))):
-                        self.assertEqual(_executable(reference[name]), _executable(copy[name]))
 
 
 def _rust_outer_attributes(before: str) -> str:

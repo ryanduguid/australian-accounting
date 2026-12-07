@@ -187,51 +187,7 @@ fn every_catalogued_required_input_of_a_strict_command_is_read() {
         }
         checked += 1;
     }
-    // The 14 commands that refused an unknown field before the FBT benefit
-    // worksheets (the 3 Schedule 5 methods counted apart), the 11 FBT benefit
-    // worksheets, payg-gross-up, hire-purchase-schedule,
-    // chattel-mortgage-schedule, loan-transactions,
-    // fbt-entertainment-classifier, unused-leave-payment,
-    // lump-sum-arrears-tax-offset, income-tests,
-    // business-capital-expenditure, balancing-adjustment, trade-in,
-    // etp-tax-free-component, fbt-meal-entertainment-register,
-    // fbt-minor-benefit-check, gst-margin-scheme, wine-equalisation-tax,
-    // luxury-car-tax, borrowing-expenses-schedule, payroll-tax,
-    // payroll-tax-group, payroll-tax-monthly,
-    // fuel-tax-credits, alcohol-excise, dasp-tax, aml-cdd-review, ppsr-timing, cgt-parcels,
-    // fbt-ev-exemption-check, fhss, franking-account, sb-cgt-concessions,
-    // depreciation-low-value-pool, depreciation-small-business-pool,
-    // capital-works, ato-interest-penalties, work-expenses,
-    // small-business-income-offset, government-super-amounts,
-    // beneficiary-tax-offset, invalid-carer-tax-offset, zone-tax-offset,
-    // net-medical-expenses-tax-offset, non-commercial-losses, psi-test,
-    // first-home-owner-grant, help-to-buy, help-to-buy-review, home-guarantee,
-    // age-pension, ftb-part-a, ftb-part-b, rent-assistance, jobseeker-payment,
-    // disability-support-pension, carer-payment,
-    // fbt-instalment, private-health-insurance-rebate, rental-property, super-benefit-tax and
-    // foreign-resident-withholding, non-resident-withholding, residential-vacancy-fee,
-    // horticulture-shearing-withholding, upward-variation-withholding,
-    // daily-casual-withholding, no-abn-withholding, entertainer-withholding,
-    // return-to-work-withholding, annuity-withholding,
-    // voluntary-agreement-withholding, residency-tests, lodgment-required,
-    // rd-tax-offset, gst-creditable-purpose-change, gst-annual-apportionment,
-    // gst-financial-acquisitions-threshold, gst-going-concern,
-    // gst-second-hand-goods, gst-bad-debt, gst-error-correction,
-    // gst-credit-time-limit, tourist-refund, deferred-tax, book-to-tax, deferred-revenue, leave-provisions, wip-lockup, break-even,
-    // cash-forecast, hourly-rate, fixed-fee, staff-cost, impairment-test,
-    // consolidation-eliminations, tofa-accruals,
-    // super-projection, objection-deadline, lessee-lease, thin-capitalisation, debt-forgiveness,
-    // cgt-cost-base-adjustments, cgt-rollover, super-withholding, payg-instalment,
-    // foreign-income-conversion,
-    // foreign-income-tax-offset, trading-stock, prepayments, minors-income,
-    // smsf-tax, smsf-member-allocation, ess-discount, help-indexation,
-    // instant-asset-write-off, defined-benefit-income-cap,
-    // foreign-pension-upp, scholarship-exemption, super-crystallisation and
-    // endorsement-review.
-    // With transfer-balance, excess-contributions, asic-fees, vic-property-taxes, land-tax, pcg-2021-4,
-    // workers-compensation-premium, transfer-duty, foreign-purchaser-surcharge, esic and
-    // gst-food-retailer-sam, salary-dividend, sole-trader-set-aside,
-    // salary-packaging and novated-lease. With cgt-crypto.
+    // Guard that every worksheet command in api::commands() and the catalogue was scanned.
     assert_eq!(checked, 165);
 }
 

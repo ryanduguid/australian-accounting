@@ -30,12 +30,11 @@ commit. The imported subtree must have the same tree id as the source commit.
 
 ## Import records
 
+The 6 subtrees below were imported on 2 September 2026 at the commits, trees,
+tracked-tree SHA-256 digests and releases recorded in the Sources table above.
+
 ### ato-benchmark-compare
 
-- Imported 2026-09-02 from `https://github.com/ryanduguid/ato-benchmark-compare.git` at commit
-  `d290c8b77d5cc47346d7a41e843642c2c7908748` (tree `2405cd169c5731298851f96d7c992715c49c3c6f`,
-  tracked-tree SHA-256 `29468715ce198635375c944c865c3b15578b84f3ac9945fb53a9731d77dea189`,
-  latest source release v0.1.5).
 - Command: `git subtree add --prefix=packages/ato-benchmark-compare https://github.com/ryanduguid/ato-benchmark-compare.git d290c8b77d5cc47346d7a41e843642c2c7908748 --squash`.
 - Squash commit `965739bf4348b74987bd8541a996599bdaeba53b`; merge commit
   `f4289747daa83a79ee318d4405fd45c3ea9d6cd8`. `git rev-parse <merge>:packages/ato-benchmark-compare`
@@ -60,10 +59,6 @@ commit. The imported subtree must have the same tree id as the source commit.
 
 ### payday-super-checker
 
-- Imported 2026-09-02 from `https://github.com/ryanduguid/payday-super-checker.git` at commit
-  `5ffe1d48ef4262bb6aecb34122b314fec7c437c6` (tree `89631a8992225fd11ca637e726968838667d5846`,
-  tracked-tree SHA-256 `3bc9819cc9230709630fac33f1276944a744d3310d23d005c84b429f6291368e`,
-  latest source release v0.1.2 prerelease).
 - Command: `git subtree add --prefix=packages/payday-super-checker https://github.com/ryanduguid/payday-super-checker.git 5ffe1d48ef4262bb6aecb34122b314fec7c437c6 --squash`.
 - Squash commit `3fa513e9e2bd8d7a19021a92a12fc5e734e15c8b`; merge commit
   `89ffab414954ac93edbfa14f1a9a5e7dfc392a50`. `git rev-parse <merge>:packages/payday-super-checker`
@@ -94,10 +89,6 @@ commit. The imported subtree must have the same tree id as the source commit.
 
 ### div7a-loan-review
 
-- Imported 2026-09-02 from `https://github.com/ryanduguid/div7a-loan-review.git` at commit
-  `753e7d630cba0f3b4d5b97f29141c685fc47dd09` (tree `0d65c3cac7799ffd83f835223bed0253bbf6b212`,
-  tracked-tree SHA-256 `baea80653779c9270c70751a2418b278bcadef1ee7cc10b1eccdf2113e163680`,
-  latest source release v0.1.0).
 - Command: `git subtree add --prefix=packages/div7a-loan-review https://github.com/ryanduguid/div7a-loan-review.git 753e7d630cba0f3b4d5b97f29141c685fc47dd09 --squash`.
 - Squash commit `4de3b6f092c2499485efb4b3ce128f03f3d5ee35`; merge commit
   `18b889ed7db11219bf7b82bf4db51a43cac526d2`. `git rev-parse <merge>:packages/div7a-loan-review`
@@ -116,10 +107,6 @@ commit. The imported subtree must have the same tree id as the source commit.
 
 ### the-exchequer-tally
 
-- Imported 2026-09-02 from `https://github.com/ryanduguid/TheExchequerTally.git` at commit
-  `1e89aebc9611f1e87114290dc13f3434ac6f5d88` (tree `a6c50adda17a8ef97f2f439bb64da5761c712880`,
-  tracked-tree SHA-256 `b099a7cddaf55c14ad042445d28b507a3a697e0e47c217a44c508967b08e20ca`,
-  latest source release v0.1.2).
 - Command: `git subtree add --prefix=packages/the-exchequer-tally https://github.com/ryanduguid/TheExchequerTally.git 1e89aebc9611f1e87114290dc13f3434ac6f5d88 --squash`.
 - Squash commit `02245924342f78dcce110c9872ca576999f1fb2b`; merge commit
   `089eda33cc5f5a97ac052491d7d831a30ab2d196`. `git rev-parse <merge>:packages/the-exchequer-tally`
@@ -135,10 +122,6 @@ commit. The imported subtree must have the same tree id as the source commit.
 
 ### solomons-sword
 
-- Imported 2026-09-02 from `https://github.com/ryanduguid/SolomonsSword.git` at commit
-  `af988a45f777559116ec3e59d5abdb0ee7771f90` (tree `66422d183637058701546a7a1d7ac8aa1254206b`,
-  tracked-tree SHA-256 `b66aa69e69e1589c7864d4d01b60e5f5314c36a5eac344a3749b4faf4cdf4a3e`,
-  latest source release v0.1.2).
 - Command: `git subtree add --prefix=packages/solomons-sword https://github.com/ryanduguid/SolomonsSword.git af988a45f777559116ec3e59d5abdb0ee7771f90 --squash`.
 - Squash commit `cb757df10d70be0e490a6f9e5303de9c2394a9d1`; merge commit
   `849e8ffffa7e7b7b3e848f9129f14ca0a2a93f1b`. `git rev-parse <merge>:packages/solomons-sword`
@@ -154,10 +137,6 @@ commit. The imported subtree must have the same tree id as the source commit.
 
 ### the-wip-tally
 
-- Imported 2026-09-02 from `https://github.com/ryanduguid/TheWIPTally.git` at commit
-  `f6dcdd702d9344745e95174c8783c0b77b5f9dd2` (tree `578a0419d959801c36ba429969c96d2585f7ab93`,
-  tracked-tree SHA-256 `9549f0ce2f08063cfc5a39ce1febe630dcb0ebbf60a70bcabef3a3e484c1548a`,
-  no source release or tag).
 - Command: `git subtree add --prefix=packages/the-wip-tally https://github.com/ryanduguid/TheWIPTally.git f6dcdd702d9344745e95174c8783c0b77b5f9dd2 --squash`.
 - Squash commit `36b535c3ea5d096e72a4a29b11168a0721885bc3`; merge commit
   `6c8acfecfa770d1df4c3390c92763a2ee577e7c4`. `git rev-parse <merge>:packages/the-wip-tally`

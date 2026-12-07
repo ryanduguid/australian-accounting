@@ -1585,6 +1585,38 @@ mod unit_tests {
         let _ = json_field(&row, "myr");
     }
 
+    fn push_cd_record(zip: &mut Vec<u8>, method: u16, packed: u32, size: u32, name: &[u8]) {
+        zip.extend_from_slice(b"PK\x01\x02");
+        zip.extend_from_slice(&20u16.to_le_bytes());
+        zip.extend_from_slice(&20u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&method.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u32.to_le_bytes());
+        zip.extend_from_slice(&packed.to_le_bytes());
+        zip.extend_from_slice(&size.to_le_bytes());
+        zip.extend_from_slice(&(name.len() as u16).to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u32.to_le_bytes());
+        zip.extend_from_slice(&0u32.to_le_bytes());
+        zip.extend_from_slice(name);
+    }
+
+    fn push_eocd(zip: &mut Vec<u8>, count: u16, cd_size: u32, cd_offset: u32) {
+        zip.extend_from_slice(b"PK\x05\x06");
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&count.to_le_bytes());
+        zip.extend_from_slice(&count.to_le_bytes());
+        zip.extend_from_slice(&cd_size.to_le_bytes());
+        zip.extend_from_slice(&cd_offset.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+    }
+
     #[test]
     #[should_panic(expected = "zip total uncompressed size exceeds")]
     fn cumulative_zip_uncompressed_limit_is_rejected_before_allocation() {
@@ -1593,34 +1625,10 @@ mod unit_tests {
         let names = ["a.xml", "b.xml"];
         let cd_offset = zip.len() as u32;
         for name in names {
-            zip.extend_from_slice(b"PK\x01\x02");
-            zip.extend_from_slice(&20u16.to_le_bytes());
-            zip.extend_from_slice(&20u16.to_le_bytes());
-            zip.extend_from_slice(&0u16.to_le_bytes());
-            zip.extend_from_slice(&8u16.to_le_bytes()); // deflate (each 40 MiB <= 64 MiB)
-            zip.extend_from_slice(&0u16.to_le_bytes());
-            zip.extend_from_slice(&0u16.to_le_bytes());
-            zip.extend_from_slice(&0u32.to_le_bytes());
-            zip.extend_from_slice(&0u32.to_le_bytes()); // packed = 0
-            zip.extend_from_slice(&entry_size.to_le_bytes()); // cumulative 80 MiB > 64 MiB
-            zip.extend_from_slice(&(name.len() as u16).to_le_bytes());
-            zip.extend_from_slice(&0u16.to_le_bytes());
-            zip.extend_from_slice(&0u16.to_le_bytes());
-            zip.extend_from_slice(&0u16.to_le_bytes());
-            zip.extend_from_slice(&0u16.to_le_bytes());
-            zip.extend_from_slice(&0u32.to_le_bytes());
-            zip.extend_from_slice(&0u32.to_le_bytes());
-            zip.extend_from_slice(name.as_bytes());
+            push_cd_record(&mut zip, 8, 0, entry_size, name.as_bytes());
         }
         let cd_size = (zip.len() as u32) - cd_offset;
-        zip.extend_from_slice(b"PK\x05\x06");
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&(names.len() as u16).to_le_bytes());
-        zip.extend_from_slice(&(names.len() as u16).to_le_bytes());
-        zip.extend_from_slice(&cd_size.to_le_bytes());
-        zip.extend_from_slice(&cd_offset.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes());
+        push_eocd(&mut zip, names.len() as u16, cd_size, cd_offset);
         let _ = read_zip(&zip);
     }
 
@@ -1760,35 +1768,9 @@ mod unit_tests {
         zip.push(b'a');
         zip.push(b'x');
         let cd_offset = zip.len() as u32;
-        // Minimal central directory entry (46 + 1 bytes)
-        zip.extend_from_slice(b"PK\x01\x02");
-        zip.extend_from_slice(&20u16.to_le_bytes());
-        zip.extend_from_slice(&20u16.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes()); // method 0 (stored)
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&0u32.to_le_bytes());
-        zip.extend_from_slice(&1u32.to_le_bytes()); // packed = 1
-        zip.extend_from_slice(&2u32.to_le_bytes()); // size = 2
-        zip.extend_from_slice(&1u16.to_le_bytes()); // name_len
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&0u32.to_le_bytes());
-        zip.extend_from_slice(&0u32.to_le_bytes()); // local_offset = 0
-        zip.push(b'a');
+        push_cd_record(&mut zip, 0, 1, 2, b"a");
         let cd_size = (zip.len() as u32) - cd_offset;
-        // EOCD
-        zip.extend_from_slice(b"PK\x05\x06");
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&1u16.to_le_bytes());
-        zip.extend_from_slice(&1u16.to_le_bytes());
-        zip.extend_from_slice(&cd_size.to_le_bytes());
-        zip.extend_from_slice(&cd_offset.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes());
+        push_eocd(&mut zip, 1, cd_size, cd_offset);
         let _ = read_zip(&zip);
     }
 
@@ -1843,35 +1825,42 @@ mod unit_tests {
         zip.extend_from_slice(&packed);
 
         let cd_offset = zip.len() as u32;
-        zip.extend_from_slice(b"PK\x01\x02");
-        zip.extend_from_slice(&20u16.to_le_bytes());
-        zip.extend_from_slice(&20u16.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&8u16.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&0u32.to_le_bytes());
-        zip.extend_from_slice(&(packed.len() as u32).to_le_bytes());
-        zip.extend_from_slice(&16u32.to_le_bytes());
-        zip.extend_from_slice(&5u16.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&0u32.to_le_bytes());
-        zip.extend_from_slice(&0u32.to_le_bytes());
-        zip.extend_from_slice(b"a.xml");
-
+        push_cd_record(&mut zip, 8, packed.len() as u32, 16, b"a.xml");
         let cd_size = (zip.len() as u32) - cd_offset;
-        zip.extend_from_slice(b"PK\x05\x06");
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes());
-        zip.extend_from_slice(&1u16.to_le_bytes());
-        zip.extend_from_slice(&1u16.to_le_bytes());
-        zip.extend_from_slice(&cd_size.to_le_bytes());
-        zip.extend_from_slice(&cd_offset.to_le_bytes());
-        zip.extend_from_slice(&0u16.to_le_bytes());
+        push_eocd(&mut zip, 1, cd_size, cd_offset);
         let _ = read_zip(&zip);
+    }
+
+    #[test]
+    fn cached_formula_values_preserve_formula_and_typed_results() {
+        let ws = parse_worksheet(
+            r#"<worksheet><sheetData><row r="1">
+                <c r="A1"><f>1+2</f><v>3.5</v></c>
+                <c r="B1" t="str"><f>"OK"</f><v>OK</v></c>
+                <c r="C1" t="b"><f>TRUE()</f><v>1</v></c>
+                <c r="D1" t="e"><f>1/0</f><v>#DIV/0!</v></c>
+                <c r="E1"><f>SUM(A1:A1)</f></c>
+            </row></sheetData></worksheet>"#,
+            &[],
+            &[],
+            &BTreeMap::new(),
+            &BTreeMap::new(),
+        );
+        let a1 = ws.at("A1").unwrap();
+        assert_eq!(a1.formula.as_deref(), Some("1+2"));
+        assert_eq!(a1.kind, CellKind::Num("3.5".into()));
+        let b1 = ws.at("B1").unwrap();
+        assert_eq!(b1.formula.as_deref(), Some(r#""OK""#));
+        assert_eq!(b1.kind, CellKind::Str("OK".into()));
+        let c1 = ws.at("C1").unwrap();
+        assert_eq!(c1.formula.as_deref(), Some("TRUE()"));
+        assert_eq!(c1.kind, CellKind::Bool(true));
+        let d1 = ws.at("D1").unwrap();
+        assert_eq!(d1.formula.as_deref(), Some("1/0"));
+        assert_eq!(d1.kind, CellKind::Err("#DIV/0!".into()));
+        let e1 = ws.at("E1").unwrap();
+        assert_eq!(e1.formula.as_deref(), Some("SUM(A1:A1)"));
+        assert_eq!(e1.kind, CellKind::Empty);
     }
 
     #[test]

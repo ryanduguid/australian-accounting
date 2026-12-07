@@ -14,33 +14,6 @@ The monorepo's [GitHub Releases](https://github.com/ryanduguid/australian-accoun
 The root workflow `.github/workflows/release-payday-super-checker.yml` built
 and published the Python releases; it was removed with the Python package.
 
-Before tagging:
-
-1. Merge the release pull request after its required checks pass.
-2. Check that GitHub release immutability remains enabled:
-
-   ```bash
-   gh api -H "X-GitHub-Api-Version: 2026-03-10" \
-     repos/ryanduguid/australian-accounting/immutable-releases --jq .enabled
-   ```
-
-3. Confirm that PyPI lists the trusted publisher for repository
-   `ryanduguid/australian-accounting`, workflow
-   `release-payday-super-checker.yml`, and environment
-   `pypi-payday-super-checker`.
-4. From the repository root, tag the current remote `main` commit, push that tag
-   on its own and wait for its release run:
-
-   ```bash
-   just release payday-super-checker
-   ```
-
-   See Releases in `CONTRIBUTING.md` for what it checks first.
-
-The workflow runs the locked tests, builds the wheel and source distribution,
-records provenance and SBOM attestations, publishes an immutable GitHub release,
-and uploads the same distribution files to PyPI through OIDC.
-
 Verify the release before installing it. `signer` is the release-policy commit
 the release workflow pinned when `tag` was cut:
 `a601f1d8b143f92b0517f709216993660d21f480` up to and including `v0.2.2`, and
