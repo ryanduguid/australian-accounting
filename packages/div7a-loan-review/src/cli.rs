@@ -1088,11 +1088,10 @@ fn run_register(parsed: &Parsed, out: &mut String) -> Result<i32, Failure> {
     let input = parsed.get("input").unwrap_or_default();
     let gate_only = name == "gate";
     let (nominated, year) = if gate_only {
-        let nominated = parsed
-            .get("year")
-            .filter(|y| !y.is_empty())
-            .map(year_arg)
-            .transpose()?;
+        let nominated = match parsed.get("year").filter(|y| !y.is_empty()) {
+            Some(year) => Some(year_arg(year)?),
+            None => None,
+        };
         let year = match nominated {
             Some(year) => year,
             None => label_year(input)?,
