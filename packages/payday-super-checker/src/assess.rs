@@ -1390,7 +1390,6 @@ struct ReceiptTally {
     late_counted: Decimal,
     any_late: bool,
     undecided: bool,
-    unresolved_late: bool,
     first: bool,
     last_credit: Option<Date>,
     last_counted: Option<Date>,
@@ -1408,7 +1407,6 @@ impl ReceiptTally {
             late_counted: zero(),
             any_late: false,
             undecided: false,
-            unresolved_late: false,
             first: true,
             last_credit: None,
             last_counted: None,
@@ -1576,8 +1574,6 @@ fn place_receipt(
         if let Some(p) = possible {
             result.caveats.push(item4_unknown_text(p));
         }
-    } else if terms.due_unresolved {
-        tally.unresolved_late = true;
     } else {
         return Placed::Late;
     }
@@ -1630,16 +1626,10 @@ fn mark_unresolved(result: &mut Assessed, terms: &EventTerms, tally: &ReceiptTal
     };
     let window_open = past_horizon || as_at <= window_left;
     let on_time_possible = tally.unsettled_on_time
-        || (!tally.any_late
-            && !tally.unresolved_late
-            && !row_receipt_late
-            && (window_open || (doubtful && settled_any)));
+        || (!tally.any_late && !row_receipt_late && (window_open || (doubtful && settled_any)));
     // A return not shown to be a rejection may leave the first receipt in
     // place, so a late replacement covering the amount reads LATE at worst.
-    let worst = if tally.unsettled_on_time
-        && (tally.any_late || tally.unresolved_late)
-        && !tally.remaining.gt(&zero())?
-    {
+    let worst = if tally.unsettled_on_time && tally.any_late && !tally.remaining.gt(&zero())? {
         LATE
     } else {
         UNPAID
@@ -1722,14 +1712,7 @@ fn decide_covered(
     result.receipt_established = true;
     if !tally.unallocated.is_empty() {
         result.verdict = UNKNOWN.into();
-        result.horizon_verdicts = verdicts(
-            UNPAID,
-            if tally.any_late || tally.unresolved_late {
-                LATE
-            } else {
-                ON_TIME
-            },
-        );
+        result.horizon_verdicts = verdicts(UNPAID, if tally.any_late { LATE } else { ON_TIME });
         return Ok(());
     }
     if !tally.allocated_at_assessment.is_empty() {
@@ -1752,7 +1735,7 @@ fn decide_covered(
         result.horizon_verdicts = verdicts(LATE, ON_TIME);
         return Ok(());
     }
-    if tally.unresolved_late || (terms.due_unresolved && tally.any_late) {
+    if terms.due_unresolved && tally.any_late {
         result.verdict = UNKNOWN.into();
         result.horizon_verdicts = verdicts(LATE, LATE);
         return Ok(());

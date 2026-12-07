@@ -16,7 +16,9 @@ use serde_json::{Value, json};
 
 use crate::api;
 use crate::calendar::{self, BusinessCalendar};
-use crate::deadlines::{self, ContribLine, EXTENDED_20BD, OUT_OF_CYCLE, SKIP_DB, pathway_words};
+use crate::deadlines::{
+    self, ContribLine, EXTENDED_20BD, LATEST_APPLICABLE, OUT_OF_CYCLE, SKIP_DB, pathway_words,
+};
 use crate::decimal::Decimal;
 use crate::py::Date;
 
@@ -172,17 +174,6 @@ pub fn derive(input: &Value) -> Result<Value, String> {
             _ => None,
         };
         let due_end = deadline.latest_due().ok_or("the engine gave no due date")?;
-        if let Some(due) = deadline.due {
-            let latest = [
-                Some(usual[0]),
-                first.as_ref().and_then(|v| v.last().copied()),
-                cycle.as_ref().and_then(|v| v.last().copied()),
-            ]
-            .into_iter()
-            .flatten()
-            .max();
-            debug_assert!(latest.is_none_or(|l| l <= due || deadline.possible_dues.len() == 1));
-        }
         let count_start = if deadline.pathway == OUT_OF_CYCLE {
             next.ok_or("out-of-cycle deadline has no next standard QE day")?
         } else {
@@ -269,6 +260,7 @@ pub fn derive(input: &Value) -> Result<Value, String> {
                 match deadline.pathway.as_str() {
                     EXTENDED_20BD => "SGAA 1992 s 18C(2) item 1",
                     OUT_OF_CYCLE => "SGAA 1992 s 18C(2) item 2; F2026L00784 s 5",
+                    LATEST_APPLICABLE => "SGAA 1992 s 18C(2); F2026L00784 s 5",
                     _ => "SGAA 1992 s 18C(1)(c); s 6(1)",
                 },
                 if let Some(note) = &deadline.due_date_note {

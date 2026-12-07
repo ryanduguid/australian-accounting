@@ -280,14 +280,7 @@ pub fn compute_due(line: &ContribLine, cal: &BusinessCalendar) -> Result<Deadlin
 
     let all_unresolved: Vec<Date> = cal.unresolved_days().map(|u| u.day).collect();
     let mut max_end = line.qe_day;
-    if line.out_of_cycle
-        && let Some(next) = valid_next
-    {
-        max_end = max_end.max(cal.add_business_days_excluding(next, 7, &all_unresolved)?);
-    }
-    if !line.out_of_cycle
-        && let Some(next) = valid_next
-    {
+    if let Some(next) = valid_next {
         max_end = max_end.max(cal.add_business_days_excluding(next, 7, &all_unresolved)?);
     }
     if line.first_to_fund {
@@ -630,6 +623,47 @@ fn set_item4_unresolved(
     dl.caveats.push(caveat);
 }
 
+fn pointwise_max(a: &[Date], b: &[Date]) -> Vec<Date> {
+    let mut merged: Vec<Date> = Vec::new();
+    for &x in a {
+        for &y in b {
+            let d = x.max(y);
+            if !merged.contains(&d) {
+                merged.push(d);
+            }
+        }
+    }
+    merged.sort();
+    merged
+}
+
+fn merge_confirmed_window(
+    group_possible: &mut Vec<Date>,
+    group_unresolved: &mut Vec<UnresolvedDay>,
+    dl: &Deadline,
+) {
+    if group_possible.is_empty() {
+        *group_possible = dl.possible_dues.clone();
+        *group_unresolved = dl.unresolved_days.clone();
+        return;
+    }
+    let g_floor = group_possible[0];
+    let g_ceil = *group_possible.last().expect("non-empty");
+    let r_floor = dl.possible_dues[0];
+    let r_ceil = *dl.possible_dues.last().expect("non-empty");
+    if g_ceil <= r_floor {
+        *group_possible = dl.possible_dues.clone();
+        *group_unresolved = dl.unresolved_days.clone();
+    } else if r_ceil > g_floor {
+        *group_possible = pointwise_max(group_possible, &dl.possible_dues);
+        for u in &dl.unresolved_days {
+            if !group_unresolved.iter().any(|x| x.day == u.day) {
+                group_unresolved.push(u.clone());
+            }
+        }
+    }
+}
+
 /// Apply SGAA s 18C(2) item 4 without manufacturing its missing facts.
 pub fn apply_item4(pairs: &mut [(ContribLine, Deadline)], as_at: Option<Date>) -> Result<()> {
     // Employees in first-appearance order, each with its pairs' indices.
@@ -733,16 +767,7 @@ pub fn apply_item4(pairs: &mut [(ContribLine, Deadline)], as_at: Option<Date>) -
                         set_item4_unresolved(dl, confirmed_possible.clone(), &confirmed_unresolved);
                     } else if confirmed_possible.len() > 1 && c_ceil > row_min {
                         dl.own_due = dl.due;
-                        let mut merged: Vec<Date> = Vec::new();
-                        for &r in &dl.possible_dues {
-                            for &c in &confirmed_possible {
-                                let d = r.max(c);
-                                if !merged.contains(&d) {
-                                    merged.push(d);
-                                }
-                            }
-                        }
-                        merged.sort();
+                        let merged = pointwise_max(&dl.possible_dues, &confirmed_possible);
                         set_item4_unresolved(dl, merged, &confirmed_unresolved);
                     }
                 }
@@ -760,23 +785,11 @@ pub fn apply_item4(pairs: &mut [(ContribLine, Deadline)], as_at: Option<Date>) -
                 }
                 match item4_evidence(line, due_min, widest, as_at)? {
                     Evidence::Confirmed => {
-                        let cur_floor = group_confirmed_possible.first().copied();
-                        if cur_floor.is_none_or(|f| due_min > f) {
-                            group_confirmed_possible = dl.possible_dues.clone();
-                            group_confirmed_unresolved = dl.unresolved_days.clone();
-                        } else if cur_floor == Some(due_min) {
-                            for &d in &dl.possible_dues {
-                                if !group_confirmed_possible.contains(&d) {
-                                    group_confirmed_possible.push(d);
-                                }
-                            }
-                            group_confirmed_possible.sort();
-                            for u in &dl.unresolved_days {
-                                if !group_confirmed_unresolved.iter().any(|x| x.day == u.day) {
-                                    group_confirmed_unresolved.push(u.clone());
-                                }
-                            }
-                        }
+                        merge_confirmed_window(
+                            &mut group_confirmed_possible,
+                            &mut group_confirmed_unresolved,
+                            dl,
+                        );
                         group_possible = Some(group_possible.map_or(widest, |g| g.max(widest)));
                     }
                     Evidence::Possible => {
@@ -1180,5 +1193,48 @@ mod tests {
         );
         assert_eq!(pairs[5].1.pathway, ITEM4_ALIGNED);
         assert_eq!(pairs[5].1.due, Some(day(2026, 10, 22)));
+    }
+
+    #[test]
+    fn apply_item4_preserves_wider_ceiling_when_later_line_has_higher_floor() {
+        for swap in [false, true] {
+            let mut row_a = ContribLine {
+                first_to_fund: true,
+                row: 1,
+                ..item4_row("E6", day(2026, 12, 23), Some(day(2026, 12, 23)), 1)
+            };
+            let mut row_b = ContribLine {
+                out_of_cycle: true,
+                next_standard_qe_day: Some(day(2027, 1, 15)),
+                row: 2,
+                ..item4_row("E6", day(2026, 12, 23), Some(day(2026, 12, 23)), 2)
+            };
+            if swap {
+                row_a.row = 2;
+                row_b.row = 1;
+            }
+            let row_c = item4_row("E6", day(2027, 1, 4), None, 3);
+            let input = if swap {
+                vec![row_b, row_a, row_c]
+            } else {
+                vec![row_a, row_b, row_c]
+            };
+            let pairs = run_item4(input);
+            assert_eq!(pairs[2].1.due, None, "swap={swap}");
+            assert_eq!(pairs[2].1.status, STATUS_UNRESOLVED, "swap={swap}");
+            assert_eq!(
+                pairs[2].1.possible_dues,
+                vec![day(2027, 1, 27), day(2027, 1, 28)],
+                "swap={swap}"
+            );
+            assert!(
+                pairs[2]
+                    .1
+                    .unresolved_days
+                    .iter()
+                    .any(|u| u.day == day(2026, 12, 24)),
+                "swap={swap}"
+            );
+        }
     }
 }

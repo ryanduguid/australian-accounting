@@ -437,6 +437,41 @@ fn unresolved_returned_receipt_cases_cover_second_receipt_and_covered_late_repla
 }
 
 #[test]
+fn unresolved_late_replacement_allocated_at_assessment_emits_unpaid_late() {
+    let mut alloc_at_assess = payday("2026-09-21");
+    alloc_at_assess["events"] = json!([
+        {"event": "received", "event_date": "2026-09-25", "amount": "120.00"},
+        {"event": "returned", "event_date": "2026-09-26", "amount": "120.00", "receipt_date": "2026-09-25"},
+        {"event": "received", "event_date": "2026-10-05", "amount": "120.00"},
+        {"event": "allocated", "event_date": "2026-10-15", "amount": "120.00", "receipt_date": "2026-10-05"},
+    ]);
+    let late_assess = api::evaluate(
+        "assess",
+        &json!({
+            "lines": [alloc_at_assess],
+            "as_at": "2026-10-20",
+            "assessment_date": "2026-10-15",
+            "allow_stale_gic": true,
+            "transition_allocation_confirmed": true,
+        }),
+    )
+    .unwrap();
+    let row = &late_assess.as_array().unwrap()[0];
+    assert_eq!(row["verdict"], "UNKNOWN", "{row}");
+    assert_eq!(row["horizon_verdicts"], json!(["UNPAID", "LATE"]), "{row}");
+    assert!(
+        row["caveats"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c.as_str().unwrap().contains("before the assessment")),
+        "{row}"
+    );
+    assert!(row["days_late"].is_null());
+    assert!(row["sgc_low"].is_null());
+}
+
+#[test]
 fn derive_explains_unresolved_out_of_cycle_deadline() {
     let derived = payday_super_checker::derivation::derive(&json!({
         "qe_day": "2026-10-01",
@@ -462,4 +497,73 @@ fn derive_explains_unresolved_out_of_cycle_deadline() {
             .contains("2026-11-04 to 2026-11-05 (unresolved holiday window)"),
         "{ooc}"
     );
+
+    let latest = payday_super_checker::derivation::derive(&json!({
+        "qe_day": "2026-12-23",
+        "first_to_fund": true,
+        "out_of_cycle": true,
+        "next_standard_qe_day": "2027-01-15",
+    }))
+    .unwrap();
+    assert_eq!(latest["result"]["pathway"], "S18C_2_LATEST", "{latest}");
+    let due_step = latest["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["id"] == "due-date")
+        .expect("due-date step");
+    assert_eq!(
+        due_step["authority"], "SGAA 1992 s 18C(2); F2026L00784 s 5",
+        "{due_step}"
+    );
+}
+
+#[test]
+fn dec_21_payday_with_jan_5_receipt_withholds_fixed_due_date_days_late_and_sgc() {
+    let rows = assess(
+        json!([received(payday("2026-12-21"), "2027-01-05")]),
+        "2027-02-01",
+    );
+    let row = &rows[0];
+    assert_eq!(row["verdict"], "UNKNOWN", "{row}");
+    assert_eq!(row["horizon_verdicts"], json!(["LATE", "ON_TIME"]), "{row}");
+    assert!(row["deadline"]["due"].is_null(), "{row}");
+    assert_eq!(row["deadline"]["status"], "UNRESOLVED", "{row}");
+    assert_eq!(
+        row["deadline"]["possible_dues"],
+        json!(["2027-01-04", "2027-01-05", "2027-01-06"]),
+        "{row}"
+    );
+    assert!(row["days_late"].is_null(), "{row}");
+    assert!(row["sgc_low"].is_null(), "{row}");
+    assert!(row["sgc_high"].is_null(), "{row}");
+}
+
+#[test]
+fn item4_preserves_wider_confirmed_ceiling_when_second_same_day_row_has_higher_floor() {
+    let mut row_a = received(payday("2026-12-23"), "2026-12-23");
+    row_a["first_to_fund"] = json!(true);
+    let mut row_b = received(payday("2026-12-23"), "2026-12-23");
+    row_b["out_of_cycle"] = json!(true);
+    row_b["next_standard_qe_day"] = json!("2027-01-15");
+    let row_c = received(payday("2027-01-04"), "2027-01-28");
+
+    let rows = assess(json!([row_a, row_b, row_c]), "2027-02-15");
+    assert_eq!(rows[2]["verdict"], "UNKNOWN", "{}", rows[2]);
+    assert_eq!(
+        rows[2]["horizon_verdicts"],
+        json!(["LATE", "ON_TIME"]),
+        "{}",
+        rows[2]
+    );
+    assert!(rows[2]["deadline"]["due"].is_null(), "{}", rows[2]);
+    assert_eq!(rows[2]["deadline"]["status"], "UNRESOLVED", "{}", rows[2]);
+    assert_eq!(
+        rows[2]["deadline"]["possible_dues"],
+        json!(["2027-01-27", "2027-01-28"]),
+        "{}",
+        rows[2]
+    );
+    assert!(rows[2]["days_late"].is_null(), "{}", rows[2]);
+    assert!(rows[2]["sgc_low"].is_null(), "{}", rows[2]);
 }

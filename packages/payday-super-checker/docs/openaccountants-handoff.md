@@ -42,11 +42,11 @@ regime confusion; this case is that pattern.
 ## Run it
 
 ```bash
-uvx --from payday-super-checker==0.1.7 payday-super-check examples/quarterly_remittance_2026_27.csv --as-at 2026-10-28 -o quarterly-report.csv
+cargo run --locked -- examples/quarterly_remittance_2026_27.csv --as-at 2026-10-28 -o quarterly-report.csv
 ```
 
 Run from `packages/payday-super-checker/`. The command exits 2 because it finds late
-contributions.
+and unresolved contributions.
 
 ## Result
 
@@ -71,8 +71,10 @@ estimate. The outdated Agent Skills export would have marked the quarter as paid
 - Whether each `sg_amount` is the right super guarantee amount (qualifying earnings,
   salary sacrifice, employee status). Neither the guide's working paper nor the checker
   decides it.
-- Whether any contribution was the first to a new fund, which extends its due date. The
-  checker's report says how the last payday changes if it was.
+- Whether any contribution was the first to a new fund, which extends its due date to
+  20 business days. As written, the report leaves the 7th payday `UNKNOWN` with exposure
+  withheld until both `first_contribution_to_fund` and the WA King's Birthday status are
+  confirmed.
 - What to do about the late contributions, including any voluntary disclosure. The
   estimate range depends on facts the checker does not have.
 

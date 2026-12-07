@@ -10,8 +10,9 @@
 //!
 //! One national calendar for every employer, regardless of location. The
 //! holiday table ships in data/business_days.json, compiled into the binary.
-//! Part-day holidays are treated as business days; regional holidays never
-//! appear in the table.
+//! Weekdays with unsettled s 6(1) status (part-day or locally replaced
+//! statewide holidays) sit in unresolved_days until confirmed; settled
+//! regional holidays never appear in non_business_days.
 
 use std::collections::BTreeMap;
 
@@ -194,7 +195,6 @@ impl BusinessCalendar {
                 latest.isoformat()
             )));
         }
-        let mut outcomes = Vec::with_capacity(1usize << active.len());
         let mut possible = Vec::new();
         for mask in 0..(1usize << active.len()) {
             let excluded: Vec<Date> = active
@@ -204,7 +204,6 @@ impl BusinessCalendar {
                 .map(|(_, u)| u.day)
                 .collect();
             let end = self.add_business_days_excluding(d, n, &excluded)?;
-            outcomes.push(end);
             if !possible.contains(&end) {
                 possible.push(end);
             }
