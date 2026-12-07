@@ -489,6 +489,58 @@ pub fn apply_override(
     apply_override_with_unresolved(holidays, &mut Vec::new(), declared_until, doc, path)
 }
 
+fn apply_override_adds(
+    holidays: &mut Vec<Holiday>,
+    unresolved: &mut Vec<UnresolvedDay>,
+    add: &[Raw],
+    path: &str,
+) -> Result<()> {
+    let mut added: Vec<Date> = Vec::new();
+    for (n, e) in add.iter().enumerate() {
+        let h = parse_entry(e, &format!("{path} add entry {}", n + 1))?;
+        if added.contains(&h.day) {
+            return Err(calendar_error(format!(
+                "override adds duplicate date {}",
+                h.day.isoformat()
+            )));
+        }
+        added.push(h.day);
+        if !h.provisional {
+            unresolved.retain(|u| u.day != h.day);
+        }
+        put(holidays, h);
+    }
+    Ok(())
+}
+
+fn apply_override_removes(
+    holidays: &mut Vec<Holiday>,
+    unresolved: &mut Vec<UnresolvedDay>,
+    remove: &[Raw],
+    path: &str,
+) -> Result<()> {
+    for (n, iso) in remove.iter().enumerate() {
+        let Some(day) = canonical_date(iso) else {
+            return Err(calendar_error(format!(
+                "{path} remove entry {} is {}; write it as YYYY-MM-DD",
+                n + 1,
+                iso.py_repr()
+            )));
+        };
+        if let Some(at) = holidays.iter().position(|h| h.day == day) {
+            holidays.remove(at);
+        } else if let Some(at) = unresolved.iter().position(|u| u.day == day) {
+            unresolved.remove(at);
+        } else {
+            return Err(calendar_error(format!(
+                "override removes {}, which is not in the table",
+                iso.py_str()
+            )));
+        }
+    }
+    Ok(())
+}
+
 fn apply_override_with_unresolved(
     holidays: &mut Vec<Holiday>,
     unresolved: &mut Vec<UnresolvedDay>,
@@ -517,53 +569,18 @@ fn apply_override_with_unresolved(
         *declared_until = Some(calendar_date(raw, "verified_until", path)?);
     }
     let empty = Raw::List(Vec::new());
-    let add = doc.get("add").unwrap_or(&empty);
-    let remove = doc.get("remove").unwrap_or(&empty);
-    let Raw::List(add) = add else {
+    let Raw::List(add) = doc.get("add").unwrap_or(&empty) else {
         return Err(calendar_error(format!(
             "{path}: 'add' must be a list of entries"
         )));
     };
-    let Raw::List(remove) = remove else {
+    let Raw::List(remove) = doc.get("remove").unwrap_or(&empty) else {
         return Err(calendar_error(format!(
             "{path}: 'remove' must be a list of dates"
         )));
     };
-    let mut added: Vec<Date> = Vec::new();
-    for (n, e) in add.iter().enumerate() {
-        let h = parse_entry(e, &format!("{path} add entry {}", n + 1))?;
-        if added.contains(&h.day) {
-            return Err(calendar_error(format!(
-                "override adds duplicate date {}",
-                h.day.isoformat()
-            )));
-        }
-        added.push(h.day);
-        if !h.provisional {
-            unresolved.retain(|u| u.day != h.day);
-        }
-        put(holidays, h);
-    }
-    for (n, iso) in remove.iter().enumerate() {
-        let Some(day) = canonical_date(iso) else {
-            return Err(calendar_error(format!(
-                "{path} remove entry {} is {}; write it as YYYY-MM-DD",
-                n + 1,
-                iso.py_repr()
-            )));
-        };
-        if let Some(at) = holidays.iter().position(|h| h.day == day) {
-            holidays.remove(at);
-        } else if let Some(at) = unresolved.iter().position(|u| u.day == day) {
-            unresolved.remove(at);
-        } else {
-            return Err(calendar_error(format!(
-                "override removes {}, which is not in the table",
-                iso.py_str()
-            )));
-        }
-    }
-    Ok(())
+    apply_override_adds(holidays, unresolved, add, path)?;
+    apply_override_removes(holidays, unresolved, remove, path)
 }
 
 #[cfg(test)]
@@ -739,8 +756,7 @@ mod tests {
     }
 
     #[test]
-    fn unresolved_calendar_parsing_caps_and_overrides_follow_contract() {
-        // Negative n is rejected directly by add_business_days_excluding.
+    fn unresolved_calendar_parsing_rejects_malformed_entries_and_negative_days() {
         let cal = load_calendar(None).unwrap();
         assert_eq!(
             cal.add_business_days_excluding(day(2026, 8, 10), -1, &[])
@@ -748,8 +764,6 @@ mod tests {
                 .message(),
             "n must be >= 0"
         );
-
-        // Parse validation errors on malformed unresolved_days metadata.
         for (text, expected) in [
             (
                 r#"{"non_business_days": [], "verified_from": "2026-07-01", "verified_until": "2027-08-31", "unresolved_days": {"bad": 1}}"#,
@@ -768,11 +782,16 @@ mod tests {
                 "bundled calendar marks settled holiday 2026-09-25 as unresolved",
             ),
         ] {
-            let err = load_from(text, None).unwrap_err().message();
-            assert_eq!(err, expected, "{text}");
+            assert_eq!(
+                load_from(text, None).unwrap_err().message(),
+                expected,
+                "{text}"
+            );
         }
+    }
 
-        // Default reason when omitted + with_unresolved ignores confirmed holidays.
+    #[test]
+    fn with_unresolved_defaults_reason_and_ignores_confirmed_holidays() {
         let minimal = load_from(
             r#"{"non_business_days": [{"date": "2026-08-03", "name": "Picnic", "jurisdictions": ["NT"], "provisional": false}], "verified_from": "2026-07-01", "verified_until": "2027-08-31", "unresolved_days": [{"date": "2026-09-28", "name": "KB", "jurisdictions": ["WA"]}]}"#,
             None,
@@ -795,28 +814,21 @@ mod tests {
         assert_eq!(minimal.is_business_day(day(2026, 8, 3)), Some(false));
         assert_eq!(minimal.is_business_day(day(2026, 9, 28)), None);
         assert_eq!(minimal.is_business_day(day(2026, 11, 3)), None);
+    }
 
-        // Overrides resolve unresolved entries in either direction.
+    #[test]
+    fn apply_override_with_unresolved_handles_provisional_adds_and_removes() {
         let (mut holidays, _) = bundled(BUNDLED).unwrap();
+        let make = |d, name, jur: &str, reason: &str| UnresolvedDay {
+            day: d,
+            name: String::from(name),
+            jurisdictions: vec![jur.into()],
+            reason: reason.into(),
+        };
         let mut unresolved = vec![
-            UnresolvedDay {
-                day: day(2026, 9, 28),
-                name: "King's Birthday".into(),
-                jurisdictions: vec!["WA".into()],
-                reason: "LOCAL".into(),
-            },
-            UnresolvedDay {
-                day: day(2026, 11, 3),
-                name: "Melbourne Cup".into(),
-                jurisdictions: vec!["VIC".into()],
-                reason: "LOCAL".into(),
-            },
-            UnresolvedDay {
-                day: day(2026, 12, 24),
-                name: "Christmas Eve".into(),
-                jurisdictions: vec!["SA".into()],
-                reason: "PART_DAY".into(),
-            },
+            make(day(2026, 9, 28), "King's Birthday", "WA", "LOCAL"),
+            make(day(2026, 11, 3), "Melbourne Cup", "VIC", "LOCAL"),
+            make(day(2026, 12, 24), "Christmas Eve", "SA", "PART_DAY"),
         ];
         let patch = Raw::from_json(
             &crate::pyjson::loads(
@@ -834,8 +846,10 @@ mod tests {
         .unwrap();
         assert_eq!(unresolved.len(), 1);
         assert_eq!(unresolved[0].day, day(2026, 12, 24));
+    }
 
-        // Guard > 16 unresolved days in one business-day window.
+    #[test]
+    fn add_business_days_scenarios_caps_more_than_16_unresolved_days() {
         let mut many = Vec::new();
         let mut cur = day(2026, 8, 10);
         while many.len() < 17 {

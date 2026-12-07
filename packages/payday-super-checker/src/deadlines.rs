@@ -1082,116 +1082,103 @@ mod tests {
         );
     }
 
-    #[test]
-    fn apply_item4_resolves_partially_raises_and_merges_unresolved_windows() {
-        let cal = bundled_calendar();
-        let make_row = |id: &str, qe_day: Date, rec: Option<Date>| ContribLine {
+    fn item4_row(id: &str, qe_day: Date, rec: Option<Date>, row: i64) -> ContribLine {
+        ContribLine {
             employee_id: id.into(),
             qe_day,
             received: rec,
             matched_amount: rec.map(|_| dec("600.00")),
+            row,
             ..line()
-        };
-        let mut rows = vec![
-            // E1: settled earlier deadline partially raises unresolved 2026-12-23 first_to_fund row.
-            ContribLine {
-                out_of_cycle: true,
-                next_standard_qe_day: Some(day(2027, 1, 15)),
-                ..make_row("E1", day(2026, 12, 22), Some(day(2026, 12, 22)))
-            },
-            ContribLine {
-                first_to_fund: true,
-                row: 3,
-                ..make_row("E1", day(2026, 12, 23), None)
-            },
-            // E2: unresolved earlier deadline raises a later row cleanly (c_floor >= row_max).
-            ContribLine {
-                first_to_fund: true,
-                ..make_row("E2", day(2026, 12, 18), Some(day(2026, 12, 18)))
-            },
-            ContribLine {
-                row: 5,
-                ..make_row("E2", day(2026, 12, 23), None)
-            },
-            // E3: unresolved earlier deadline overlaps with later unresolved deadline (c_ceil > row_min).
-            ContribLine {
-                first_to_fund: true,
-                ..make_row("E3", day(2026, 12, 18), Some(day(2026, 12, 18)))
-            },
-            ContribLine {
-                first_to_fund: true,
-                row: 7,
-                ..make_row("E3", day(2026, 12, 21), None)
-            },
-            // E4: settled earlier confirmed (2026-10-22) shares due_min with unresolved 2026-09-22 first_to_fund.
-            ContribLine {
-                out_of_cycle: true,
-                next_standard_qe_day: Some(day(2026, 10, 13)),
-                ..make_row("E4", day(2026, 9, 18), Some(day(2026, 9, 18)))
-            },
-            ContribLine {
-                first_to_fund: true,
-                row: 9,
-                ..make_row("E4", day(2026, 9, 22), Some(day(2026, 9, 22)))
-            },
-            ContribLine {
-                row: 10,
-                ..make_row("E4", day(2026, 9, 23), None)
-            },
-            // E5: same-QE-day shorter confirmed row must not displace an earlier longer confirmed ceiling.
-            ContribLine {
-                out_of_cycle: true,
-                next_standard_qe_day: Some(day(2026, 10, 13)),
-                row: 11,
-                ..make_row("E5", day(2026, 9, 21), Some(day(2026, 9, 21)))
-            },
-            ContribLine {
-                row: 12,
-                ..make_row("E5", day(2026, 9, 21), Some(day(2026, 9, 21)))
-            },
-            ContribLine {
-                row: 13,
-                ..make_row("E5", day(2026, 9, 22), None)
-            },
-        ];
+        }
+    }
+
+    fn run_item4(rows: Vec<ContribLine>) -> Vec<(ContribLine, Deadline)> {
+        let cal = bundled_calendar();
         let mut pairs: Vec<(ContribLine, Deadline)> = rows
-            .drain(..)
+            .into_iter()
             .map(|l| {
                 let dl = compute_due(&l, &cal).unwrap();
                 (l, dl)
             })
             .collect();
         apply_item4(&mut pairs, None).unwrap();
+        pairs
+    }
 
-        // E1 row 2 partially raised to [2027-01-27, 2027-01-28].
+    #[test]
+    fn apply_item4_raises_and_merges_unresolved_windows() {
+        let pairs = run_item4(vec![
+            ContribLine {
+                out_of_cycle: true,
+                next_standard_qe_day: Some(day(2027, 1, 15)),
+                ..item4_row("E1", day(2026, 12, 22), Some(day(2026, 12, 22)), 2)
+            },
+            ContribLine {
+                first_to_fund: true,
+                ..item4_row("E1", day(2026, 12, 23), None, 3)
+            },
+            ContribLine {
+                first_to_fund: true,
+                ..item4_row("E2", day(2026, 12, 18), Some(day(2026, 12, 18)), 4)
+            },
+            item4_row("E2", day(2026, 12, 23), None, 5),
+            ContribLine {
+                first_to_fund: true,
+                ..item4_row("E3", day(2026, 12, 18), Some(day(2026, 12, 18)), 6)
+            },
+            ContribLine {
+                first_to_fund: true,
+                ..item4_row("E3", day(2026, 12, 21), None, 7)
+            },
+        ]);
         assert_eq!(pairs[1].1.pathway, ITEM4_ALIGNED);
         assert_eq!(pairs[1].1.status, STATUS_UNRESOLVED);
         assert_eq!(
             pairs[1].1.possible_dues,
             vec![day(2027, 1, 27), day(2027, 1, 28)]
         );
-        // E2 row 2 raised cleanly by earlier unresolved window.
         assert_eq!(pairs[3].1.pathway, ITEM4_ALIGNED);
         assert_eq!(pairs[3].1.possible_dues, pairs[2].1.possible_dues);
-        // E3 row 2 merged across overlapping unresolved windows.
         assert_eq!(pairs[5].1.pathway, ITEM4_ALIGNED);
         assert_eq!(pairs[5].1.possible_dues[0], day(2027, 1, 21));
         assert!(pairs[5].1.possible_dues.contains(&day(2027, 1, 25)));
-        // E4 row 3 expanded with E4 row 2's 2026-10-23 and 2026-09-28 unresolved day.
-        assert_eq!(pairs[8].1.pathway, ITEM4_ALIGNED);
+    }
+
+    #[test]
+    fn apply_item4_expands_same_floor_and_keeps_longer_same_qe_day_ceiling() {
+        let pairs = run_item4(vec![
+            ContribLine {
+                out_of_cycle: true,
+                next_standard_qe_day: Some(day(2026, 10, 13)),
+                ..item4_row("E4", day(2026, 9, 18), Some(day(2026, 9, 18)), 8)
+            },
+            ContribLine {
+                first_to_fund: true,
+                ..item4_row("E4", day(2026, 9, 22), Some(day(2026, 9, 22)), 9)
+            },
+            item4_row("E4", day(2026, 9, 23), None, 10),
+            ContribLine {
+                out_of_cycle: true,
+                next_standard_qe_day: Some(day(2026, 10, 13)),
+                ..item4_row("E5", day(2026, 9, 21), Some(day(2026, 9, 21)), 11)
+            },
+            item4_row("E5", day(2026, 9, 21), Some(day(2026, 9, 21)), 12),
+            item4_row("E5", day(2026, 9, 22), None, 13),
+        ]);
+        assert_eq!(pairs[2].1.pathway, ITEM4_ALIGNED);
         assert_eq!(
-            pairs[8].1.possible_dues,
+            pairs[2].1.possible_dues,
             vec![day(2026, 10, 22), day(2026, 10, 23)]
         );
         assert!(
-            pairs[8]
+            pairs[2]
                 .1
                 .unresolved_days
                 .iter()
                 .any(|u| u.day == day(2026, 9, 28))
         );
-        // E5 row 3 inherits 2026-10-22 from E5 row 1 rather than the shorter E5 row 2 ceiling.
-        assert_eq!(pairs[11].1.pathway, ITEM4_ALIGNED);
-        assert_eq!(pairs[11].1.due, Some(day(2026, 10, 22)));
+        assert_eq!(pairs[5].1.pathway, ITEM4_ALIGNED);
+        assert_eq!(pairs[5].1.due, Some(day(2026, 10, 22)));
     }
 }
