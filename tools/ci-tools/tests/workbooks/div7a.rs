@@ -10,8 +10,8 @@ use std::path::PathBuf;
 use serde_json::Value;
 
 use super::xlsx::{
-    Cell, Decimal, Workbook, as_decimal, as_i64, assert_clean_workbook, opt_str, parse_csv, repo,
-    str_or_empty,
+    Cell, Decimal, Workbook, as_decimal, as_i64, assert_clean_workbook, json_field, opt_str,
+    parse_csv, repo, str_or_empty,
 };
 
 const WORKBOOK_ENGINE_VERSION: &str = "1.0.0";
@@ -105,7 +105,7 @@ fn mixed_sample_matches_the_engine_line_by_line() {
         &std::fs::read_to_string(root().join("tests/data/workbook-sample.json")).unwrap(),
     )
     .unwrap();
-    assert_eq!(report["year_of_income"].as_str(), Some(YEAR));
+    assert_eq!(json_field(&report, "year_of_income").as_str(), Some(YEAR));
 
     let reg_rows = book.sheet("Register").named_rows();
     let got_ids: Vec<&str> = reg_rows
@@ -123,18 +123,22 @@ fn mixed_sample_matches_the_engine_line_by_line() {
         .map(|row| (opt_str(row["loan_id"]).unwrap(), row))
         .collect();
 
-    for line in report["lines"].as_array().unwrap() {
-        let loan_id = line["loan_id"].as_str().unwrap();
+    for line in json_field(&report, "lines").as_array().unwrap() {
+        let loan_id = json_field(line, "loan_id").as_str().unwrap();
         let row = got[loan_id];
-        assert_eq!(opt_str(row["Status"]), line["status"].as_str(), "{loan_id}");
-        let gate = &line["gate"];
-        let myr = &line["myr"];
+        assert_eq!(
+            opt_str(row["Status"]),
+            json_field(line, "status").as_str(),
+            "{loan_id}"
+        );
+        let gate = json_field(line, "gate");
+        let myr = json_field(line, "myr");
         assert_eq!(
             opt_str(row["Gate_verdict"]),
             if gate.is_null() {
                 None
             } else {
-                gate["verdict"].as_str()
+                json_field(gate, "verdict").as_str()
             }
         );
         assert_eq!(
@@ -142,7 +146,7 @@ fn mixed_sample_matches_the_engine_line_by_line() {
             if gate.is_null() {
                 None
             } else {
-                gate["maximum_term_years_allowed"]
+                json_field(gate, "maximum_term_years_allowed")
                     .as_str()
                     .map(Decimal::parse)
             },
@@ -153,14 +157,18 @@ fn mixed_sample_matches_the_engine_line_by_line() {
             if myr.is_null() {
                 None
             } else {
-                myr["verdict"].as_str()
+                json_field(myr, "verdict").as_str()
             }
         );
         if myr.is_null() {
             continue;
         }
-        if myr["verdict"].as_str() == Some("REFUSED") {
-            let reason = refusal_reason(myr["reason_codes"][0].as_str().unwrap());
+        if json_field(myr, "verdict").as_str() == Some("REFUSED") {
+            let reason = refusal_reason(
+                json_field(myr, "reason_codes").as_array().unwrap()[0]
+                    .as_str()
+                    .unwrap(),
+            );
             assert_eq!(opt_str(row["MYR_reason"]), Some(reason), "{loan_id}");
         }
         for (column, key) in [
@@ -169,7 +177,7 @@ fn mixed_sample_matches_the_engine_line_by_line() {
             ("Shortfall", "shortfall"),
             ("Exposure", "experimental_deemed_dividend_exposure"),
         ] {
-            let expected = myr[key].as_str().map(Decimal::parse);
+            let expected = json_field(myr, key).as_str().map(Decimal::parse);
             assert_eq!(as_decimal(row[column]), expected, "{loan_id} {column}");
         }
     }
@@ -182,15 +190,15 @@ fn mixed_sample_matches_the_engine_line_by_line() {
     }
     assert_eq!(
         as_i64(got_summary.remove("rows_reviewed").unwrap()),
-        report["rows_reviewed"].as_i64()
+        json_field(&report, "rows_reviewed").as_i64()
     );
     assert_eq!(
         as_decimal(got_summary.remove("experimental_total_exposure").unwrap()),
-        report["experimental_total_exposure"]
+        json_field(&report, "experimental_total_exposure")
             .as_str()
             .map(Decimal::parse)
     );
-    let report_summary = report["summary"].as_object().unwrap();
+    let report_summary = json_field(&report, "summary").as_object().unwrap();
     assert_eq!(got_summary.len(), report_summary.len());
     for (key, value) in report_summary {
         assert_eq!(

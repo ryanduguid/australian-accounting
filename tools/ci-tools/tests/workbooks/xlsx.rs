@@ -276,6 +276,14 @@ pub struct Workbook {
 
 impl Workbook {
     pub fn open(path: &Path) -> Self {
+        let meta = std::fs::metadata(path)
+            .unwrap_or_else(|e| panic!("failed to stat {}: {e}", path.display()));
+        assert!(
+            meta.len() <= MAX_ARCHIVE_BYTES as u64,
+            "archive {} exceeds {MAX_ARCHIVE_BYTES} bytes ({} bytes)",
+            path.display(),
+            meta.len()
+        );
         let bytes = std::fs::read(path)
             .unwrap_or_else(|e| panic!("failed to read {}: {e}", path.display()));
         let (names, entries) = read_zip(&bytes);
@@ -415,7 +423,8 @@ pub fn str_or_empty(cell: Option<&Cell>) -> &str {
 
 pub fn as_decimal(cell: Option<&Cell>) -> Option<Decimal> {
     match cell.map(|c| &c.kind) {
-        None | Some(CellKind::Empty) | Some(CellKind::Bool(_)) => None,
+        None | Some(CellKind::Empty) => None,
+        Some(CellKind::Bool(b)) => panic!("boolean cell where decimal expected: {b:?}"),
         Some(CellKind::Err(err)) => panic!("error cell where decimal expected: {err:?}"),
         Some(CellKind::Date(raw)) => panic!("date cell where decimal expected: {raw:?}"),
         Some(CellKind::Num(raw)) => (!raw.is_empty()).then(|| Decimal::from_excel_num(raw)),
@@ -425,7 +434,8 @@ pub fn as_decimal(cell: Option<&Cell>) -> Option<Decimal> {
 
 pub fn as_i64(cell: Option<&Cell>) -> Option<i64> {
     match cell.map(|c| &c.kind) {
-        None | Some(CellKind::Empty) | Some(CellKind::Bool(_)) => None,
+        None | Some(CellKind::Empty) => None,
+        Some(CellKind::Bool(b)) => panic!("boolean cell where integer expected: {b:?}"),
         Some(CellKind::Err(err)) => panic!("error cell where integer expected: {err:?}"),
         Some(CellKind::Date(raw)) => panic!("date cell where integer expected: {raw:?}"),
         Some(CellKind::Num(raw)) => {
@@ -447,6 +457,12 @@ pub fn as_i64(cell: Option<&Cell>) -> Option<i64> {
             (!trimmed.is_empty()).then(|| trimmed.parse().unwrap())
         }
     }
+}
+
+pub fn json_field<'a>(value: &'a serde_json::Value, key: &str) -> &'a serde_json::Value {
+    value
+        .get(key)
+        .unwrap_or_else(|| panic!("missing JSON key {key:?}"))
 }
 
 fn parse_ooxml_iso_date(raw: &str) -> NaiveDate {
@@ -488,11 +504,12 @@ pub fn as_date(cell: Option<&Cell>) -> Option<NaiveDate> {
             let f: f64 = trimmed
                 .parse()
                 .unwrap_or_else(|e| panic!("invalid Excel serial date {raw:?}: {e}"));
-            assert!(f.is_finite() && f >= 61.0 && f.fract() == 0.0, "{raw:?}");
+            assert!(f.is_finite() && f >= 61.0, "{raw:?}");
+            let days = f.trunc();
             let epoch = NaiveDate::from_ymd_opt(1899, 12, 30).unwrap();
             Some(
                 epoch
-                    .checked_add_days(Days::new(f as u64))
+                    .checked_add_days(Days::new(days as u64))
                     .unwrap_or_else(|| panic!("overflowed Excel serial date {raw:?}")),
             )
         }
@@ -574,7 +591,9 @@ fn split_csv_records(text: &str) -> Vec<Vec<String>> {
 // ZIP reader (stored & raw-deflate entries using flate2 already in Cargo.lock)
 // ---------------------------------------------------------------------------
 
+const MAX_ARCHIVE_BYTES: usize = 64 * 1024 * 1024;
 const MAX_ENTRY_BYTES: usize = 64 * 1024 * 1024;
+const MAX_TOTAL_UNCOMPRESSED_BYTES: usize = 64 * 1024 * 1024;
 
 fn slice_at<'a>(bytes: &'a [u8], start: usize, len: usize, label: &str) -> &'a [u8] {
     let end = start
@@ -623,7 +642,20 @@ fn validate_zip_entry_name(name: &str) {
     );
 }
 
+struct ZipCdEntry {
+    name: String,
+    method: u16,
+    expected_crc: u32,
+    packed: usize,
+    size: usize,
+    local_offset: usize,
+}
+
 fn read_zip(bytes: &[u8]) -> (Vec<String>, BTreeMap<String, Vec<u8>>) {
+    assert!(
+        bytes.len() <= MAX_ARCHIVE_BYTES,
+        "zip archive exceeds {MAX_ARCHIVE_BYTES} bytes"
+    );
     let eocd = find_eocd(bytes);
     assert!(
         !(eocd >= 20 && slice_at(bytes, eocd - 20, 4, "zip64 locator") == b"PK\x06\x07"),
@@ -651,8 +683,9 @@ fn read_zip(bytes: &[u8]) -> (Vec<String>, BTreeMap<String, Vec<u8>>) {
         .expect("zip central directory overflow");
     assert!(end <= eocd, "zip central directory extends past EOCD");
 
-    let mut names = Vec::new();
-    let mut entries = BTreeMap::new();
+    let mut cd_entries = Vec::new();
+    let mut seen_names = std::collections::BTreeSet::new();
+    let mut total_unpacked = 0usize;
     let mut pos = cd_offset;
     while pos < end {
         assert_eq!(slice_at(bytes, pos, 4, "zip cd header"), b"PK\x01\x02");
@@ -682,12 +715,22 @@ fn read_zip(bytes: &[u8]) -> (Vec<String>, BTreeMap<String, Vec<u8>>) {
                 "stored zip entry packed/unpacked size mismatch ({packed} != {size})"
             );
         }
+        total_unpacked = total_unpacked
+            .checked_add(size)
+            .expect("zip total uncompressed size overflow");
+        assert!(
+            total_unpacked <= MAX_TOTAL_UNCOMPRESSED_BYTES,
+            "zip total uncompressed size exceeds {MAX_TOTAL_UNCOMPRESSED_BYTES} bytes"
+        );
         let local_offset = raw_local_offset as usize;
 
         let name_bytes = slice_at(bytes, pos + 46, name_len, "zip entry name");
         let name = String::from_utf8(name_bytes.to_vec()).expect("non-UTF-8 zip entry name");
         validate_zip_entry_name(&name);
-        assert!(!entries.contains_key(&name), "duplicate zip entry {name:?}");
+        assert!(
+            seen_names.insert(name.clone()),
+            "duplicate zip entry {name:?}"
+        );
         pos = pos
             .checked_add(46)
             .and_then(|p| p.checked_add(name_len))
@@ -698,45 +741,64 @@ fn read_zip(bytes: &[u8]) -> (Vec<String>, BTreeMap<String, Vec<u8>>) {
             pos <= end,
             "zip entry header extends past central directory"
         );
+        cd_entries.push(ZipCdEntry {
+            name,
+            method,
+            expected_crc,
+            packed,
+            size,
+            local_offset,
+        });
+    }
+    assert_eq!(
+        cd_entries.len(),
+        total_entries as usize,
+        "zip entry count mismatch"
+    );
 
+    let mut names = Vec::with_capacity(cd_entries.len());
+    let mut entries = BTreeMap::new();
+    for entry in cd_entries {
         assert_eq!(
-            slice_at(bytes, local_offset, 4, "zip local header"),
+            slice_at(bytes, entry.local_offset, 4, "zip local header"),
             b"PK\x03\x04"
         );
-        let l_name_len = u16_at(bytes, local_offset + 26) as usize;
-        let l_extra_len = u16_at(bytes, local_offset + 28) as usize;
-        let data_start = local_offset
+        let l_name_len = u16_at(bytes, entry.local_offset + 26) as usize;
+        let l_extra_len = u16_at(bytes, entry.local_offset + 28) as usize;
+        let data_start = entry
+            .local_offset
             .checked_add(30)
             .and_then(|p| p.checked_add(l_name_len))
             .and_then(|p| p.checked_add(l_extra_len))
             .expect("zip local data offset overflow");
-        let compressed = slice_at(bytes, data_start, packed, "zip entry data");
-        let out = match method {
+        let compressed = slice_at(bytes, data_start, entry.packed, "zip entry data");
+        let out = match entry.method {
             0 => compressed.to_vec(),
             8 => {
                 let mut dec = DeflateDecoder::new(compressed).take((MAX_ENTRY_BYTES + 1) as u64);
-                let mut buf = Vec::with_capacity(size.min(64 * 1024));
+                let mut buf = Vec::with_capacity(entry.size.min(64 * 1024));
                 dec.read_to_end(&mut buf).expect("deflate decode failed");
                 assert!(
                     buf.len() <= MAX_ENTRY_BYTES,
-                    "zip entry {name:?} inflated past {MAX_ENTRY_BYTES} bytes"
+                    "zip entry {:?} inflated past {MAX_ENTRY_BYTES} bytes",
+                    entry.name
                 );
                 buf
             }
-            other => panic!("unsupported zip method {other} for {name}"),
+            other => panic!("unsupported zip method {other} for {}", entry.name),
         };
-        assert_eq!(out.len(), size, "size mismatch for {name}");
+        assert_eq!(out.len(), entry.size, "size mismatch for {}", entry.name);
         let mut crc = Crc::new();
         crc.update(&out);
-        assert_eq!(crc.sum(), expected_crc, "CRC mismatch for {name}");
-        names.push(name.clone());
-        entries.insert(name, out);
+        assert_eq!(
+            crc.sum(),
+            entry.expected_crc,
+            "CRC mismatch for {}",
+            entry.name
+        );
+        names.push(entry.name.clone());
+        entries.insert(entry.name, out);
     }
-    assert_eq!(
-        names.len(),
-        total_entries as usize,
-        "zip entry count mismatch"
-    );
     (names, entries)
 }
 
@@ -1114,6 +1176,9 @@ fn is_date_format_code(code: &str) -> bool {
     let mut i = 0;
     let mut in_quotes = false;
     let mut in_brackets = false;
+    let mut any_date = false;
+    let mut section_has_date = false;
+    let mut section_has_non_date_token = false;
     while i < bytes.len() {
         let b = bytes[i];
         if in_quotes {
@@ -1141,12 +1206,29 @@ fn is_date_format_code(code: &str) -> bool {
                 }
                 continue;
             }
-            b'y' | b'Y' | b'd' | b'D' | b'm' | b'M' => return true,
+            b';' => {
+                if section_has_date {
+                    any_date = true;
+                } else if section_has_non_date_token {
+                    return false;
+                }
+                section_has_date = false;
+                section_has_non_date_token = false;
+            }
+            b'y' | b'Y' | b'd' | b'D' | b'm' | b'M' => section_has_date = true,
+            _ if b.is_ascii_alphanumeric() || matches!(b, b'#' | b'?' | b'%') => {
+                section_has_non_date_token = true;
+            }
             _ => {}
         }
         i += 1;
     }
-    false
+    if section_has_date {
+        any_date = true;
+    } else if section_has_non_date_token {
+        return false;
+    }
+    any_date
 }
 
 fn is_builtin_date_format_id(id: u32) -> bool {
@@ -1420,7 +1502,7 @@ mod unit_tests {
         assert_eq!(opt_str(Some(&err_cell)), Some("#VALUE!"));
 
         let styles = parse_styles(
-            r#"<styleSheet><numFmts><numFmt numFmtId="164" formatCode="yyyy\-mm\-dd"/><numFmt numFmtId="165" formatCode="0 &quot;days&quot;"/><numFmt numFmtId="166" formatCode="[Red]#,##0.00"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="164"/><xf numFmtId="14"/><xf numFmtId="10"/><xf numFmtId="165"/><xf numFmtId="166"/></cellXfs></styleSheet>"#,
+            r#"<styleSheet><numFmts><numFmt numFmtId="164" formatCode="yyyy\-mm\-dd"/><numFmt numFmtId="165" formatCode="0 &quot;days&quot;"/><numFmt numFmtId="166" formatCode="[Red]#,##0.00"/><numFmt numFmtId="167" formatCode="0.00;yyyy-mm-dd"/><numFmt numFmtId="168" formatCode="yyyy-mm-dd;#,##0.00"/><numFmt numFmtId="169" formatCode="yyyy-mm-dd;;&quot;none&quot;;@"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="164"/><xf numFmtId="14"/><xf numFmtId="10"/><xf numFmtId="165"/><xf numFmtId="166"/><xf numFmtId="167"/><xf numFmtId="168"/><xf numFmtId="169"/></cellXfs></styleSheet>"#,
         );
         assert!(!styles[0].is_date);
         assert!(styles[1].is_date);
@@ -1428,9 +1510,12 @@ mod unit_tests {
         assert!(!styles[3].is_date);
         assert!(!styles[4].is_date);
         assert!(!styles[5].is_date);
+        assert!(!styles[6].is_date);
+        assert!(!styles[7].is_date);
+        assert!(styles[8].is_date);
 
         let ws = parse_worksheet(
-            r#"<worksheet><sheetData><row r="1"><c r="A1" s="2"><v>46244</v></c><c r="B1" t="d"><v>2026-08-10</v></c><c r="C1" t="d"><v>2026-08-10T00:00:00Z</v></c></row></sheetData></worksheet>"#,
+            r#"<worksheet><sheetData><row r="1"><c r="A1" s="2"><v>46244</v></c><c r="B1" t="d"><v>2026-08-10</v></c><c r="C1" t="d"><v>2026-08-10T00:00:00Z</v></c><c r="D1" s="1"><v>61.5</v></c></row></sheetData></worksheet>"#,
             &[],
             &styles,
             &BTreeMap::new(),
@@ -1440,6 +1525,7 @@ mod unit_tests {
         assert_eq!(as_date(ws.at("A1")), want_date);
         assert_eq!(as_date(ws.at("B1")), want_date);
         assert_eq!(as_date(ws.at("C1")), want_date);
+        assert_eq!(as_date(ws.at("D1")), NaiveDate::from_ymd_opt(1900, 3, 1));
 
         let bool_cell = Cell {
             kind: CellKind::Bool(true),
@@ -1448,8 +1534,92 @@ mod unit_tests {
             is_date_format: false,
         };
         assert_eq!(opt_str(Some(&bool_cell)), Some("True"));
-        assert_eq!(as_i64(Some(&bool_cell)), None);
-        assert_eq!(as_decimal(Some(&bool_cell)), None);
+    }
+
+    #[test]
+    #[should_panic(expected = "boolean cell where decimal expected")]
+    fn as_decimal_rejects_boolean_cell() {
+        let bool_cell = Cell {
+            kind: CellKind::Bool(true),
+            formula: None,
+            number_format: "General".into(),
+            is_date_format: false,
+        };
+        let _ = as_decimal(Some(&bool_cell));
+    }
+
+    #[test]
+    #[should_panic(expected = "boolean cell where integer expected")]
+    fn as_i64_rejects_boolean_cell() {
+        let bool_cell = Cell {
+            kind: CellKind::Bool(false),
+            formula: None,
+            number_format: "General".into(),
+            is_date_format: false,
+        };
+        let _ = as_i64(Some(&bool_cell));
+    }
+
+    #[test]
+    #[should_panic(expected = "missing date number format")]
+    fn as_date_rejects_mixed_number_date_section_format() {
+        let styles = parse_styles(
+            r#"<styleSheet><numFmts><numFmt numFmtId="164" formatCode="0.00;yyyy-mm-dd"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="164"/></cellXfs></styleSheet>"#,
+        );
+        let ws = parse_worksheet(
+            r#"<worksheet><sheetData><row r="1"><c r="A1" s="1"><v>46244</v></c></row></sheetData></worksheet>"#,
+            &[],
+            &styles,
+            &BTreeMap::new(),
+            &BTreeMap::new(),
+        );
+        let _ = as_date(ws.at("A1"));
+    }
+
+    #[test]
+    #[should_panic(expected = "missing JSON key \"myr\"")]
+    fn json_field_rejects_missing_key() {
+        let row: serde_json::Value = serde_json::from_str(r#"{"status": "OK"}"#).unwrap();
+        let _ = json_field(&row, "myr");
+    }
+
+    #[test]
+    #[should_panic(expected = "zip total uncompressed size exceeds")]
+    fn cumulative_zip_uncompressed_limit_is_rejected_before_allocation() {
+        let mut zip = Vec::new();
+        let entry_size = 40u32 * 1024 * 1024;
+        let names = ["a.xml", "b.xml"];
+        let cd_offset = zip.len() as u32;
+        for name in names {
+            zip.extend_from_slice(b"PK\x01\x02");
+            zip.extend_from_slice(&20u16.to_le_bytes());
+            zip.extend_from_slice(&20u16.to_le_bytes());
+            zip.extend_from_slice(&0u16.to_le_bytes());
+            zip.extend_from_slice(&8u16.to_le_bytes()); // deflate (each 40 MiB <= 64 MiB)
+            zip.extend_from_slice(&0u16.to_le_bytes());
+            zip.extend_from_slice(&0u16.to_le_bytes());
+            zip.extend_from_slice(&0u32.to_le_bytes());
+            zip.extend_from_slice(&0u32.to_le_bytes()); // packed = 0
+            zip.extend_from_slice(&entry_size.to_le_bytes()); // cumulative 80 MiB > 64 MiB
+            zip.extend_from_slice(&(name.len() as u16).to_le_bytes());
+            zip.extend_from_slice(&0u16.to_le_bytes());
+            zip.extend_from_slice(&0u16.to_le_bytes());
+            zip.extend_from_slice(&0u16.to_le_bytes());
+            zip.extend_from_slice(&0u16.to_le_bytes());
+            zip.extend_from_slice(&0u32.to_le_bytes());
+            zip.extend_from_slice(&0u32.to_le_bytes());
+            zip.extend_from_slice(name.as_bytes());
+        }
+        let cd_size = (zip.len() as u32) - cd_offset;
+        zip.extend_from_slice(b"PK\x05\x06");
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&(names.len() as u16).to_le_bytes());
+        zip.extend_from_slice(&(names.len() as u16).to_le_bytes());
+        zip.extend_from_slice(&cd_size.to_le_bytes());
+        zip.extend_from_slice(&cd_offset.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        let _ = read_zip(&zip);
     }
 
     #[test]

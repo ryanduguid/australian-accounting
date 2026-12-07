@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use serde_json::Value;
 
 use super::xlsx::{
-    Decimal, Workbook, as_decimal, assert_clean_workbook, opt_str, repo, str_or_empty,
+    Decimal, Workbook, as_decimal, assert_clean_workbook, json_field, opt_str, repo, str_or_empty,
 };
 
 const WORKBOOK_ENGINE_VERSION: &str = "1.0.0";
@@ -43,8 +43,8 @@ fn decimal_pair(value: &Value) -> (Option<Decimal>, Option<Decimal>) {
         (None, None)
     } else {
         (
-            Some(Decimal::parse(value["min"].as_str().unwrap())),
-            Some(Decimal::parse(value["max"].as_str().unwrap())),
+            Some(Decimal::parse(json_field(value, "min").as_str().unwrap())),
+            Some(Decimal::parse(json_field(value, "max").as_str().unwrap())),
         )
     }
 }
@@ -100,50 +100,79 @@ fn expected_benchmark_rows() -> Vec<BenchmarkRow> {
         if pages_path.is_file() {
             let pages_doc: Value =
                 serde_json::from_str(&std::fs::read_to_string(&pages_path).unwrap()).unwrap();
-            for entry in pages_doc["business_types"].as_array().unwrap() {
-                pages.insert(entry["name"].as_str().unwrap().to_owned(), entry.clone());
+            for entry in json_field(&pages_doc, "business_types").as_array().unwrap() {
+                pages.insert(
+                    json_field(entry, "name").as_str().unwrap().to_owned(),
+                    entry.clone(),
+                );
             }
         }
-        let year = data["benchmark_year"].as_str().unwrap().to_owned();
-        let source_sha = data["source"]["sha256"].as_str().unwrap().to_owned();
-        for business_type in data["business_types"].as_array().unwrap() {
-            let name = business_type["name"].as_str().unwrap().to_owned();
-            let key_ratio = business_type["key_ratio"].as_str().unwrap().to_owned();
+        let year = json_field(&data, "benchmark_year")
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let source_sha = json_field(json_field(&data, "source"), "sha256")
+            .as_str()
+            .unwrap()
+            .to_owned();
+        for business_type in json_field(&data, "business_types").as_array().unwrap() {
+            let name = json_field(business_type, "name")
+                .as_str()
+                .unwrap()
+                .to_owned();
+            let key_ratio = json_field(business_type, "key_ratio")
+                .as_str()
+                .unwrap()
+                .to_owned();
             let page = pages.get(&name);
-            for (pos, band) in business_type["turnover_bands"]
+            for (pos, band) in json_field(business_type, "turnover_bands")
                 .as_array()
                 .unwrap()
                 .iter()
                 .enumerate()
             {
-                let page_band = page.map(|p| &p["turnover_bands"][pos]);
+                let page_band =
+                    page.map(|p| &json_field(p, "turnover_bands").as_array().unwrap()[pos]);
                 let from_page: Vec<&str> = page_keys
                     .iter()
                     .copied()
-                    .filter(|key| page_band.is_some_and(|pb| !pb[*key].is_null()))
+                    .filter(|key| page_band.is_some_and(|pb| !json_field(pb, key).is_null()))
                     .collect();
-                let cos = if !band["cost_of_sales_to_turnover"].is_null() {
-                    &band["cost_of_sales_to_turnover"]
+                let band_cos = json_field(band, "cost_of_sales_to_turnover");
+                let cos = if !band_cos.is_null() {
+                    band_cos
                 } else {
-                    page_band.map_or(&Value::Null, |pb| &pb["cost_of_sales_to_turnover"])
+                    page_band.map_or(&Value::Null, |pb| {
+                        json_field(pb, "cost_of_sales_to_turnover")
+                    })
                 };
                 let (cos_min, cos_max) = decimal_pair(cos);
-                let (te_min, te_max) = decimal_pair(&band["total_expenses_to_turnover"]);
-                let null = Value::Null;
-                let pb = page_band.unwrap_or(&null);
-                let (labour_min, labour_max) = decimal_pair(&pb["labour_to_turnover"]);
-                let (rent_min, rent_max) = decimal_pair(&pb["rent_to_turnover"]);
-                let (mv_min, mv_max) = decimal_pair(&pb["motor_vehicle_to_turnover"]);
-                let turnover_to = band["turnover_to"].as_str().map(Decimal::parse);
+                let (te_min, te_max) = decimal_pair(json_field(band, "total_expenses_to_turnover"));
+                let (labour_min, labour_max) = page_band.map_or((None, None), |pb| {
+                    decimal_pair(json_field(pb, "labour_to_turnover"))
+                });
+                let (rent_min, rent_max) = page_band.map_or((None, None), |pb| {
+                    decimal_pair(json_field(pb, "rent_to_turnover"))
+                });
+                let (mv_min, mv_max) = page_band.map_or((None, None), |pb| {
+                    decimal_pair(json_field(pb, "motor_vehicle_to_turnover"))
+                });
+                let turnover_to = json_field(band, "turnover_to").as_str().map(Decimal::parse);
                 let page_ranges = (!from_page.is_empty()).then(|| from_page.join(" "));
-                let text_sha256 = (!from_page.is_empty())
-                    .then(|| page.unwrap()["text_sha256"].as_str().unwrap().to_owned());
+                let text_sha256 = (!from_page.is_empty()).then(|| {
+                    json_field(page.unwrap(), "text_sha256")
+                        .as_str()
+                        .unwrap()
+                        .to_owned()
+                });
                 expected.push(BenchmarkRow {
                     year: Some(year.clone()),
                     name: Some(name.clone()),
                     key_ratio: Some(key_ratio.clone()),
-                    band: Some(band["band"].as_str().unwrap().to_owned()),
-                    turnover_from: Some(Decimal::parse(band["turnover_from"].as_str().unwrap())),
+                    band: Some(json_field(band, "band").as_str().unwrap().to_owned()),
+                    turnover_from: Some(Decimal::parse(
+                        json_field(band, "turnover_from").as_str().unwrap(),
+                    )),
                     turnover_to,
                     cos_min,
                     cos_max,
@@ -199,40 +228,47 @@ fn bakery_results_match_the_engine() {
     let results = book.sheet("Results");
     assert_eq!(
         as_decimal(results.at("B8")),
-        Some(Decimal::parse(comparison["turnover"].as_str().unwrap()))
+        Some(Decimal::parse(
+            json_field(&comparison, "turnover").as_str().unwrap()
+        ))
     );
     assert_eq!(
         opt_str(results.at("B9")),
-        comparison["turnover_band"]["label"].as_str()
+        json_field(json_field(&comparison, "turnover_band"), "label").as_str()
     );
-    for (idx, entry) in comparison["ratios"].as_array().unwrap().iter().enumerate() {
+    for (idx, entry) in json_field(&comparison, "ratios")
+        .as_array()
+        .unwrap()
+        .iter()
+        .enumerate()
+    {
         let row = idx + 2;
-        let key = entry["ratio"].as_str().unwrap();
+        let key = json_field(entry, "ratio").as_str().unwrap();
         assert_eq!(opt_str(results.cell(row, 1)), Some(key));
         let actual = as_decimal(results.cell(row, 3)).unwrap().quantize_4dp();
         assert_eq!(
             actual,
-            Decimal::parse(entry["value"].as_str().unwrap()),
+            Decimal::parse(json_field(entry, "value").as_str().unwrap()),
             "{key}"
         );
         assert_eq!(
             opt_str(results.cell(row, 6)),
-            entry["status"].as_str(),
+            json_field(entry, "status").as_str(),
             "{key}"
         );
         assert_eq!(
             opt_str(results.cell(row, 7)) == Some("key"),
-            entry["is_key_ratio"].as_bool().unwrap(),
+            json_field(entry, "is_key_ratio").as_bool().unwrap(),
             "{key}"
         );
-        if let Some(min) = entry["benchmark_min"].as_str() {
-            let max = entry["benchmark_max"].as_str().unwrap();
+        if let Some(min) = json_field(entry, "benchmark_min").as_str() {
+            let max = json_field(entry, "benchmark_max").as_str().unwrap();
             assert_eq!(as_decimal(results.cell(row, 4)), Some(Decimal::parse(min)));
             assert_eq!(as_decimal(results.cell(row, 5)), Some(Decimal::parse(max)));
         }
         assert_eq!(
             opt_str(results.cell(row, 8)),
-            entry["benchmark_source"].as_str(),
+            json_field(entry, "benchmark_source").as_str(),
             "{key}"
         );
     }

@@ -11,8 +11,8 @@ use chrono::NaiveDate;
 use serde_json::Value;
 
 use super::xlsx::{
-    Decimal, Workbook, as_date, as_decimal, as_i64, assert_clean_workbook, opt_str, repo,
-    str_or_empty,
+    Decimal, Workbook, as_date, as_decimal, as_i64, assert_clean_workbook, json_field, opt_str,
+    repo, str_or_empty,
 };
 
 const WORKBOOK_ENGINE_VERSION: &str = "1.0.0";
@@ -116,36 +116,36 @@ fn sample_matches_the_engine_line_by_line() {
         &std::fs::read_to_string(root().join("tests/data/workbook-sample.json")).unwrap(),
     )
     .unwrap();
-    assert_eq!(engine["as_at"].as_str(), Some("2026-08-10"));
+    assert_eq!(json_field(&engine, "as_at").as_str(), Some("2026-08-10"));
     assert_eq!(
-        engine["transition_allocation_confirmed"].as_bool(),
+        json_field(&engine, "transition_allocation_confirmed").as_bool(),
         Some(true)
     );
 
     let rows = book.sheet("Register").named_rows();
-    let expected_rows = engine["rows"].as_array().unwrap();
+    let expected_rows = json_field(&engine, "rows").as_array().unwrap();
     assert_eq!(rows.len(), expected_rows.len());
     for (row_idx, (row, result)) in rows.iter().zip(expected_rows).enumerate() {
         let row_num = row_idx + 2;
-        let record_key = result["employee_id"].as_str().unwrap();
+        let record_key = json_field(result, "employee_id").as_str().unwrap();
         assert!(
             opt_str(row["employee_id"]) == Some(record_key),
             "row {row_num} id mismatch"
         );
-        let verdict = result["verdict"].as_str().unwrap();
+        let verdict = json_field(result, "verdict").as_str().unwrap();
         assert_eq!(opt_str(row["Verdict"]), Some(verdict), "row {row_num}");
         assert_eq!(
             opt_str(row["Pathway"]),
-            result["pathway"].as_str(),
+            json_field(result, "pathway").as_str(),
             "row {row_num}"
         );
-        let due = result["final_due"]
+        let due = json_field(result, "final_due")
             .as_str()
             .map(|s| NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap());
         assert_eq!(as_date(row["Final_due"]), due, "row {row_num}");
         assert_eq!(
             str_or_empty(row["Unassessable_between"]),
-            result["unassessable_between"].as_str().unwrap(),
+            json_field(result, "unassessable_between").as_str().unwrap(),
             "row {row_num}"
         );
         if !EXPOSED.contains(&verdict) {
@@ -154,12 +154,12 @@ fn sample_matches_the_engine_line_by_line() {
         }
         assert_eq!(
             as_i64(row["Days_late"]),
-            result["days_late"].as_i64(),
+            json_field(result, "days_late").as_i64(),
             "row {row_num}"
         );
         assert_eq!(
             opt_str(row["Lateness_basis"]),
-            result["lateness_basis"].as_str(),
+            json_field(result, "lateness_basis").as_str(),
             "row {row_num}"
         );
         for (col_idx, (column, key)) in [
@@ -173,7 +173,7 @@ fn sample_matches_the_engine_line_by_line() {
         .into_iter()
         .enumerate()
         {
-            let want = Decimal::parse(result[key].as_str().unwrap());
+            let want = Decimal::parse(json_field(result, key).as_str().unwrap());
             assert_eq!(
                 as_decimal(row[column]),
                 Some(want),
@@ -189,7 +189,8 @@ fn sample_matches_the_engine_line_by_line() {
         let val = as_i64(summary.cell(r, 2)).unwrap();
         counts.insert(key, val);
     }
-    let expected_counts: BTreeMap<String, i64> = engine["summary"]["counts"]
+    let engine_summary = json_field(&engine, "summary");
+    let expected_counts: BTreeMap<String, i64> = json_field(engine_summary, "counts")
         .as_object()
         .unwrap()
         .iter()
@@ -198,15 +199,19 @@ fn sample_matches_the_engine_line_by_line() {
     assert_eq!(counts, expected_counts);
     assert_eq!(
         as_i64(summary.at("B16")),
-        engine["summary"]["exposed"].as_i64()
+        json_field(engine_summary, "exposed").as_i64()
     );
     assert_eq!(
         as_decimal(summary.at("B19")),
-        Some(Decimal::parse(engine["summary"]["low"].as_str().unwrap()))
+        Some(Decimal::parse(
+            json_field(engine_summary, "low").as_str().unwrap()
+        ))
     );
     assert_eq!(
         as_decimal(summary.at("B20")),
-        Some(Decimal::parse(engine["summary"]["high"].as_str().unwrap()))
+        Some(Decimal::parse(
+            json_field(engine_summary, "high").as_str().unwrap()
+        ))
     );
 }
 
@@ -217,14 +222,17 @@ fn holiday_and_gic_tables_match_the_shipped_data() {
         &std::fs::read_to_string(root().join("data/business_days.json")).unwrap(),
     )
     .unwrap();
-    let mut want: Vec<NaiveDate> = calendar["non_business_days"]
+    let mut want: Vec<NaiveDate> = json_field(&calendar, "non_business_days")
         .as_array()
         .unwrap()
         .iter()
         .filter(|h| {
-            !h["provisional"].as_bool().unwrap() && h["date"].as_str().unwrap() >= "2026-01-01"
+            !json_field(h, "provisional").as_bool().unwrap()
+                && json_field(h, "date").as_str().unwrap() >= "2026-01-01"
         })
-        .map(|h| NaiveDate::parse_from_str(h["date"].as_str().unwrap(), "%Y-%m-%d").unwrap())
+        .map(|h| {
+            NaiveDate::parse_from_str(json_field(h, "date").as_str().unwrap(), "%Y-%m-%d").unwrap()
+        })
         .collect();
     want.sort();
 
@@ -239,23 +247,28 @@ fn holiday_and_gic_tables_match_the_shipped_data() {
     assert_eq!(
         as_date(book.sheet("Summary").at("B6")),
         Some(
-            NaiveDate::parse_from_str(calendar["verified_until"].as_str().unwrap(), "%Y-%m-%d")
-                .unwrap()
+            NaiveDate::parse_from_str(
+                json_field(&calendar, "verified_until").as_str().unwrap(),
+                "%Y-%m-%d"
+            )
+            .unwrap()
         )
     );
 
     let gic: Value =
         serde_json::from_str(&std::fs::read_to_string(root().join("data/gic_rates.json")).unwrap())
             .unwrap();
-    let known: Vec<(NaiveDate, NaiveDate, Decimal)> = gic["quarters"]
+    let known: Vec<(NaiveDate, NaiveDate, Decimal)> = json_field(&gic, "quarters")
         .as_array()
         .unwrap()
         .iter()
         .map(|q| {
             (
-                NaiveDate::parse_from_str(q["from"].as_str().unwrap(), "%Y-%m-%d").unwrap(),
-                NaiveDate::parse_from_str(q["to"].as_str().unwrap(), "%Y-%m-%d").unwrap(),
-                Decimal::parse(q["annual_pct"].as_str().unwrap()),
+                NaiveDate::parse_from_str(json_field(q, "from").as_str().unwrap(), "%Y-%m-%d")
+                    .unwrap(),
+                NaiveDate::parse_from_str(json_field(q, "to").as_str().unwrap(), "%Y-%m-%d")
+                    .unwrap(),
+                Decimal::parse(json_field(q, "annual_pct").as_str().unwrap()),
             )
         })
         .collect();
