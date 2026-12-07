@@ -328,3 +328,29 @@ fn command_help_version_and_unknown_arguments_do_not_start_stdio() {
         }
     }
 }
+
+#[test]
+fn audit_log_flag_and_leak_guard_work_at_boundary() {
+    let audit_path =
+        std::env::temp_dir().join(format!("aus-mcp-cli-audit-{}.jsonl", std::process::id()));
+    let _ = std::fs::remove_file(&audit_path);
+    let output = Command::new(env!("CARGO_BIN_EXE_aus-accounting-mcp"))
+        .args(["--audit-log", audit_path.to_str().unwrap()])
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let _ = std::fs::remove_file(&audit_path);
+
+    let refused = AccountingServer.call(
+        "search_tax_legislation",
+        &json!({"query": "client 123 456 782"}),
+    );
+    assert_eq!(refused["isError"], true);
+    assert!(
+        refused["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Tax File Number")
+    );
+}

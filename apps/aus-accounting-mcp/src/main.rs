@@ -29,7 +29,9 @@ async fn main() {
         print!("{report}");
         std::process::exit(code);
     }
-    if !args.is_empty() {
+    if args.len() == 2 && args[0] == "--audit-log" && !args[1].is_empty() {
+        aus_accounting_mcp::audit_log::configure(std::path::PathBuf::from(&args[1]));
+    } else if !args.is_empty() {
         eprintln!("aus-accounting-mcp: unrecognised arguments");
         std::process::exit(2);
     }

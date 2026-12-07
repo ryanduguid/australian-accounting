@@ -29,12 +29,20 @@ impl AccountingServer {
         value
     }
     pub fn call(&self, name: &str, arguments: &Value) -> Value {
+        if let Err(error) = crate::leak_guard::check_query_arguments(name, arguments) {
+            crate::audit_log::record_if_enabled(name, "stdio", false);
+            return contracts::error(error);
+        }
         if let Err(error) = contracts::check_arguments(name, arguments) {
+            crate::audit_log::record_if_enabled(name, "stdio", false);
             return contracts::error(error);
         }
         let args = match crate::validation::arguments(name, arguments) {
             Ok(args) => args,
-            Err(error) => return contracts::error(format!("Error executing tool {name}: {error}")),
+            Err(error) => {
+                crate::audit_log::record_if_enabled(name, "stdio", false);
+                return contracts::error(format!("Error executing tool {name}: {error}"));
+            }
         };
         match adapters::evaluate(name, &args).and_then(|result| {
             contracts::validate_output(name, &result)?;
@@ -63,9 +71,13 @@ impl AccountingServer {
                 if let Some(text) = compact {
                     response["content"][0]["text"] = json!(text);
                 }
+                crate::audit_log::record_if_enabled(name, "stdio", true);
                 response
             }
-            Err(error) => contracts::error(format!("Error executing tool {name}: {error}")),
+            Err(error) => {
+                crate::audit_log::record_if_enabled(name, "stdio", false);
+                contracts::error(format!("Error executing tool {name}: {error}"))
+            }
         }
     }
 }
