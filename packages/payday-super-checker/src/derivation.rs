@@ -16,7 +16,9 @@ use serde_json::{Value, json};
 
 use crate::api;
 use crate::calendar::{self, BusinessCalendar};
-use crate::deadlines::{self, ContribLine, EXTENDED_20BD, OUT_OF_CYCLE, SKIP_DB, pathway_words};
+use crate::deadlines::{
+    self, ContribLine, EXTENDED_20BD, LATEST_APPLICABLE, OUT_OF_CYCLE, SKIP_DB, pathway_words,
+};
 use crate::decimal::Decimal;
 use crate::py::Date;
 
@@ -86,8 +88,26 @@ fn not_counted(cal: &BusinessCalendar, start: Date, end: Date) -> (usize, Vec<St
     (weekends, holidays)
 }
 
-fn bd(cal: &BusinessCalendar, d: Date, n: i64) -> Result<Date, String> {
-    cal.add_business_days(d, n).map_err(api::failure)
+fn bd_outcomes(cal: &BusinessCalendar, d: Date, n: i64) -> Result<Vec<Date>, String> {
+    cal.add_business_days_scenarios(d, n)
+        .map(|o| o.possible)
+        .map_err(api::failure)
+}
+
+fn bd_value(outcomes: &[Date]) -> Value {
+    if outcomes.len() == 1 {
+        iso(Some(outcomes[0]))
+    } else {
+        Value::Null
+    }
+}
+
+fn bd_range_note(outcomes: &[Date]) -> String {
+    format!(
+        "{} to {} (unresolved holiday window)",
+        outcomes[0].isoformat(),
+        outcomes.last().expect("non-empty").isoformat()
+    )
 }
 
 /// The derivation of one contribution's due date.
@@ -142,60 +162,74 @@ pub fn derive(input: &Value) -> Result<Value, String> {
             steps.push(step(id, authority, skipped.into(), Value::Null));
         }
     } else {
-        let usual = bd(&cal, line.qe_day, 7)?;
+        let usual = bd_outcomes(&cal, line.qe_day, 7)?;
         let first = if line.first_to_fund {
-            Some(bd(&cal, line.qe_day, 20)?)
+            Some(bd_outcomes(&cal, line.qe_day, 20)?)
         } else {
             None
         };
         let next = line.next_standard_qe_day;
         let cycle = match (line.out_of_cycle, next) {
-            (true, Some(next)) => Some(bd(&cal, next, 7)?),
+            (true, Some(next)) => Some(bd_outcomes(&cal, next, 7)?),
             _ => None,
         };
-        let due = deadline.due.ok_or("the engine gave no due date")?;
-        // The steps restate `compute_due`, the only source of this deadline
-        // (`derive` applies no item 4): its candidates are these periods, and
-        // the usual one it omits is never later than either of the others.
-        let latest = [Some(usual), first, cycle].into_iter().flatten().max();
-        debug_assert_eq!(latest, Some(due));
+        let due_end = deadline.latest_due().ok_or("the engine gave no due date")?;
         let count_start = if deadline.pathway == OUT_OF_CYCLE {
             next.ok_or("out-of-cycle deadline has no next standard QE day")?
         } else {
             line.qe_day
         };
-        let (weekends, holidays) = not_counted(&cal, count_start, due);
+        let (weekends, holidays) = not_counted(&cal, count_start, due_end);
+        let unresolved_count = cal.unresolved_in_range(count_start, due_end).len();
         steps.extend([
             step(
                 "usual-period",
                 "SGAA 1992 s 6(1) 'usual period'; s 18C(1)(c)",
-                format!("The 7th business day after the QE day {qe}."),
-                iso(Some(usual)),
+                if usual.len() == 1 {
+                    format!("The 7th business day after the QE day {qe}.")
+                } else {
+                    format!(
+                        "The 7th business day after the QE day {qe} is unresolved ({}).",
+                        bd_range_note(&usual)
+                    )
+                },
+                bd_value(&usual),
             ),
             step(
                 "first-contribution",
                 "SGAA 1992 s 18C(2) item 1",
-                match first {
-                    Some(_) => format!(
+                match &first {
+                    Some(v) if v.len() == 1 => format!(
                         "The first eligible contribution to this fund: the 20th business \
                          day after the QE day {qe}."
                     ),
+                    Some(v) => format!(
+                        "The first eligible contribution to this fund: the 20th business \
+                         day after the QE day {qe} is unresolved ({}).",
+                        bd_range_note(v)
+                    ),
                     None => "Not claimed: not the first eligible contribution to this fund.".into(),
                 },
-                iso(first),
+                first.as_deref().map_or(Value::Null, bd_value),
             ),
             step(
                 "out-of-cycle",
                 "SGAA 1992 s 18C(2) item 2; F2026L00784 s 5",
-                match (cycle, next) {
-                    (Some(_), Some(next)) => format!(
+                match (&cycle, next) {
+                    (Some(v), Some(next)) if v.len() == 1 => format!(
                         "Out-of-cycle earnings: the usual period of the next subsequent \
                          non-out-of-cycle QE payment on {}, its 7th business day.",
                         next.isoformat()
                     ),
+                    (Some(v), Some(next)) => format!(
+                        "Out-of-cycle earnings: the 7th business day after {} is \
+                         unresolved ({}).",
+                        next.isoformat(),
+                        bd_range_note(v)
+                    ),
                     _ => "Not claimed: the out-of-cycle flag is not set.".into(),
                 },
-                iso(cycle),
+                cycle.as_deref().map_or(Value::Null, bd_value),
             ),
             step(
                 "item-4",
@@ -212,10 +246,11 @@ pub fn derive(input: &Value) -> Result<Value, String> {
                 format!(
                     "Not counted for the {} period after {} up to {}: weekend days, \
                      {weekends}; weekday public holidays for the whole of a State or \
-                     Territory, {}. A holiday not yet confirmed is counted as a business day.",
+                     Territory, {}; unresolved holidays in range, {unresolved_count}. \
+                     A holiday not yet confirmed is counted as a business day unless marked unresolved.",
                     pathway_words(&deadline.pathway),
                     count_start.isoformat(),
-                    due.isoformat(),
+                    due_end.isoformat(),
                     holidays.len()
                 ),
                 json!(holidays),
@@ -225,15 +260,19 @@ pub fn derive(input: &Value) -> Result<Value, String> {
                 match deadline.pathway.as_str() {
                     EXTENDED_20BD => "SGAA 1992 s 18C(2) item 1",
                     OUT_OF_CYCLE => "SGAA 1992 s 18C(2) item 2; F2026L00784 s 5",
-                    // USUAL_7BD: no item 4 here, and SKIP_DB took the branch above.
+                    LATEST_APPLICABLE => "SGAA 1992 s 18C(2); F2026L00784 s 5",
                     _ => "SGAA 1992 s 18C(1)(c); s 6(1)",
                 },
-                format!(
-                    "The latest period that applies, the {} period: the fund must receive \
-                     the contribution by the end of this day.",
-                    pathway_words(&deadline.pathway)
-                ),
-                iso(Some(due)),
+                if let Some(note) = &deadline.due_date_note {
+                    note.clone()
+                } else {
+                    format!(
+                        "The latest period that applies, the {} period: the fund must receive \
+                         the contribution by the end of this day.",
+                        pathway_words(&deadline.pathway)
+                    )
+                },
+                iso(deadline.due),
             ),
         ]);
     }
@@ -357,30 +396,62 @@ mod tests {
 
     #[test]
     fn excluded_days_belong_to_the_selected_deadline_window() {
-        for (next, first, due, pathway, dates, weekends) in [
-            ("2027-01-04", false, "2027-01-13", OUT_OF_CYCLE, vec![], 2),
+        for (qe_day, next, first, due, pathway, dates, weekends, span_end) in [
             (
+                "2026-12-23",
                 "2027-01-04",
-                true,
-                "2027-01-25",
-                EXTENDED_20BD,
-                vec!["2026-12-25", "2026-12-28", "2027-01-01"],
-                10,
+                false,
+                Some("2027-01-13"),
+                OUT_OF_CYCLE,
+                vec![],
+                2,
+                "2027-01-13",
             ),
             (
+                "2026-12-23",
+                "2027-01-04",
+                true,
+                None,
+                EXTENDED_20BD,
+                vec!["2026-12-25", "2026-12-28", "2027-01-01", "2027-01-26"],
+                10,
+                "2027-01-28",
+            ),
+            (
+                "2027-03-19",
+                "2027-04-06",
+                true,
+                Some("2027-04-20"),
+                EXTENDED_20BD,
+                vec!["2027-03-26", "2027-03-29"],
+                10,
+                "2027-04-20",
+            ),
+            (
+                "2027-03-19",
+                "2027-04-09",
+                true,
+                Some("2027-04-20"),
+                OUT_OF_CYCLE,
+                vec![],
+                4,
+                "2027-04-20",
+            ),
+            (
+                "2026-12-23",
                 "2027-01-25",
                 true,
-                "2027-02-04",
+                Some("2027-02-04"),
                 OUT_OF_CYCLE,
                 vec!["2027-01-26"],
                 2,
+                "2027-02-04",
             ),
-            ("2027-01-14", true, "2027-01-25", OUT_OF_CYCLE, vec![], 4),
         ] {
-            let d = derive(&json!({"qe_day": "2026-12-23", "out_of_cycle": true,
+            let d = derive(&json!({"qe_day": qe_day, "out_of_cycle": true,
                 "next_standard_qe_day": next, "first_to_fund": first}))
             .unwrap();
-            assert_eq!(d["result"]["due"], due);
+            assert_eq!(d["result"]["due"], json!(due), "{qe_day} {next}");
             assert_eq!(d["result"]["pathway"], pathway);
             let step = d["steps"]
                 .as_array()
@@ -398,11 +469,11 @@ mod tests {
             let start = if pathway == OUT_OF_CYCLE {
                 next
             } else {
-                "2026-12-23"
+                qe_day
             };
             let working = step["working"].as_str().unwrap();
             assert!(
-                working.contains(&format!("after {start} up to {due}")),
+                working.contains(&format!("after {start} up to {span_end}")),
                 "{working}"
             );
             assert!(

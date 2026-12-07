@@ -45,15 +45,26 @@ fn dec(text: &str) -> Decimal {
 }
 
 fn check_business_days(cal: &BusinessCalendar, start: Date, count: i64) {
-    let result = cal.add_business_days(start, count).unwrap();
+    let outcomes = cal.add_business_days_scenarios(start, count).unwrap();
+    let settled = cal.add_business_days(start, count);
+    if outcomes.possible.len() > 1 {
+        let err = settled.unwrap_err().message();
+        assert!(err.contains("unresolved holiday"), "{err}");
+        assert!(!outcomes.active_unresolved.is_empty());
+        for u in &outcomes.active_unresolved {
+            assert_eq!(cal.is_business_day(u.day), None, "{}", u.day.isoformat());
+        }
+        return;
+    }
+    let result = settled.unwrap();
     if count == 0 {
         assert_eq!(result, start);
         return;
     }
     assert!(result > start);
-    assert!(cal.is_business_day(result));
+    assert_eq!(cal.is_business_day(result), Some(true));
     let elapsed = result.days_since(start);
-    let business = |offset: i64| cal.is_business_day(start.add_days(offset).unwrap());
+    let business = |offset: i64| cal.is_business_day(start.add_days(offset).unwrap()) == Some(true);
     let counted = (1..=elapsed).filter(|o| business(*o)).count() as i64;
     let before = (1..elapsed).filter(|o| business(*o)).count() as i64;
     assert_eq!(counted, count, "{} + {count}", start.isoformat());
@@ -275,7 +286,14 @@ fn check_sanity(result: &Value) {
     }
     if verdict == "ON_TIME" {
         assert_eq!(days_late(result), 0, "{result}");
-        let due = result["deadline"]["due"].as_str().unwrap();
+        let due = result["deadline"]["due"]
+            .as_str()
+            .or_else(|| {
+                result["deadline"]["possible_dues"]
+                    .as_array()
+                    .and_then(|a| a.first()?.as_str())
+            })
+            .unwrap();
         assert!(
             result["line"]["received"].as_str().unwrap() <= due,
             "{result}"
@@ -297,17 +315,29 @@ fn a_later_receipt_never_improves_timeliness() {
         let first = assessed(received(&case, earlier, case.cents), as_at);
         let second = assessed(received(&case, later, case.cents), as_at);
         let rank = |result: &Value| match result["verdict"].as_str().unwrap() {
-            "ON_TIME" => 0,
-            "LATE" => 1,
+            "ON_TIME" => (0u8, 0u8),
+            "LATE" => (1, 1),
+            "UNKNOWN" if result["deadline"]["status"] == "UNRESOLVED" => {
+                let h = result["horizon_verdicts"].as_array().unwrap();
+                match (h[0].as_str().unwrap(), h[1].as_str().unwrap()) {
+                    ("LATE", "ON_TIME") => (0, 1),
+                    ("LATE", "LATE") => (1, 1),
+                    other => panic!("unexpected unresolved horizon_verdicts {other:?}: {result}"),
+                }
+            }
             other => panic!("{other} from a whole receipt: {result}"),
         };
-        assert!(rank(&first) <= rank(&second), "{case:?} {first} {second}");
-        assert!(days_late(&first) <= days_late(&second), "{case:?}");
-        assert!(figure(&first, "low") <= figure(&second, "low"), "{case:?}");
-        assert!(
-            figure(&first, "high") <= figure(&second, "high"),
-            "{case:?}"
-        );
+        let (f0, f1) = rank(&first);
+        let (s0, s1) = rank(&second);
+        assert!(f0 <= s0 && f1 <= s1, "{case:?} {first} {second}");
+        if first["verdict"] != "UNKNOWN" && second["verdict"] != "UNKNOWN" {
+            assert!(days_late(&first) <= days_late(&second), "{case:?}");
+            assert!(figure(&first, "low") <= figure(&second, "low"), "{case:?}");
+            assert!(
+                figure(&first, "high") <= figure(&second, "high"),
+                "{case:?}"
+            );
+        }
     }
 }
 
@@ -373,17 +403,29 @@ fn a_first_contribution_never_shortens_the_deadline() {
     let mut rng = Rng(campaign_seed(0xFAD2));
     for _ in 0..RUNS {
         let mut case = case(&mut rng);
-        let due = |case: &Case| {
+        let bounds = |case: &Case| -> (String, String) {
             let deadline = api::evaluate("compute-due", &json!({"line": line(case)})).unwrap();
-            deadline["due"].as_str().unwrap().to_string()
+            if let Some(s) = deadline["due"].as_str() {
+                (s.to_string(), s.to_string())
+            } else {
+                let list: Vec<String> = deadline["possible_dues"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|v| v.as_str().unwrap().to_string())
+                    .collect();
+                (list[0].clone(), list.last().unwrap().clone())
+            }
         };
         case.first_to_fund = false;
-        let usual = due(&case);
+        let (usual_min, usual_max) = bounds(&case);
         case.first_to_fund = true;
-        assert!(usual <= due(&case), "{case:?}");
+        let (first_min, first_max) = bounds(&case);
+        assert!(usual_min <= first_min && usual_max <= first_max, "{case:?}");
         let mut next_day = case.clone();
         next_day.qe_day = after(case.qe_day, 1);
-        assert!(due(&case) <= due(&next_day), "{case:?}");
+        let (next_min, next_max) = bounds(&next_day);
+        assert!(first_min <= next_min && first_max <= next_max, "{case:?}");
     }
 }
 

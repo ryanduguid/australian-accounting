@@ -59,11 +59,11 @@ const PAYDAYS: [Payday; 3] = [
         first: "2026-09-03",
         past_calendar: false,
     },
-    // 25 and 28 December stop the count, then 1 January.
+    // Good Friday (26 Mar) and Easter Monday (29 Mar) stop the count, with no unresolved day.
     Payday {
-        qe: "2026-12-17",
-        usual: "2026-12-30",
-        first: "2027-01-19",
+        qe: "2027-03-19",
+        usual: "2027-04-01",
+        first: "2027-04-20",
         past_calendar: false,
     },
     // Due after 31 August 2027, the last day the calendar is complete.

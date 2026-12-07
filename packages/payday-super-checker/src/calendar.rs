@@ -10,8 +10,9 @@
 //!
 //! One national calendar for every employer, regardless of location. The
 //! holiday table ships in data/business_days.json, compiled into the binary.
-//! Part-day holidays are treated as business days; regional holidays never
-//! appear in the table.
+//! Weekdays with unsettled s 6(1) status (part-day or locally replaced
+//! statewide holidays) sit in unresolved_days until confirmed; settled
+//! regional holidays never appear in non_business_days.
 
 use std::collections::BTreeMap;
 
@@ -34,6 +35,27 @@ pub struct Holiday {
     pub provisional: bool,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnresolvedDay {
+    pub day: Date,
+    pub name: String,
+    pub jurisdictions: Vec<String>,
+    pub reason: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DayStatus {
+    BusinessDay,
+    NonBusinessDay,
+    Unresolved(UnresolvedDay),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BusinessDayOutcomes {
+    pub possible: Vec<Date>,
+    pub active_unresolved: Vec<UnresolvedDay>,
+}
+
 fn calendar_error(message: String) -> Failure {
     Failure::Value(message)
 }
@@ -44,6 +66,7 @@ fn calendar_error(message: String) -> Failure {
 #[derive(Clone, Debug, PartialEq)]
 pub struct BusinessCalendar {
     holidays: BTreeMap<Date, Holiday>,
+    unresolved: BTreeMap<Date, UnresolvedDay>,
     pub verified_from: Date,
     pub verified_until: Date,
     pub coverage_until: Date,
@@ -63,26 +86,70 @@ impl BusinessCalendar {
         let declared = coverage_until.unwrap_or(verified_until);
         BusinessCalendar {
             holidays: table,
+            unresolved: BTreeMap::new(),
             verified_from,
             verified_until,
             coverage_until: verified_until.max(declared),
         }
     }
 
+    pub fn with_unresolved(mut self, unresolved: Vec<UnresolvedDay>) -> BusinessCalendar {
+        for entry in unresolved {
+            if !self
+                .holidays
+                .get(&entry.day)
+                .is_some_and(|h| !h.provisional)
+            {
+                self.unresolved.insert(entry.day, entry);
+            }
+        }
+        self
+    }
+
     pub fn holidays(&self) -> impl Iterator<Item = &Holiday> {
         self.holidays.values()
     }
 
-    pub fn is_business_day(&self, d: Date) -> bool {
-        if d.weekday() >= 5 {
-            return false;
-        }
-        // An unconfirmed date must not extend a statutory deadline.
-        self.holidays.get(&d).is_none_or(|h| h.provisional)
+    pub fn unresolved_days(&self) -> impl Iterator<Item = &UnresolvedDay> {
+        self.unresolved.values()
     }
 
-    /// The n-th business day after d; d itself is never counted.
-    pub fn add_business_days(&self, d: Date, n: i64) -> Result<Date> {
+    /// Active unresolved weekdays strictly after `start` up to and including `end`.
+    pub fn unresolved_in_range(&self, start: Date, end: Date) -> Vec<UnresolvedDay> {
+        self.unresolved
+            .values()
+            .filter(|u| {
+                u.day > start
+                    && u.day <= end
+                    && u.day.weekday() < 5
+                    && !self.holidays.get(&u.day).is_some_and(|h| !h.provisional)
+            })
+            .cloned()
+            .collect()
+    }
+
+    pub fn day_status(&self, d: Date) -> DayStatus {
+        if d.weekday() >= 5 || self.holidays.get(&d).is_some_and(|h| !h.provisional) {
+            DayStatus::NonBusinessDay
+        } else if let Some(u) = self.unresolved.get(&d) {
+            DayStatus::Unresolved(u.clone())
+        } else {
+            DayStatus::BusinessDay
+        }
+    }
+
+    /// `Some(true)` / `Some(false)` when settled under s 6(1), or `None` when unresolved.
+    pub fn is_business_day(&self, d: Date) -> Option<bool> {
+        match self.day_status(d) {
+            DayStatus::BusinessDay => Some(true),
+            DayStatus::NonBusinessDay => Some(false),
+            DayStatus::Unresolved(_) => None,
+        }
+    }
+
+    /// The n-th business day after d under an explicit set of unresolved dates treated
+    /// as non-business days; d itself is never counted.
+    pub fn add_business_days_excluding(&self, d: Date, n: i64, excluded: &[Date]) -> Result<Date> {
         if n < 0 {
             return Err(calendar_error("n must be >= 0".into()));
         }
@@ -90,11 +157,84 @@ impl BusinessCalendar {
         let mut counted = 0;
         while counted < n {
             cur = cur.add_days(1)?;
-            if self.is_business_day(cur) {
+            let settled_non_business =
+                cur.weekday() >= 5 || self.holidays.get(&cur).is_some_and(|h| !h.provisional);
+            if !settled_non_business && !excluded.contains(&cur) {
                 counted += 1;
             }
         }
         Ok(cur)
+    }
+
+    /// All distinct candidate end dates across subsets of active unresolved weekdays.
+    pub fn add_business_days_scenarios(&self, d: Date, n: i64) -> Result<BusinessDayOutcomes> {
+        if n < 0 {
+            return Err(calendar_error("n must be >= 0".into()));
+        }
+        if n == 0 {
+            return Ok(BusinessDayOutcomes {
+                possible: vec![d],
+                active_unresolved: Vec::new(),
+            });
+        }
+        let earliest = self.add_business_days_excluding(d, n, &[])?;
+        let all_unresolved: Vec<Date> = self.unresolved.keys().copied().collect();
+        let latest = self.add_business_days_excluding(d, n, &all_unresolved)?;
+        if earliest == latest {
+            return Ok(BusinessDayOutcomes {
+                possible: vec![earliest],
+                active_unresolved: Vec::new(),
+            });
+        }
+        let active = self.unresolved_in_range(d, latest);
+        if active.len() > 16 {
+            return Err(calendar_error(format!(
+                "too many unresolved days ({}) between {} and {}",
+                active.len(),
+                d.isoformat(),
+                latest.isoformat()
+            )));
+        }
+        let mut possible = Vec::new();
+        for mask in 0..(1usize << active.len()) {
+            let excluded: Vec<Date> = active
+                .iter()
+                .enumerate()
+                .filter(|(idx, _)| (mask >> idx) & 1 == 1)
+                .map(|(_, u)| u.day)
+                .collect();
+            let end = self.add_business_days_excluding(d, n, &excluded)?;
+            if !possible.contains(&end) {
+                possible.push(end);
+            }
+        }
+        possible.sort();
+        Ok(BusinessDayOutcomes {
+            possible,
+            active_unresolved: active,
+        })
+    }
+
+    /// The n-th business day after d; fails closed when an unresolved holiday affects it.
+    pub fn add_business_days(&self, d: Date, n: i64) -> Result<Date> {
+        let outcomes = self.add_business_days_scenarios(d, n)?;
+        if outcomes.possible.len() == 1 {
+            return Ok(outcomes.possible[0]);
+        }
+        let dates: Vec<String> = outcomes
+            .active_unresolved
+            .iter()
+            .map(|u| format!("{} ({})", u.day.isoformat(), u.name))
+            .collect();
+        let candidates: Vec<String> = outcomes.possible.iter().map(|p| p.isoformat()).collect();
+        Err(calendar_error(format!(
+            "cannot settle a single date for {n} business day(s) after {}: \
+             unresolved holiday(s) {} leave possible dates {}; confirm and apply \
+             --holidays-override",
+            d.isoformat(),
+            dates.join(", "),
+            candidates.join(", ")
+        )))
     }
 
     /// Unconfirmed holidays in [start, end].
@@ -260,12 +400,67 @@ pub fn load_calendar(override_path: Option<&str>) -> Result<BusinessCalendar> {
     load_from(BUNDLED, override_path)
 }
 
+fn parse_unresolved_entry(e: &Raw, at: &str) -> Result<UnresolvedDay> {
+    let holiday = parse_entry(e, at)?;
+    let reason = match e.get("reason") {
+        None => "UNRESOLVED".to_string(),
+        Some(Raw::Str(s)) if !pytext::strip(s).is_empty() => pytext::strip(s).to_string(),
+        Some(_) => {
+            return Err(calendar_error(format!(
+                "{at} has an invalid unresolved reason"
+            )));
+        }
+    };
+    Ok(UnresolvedDay {
+        day: holiday.day,
+        name: holiday.name,
+        jurisdictions: holiday.jurisdictions,
+        reason,
+    })
+}
+
+fn parse_unresolved_list(doc: &Raw, holidays: &[Holiday]) -> Result<Vec<UnresolvedDay>> {
+    let Some(raw) = doc.get("unresolved_days") else {
+        return Ok(Vec::new());
+    };
+    let Raw::List(entries) = raw else {
+        return Err(calendar_error(format!(
+            "{BUNDLED_PATH}: 'unresolved_days' must be a list of unresolved entries"
+        )));
+    };
+    let mut out: Vec<UnresolvedDay> = Vec::new();
+    for (n, entry) in entries.iter().enumerate() {
+        let item = parse_unresolved_entry(entry, &format!("bundled unresolved entry {}", n + 1))?;
+        if out.iter().any(|u| u.day == item.day) {
+            return Err(calendar_error(format!(
+                "bundled calendar contains duplicate unresolved date {}",
+                item.day.isoformat()
+            )));
+        }
+        if holidays.iter().any(|h| h.day == item.day && !h.provisional) {
+            return Err(calendar_error(format!(
+                "bundled calendar marks settled holiday {} as unresolved",
+                item.day.isoformat()
+            )));
+        }
+        out.push(item);
+    }
+    Ok(out)
+}
+
 fn load_from(text: &str, override_path: Option<&str>) -> Result<BusinessCalendar> {
     let (mut holidays, doc) = bundled(text)?;
+    let mut unresolved = parse_unresolved_list(&doc, &holidays)?;
     let mut declared_until = None;
     if let Some(path) = override_path {
         let doc = csv_io::load_json(path, |e| format!("{path} is not valid JSON: {e}"))?;
-        apply_override(&mut holidays, &mut declared_until, &doc, path)?;
+        apply_override_with_unresolved(
+            &mut holidays,
+            &mut unresolved,
+            &mut declared_until,
+            &doc,
+            path,
+        )?;
     }
     let verified_from = calendar_date(
         doc.get("verified_from").expect("checked"),
@@ -277,17 +472,77 @@ fn load_from(text: &str, override_path: Option<&str>) -> Result<BusinessCalendar
         "verified_until",
         BUNDLED_PATH,
     )?;
-    Ok(BusinessCalendar::new(
-        holidays,
-        verified_from,
-        verified_until,
-        declared_until,
-    ))
+    Ok(
+        BusinessCalendar::new(holidays, verified_from, verified_until, declared_until)
+            .with_unresolved(unresolved),
+    )
 }
 
 /// Apply a parsed override document named `path` in messages.
 pub fn apply_override(
     holidays: &mut Vec<Holiday>,
+    declared_until: &mut Option<Date>,
+    doc: &Raw,
+    path: &str,
+) -> Result<()> {
+    apply_override_with_unresolved(holidays, &mut Vec::new(), declared_until, doc, path)
+}
+
+fn apply_override_adds(
+    holidays: &mut Vec<Holiday>,
+    unresolved: &mut Vec<UnresolvedDay>,
+    add: &[Raw],
+    path: &str,
+) -> Result<()> {
+    let mut added: Vec<Date> = Vec::new();
+    for (n, e) in add.iter().enumerate() {
+        let h = parse_entry(e, &format!("{path} add entry {}", n + 1))?;
+        if added.contains(&h.day) {
+            return Err(calendar_error(format!(
+                "override adds duplicate date {}",
+                h.day.isoformat()
+            )));
+        }
+        added.push(h.day);
+        if !h.provisional {
+            unresolved.retain(|u| u.day != h.day);
+        }
+        put(holidays, h);
+    }
+    Ok(())
+}
+
+fn apply_override_removes(
+    holidays: &mut Vec<Holiday>,
+    unresolved: &mut Vec<UnresolvedDay>,
+    remove: &[Raw],
+    path: &str,
+) -> Result<()> {
+    for (n, iso) in remove.iter().enumerate() {
+        let Some(day) = canonical_date(iso) else {
+            return Err(calendar_error(format!(
+                "{path} remove entry {} is {}; write it as YYYY-MM-DD",
+                n + 1,
+                iso.py_repr()
+            )));
+        };
+        if let Some(at) = holidays.iter().position(|h| h.day == day) {
+            holidays.remove(at);
+        } else if let Some(at) = unresolved.iter().position(|u| u.day == day) {
+            unresolved.remove(at);
+        } else {
+            return Err(calendar_error(format!(
+                "override removes {}, which is not in the table",
+                iso.py_str()
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn apply_override_with_unresolved(
+    holidays: &mut Vec<Holiday>,
+    unresolved: &mut Vec<UnresolvedDay>,
     declared_until: &mut Option<Date>,
     doc: &Raw,
     path: &str,
@@ -313,47 +568,18 @@ pub fn apply_override(
         *declared_until = Some(calendar_date(raw, "verified_until", path)?);
     }
     let empty = Raw::List(Vec::new());
-    let add = doc.get("add").unwrap_or(&empty);
-    let remove = doc.get("remove").unwrap_or(&empty);
-    let Raw::List(add) = add else {
+    let Raw::List(add) = doc.get("add").unwrap_or(&empty) else {
         return Err(calendar_error(format!(
             "{path}: 'add' must be a list of entries"
         )));
     };
-    let Raw::List(remove) = remove else {
+    let Raw::List(remove) = doc.get("remove").unwrap_or(&empty) else {
         return Err(calendar_error(format!(
             "{path}: 'remove' must be a list of dates"
         )));
     };
-    let mut added: Vec<Date> = Vec::new();
-    for (n, e) in add.iter().enumerate() {
-        let h = parse_entry(e, &format!("{path} add entry {}", n + 1))?;
-        if added.contains(&h.day) {
-            return Err(calendar_error(format!(
-                "override adds duplicate date {}",
-                h.day.isoformat()
-            )));
-        }
-        added.push(h.day);
-        put(holidays, h);
-    }
-    for (n, iso) in remove.iter().enumerate() {
-        let Some(day) = canonical_date(iso) else {
-            return Err(calendar_error(format!(
-                "{path} remove entry {} is {}; write it as YYYY-MM-DD",
-                n + 1,
-                iso.py_repr()
-            )));
-        };
-        let Some(at) = holidays.iter().position(|h| h.day == day) else {
-            return Err(calendar_error(format!(
-                "override removes {}, which is not in the table",
-                iso.py_str()
-            )));
-        };
-        holidays.remove(at);
-    }
-    Ok(())
+    apply_override_adds(holidays, unresolved, add, path)?;
+    apply_override_removes(holidays, unresolved, remove, path)
 }
 
 #[cfg(test)]
@@ -375,18 +601,21 @@ mod tests {
     fn only_whole_of_state_holidays_and_weekends_stop_the_clock() {
         let cal = load_calendar(None).unwrap();
         // Weekends; the Ekka (Brisbane only); WA Day, NT Picnic Day and the
-        // AFL grand final eve holiday; WA's King's Birthday and Melbourne
-        // Cup Day, which parts of their States replace.
+        // AFL grand final eve holiday; and the four 2026 weekdays left unresolved
+        // under s 6(1) (WA King's Birthday, Melbourne Cup Day, Christmas Eve evening
+        // and New Year's Eve evening).
         for (date, business) in [
-            (day(2026, 8, 8), false),
-            (day(2026, 8, 9), false),
-            (day(2026, 8, 10), true),
-            (day(2026, 8, 12), true),
-            (day(2027, 6, 7), false),
-            (day(2026, 8, 3), false),
-            (day(2026, 9, 25), false),
-            (day(2026, 9, 28), true),
-            (day(2026, 11, 3), true),
+            (day(2026, 8, 8), Some(false)),
+            (day(2026, 8, 9), Some(false)),
+            (day(2026, 8, 10), Some(true)),
+            (day(2026, 8, 12), Some(true)),
+            (day(2027, 6, 7), Some(false)),
+            (day(2026, 8, 3), Some(false)),
+            (day(2026, 9, 25), Some(false)),
+            (day(2026, 9, 28), None),
+            (day(2026, 11, 3), None),
+            (day(2026, 12, 24), None),
+            (day(2026, 12, 31), None),
         ] {
             assert_eq!(cal.is_business_day(date), business, "{}", date.isoformat());
         }
@@ -523,5 +752,124 @@ mod tests {
             };
             assert_eq!(got, expected, "{text}");
         }
+    }
+
+    #[test]
+    fn unresolved_calendar_parsing_rejects_malformed_entries_and_negative_days() {
+        let cal = load_calendar(None).unwrap();
+        assert_eq!(
+            cal.add_business_days_excluding(day(2026, 8, 10), -1, &[])
+                .unwrap_err()
+                .message(),
+            "n must be >= 0"
+        );
+        for (text, expected) in [
+            (
+                r#"{"non_business_days": [], "verified_from": "2026-07-01", "verified_until": "2027-08-31", "unresolved_days": {"bad": 1}}"#,
+                "data/business_days.json: 'unresolved_days' must be a list of unresolved entries",
+            ),
+            (
+                r#"{"non_business_days": [], "verified_from": "2026-07-01", "verified_until": "2027-08-31", "unresolved_days": [{"date": "2026-09-28", "name": "KB", "jurisdictions": ["WA"], "reason": 5}]}"#,
+                "bundled unresolved entry 1 has an invalid unresolved reason",
+            ),
+            (
+                r#"{"non_business_days": [], "verified_from": "2026-07-01", "verified_until": "2027-08-31", "unresolved_days": [{"date": "2026-09-28", "name": "KB", "jurisdictions": ["WA"]}, {"date": "2026-09-28", "name": "KB2", "jurisdictions": ["WA"]}]}"#,
+                "bundled calendar contains duplicate unresolved date 2026-09-28",
+            ),
+            (
+                r#"{"non_business_days": [{"date": "2026-09-25", "name": "AFL", "jurisdictions": ["VIC"], "provisional": false}], "verified_from": "2026-07-01", "verified_until": "2027-08-31", "unresolved_days": [{"date": "2026-09-25", "name": "AFL", "jurisdictions": ["VIC"], "reason": "X"}]}"#,
+                "bundled calendar marks settled holiday 2026-09-25 as unresolved",
+            ),
+        ] {
+            assert_eq!(
+                load_from(text, None).unwrap_err().message(),
+                expected,
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn with_unresolved_defaults_reason_and_ignores_confirmed_holidays() {
+        let minimal = load_from(
+            r#"{"non_business_days": [{"date": "2026-08-03", "name": "Picnic", "jurisdictions": ["NT"], "provisional": false}], "verified_from": "2026-07-01", "verified_until": "2027-08-31", "unresolved_days": [{"date": "2026-09-28", "name": "KB", "jurisdictions": ["WA"]}]}"#,
+            None,
+        )
+        .unwrap()
+        .with_unresolved(vec![
+            UnresolvedDay {
+                day: day(2026, 8, 3),
+                name: "Ignored".into(),
+                jurisdictions: vec!["NT".into()],
+                reason: "UNRESOLVED".into(),
+            },
+            UnresolvedDay {
+                day: day(2026, 11, 3),
+                name: "Cup".into(),
+                jurisdictions: vec!["VIC".into()],
+                reason: "UNRESOLVED".into(),
+            },
+        ]);
+        assert_eq!(minimal.is_business_day(day(2026, 8, 3)), Some(false));
+        assert_eq!(minimal.is_business_day(day(2026, 9, 28)), None);
+        assert_eq!(minimal.is_business_day(day(2026, 11, 3)), None);
+    }
+
+    #[test]
+    fn apply_override_with_unresolved_handles_provisional_adds_and_removes() {
+        let (mut holidays, _) = bundled(BUNDLED).unwrap();
+        let make = |d, name, jur: &str, reason: &str| UnresolvedDay {
+            day: d,
+            name: String::from(name),
+            jurisdictions: vec![jur.into()],
+            reason: reason.into(),
+        };
+        let mut unresolved = vec![
+            make(day(2026, 9, 28), "King's Birthday", "WA", "LOCAL"),
+            make(day(2026, 11, 3), "Melbourne Cup", "VIC", "LOCAL"),
+            make(day(2026, 12, 24), "Christmas Eve", "SA", "PART_DAY"),
+        ];
+        let patch = Raw::from_json(
+            &crate::pyjson::loads(
+                r#"{"add": [{"date": "2026-09-28", "name": "King's Birthday", "jurisdictions": ["WA"], "provisional": false}, {"date": "2026-12-24", "name": "Christmas Eve", "jurisdictions": ["SA"], "provisional": true}], "remove": ["2026-11-03"]}"#,
+            )
+            .unwrap(),
+        );
+        apply_override_with_unresolved(
+            &mut holidays,
+            &mut unresolved,
+            &mut None,
+            &patch,
+            "ov.json",
+        )
+        .unwrap();
+        assert_eq!(unresolved.len(), 1);
+        assert_eq!(unresolved[0].day, day(2026, 12, 24));
+    }
+
+    #[test]
+    fn add_business_days_scenarios_caps_more_than_16_unresolved_days() {
+        let mut many = Vec::new();
+        let mut cur = day(2026, 8, 10);
+        while many.len() < 17 {
+            if cur.weekday() < 5 {
+                many.push(UnresolvedDay {
+                    day: cur,
+                    name: "Unresolved".into(),
+                    jurisdictions: vec!["ALL".into()],
+                    reason: "TEST".into(),
+                });
+            }
+            cur = cur.add_days(1).unwrap();
+        }
+        let crowded = BusinessCalendar::new(vec![], day(2026, 7, 1), day(2027, 8, 31), None)
+            .with_unresolved(many);
+        assert!(
+            crowded
+                .add_business_days_scenarios(day(2026, 8, 7), 1)
+                .unwrap_err()
+                .message()
+                .contains("too many unresolved days")
+        );
     }
 }
