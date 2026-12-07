@@ -147,140 +147,50 @@ fn schedule_8_examples_through_schedule_9() {
 /// a fortnight and $5,793.67 a month from 1 July 2026) enter its first rate.
 #[test]
 fn each_threshold_selects_its_coefficients() {
-    for (year, loan, earnings, period, a, b, expected) in [
-        ("2026-27", loan_2026(), "1336.99", "weekly", "0", "0", 0),
+    for (year, loan, rows) in [
         (
             "2026-27",
             loan_2026(),
-            "1337.00",
-            "weekly",
-            "0.15",
-            "200.5615",
-            0,
-        ),
-        (
-            "2026-27",
-            loan_2026(),
-            "2493.00",
-            "weekly",
-            "0.15",
-            "200.5615",
-            174,
-        ),
-        (
-            "2026-27",
-            loan_2026(),
-            "2494.00",
-            "weekly",
-            "0.17",
-            "250.4527",
-            174,
-        ),
-        (
-            "2026-27",
-            loan_2026(),
-            "3576.00",
-            "weekly",
-            "0.17",
-            "250.4527",
-            358,
-        ),
-        (
-            "2026-27",
-            loan_2026(),
-            "3577.00",
-            "weekly",
-            "0.10",
-            "0",
-            358,
-        ),
-        (
-            "2026-27",
-            loan_2026(),
-            "2673.99",
-            "fortnightly",
-            "0",
-            "0",
-            0,
-        ),
-        (
-            "2026-27",
-            loan_2026(),
-            "2674.00",
-            "fortnightly",
-            "0.15",
-            "200.5615",
-            0,
-        ),
-        ("2026-27", loan_2026(), "5793.66", "monthly", "0", "0", 0),
-        (
-            "2026-27",
-            loan_2026(),
-            "5793.67",
-            "monthly",
-            "0.15",
-            "200.5615",
-            0,
-        ),
-        ("2025-26", loan_2025(), "1287.99", "weekly", "0", "0", 0),
-        (
-            "2025-26",
-            loan_2025(),
-            "1288.00",
-            "weekly",
-            "0.15",
-            "193.2692",
-            0,
+            &[
+                ("1336.99", "weekly", "0", "0", 0),
+                ("1337.00", "weekly", "0.15", "200.5615", 0),
+                ("2493.00", "weekly", "0.15", "200.5615", 174),
+                ("2494.00", "weekly", "0.17", "250.4527", 174),
+                ("3576.00", "weekly", "0.17", "250.4527", 358),
+                ("3577.00", "weekly", "0.10", "0", 358),
+                ("2673.99", "fortnightly", "0", "0", 0),
+                ("2674.00", "fortnightly", "0.15", "200.5615", 0),
+                ("5793.66", "monthly", "0", "0", 0),
+                ("5793.67", "monthly", "0.15", "200.5615", 0),
+            ][..],
         ),
         (
             "2025-26",
             loan_2025(),
-            "2402.00",
-            "weekly",
-            "0.15",
-            "193.2692",
-            167,
-        ),
-        (
-            "2025-26",
-            loan_2025(),
-            "2403.00",
-            "weekly",
-            "0.17",
-            "241.3462",
-            167,
-        ),
-        (
-            "2025-26",
-            loan_2025(),
-            "3446.00",
-            "weekly",
-            "0.17",
-            "241.3462",
-            345,
-        ),
-        (
-            "2025-26",
-            loan_2025(),
-            "3447.00",
-            "weekly",
-            "0.10",
-            "0",
-            345,
+            &[
+                ("1287.99", "weekly", "0", "0", 0),
+                ("1288.00", "weekly", "0.15", "193.2692", 0),
+                ("2402.00", "weekly", "0.15", "193.2692", 167),
+                ("2403.00", "weekly", "0.17", "241.3462", 167),
+                ("3446.00", "weekly", "0.17", "241.3462", 345),
+                ("3447.00", "weekly", "0.10", "0", 345),
+            ][..],
         ),
     ] {
-        let result = run(&facts(earnings, period, "couple", year, loan.clone()));
-        let rates = &result["rates"];
-        assert_eq!(
-            (&rates["component_a"], &rates["component_b"]),
-            (&json!(a), &json!(b)),
-            "{year} {earnings} {period}"
-        );
-        assert_eq!(
-            component(earnings, period, "couple", year, loan),
-            expected,
-            "{year} {earnings} {period}"
-        );
+        for &(earnings, period, a, b, expected) in rows {
+            let result = run(&facts(earnings, period, "couple", year, loan.clone()));
+            let rates = &result["rates"];
+            assert_eq!(
+                (&rates["component_a"], &rates["component_b"]),
+                (&json!(a), &json!(b)),
+                "{year} {earnings} {period}"
+            );
+            assert_eq!(
+                component(earnings, period, "couple", year, loan.clone()),
+                expected,
+                "{year} {earnings} {period}"
+            );
+        }
     }
 }
 

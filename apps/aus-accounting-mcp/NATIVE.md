@@ -138,25 +138,10 @@ check result-dependent arguments. Another session tests all 24 unknown-argument
 refusals, partial receipts, input errors, all 11 rejected evidence-pack argument
 variants and recovery, checking for working-directory writes after every reply.
 
-The same test target has an explicit integration check for the native corpus
-builder. Build an expressly selected builder checkout with its `fake-http`
-feature into a separate target directory, then run:
-
-```sh
-FADDEN_SETUP_BINARY=/absolute/path/to/fadden cargo test --locked --test native_installation native_builder_fabricated_page_reaches_registered_mcp_citation_tools -- --ignored --nocapture
-```
-
-On Windows, set `$env:FADDEN_SETUP_BINARY` to the absolute executable path before
-the Cargo command. This check requires the real builder and is ignored by default
-because this repository does not contain that independent component. It copies
-both binaries, requires an observed scripted HTTP refusal before supplying the
-fabricated HTML, builds a new immutable corpus run and checks registered MCP
-search/read against the exact paragraph, source hash, date, URL and withdrawal
-observation. Child processes and owned temporary output are cleaned on success
-or failure. Set `FADDEN_SETUP_OUT` to an absolute, absent directory with an existing
-parent to retain the immutable run and `setup-report.json` for inspection. A
-selected output directory is retained even on failure. The check establishes
-neither live capture nor current law. See
+The same test target includes an ignored integration check
+(`native_builder_fabricated_page_reaches_registered_mcp_citation_tools`) that
+drives a `fake-http` builder checkout via `FADDEN_SETUP_BINARY` (with optional
+`FADDEN_SETUP_OUT` retention); see
 [the corpus connection guide](docs/corpus-setup.md) for the build command and limits.
 
 ## Retained Python tooling

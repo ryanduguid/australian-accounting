@@ -14,42 +14,24 @@ use crate::{Failure, Result, pytext, repr_list, sorted_strings};
 
 pub const ROLES: [&str; 2] = ["payroll", "super"];
 
+macro_rules! bundled_profiles {
+    ($($name:literal),+ $(,)?) => {
+        [$(($name, include_str!(concat!("../data/profiles/", $name)))),+]
+    };
+}
+
 /// The bundled profiles, by file name in sorted order, as Python globbed
 /// them. `the_bundled_profile_list_is_the_folder` keeps this list and the
 /// folder in step.
-const BUNDLED: [(&str, &str); 8] = [
-    (
-        "employment-hero-payroll.json",
-        include_str!("../data/profiles/employment-hero-payroll.json"),
-    ),
-    (
-        "employment-hero-super.json",
-        include_str!("../data/profiles/employment-hero-super.json"),
-    ),
-    (
-        "myob-ar-payroll.json",
-        include_str!("../data/profiles/myob-ar-payroll.json"),
-    ),
-    (
-        "myob-ar-super.json",
-        include_str!("../data/profiles/myob-ar-super.json"),
-    ),
-    (
-        "myob-business-payroll.json",
-        include_str!("../data/profiles/myob-business-payroll.json"),
-    ),
-    (
-        "myob-business-super.json",
-        include_str!("../data/profiles/myob-business-super.json"),
-    ),
-    (
-        "xero-payroll.json",
-        include_str!("../data/profiles/xero-payroll.json"),
-    ),
-    (
-        "xero-super.json",
-        include_str!("../data/profiles/xero-super.json"),
-    ),
+const BUNDLED: [(&str, &str); 8] = bundled_profiles![
+    "employment-hero-payroll.json",
+    "employment-hero-super.json",
+    "myob-ar-payroll.json",
+    "myob-ar-super.json",
+    "myob-business-payroll.json",
+    "myob-business-super.json",
+    "xero-payroll.json",
+    "xero-super.json",
 ];
 
 /// Canonical fields a profile may map; anything else is a typo.

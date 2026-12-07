@@ -15,7 +15,7 @@ use australian_tax_calculators::engine::{self, Arg};
 
 use super::div7a::{decimal, int, text};
 use super::{Comparison, Evaluation, Money, compare_values, dict, get, put, shown};
-use crate::client::{Client, Outcome, Status};
+use crate::client::{Client, Outcome};
 use crate::decimal::{Decimal, Signal};
 use crate::errors::CONTRACT;
 use crate::p;
@@ -319,24 +319,8 @@ pub fn evaluate_outcome(benefit: &CarBenefit, outcome: &Outcome) -> R<Comparison
         reasons,
         ..common.clone()
     };
-    match outcome.status {
-        Status::UpstreamNotFound => {
-            return Ok(with(
-                Evaluation::UnsupportedPeriod,
-                outcome.findings.clone(),
-            ));
-        }
-        Status::UpstreamUnavailable | Status::UpstreamThrottled | Status::RefusedToSend => {
-            return Ok(with(
-                Evaluation::UpstreamUnavailable,
-                outcome.findings.clone(),
-            ));
-        }
-        Status::UpstreamRefused => {
-            return Ok(with(Evaluation::ScopeMismatch, outcome.findings.clone()));
-        }
-        Status::Computed => {}
-        _ => return Ok(with(Evaluation::ContractFailure, outcome.findings.clone())),
+    if let Some(evaluation) = super::not_computed(outcome.status) {
+        return Ok(with(evaluation, outcome.findings.clone()));
     }
     let values: Money = dict(&outcome.values);
     let taxable = pts("taxable_value");
@@ -444,19 +428,12 @@ pub fn evaluate_outcome(benefit: &CarBenefit, outcome: &Outcome) -> R<Comparison
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::client::Status;
 
     #[test]
     fn a_worksheet_failure_is_raised_as_the_python_worksheet_raised_it() {
         use australian_tax_calculators::decimal::Signal as EngineSignal;
-        let shown = |e: Exc| {
-            (
-                e.class,
-                e.text
-                    .iter()
-                    .filter_map(|&c| char::from_u32(c))
-                    .collect::<String>(),
-            )
-        };
+        let shown = |e: Exc| (e.class, crate::pyvalue::points_lossy(&e.text));
         let value = engine::Error::Value {
             code: "fbt.days",
             message: "days must be positive".into(),

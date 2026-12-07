@@ -138,52 +138,25 @@ fn proportionate_share(v: &Value) -> Result<Value> {
 }
 
 fn s100a_risk(v: &Value) -> Result<Value> {
-    let mut facts = Section100AFacts::unstated();
-    for (slot, key) in [
-        (
-            &mut facts.beneficiary_is_adult_child,
-            "beneficiary_is_adult_child",
-        ),
-        (
-            &mut facts.funds_retained_by_parents_without_loan,
-            "funds_retained_by_parents_without_loan",
-        ),
-        (&mut facts.circular_flow_of_funds, "circular_flow_of_funds"),
-        (
-            &mut facts.corporate_beneficiary_unpaid_present_entitlement,
+    let facts = Section100AFacts {
+        beneficiary_is_adult_child: fact(v, "beneficiary_is_adult_child"),
+        funds_retained_by_parents_without_loan: fact(v, "funds_retained_by_parents_without_loan"),
+        circular_flow_of_funds: fact(v, "circular_flow_of_funds"),
+        corporate_beneficiary_unpaid_present_entitlement: fact(
+            v,
             "corporate_beneficiary_unpaid_present_entitlement",
         ),
-        (
-            &mut facts.beneficiary_actually_received_funds,
-            "beneficiary_actually_received_funds",
-        ),
-        (
-            &mut facts.funds_used_for_beneficiary_direct_benefit,
+        beneficiary_actually_received_funds: fact(v, "beneficiary_actually_received_funds"),
+        funds_used_for_beneficiary_direct_benefit: fact(
+            v,
             "funds_used_for_beneficiary_direct_benefit",
         ),
-        (
-            &mut facts.commercial_loan_agreement_in_place,
-            "commercial_loan_agreement_in_place",
-        ),
-        (
-            &mut facts.entitlement_applied_to_pre_18_expenses,
-            "entitlement_applied_to_pre_18_expenses",
-        ),
-        (
-            &mut facts.received_within_two_years,
-            "received_within_two_years",
-        ),
-        (
-            &mut facts.retention_scenario_conditions_met,
-            "retention_scenario_conditions_met",
-        ),
-        (
-            &mut facts.paragraph_32_exclusion_present,
-            "paragraph_32_exclusion_present",
-        ),
-    ] {
-        *slot = fact(v, key);
-    }
+        commercial_loan_agreement_in_place: fact(v, "commercial_loan_agreement_in_place"),
+        entitlement_applied_to_pre_18_expenses: fact(v, "entitlement_applied_to_pre_18_expenses"),
+        received_within_two_years: fact(v, "received_within_two_years"),
+        retention_scenario_conditions_met: fact(v, "retention_scenario_conditions_met"),
+        paragraph_32_exclusion_present: fact(v, "paragraph_32_exclusion_present"),
+    };
     let a = engine::evaluate_section100a_risk(
         text(v, "beneficiary_name")?,
         &decimal(v, "distribution_amount")?,

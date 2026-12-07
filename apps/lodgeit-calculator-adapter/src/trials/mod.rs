@@ -89,6 +89,19 @@ impl Evaluation {
     }
 }
 
+pub(crate) fn not_computed(status: crate::client::Status) -> Option<Evaluation> {
+    use crate::client::Status;
+    match status {
+        Status::UpstreamNotFound => Some(Evaluation::UnsupportedPeriod),
+        Status::UpstreamUnavailable | Status::UpstreamThrottled | Status::RefusedToSend => {
+            Some(Evaluation::UpstreamUnavailable)
+        }
+        Status::UpstreamRefused => Some(Evaluation::ScopeMismatch),
+        Status::Computed => None,
+        _ => Some(Evaluation::ContractFailure),
+    }
+}
+
 /// One case, both sides, and what the difference means.
 #[derive(Clone, Debug, Default)]
 pub struct Comparison {

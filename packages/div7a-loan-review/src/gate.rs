@@ -94,40 +94,24 @@ impl GateFacts {
     /// `GateFacts.from_mapping(row, where)`: a CSV row or MCP mapping.
     pub fn from_mapping(row: &Raw, where_: &str) -> Result<GateFacts, String> {
         let at = |key: &str| format!("{where_} {key}");
+        let tristate = |k: &str| parse_tristate(row.get(k), &at(k));
+        let years = |k: &str| optional_years(row.get(k), &at(k));
+        let year = |k: &str| optional_year_of_income(row.get(k), &at(k));
         Ok(GateFacts {
             loan_id: text_cell(row.get("loan_id")),
-            written_agreement: parse_tristate(
-                row.get("written_agreement"),
-                &at("written_agreement"),
+            written_agreement: tristate("written_agreement")?,
+            terms_in_place_before_lodgment_day: tristate("terms_in_place_before_lodgment_day")?,
+            maximum_term_years: years("maximum_term_years")?,
+            secured_by_registered_mortgage_over_real_property: tristate(
+                "secured_by_registered_mortgage_over_real_property",
             )?,
-            terms_in_place_before_lodgment_day: parse_tristate(
-                row.get("terms_in_place_before_lodgment_day"),
-                &at("terms_in_place_before_lodgment_day"),
-            )?,
-            maximum_term_years: optional_years(
-                row.get("maximum_term_years"),
-                &at("maximum_term_years"),
-            )?,
-            secured_by_registered_mortgage_over_real_property: parse_tristate(
-                row.get("secured_by_registered_mortgage_over_real_property"),
-                &at("secured_by_registered_mortgage_over_real_property"),
-            )?,
-            security_coverage_at_first_made: optional_years(
-                row.get("security_coverage_at_first_made"),
-                &at("security_coverage_at_first_made"),
-            )?,
+            security_coverage_at_first_made: years("security_coverage_at_first_made")?,
             interest_rate_for_years_after_year_loan_made: optional_rate(
                 row.get("interest_rate_for_years_after_year_loan_made"),
                 &at("interest_rate_for_years_after_year_loan_made"),
             )?,
-            year_of_income_being_tested: optional_year_of_income(
-                row.get("year_of_income_being_tested"),
-                &at("year_of_income_being_tested"),
-            )?,
-            year_loan_made: optional_year_of_income(
-                row.get("year_loan_made"),
-                &at("year_loan_made"),
-            )?,
+            year_of_income_being_tested: year("year_of_income_being_tested")?,
+            year_loan_made: year("year_loan_made")?,
         })
     }
 }

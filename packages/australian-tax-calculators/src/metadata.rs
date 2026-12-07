@@ -1204,6 +1204,11 @@ pub fn supported_periods(kind: &str) -> Vec<&'static str> {
 }
 
 #[cfg(feature = "full")]
+const YEARS_2020_TO_2027: &[&str] = &[
+    "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
+];
+
+#[cfg(feature = "full")]
 fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
     Some(match kind {
         // The GST rate (GST Act s 9-70) has no year; the years are those read.
@@ -1269,12 +1274,8 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // yet published (s 307-350, indexed each February).
         // Schedule 12 as read covers payments from 13 October 2020; the
         // untaxed plan cap for 2027-28 is not yet published.
-        "super_withholding" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
-        "super_benefit_tax" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "super_withholding" => YEARS_2020_TO_2027.to_vec(),
+        "super_benefit_tax" => YEARS_2020_TO_2027.to_vec(),
         // Division 75 sets no figure by year; the years are gst's.
         "gst_margin_scheme" => vec!["2025-26", "2026-27", "2027-28"],
         // ITAA 1997 Division 205 sets no figure by year; the years the
@@ -1373,9 +1374,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // beneficiary and zone amounts are fixed in the law); the invalid carer
         // amount for 2026-27 is unpublished, and the net medical expenses
         // offset ran to 2018-19 (ITAA 1936 s 159P(1A)).
-        "beneficiary_tax_offset" | "zone_tax_offset" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "beneficiary_tax_offset" | "zone_tax_offset" => YEARS_2020_TO_2027.to_vec(),
         "invalid_carer_tax_offset" => keys(INVALID_CARER_OFFSET),
         "net_medical_expenses_tax_offset" => keys(NET_MEDICAL_LIMITS),
         // The years of receipt with rates for an earlier, recent accrual year,
@@ -1414,21 +1413,15 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // return instructions and its current pages apply them.
         // Subdivision 328-F reads the same in compilations 210 (1 July 2020),
         // 223 (1 July 2021) and 268 (1 October 2026) but for the rate.
-        "small_business_income_offset" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "small_business_income_offset" => YEARS_2020_TO_2027.to_vec(),
         // Sections 70-35 to 70-50 and 328-285 to 328-295 of ITAA 1997 and
         // ss 82KZL to 82KZMF of ITAA 1936 read the same from these years'
         // compilations to the current ones, but for the $50 million entity
         // (trading stock from 2021-22; prepayments from 1 July 2020).
-        "trading_stock" | "prepayments" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "trading_stock" | "prepayments" => YEARS_2020_TO_2027.to_vec(),
         // Division 35 reads the same in compilations 210 (1 July 2020), 223
         // (1 July 2021) and 268 (1 October 2026).
-        "non_commercial_losses" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "non_commercial_losses" => YEARS_2020_TO_2027.to_vec(),
         // Part 2-42 reads the same in compilations 210 (1 July 2020), 223
         // (1 July 2021) and 268 (1 October 2026).
         // Division 6AA and ITRA ss 13 and 15 and Schedule 11 read the same in the
@@ -1438,9 +1431,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // Division 295's rules and the Rates Act's rates read the same for
         // each year (history notes and endnotes read on 22 November 2026);
         // s 295-545(2A) applies to income derived from 2018-19.
-        "smsf_tax" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "smsf_tax" => YEARS_2020_TO_2027.to_vec(),
         // SISR reg 5.03 and Schedule 7, Rates Act s 26(1)(a) and ITAA 1997
         // s 307-80 read the same for each year; the years pension_minimum and
         // smsf_tax (for the stated tax) share.
@@ -1448,9 +1439,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // Division 83A reads the same in compilations 234 (1 July 2022) and
         // 268 (1 October 2026); compilation 210 (1 July 2020) adds only the
         // cessation taxing point, applied before 1 July 2022.
-        "ess_discount" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "ess_discount" => YEARS_2020_TO_2027.to_vec(),
         // Contracts from 1 July 2025 to 22 November 2026, the day the
         // site page's rules were read.
         "first_home_owner_grant" => vec!["2025-26", "2026-27"],
@@ -1477,9 +1466,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         "salary_dividend" | "sole_trader_set_aside" | "salary_packaging" | "novated_lease" => {
             vec!["2024-25", "2025-26", "2026-27"]
         }
-        "psi_test" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "psi_test" => YEARS_2020_TO_2027.to_vec(),
         // Division 45 of Schedule 1 to the TAA 1953 reads the same for
         // ss 45-110 to 45-420 in compilations 219 (1 July 2025) and 227
         // (1 October 2026), apart from the Commissioner's notional tax.
@@ -1492,9 +1479,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         ],
         // ITAA 1936 s 6(1) 'resident' reads the same in compilations 169
         // (1 July 2020) and 193 (1 October 2026).
-        "residency_tests" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "residency_tests" => YEARS_2020_TO_2027.to_vec(),
         // Each year's lodgment instrument, read on the register; none for the
         // 2027 year yet.
         "lodgment_required" => vec![
@@ -1505,9 +1490,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // current on 22 November 2026, with no unincorporated amendments).
         "gst_creditable_purpose_change"
         | "gst_annual_apportionment"
-        | "gst_financial_acquisitions_threshold" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        | "gst_financial_acquisitions_threshold" => YEARS_2020_TO_2027.to_vec(),
         // GST Act s 38-325, Subdivision 66-A, Division 21 and Subdivision
         // 136-A read the same in compilations 82 and 96.
         // Tax periods from 28 September 2017, when the 2017 food retailer
@@ -1523,9 +1506,9 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // Departures from 1 November 2025, the GST Regulations 2019 compilation 5
         // read, to 30 June 2027.
         "tourist_refund" => vec!["2025-26", "2026-27"],
-        "gst_going_concern" | "gst_second_hand_goods" | "gst_bad_debt" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "gst_going_concern" | "gst_second_hand_goods" | "gst_bad_debt" => {
+            YEARS_2020_TO_2027.to_vec()
+        }
         // AASB 119 paras 8, 9, 11, 13, 15, 16, 67, 68, 70, 72, 75 to 87 and 153 to 156
         // read the same for every reporting period ending in these years: since
         // 2016 only para 3 (AASB 2021-7, an editorial reference), para 8 (insurance
@@ -1536,19 +1519,13 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // AASB 15 paras 35 to 45, 105 to 108 and B14 to B18 were not amended
         // after 2014 (the compilation's table of amendments, read on
         // 24 November 2026), so they read the same for every year.
-        "deferred_revenue" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "deferred_revenue" => YEARS_2020_TO_2027.to_vec(),
         // A management measure with no statutory rate: the years the other
         // AASB worksheets take.
-        "wip_lockup" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "wip_lockup" => YEARS_2020_TO_2027.to_vec(),
         // Planning arithmetic the site's pages mirror, with no statutory rate:
         // the years the other management worksheets take.
-        "break_even" | "cash_forecast" | "hourly_rate" | "fixed_fee" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "break_even" | "cash_forecast" | "hourly_rate" | "fixed_fee" => YEARS_2020_TO_2027.to_vec(),
         // The years the ATO's 'Super guarantee' tables 21, 23 and 24 give both
         // the percentage and the maximum contribution base for (read on
         // 26 November 2026).
@@ -1566,59 +1543,39 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // AASB 10 paras 19 to 24 and B86 to B96 were not amended after July
         // 2015 (the ACOMPnov24_01-26 compilation's table of amendments, read on
         // 26 November 2026).
-        "consolidation_eliminations" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "consolidation_eliminations" => YEARS_2020_TO_2027.to_vec(),
         // ITAA 1997 Division 230 as compiled on 1 October 2026, read on 26
         // November 2026: the year the taxpayer starts to have the arrangement.
-        "tofa_accruals" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "tofa_accruals" => YEARS_2020_TO_2027.to_vec(),
         // Subdivision 820-AA applies to income years starting on or after
         // 1 July 2023 (Act No. 23, 2024 Schedule 2 item 144); Division 245 reads
         // the same for every year shown (s 245-145 last amended by No. 93, 2011).
         "thin_capitalisation" => vec!["2023-24", "2024-25", "2025-26", "2026-27"],
-        "debt_forgiveness" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
-        "impairment_test" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
-        "leave_provisions" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "debt_forgiveness" => YEARS_2020_TO_2027.to_vec(),
+        "impairment_test" => YEARS_2020_TO_2027.to_vec(),
+        "leave_provisions" => YEARS_2020_TO_2027.to_vec(),
         // The financial year holding the last day, from 1 July 2020 (and each
         // Act's text as read on 24 November 2026) to 30 June 2027.
-        "long_service_leave" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "long_service_leave" => YEARS_2020_TO_2027.to_vec(),
         // AASB 112's applied paragraphs read the same for every reporting
         // period these years cover (compilations of March 2020 and September
         // 2023, AASB 18 Appendix D), and the s 23(2) rates are on the ATO's
         // tables for 2020-21 to 2025-26 and in compilation 66 for 2026-27.
-        "deferred_tax" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "deferred_tax" => YEARS_2020_TO_2027.to_vec(),
         // ITAA 1997 ss 4-15, 36-10, 36-17 and 36-20 apply alike to these
         // years: their history notes, read on 26 November 2026, show only
         // s 36-17(1)'s note 2 (Acts No. 92 of 2020, No. 8 of 2022 and No. 71
         // of 2026) changed since 1 July 2020; the years match deferred_tax's.
-        "book_to_tax" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "book_to_tax" => YEARS_2020_TO_2027.to_vec(),
         // Subdivisions 122-A, 126-A and 152-E and ss 104-190 to 104-198,
         // 115-25, 115-30 and 115-34 show no change since 1 July 2020 in their
         // history notes, read on 26 November 2026, other than the wording of
         // an example to s 126-15 (Act No. 13 of 2021).
-        "cgt_rollover" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "cgt_rollover" => YEARS_2020_TO_2027.to_vec(),
         // ITAA 1997 s 960-50 and ss 770-70 to 770-80 read the same in
         // compilations 210 (1 July 2020) and 268 (1 October 2026); the worked
         // limit takes only the years of RESIDENT_TAX_SCALES.
-        "foreign_income_conversion" | "foreign_income_tax_offset" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "foreign_income_conversion" | "foreign_income_tax_offset" => YEARS_2020_TO_2027.to_vec(),
         "income_tests" => vec!["2024-25", "2025-26", "2026-27"],
         // Each year's rates were read at the ATO, the Commissioner's
         // instruments and PCG 2023/1 on 22 November 2026; 2027-28 has no cents
@@ -1626,12 +1583,8 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // The financial year holding the notice day, from 27 March 2021, when
         // s 117(4) began (Act No. 25, 2021), to 30 June 2027; the Act's text
         // was read on 24 November 2026.
-        "notice_period" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
-        "work_expenses" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "notice_period" => YEARS_2020_TO_2027.to_vec(),
+        "work_expenses" => YEARS_2020_TO_2027.to_vec(),
         // The years whose thresholds and percentages the ATO publishes, from
         // 2020-21; the percentages from 1 April 2027 are refused line by line.
         "private_health_insurance_rebate" => {
@@ -1645,17 +1598,11 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         | "depreciation_low_value_pool"
         | "depreciation_small_business_pool"
         | "capital_works"
-        | "instant_asset_write_off" => {
-            vec![
-                "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-            ]
-        }
+        | "instant_asset_write_off" => YEARS_2020_TO_2027.to_vec(),
         // The ATO's co-contribution thresholds from 2020-21, under the Act's
         // compilation 28 (1 July 2018 to 30 June 2027); income-tests'
         // definitions read the same in the compilations of 1 July 2020.
-        "government_super_amounts" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "government_super_amounts" => YEARS_2020_TO_2027.to_vec(),
         // Act No. 92 of 2020's rates, cap and clawback rules, for income years
         // starting on or after 1 July 2021, are unchanged to 2026-27.
         "rd_tax_offset" => vec![
@@ -1692,9 +1639,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // 2020-21 (no amendment after Act No. 126 of 2017 in compilation 264's
         // history but s 43-145's build to rent manner, out of scope); the tax
         // effect is refused before 2024-25, the first year resident-tax holds.
-        "rental_property" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "rental_property" => YEARS_2020_TO_2027.to_vec(),
         // TAA Sch 1 s 14-200 from 1 July 2017 (Act No. 57 of 2017) to 30 June
         // 2027; 15% and no threshold from 1 January 2025 (Act No. 135 of 2024).
         // FATA 1975 Part 6A (ss 115A to 115T) and Fees Imposition Regulations
@@ -1702,9 +1647,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // in 2020-21 to 2026-27 (each ending on or after 30 June 2021), with
         // doubled fees for vacancy years starting on or after 9 April 2024
         // (Act No. 17 of 2024 Sch 2, Regs s 67(2)).
-        "residential_vacancy_fee" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "residential_vacancy_fee" => YEARS_2020_TO_2027.to_vec(),
         "foreign_resident_withholding" => vec![
             "2017-18", "2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25",
             "2025-26", "2026-27",

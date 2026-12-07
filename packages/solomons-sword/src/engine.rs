@@ -403,23 +403,6 @@ pub struct Section100AFacts {
 }
 
 impl Section100AFacts {
-    pub fn unstated() -> Section100AFacts {
-        let u = Fact::Unknown;
-        Section100AFacts {
-            beneficiary_is_adult_child: u,
-            funds_retained_by_parents_without_loan: u,
-            circular_flow_of_funds: u,
-            corporate_beneficiary_unpaid_present_entitlement: u,
-            beneficiary_actually_received_funds: u,
-            funds_used_for_beneficiary_direct_benefit: u,
-            commercial_loan_agreement_in_place: u,
-            entitlement_applied_to_pre_18_expenses: u,
-            received_within_two_years: u,
-            retention_scenario_conditions_met: u,
-            paragraph_32_exclusion_present: u,
-        }
-    }
-
     /// The facts keyed by parameter name, in order.
     pub fn named(&self) -> [(&'static str, Fact); 11] {
         [
