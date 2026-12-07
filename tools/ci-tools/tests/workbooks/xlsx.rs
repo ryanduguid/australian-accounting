@@ -755,6 +755,7 @@ fn read_zip(bytes: &[u8]) -> (Vec<String>, BTreeMap<String, Vec<u8>>) {
         total_entries as usize,
         "zip entry count mismatch"
     );
+    drop(seen_names);
 
     let mut names = Vec::with_capacity(cd_entries.len());
     let mut entries = BTreeMap::new();
@@ -775,13 +776,14 @@ fn read_zip(bytes: &[u8]) -> (Vec<String>, BTreeMap<String, Vec<u8>>) {
         let out = match entry.method {
             0 => compressed.to_vec(),
             8 => {
-                let mut dec = DeflateDecoder::new(compressed).take((MAX_ENTRY_BYTES + 1) as u64);
+                let mut dec = DeflateDecoder::new(compressed).take((entry.size + 1) as u64);
                 let mut buf = Vec::with_capacity(entry.size.min(64 * 1024));
                 dec.read_to_end(&mut buf).expect("deflate decode failed");
                 assert!(
-                    buf.len() <= MAX_ENTRY_BYTES,
-                    "zip entry {:?} inflated past {MAX_ENTRY_BYTES} bytes",
-                    entry.name
+                    buf.len() <= entry.size,
+                    "zip entry {:?} inflated past declared {} bytes",
+                    entry.name,
+                    entry.size
                 );
                 buf
             }
@@ -1807,6 +1809,69 @@ mod unit_tests {
     #[should_panic(expected = "empty closing XML tag")]
     fn bare_closing_xml_tag_is_rejected() {
         let _ = parse_xml("</>");
+    }
+
+    #[test]
+    fn json_field_preserves_explicit_null() {
+        assert!(json_field(&serde_json::json!({"myr": null}), "myr").is_null());
+    }
+
+    #[test]
+    #[should_panic(expected = "inflated past declared 16 bytes")]
+    fn deflate_entry_exceeding_declared_size_is_rejected() {
+        use std::io::Write;
+
+        let payload = vec![0u8; 256 * 1024];
+        let mut encoder =
+            flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::fast());
+        encoder.write_all(&payload).unwrap();
+        let packed = encoder.finish().unwrap();
+
+        let mut zip = Vec::new();
+        zip.extend_from_slice(b"PK\x03\x04");
+        zip.extend_from_slice(&20u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&8u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u32.to_le_bytes());
+        zip.extend_from_slice(&(packed.len() as u32).to_le_bytes());
+        zip.extend_from_slice(&16u32.to_le_bytes());
+        zip.extend_from_slice(&5u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(b"a.xml");
+        zip.extend_from_slice(&packed);
+
+        let cd_offset = zip.len() as u32;
+        zip.extend_from_slice(b"PK\x01\x02");
+        zip.extend_from_slice(&20u16.to_le_bytes());
+        zip.extend_from_slice(&20u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&8u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u32.to_le_bytes());
+        zip.extend_from_slice(&(packed.len() as u32).to_le_bytes());
+        zip.extend_from_slice(&16u32.to_le_bytes());
+        zip.extend_from_slice(&5u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u32.to_le_bytes());
+        zip.extend_from_slice(&0u32.to_le_bytes());
+        zip.extend_from_slice(b"a.xml");
+
+        let cd_size = (zip.len() as u32) - cd_offset;
+        zip.extend_from_slice(b"PK\x05\x06");
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        zip.extend_from_slice(&1u16.to_le_bytes());
+        zip.extend_from_slice(&1u16.to_le_bytes());
+        zip.extend_from_slice(&cd_size.to_le_bytes());
+        zip.extend_from_slice(&cd_offset.to_le_bytes());
+        zip.extend_from_slice(&0u16.to_le_bytes());
+        let _ = read_zip(&zip);
     }
 
     #[test]
