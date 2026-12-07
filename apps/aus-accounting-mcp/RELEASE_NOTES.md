@@ -1,3 +1,16 @@
+# v0.14.1
+
+## Changed
+
+- Records the expected signer for `australian-tax-calculators` 2.0.0 in the tax
+  adapter so published executable verification stays pinned whilst the release
+  workflow updates to `release-policy` `v0.10.0`.
+- Regenerates `docs/quick-proof.webp` in the platinum palette.
+- Retains `payday-super-checker` 0.2.3, `ato-benchmark-compare` 0.2.2,
+  `div7a-loan-review` 0.3.2, `gst-review` 0.1.0, `lodgment-calendar` 0.2.0 and
+  `australian-tax-calculators` 2.0.0 unchanged, with the same 179 worksheet kinds.
+- Aligns citation, compatibility, MCP Bundle and MCP Registry metadata with 0.14.1.
+
 # v0.14.0
 
 ## Changed

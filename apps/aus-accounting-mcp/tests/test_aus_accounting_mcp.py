@@ -280,7 +280,10 @@ def _assert_registered_pypi_publisher(workflows: dict[str, str]) -> None:
     assert "artifact-ids: ${{ needs.release.outputs.dist-id }}" in publisher_mapping, (
         "publishing job must download only the distribution the release job attested"
     )
-    assert "python policy/scripts/python_release.py verify-candidate" in publisher_job, (
+    assert ". policy/scripts/gates.sh" in publisher_job, (
+        "publishing job must load the pinned release-policy gate helpers"
+    )
+    assert '"$RELEASE_POLICY" python-release verify-candidate' in publisher_job, (
         "publishing job must verify the candidate before upload"
     )
     assert "python -m build" not in publisher_job, (
@@ -313,7 +316,10 @@ jobs:
         with:
           artifact-ids: ${{ needs.release.outputs.dist-id }}
           path: candidate
-      - run: python policy/scripts/python_release.py verify-candidate
+      - run: |
+          . policy/scripts/gates.sh
+          RELEASE_POLICY="$(release_policy_bin)"
+          "$RELEASE_POLICY" python-release verify-candidate
       - name: Publish
         uses: pypa/gh-action-pypi-publish@abc123
 """,
