@@ -117,6 +117,22 @@ fn validate_node(root: &Value, schema: &Value, value: &Value, path: &str) -> Res
     {
         return Err(format!("{path}: value not in enum"));
     }
+    validate_combinators(root, schema, value, path)?;
+    match value {
+        Value::String(text) => validate_string(schema, text, path)?,
+        Value::Object(map) => validate_object(root, schema, map, path)?,
+        Value::Array(items) => validate_array(root, schema, items, path)?,
+        Value::Null | Value::Bool(_) | Value::Number(_) => {}
+    }
+    Ok(())
+}
+
+fn validate_combinators(
+    root: &Value,
+    schema: &Value,
+    value: &Value,
+    path: &str,
+) -> Result<(), String> {
     if let Some(branches) = schema.get("anyOf").and_then(Value::as_array)
         && !branches
             .iter()
@@ -134,12 +150,6 @@ fn validate_node(root: &Value, schema: &Value, value: &Value, path: &str) -> Res
         && let Some(then_schema) = schema.get("then")
     {
         validate_node(root, then_schema, value, path)?;
-    }
-    match value {
-        Value::String(text) => validate_string(schema, text, path)?,
-        Value::Object(map) => validate_object(root, schema, map, path)?,
-        Value::Array(items) => validate_array(root, schema, items, path)?,
-        Value::Null | Value::Bool(_) | Value::Number(_) => {}
     }
     Ok(())
 }

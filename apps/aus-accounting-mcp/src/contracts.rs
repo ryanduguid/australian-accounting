@@ -200,6 +200,23 @@ fn validate_node(root: &Value, schema: &Value, value: &Value, path: &str) -> Res
     {
         return Err(format!("{path}: value not in enum"));
     }
+    validate_combinators(root, schema, value, path)?;
+    match value {
+        Value::String(text) => validate_string(schema, text, path)?,
+        Value::Number(number) => validate_number(schema, number, path)?,
+        Value::Object(map) => validate_object(root, schema, map, path)?,
+        Value::Array(items) => validate_array(root, schema, items, path)?,
+        Value::Null | Value::Bool(_) => {}
+    }
+    Ok(())
+}
+
+fn validate_combinators(
+    root: &Value,
+    schema: &Value,
+    value: &Value,
+    path: &str,
+) -> Result<(), String> {
     if let Some(branches) = schema.get("anyOf").and_then(Value::as_array)
         && !branches
             .iter()
@@ -237,13 +254,6 @@ fn validate_node(root: &Value, schema: &Value, value: &Value, path: &str) -> Res
         if let Some(target) = branch {
             validate_node(root, target, value, path)?;
         }
-    }
-    match value {
-        Value::String(text) => validate_string(schema, text, path)?,
-        Value::Number(number) => validate_number(schema, number, path)?,
-        Value::Object(map) => validate_object(root, schema, map, path)?,
-        Value::Array(items) => validate_array(root, schema, items, path)?,
-        Value::Null | Value::Bool(_) => {}
     }
     Ok(())
 }
@@ -470,7 +480,7 @@ mod tests {
     }
 
     #[test]
-    fn validate_schema_covers_all_keywords_and_negative_cases() {
+    fn validate_schema_covers_scalar_and_combinator_negative_cases() {
         assert_eq!(
             validate_output("unknown_tool", &json!({})),
             Err("Unknown tool".into())
@@ -483,13 +493,8 @@ mod tests {
         assert!(validate_schema(&json!({"$ref": "https://example.com/a"}), &json!({})).is_err());
         assert!(validate_schema(&json!({"$ref": "#/$defs/Missing"}), &json!({})).is_err());
         assert!(validate_schema(&json!({"type": "number"}), &json!(1.25)).is_ok());
-        assert!(
-            validate_schema(
-                &json!({"type": "integer"}),
-                &serde_json::from_str("18446744073709551616").unwrap()
-            )
-            .is_ok()
-        );
+        let big_int: Value = serde_json::from_str("18446744073709551616").unwrap();
+        assert!(validate_schema(&json!({"type": "integer"}), &big_int).is_ok());
         assert!(validate_schema(&json!({"type": "integer"}), &json!("1")).is_err());
         assert!(validate_schema(&json!({"type": "integer"}), &json!(1.5)).is_err());
         assert!(validate_schema(&json!({"type": "unknown"}), &json!(1)).is_err());
@@ -518,47 +523,25 @@ mod tests {
             .is_err()
         );
         assert!(validate_schema(&json!({"not": {"const": 1}}), &json!(1)).is_err());
-        assert!(
-            validate_schema(
-                &json!({"if": {"type": "integer"}, "then": {"minimum": 10}, "else": {"maxLength": 2}}),
-                &json!(5)
-            )
-            .is_err()
-        );
-        assert!(
-            validate_schema(
-                &json!({"if": {"type": "integer"}, "then": {"minimum": 10}, "else": {"maxLength": 2}}),
-                &json!("abc")
-            )
-            .is_err()
-        );
+        let cond =
+            json!({"if": {"type": "integer"}, "then": {"minimum": 10}, "else": {"maxLength": 2}});
+        assert!(validate_schema(&cond, &json!(5)).is_err());
+        assert!(validate_schema(&cond, &json!("abc")).is_err());
+    }
+
+    #[test]
+    fn validate_schema_covers_string_number_object_and_array_negative_cases() {
         assert!(validate_schema(&json!({"pattern": "[invalid"}), &json!("a")).is_err());
         assert!(validate_schema(&json!({"pattern": "^[0-9]+$"}), &json!("abc")).is_err());
         assert!(validate_schema(&json!({"format": "date"}), &json!("2026-02-30")).is_err());
         assert!(validate_schema(&json!({"format": "date"}), &json!("2026-07-01")).is_ok());
         assert!(validate_schema(&json!({"minimum": 1, "maximum": 5}), &json!(0)).is_err());
         assert!(validate_schema(&json!({"minimum": 1, "maximum": 5}), &json!(6)).is_err());
-        assert!(
-            validate_schema(
-                &json!({"type": "object", "required": ["a"], "properties": {"a": {"type": "string"}}, "additionalProperties": false}),
-                &json!({})
-            )
-            .is_err()
-        );
-        assert!(
-            validate_schema(
-                &json!({"type": "object", "properties": {"a": {"type": "string"}}, "additionalProperties": false}),
-                &json!({"a": "ok", "extra": 1})
-            )
-            .is_err()
-        );
-        assert!(
-            validate_schema(
-                &json!({"type": "object", "properties": {"a": {"type": "string"}}, "additionalProperties": {"type": "integer"}}),
-                &json!({"a": "ok", "extra": "nope"})
-            )
-            .is_err()
-        );
+        let strict_obj = json!({"type": "object", "required": ["a"], "properties": {"a": {"type": "string"}}, "additionalProperties": false});
+        assert!(validate_schema(&strict_obj, &json!({})).is_err());
+        assert!(validate_schema(&strict_obj, &json!({"a": "ok", "extra": 1})).is_err());
+        let typed_extra = json!({"type": "object", "properties": {"a": {"type": "string"}}, "additionalProperties": {"type": "integer"}});
+        assert!(validate_schema(&typed_extra, &json!({"a": "ok", "extra": "nope"})).is_err());
         assert!(validate_schema(&json!({"minItems": 2}), &json!([1])).is_err());
         assert!(validate_schema(&json!({"maxItems": 1}), &json!([1, 2])).is_err());
         assert!(validate_schema(&json!({"uniqueItems": true}), &json!([1, 1])).is_err());
