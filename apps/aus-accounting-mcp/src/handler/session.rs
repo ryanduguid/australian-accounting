@@ -12,40 +12,57 @@ use std::{
 };
 
 use rmcp::{ErrorData, RoleServer, ServerHandler, model::*, service::RequestContext};
-use serde_json::json;
+use serde_json::{Value, json};
 
-use super::AccountingServer;
+use super::SessionServer;
 
 /// The SDK validates inline versions before dispatch. Python's modern lifecycle
 /// advertises only its modern revision; its legacy handshake supports four more.
 /// Keep the SDK's dispatch and checks, adapting only that error's advertised list.
 pub struct AccountingService {
-    server: AccountingServer,
+    server: SessionServer,
     bootstrap: Arc<AtomicBool>,
     subscriptions: AtomicUsize,
+}
+
+impl AccountingService {
+    pub fn new() -> Self {
+        Self {
+            server: SessionServer::new(),
+            bootstrap: Arc::new(AtomicBool::new(true)),
+            subscriptions: AtomicUsize::new(0),
+        }
+    }
+
+    pub fn session_hash(&self) -> &str {
+        self.server.session_hash()
+    }
+
+    pub fn call(&self, name: &str, arguments: &Value) -> Value {
+        self.server.call(name, arguments)
+    }
+}
+
+impl Default for AccountingService {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 pub fn stdio() -> (
     AccountingService,
     impl rmcp::transport::Transport<RoleServer, Error = std::io::Error>,
 ) {
-    crate::audit_log::rotate_session();
-    let bootstrap = Arc::new(AtomicBool::new(true));
+    let service = AccountingService::new();
+    let bootstrap = service.bootstrap.clone();
     let (read, write) = rmcp::transport::stdio();
     let transport = BootstrapTransport {
         inner: rmcp::transport::async_rw::AsyncRwTransport::new(read, write),
-        bootstrap: bootstrap.clone(),
+        bootstrap,
         pending: None,
         era: None,
         rejection: None,
     };
-    (
-        AccountingService {
-            server: AccountingServer,
-            bootstrap,
-            subscriptions: AtomicUsize::new(0),
-        },
-        transport,
-    )
+    (service, transport)
 }
 
 fn metadata_message(meta: &RequestMetaObject, present: bool) -> Option<String> {
@@ -357,14 +374,52 @@ mod tests {
 
     #[test]
     fn the_session_wrapper_advertises_the_server_identity() {
-        let service = AccountingService {
-            server: AccountingServer,
-            bootstrap: Arc::new(AtomicBool::new(true)),
-            subscriptions: AtomicUsize::new(0),
-        };
+        let service = AccountingService::default();
         let info = serde_json::to_value(rmcp::service::Service::get_info(&service)).unwrap();
         assert_eq!(info["serverInfo"]["name"], "aus-accounting-mcp");
         assert_eq!(info["serverInfo"]["version"], crate::VERSION);
         assert_eq!(info["capabilities"]["resources"]["subscribe"], true);
+    }
+
+    #[test]
+    fn concurrent_sessions_preserve_isolated_audit_session_hashes() {
+        let dir = std::env::temp_dir().join(format!("aus-mcp-concurrent-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let path = dir.join("audit.jsonl");
+        let _ = std::fs::remove_file(&path);
+
+        crate::audit_log::configure(path.clone());
+        let session_a = AccountingService::new();
+        let session_b = AccountingService::new();
+        assert_ne!(session_a.session_hash(), session_b.session_hash());
+
+        let r1 = session_a.call("refuse_div7a", &json!({}));
+        let r2 = session_b.call("refuse_div7a", &json!({"unexpected": 1}));
+        let r3 = session_a.call("refuse_div7a", &json!({}));
+        crate::audit_log::clear();
+
+        assert_eq!(r1["isError"], false);
+        assert_eq!(r2["isError"], true);
+        assert_eq!(r3["isError"], false);
+
+        let lines: Vec<Value> = std::fs::read_to_string(&path)
+            .unwrap()
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+        assert_eq!(lines.len(), 3);
+        assert_eq!(lines[0]["session_hash"], session_a.session_hash());
+        assert_eq!(lines[0]["outcome"], "ok");
+        assert_eq!(lines[1]["session_hash"], session_b.session_hash());
+        assert_eq!(lines[1]["outcome"], "error");
+        assert_eq!(lines[2]["session_hash"], session_a.session_hash());
+        assert_eq!(lines[2]["outcome"], "ok");
+        assert_ne!(
+            lines[0]["session_hash"],
+            crate::audit_log::opaque_hash("stdio")
+        );
+
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_dir(&dir);
     }
 }
