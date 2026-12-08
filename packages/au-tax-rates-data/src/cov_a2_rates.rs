@@ -2,12 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! `validate_record` against what `rates.py` (24fcf24) returned or raised
-//! under CPython 3.15 for malformed variants of the shipped records: wrong
-//! types and missing keys, values for each unit, tax scales, periods, source
-//! addresses, timestamps, quotes and value patterns (which also run the
-//! regular expression port). `tests/data/cov_a2_validate_record.json` holds
-//! the cases; a script that ran each through `rates.py` wrote it.
+//! `validate_record` against recorded malformed variants of the shipped records:
+//! wrong types and missing keys, values for each unit, tax scales, periods,
+//! source addresses, timestamps, quotes and standard value patterns.
+//! `au-tax-rates-data` is pure Rust and value patterns use Rust `regex` syntax
+//! (`regex = "=1.13.1"`) with `regex::Error` diagnostics, cleanly rejecting
+//! CPython-only lookarounds and backreferences; CPython-`_sre`-specific pattern
+//! syntax/wording cases were retired with `src/sre.rs`.
+//! `tests/data/cov_a2_validate_record.json` holds the 2,196 retained cases.
 
 use super::*;
 use crate::pyjson::loads_standard;

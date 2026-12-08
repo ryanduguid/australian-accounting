@@ -579,7 +579,7 @@ fn report_notes_only_pages_whose_body_changed() {
     let lines: Vec<S> = text
         .split(|&c| c == u32::from('\n'))
         .map(|line| {
-            if QC_LINE.fullmatch(line).is_some() {
+            if is_qc_line(line) {
                 p!("A new cap applies from 1 July 2027.\n", line)
             } else {
                 line.to_vec()
@@ -2206,4 +2206,71 @@ fn a_surrogate_name_drops_empty_and_dot_parts_on_windows() {
     tail.extend(pts(r"\x.txt"));
     assert!(snap.display.ends_with(&tail), "{:?}", snap.display);
     assert!(snap.relative.unwrap().ends_with(&tail));
+}
+
+#[test]
+fn regex_and_fixed_matchers_cover_corpus_and_edge_cases() {
+    // 1. INCOME_YEAR: ASCII & Unicode decimal digits, rejects trailing newline / wrong shape.
+    for (sample, expected) in [
+        ("2026-27", true),
+        ("\u{0662}\u{0660}\u{0662}\u{0666}-\u{0662}\u{0667}", true),
+        ("2026-27\n", false),
+        ("2026-2", false),
+        ("2026/27", false),
+        ("", false),
+        ("abcd-ef", false),
+    ] {
+        assert_eq!(is_income_year(&pts(sample)), expected, "{sample:?}");
+    }
+
+    // 2. QC_LINE: optional single Unicode space + 1+ Unicode decimal digits.
+    for (sample, expected) in [
+        ("QC16145", true),
+        ("QC 16145", true),
+        ("QC\u{00A0}\u{0661}\u{0662}", true),
+        ("QC  16145", false),
+        ("QC", false),
+        ("QC ", false),
+        ("qc 123", false),
+        ("", false),
+        ("QC\r\n123", false),
+    ] {
+        assert_eq!(is_qc_line(&pts(sample)), expected, "{sample:?}");
+    }
+
+    // 3. JSON_NAME: case-insensitive on Windows, exact on Unix, rejects path separator.
+    for (sample, expected) in [
+        ("car-limit.json", true),
+        ("CAR.JSON", cfg!(windows)),
+        (".json", true),
+        ("a.js", false),
+        ("", false),
+        ("dir/file.json", cfg!(windows)),
+        (r"dir\file.json", !cfg!(windows)),
+        ("a\r\n.json", true),
+    ] {
+        assert_eq!(is_json_name(&pts(sample)), expected, "{sample:?}");
+    }
+
+    // 4. Malformed and lone-surrogate patterns raise re.PatternError.
+    for bad in ["[unclosed", "(abc", "*invalid"] {
+        let err = compile(&Json::str(bad))
+            .err()
+            .expect("malformed pattern fails");
+        assert_eq!(err.class, "re.PatternError", "{bad}");
+    }
+    let surrogate = Json::Str(PyStr::from_code_points(vec![0xD800]));
+    let err = compile(&surrogate).err().expect("lone surrogate fails");
+    assert_eq!(err.class, "re.PatternError");
+
+    // 5. Large input search & capture span.
+    let large = pts(&format!(
+        "{}car limit is $69,674{}",
+        "x".repeat(4096),
+        "y".repeat(4096)
+    ));
+    let pat = compile(&Json::str(r"car limit is (\$[\d,]+)")).unwrap();
+    let m = pat.search(&large).expect("large input matches");
+    let (start, end) = m.span(1).expect("group 1");
+    assert_eq!(pyvalue::points_lossy(&large[start..end]), "$69,674");
 }

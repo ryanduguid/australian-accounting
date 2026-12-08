@@ -29,6 +29,7 @@ use std::time::{Duration, Instant};
 
 use num_bigint::BigInt;
 use num_traits::Zero;
+use regex::Regex;
 
 use crate::argparse::{Action, Exit, Namespace, Parser, Value};
 use crate::decimal::{Conversion, Decimal, Rounding, Signal};
@@ -36,8 +37,8 @@ use crate::py::{self, Date};
 use crate::pyjson::{self, DecodeError, Json, PyStr};
 use crate::pyos::{self, OsError};
 use crate::pypath::{PyPath, SEP};
+use crate::pytext;
 use crate::pyvalue::{self, Key, item_eq, py_eq, repr, repr_points, str_points, type_name};
-use crate::sre::{self, Pattern};
 
 const DOC: &str = "Snapshot, validate and re-check the AU tax rates dataset.
 
@@ -150,14 +151,90 @@ const ATO_TABLE_FIGURES: [(&str, &str, (&str, &str), Reader); 7] = [
     ),
 ];
 
-static INCOME_YEAR: LazyLock<Pattern> = LazyLock::new(|| sre::compile_str(r"^\d{4}-\d{2}$", 0));
-static QC_LINE: LazyLock<Pattern> = LazyLock::new(|| sre::compile_str(r"QC\s?\d+", 0));
-/// `glob.translate("*.json", include_hidden=True)`, case-insensitive on Windows.
-#[cfg(windows)]
-const JSON_GLOB: (&str, u32) = (r"(?s:[^\\]*\.json)\z", sre::IGNORECASE);
-#[cfg(not(windows))]
-const JSON_GLOB: (&str, u32) = (r"(?s:[^/]*\.json)\z", 0);
-static JSON_NAME: LazyLock<Pattern> = LazyLock::new(|| sre::compile_str(JSON_GLOB.0, JSON_GLOB.1));
+struct Pattern {
+    regex: Regex,
+    groups: usize,
+}
+
+struct Match {
+    spans: Vec<Option<(usize, usize)>>,
+}
+
+impl Match {
+    fn span(&self, group: usize) -> Option<(usize, usize)> {
+        self.spans.get(group).copied().flatten()
+    }
+}
+
+impl Pattern {
+    fn new(pattern: &str) -> Result<Self, regex::Error> {
+        let regex = Regex::new(pattern)?;
+        let groups = regex.captures_len().saturating_sub(1);
+        Ok(Self { regex, groups })
+    }
+
+    fn search(&self, text: &[u32]) -> Option<Match> {
+        let s: String = text
+            .iter()
+            .map(|&cp| char::from_u32(cp).unwrap_or('\u{FFFD}'))
+            .collect();
+        let caps = self.regex.captures(&s)?;
+        let spans = (0..=self.groups)
+            .map(|i| {
+                caps.get(i)
+                    .map(|m| (s[..m.start()].chars().count(), s[..m.end()].chars().count()))
+            })
+            .collect();
+        Some(Match { spans })
+    }
+}
+
+fn is_income_year(year: &[u32]) -> bool {
+    year.len() == 7
+        && year[4] == u32::from('-')
+        && year[..4]
+            .iter()
+            .chain(&year[5..])
+            .all(|&cp| char::from_u32(cp).is_some_and(py::is_decimal))
+}
+
+fn is_qc_line(s: &[u32]) -> bool {
+    let Some(rest) = s.strip_prefix(&[u32::from('Q'), u32::from('C')]) else {
+        return false;
+    };
+    let rest = match rest.split_first() {
+        Some((&cp, tail)) if char::from_u32(cp).is_some_and(py::is_space) => tail,
+        _ => rest,
+    };
+    !rest.is_empty()
+        && rest
+            .iter()
+            .all(|&cp| char::from_u32(cp).is_some_and(py::is_decimal))
+}
+
+fn is_json_name(name: &[u32]) -> bool {
+    let sep = if cfg!(windows) {
+        u32::from('\\')
+    } else {
+        u32::from('/')
+    };
+    if name.contains(&sep) || name.len() < 5 {
+        return false;
+    }
+    let tail = &name[name.len() - 5..];
+    if cfg!(windows) {
+        b".json"
+            .iter()
+            .zip(tail)
+            .all(|(&b, &cp)| pytext::eq_ignorecase_ascii(cp, b))
+    } else {
+        b".json"
+            .iter()
+            .zip(tail)
+            .all(|(&b, &cp)| cp == u32::from(b))
+    }
+}
+
 static NUMBER: LazyLock<[(&str, Pattern); 4]> = LazyLock::new(|| {
     [
         ("AUD", r"^\$?([\d,]+(?:\.\d+)?)( million)?$"),
@@ -168,7 +245,7 @@ static NUMBER: LazyLock<[(&str, Pattern); 4]> = LazyLock::new(|| {
             r"^([\d.]+)\s?(?:c|cents)(?: per (?:kilometre|km))?$",
         ),
     ]
-    .map(|(unit, pattern)| (unit, sre::compile_str(pattern, 0)))
+    .map(|(unit, pattern)| (unit, Pattern::new(pattern).expect("static number pattern")))
 });
 
 // ---------------------------------------------------------------- Python values
@@ -800,7 +877,7 @@ fn glob_json(data: &PyPath) -> R<Vec<Entry>> {
     for entry in std::fs::read_dir(data.fs()).map_err(failed)? {
         let entry = entry.map_err(failed)?;
         let name = pyos::os_name_points(&entry.file_name());
-        if JSON_NAME.fullmatch(&name).is_none() {
+        if !is_json_name(&name) {
             continue;
         }
         let display = format!("{}{SEP}{}", data.display(), pyvalue::points_lossy(&name));
@@ -811,7 +888,7 @@ fn glob_json(data: &PyPath) -> R<Vec<Entry>> {
         });
     }
     if cfg!(windows) {
-        entries.sort_by_cached_key(|e| sre::str_lower(&e.name));
+        entries.sort_by_cached_key(|e| pytext::str_lower(&e.name));
     } else {
         entries.sort_by(|a, b| a.name.cmp(&b.name));
     }
@@ -1331,7 +1408,7 @@ fn validate_record(record: &Json, page_text: Option<&[u32]>) -> R<Vec<S>> {
     }
     if let Some(income_year) = period.get("income_year") {
         let year = str_points(income_year);
-        if INCOME_YEAR.fullmatch(&year).is_none() {
+        if !is_income_year(&year) {
             problems.push(p!(
                 "income_year ",
                 repr_s(income_year),
@@ -1498,10 +1575,12 @@ fn compile(pattern: &Json) -> R<Pattern> {
             ));
         }
     };
-    sre::compile(&text, 0).map_err(|e| match e {
-        sre::CompileError::Pattern(text) => Exc::new("re.PatternError", text),
-        sre::CompileError::Other(class, message) => Exc::msg(class, &message),
-    })
+    let text: String = text
+        .into_iter()
+        .map(char::from_u32)
+        .collect::<Option<String>>()
+        .ok_or_else(|| Exc::msg("re.PatternError", "lone surrogate in pattern"))?;
+    Pattern::new(&text).map_err(|e| Exc::new("re.PatternError", pts(&e.to_string())))
 }
 
 /// What `parse_text` found: an ISO date for a date, else a number.
@@ -1552,7 +1631,7 @@ fn parse_text(unit: &Json, text: &[u32]) -> R<Found> {
     let Some((name, number)) = NUMBER.iter().find(|(name, _)| unit.as_str() == Some(name)) else {
         return Err(Exc::new("KeyError", repr_s(unit)));
     };
-    let Some(m) = number.match_start(&text) else {
+    let Some(m) = number.search(&text) else {
         return Err(value_error(p!(
             repr_points(&text),
             format!(" is not a {name} value")
@@ -1957,7 +2036,7 @@ fn page_body(text: &[u32]) -> S {
         .map_or(0, |i| i + 1);
     let end = lines
         .iter()
-        .position(|line| QC_LINE.fullmatch(strip(line)).is_some())
+        .position(|line| is_qc_line(strip(line)))
         .unwrap_or(lines.len());
     let chosen = lines.get(start..end).unwrap_or(&[]);
     chosen.join(&[u32::from('\n')][..])
