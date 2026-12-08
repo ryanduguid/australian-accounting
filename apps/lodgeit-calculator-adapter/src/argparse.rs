@@ -718,25 +718,30 @@ impl Parser {
     }
 
     /// The sub-command action is always positional and a zero-argument action
-    /// always an option, so each of those has one pattern.
-    fn nargs_pattern(action: &Action) -> &'static str {
+    /// always an option, so each of those has one shape.
+    fn nargs_shape(action: &Action) -> ArgShape {
         let option = !action.option_strings.is_empty();
         match (action.nargs, option) {
-            (Nargs::One, true) => "([A])",
-            (Nargs::One, false) => "(-*A-*)",
-            (Nargs::Optional, true) => "(A?)",
-            (Nargs::Optional, false) => "(-*A?-*)",
-            (Nargs::Parser, _) => "(-*A[-AO]*)",
-            (Nargs::OneOrMore, true) => "(A[A]*)",
-            (Nargs::OneOrMore, false) => "(-*A[A-]*)",
-            (Nargs::Zero, _) => "()",
+            (Nargs::One, true) => ArgShape::OneOpt,
+            (Nargs::One, false) => ArgShape::OnePos,
+            (Nargs::Optional, true) => ArgShape::OptOpt,
+            (Nargs::Optional, false) => ArgShape::OptPos,
+            (Nargs::Parser, _) => ArgShape::Parser,
+            (Nargs::OneOrMore, true) => ArgShape::OneOrMoreOpt,
+            (Nargs::OneOrMore, false) => ArgShape::OneOrMorePos,
+            (Nargs::Zero, _) => ArgShape::Zero,
         }
     }
 
     fn match_argument(action: &Action, pattern: &str) -> Result<usize, ArgError> {
-        let re = crate::sre::compile_str(Self::nargs_pattern(action), 0);
-        match re.match_start(&points(pattern)) {
-            Some(c) => Ok(span_len(&c, 1)),
+        let mut counts = Vec::with_capacity(1);
+        match match_shapes(
+            &[Self::nargs_shape(action)],
+            pattern.as_bytes(),
+            0,
+            &mut counts,
+        ) {
+            Some(_) => Ok(counts[0]),
             None => Err(ArgError(
                 Some(action_name(action)),
                 // An optional value's pattern matches the empty string, so
@@ -750,16 +755,12 @@ impl Parser {
     }
 
     fn match_partial(actions: &[&Action], pattern: &str) -> Vec<usize> {
-        for i in (1..=actions.len()).rev() {
-            let joined: String = actions[..i]
-                .iter()
-                .map(|a| Self::nargs_pattern(a))
-                .collect();
-            let re = crate::sre::compile_str(&joined, 0);
-            if let Some(c) = re.match_start(&points(pattern)) {
-                let mut result: Vec<usize> = (1..=re.groups).map(|g| span_len(&c, g)).collect();
-                let end = c.end();
-                if end < pattern.len() && pattern.as_bytes()[end] == b'O' {
+        let shapes: Vec<ArgShape> = actions.iter().map(|a| Self::nargs_shape(a)).collect();
+        let bytes = pattern.as_bytes();
+        for i in (1..=shapes.len()).rev() {
+            let mut result = Vec::with_capacity(i);
+            if let Some(end) = match_shapes(&shapes[..i], bytes, 0, &mut result) {
+                if end < bytes.len() && bytes[end] == b'O' {
                     while result.last() == Some(&0) {
                         result.pop();
                     }
@@ -1252,10 +1253,122 @@ impl Get for Namespace {
     }
 }
 
-fn points(text: &str) -> Vec<u32> {
-    text.chars().map(u32::from).collect()
+#[derive(Clone, Copy)]
+enum ArgShape {
+    OneOpt,
+    OnePos,
+    OptOpt,
+    OptPos,
+    Parser,
+    OneOrMoreOpt,
+    OneOrMorePos,
+    Zero,
 }
 
-fn span_len(found: &crate::sre::Match, group: usize) -> usize {
-    found.span(group).map_or(0, |(start, end)| end - start)
+fn skip_while(s: &[u8], mut pos: usize, pred: impl Fn(u8) -> bool) -> usize {
+    while pos < s.len() && pred(s[pos]) {
+        pos += 1;
+    }
+    pos
+}
+
+fn shape_range(shape: ArgShape, s: &[u8], pos: usize) -> Option<(usize, usize)> {
+    match shape {
+        ArgShape::Zero => Some((pos, pos)),
+        ArgShape::OneOpt => (s.get(pos) == Some(&b'A')).then_some((pos + 1, pos + 1)),
+        ArgShape::OptOpt => Some((pos, pos + usize::from(s.get(pos) == Some(&b'A')))),
+        ArgShape::OneOrMoreOpt => {
+            let end = skip_while(s, pos, |b| b == b'A');
+            (end > pos).then_some((pos + 1, end))
+        }
+        ArgShape::OnePos => {
+            let a = skip_while(s, pos, |b| b == b'-');
+            (s.get(a) == Some(&b'A')).then(|| (a + 1, skip_while(s, a + 1, |b| b == b'-')))
+        }
+        ArgShape::OptPos => {
+            let d1 = skip_while(s, pos, |b| b == b'-');
+            let max = if s.get(d1) == Some(&b'A') {
+                skip_while(s, d1 + 1, |b| b == b'-')
+            } else {
+                d1
+            };
+            Some((pos, max))
+        }
+        ArgShape::Parser => {
+            let a = skip_while(s, pos, |b| b == b'-');
+            (s.get(a) == Some(&b'A')).then(|| {
+                (
+                    a + 1,
+                    skip_while(s, a + 1, |b| matches!(b, b'-' | b'A' | b'O')),
+                )
+            })
+        }
+        ArgShape::OneOrMorePos => {
+            let a = skip_while(s, pos, |b| b == b'-');
+            (s.get(a) == Some(&b'A'))
+                .then(|| (a + 1, skip_while(s, a + 1, |b| matches!(b, b'A' | b'-'))))
+        }
+    }
+}
+
+fn match_shapes(shapes: &[ArgShape], s: &[u8], pos: usize, out: &mut Vec<usize>) -> Option<usize> {
+    let Some((&first, rest)) = shapes.split_first() else {
+        return Some(pos);
+    };
+    let (min_end, max_end) = shape_range(first, s, pos)?;
+    for end in (min_end..=max_end).rev() {
+        out.push(end - pos);
+        if let Some(final_end) = match_shapes(rest, s, end, out) {
+            return Some(final_end);
+        }
+        out.pop();
+    }
+    None
+}
+
+#[cfg(test)]
+mod shape_tests {
+    use super::*;
+
+    #[test]
+    fn shapes_match_greedily_and_backtrack_across_groups() {
+        type Case = (
+            &'static [ArgShape],
+            &'static [u8],
+            Option<(usize, &'static [usize])>,
+        );
+        let cases: &[Case] = &[
+            (
+                &[ArgShape::OneOrMorePos, ArgShape::OnePos],
+                b"AAA",
+                Some((3, &[2, 1])),
+            ),
+            (
+                &[ArgShape::OptPos, ArgShape::OnePos],
+                b"-A-A",
+                Some((4, &[3, 1])),
+            ),
+            (&[ArgShape::OptPos], b"--O", Some((2, &[2]))),
+            (
+                &[ArgShape::OneOrMoreOpt, ArgShape::OneOpt],
+                b"AA",
+                Some((2, &[1, 1])),
+            ),
+            (
+                &[ArgShape::OptOpt, ArgShape::OneOpt],
+                b"A",
+                Some((1, &[0, 1])),
+            ),
+            (&[ArgShape::Parser], b"-AOA", Some((4, &[4]))),
+            (&[ArgShape::Zero, ArgShape::OnePos], b"O", None),
+        ];
+        for &(shapes, input, expected) in cases {
+            let mut out = Vec::new();
+            let got = match_shapes(shapes, input, 0, &mut out);
+            assert_eq!(got, expected.map(|(end, _)| end));
+            if let Some((_, want)) = expected {
+                assert_eq!(out.as_slice(), want);
+            }
+        }
+    }
 }
