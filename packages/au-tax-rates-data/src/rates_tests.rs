@@ -2269,4 +2269,13 @@ fn regex_compile_and_search_edge_cases() {
     let m = pat.search(&large).expect("large input matches");
     let (start, end) = m.span(1).expect("group 1");
     assert_eq!(pyvalue::points_lossy(&large[start..end]), "$69,674");
+
+    // Non-pattern exceptions from pattern_problem (e.g. KeyError on unknown unit) propagate.
+    let unknown_unit = Json::obj([
+        ("unit", Json::str("unknown")),
+        ("pattern", Json::str("(10)")),
+        ("value", Json::str("10")),
+    ]);
+    let err = page_problems(&unknown_unit, &pts("10")).unwrap_err();
+    assert_eq!(err.class, "KeyError");
 }

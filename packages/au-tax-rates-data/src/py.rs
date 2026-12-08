@@ -704,6 +704,8 @@ mod tests {
 
     #[test]
     fn string_predicates_match_python() {
+        assert!(is_alpha(u32::from('A')));
+        assert!(!is_alpha(0xD800));
         assert_eq!(strip("\x1c x \u{3000}"), "x");
         assert_eq!(decimal_value('\u{0663}'), Some(3));
         assert_eq!(parse_int(" 1\u{0661}", 10).unwrap(), BigInt::from(11));
