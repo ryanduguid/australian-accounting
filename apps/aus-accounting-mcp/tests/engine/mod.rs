@@ -15,30 +15,39 @@
 use australian_tax_calculators::decimal::{Decimal, Rounding};
 use serde_json::{Value, json};
 
-/// Keep every original tool and reject any additional tool beyond the native checklist.
+/// Keep every original tool and reject any additional tool beyond the native additions.
 pub fn original_definitions(definitions: &str) -> String {
     let (original, added) = definitions
         .split_once("## get_bas_preparation_checklist (")
         .unwrap();
-    let checklist = aus_accounting_mcp::contracts::CATALOGUE["tools"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|tool| tool["name"] == "get_bas_preparation_checklist")
+    let (bas_block, bd_block) = added
+        .split_once("\n\n## calculate_business_days (")
         .unwrap();
-    let (title, body) = added.split_once(")\n\n").unwrap();
-    let (description, schemas) = body.split_once("\n\nInput schema:\n\n").unwrap();
-    let (input, output) = schemas.split_once("\n\nOutput schema:\n\n").unwrap();
-    assert_eq!(title, checklist["title"].as_str().unwrap());
-    assert_eq!(description, checklist["description"].as_str().unwrap());
-    for (actual, key) in [(input, "inputSchema"), (output, "outputSchema")] {
-        assert_eq!(
-            serde_json::from_str::<Value>(actual).unwrap(),
-            checklist[key]
-        );
+    for (name, block) in [
+        ("get_bas_preparation_checklist", bas_block),
+        ("calculate_business_days", bd_block),
+    ] {
+        let tool = aus_accounting_mcp::contracts::CATALOGUE["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|tool| tool["name"] == name)
+            .unwrap();
+        let (title, body) = block.split_once(")\n\n").unwrap();
+        let (description, schemas) = body.split_once("\n\nInput schema:\n\n").unwrap();
+        let (input, output) = schemas.split_once("\n\nOutput schema:\n\n").unwrap();
+        assert_eq!(title, tool["title"].as_str().unwrap());
+        assert_eq!(description, tool["description"].as_str().unwrap());
+        for (actual, key) in [(input, "inputSchema"), (output, "outputSchema")] {
+            assert_eq!(serde_json::from_str::<Value>(actual).unwrap(), tool[key]);
+        }
     }
     let tools = "\n\n# Tools\n\n";
-    let guidance = format!("{}{tools}", aus_accounting_mcp::contracts::BAS_GUIDANCE);
+    let guidance = format!(
+        "{}{}{tools}",
+        aus_accounting_mcp::contracts::BAS_GUIDANCE,
+        aus_accounting_mcp::contracts::BUSINESS_DAYS_GUIDANCE
+    );
     assert!(original.contains(&guidance));
     original.replacen(&guidance, tools, 1)
 }

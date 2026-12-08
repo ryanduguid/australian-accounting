@@ -26,6 +26,7 @@ pub const BUNDLED: &str = include_str!("../data/business_days.json");
 const BUNDLED_PATH: &str = "data/business_days.json";
 
 pub const JURISDICTIONS: [&str; 9] = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA", "ALL"];
+pub const STATE_JURISDICTIONS: [&str; 8] = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"];
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Holiday {
@@ -244,6 +245,84 @@ impl BusinessCalendar {
             .filter(|h| start <= h.day && h.day <= end && h.provisional)
             .map(|h| format!("{} {}", h.day.isoformat(), h.name))
             .collect()
+    }
+
+    /// A view of this calendar restricted to state-wide or territory-wide holidays
+    /// applying to one Australian jurisdiction (`ACT`, `NSW`, `NT`, `QLD`, `SA`,
+    /// `TAS`, `VIC`, `WA`). Regional and local show days remain excluded.
+    pub fn for_jurisdiction(&self, jurisdiction: &str) -> Result<BusinessCalendar> {
+        if !STATE_JURISDICTIONS.contains(&jurisdiction) {
+            return Err(calendar_error(format!(
+                "jurisdiction must be one of {}",
+                STATE_JURISDICTIONS.join(", ")
+            )));
+        }
+        let matches = |codes: &[String]| codes.iter().any(|c| c == jurisdiction || c == "ALL");
+        let holidays: Vec<Holiday> = self
+            .holidays
+            .values()
+            .filter(|h| matches(&h.jurisdictions))
+            .cloned()
+            .collect();
+        let unresolved: Vec<UnresolvedDay> = self
+            .unresolved
+            .values()
+            .filter(|u| matches(&u.jurisdictions))
+            .cloned()
+            .collect();
+        Ok(BusinessCalendar::new(
+            holidays,
+            self.verified_from,
+            self.verified_until,
+            Some(self.coverage_until),
+        )
+        .with_unresolved(unresolved))
+    }
+
+    /// Settled non-provisional weekday public holidays strictly after `start` up to
+    /// and including `end`, in chronological order.
+    pub fn holidays_in_range(&self, start: Date, end: Date) -> Vec<Holiday> {
+        self.holidays
+            .values()
+            .filter(|h| start < h.day && h.day <= end && !h.provisional && h.day.weekday() < 5)
+            .cloned()
+            .collect()
+    }
+
+    /// Count business days strictly after `start` up to and including `end` (`(start, end]`),
+    /// the exact inverse of `add_business_days`. Fails closed if `end < start` or if an
+    /// unresolved holiday falls on a weekday in `(start, end]`.
+    pub fn count_business_days(&self, start: Date, end: Date) -> Result<i64> {
+        if end < start {
+            return Err(calendar_error(format!(
+                "end_date ({}) must be on or after start_date ({})",
+                end.isoformat(),
+                start.isoformat()
+            )));
+        }
+        let active = self.unresolved_in_range(start, end);
+        if !active.is_empty() {
+            let dates: Vec<String> = active
+                .iter()
+                .map(|u| format!("{} ({})", u.day.isoformat(), u.name))
+                .collect();
+            return Err(calendar_error(format!(
+                "cannot settle a single business-day count between {} and {}: \
+                 unresolved holiday(s) {}",
+                start.isoformat(),
+                end.isoformat(),
+                dates.join(", ")
+            )));
+        }
+        let mut cur = start;
+        let mut counted = 0;
+        while cur < end {
+            cur = cur.add_days(1)?;
+            if self.day_status(cur) == DayStatus::BusinessDay {
+                counted += 1;
+            }
+        }
+        Ok(counted)
     }
 
     pub fn check_horizon(&self, d: Date) -> Option<String> {
@@ -870,6 +949,66 @@ mod tests {
                 .unwrap_err()
                 .message()
                 .contains("too many unresolved days")
+        );
+    }
+
+    #[test]
+    fn jurisdiction_filter_and_count_match_national_and_state_holidays() {
+        let cal = load_calendar(None).unwrap();
+        // ATO worked example: 2026-07-30 + 7 business days = 2026-08-11 (skips NT Picnic Day 2026-08-03).
+        assert_eq!(
+            cal.add_business_days(day(2026, 7, 30), 7).unwrap(),
+            day(2026, 8, 11)
+        );
+        assert_eq!(
+            cal.count_business_days(day(2026, 7, 30), day(2026, 8, 11))
+                .unwrap(),
+            7
+        );
+        assert_eq!(
+            cal.count_business_days(day(2026, 7, 30), day(2026, 7, 30))
+                .unwrap(),
+            0
+        );
+        assert!(
+            cal.count_business_days(day(2026, 8, 11), day(2026, 7, 30))
+                .unwrap_err()
+                .message()
+                .contains("on or after")
+        );
+        let skipped = cal.holidays_in_range(day(2026, 7, 30), day(2026, 8, 11));
+        assert_eq!(skipped.len(), 1);
+        assert_eq!(skipped[0].day, day(2026, 8, 3));
+
+        // Single jurisdiction NSW does not skip NT Picnic Day; NT does.
+        let nsw = cal.for_jurisdiction("NSW").unwrap();
+        assert_eq!(
+            nsw.add_business_days(day(2026, 7, 30), 7).unwrap(),
+            day(2026, 8, 10)
+        );
+        assert_eq!(
+            nsw.count_business_days(day(2026, 7, 30), day(2026, 8, 11))
+                .unwrap(),
+            8
+        );
+        let nt = cal.for_jurisdiction("NT").unwrap();
+        assert_eq!(
+            nt.add_business_days(day(2026, 7, 30), 7).unwrap(),
+            day(2026, 8, 11)
+        );
+        assert!(cal.for_jurisdiction("ALL").is_err());
+
+        // Unresolved WA King's Birthday (2026-09-28) fails closed in national/WA, succeeds in NSW.
+        assert!(
+            cal.count_business_days(day(2026, 9, 25), day(2026, 9, 29))
+                .unwrap_err()
+                .message()
+                .contains("unresolved holiday")
+        );
+        assert_eq!(
+            nsw.count_business_days(day(2026, 9, 25), day(2026, 9, 29))
+                .unwrap(),
+            2
         );
     }
 }

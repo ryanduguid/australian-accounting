@@ -361,6 +361,17 @@ New tools and command:
   lodge a statement or make a payment. Read `sources_read` and each item's
   citation for checklist source dates. The native server supplies this tool.
 
+- `calculate_business_days` adds or counts Australian business days over the
+  half-open interval `(start_date, end_date]` (`start_date` excluded, `end_date`
+  included) using `payday-super-checker`'s verified public-holiday calendar.
+  `all_australia_payday_super` applies the SGAA 1992 s 6(1) national definition
+  (excluding weekends and any state-wide or territory-wide public holiday);
+  `single_jurisdiction` filters to state-wide or territory-wide holidays for one
+  jurisdiction (`ACT`, `NSW`, `NT`, `QLD`, `SA`, `TAS`, `VIC`, `WA`; regional
+  show days excluded). Dates outside the verified holiday coverage window and
+  unresolved s 6(1) holidays are refused rather than approximated. The native
+  server supplies this tool.
+
 - `get_reviewed_rate` returns one bundled, reviewed ATO rate or threshold for a
   date in 2025-26 or 2026-27, with its source page and verbatim quote. Any other
   date, a date outside the record's period or an unknown id is refused with no

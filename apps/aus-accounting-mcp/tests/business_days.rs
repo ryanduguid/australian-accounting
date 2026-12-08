@@ -1,0 +1,207 @@
+// Copyright 2026 Ryan Duguid
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional terms under AGPL-3.0 section 7(b): see NOTICE.
+
+//! MCP interface tests for `calculate_business_days` (`AccountingServer.call`,
+//! schema validation, national vs single-jurisdiction modes, and error refusals).
+
+use aus_accounting_mcp::{contracts, handler::AccountingServer};
+use serde_json::{Value, json};
+
+fn call_ok(args: Value) -> Value {
+    let reply = AccountingServer.call("calculate_business_days", &args);
+    assert_eq!(reply["isError"], false, "unexpected error: {reply}");
+    let sc = reply["structuredContent"].clone();
+    let schema = &contracts::tool("calculate_business_days").unwrap()["outputSchema"];
+    contracts::validate_schema(schema, &sc).expect("output matches outputSchema");
+    sc
+}
+
+fn call_err(args: Value) -> String {
+    let reply = AccountingServer.call("calculate_business_days", &args);
+    assert_eq!(reply["isError"], true, "expected error: {reply}");
+    reply["content"][0]["text"].as_str().unwrap().to_owned()
+}
+
+#[test]
+fn ato_worked_example_add_and_count_skip_nt_picnic_day() {
+    let added = call_ok(json!({
+        "operation": "add",
+        "mode": "all_australia_payday_super",
+        "start_date": "2026-07-30",
+        "business_days": 7
+    }));
+    assert_eq!(added["end_date"], "2026-08-11");
+    assert_eq!(added["business_days"], 7);
+    assert_eq!(added["jurisdiction"], Value::Null);
+    assert_eq!(
+        added["interval_semantics"],
+        "start_date_excluded_end_date_included"
+    );
+    assert_eq!(
+        added["regional_holiday_policy"],
+        "statewide_and_territory_wide_only_regional_excluded"
+    );
+    assert_eq!(added["holidays_skipped"][0]["date"], "2026-08-03");
+    assert_eq!(added["holidays_skipped"][0]["name"], "Picnic Day");
+    assert!(
+        added["caveats"][0]
+            .as_str()
+            .unwrap()
+            .contains("allocation deadlines")
+    );
+
+    let counted = call_ok(json!({
+        "operation": "count",
+        "mode": "all_australia_payday_super",
+        "start_date": "2026-07-30",
+        "end_date": "2026-08-11"
+    }));
+    assert_eq!(counted["business_days"], 7);
+    assert_eq!(counted["holidays_skipped"], added["holidays_skipped"]);
+
+    let zero = call_ok(json!({
+        "operation": "count",
+        "mode": "all_australia_payday_super",
+        "start_date": "2026-07-30",
+        "end_date": "2026-07-30"
+    }));
+    assert_eq!(zero["business_days"], 0);
+}
+
+#[test]
+fn single_jurisdiction_and_observed_holidays_behave_deterministically() {
+    // NSW does not observe NT Picnic Day; NT does.
+    let nsw = call_ok(json!({
+        "operation": "add",
+        "mode": "single_jurisdiction",
+        "jurisdiction": "NSW",
+        "start_date": "2026-07-30",
+        "business_days": 7
+    }));
+    assert_eq!(nsw["end_date"], "2026-08-10");
+    assert_eq!(nsw["jurisdiction"], "NSW");
+    assert_eq!(nsw["holidays_skipped"], json!([]));
+
+    let nt = call_ok(json!({
+        "operation": "add",
+        "mode": "single_jurisdiction",
+        "jurisdiction": "NT",
+        "start_date": "2026-07-30",
+        "business_days": 7
+    }));
+    assert_eq!(nt["end_date"], "2026-08-11");
+    assert_eq!(nt["holidays_skipped"][0]["date"], "2026-08-03");
+
+    // VIC skips Friday before the AFL Grand Final (2026-09-25); NSW does not.
+    let vic = call_ok(json!({
+        "operation": "add",
+        "mode": "single_jurisdiction",
+        "jurisdiction": "VIC",
+        "start_date": "2026-09-24",
+        "business_days": 1
+    }));
+    assert_eq!(vic["end_date"], "2026-09-28");
+    let nsw_gf = call_ok(json!({
+        "operation": "add",
+        "mode": "single_jurisdiction",
+        "jurisdiction": "NSW",
+        "start_date": "2026-09-24",
+        "business_days": 1
+    }));
+    assert_eq!(nsw_gf["end_date"], "2026-09-25");
+
+    // Observed/substituted holiday: Boxing Day observed on Monday 2026-12-28.
+    let observed = call_ok(json!({
+        "operation": "add",
+        "mode": "single_jurisdiction",
+        "jurisdiction": "NSW",
+        "start_date": "2026-12-24",
+        "business_days": 1
+    }));
+    assert_eq!(observed["end_date"], "2026-12-29");
+    let dates: Vec<&str> = observed["holidays_skipped"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|h| h["date"].as_str().unwrap())
+        .collect();
+    assert_eq!(dates, vec!["2026-12-25", "2026-12-28"]);
+}
+
+#[test]
+fn out_of_coverage_and_unresolved_refuse_explicitly() {
+    for args in [
+        json!({"operation":"add","mode":"all_australia_payday_super","start_date":"2025-06-30","business_days":1}),
+        json!({"operation":"add","mode":"all_australia_payday_super","start_date":"2027-08-30","business_days":5}),
+        json!({"operation":"count","mode":"all_australia_payday_super","start_date":"2027-08-30","end_date":"2027-09-01"}),
+    ] {
+        assert!(call_err(args).contains("OUT_OF_COVERAGE"));
+    }
+    // Unresolved WA King's Birthday (2026-09-28) fails closed in national mode.
+    assert!(
+        call_err(json!({
+            "operation": "add",
+            "mode": "all_australia_payday_super",
+            "start_date": "2026-09-25",
+            "business_days": 1
+        }))
+        .contains("unresolved holiday")
+    );
+}
+
+#[test]
+fn invalid_arguments_refuse_explicitly() {
+    for (args, expected) in [
+        (
+            json!({"operation":"add","mode":"all_australia_payday_super","start_date":"30/07/2026","business_days":1}),
+            "YYYY-MM-DD",
+        ),
+        (
+            json!({"operation":"add","mode":"all_australia_payday_super","start_date":"2026-07-30","business_days":1,"extra":true}),
+            "unsupported arguments",
+        ),
+        (
+            json!({"operation":"add","mode":"all_australia_payday_super","jurisdiction":"NSW","start_date":"2026-07-30","business_days":1}),
+            "jurisdiction",
+        ),
+        (
+            json!({"operation":"add","mode":"single_jurisdiction","start_date":"2026-07-30","business_days":1}),
+            "jurisdiction is required",
+        ),
+        (
+            json!({"operation":"add","mode":"bogus","start_date":"2026-07-30","business_days":1}),
+            "unsupported",
+        ),
+        (
+            json!({"operation":"add","mode":"all_australia_payday_super","start_date":"2026-07-30","business_days":1,"end_date":"2026-08-11"}),
+            "end_date",
+        ),
+        (
+            json!({"operation":"count","mode":"all_australia_payday_super","start_date":"2026-07-30","end_date":"2026-08-11","business_days":7}),
+            "business_days",
+        ),
+        (
+            json!({"operation":"subtract","mode":"all_australia_payday_super","start_date":"2026-07-30","business_days":1}),
+            "unsupported",
+        ),
+        (
+            json!({"operation":"add","mode":"all_australia_payday_super","start_date":"2026-07-30","business_days":-1}),
+            "business_days",
+        ),
+        (
+            json!({"operation":"add","start_date":"2026-07-30","business_days":1}),
+            "mode must be",
+        ),
+        (
+            json!({"mode":"all_australia_payday_super","start_date":"2026-07-30","business_days":1}),
+            "operation must be",
+        ),
+        (
+            json!({"operation":"count","mode":"all_australia_payday_super","start_date":"2026-07-30"}),
+            "end_date must be",
+        ),
+    ] {
+        assert!(call_err(args).contains(expected), "{expected}");
+    }
+}

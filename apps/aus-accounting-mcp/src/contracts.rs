@@ -9,6 +9,7 @@ use std::sync::LazyLock;
 
 const WORKSHEET_COUNT_PLACEHOLDER: &str = "{worksheet_count}";
 pub const BAS_GUIDANCE: &str = "\n- get_bas_preparation_checklist prepares a monthly or quarterly 2026-27 BAS checklist. Each result includes the source dates for its checks and due dates.\n";
+pub const BUSINESS_DAYS_GUIDANCE: &str = "- calculate_business_days adds or counts Australian business days using payday-super-checker's verified holiday table in all_australia_payday_super or single_jurisdiction mode, refusing out-of-coverage dates and unresolved holidays.\n";
 
 pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
     let mut catalogue: Value = serde_json::from_str(include_str!("../data/catalogue.v1.json"))
@@ -20,10 +21,15 @@ pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
     let dates = tools
         .iter()
         .find(|t| t["name"] == "get_lodgment_due_dates")
-        .expect("lodgment dates tool");
-    tools.push(bas_checklist_tool(dates));
+        .expect("lodgment dates tool")
+        .clone();
+    tools.push(bas_checklist_tool(&dates));
+    tools.push(business_days_tool(&dates));
     let instructions = &mut catalogue["initialize"]["instructions"];
-    *instructions = json!(format!("{}{BAS_GUIDANCE}", instructions.as_str().unwrap()));
+    *instructions = json!(format!(
+        "{}{BAS_GUIDANCE}{BUSINESS_DAYS_GUIDANCE}",
+        instructions.as_str().unwrap()
+    ));
     catalogue
 });
 
@@ -99,6 +105,68 @@ fn bas_checklist_tool(dates: &Value) -> Value {
                 "sources_read":{"type":"string","format":"date"}
             },
             "required":["ok","engine","engine_version","calendar","schema","request","period","facts_used","due_dates","weekend_and_holiday_rule","items","not_covered","privacy","warnings","sources_read"]
+        }
+    })
+}
+
+fn business_days_tool(dates: &Value) -> Value {
+    json!({
+        "name": "calculate_business_days",
+        "title": "Calculate Australian business days",
+        "description": "Add or count Australian business days over (start_date, end_date] (start_date excluded, end_date included) using payday-super-checker's verified public-holiday calendar. Supports all_australia_payday_super (SGAA 1992 s 6(1) national business days; excludes weekends and any state-wide or territory-wide holiday) and single_jurisdiction (one state/territory; regional show days excluded). Refuses dates outside the verified holiday coverage window and unresolved holidays.",
+        "annotations": dates["annotations"],
+        "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "operation": {"type": "string", "enum": ["add", "count"], "description": "Operation to run: 'add' adds business_days after start_date; 'count' counts business days in (start_date, end_date]."},
+                "mode": {"type": "string", "enum": ["all_australia_payday_super", "single_jurisdiction"], "description": "Calendar mode: 'all_australia_payday_super' excludes any state-wide or territory-wide public holiday; 'single_jurisdiction' excludes only state/territory-wide holidays for the named jurisdiction."},
+                "start_date": {"type": "string", "format": "date", "maxLength": 10, "description": "Start date in strict ISO YYYY-MM-DD format (excluded from the half-open interval)."},
+                "business_days": {"type": ["integer", "null"], "minimum": 0, "maximum": 1000, "description": "Required non-negative integer when operation is 'add'; omit or pass null when operation is 'count'."},
+                "end_date": {"type": ["string", "null"], "format": "date", "maxLength": 10, "description": "Required strict ISO YYYY-MM-DD end date (included in the half-open interval) when operation is 'count'; omit or pass null when operation is 'add'."},
+                "jurisdiction": {"enum": ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA", null], "description": "Required Australian state or territory code when mode is 'single_jurisdiction'; omit or pass null when mode is 'all_australia_payday_super'."}
+            },
+            "required": ["operation", "mode", "start_date"]
+        },
+        "outputSchema": {
+            "type": "object",
+            "properties": {
+                "ok": {"const": true},
+                "engine": {"const": "payday-super-checker"},
+                "engine_version": {"type": "string"},
+                "law_content_date": {"type": "string", "format": "date"},
+                "operation": {"type": "string", "enum": ["add", "count"]},
+                "mode": {"type": "string", "enum": ["all_australia_payday_super", "single_jurisdiction"]},
+                "jurisdiction": {"type": ["string", "null"]},
+                "start_date": {"type": "string", "format": "date"},
+                "end_date": {"type": "string", "format": "date"},
+                "business_days": {"type": "integer", "minimum": 0},
+                "interval_semantics": {"const": "start_date_excluded_end_date_included"},
+                "regional_holiday_policy": {"const": "statewide_and_territory_wide_only_regional_excluded"},
+                "holidays_skipped": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "required": ["date", "name", "jurisdictions"],
+                        "properties": {
+                            "date": {"type": "string", "format": "date"},
+                            "name": {"type": "string"},
+                            "jurisdictions": {"type": "array", "items": {"type": "string"}}
+                        }
+                    }
+                },
+                "calendar_coverage": {
+                    "type": "object",
+                    "required": ["verified_from", "verified_until", "coverage_until"],
+                    "properties": {
+                        "verified_from": {"type": "string", "format": "date"},
+                        "verified_until": {"type": "string", "format": "date"},
+                        "coverage_until": {"type": "string", "format": "date"}
+                    }
+                },
+                "caveats": {"type": "array", "items": {"type": "string"}}
+            },
+            "required": ["ok", "engine", "engine_version", "law_content_date", "operation", "mode", "jurisdiction", "start_date", "end_date", "business_days", "interval_semantics", "regional_holiday_policy", "holidays_skipped", "calendar_coverage", "caveats"]
         }
     })
 }
