@@ -96,10 +96,22 @@ fn run_operation(
                 .ok_or_else(|| {
                     format!("business_days must be an integer between 0 and {MAX_BUSINESS_DAYS}")
                 })?;
-            let end = cal
-                .add_business_days(start, days)
-                .map_err(|e| e.message())?;
-            check_in_coverage(cal, end, "end_date")?;
+            let outcomes = cal
+                .add_business_days_scenarios(start, days)
+                .expect("non-negative days within bundled unresolved cap");
+            if outcomes.possible.iter().any(|&d| d > cal.coverage_until) {
+                return Err(format!(
+                    "OUT_OF_COVERAGE: adding {days} business day(s) from {} exceeds the verified holiday calendar ({} to {}); refusing to approximate with weekdays only",
+                    start.isoformat(),
+                    cal.verified_from.isoformat(),
+                    cal.coverage_until.isoformat()
+                ));
+            }
+            let end = if outcomes.possible.len() == 1 {
+                outcomes.possible[0]
+            } else {
+                return Err(cal.add_business_days(start, days).unwrap_err().message());
+            };
             Ok(("add", end, days))
         }
         "count" => {

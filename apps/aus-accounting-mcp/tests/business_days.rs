@@ -138,7 +138,19 @@ fn out_of_coverage_and_unresolved_refuse_explicitly() {
     ] {
         assert!(call_err(args).contains("OUT_OF_COVERAGE"));
     }
-    // Unresolved WA King's Birthday (2026-09-28) fails closed in national mode.
+    // Large addition crossing both unresolved holidays and the coverage horizon must
+    // refuse with OUT_OF_COVERAGE rather than emitting candidate dates past 2027-08-31.
+    let far = call_err(json!({
+        "operation": "add",
+        "mode": "all_australia_payday_super",
+        "start_date": "2026-07-01",
+        "business_days": 1000
+    }));
+    assert!(far.contains("OUT_OF_COVERAGE"), "{far}");
+    assert!(!far.contains("unresolved holiday"), "{far}");
+    assert!(!far.contains("2030"), "{far}");
+
+    // Unresolved WA King's Birthday (2026-09-28) within coverage still fails closed.
     assert!(
         call_err(json!({
             "operation": "add",
