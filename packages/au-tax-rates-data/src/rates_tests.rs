@@ -579,7 +579,7 @@ fn report_notes_only_pages_whose_body_changed() {
     let lines: Vec<S> = text
         .split(|&c| c == u32::from('\n'))
         .map(|line| {
-            if QC_LINE.fullmatch(line).is_some() {
+            if is_qc_line(line) {
                 p!("A new cap applies from 1 July 2027.\n", line)
             } else {
                 line.to_vec()
@@ -2206,4 +2206,103 @@ fn a_surrogate_name_drops_empty_and_dot_parts_on_windows() {
     tail.extend(pts(r"\x.txt"));
     assert!(snap.display.ends_with(&tail), "{:?}", snap.display);
     assert!(snap.relative.unwrap().ends_with(&tail));
+}
+
+#[test]
+fn fixed_matchers_cover_edge_cases() {
+    for (sample, expected) in [
+        ("2026-27", true),
+        ("\u{0662}\u{0660}\u{0662}\u{0666}-\u{0662}\u{0667}", true),
+        ("2026-27\n", false),
+        ("2026-2", false),
+        ("2026/27", false),
+        ("", false),
+        ("abcd-ef", false),
+    ] {
+        assert_eq!(is_income_year(&pts(sample)), expected, "{sample:?}");
+    }
+    for (sample, expected) in [
+        ("QC16145", true),
+        ("QC 16145", true),
+        ("QC\u{00A0}\u{0661}\u{0662}", true),
+        ("QC  16145", false),
+        ("QC", false),
+        ("QC ", false),
+        ("qc 123", false),
+        ("", false),
+        ("QC\r\n123", false),
+    ] {
+        assert_eq!(is_qc_line(&pts(sample)), expected, "{sample:?}");
+    }
+    for (sample, expected) in [
+        ("car-limit.json", true),
+        ("CAR.JSON", cfg!(windows)),
+        (".json", true),
+        ("a.js", false),
+        ("", false),
+        ("dir/file.json", cfg!(windows)),
+        (r"dir\file.json", !cfg!(windows)),
+        ("a\r\n.json", true),
+    ] {
+        assert_eq!(is_json_name(&pts(sample)), expected, "{sample:?}");
+    }
+}
+
+#[test]
+fn regex_compile_and_search_edge_cases() {
+    for bad in ["[unclosed", "(abc", "*invalid"] {
+        let err = compile(&Json::str(bad))
+            .err()
+            .expect("malformed pattern fails");
+        assert_eq!(err.class, "re.PatternError", "{bad}");
+    }
+    let surrogate = Json::Str(PyStr::from_code_points(vec![0xD800]));
+    let err = compile(&surrogate).err().expect("lone surrogate fails");
+    assert_eq!(err.class, "re.PatternError");
+
+    let large = pts(&format!(
+        "{}car limit is $69,674{}",
+        "x".repeat(4096),
+        "y".repeat(4096)
+    ));
+    let pat = compile(&Json::str(r"car limit is (\$[\d,]+)")).unwrap();
+    let m = pat.search(&large).expect("large input matches");
+    let (start, end) = m.span(1).expect("group 1");
+    assert_eq!(pyvalue::points_lossy(&large[start..end]), "$69,674");
+
+    // Non-pattern exceptions from pattern_problem (e.g. KeyError on unknown unit) propagate.
+    let unknown_unit = Json::obj([
+        ("unit", Json::str("unknown")),
+        ("pattern", Json::str("(10)")),
+        ("value", Json::str("10")),
+    ]);
+    let err = page_problems(&unknown_unit, &pts("10")).unwrap_err();
+    assert_eq!(err.class, "KeyError");
+    assert!(py::is_alpha(u32::from('A')));
+    assert!(!py::is_alpha(0xD800));
+}
+
+#[test]
+fn unsupported_sre_constructs_report_findings_and_multibyte_spans_align() {
+    for unsupported in [r"(?<=is )(\$[\d,]+)", r"(\d+)\1", r"(?(1)a|b)"] {
+        let record = Json::obj([
+            ("unit", Json::str("AUD")),
+            ("pattern", Json::str(unsupported)),
+            ("value", Json::str("10")),
+        ]);
+        let problems = page_problems(&record, &pts("is $10")).expect("finding, not fatal error");
+        assert_eq!(problems.len(), 1, "{unsupported}");
+        let msg = pyvalue::points_lossy(&problems[0]);
+        assert!(
+            msg.starts_with("value pattern could not be read: "),
+            "{msg}"
+        );
+    }
+
+    // Multibyte UTF-8 (2-, 3- and 4-byte scalars) before capture group maps to exact code points.
+    let subject = pts("2026\u{2013}27 \u{1F600} caf\u{00E9}: $69,674!");
+    let pat = compile(&Json::str(r"caf\u{00E9}: (\$[\d,]+)")).unwrap();
+    let m = pat.search(&subject).expect("multibyte subject matches");
+    let (start, end) = m.span(1).expect("group 1");
+    assert_eq!(pyvalue::points_lossy(&subject[start..end]), "$69,674");
 }

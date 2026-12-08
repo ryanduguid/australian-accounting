@@ -567,21 +567,10 @@ impl Parser {
         result
     }
 
-    /// `_get_nargs_pattern`: options take one argument or none, and the only positional is
-    /// the subcommand.
-    fn nargs_pattern(action: &Action) -> &'static str {
-        match action.nargs {
-            Nargs::One => "([A])",
-            Nargs::Zero => "()",
-            Nargs::Parser => "(-*A[-AO]*)",
-        }
-    }
-
     /// The arguments an option consumes; only a store option can find none.
     fn match_argument(action: &Action, pattern: &str) -> Result<usize, ArgError> {
-        let re = crate::sre::compile_str(Self::nargs_pattern(action), 0);
-        match re.match_start(&points(pattern)) {
-            Some(c) => Ok(span_len(&c, 1)),
+        match match_nargs(action.nargs, pattern.as_bytes()) {
+            Some(count) => Ok(count),
             None => Err(ArgError(
                 Some(action_name(action)),
                 "expected one argument".into(),
@@ -592,14 +581,11 @@ impl Parser {
     /// The arguments each leading positional consumes. The subcommand's pattern needs an
     /// argument, so no count is ever 0.
     fn match_partial(actions: &[&Action], pattern: &str) -> Vec<usize> {
+        let bytes = pattern.as_bytes();
         for i in (1..=actions.len()).rev() {
-            let joined: String = actions[..i]
-                .iter()
-                .map(|a| Self::nargs_pattern(a))
-                .collect();
-            let re = crate::sre::compile_str(&joined, 0);
-            if let Some(c) = re.match_start(&points(pattern)) {
-                return (1..=re.groups).map(|g| span_len(&c, g)).collect();
+            let mut counts = Vec::with_capacity(i);
+            if match_nargs_seq(&actions[..i], bytes, 0, &mut counts) {
+                return counts;
             }
         }
         vec![]
@@ -967,10 +953,85 @@ fn close_match<'a>(word: &str, possibilities: &[&'a str]) -> Option<&'a str> {
         .map(|(_, p)| p)
 }
 
-fn points(text: &str) -> Vec<u32> {
-    text.chars().map(u32::from).collect()
+/// Greedy match lengths for one `Nargs` pattern (`([A])`, `()`, `(-*A[-AO]*)`) at `bytes`.
+fn match_nargs_bounds(nargs: Nargs, bytes: &[u8]) -> Option<(usize, usize)> {
+    match nargs {
+        Nargs::One => bytes.starts_with(b"A").then_some((1, 1)),
+        Nargs::Zero => Some((0, 0)),
+        Nargs::Parser => {
+            let dashes = bytes.iter().take_while(|&&b| b == b'-').count();
+            if bytes.get(dashes) != Some(&b'A') {
+                return None;
+            }
+            let min = dashes + 1;
+            let extra = bytes[min..]
+                .iter()
+                .take_while(|&&b| matches!(b, b'-' | b'A' | b'O'))
+                .count();
+            Some((min, min + extra))
+        }
+    }
 }
 
-fn span_len(found: &crate::sre::Match, group: usize) -> usize {
-    found.span(group).map_or(0, |(start, end)| end - start)
+fn match_nargs(nargs: Nargs, bytes: &[u8]) -> Option<usize> {
+    match_nargs_bounds(nargs, bytes).map(|(_, max)| max)
+}
+
+fn match_nargs_seq(actions: &[&Action], bytes: &[u8], pos: usize, out: &mut Vec<usize>) -> bool {
+    let Some((&first, rest)) = actions.split_first() else {
+        return true;
+    };
+    let Some((min, max)) = match_nargs_bounds(first.nargs, &bytes[pos..]) else {
+        return false;
+    };
+    for len in (min..=max).rev() {
+        out.push(len);
+        if match_nargs_seq(rest, bytes, pos + len, out) {
+            return true;
+        }
+        out.pop();
+    }
+    false
+}
+
+#[cfg(test)]
+mod nargs_tests {
+    use super::*;
+
+    fn dummy_action(nargs: Nargs) -> Action {
+        Action {
+            option_strings: vec![],
+            dest: "x".into(),
+            nargs,
+            default: Value::None,
+            help: None,
+            choices: None,
+            kind: Kind::Store,
+        }
+    }
+
+    #[test]
+    fn nargs_matcher_backtracks_and_covers_all_variants() {
+        assert_eq!(match_nargs(Nargs::One, b"A"), Some(1));
+        assert_eq!(match_nargs(Nargs::One, b"O"), None);
+        assert_eq!(match_nargs(Nargs::Zero, b"O"), Some(0));
+        assert_eq!(match_nargs(Nargs::Parser, b"--A-O"), Some(5));
+        assert_eq!(match_nargs(Nargs::Parser, b"--O"), None);
+
+        // Greedy Parser backtracks by 1 so the trailing Nargs::One matches 'A'.
+        let parser = dummy_action(Nargs::Parser);
+        let one = dummy_action(Nargs::One);
+        let zero = dummy_action(Nargs::Zero);
+        let mut out = Vec::new();
+        assert!(match_nargs_seq(&[&parser, &one], b"-AOA", 0, &mut out));
+        assert_eq!(out, vec![3, 1]);
+
+        out.clear();
+        assert!(!match_nargs_seq(&[&parser, &one], b"-AOO", 0, &mut out));
+        assert!(out.is_empty());
+
+        out.clear();
+        assert!(match_nargs_seq(&[&zero, &one], b"A", 0, &mut out));
+        assert_eq!(out, vec![0, 1]);
+    }
 }
