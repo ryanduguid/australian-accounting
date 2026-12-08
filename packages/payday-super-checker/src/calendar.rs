@@ -953,9 +953,8 @@ mod tests {
     }
 
     #[test]
-    fn jurisdiction_filter_and_count_match_national_and_state_holidays() {
+    fn national_add_and_count_match_ato_worked_example() {
         let cal = load_calendar(None).unwrap();
-        // ATO worked example: 2026-07-30 + 7 business days = 2026-08-11 (skips NT Picnic Day 2026-08-03).
         assert_eq!(
             cal.add_business_days(day(2026, 7, 30), 7).unwrap(),
             day(2026, 8, 11)
@@ -979,8 +978,11 @@ mod tests {
         let skipped = cal.holidays_in_range(day(2026, 7, 30), day(2026, 8, 11));
         assert_eq!(skipped.len(), 1);
         assert_eq!(skipped[0].day, day(2026, 8, 3));
+    }
 
-        // Single jurisdiction NSW does not skip NT Picnic Day; NT does.
+    #[test]
+    fn single_jurisdiction_filters_holidays_and_unresolved_days() {
+        let cal = load_calendar(None).unwrap();
         let nsw = cal.for_jurisdiction("NSW").unwrap();
         assert_eq!(
             nsw.add_business_days(day(2026, 7, 30), 7).unwrap(),

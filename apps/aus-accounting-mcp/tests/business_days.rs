@@ -201,6 +201,10 @@ fn invalid_arguments_refuse_explicitly() {
             json!({"operation":"count","mode":"all_australia_payday_super","start_date":"2026-07-30"}),
             "end_date must be",
         ),
+        (
+            json!({"operation":"count","mode":"all_australia_payday_super","start_date":"2026-08-11","end_date":"2026-07-30"}),
+            "on or after",
+        ),
     ] {
         assert!(call_err(args).contains(expected), "{expected}");
     }

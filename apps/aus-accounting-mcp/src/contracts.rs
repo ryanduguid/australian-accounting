@@ -109,6 +109,49 @@ fn bas_checklist_tool(dates: &Value) -> Value {
     })
 }
 
+fn business_days_output_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "ok": {"const": true},
+            "engine": {"const": "payday-super-checker"},
+            "engine_version": {"type": "string"},
+            "law_content_date": {"type": "string", "format": "date"},
+            "operation": {"type": "string", "enum": ["add", "count"]},
+            "mode": {"type": "string", "enum": ["all_australia_payday_super", "single_jurisdiction"]},
+            "jurisdiction": {"type": ["string", "null"]},
+            "start_date": {"type": "string", "format": "date"},
+            "end_date": {"type": "string", "format": "date"},
+            "business_days": {"type": "integer", "minimum": 0},
+            "interval_semantics": {"const": "start_date_excluded_end_date_included"},
+            "regional_holiday_policy": {"const": "statewide_and_territory_wide_only_regional_excluded"},
+            "holidays_skipped": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": ["date", "name", "jurisdictions"],
+                    "properties": {
+                        "date": {"type": "string", "format": "date"},
+                        "name": {"type": "string"},
+                        "jurisdictions": {"type": "array", "items": {"type": "string"}}
+                    }
+                }
+            },
+            "calendar_coverage": {
+                "type": "object",
+                "required": ["verified_from", "verified_until", "coverage_until"],
+                "properties": {
+                    "verified_from": {"type": "string", "format": "date"},
+                    "verified_until": {"type": "string", "format": "date"},
+                    "coverage_until": {"type": "string", "format": "date"}
+                }
+            },
+            "caveats": {"type": "array", "items": {"type": "string"}}
+        },
+        "required": ["ok", "engine", "engine_version", "law_content_date", "operation", "mode", "jurisdiction", "start_date", "end_date", "business_days", "interval_semantics", "regional_holiday_policy", "holidays_skipped", "calendar_coverage", "caveats"]
+    })
+}
+
 fn business_days_tool(dates: &Value) -> Value {
     json!({
         "name": "calculate_business_days",
@@ -128,46 +171,7 @@ fn business_days_tool(dates: &Value) -> Value {
             },
             "required": ["operation", "mode", "start_date"]
         },
-        "outputSchema": {
-            "type": "object",
-            "properties": {
-                "ok": {"const": true},
-                "engine": {"const": "payday-super-checker"},
-                "engine_version": {"type": "string"},
-                "law_content_date": {"type": "string", "format": "date"},
-                "operation": {"type": "string", "enum": ["add", "count"]},
-                "mode": {"type": "string", "enum": ["all_australia_payday_super", "single_jurisdiction"]},
-                "jurisdiction": {"type": ["string", "null"]},
-                "start_date": {"type": "string", "format": "date"},
-                "end_date": {"type": "string", "format": "date"},
-                "business_days": {"type": "integer", "minimum": 0},
-                "interval_semantics": {"const": "start_date_excluded_end_date_included"},
-                "regional_holiday_policy": {"const": "statewide_and_territory_wide_only_regional_excluded"},
-                "holidays_skipped": {
-                    "type": "array",
-                    "items": {
-                        "type": "object",
-                        "required": ["date", "name", "jurisdictions"],
-                        "properties": {
-                            "date": {"type": "string", "format": "date"},
-                            "name": {"type": "string"},
-                            "jurisdictions": {"type": "array", "items": {"type": "string"}}
-                        }
-                    }
-                },
-                "calendar_coverage": {
-                    "type": "object",
-                    "required": ["verified_from", "verified_until", "coverage_until"],
-                    "properties": {
-                        "verified_from": {"type": "string", "format": "date"},
-                        "verified_until": {"type": "string", "format": "date"},
-                        "coverage_until": {"type": "string", "format": "date"}
-                    }
-                },
-                "caveats": {"type": "array", "items": {"type": "string"}}
-            },
-            "required": ["ok", "engine", "engine_version", "law_content_date", "operation", "mode", "jurisdiction", "start_date", "end_date", "business_days", "interval_semantics", "regional_holiday_policy", "holidays_skipped", "calendar_coverage", "caveats"]
-        }
+        "outputSchema": business_days_output_schema()
     })
 }
 
