@@ -2278,4 +2278,6 @@ fn regex_compile_and_search_edge_cases() {
     ]);
     let err = page_problems(&unknown_unit, &pts("10")).unwrap_err();
     assert_eq!(err.class, "KeyError");
+    assert!(py::is_alpha(u32::from('A')));
+    assert!(!py::is_alpha(0xD800));
 }
