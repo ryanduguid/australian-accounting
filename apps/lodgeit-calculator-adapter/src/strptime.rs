@@ -3,8 +3,8 @@
 //! start, then the month looked up by `str.lower()` and the date checked by
 //! `datetime.date`.
 use crate::py::Date;
+use crate::pytext;
 use crate::pyvalue::repr_points;
-use crate::sre;
 
 const FORMAT: &str = "%d %B %Y";
 
@@ -65,7 +65,7 @@ fn match_d_b_y(text: &[u32]) -> Option<MatchedDate<'_>> {
         (text.len() >= pos + len
             && m.bytes()
                 .zip(&text[pos..pos + len])
-                .all(|(b, &cp)| sre::eq_ignorecase_ascii(cp, b)))
+                .all(|(b, &cp)| pytext::eq_ignorecase_ascii(cp, b)))
         .then_some(len)
     })?;
     let year_start = skip_spaces(text, pos + month_len)?;
@@ -102,7 +102,7 @@ pub fn date(text: &[u32]) -> Result<Date, Vec<u32>> {
         return Err(message);
     }
     let day = int(matched.day);
-    let name = sre::str_lower(matched.month);
+    let name = pytext::str_lower(matched.month);
     let month = MONTHS
         .iter()
         .position(|m| m.chars().map(u32::from).eq(name.iter().copied()))
@@ -164,5 +164,16 @@ mod tests {
             run("1 August 0000").unwrap_err(),
             "year must be in 1..9999, not 0"
         );
+        assert_eq!(
+            run("").unwrap_err(),
+            "time data '' does not match format '%d %B %Y'"
+        );
+        assert_eq!(run("1\r\nJuly\t2026").unwrap(), "2026-07-01");
+        assert_eq!(
+            run("1 July 2026\r\n").unwrap_err(),
+            "unconverted data remains: \r\n"
+        );
+        let wide_ws = format!("1{}July{}2026", " ".repeat(2048), "\t".repeat(2048));
+        assert_eq!(run(&wide_ws).unwrap(), "2026-07-01");
     }
 }

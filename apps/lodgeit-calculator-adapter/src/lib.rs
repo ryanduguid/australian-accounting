@@ -29,7 +29,6 @@ pub mod pytext;
 pub mod pyunicode;
 pub mod pyurl;
 pub mod pyvalue;
-pub mod sre;
 pub mod strptime;
 pub mod termsize;
 pub mod textwrap;
