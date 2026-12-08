@@ -7,9 +7,6 @@ workers_dev = false
 preview_urls = false
 routes = [{ pattern = "duguid.com.au/mcp*", zone_name = "duguid.com.au" }]
 
-[limits]
-cpu_ms = 10
-
 [observability]
 enabled = false
 
