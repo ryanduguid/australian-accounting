@@ -37,6 +37,7 @@ use crate::py::{self, Date};
 use crate::pyjson::{self, DecodeError, Json, PyStr};
 use crate::pyos::{self, OsError};
 use crate::pypath::{PyPath, SEP};
+#[cfg(windows)]
 use crate::pytext;
 use crate::pyvalue::{self, Key, item_eq, py_eq, repr, repr_points, str_points, type_name};
 
