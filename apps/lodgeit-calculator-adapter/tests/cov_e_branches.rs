@@ -144,6 +144,8 @@ fn a_sigma_before_more_text_is_lowercased_to_the_medial_form() {
         text(&sre::str_lower(&pts("\u{391}\u{3a3}"))),
         "\u{3b1}\u{3c2}"
     );
+    assert!(lodgeit_calculator_adapter::py::is_alpha(u32::from('A')));
+    assert!(!lodgeit_calculator_adapter::py::is_alpha(0xD800));
 }
 
 fn drift_contract(calculators: &str) -> Contract {
