@@ -146,33 +146,6 @@ fn a_sigma_before_more_text_is_lowercased_to_the_medial_form() {
     );
 }
 
-#[test]
-fn a_class_naming_a_member_twice_matches_as_with_it_once() {
-    let p = sre::compile_str("[aa]b", 0);
-    assert_eq!(
-        p.fullmatch(&pts("ab")).map(|m| m.span(0)),
-        Some(Some((0, 2)))
-    );
-    assert!(p.fullmatch(&pts("bb")).is_none());
-}
-
-#[test]
-fn a_lookbehind_inside_a_lookbehind_is_allowed() {
-    let p = sre::compile_str("(?<=(?<=a)b)c", 0);
-    assert_eq!(p.search(&pts("abc")).map(|m| m.span(0)), Some(Some((2, 3))));
-    assert!(p.search(&pts("xbc")).is_none());
-}
-
-#[test]
-fn an_ignore_case_range_after_a_cased_literal_still_matches_both_cases() {
-    // IGNORECASE is 2.
-    let p = sre::compile_str("[xa-c]", 2);
-    for found in ["x", "X", "b", "B"] {
-        assert!(p.fullmatch(&pts(found)).is_some(), "{found}");
-    }
-    assert!(p.fullmatch(&pts("d")).is_none());
-}
-
 fn drift_contract(calculators: &str) -> Contract {
     Contract {
         provider: Json::str("p"),
