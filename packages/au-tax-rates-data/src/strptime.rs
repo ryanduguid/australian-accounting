@@ -141,6 +141,10 @@ mod tests {
             "time data '1 August 202x' does not match format '%d %B %Y'"
         );
         assert_eq!(
+            run("1 Foo 2026").unwrap_err(),
+            "time data '1 Foo 2026' does not match format '%d %B %Y'"
+        );
+        assert_eq!(
             run("bad").unwrap_err(),
             "time data 'bad' does not match format '%d %B %Y'"
         );

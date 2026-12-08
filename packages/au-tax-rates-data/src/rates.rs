@@ -212,27 +212,26 @@ fn is_qc_line(s: &[u32]) -> bool {
             .all(|&cp| char::from_u32(cp).is_some_and(py::is_decimal))
 }
 
+#[cfg(windows)]
 fn is_json_name(name: &[u32]) -> bool {
-    let sep = if cfg!(windows) {
-        u32::from('\\')
-    } else {
-        u32::from('/')
-    };
-    if name.contains(&sep) || name.len() < 5 {
+    if name.contains(&u32::from('\\')) || name.len() < 5 {
         return false;
     }
-    let tail = &name[name.len() - 5..];
-    if cfg!(windows) {
-        b".json"
-            .iter()
-            .zip(tail)
-            .all(|(&b, &cp)| pytext::eq_ignorecase_ascii(cp, b))
-    } else {
-        b".json"
-            .iter()
-            .zip(tail)
-            .all(|(&b, &cp)| cp == u32::from(b))
+    b".json"
+        .iter()
+        .zip(&name[name.len() - 5..])
+        .all(|(&b, &cp)| pytext::eq_ignorecase_ascii(cp, b))
+}
+
+#[cfg(not(windows))]
+fn is_json_name(name: &[u32]) -> bool {
+    if name.contains(&u32::from('/')) || name.len() < 5 {
+        return false;
     }
+    b".json"
+        .iter()
+        .zip(&name[name.len() - 5..])
+        .all(|(&b, &cp)| cp == u32::from(b))
 }
 
 static NUMBER: LazyLock<[(&str, Pattern); 4]> = LazyLock::new(|| {
@@ -887,11 +886,10 @@ fn glob_json(data: &PyPath) -> R<Vec<Entry>> {
             display,
         });
     }
-    if cfg!(windows) {
-        entries.sort_by_cached_key(|e| pytext::str_lower(&e.name));
-    } else {
-        entries.sort_by(|a, b| a.name.cmp(&b.name));
-    }
+    #[cfg(windows)]
+    entries.sort_by_cached_key(|e| pytext::str_lower(&e.name));
+    #[cfg(not(windows))]
+    entries.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(entries)
 }
 
@@ -1758,7 +1756,8 @@ fn run_with_limit(command: &[Json], limit: Duration) -> R<(i64, Option<String>, 
     };
     let [stdout, stderr] = output;
     let code = exit_code(status);
-    if cfg!(windows) {
+    #[cfg(windows)]
+    {
         // Windows decodes each pipe in a reader thread: a failure is printed
         // by the thread, and leaves that stream None.
         let first = READER_THREADS.fetch_add(2, std::sync::atomic::Ordering::Relaxed) + 1;
@@ -1774,12 +1773,14 @@ fn run_with_limit(command: &[Json], limit: Duration) -> R<(i64, Option<String>, 
                 })
                 .ok()
         };
-        return Ok((code, read(stdout, first), read(stderr, first + 1)));
+        Ok((code, read(stdout, first), read(stderr, first + 1)))
     }
+    #[cfg(not(windows))]
     Ok((code, Some(decode(stdout)?), Some(decode(stderr)?)))
 }
 
 /// The threads `subprocess` has started, which name a reader thread's report.
+#[cfg(windows)]
 static READER_THREADS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 /// `Popen.returncode`: Windows' unsigned exit code, or minus the POSIX signal.

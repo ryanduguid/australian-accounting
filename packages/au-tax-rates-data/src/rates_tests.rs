@@ -2209,8 +2209,7 @@ fn a_surrogate_name_drops_empty_and_dot_parts_on_windows() {
 }
 
 #[test]
-fn regex_and_fixed_matchers_cover_corpus_and_edge_cases() {
-    // 1. INCOME_YEAR: ASCII & Unicode decimal digits, rejects trailing newline / wrong shape.
+fn fixed_matchers_cover_edge_cases() {
     for (sample, expected) in [
         ("2026-27", true),
         ("\u{0662}\u{0660}\u{0662}\u{0666}-\u{0662}\u{0667}", true),
@@ -2222,8 +2221,6 @@ fn regex_and_fixed_matchers_cover_corpus_and_edge_cases() {
     ] {
         assert_eq!(is_income_year(&pts(sample)), expected, "{sample:?}");
     }
-
-    // 2. QC_LINE: optional single Unicode space + 1+ Unicode decimal digits.
     for (sample, expected) in [
         ("QC16145", true),
         ("QC 16145", true),
@@ -2237,8 +2234,6 @@ fn regex_and_fixed_matchers_cover_corpus_and_edge_cases() {
     ] {
         assert_eq!(is_qc_line(&pts(sample)), expected, "{sample:?}");
     }
-
-    // 3. JSON_NAME: case-insensitive on Windows, exact on Unix, rejects path separator.
     for (sample, expected) in [
         ("car-limit.json", true),
         ("CAR.JSON", cfg!(windows)),
@@ -2251,8 +2246,10 @@ fn regex_and_fixed_matchers_cover_corpus_and_edge_cases() {
     ] {
         assert_eq!(is_json_name(&pts(sample)), expected, "{sample:?}");
     }
+}
 
-    // 4. Malformed and lone-surrogate patterns raise re.PatternError.
+#[test]
+fn regex_compile_and_search_edge_cases() {
     for bad in ["[unclosed", "(abc", "*invalid"] {
         let err = compile(&Json::str(bad))
             .err()
@@ -2263,7 +2260,6 @@ fn regex_and_fixed_matchers_cover_corpus_and_edge_cases() {
     let err = compile(&surrogate).err().expect("lone surrogate fails");
     assert_eq!(err.class, "re.PatternError");
 
-    // 5. Large input search & capture span.
     let large = pts(&format!(
         "{}car limit is $69,674{}",
         "x".repeat(4096),
