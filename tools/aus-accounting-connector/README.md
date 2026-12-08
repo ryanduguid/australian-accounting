@@ -92,7 +92,9 @@ commit.
 
 ## Deployment status
 
-The test Worker serves `/mcp-test`. The production Worker is unreleased.
+Production release `aus-accounting-connector/v0.1.0` is live at `https://duguid.com.au/mcp`
+(7 tools, keyless Streamable HTTP, `serve_until=2026-12-31`). The test Worker serves
+`/mcp-test`.
 A tag `aus-accounting-connector/vX.Y.Z` on main's
 head runs
 [`release-aus-accounting-connector.yml`](../../.github/workflows/release-aus-accounting-connector.yml):

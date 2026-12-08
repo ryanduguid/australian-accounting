@@ -39,6 +39,8 @@ RELEASE_WORKFLOW = "release-aus-accounting-mcp.yml"
 PYPI_ENVIRONMENT = "pypi-aus-accounting-mcp"
 PYPI = "https://pypi.org"
 REGISTRY = "https://registry.modelcontextprotocol.io/v0.1/servers"
+REMOTE_URL = "https://duguid.com.au/mcp"
+EXPECTED_REMOTES: list[dict[str, str]] = [{"type": "streamable-http", "url": REMOTE_URL}]
 _PROJECT_FIELD = re.compile(r'^(name|version)\s*=\s*"([^"]+)"\s*$', re.M)
 
 
@@ -61,6 +63,14 @@ def normalise(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
+def registry_remotes(server: dict[str, object]) -> None:
+    """Require the single expected Streamable HTTP remote."""
+    if server.get("remotes") != EXPECTED_REMOTES:
+        raise PreflightError(
+            f"server.json remotes {server.get('remotes')!r} != {EXPECTED_REMOTES!r}"
+        )
+
+
 def registry_package(server: dict[str, object], name: str, version: str) -> tuple[str, str]:
     """Bind server.json to the source tree; return the PyPI identifier and version."""
     if server.get("name") != SERVER_NAME:
@@ -69,6 +79,7 @@ def registry_package(server: dict[str, object], name: str, version: str) -> tupl
         raise PreflightError(
             f"server.json version {server.get('version')!r} != pyproject {version!r}"
         )
+    registry_remotes(server)
     packages = server.get("packages")
     if not isinstance(packages, list) or len(packages) != 1 or not isinstance(packages[0], dict):
         raise PreflightError("server.json must list exactly one package")
@@ -222,7 +233,8 @@ def verify_readback(
         f"/versions/{urllib.parse.quote(version, safe='')}"
     )
     return [
-        f"Registry latest is active: {SERVER_NAME} {version}, matching package/repository/stdio. "
+        f"Registry latest is active: {SERVER_NAME} {version}, "
+        "matching package/repository/stdio/remote. "
         f"[Exact Registry record]({registry_url})",
         f"GitHub holds the published stable release {tag}",
     ]
