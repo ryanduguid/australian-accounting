@@ -174,6 +174,10 @@ impl Pattern {
         Ok(Self { regex, groups })
     }
 
+    /// Searches `text` and returns capture spans as code-point indices into `text`.
+    /// Any lone surrogate (`U+D800..=U+DFFF`) in `text` is replaced with `U+FFFD`
+    /// (`'\u{FFFD}'`) so `s` keeps a 1-to-1 code-point index mapping for `regex::Regex`;
+    /// raw surrogates in a subject therefore never match directly.
     fn search(&self, text: &[u32]) -> Option<Match> {
         let s: String = text
             .iter()

@@ -2281,3 +2281,28 @@ fn regex_compile_and_search_edge_cases() {
     assert!(py::is_alpha(u32::from('A')));
     assert!(!py::is_alpha(0xD800));
 }
+
+#[test]
+fn unsupported_sre_constructs_report_findings_and_multibyte_spans_align() {
+    for unsupported in [r"(?<=is )(\$[\d,]+)", r"(\d+)\1", r"(?(1)a|b)"] {
+        let record = Json::obj([
+            ("unit", Json::str("AUD")),
+            ("pattern", Json::str(unsupported)),
+            ("value", Json::str("10")),
+        ]);
+        let problems = page_problems(&record, &pts("is $10")).expect("finding, not fatal error");
+        assert_eq!(problems.len(), 1, "{unsupported}");
+        let msg = pyvalue::points_lossy(&problems[0]);
+        assert!(
+            msg.starts_with("value pattern could not be read: "),
+            "{msg}"
+        );
+    }
+
+    // Multibyte UTF-8 (2-, 3- and 4-byte scalars) before capture group maps to exact code points.
+    let subject = pts("2026\u{2013}27 \u{1F600} caf\u{00E9}: $69,674!");
+    let pat = compile(&Json::str(r"caf\u{00E9}: (\$[\d,]+)")).unwrap();
+    let m = pat.search(&subject).expect("multibyte subject matches");
+    let (start, end) = m.span(1).expect("group 1");
+    assert_eq!(pyvalue::points_lossy(&subject[start..end]), "$69,674");
+}

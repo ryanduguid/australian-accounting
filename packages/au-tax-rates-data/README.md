@@ -15,7 +15,7 @@ Key ATO rates and thresholds, one JSON file per figure in `data/`. Each record c
 | `retrieved_at` | When the snapshot the quote was checked against was taken |
 | `quote` | Verbatim page text containing the value |
 | `period_quote` | Optional verbatim text naming the year, when the value quote does not |
-| `pattern` | Optional regex with one group that re-reads the value from the page text |
+| `pattern` | Optional Rust `regex` pattern with 1 capture group that re-reads the value from the page text (unsupported Python `_sre` constructs such as lookarounds, backreferences and conditional groups are reported as validation findings) |
 | `legislation` | Optional list of the provisions the `notes` cite: `title_id` and `provision` as the legislation corpus keys them, and `application`, the amending Act's words from the `notes`, where they give one |
 | `notes` | Caveats, including anything not verified |
 
@@ -73,7 +73,7 @@ Where it differs:
 - `validate` refuses a record whose `id` differs from its file name without `.json`, including copied records with duplicate IDs and records whose IDs have been swapped. The Python validator did not check that relationship.
 - Help names the command `rates`, and the description lists `rates <command>` rather than `python rates.py <command>`.
 - A run Python would stop with an uncaught exception prints only the traceback's header and its last line, the exception, and exits 1.
-- A record `pattern` using a `\N{name}` escape is reported as `value pattern could not be read: undefined character name ...`; the port carries no Unicode name database.
+- Record `pattern` fields use Rust `regex` syntax (`regex = "=1.13.1"`), not CPython `_sre`. Unsupported Python-only constructs (lookarounds, backreferences, conditional groups, atomic groups and `\N{name}` escapes) and lone-surrogate patterns are rejected at compile time with `regex::Error` diagnostics rather than CPython `re.PatternError` wording; each failure is reported as a `value pattern could not be read: ...` validation finding without stopping the rest of the run.
 - With `source_url`s of mixed types, both refuse to sort them with a `TypeError`, but the 2 types it names can differ. Python's own choice varies between runs with string hash randomisation.
 - Python stops decoding deeply nested JSON where its C stack runs low. The port reproduces the depths measured for CPython 3.15 on Windows. On Linux, Python's limit moves with the size of the environment and the stack's address layout (64,414 to 65,216 levels measured with the default 8 MiB stack), and the port stops at a fixed 65,220, so a record nested about that deep can become a `RecursionError` in one and not the other, and the stack figure in the message (`used 8156 kB`) can differ. The depth can also differ on macOS or with another stack size.
 - `ato-tables` connects with rustls and the operating system's certificate store. Network, TLS and HTTP failures still print `cannot read the ATO tables: ...` and exit 1, but their wording can differ from Python's `ssl` and `http.client`, as can the wording of a table body that fails to decode as UTF-16 or UTF-32.
@@ -81,7 +81,6 @@ Where it differs:
 - The package folder is fixed when `rates` is built, so a moved or copied package needs a rebuild, where `rates.py` read the folder beside itself (see above). A folder that cannot be read is refused, where `rates.py` found no records.
 - JSON with lone surrogates is decoded by standing each in for a code point from U+40000 to U+DFFFF or U+F0000 to U+10FFFF that the text does not use. Text that leaves too few of those 786,432 code points free (at least 3 MB) fails to decode, where Python reads it.
 - A figure whose fixed-point form would run past 100,000,000 digits stops with `MemoryError` instead of being built. A tax-scale bound of 5,000 or more digits shown by `ato-tables` stops with the same integer digit-limit `ValueError` as Python, without first building the integer.
-- A regular expression in a record's `pattern` that Python would warn about with `FutureWarning` is used without the warning.
 - If the browser exits but leaves a process holding its output open, the 180-second timeout still ends the page with `TimeoutExpired`, as Python does on Linux; Python on Windows waits for that process instead.
 - When stdout cannot be written, both report `Exception ignored while flushing sys.stdout:` with the error and exit 120. For output larger than Python's stdout buffer, Python first prints a traceback for the `print` that failed; the port does not.
 
