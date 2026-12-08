@@ -45,7 +45,7 @@
     "tests/test_payday_returned_limit.py": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
     "tests/test_payday_rounding.py": "81ae1ef7bedad8e0f2f262cc9175813a2b2bafb5abb075a91b64734338b39fed",
     "tests/test_payday_scope.py": "b56f787000ce684545f5a98ea4ff53fa0c60df1ef3d5d52e5b9eef4c79ff7f90",
-    "tests/test_registry_preflight.py": "420900486e19bb53b01e8d8cb0c34d8711deca0400b13752243d417224c4efda",
+    "tests/test_registry_preflight.py": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
     "tests/test_repository_guidance.py": "23677ba560a4811014c57e21aa94fba1f3b2fdf3bfd5698e8bff2590009d2a3b",
     "tests/test_resources.py": "fb8834775b1a5f64c4986c4159cb021a6ed5dd3eef133c8b112f322abfc1772f",
     "tests/test_reviewed_rates.py": "0b989210abdb46a119fa348b6ef5582cca4a8f3138112b760cc2964539afcc46",
@@ -2573,7 +2573,7 @@
     {
       "original": "tests/test_registry_preflight.py:130",
       "function": "test_the_committed_server_json_binds_to_the_committed_pyproject",
-      "source_sha256": "420900486e19bb53b01e8d8cb0c34d8711deca0400b13752243d417224c4efda",
+      "source_sha256": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -2582,7 +2582,7 @@
     {
       "original": "tests/test_registry_preflight.py:136",
       "function": "test_a_complete_release_passes_and_reports_the_server_json_digest",
-      "source_sha256": "420900486e19bb53b01e8d8cb0c34d8711deca0400b13752243d417224c4efda",
+      "source_sha256": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -2591,7 +2591,7 @@
     {
       "original": "tests/test_registry_preflight.py:149",
       "function": "test_an_absent_package_version_fails_before_any_provenance_lookup",
-      "source_sha256": "420900486e19bb53b01e8d8cb0c34d8711deca0400b13752243d417224c4efda",
+      "source_sha256": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -2600,7 +2600,7 @@
     {
       "original": "tests/test_registry_preflight.py:169",
       "function": "test_identity_and_version_mismatches_fail",
-      "source_sha256": "420900486e19bb53b01e8d8cb0c34d8711deca0400b13752243d417224c4efda",
+      "source_sha256": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -2609,7 +2609,7 @@
     {
       "original": "tests/test_registry_preflight.py:198",
       "function": "test_pypi_metadata_that_disagrees_with_server_json_fails",
-      "source_sha256": "420900486e19bb53b01e8d8cb0c34d8711deca0400b13752243d417224c4efda",
+      "source_sha256": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -2618,7 +2618,7 @@
     {
       "original": "tests/test_registry_preflight.py:215",
       "function": "test_provenance_verification_failures_fail",
-      "source_sha256": "420900486e19bb53b01e8d8cb0c34d8711deca0400b13752243d417224c4efda",
+      "source_sha256": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -2627,7 +2627,7 @@
     {
       "original": "tests/test_registry_preflight.py:234",
       "function": "test_main_reports_failures_on_stderr_and_writes_the_digest_output",
-      "source_sha256": "420900486e19bb53b01e8d8cb0c34d8711deca0400b13752243d417224c4efda",
+      "source_sha256": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -2636,7 +2636,7 @@
     {
       "original": "tests/test_registry_preflight.py:252",
       "function": "test_publication_is_gated_by_the_preflight_the_main_ref_and_an_environment",
-      "source_sha256": "420900486e19bb53b01e8d8cb0c34d8711deca0400b13752243d417224c4efda",
+      "source_sha256": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -2645,7 +2645,7 @@
     {
       "original": "tests/test_registry_preflight.py:298",
       "function": "test_the_ref_guard_admits_only_main",
-      "source_sha256": "420900486e19bb53b01e8d8cb0c34d8711deca0400b13752243d417224c4efda",
+      "source_sha256": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -2654,7 +2654,7 @@
     {
       "original": "tests/test_registry_preflight.py:358",
       "function": "test_readback_checks_published_identity_without_changing_the_default",
-      "source_sha256": "420900486e19bb53b01e8d8cb0c34d8711deca0400b13752243d417224c4efda",
+      "source_sha256": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -2663,7 +2663,7 @@
     {
       "original": "tests/test_registry_preflight.py:377",
       "function": "test_readback_refuses_absent_or_malformed_registry",
-      "source_sha256": "420900486e19bb53b01e8d8cb0c34d8711deca0400b13752243d417224c4efda",
+      "source_sha256": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -2672,7 +2672,7 @@
     {
       "original": "tests/test_registry_preflight.py:384",
       "function": "test_readback_refuses_ambiguous_records_and_does_not_match_substrings",
-      "source_sha256": "420900486e19bb53b01e8d8cb0c34d8711deca0400b13752243d417224c4efda",
+      "source_sha256": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -2681,7 +2681,7 @@
     {
       "original": "tests/test_registry_preflight.py:405",
       "function": "test_readback_refuses_registry_identity_drift",
-      "source_sha256": "420900486e19bb53b01e8d8cb0c34d8711deca0400b13752243d417224c4efda",
+      "source_sha256": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -2690,7 +2690,7 @@
     {
       "original": "tests/test_registry_preflight.py:419",
       "function": "test_readback_requires_active_latest_metadata",
-      "source_sha256": "420900486e19bb53b01e8d8cb0c34d8711deca0400b13752243d417224c4efda",
+      "source_sha256": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -2699,7 +2699,7 @@
     {
       "original": "tests/test_registry_preflight.py:437",
       "function": "test_readback_requires_a_published_matching_stable_release",
-      "source_sha256": "420900486e19bb53b01e8d8cb0c34d8711deca0400b13752243d417224c4efda",
+      "source_sha256": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -3947,7 +3947,7 @@
     {
       "original": "tests/test_registry_preflight.py:187",
       "function": "test_readme_install_pins_must_select_the_published_version",
-      "source_sha256": "420900486e19bb53b01e8d8cb0c34d8711deca0400b13752243d417224c4efda",
+      "source_sha256": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
