@@ -42,25 +42,24 @@ struct MatchedDate<'a> {
     end: usize,
 }
 
+fn skip_spaces(text: &[u32], start: usize) -> Option<usize> {
+    let mut pos = start;
+    while pos < text.len() && is_sp(text[pos]) {
+        pos += 1;
+    }
+    (pos > start).then_some(pos)
+}
+
 /// Matches `(?P<d>3[0-1]|[1-2]\d|0[1-9]|[1-9]| [1-9])\s+(?P<B>month)\s+(?P<Y>\d\d\d\d)`
 /// case-insensitively from the start of `text`.
 fn match_d_b_y(text: &[u32]) -> Option<MatchedDate<'_>> {
     let day_len = match text {
-        [0x33, 0x30..=0x31, ..] => 2,
+        [0x33, 0x30..=0x31, ..] | [0x30 | 0x20, 0x31..=0x39, ..] => 2,
         [0x31..=0x32, d, ..] if is_dec(*d) => 2,
-        [0x30 | 0x20, 0x31..=0x39, ..] => 2,
         [0x31..=0x39, ..] => 1,
         _ => return None,
     };
-    let day = &text[..day_len];
-    let mut pos = day_len;
-    let ws1_start = pos;
-    while pos < text.len() && is_sp(text[pos]) {
-        pos += 1;
-    }
-    if pos == ws1_start {
-        return None;
-    }
+    let pos = skip_spaces(text, day_len)?;
     let month_len = MONTHS.iter().find_map(|m| {
         let len = m.len();
         (text.len() >= pos + len
@@ -69,24 +68,13 @@ fn match_d_b_y(text: &[u32]) -> Option<MatchedDate<'_>> {
                 .all(|(b, &cp)| sre::eq_ignorecase_ascii(cp, b)))
         .then_some(len)
     })?;
-    let month = &text[pos..pos + month_len];
-    pos += month_len;
-    let ws2_start = pos;
-    while pos < text.len() && is_sp(text[pos]) {
-        pos += 1;
-    }
-    if pos == ws2_start || text.len() < pos + 4 {
-        return None;
-    }
-    let year = &text[pos..pos + 4];
-    if !year.iter().all(|&cp| is_dec(cp)) {
-        return None;
-    }
-    Some(MatchedDate {
-        day,
-        month,
+    let year_start = skip_spaces(text, pos + month_len)?;
+    let year = text.get(year_start..year_start + 4)?;
+    year.iter().all(|&cp| is_dec(cp)).then_some(MatchedDate {
+        day: &text[..day_len],
+        month: &text[pos..pos + month_len],
         year,
-        end: pos + 4,
+        end: year_start + 4,
     })
 }
 

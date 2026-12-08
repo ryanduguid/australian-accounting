@@ -1332,62 +1332,43 @@ mod shape_tests {
 
     #[test]
     fn shapes_match_greedily_and_backtrack_across_groups() {
-        let mut out = Vec::new();
-        assert_eq!(
-            match_shapes(
+        type Case = (
+            &'static [ArgShape],
+            &'static [u8],
+            Option<(usize, &'static [usize])>,
+        );
+        let cases: &[Case] = &[
+            (
                 &[ArgShape::OneOrMorePos, ArgShape::OnePos],
                 b"AAA",
-                0,
-                &mut out
+                Some((3, &[2, 1])),
             ),
-            Some(3)
-        );
-        assert_eq!(out, vec![2, 1]);
-
-        out.clear();
-        assert_eq!(
-            match_shapes(&[ArgShape::OptPos, ArgShape::OnePos], b"-A-A", 0, &mut out),
-            Some(4)
-        );
-        assert_eq!(out, vec![3, 1]);
-
-        out.clear();
-        assert_eq!(
-            match_shapes(&[ArgShape::OptPos], b"--O", 0, &mut out),
-            Some(2)
-        );
-        assert_eq!(out, vec![2]);
-
-        out.clear();
-        assert_eq!(
-            match_shapes(
+            (
+                &[ArgShape::OptPos, ArgShape::OnePos],
+                b"-A-A",
+                Some((4, &[3, 1])),
+            ),
+            (&[ArgShape::OptPos], b"--O", Some((2, &[2]))),
+            (
                 &[ArgShape::OneOrMoreOpt, ArgShape::OneOpt],
                 b"AA",
-                0,
-                &mut out
+                Some((2, &[1, 1])),
             ),
-            Some(2)
-        );
-        assert_eq!(out, vec![1, 1]);
-
-        out.clear();
-        assert_eq!(
-            match_shapes(&[ArgShape::OptOpt, ArgShape::OneOpt], b"A", 0, &mut out),
-            Some(1)
-        );
-        assert_eq!(out, vec![0, 1]);
-
-        out.clear();
-        assert_eq!(
-            match_shapes(&[ArgShape::Parser], b"-AOA", 0, &mut out),
-            Some(4)
-        );
-        assert_eq!(out, vec![4]);
-
-        out.clear();
-        assert_eq!(
-            match_shapes(&[ArgShape::Zero, ArgShape::OnePos], b"O", 0, &mut out),
-            None
-        );
+            (
+                &[ArgShape::OptOpt, ArgShape::OneOpt],
+                b"A",
+                Some((1, &[0, 1])),
+            ),
+            (&[ArgShape::Parser], b"-AOA", Some((4, &[4]))),
+            (&[ArgShape::Zero, ArgShape::OnePos], b"O", None),
+        ];
+        for &(shapes, input, expected) in cases {
+            let mut out = Vec::new();
+            let got = match_shapes(shapes, input, 0, &mut out);
+            assert_eq!(got, expected.map(|(end, _)| end));
+            if let Some((_, want)) = expected {
+                assert_eq!(out.as_slice(), want);
+            }
+        }
     }
 }
