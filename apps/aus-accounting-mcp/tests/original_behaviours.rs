@@ -129,10 +129,7 @@ fn exactly_the_original_46_money_paths_publish_the_runtime_grammar() {
 }
 
 fn valid(name: &str, arguments: Value) -> bool {
-    jsonschema::draft202012::options()
-        .build(&contracts::tool(name).unwrap()["inputSchema"])
-        .unwrap()
-        .is_valid(&arguments)
+    contracts::validate_schema(&contracts::tool(name).unwrap()["inputSchema"], &arguments).is_ok()
 }
 
 #[test]
@@ -671,4 +668,58 @@ fn related_contributions_change_the_alignment_but_single_scope_stays_visible() {
     assert_eq!(single["assessment_scope"], "single_contribution");
     let caveats = single["result"]["caveats"].to_string();
     assert!(caveats.contains("s 18C(2) item 4") && caveats.contains("related contributions"));
+}
+
+#[test]
+fn unresolved_2026_holidays_withhold_fixed_due_date_and_sgc_across_mcp_tools() {
+    let affected = call(
+        "calc_payday_super_deadline",
+        json!({
+            "qe_day": "2026-09-21",
+            "sg_amount": "120.00",
+            "remitted": "2026-10-02",
+            "remitted_amount": "120.00",
+            "received": "2026-10-02",
+            "matched_amount": "120.00",
+            "as_at": "2026-10-20"
+        }),
+    );
+    let r = &affected["result"];
+    assert_eq!(r["verdict"], "UNKNOWN", "{r}");
+    assert!(r["due"].is_null(), "{r}");
+    assert_eq!(r["status"], "UNRESOLVED", "{r}");
+    assert_eq!(
+        r["possible_dues"],
+        json!(["2026-10-01", "2026-10-02"]),
+        "{r}"
+    );
+    assert!(
+        r["due_date_note"]
+            .as_str()
+            .is_some_and(|s| s.contains("2026-09-28"))
+    );
+    assert!(r["days_late"].is_null());
+    assert!(r["final_shortfall"].is_null());
+    assert!(r["experimental_sgc_low"].is_null());
+    assert!(r["experimental_sgc_high"].is_null());
+
+    // Dominated out-of-cycle item 2 remains settled and unaffected.
+    let unaffected = call(
+        "calc_payday_super_deadline",
+        json!({
+            "qe_day": "2026-09-21",
+            "sg_amount": "120.00",
+            "first_to_fund": true,
+            "out_of_cycle": true,
+            "next_standard_qe_day": "2026-10-14",
+            "remitted": "2026-10-23",
+            "remitted_amount": "120.00",
+            "received": "2026-10-23",
+            "matched_amount": "120.00",
+            "as_at": "2026-11-01"
+        }),
+    );
+    assert_eq!(unaffected["result"]["due"], "2026-10-23");
+    assert_eq!(unaffected["result"]["verdict"], "ON_TIME");
+    assert!(unaffected["result"].get("due_date_note").is_none());
 }

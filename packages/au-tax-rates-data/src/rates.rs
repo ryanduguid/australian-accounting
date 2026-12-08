@@ -1630,9 +1630,10 @@ fn run_with_limit(command: &[Json], limit: Duration) -> R<(i64, Option<String>, 
         let sender = sender.clone();
         std::thread::spawn(move || {
             let mut bytes = Vec::new();
-            if let Some(mut pipe) = pipe {
+            // Both pipes were requested above, so `pipe` is always present.
+            pipe.into_iter().for_each(|mut pipe| {
                 let _ = pipe.read_to_end(&mut bytes);
-            }
+            });
             let _ = sender.send((which, bytes));
         });
     }

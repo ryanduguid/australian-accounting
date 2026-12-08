@@ -158,7 +158,8 @@ fn classify_class(
     if row.fbt == Fbt::Arises {
         let per_head = heads
             .map(|heads| precise(|| Ok(cost.div(&int(heads))?)))
-            .transpose()?;
+            .transpose()
+            .expect("a head count of at least 1 divides a finite cost");
         let minor = minor_benefit(per_head.as_ref(), line.infrequent, character)?;
         if minor["status"] == "possible" {
             Totals::add(&mut totals.minor_possible, &cost)?;
@@ -391,7 +392,8 @@ fn classify_line(
             let facts = (character, valuation, register);
             classify_class(line, *attendee, cost, facts, totals)
         })
-        .collect::<Result<Vec<_>>>()?;
+        .collect::<Result<Vec<_>>>()
+        .expect("a line's amounts and percentage are finite");
     out["classes"] = Value::Array(classes);
     Ok(out)
 }

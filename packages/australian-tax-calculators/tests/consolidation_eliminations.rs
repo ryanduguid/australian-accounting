@@ -300,6 +300,10 @@ fn refusals_of_malformed_items() {
             item,
         ),
         (
+            edited(|v| v["subsidiaries"][0]["equity_at_acquisition"][0]["amount"] = json!("1.001")),
+            item,
+        ),
+        (
             edited(|v| v["subsidiaries"][0]["nci_at_acquisition"] = json!("-1.00")),
             item,
         ),
@@ -416,4 +420,15 @@ fn an_elimination_from_a_missing_line_is_refused() {
     let e = api::evaluate_coded(CMD, &v).unwrap_err();
     assert_eq!(e.code, "consolidation_eliminations.account_invalid");
     assert_eq!(e.message, "P Ltd has no asset line Loan to S Ltd.");
+}
+
+/// A subsidiary whose equity has not moved since acquisition leaves nothing
+/// for the non-controlling interest's share of post-acquisition equity.
+#[test]
+fn no_equity_movement_posts_no_non_controlling_interest_since_acquisition() {
+    const ID: &str = "non-controlling interest in equity since acquisition";
+    assert!(run(&c1()).to_string().contains(ID));
+    let mut still = c1();
+    still["subsidiaries"][0]["equity_at_acquisition"][1]["amount"] = json!("30000.00");
+    assert!(!run(&still).to_string().contains(ID));
 }

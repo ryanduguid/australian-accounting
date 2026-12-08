@@ -1,0 +1,44 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ryanduguid/aus-accounting",
+  "title": "aus-accounting-mcp",
+  "description": "Keyless hosted Australian tax calculators (HTTP) and local stdio server with 179 worksheets.",
+  "websiteUrl": "https://duguid.com.au/tools/australian-tax-ai-agents/",
+  "icons": [
+    {
+      "src": "https://duguid.com.au/assets/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    },
+    {
+      "src": "https://duguid.com.au/assets/favicon-180.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "180x180"
+      ]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/ryanduguid/australian-accounting",
+    "source": "github"
+  },
+  "version": "0.14.2",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://duguid.com.au/mcp"
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "aus-accounting-mcp",
+      "version": "0.14.2",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

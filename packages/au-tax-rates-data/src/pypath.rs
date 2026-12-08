@@ -249,9 +249,8 @@ impl PyPath {
             return Err(format!("{} has an empty name", self.repr()));
         }
         let mut out = self.clone();
-        if let Some(last) = out.tail.last_mut() {
-            *last = format!("{stem}{suffix}");
-        }
+        out.tail.pop();
+        out.tail.push(format!("{stem}{suffix}"));
         Ok(out)
     }
 
@@ -437,7 +436,7 @@ fn final_path_name_nonstrict_with(
 /// `os.path.realpath(path)`.
 #[cfg(windows)]
 pub fn realpath(path: &str) -> Result<String, crate::pyos::OsError> {
-    realpath_with(path, final_path_name, readlink_deep)
+    realpath_with(path, final_path_name, readlink_deep, std::env::current_dir)
 }
 
 #[cfg(windows)]
@@ -445,6 +444,7 @@ fn realpath_with(
     path: &str,
     resolve: impl Fn(&str) -> std::io::Result<String>,
     readlink: impl Fn(&str) -> String,
+    getcwd: fn() -> std::io::Result<PathBuf>,
 ) -> Result<String, crate::pyos::OsError> {
     const PREFIX: &str = "\\\\?\\";
     const UNC_PREFIX: &str = "\\\\?\\UNC\\";
@@ -454,7 +454,7 @@ fn realpath_with(
     }
     let had_prefix = path.starts_with(PREFIX);
     if !had_prefix && !isabs(&path) {
-        let cwd = std::env::current_dir()
+        let cwd = getcwd()
             .map_err(|error| crate::pyos::OsError::new(&error, None, crate::pyos::Style::Native))?;
         path = join(&cwd.to_string_lossy(), &path);
     }
@@ -503,9 +503,10 @@ fn realpath_from(
     while part_count > 0 {
         let Some(entry) = rest.pop() else { break };
         let Some(name) = entry else {
-            if let Some(Some(link)) = rest.pop() {
+            // The marker `None` is always pushed directly above its link.
+            rest.pop().flatten().into_iter().for_each(|link| {
                 seen.insert(link, Some(path.clone()));
-            }
+            });
             continue;
         };
         part_count -= 1;
@@ -638,6 +639,21 @@ mod tests {
         assert_eq!(normpath("\\\\server\\share\\.."), "\\\\server\\share\\");
         assert!(PyPath::new("A\\B").same(&PyPath::new("a/b")));
         assert_eq!(realpath("nul").unwrap(), "\\\\.\\NUL");
+    }
+
+    /// A `\\?\` device drive gets no root; a lost working folder fails `realpath`.
+    #[cfg(windows)]
+    #[test]
+    fn a_device_drive_gets_no_root_and_a_lost_working_folder_fails_realpath() {
+        assert_eq!(PyPath::new("\\\\?\\C:").display(), "\\\\?\\C:");
+        let gone = realpath_with("x", final_path_name, readlink_deep, || {
+            Err(std::io::Error::from_raw_os_error(2))
+        })
+        .unwrap_err();
+        assert_eq!(gone.class(), "FileNotFoundError");
+        assert!(gone.text.starts_with("[WinError 2]"), "{}", gone.text);
+        // `getcwd` has no file name, so the message names none.
+        assert!(!gone.text.ends_with(": 'x'"), "{}", gone.text);
     }
 
     #[cfg(windows)]

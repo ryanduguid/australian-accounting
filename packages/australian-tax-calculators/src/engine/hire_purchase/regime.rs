@@ -30,6 +30,16 @@ impl Unit {
         }
     }
 
+    /// The last day of `n` units from `start`, both days counted: the month
+    /// rule `borrowing-expenses` uses (`dates::months_end`), or the day before
+    /// `n` weeks on.
+    pub(super) fn last_day(self, start: i64, n: i64) -> i64 {
+        match self {
+            Unit::Month => dates::months_end(start, n),
+            Unit::Week => start + 7 * n - 1,
+        }
+    }
+
     /// The longest term: 30 years, as 360 months or 1,565 weeks.
     fn most(self) -> i64 {
         match self {

@@ -16,9 +16,9 @@ Rust engine crate's source names std::net, and no manifest or lockfile lists a
 network crate, directly or transitively.
 
 Each property has an in-memory positive control so a scan that silently finds
-nothing cannot pass. The remaining tests hold the CI routing: every engine is
-called with the same gates, and the package path filter still routes a change to
-the engine that owns it. Run from the repository root:
+nothing cannot pass. The workflow side of the CI routing (every engine is called
+with the same gates, and the package path filter gets what it needs) is in
+tools/ci-tools/tests/boundary_workflows.rs. Run from the repository root:
 
     python -m unittest -v tests/test_boundaries.py
 """
@@ -26,10 +26,9 @@ the engine that owns it. Run from the repository root:
 from __future__ import annotations
 
 import ast
-import importlib.util
 import os
 import re
-import tempfile
+import subprocess
 import tomllib
 import unittest
 from pathlib import Path
@@ -37,23 +36,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _load_select_package():
-    """Import the CI package selector, which lives outside any import path."""
-    path = ROOT / ".github" / "ci" / "select_package.py"
-    spec = importlib.util.spec_from_file_location("select_package", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-select_package = _load_select_package()
-
-RELEASE_CALLERS = {
-    "aus-accounting-mcp": "apps/aus-accounting-mcp",
-    "lodgment-calendar": "packages/lodgment-calendar",
-}
-
+# PYTHON_ENGINES, DATASETS and NATIVE_CANDIDATES have Rust copies in
+# tools/ci-tools/tests (boundary_workflows.rs and rust_workflows.rs), which
+# fail until both sides agree.
 PYTHON_ENGINES = {
     "packages/lodgment-calendar": "lodgmentcalendar",
 }
@@ -67,7 +52,7 @@ DATASETS = {
 # then each crate's oracle binds it to the Python results.
 NATIVE_CANDIDATES = {"packages/lodgment-calendar", "apps/aus-accounting-mcp"}
 # Every other packages/*/Cargo.toml is a standalone Rust engine, named as its
-# directory (.github/ci/rust_crates.py enforces that); the manifests are the list.
+# directory (tools/ci-tools enforces that); the manifests are the list.
 RUST_ENGINES = {
     manifest.parent.relative_to(ROOT).as_posix(): manifest.parent.name
     for manifest in sorted(ROOT.glob("packages/*/Cargo.toml"))
@@ -83,9 +68,6 @@ RUST_APPLICATIONS = {
     "apps/lodgeit-calculator-adapter": "lodgeit-calculator-adapter",
 }
 
-# The files the changed-line coverage gate holds to complete branch coverage,
-# and the engine that owns each set.
-CHANGED_LINE_COVERAGE: dict[str, str] = {}
 FORBIDDEN_FOR_ENGINES = frozenset({*APPLICATIONS.values(), *ENGINES.values()})
 # `[^;]*?` reaches `net` through nested braces, up to the end of the `use`.
 NETWORK_CODE = re.compile(
@@ -106,26 +88,6 @@ APPROVED_CRATES = frozenset({
     "jiff", "libc", "libfuzzer-sys", "num-bigint", "num-integer", "num-traits",
     "roxmltree", "rust_xlsxwriter", "serde_json", "sha2", "zip",
 })
-PATH_FILTER_KEY = re.compile(
-    r"(?<![\w-])['\"]?(paths(?:-ignore)?)['\"]?\s*:"
-)
-
-
-def trigger_path_filters(workflow: str) -> list[str]:
-    """Find path-filter keys in either block or flow-style ``on`` mappings."""
-    lines = workflow.splitlines()
-    trigger_lines: list[str] = []
-    for index, line in enumerate(lines):
-        match = re.match(r"^(?:on|\"on\"|'on')\s*:(.*)$", line)
-        if match is None:
-            continue
-        trigger_lines.append(match.group(1))
-        for following in lines[index + 1 :]:
-            if following and not following[0].isspace() and not following.startswith("#"):
-                break
-            trigger_lines.append(following)
-        break
-    return PATH_FILTER_KEY.findall("\n".join(trigger_lines))
 
 
 def imported_top_levels(tree: ast.AST) -> set[str]:
@@ -199,135 +161,61 @@ def production_modules(component: str, package: str) -> list[tuple[Path, int]]:
     return [(path, len(path.relative_to(package_dir).parts)) for path in modules]
 
 
+def _iter_cargo_dep_tables(manifest: dict[str, object]) -> list[dict[str, object]]:
+    tables: list[dict[str, object]] = []
+    for section in ("dependencies", "dev-dependencies", "build-dependencies"):
+        table = manifest.get(section)
+        if isinstance(table, dict):
+            tables.append(table)
+    targets = manifest.get("target")
+    if isinstance(targets, dict):
+        for target_cfg in targets.values():
+            if not isinstance(target_cfg, dict):
+                continue
+            for section in ("dependencies", "dev-dependencies", "build-dependencies"):
+                table = target_cfg.get(section)
+                if isinstance(table, dict):
+                    tables.append(table)
+    return tables
+
+
+def cargo_external_path_deps(manifest_text: str, crate_dir: Path) -> list[str]:
+    """Return path dependencies that resolve outside ``crate_dir``."""
+    data = tomllib.loads(manifest_text)
+    crate_root = crate_dir.resolve()
+    external: list[str] = []
+    for table in _iter_cargo_dep_tables(data):
+        for dep_key, spec in table.items():
+            if not isinstance(spec, dict) or not isinstance(spec.get("path"), str):
+                continue
+            target = (crate_root / spec["path"]).resolve()
+            if target != crate_root and crate_root not in target.parents:
+                external.append(f"{dep_key} -> {spec['path']}")
+    return sorted(external)
+
+
+def validate_root_virtual_workspace(pyproject_text: str) -> list[str]:
+    data = tomllib.loads(pyproject_text)
+    errors: list[str] = []
+    if "project" in data:
+        errors.append("root pyproject.toml must not declare [project]")
+    if "build-system" in data:
+        errors.append("root pyproject.toml must not declare [build-system]")
+    uv_cfg = data.get("tool", {}).get("uv", {}) if isinstance(data.get("tool"), dict) else {}
+    if not isinstance(uv_cfg, dict) or "workspace" not in uv_cfg:
+        errors.append("root pyproject.toml must declare [tool.uv.workspace]")
+    return errors
+
+
+def nested_github_dirs(tracked_paths: list[str]) -> list[str]:
+    return sorted(
+        rel
+        for rel in tracked_paths
+        if rel.startswith(("packages/", "apps/")) and ".github" in rel.split("/")[1:]
+    )
+
+
 class BoundaryTests(unittest.TestCase):
-    def test_root_policy_changes_run_every_engine(self) -> None:
-        # The root workspace files belong here with the policy files: the root
-        # uv.lock is what `uv run --locked` validates from inside every component
-        # directory, so a change to it changes what every component resolves.
-        shared_paths = {
-            "AGENTS.md", "CONTRIBUTING.md", "README.md", "SECURITY.md",
-            "IMPORTS.md", ".editorconfig", ".gitignore", ".mailmap",
-            ".gitattributes", ".github/workflows/ci.yml",
-            "pyproject.toml", "uv.lock", "justfile",
-        }
-        for component in ENGINES:
-            package = Path(component).name
-            for path in shared_paths:
-                with self.subTest(package=package, path=path):
-                    self.assertTrue(select_package.should_run(package, [path]))
-
-    def test_a_change_to_one_engine_does_not_run_another(self) -> None:
-        for component in ENGINES:
-            package = Path(component).name
-            siblings = [
-                f"{other}/engine.py" for other in ENGINES if other != component
-            ]
-            with self.subTest(package=package):
-                self.assertTrue(
-                    select_package.should_run(package, [f"{component}/engine.py"])
-                )
-                self.assertFalse(select_package.should_run(package, siblings))
-                # An application is not an engine dependency, so an application
-                # change alone does not run an engine's gates.
-                for application in APPLICATIONS | RUST_APPLICATIONS:
-                    self.assertFalse(
-                        select_package.should_run(package, [f"{application}/module.py"])
-                    )
-
-    def test_a_cross_package_move_runs_both_packages(self) -> None:
-        # git reports a detected rename as its destination alone, so a file moved
-        # out of one package would leave that package's gates unrun even though
-        # it lost source. The diff has to name both sides.
-        reusable = (ROOT / ".github" / "workflows" / "ci-package.yml").read_text(
-            encoding="utf-8"
-        )
-        self.assertIn("git diff --name-only --no-renames", reusable)
-
-        moved = ["packages/the-wip-tally/moved.py", "packages/solomons-sword/moved.py"]
-        for package in ("the-wip-tally", "solomons-sword"):
-            with self.subTest(package=package):
-                self.assertTrue(select_package.should_run(package, moved))
-
-    def test_an_untagged_version_runs_on_every_main_push(self) -> None:
-        # The release gate needs the component's own push checks on the tagged
-        # commit, so a version waiting for its tag must run whatever changed.
-        for component in ENGINES:
-            package = Path(component).name
-            version = select_package.project_version(package)
-            with self.subTest(package=package):
-                self.assertRegex(version, r"^\d+\.\d+\.\d+")
-                self.assertTrue(select_package.release_pending(package, []))
-                self.assertTrue(
-                    select_package.release_pending(package, [f"{package}/v0.0.0"])
-                )
-                self.assertFalse(
-                    select_package.release_pending(package, [f"{package}/v{version}"])
-                )
-        with tempfile.TemporaryDirectory() as scratch:
-            for quoted in ('"1.2.3"', "'1.2.3'"):
-                project = Path(scratch) / "packages" / "demo"
-                project.mkdir(parents=True, exist_ok=True)
-                (project / "pyproject.toml").write_text(
-                    f'[build-system]\nrequires = ["setuptools"]\n\n[project]\nname = "demo"\nversion = {quoted}\n',
-                    encoding="utf-8",
-                )
-                with self.subTest(quoted=quoted):
-                    self.assertEqual(select_package.project_version("demo", Path(scratch)), "1.2.3")
-        reusable = (ROOT / ".github" / "workflows" / "ci-package.yml").read_text(
-            encoding="utf-8"
-        )
-        self.assertIn('[ "$REF" = "refs/heads/main" ]', reusable)
-        self.assertEqual(reusable.count('"${ON_MAIN[@]}"'), 2)
-
-    def test_an_unknown_comparison_point_runs_every_gate(self) -> None:
-        # A dispatch, a new branch and a force push give the workflow no list of
-        # changed paths. Selection must fail open rather than skip a gate.
-        for component in ENGINES:
-            with self.subTest(package=Path(component).name):
-                self.assertTrue(select_package.should_run(Path(component).name, []))
-
-    def test_every_engine_is_called_with_the_same_gates(self) -> None:
-        caller = (ROOT / ".github" / "workflows" / "ci.yml").read_text(
-            encoding="utf-8"
-        )
-        reusable = (ROOT / ".github" / "workflows" / "ci-package.yml").read_text(
-            encoding="utf-8"
-        )
-        # A trailing "# NOSONAR: reason" is a YAML comment, not part of the command.
-        reusable = re.sub(r"[ \t]+# NOSONAR[^\n]*", "", reusable)
-
-        self.assertIn("uses: ./.github/workflows/ci-package.yml", caller)
-        called = set(re.findall(r"(?m)^          - package: (\S+)$", caller))
-        self.assertEqual(called, {Path(component).name for component in PYTHON_ENGINES})
-        for component, import_name in PYTHON_ENGINES.items():
-            with self.subTest(component=component):
-                self.assertIn(
-                    f"- package: {Path(component).name}\n"
-                    f"            import-name: {import_name}\n",
-                    caller,
-                )
-
-        # The gate set every engine gets, and the declared Python floor and ceiling.
-        # ruff, pyright and coverage read their scope from the engine's own
-        # configuration, so the commands are identical for every engine.
-        for gate in (
-            'uv lock --check',
-            "ruff check .\n",
-            "uv run --locked --extra dev pyright\n",
-            "uv run --locked --extra dev pytest\n",
-            "--cov --cov-branch --cov-report=term-missing --cov-report=xml",
-            'pip-audit --local --strict',
-            "python -m build",
-            'python: ["3.14", "3.15"]',
-        ):
-            with self.subTest(gate=gate):
-                self.assertIn(gate, reusable)
-
-        # The wheel smoke installs the one built wheel by path, never by name.
-        self.assertIn("wheels=(dist/*.whl)", reusable)
-        self.assertIn('pip" install --no-index "${wheels[0]}"', reusable)
-        self.assertNotIn("--find-links", reusable)
-
     def test_every_engine_configures_the_shared_gate_scope(self) -> None:
         # ruff check ., pyright and pytest --cov take their scope from the engine's
         # pyproject.toml, so each engine has to declare all 3.
@@ -344,85 +232,12 @@ class BoundaryTests(unittest.TestCase):
                     pyproject,
                 )
 
-    def test_imported_diff_coverage_waits_for_a_mainline_baseline(self) -> None:
-        caller = (ROOT / ".github" / "workflows" / "ci.yml").read_text(
-            encoding="utf-8"
-        )
-        reusable = (ROOT / ".github" / "workflows" / "ci-package.yml").read_text(
-            encoding="utf-8"
-        )
-
-        for package, held in CHANGED_LINE_COVERAGE.items():
-            with self.subTest(package=package):
-                self.assertIn(f"changed-line-coverage: {held}\n", caller)
-                self.assertTrue((ROOT / "packages" / package / held.split(",")[0]).is_file())
-
-        # The gate is fail-closed on changed lines, and the sentinel it waits for
-        # is the first held file of whichever engine is running.
-        self.assertIn('sentinel="packages/$PACKAGE/${INCLUDE%%,*}"', reusable)
-        self.assertIn('git cat-file -e "origin/main:$sentinel"', reusable)
-        self.assertIn("--compare-branch=origin/main", reusable)
-        self.assertIn("--branch-coverage", reusable)
-        self.assertIn("--fail-under=100", reusable)
-        # Release callers now rely on the Python 3.14 test result to enforce
-        # both the suite and its held-file coverage. Keep the check in that job.
-        test_job = reusable.split("\n  test:\n", 1)[1].split("\n  test-windows:\n", 1)[0]
-        self.assertIn("matrix.python == '3.14' && inputs.changed-line-coverage != ''", test_job)
-        self.assertIn('coverage xml --include="$INCLUDE" -o coverage.xml', test_job)
-        self.assertIn("--branch-coverage --fail-under=100", test_job)
-        self.assertNotIn("\n  changed-line-coverage:\n", reusable)
-
-    def test_anchor_required_checks_are_not_suppressed_by_path_filters(self) -> None:
-        workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(
-            encoding="utf-8"
-        )
-        self.assertEqual(trigger_path_filters(workflow), [])
-
-        positive_controls = (
-            "on:\n  push:\n    paths: [packages/**]\njobs: {}\n",
-            "on:\n  pull_request:\n    paths-ignore:\n      - docs/**\njobs: {}\n",
-            "on: {push: {paths: [packages/**]}}\njobs: {}\n",
-            "on: {pull_request: {paths-ignore: [docs/**]}}\njobs: {}\n",
-        )
-        positive_controls += tuple(
-            control.replace("on:", quoted + ":", 1)
-            for control in positive_controls for quoted in ('"on"', "'on'")
-        )
-        for control in positive_controls:
-            with self.subTest(control=control):
-                self.assertTrue(trigger_path_filters(control))
-
     def test_mcp_pins_the_published_lodgment_calendar_version(self) -> None:
         with (ROOT / "packages/lodgment-calendar/pyproject.toml").open("rb") as file:
             version = tomllib.load(file)["project"]["version"]
         with (ROOT / "apps/aus-accounting-mcp/pyproject.toml").open("rb") as file:
             dependencies = tomllib.load(file)["project"]["dependencies"]
         self.assertIn(f"lodgment-calendar=={version}", dependencies)
-
-    def test_release_callers_pin_the_reviewed_policy_and_matching_identity(self) -> None:
-        for component, source_directory in RELEASE_CALLERS.items():
-            workflow = (
-                ROOT / ".github" / "workflows" / f"release-{component}.yml"
-            ).read_text(encoding="utf-8")
-            with self.subTest(component=component):
-                # tests/test_release_checks.py holds the callers to one pin.
-                self.assertRegex(
-                    workflow,
-                    r"(?m)^\s*uses: ryanduguid/release-policy/\.github/workflows/"
-                    r"release-python\.yml@[0-9a-f]{40}\s*$",
-                )
-                # Whole lines, not substrings: assertIn also accepts
-                # `source-directory: packages/example-old` and
-                # `tag-prefix: example-preview`, so the test passed while the
-                # release workflow named the wrong directory or tag prefix.
-                self.assertRegex(
-                    workflow,
-                    rf"(?m)^\s*source-directory:\s*{re.escape(source_directory)}\s*$",
-                )
-                self.assertRegex(
-                    workflow,
-                    rf"(?m)^\s*tag-prefix:\s*{re.escape(component)}\s*$",
-                )
 
     def test_every_component_has_production_modules(self) -> None:
         for component, package in {**PYTHON_ENGINES, **APPLICATIONS}.items():
@@ -536,6 +351,53 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(
             escaping_relative_imports(escaping, depth=1),
             ["level 2 import of . (other_engine)", "level 3 import of apps (server)"],
+        )
+
+    def test_rust_engines_have_no_external_path_dependencies(self) -> None:
+        self.assertGreaterEqual(len(RUST_ENGINES), 6)
+        for component in sorted(RUST_ENGINES):
+            crate_dir = ROOT / component
+            with self.subTest(component=component):
+                manifest = (crate_dir / "Cargo.toml").read_text(encoding="utf-8")
+                self.assertEqual(cargo_external_path_deps(manifest, crate_dir), [])
+
+    def test_root_virtual_workspace_and_no_nested_github(self) -> None:
+        self.assertEqual(
+            validate_root_virtual_workspace((ROOT / "pyproject.toml").read_text(encoding="utf-8")),
+            [],
+        )
+        tracked = subprocess.run(
+            ["git", "-C", str(ROOT), "ls-files"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.splitlines()
+        self.assertEqual(nested_github_dirs(tracked), [])
+
+    def test_controls_for_rust_path_deps_workspace_and_nested_github(self) -> None:
+        engine_dir = ROOT / "packages" / "div7a-loan-review"
+        bad_path = '[dependencies]\nadapter = { path = "../../apps/lodgeit-calculator-adapter" }\n'
+        good_path = '[dependencies]\nlocal = { path = "sub" }\n'
+        self.assertEqual(
+            cargo_external_path_deps(bad_path, engine_dir),
+            ["adapter -> ../../apps/lodgeit-calculator-adapter"],
+        )
+        self.assertEqual(cargo_external_path_deps(good_path, engine_dir), [])
+
+        self.assertEqual(
+            len(validate_root_virtual_workspace('[project]\nname = "x"\n[build-system]\nrequires = []\n')),
+            3,
+        )
+        self.assertEqual(validate_root_virtual_workspace('[tool.uv.workspace]\nmembers = []\n'), [])
+        self.assertEqual(
+            nested_github_dirs(
+                [
+                    ".github/workflows/ci.yml",
+                    "packages/gst-review/.github/workflows/ci.yml",
+                    "apps/aus-accounting-mcp/README.md",
+                ]
+            ),
+            ["packages/gst-review/.github/workflows/ci.yml"],
         )
 
 

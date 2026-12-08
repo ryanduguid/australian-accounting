@@ -2107,3 +2107,103 @@ fn every_cited_provision_has_the_shape_the_corpus_keys() {
         );
     }
 }
+
+#[test]
+fn main_runs_the_snapshot_and_validate_commands() {
+    let item = fabricated(&[]);
+    let url = item.at("source_url").clone();
+    let mut ctx = package(&[item]);
+    ctx.snapshots = PyPath::new(&tmp("main-snapshots").to_string_lossy());
+    let mut fetched = Vec::new();
+    let (code, printed) = run_with(
+        &ctx,
+        &["snapshot"],
+        &mut |u| {
+            fetched.push(u.clone());
+            Ok(pts("a page"))
+        },
+        &mut |_, _| panic!("snapshot reads no table"),
+    );
+    assert_eq!((code, fetched), (0, vec![url]));
+    assert!(
+        printed.starts_with("saved ") && printed.trim_end().ends_with(".txt"),
+        "{printed}"
+    );
+    let (code, printed) = run_with(
+        &Ctx::new(),
+        &["validate"],
+        &mut |_| panic!("validate opens no page"),
+        &mut |_, _| panic!("validate reads no table"),
+    );
+    assert_eq!(
+        (code, printed),
+        (0, format!("0 record(s) with problems{}", nl()))
+    );
+}
+
+#[test]
+fn a_record_ending_on_the_last_day_has_no_following_day() {
+    let record = j(
+        r#"{"label": "x", "period": {"effective_from": "2026-01-01", "effective_to": "9999-12-31"}}"#,
+    );
+    let e = expiring(&[record], &date("2026-01-01")).unwrap_err();
+    assert_eq!(
+        (e.class, pyvalue::points_lossy(&e.text)),
+        ("OverflowError", "date value out of range".to_string())
+    );
+}
+
+#[test]
+fn printing_a_lone_surrogate_is_a_unicode_encode_error() {
+    let e = Out::new(Vec::new()).print(&[0xD800]).unwrap_err();
+    assert_eq!(
+        (e.class, pyvalue::points_lossy(&e.text)),
+        (
+            "UnicodeEncodeError",
+            "'utf-8' codec can't encode character '\\ud800' in position 0: surrogates not allowed"
+                .to_string()
+        )
+    );
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_write_to_a_full_device_fails_after_the_file_opens() {
+    let e = write_text(Some(Path::new("/dev/full")), &pts("full.txt"), &pts("x")).unwrap_err();
+    assert_eq!(
+        (e.class, pyvalue::points_lossy(&e.text)),
+        ("OSError", "[Errno 28] No space left on device".to_string())
+    );
+}
+
+#[test]
+fn a_snapshot_outside_the_package_root_reports_the_relative_path_error() {
+    let mut ctx = Ctx::new();
+    ctx.root = PyPath::new(&tmp("elsewhere").to_string_lossy());
+    let snap = snapshot_path(&ctx, &pts("https://www.ato.gov.au/page")).unwrap();
+    let message = pyvalue::points_lossy(&snap.relative.unwrap_err());
+    assert!(message.contains("page.txt"), "{message}");
+    assert!(
+        message.ends_with(&format!(
+            " is not in the subpath of {}",
+            crate::py::repr_str(&ctx.root.display())
+        )),
+        "{message}"
+    );
+}
+
+/// A name with a lone surrogate splits on `\` only where `\` is a separator.
+#[cfg(windows)]
+#[test]
+fn a_surrogate_name_drops_empty_and_dot_parts_on_windows() {
+    let mut url = pts("https://www.ato.gov.au/");
+    url.push(0xD800);
+    url.extend(pts(r"\\.\x"));
+    let snap = snapshot_path(&Ctx::new(), &url).unwrap();
+    assert_eq!(pyvalue::points_lossy(&snap.name), "x.txt");
+    // The empty and `.` parts leave the joined path, not only the name.
+    let mut tail = vec![0xD800];
+    tail.extend(pts(r"\x.txt"));
+    assert!(snap.display.ends_with(&tail), "{:?}", snap.display);
+    assert!(snap.relative.unwrap().ends_with(&tail));
+}

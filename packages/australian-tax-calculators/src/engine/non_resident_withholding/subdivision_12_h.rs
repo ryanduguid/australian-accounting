@@ -115,7 +115,8 @@ fn mit_eoi_components(
     ]
     .into_iter()
     .map(|(name, amount, rate, wh, authority)| mit_component(name, amount, rate, wh, authority))
-    .collect::<Result<Vec<_>>>()?;
+    .collect::<Result<Vec<_>>>()
+    .expect("the payment's parts are finite and round to cents");
     Ok(Value::Array(components))
 }
 

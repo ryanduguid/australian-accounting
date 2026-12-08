@@ -124,7 +124,7 @@ pub fn returns_not_shown(line: &ContribLine, cal: &BusinessCalendar) -> Result<V
         if let EventKind::Returned {
             receipt: Some(day), ..
         } = event.kind
-            && event.date > cal.add_business_days(day, 3)?
+            && event.date > cal.add_business_days_scenarios(day, 3)?.possible[0]
         {
             out.push((day, event.date));
         }

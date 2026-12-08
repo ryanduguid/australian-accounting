@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ryanduguid/release-policy
-          ref: c804e3f9ddfbb9ca86963680ea52d1f97ce6c4be
+          ref: e645c9aec7653b7d01ced6a3745d4ec4452565f2
           path: policy
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -64,7 +64,7 @@ jobs:
         run: |
           set -euo pipefail
           . policy/scripts/gates.sh
-          gate_main_matches "$GITHUB_SHA" "$GITHUB_REPOSITORY"
+          "$(release_policy_bin)" gates main-matches "$GITHUB_SHA" "$GITHUB_REPOSITORY"
       - name: Require the mandatory checks for this exact commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -75,16 +75,14 @@ jobs:
             .github/workflows/aus-accounting-connector.yml: dependency-audit (tools/aus-accounting-connector)
             .github/workflows/aus-accounting-connector.yml: worker
             .github/workflows/boundaries.yml: boundaries
+            .github/workflows/boundaries.yml: ci-tools
             .github/workflows/codeql.yml: Analyze Rust
             .github/workflows/codeql.yml: codeql-gates
         shell: bash
         run: |
           set -euo pipefail
-          printf '%s\n' "$REQUIRED_CHECKS" \
-            | python policy/scripts/required_checks.py \
-                --repository "$GITHUB_REPOSITORY" \
-                --commit "$GITHUB_SHA" \
-                --wait-seconds 600
+          . policy/scripts/gates.sh
+          gate_required_checks "$GITHUB_SHA" "$GITHUB_REPOSITORY" "$REQUIRED_CHECKS"
 
   build:
     name: build and test the bundle
@@ -165,7 +163,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ryanduguid/release-policy
-          ref: c804e3f9ddfbb9ca86963680ea52d1f97ce6c4be
+          ref: e645c9aec7653b7d01ced6a3745d4ec4452565f2
           path: policy
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -199,8 +197,9 @@ jobs:
         run: |
           set -euo pipefail
           . policy/scripts/gates.sh
-          gate_main_contains "$GITHUB_SHA" "$GITHUB_REPOSITORY" tools/aus-accounting-connector
-          gate_no_existing_release "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY"
+          rp="$(release_policy_bin)"
+          "$rp" gates main-contains "$GITHUB_SHA" "$GITHUB_REPOSITORY" tools/aus-accounting-connector
+          "$rp" gates no-existing-release "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY"
       # The repository has immutable releases on, so publishing the draft
       # freezes its tag and assets.
       - name: Create, fill and publish the release

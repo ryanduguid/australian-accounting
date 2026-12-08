@@ -138,25 +138,10 @@ check result-dependent arguments. Another session tests all 24 unknown-argument
 refusals, partial receipts, input errors, all 11 rejected evidence-pack argument
 variants and recovery, checking for working-directory writes after every reply.
 
-The same test target has an explicit integration check for the native corpus
-builder. Build an expressly selected builder checkout with its `fake-http`
-feature into a separate target directory, then run:
-
-```sh
-FADDEN_SETUP_BINARY=/absolute/path/to/fadden cargo test --locked --test native_installation native_builder_fabricated_page_reaches_registered_mcp_citation_tools -- --ignored --nocapture
-```
-
-On Windows, set `$env:FADDEN_SETUP_BINARY` to the absolute executable path before
-the Cargo command. This check requires the real builder and is ignored by default
-because this repository does not contain that independent component. It copies
-both binaries, requires an observed scripted HTTP refusal before supplying the
-fabricated HTML, builds a new immutable corpus run and checks registered MCP
-search/read against the exact paragraph, source hash, date, URL and withdrawal
-observation. Child processes and owned temporary output are cleaned on success
-or failure. Set `FADDEN_SETUP_OUT` to an absolute, absent directory with an existing
-parent to retain the immutable run and `setup-report.json` for inspection. A
-selected output directory is retained even on failure. The check establishes
-neither live capture nor current law. See
+The same test target includes an ignored integration check
+(`native_builder_fabricated_page_reaches_registered_mcp_citation_tools`) that
+drives a `fake-http` builder checkout via `FADDEN_SETUP_BINARY` (with optional
+`FADDEN_SETUP_OUT` retention); see
 [the corpus connection guide](docs/corpus-setup.md) for the build command and limits.
 
 ## Retained Python tooling
@@ -198,7 +183,8 @@ mapping.
 The lodgment rules have 2 implementations in `packages/lodgment-calendar` until
 MCP cutover: the Python source for the supported release and rollback, and the
 Rust crate bound to its results by oracle. Rust owns the rules from cutover, when
-the Python source and `NATIVE_CANDIDATES` in `tests/test_boundaries.py` retire.
+the Python source and `NATIVE_CANDIDATES` in `tests/test_boundaries.py` and
+`tools/ci-tools/tests/rust_workflows.rs` retire.
 `to_ics` is Python only and is not exposed through MCP.
 
 ## Runtime qualification
@@ -365,6 +351,15 @@ claims of support for every malformed or Python-specific value.
 requires; the release moves these notes there. Against the published 0.7.1:
 
 New tools and command:
+
+- `get_bas_preparation_checklist` prepares one monthly or quarterly 2026-27
+  BAS for a GST-registered business. It accepts the native calendar engine's
+  `bas-checklist` request. The response carries preparation steps, labels,
+  records, due dates, citations and the date the checklist sources were read.
+  Missing date facts can produce `UNKNOWN`. The caller supplies the basis,
+  reporting method and obligations. This tool does not determine amounts,
+  lodge a statement or make a payment. Read `sources_read` and each item's
+  citation for checklist source dates. The native server supplies this tool.
 
 - `get_reviewed_rate` returns one bundled, reviewed ATO rate or threshold for a
   date in 2025-26 or 2026-27, with its source page and verbatim quote. Any other

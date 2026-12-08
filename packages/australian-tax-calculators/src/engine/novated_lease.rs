@@ -400,7 +400,8 @@ impl Pay<'_> {
     fn scenario(&self, pre: Decimal, post: Decimal, fringe: Decimal) -> Result<Scenario> {
         let owed = tax_on_pay(self.e, &self.salary.sub(&pre)?, &fringe)?
             .1
-            .total()?;
+            .total()
+            .expect("tax components are finite");
         let saving = self
             .none
             .sub(&owed)?

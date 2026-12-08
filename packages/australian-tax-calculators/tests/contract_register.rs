@@ -124,6 +124,36 @@ fn register(csv: &str) -> Value {
     serde_json::from_str(&out).unwrap()
 }
 
+/// The register takes no substituted accounting period: its own scope and the
+/// chattel mortgage scope it embeds both say its income years run from 1 July
+/// to 30 June.
+#[test]
+fn the_register_states_it_takes_no_substituted_accounting_period() {
+    let csv = format!(
+        "{HEADER}
+CM,Example,Lender,chattel_mortgage,2025-07-01,1200,100,12,monthly,in_arrears,0
+"
+    );
+    let result = register(&csv);
+    let excluded = "takes no substituted accounting period (ITAA 1936 s 18): its income years run from 1 July to 30 June";
+    assert!(result["scope"].as_str().unwrap().contains(excluded));
+    let embedded = result["kinds"]["chattel_mortgage"]["scope"]
+        .as_str()
+        .unwrap();
+    assert!(embedded.ends_with(&format!("The contract register {excluded}.")));
+}
+
+#[test]
+fn register_accepts_both_historical_agreements_and_reports_paid_balances() {
+    let csv = format!(
+        "{HEADER}\nHP,Example,Lender,hire_purchase,2022-07-01,1200,100,12,monthly,in_arrears,0\nCM,Example,Lender,chattel_mortgage,2023-07-01,1200,100,12,monthly,in_arrears,0\nHPJune,Example,Lender,hire_purchase,2023-06-30,1200,100,12,monthly,in_arrears,0\nCMJune,Example,Lender,chattel_mortgage,2024-06-30,1200,100,12,monthly,in_arrears,0\n"
+    );
+    let result = register(&csv);
+    for id in ["HP", "CM", "HPJune", "CMJune"] {
+        assert_eq!(contract(&result, id)["outstanding"], "0.00", "{id}");
+    }
+}
+
 /// Cents, worked apart from the crate's decimals.
 fn cents(value: &Value) -> i64 {
     let text = value
@@ -781,10 +811,10 @@ fn a_malformed_line_is_refused_with_its_number() {
             with(
                 &good
                     .replace("HP-1,", "HP-2,")
-                    .replace("2026-03-01", "2023-05-01"),
+                    .replace("2026-03-01", "2022-05-01"),
             ),
             "period.unsupported",
-            "line 3 (contract HP-2): Unsupported period '2022-23'",
+            "line 3 (contract HP-2): Unsupported period '2021-22'",
         ),
         (
             with(
@@ -1019,4 +1049,31 @@ fn the_executable_runs_the_register_from_stdin() {
     let text = String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n");
     let given: Value = serde_json::from_str(&text).unwrap();
     assert_eq!(given, register(EXAMPLE));
+}
+
+/// A reader whose every read fails.
+struct Unreadable;
+
+impl std::io::Read for Unreadable {
+    fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+        Err(std::io::Error::other("disk gone"))
+    }
+}
+
+#[test]
+fn an_input_that_cannot_be_read_is_refused() {
+    let args = [
+        "--balance-date",
+        BALANCE,
+        "--scope-confirmed",
+        "--refusal-json",
+    ]
+    .map(String::from);
+    let (code, out, err) = api::contract_register(&args, &mut Unreadable);
+    assert_eq!(code, 2);
+    assert_eq!(
+        out,
+        "{\"ok\":false,\"code\":\"input.unreadable\",\"message\":\"disk gone\"}\n"
+    );
+    assert_eq!(err, "error: disk gone\n");
 }

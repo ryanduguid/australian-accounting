@@ -326,7 +326,8 @@ fn explain(
             let amount = super::cents(amount.clone())?.to_string();
             Ok(json!({"year": income_year(*year), "days": days, "deduction": amount}))
         })
-        .collect::<Result<Vec<Value>>>()?;
+        .collect::<Result<Vec<Value>>>()
+        .expect("each year's deduction is finite and rounds to cents");
     out["schedule"] = json!(schedule);
     Ok(())
 }

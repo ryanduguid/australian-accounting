@@ -120,6 +120,18 @@ fn costs_of_owning_split_with_the_cash() {
     assert_eq!(amount(&r, "other_capital_gains"), "120.00");
 }
 
+/// A replacement holding too large to report in cents is refused, not computed.
+#[test]
+fn a_return_of_capital_too_large_to_report_is_refused() {
+    let roc = json!({"event": "return_of_capital", "security": "LBZ", "date": "2026-02-01",
+                     "per_unit": "100"});
+    let input = facts(
+        json!([parcel("A1", "2015-01-01", "1000000000000", "100.00")]),
+        json!([exchange("1000000000000", "1", None), roc]),
+    );
+    assert_eq!(code(&input), "decimal.invalid_operation");
+}
+
 /// The replacement shares carry on: a later return of capital reduces them,
 /// and a trust's units can be exchanged too.
 #[test]

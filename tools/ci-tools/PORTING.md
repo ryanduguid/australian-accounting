@@ -66,14 +66,45 @@ Intended differences (a test in `tests/release.rs` pins each, except the refusal
 - The PyPI read uses `ureq`: it honours `ALL_PROXY`, `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` (Python's `urllib` read the `*_proxy` variables and did not apply `ALL_PROXY` to https) and trusts the bundled `webpki` roots rather than the system store or `SSL_CERT_FILE`, so behind a TLS-inspecting proxy PyPI is refused where Python reached it. No other environment value or file is read.
 - PyPI's 30-second limit covers the whole request rather than each socket wait.
 
-## Helpers still in Python
+## `ci-tools app-ci`
 
-| Helper | Why it stays for now |
-|---|---|
-| `check_orphan_tests.py` | No constraint; ported after `app_ci.py`, which it imports. |
-| `check_gates.py` | No constraint; planned as one shared gate command for this and other repositories, then used here. |
-| `rust_crates.py` | An open pull request changes it; ported after that merges. |
-| `select_package.py` | An open pull request changes its tests and callers; ported after that merges. |
-| `app_ci.py` | An open pull request changes its callers; ported after that merges. |
+Replaces `.github/ci/app_ci.py`: `select <app>`, `gate <app> [<app> ...]` and `mcp-python-matrix`, with the same arguments, environment variables (`GITHUB_EVENT_NAME`, `GITHUB_REF`, `CI_APP_SELECTED`, `CI_PATHS`, `RESULTS`), output lines, messages and exit codes. Each workflow step that ran the script now builds `tools/ci-tools` in a step of its own and runs the binary; a build failure fails the job, and a failed selection or gate fails closed as before. `select crates` lists the crates with module `crates`, the same list `ci-tools orphan-tests` reads, and `orphan-tests` takes the MCP matrix rows from `mcp_python_matrix`, so each has one source. The cases of the script's tests in `tests/test_ci_gates.py` are in `tests/app_ci.rs`, and its workflow wiring tests are in `tests/gate_wiring.rs`.
 
-The shell, PowerShell and Node helpers stay in those languages: they test the install steps users run and load the WebAssembly build in Node.
+It replaces the earlier `ci-tools rust-crates` command too, which no workflow called: its `ci-matrix` and `parity` lines are part of `app-ci select crates`. `.github/ci/rust_crates.py` is deleted: the root tests' cases for its `crates()` and `linked()` are in `tests/rust_crates.rs`, and `tests/test_components.py` reads the manifests' `[package.metadata.ci] workflow` keys itself to leave out the crates ci.yml tests.
+
+## `ci-tools select-package`
+
+Replaces `.github/ci/select_package.py` in `ci-package.yml`: the same package name rule, NUL-delimited paths on stdin, `--on-main` tag check and `run=` line. Its CLI cases from `tests/test_ci_gates.py` are in `tests/select_package.rs`. The script is deleted: the cases in `tests/test_boundaries.py` and `tests/test_rust_engine.py` that called its `should_run`, `project_version` and `release_pending` are in `tests/select_package.rs`, and the workflow halves of those cases are in `tests/boundary_workflows.rs` and `tests/rust_workflows.rs`.
+
+Intended differences, for both commands:
+
+- The usage line names `ci-tools app-ci` or `ci-tools select-package` rather than the script's path; the exit code is 2 as before.
+- Both read the checkout the binary was built from. `app_ci.py select` read the current folder; every workflow ran it from the checkout's root, which is the same folder.
+- Invalid JSON in `RESULTS` is refused with exit 1 as before, with serde_json's message rather than Python's. JSON that Python read and serde_json does not is now refused with exit 1 where Python's gate passed: `NaN`, `Infinity` or `-Infinity`, a lone surrogate escape such as `\ud800`, a number too large for a float such as `1e999`, and arrays or objects nested more than 128 deep. `toJSON(needs)` writes none of them.
+- Where Python raised an exception and printed a traceback, the command prints one `ci-tools: <what>: <why>` line and still exits 1: a missing or unreadable pyproject.toml or Cargo.toml, one with no static version, `git tag` failing or listing a tag that is not UTF-8. A manifest that is not TOML is refused with one `ci-tools: <path>: <why>` line, the path relative to the checkout, where `app_ci.py` printed `tomllib`'s message alone; both exit 1.
+- A `Cargo.toml` inside a crate that is not a file (a folder of that name, or a link to nothing) is skipped, where `app_ci.py select crates` stopped with a traceback. The crate holding it is still selected.
+- A dependency name in `apps/au-accounting/Cargo.toml` holding a control character, such as a line break that would start a new `$GITHUB_OUTPUT` line, is refused with exit 1; `app_ci.py` wrote it out as it was.
+- An environment value that is not UTF-8 is read with U+FFFD in place of each bad byte.
+
+The parity run gave both versions 1,536 cases: every command-line case of the scripts' tests in `tests/test_ci_gates.py`, the gate truth table and ci.yml's gate matrix through the command line, the MCP matrix for 45 environment combinations, the usage errors, and every selection and event on the current tree. It compared exit code, stdout and stderr. 1,509 matched byte for byte once the usage line's program name was set aside; the other 27 exit 1 in both with nothing on stdout and differ only in the message (3 `select-package` tracebacks and 24 invalid `RESULTS` values). The harness was a one-off and is not kept. A later run of 601 other cases found the `RESULTS`, nested `Cargo.toml` and manifest path differences above, which those 1,536 cases did not reach.
+
+## `ci-tools orphan-tests`
+
+Replaces `.github/ci/check_orphan_tests.py` and its tests in `tests/test_orphan_tests.py`; the `ci-tools` job in `boundaries.yml` runs it on every change. It reads `orphan_tests_allowed.txt` unchanged, accepts the same workflow grammar, and prints the same problem lines, messages and exit codes. Every case of the Python tests is ported to `tests/orphan_tests.rs` under the same name.
+
+The parity run gave both every fixture of the script's tests (86) and of the crate lister's tests in `tests/test_rust_engine.py` (14, each with and without the umbrella manifest), each as a git checkout, and compared exit code, stdout and stderr byte for byte; on main's tree both also gave the same output. 93 matched exactly; the 7 others were Python tracebacks, listed below.
+
+Intended differences:
+
+- Where Python raised an exception and printed a traceback, the command prints one `ci-tools: <what>: <why>` line and still exits 1. That covers an unreadable or non-UTF-8 file, a missing allow list, workflows folder or umbrella manifest, `git ls-files` failing or listing a path that is not UTF-8, a pyproject that is not TOML, a package.json that is not JSON or whose top level or `scripts` is not an object, pytest settings of another type, and a crate manifest without `[package]` or `name` or with a `[package.metadata.ci]` value of another type (the script wrote a non-string `smoke` into the matrix; the command refuses it).
+- Job `needs` that loop, and npm scripts that run themselves, stop after 100 levels with one line, where Python hit its recursion limit.
+- `\w` and `\b` follow Rust's Unicode classes, case folding is Rust's lowercase, and a quoted value escapes controls, separators, format and private-use characters but not unassigned code points. Each differs from Python only outside ASCII.
+- The MCP matrix rows (`needs.changes.outputs.python-matrix`) are the scheduled rows of `app-ci mcp-python-matrix`, the widest that matrix gets, read from the same function.
+
+## The aggregate gate check
+
+The gate jobs run the released `release-policy check-gates` from `ryanduguid/release-policy`, pinned in each workflow by version and by the SHA-256 of its `x86_64-unknown-linux-musl` archive, in place of the copied `.github/ci/check_gates.py`. The job verifies the archive against the pinned digest before extracting it. `tests/gate_wiring.rs` checks that every gate job runs it on its own workflow, needs every other job and keeps `if: always()`, that every gate verifies the archive with the same commands before running it, and that every workflow copy of the pin agrees. Because the command reads every base workflow on a pull request, a workflow it cannot read, or a job name that is only an expression, would pass its own pull request and then fail the gates of every later one, including the fix, which would then have to merge past the required checks; `tests/gate_wiring.rs` refuses both on the pull request that adds them. The command's own tests live in that repository. Its reader accepts a `# removed-jobs:` declaration only at the start of a line, so the 2 indented declarations in `ci.yml` and `boundaries.yml` moved to the start of their lines; the script had read them with indentation.
+
+## Helpers still in other languages
+
+No Python helper is left in `.github/ci`. The shell, PowerShell and Node helpers stay in those languages: they test the install steps users run and load the WebAssembly build in Node.

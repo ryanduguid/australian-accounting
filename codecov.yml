@@ -73,9 +73,10 @@ coverage:
         if_not_found: success
         flags:
           - lodgment-calendar-rust
-      # The crate's enforced line floor in .github/ci/rust_coverage_floors.json.
+      # Measured on the lcov report. The crate's CI floor in .github/ci/rust_coverage_floors.json
+      # uses llvm-cov's own line count, which reads lower (99.83% on 4 December 2026).
       australian-tax-calculators:
-        target: 98%
+        target: 100%
         threshold: 0%
         # The base report lacks this flag until main's first crate upload.
         if_not_found: success
@@ -95,14 +96,15 @@ coverage:
         if_not_found: success
         flags:
           - ato-benchmark-compare
+      # Measured on the lcov report. The crate's CI floor (99%) uses llvm-cov's own line count, which reads lower.
       au-tax-rates-data:
-        target: auto
+        target: 100%
         threshold: 0%
         if_not_found: success
         flags:
           - au-tax-rates-data
       aus-accounting-mcp-rust:
-        target: auto
+        target: 100%
         threshold: 0%
         if_not_found: success
         flags:
@@ -114,7 +116,7 @@ coverage:
         flags:
           - div7a-loan-review
       lodgeit-calculator-adapter:
-        target: auto
+        target: 100%
         threshold: 0%
         if_not_found: success
         flags:

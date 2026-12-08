@@ -8,54 +8,18 @@
 //! run wrote is checked against the fingerprint Python's run left.
 
 use payday_super_checker::api;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// The corpus with its shared strings put back in place.
+/// The frozen corpus with deliberate post-0.2.2 amendments applied.
 fn corpus() -> Vec<Value> {
     let raw: Value =
         serde_json::from_str(include_str!("data/python-cases.json")).expect("corpus parses");
-    let mut strings: Vec<String> = Vec::new();
-    for entry in raw["strings"].as_array().unwrap() {
-        let middle = entry["middle"].as_str().unwrap();
-        let text = match entry["base"].as_u64() {
-            None => middle.to_string(),
-            Some(base) => {
-                let base: Vec<char> = strings[base as usize].chars().collect();
-                let prefix = entry["prefix"].as_u64().unwrap() as usize;
-                let suffix = entry["suffix"].as_u64().unwrap() as usize;
-                let head: String = base[..prefix].iter().collect();
-                let tail: String = base[base.len() - suffix..].iter().collect();
-                format!("{head}{middle}{tail}")
-            }
-        };
-        strings.push(text);
-    }
-    fn resolve(value: &Value, strings: &[String]) -> Value {
-        match value {
-            Value::Object(o) if o.len() == 1 && o.contains_key("$string") => {
-                json!(strings[o["$string"].as_u64().unwrap() as usize])
-            }
-            Value::Object(o) => Value::Object(
-                o.iter()
-                    .map(|(k, v)| (k.clone(), resolve(v, strings)))
-                    .collect::<Map<_, _>>(),
-            ),
-            Value::Array(items) => {
-                Value::Array(items.iter().map(|v| resolve(v, strings)).collect())
-            }
-            other => other.clone(),
-        }
-    }
-    let mut cases: Vec<Value> = raw["cases"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|c| resolve(c, &strings))
-        .collect();
+    assert!(raw["strings"].as_array().unwrap().is_empty());
+    let mut cases = raw["cases"].as_array().unwrap().clone();
     amend(&mut cases);
     cases
 }

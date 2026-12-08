@@ -40,7 +40,7 @@ differential = []
 lto = true
 codegen-units = 1
 
-# Arguments CI runs the built command with (.github/ci/rust_crates.py).
+# Arguments CI runs the built command with (tools/ci-tools).
 [package.metadata.ci]
 smoke = "validate"
 # src/pyos.rs has a cfg(windows) path that only the Windows run reaches.

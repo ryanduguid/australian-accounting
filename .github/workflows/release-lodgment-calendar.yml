@@ -23,15 +23,16 @@ jobs:
       attestations: write # Record provenance and SBOM attestations for release assets.
       contents: write # Create the draft release, upload assets and publish it.
       id-token: write # Obtain the OIDC identity required to sign attestations.
-    uses: ryanduguid/release-policy/.github/workflows/release-python.yml@c804e3f9ddfbb9ca86963680ea52d1f97ce6c4be
+    uses: ryanduguid/release-policy/.github/workflows/release-python.yml@e645c9aec7653b7d01ced6a3745d4ec4452565f2
     with:
       required-checks: |
         .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
-        .github/workflows/ci.yml: lodgment-calendar / build
-        .github/workflows/ci.yml: lodgment-calendar / dependency-audit
-        .github/workflows/ci.yml: lodgment-calendar / lint
-        .github/workflows/ci.yml: lodgment-calendar / test (3.14)
+        .github/workflows/ci.yml: package lodgment-calendar / build
+        .github/workflows/ci.yml: package lodgment-calendar / dependency-audit
+        .github/workflows/ci.yml: package lodgment-calendar / lint
+        .github/workflows/ci.yml: package lodgment-calendar / test (3.14)
         .github/workflows/boundaries.yml: boundaries
+        .github/workflows/boundaries.yml: ci-tools
         .github/workflows/codeql.yml: Analyze Python
         .github/workflows/codeql.yml: codeql-gates
       source-directory: packages/lodgment-calendar
@@ -45,16 +46,17 @@ jobs:
       attestations: write # Attest the release assets and SBOMs.
       contents: write # Publish the immutable GitHub release.
       id-token: write # Obtain the OIDC identity for the attestations.
-    uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@c804e3f9ddfbb9ca86963680ea52d1f97ce6c4be
+    uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@e645c9aec7653b7d01ced6a3745d4ec4452565f2
     with:
       artifact-stem: lodgment-calendar
       required-checks: |
         .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
-        .github/workflows/ci.yml: lodgment-calendar / check (ubuntu-latest)
-        .github/workflows/ci.yml: lodgment-calendar / check (windows-latest)
-        .github/workflows/ci.yml: lodgment-calendar / check (macos-latest)
-        .github/workflows/ci.yml: lodgment-calendar / Rust dependency-audit
+        .github/workflows/ci.yml: rust lodgment-calendar / check (ubuntu-latest)
+        .github/workflows/ci.yml: rust lodgment-calendar / check (windows-latest)
+        .github/workflows/ci.yml: rust lodgment-calendar / check (macos-latest)
+        .github/workflows/ci.yml: rust lodgment-calendar / Rust dependency-audit
         .github/workflows/boundaries.yml: boundaries
+        .github/workflows/boundaries.yml: ci-tools
         .github/workflows/codeql.yml: Analyze Rust
         .github/workflows/codeql.yml: codeql-gates
       source-directory: packages/lodgment-calendar
@@ -120,7 +122,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python policy/scripts/python_release.py verify-candidate \
+          . policy/scripts/gates.sh
+          RELEASE_POLICY="$(release_policy_bin)"
+          "$RELEASE_POLICY" python-release verify-candidate \
             --directory candidate --stem "$STEM" --version "$VERSION" \
             --tag "$GITHUB_REF_NAME" --repository "$GITHUB_REPOSITORY" \
             --commit "$GITHUB_SHA" --policy-sha "$POLICY_SHA" \

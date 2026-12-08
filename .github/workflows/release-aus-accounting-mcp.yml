@@ -135,7 +135,7 @@ jobs:
       attestations: write # Record provenance and SBOM attestations for release assets.
       contents: write # Create the draft release, upload assets and publish it.
       id-token: write # Obtain the OIDC identity required to sign attestations.
-    uses: ryanduguid/release-policy/.github/workflows/release-python.yml@c804e3f9ddfbb9ca86963680ea52d1f97ce6c4be
+    uses: ryanduguid/release-policy/.github/workflows/release-python.yml@e645c9aec7653b7d01ced6a3745d4ec4452565f2
     with:
       required-checks: |
         .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
@@ -144,6 +144,7 @@ jobs:
         .github/workflows/ci.yml: test (ubuntu-latest, 3.14)
         .github/workflows/ci.yml: test (windows-latest, 3.14)
         .github/workflows/boundaries.yml: boundaries
+        .github/workflows/boundaries.yml: ci-tools
         .github/workflows/codeql.yml: Analyze Python
         .github/workflows/codeql.yml: codeql-gates
       source-directory: apps/aus-accounting-mcp
@@ -210,7 +211,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python policy/scripts/python_release.py verify-candidate \
+          . policy/scripts/gates.sh
+          RELEASE_POLICY="$(release_policy_bin)"
+          "$RELEASE_POLICY" python-release verify-candidate \
             --directory candidate --stem "$STEM" --version "$VERSION" \
             --tag "$GITHUB_REF_NAME" --repository "$GITHUB_REPOSITORY" \
             --commit "$GITHUB_SHA" --policy-sha "$POLICY_SHA" \

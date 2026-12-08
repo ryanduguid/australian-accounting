@@ -2,7 +2,60 @@
 
 ## Unreleased
 
+### Added
+
+- `hire-purchase-schedule` and `chattel-mortgage-schedule` take optional
+  `deposit_date` and `trade_in_date`, on or before `start_date` and in its
+  income year (or accounting period), and the GST fact `tax_invoices` (`one`
+  or `separate`). An earlier day changes no amount (ITAA 1997 s 240-25(3),
+  s 40-180(1)); the result lists it in `paid_before_start`, and the hire
+  purchase journals give it its own entry. An earlier day beside GST facts
+  other than `registered: false`, and a hire purchase on separate tax
+  invoices for a hirer registered or not saying, are refused, as the
+  credit's tax period then turns on facts not given (GST Act ss 29-10 and
+  99-5). A hirer neither registered nor required to be registered has no
+  input tax credit (s 11-5(d)), so
+  separate invoices beside `registered: false` give the figures of one
+  invoice. New codes
+  `hire_purchase.deposit_date_gst_unsettled`,
+  `hire_purchase.trade_in_date_gst_unsettled`,
+  `hire_purchase.separate_invoices_unsupported`,
+  `hire_purchase.upfront_date_after_start`,
+  `hire_purchase.upfront_date_outside_year` and
+  `hire_purchase.upfront_date_without_amount`. Results without the new inputs
+  are unchanged.
+- `chattel-mortgage-schedule` takes optional dated `fees` and `stamp_duty`
+  (`date`, `amount`, `financed`), incurred in the income year the loan is
+  made, and `division_40_cost` (`car_limit`). Fees are listed apart as
+  borrowing expenses (ITAA 1997 s 25-25) with the loan's start and the
+  term's last day (`loan_term_end`, the day before `balloon_date`, or the
+  final month's last day when it lacks the start's day of the month, as
+  `borrowing-expenses` takes it); a financed fee or duty stays in the amount
+  the interest is worked on and comes out of the price. The Division 40 cost is the price and the duty
+  (s 40-180(3)) less the input tax credit (s 27-80(1)), reduced for a car to
+  the car limit for the financial year of `start_date` (s 40-230(1)). New
+  codes `chattel_mortgage.charge_invalid`, `chattel_mortgage.charge_undated`,
+  `chattel_mortgage.charge_outside_year`,
+  `chattel_mortgage.charges_exceed_financed`,
+  `chattel_mortgage.cost_unsupported` and `chattel_mortgage.fee_after_term`.
+  Numerical results without them are unchanged.
+- `chattel-mortgage-schedule` takes an optional
+  `substituted_accounting_period` (`start` and `end`): the 12 months ending on
+  a day other than in June or on 28 or 29 February that `start_date` falls in
+  (ITAA 1936 s 18). The interest is then totalled by these accounting periods,
+  each named for the income year it is in lieu of (PS LA 2007/21 para 4A),
+  and the result echoes the period. A period of other than 12 months, a June
+  or end-of-February end and a `year` the period is not in lieu of are
+  refused: new codes `chattel_mortgage.accounting_period_invalid`,
+  `chattel_mortgage.accounting_period_unsupported` and
+  `chattel_mortgage.accounting_period_year_mismatch`. Results without it are
+  unchanged.
+
 ### Changed
+
+- Hire purchase and chattel mortgage schedules accept contracts starting in
+  2022-23 and 2023-24. The passenger car credit uses the limit for the year
+  the customer first uses the car.
 
 - `payroll-tax-group` refuses a group member whose `interstate_wages` is
   omitted in every jurisdiction (`payroll_tax_group.fact_invalid`), as each
@@ -12,12 +65,26 @@
   could find no member liable where a stated figure made the group liable
   with a $0.00 deduction.
 
+- `payroll-tax-group` finds no member liable in Victoria, South Australia
+  and the ACT, as it does in New South Wales, Tasmania and the Northern
+  Territory, when the group has a designated group employer and its taxable
+  and interstate wages are not more than the group threshold amount (Vic and
+  SA Sch 1 cl 8, ACT Sch 1 s 1.8): `members_liable` is `false` and the group
+  deduction is $0.00. They had worked a group deduction and found every
+  member liable.
+
 ### Fixed
 
+- `payroll-tax-group` refuses a voting or controlling-interest `percent` of
+  `NaN`, `-NaN`, `sNaN` or `-sNaN` as `payroll_tax_group.percent_invalid`
+  (`percent must be a string above 0 and at most 100.`), as it does an
+  infinity; it had refused them as `decimal.invalid_operation`.
 - `help-to-buy`'s `participating_jurisdiction` fact now reads 'a
   participating State or a Territory (Act s 10)': Help to Buy Act 2024
   s 15 only administers arrangements in a cooperating State entered before
   it stopped participating, and s 17 bars new ones there.
+- `cgt-parcels` cites the ATO's 18 Capital gains 2026 instructions at their
+  current address; the address it gave now returns HTTP 404.
 
 ## 2.0.0
 

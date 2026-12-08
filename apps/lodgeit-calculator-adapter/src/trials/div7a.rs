@@ -622,15 +622,7 @@ mod tests {
 
     #[test]
     fn an_engine_failure_is_raised_as_the_python_engine_raised_it() {
-        let shown = |e: Exc| {
-            (
-                e.class,
-                e.text
-                    .iter()
-                    .filter_map(|&c| char::from_u32(c))
-                    .collect::<String>(),
-            )
-        };
+        let shown = |e: Exc| (e.class, crate::pyvalue::points_lossy(&e.text));
         assert_eq!(
             shown(engine_error(Failure::Value("bad year".into()))),
             ("ValueError", "bad year".into())

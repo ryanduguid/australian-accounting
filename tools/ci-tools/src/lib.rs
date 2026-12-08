@@ -27,10 +27,24 @@
 //!
 //! `ci-tools calculators-wheel ARCHIVE OUT_DIR` wraps a calculators release
 //! archive's executable in a PyPI wheel (module [`wheel`]).
+//!
+//! `ci-tools orphan-tests` fails on a test file or crate that no workflow step
+//! runs (module [`orphans`]). `ci-tools app-ci` selects and gates the
+//! application and crate checks (module [`app_ci`]), and `ci-tools
+//! select-package` selects an engine's gates (module [`package`]); both read
+//! the crates as module [`crates`] lists them.
 
 pub mod wheel;
 
 pub mod release;
+
+pub mod crates;
+
+pub mod orphans;
+
+pub mod app_ci;
+
+pub mod package;
 
 use std::io::Write;
 use std::path::Path;

@@ -103,7 +103,7 @@ fn car(fields: &Map<String, Value>) -> Result<Option<Car>> {
                 return refuse(
                     "hire_purchase.car_limit_unknown",
                     format!(
-                        "gst: first_used_year must be 2024-25, 2025-26 or 2026-27, the financial years whose car limit the ATO has published; {y} is not one."
+                        "gst: first_used_year {y} has no car limit in this worksheet. Choose a financial year from 2022-23 to 2026-27."
                     ),
                 );
             }
@@ -143,8 +143,8 @@ pub(super) fn read(gst: Option<&Arg>, hire_purchase: bool) -> Result<Facts> {
     };
     let registered = flag(fields, "registered")?;
     let allowed: Vec<&str> = match registered {
-        Some(false) => vec!["registered"],
-        _ => ["registered"]
+        Some(false) => vec!["registered", "tax_invoices"],
+        _ => ["registered", "tax_invoices"]
             .iter()
             .chain(&REGISTERED)
             .chain(&CAR)
@@ -159,6 +159,17 @@ pub(super) fn read(gst: Option<&Arg>, hire_purchase: bool) -> Result<Facts> {
             "is not a GST fact this worksheet takes"
         };
         return refuse("input.field_unknown", format!("gst: {key} {why}"));
+    }
+    // Read before the other facts, so a hire purchase on separate invoices is
+    // refused whatever else is given or missing, unless the hirer is neither
+    // registered nor required to be registered: then there is no credit to
+    // attribute (GST Act s 11-5(d)).
+    let separate = either(fields, "tax_invoices", "separate", "one")?;
+    if hire_purchase && separate == Some(true) && registered != Some(false) {
+        return refuse(
+            "hire_purchase.separate_invoices_unsupported",
+            SEPARATE_INVOICES,
+        );
     }
     match registered {
         None => Ok(Facts::Missing(vec!["registered"])),
@@ -191,7 +202,13 @@ fn creditable_purpose(fields: &Map<String, Value>) -> Result<Option<Decimal>> {
     }
 }
 
-/// A registered hirer's facts, as [`read`] gives them.
+/// Why a hire purchase with the goods and the credit on separate tax
+/// invoices is refused.
+const SEPARATE_INVOICES: &str = "gst: with the goods and the credit on separate tax invoices they are separate acquisitions (GSTR 2000/29 para 104A), each rounded on its own invoice (GST Act s 9-90(1)) and each input tax credit attributable to the tax period in which any of the consideration for that acquisition is provided or, if before then an invoice relating to it is issued, the tax period in which that invoice is issued (s 29-10(1)). This worksheet is not told when each invoice was issued or when the instalments first provide consideration for the credit, so it works separate invoices only for a hirer neither registered nor required to be registered, who has no input tax credit (s 11-5(d)).";
+
+/// A registered hirer's facts, as [`read`] gives them. For a chattel
+/// mortgage, separate tax invoices change nothing: the loan is already a
+/// separate, input taxed supply.
 fn read_registered(fields: &Map<String, Value>, hire_purchase: bool) -> Result<Facts> {
     let mut missing: Vec<&'static str> = REGISTERED
         .iter()
@@ -513,7 +530,7 @@ pub(super) fn summary(facts: &Facts, first_consideration: &str) -> Value {
             "registered": true,
             "accounting_basis": if *cash_basis { "cash" } else { "accruals" },
             "first_used_year": car.as_ref().map(|c| c.first_used_year),
-            "notes": ["The goods and finance credits are calculated from separate invoiced supplies. Establish attribution for each supply before claiming or booking GST."],
+            "notes": ["The goods and finance credits are calculated from separately identified supplies on one held tax invoice. Establish attribution for each supply before claiming or booking GST."],
         }),
         Facts::Registered {
             cash_basis, car, ..
@@ -548,7 +565,7 @@ const REGISTER: &str = "the ATO's GST issues register 'Financial services - ques
 /// The input tax credit on goods bought with a loan secured over them (a
 /// chattel mortgage), when every fact it turns on is given: the GST on the
 /// price alone, capped for a car by s 69-10(1). `price` is the amount
-/// financed, deposit and trade-in.
+/// financed less any fees and duty it finances, with the deposit and trade-in.
 pub(super) fn purchase_worked(facts: &Facts, price: &Decimal) -> Result<Option<Worked>> {
     let (purpose, car) = match facts {
         Facts::Missing(_) | Facts::Review => return Ok(None),

@@ -21,12 +21,19 @@ const LICENCE_NOTICE: &str = "\n\
     AGPL-3.0-or-later with additional terms (see NOTICE).\n\
     Licence: https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/LICENSE\n";
 
-async fn blocking_read(path: &Path) -> Result<Vec<u8>, String> {
+async fn blocking<T: Send + 'static>(
+    path: &Path,
+    work: fn(PathBuf) -> std::io::Result<T>,
+) -> Result<T, String> {
     let path = path.to_path_buf();
-    tokio::task::spawn_blocking(move || std::fs::read(path))
+    tokio::task::spawn_blocking(move || work(path))
         .await
         .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())
+}
+
+async fn blocking_read(path: &Path) -> Result<Vec<u8>, String> {
+    blocking(path, std::fs::read).await
 }
 
 /// The sibling server next to this process. The path is the loaded program,
@@ -46,11 +53,7 @@ fn executable_path() -> std::io::Result<PathBuf> {
 }
 
 async fn blocking_read_text(path: &Path) -> Result<String, String> {
-    let path = path.to_path_buf();
-    tokio::task::spawn_blocking(move || std::fs::read_to_string(path))
-        .await
-        .map_err(|e| e.to_string())?
-        .map_err(|e| e.to_string())
+    blocking(path, std::fs::read_to_string).await
 }
 
 fn scoring_args(args: &[OsString]) -> Result<(&Path, Option<&str>), ()> {
@@ -215,5 +218,27 @@ pub async fn main(args: Vec<OsString>) -> i32 {
             rest,
             reference,
         } => dispatch(&command, &rest, reference.as_deref()).await,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn blocking_work_returns_its_value_or_its_io_error() {
+        assert_eq!(blocking(Path::new("x"), |_| Ok(7)).await, Ok(7));
+        let error = blocking::<()>(Path::new("x"), |_| Err(std::io::Error::other("disk gone")))
+            .await
+            .unwrap_err();
+        assert_eq!(error, "disk gone");
+    }
+
+    #[tokio::test]
+    async fn blocking_work_that_panics_is_reported_as_a_failed_task() {
+        let error = blocking::<()>(Path::new("x"), |_| panic!("worker stopped"))
+            .await
+            .unwrap_err();
+        assert!(error.contains("panicked"), "{error}");
     }
 }

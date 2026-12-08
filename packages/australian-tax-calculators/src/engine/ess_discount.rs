@@ -565,3 +565,18 @@ fn explain(out: &mut Value, totals: &Totals) {
             .collect(),
     );
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn merge_leaves_a_row_or_detail_that_is_not_an_object_alone() {
+        let mut row = json!("a row");
+        merge(&mut row, json!({"extra": 1}));
+        assert_eq!(row, json!("a row"));
+        let mut row = json!({"kept": 1});
+        merge(&mut row, json!("a detail"));
+        assert_eq!(row, json!({"kept": 1}));
+    }
+}

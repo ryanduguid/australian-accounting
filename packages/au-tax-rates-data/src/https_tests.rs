@@ -428,3 +428,45 @@ fn a_host_the_resolver_cannot_take_fails_as_getaddrinfo() {
     let result = get("bad\0host", "/");
     assert!(matches!(&result, Err(m) if m.starts_with("getaddrinfo failed: ")));
 }
+
+#[test]
+fn a_host_that_is_not_a_dns_name_is_refused_before_the_handshake() {
+    let address = listen(drain);
+    assert_eq!(
+        connect("bad host", [address], client_config)
+            .err()
+            .as_deref(),
+        Some("SSL: invalid dns name")
+    );
+}
+
+#[test]
+fn a_verifier_that_cannot_start_fails_the_config_as_an_ssl_error() {
+    let error = tls_config_with(|_| Err(rustls::Error::General("no roots".into())));
+    assert_eq!(
+        error.err().as_deref(),
+        Some("SSL: unexpected error: no roots")
+    );
+}
+
+/// A stream whose every read fails as a timed-out socket does.
+struct Broken;
+
+impl Read for Broken {
+    fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+        Err(io::ErrorKind::TimedOut.into())
+    }
+}
+
+impl BufRead for Broken {
+    fn fill_buf(&mut self) -> io::Result<&[u8]> {
+        Err(io::ErrorKind::TimedOut.into())
+    }
+    fn consume(&mut self, _: usize) {}
+}
+
+#[test]
+fn a_failed_read_is_a_socket_error_in_python_words() {
+    assert_eq!(read_line(&mut Broken), Err("timed out".to_string()));
+    assert_eq!(read_upto(&mut Broken, 5), Err("timed out".to_string()));
+}

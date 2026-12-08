@@ -62,9 +62,10 @@ def test_raw_generator_is_provisional_until_the_reviewed_table_confirms_dates():
 
 def test_generator_reproduces_the_reviewed_table_apart_from_its_review_fields():
     """Regenerating may change only what a reviewer sets: the comment, the
-    horizon, the generation and check dates, the coverage note and each row's
-    provisional flag. Any other difference is a holiday the generator gets
-    wrong, as it did for WA's 2028 changes and the ACT's ANZAC Day 2027."""
+    horizon, the generation and check dates, the coverage note, unresolved-day
+    review entries and each row's provisional flag. Any other difference is a
+    holiday the generator gets wrong, as it did for WA's 2028 changes and the
+    ACT's ANZAC Day 2027."""
     generated = generate()
     committed = (ROOT / "data" / "business_days.json").read_text(encoding="utf-8")
     reviewed = json.loads(committed)
@@ -73,12 +74,22 @@ def test_generator_reproduces_the_reviewed_table_apart_from_its_review_fields():
         return [(r["date"], r["name"], r["jurisdictions"]) for r in doc["non_business_days"]]
 
     assert rows(generated) == rows(reviewed)
+    assert [r["date"] for r in reviewed["unresolved_days"]] == [
+        "2026-09-28",
+        "2026-11-03",
+        "2026-12-24",
+        "2026-12-31",
+    ]
+    assert reviewed["unresolved_note"]
+    assert reviewed["unresolved_sources"]
 
-    for field in ("_comment", "verified_until", "generated", "official_sources"):
-        generated[field] = reviewed[field]
-    for raw, checked in zip(generated["non_business_days"], reviewed["non_business_days"]):
+    # Insert reviewer-only fields in exact committed order so key ordering matches json.dumps.
+    rebuilt = {}
+    for k, v in reviewed.items():
+        rebuilt[k] = generated[k] if k in ("verified_from", "non_business_days") else v
+    for raw, checked in zip(rebuilt["non_business_days"], reviewed["non_business_days"]):
         raw["provisional"] = checked["provisional"]
-    assert json.dumps(generated, indent=2) + "\n" == committed
+    assert json.dumps(rebuilt, indent=2) + "\n" == committed
 
 
 def test_generator_excludes_locally_substitutable_dates():

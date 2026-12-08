@@ -163,7 +163,8 @@ impl LogBook {
         let each = journeys
             .iter()
             .map(|j| j.to.sub(&j.from))
-            .collect::<std::result::Result<Vec<_>, _>>()?;
+            .collect::<std::result::Result<Vec<_>, _>>()
+            .expect("finite odometer readings");
         let business = each.iter().try_fold(int(0), |sum, k| sum.add(k))?;
         let terms: Vec<String> = each.iter().map(Decimal::to_string).collect();
         let hundred = int(100);

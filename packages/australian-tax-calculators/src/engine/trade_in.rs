@@ -25,13 +25,11 @@ use crate::decimal::Decimal;
 
 const KIND: &str = "trade_in";
 
-/// The car limit for each financial year the ATO has published it for that
-/// a worksheet takes: $69,674 for 2024-25 (the ATO's 'Assets and
-/// exclusions', last updated 27 May 2026, read at 22:57 on 18 November 2026,
-/// for `hire_purchase_schedule`), $69,674 for 2025-26 (the ATO's Guide to
-/// depreciating assets 2026) and $69,883 for 2026-27 (the ATO's 'Purchasing a
-/// motor vehicle', last updated 3 June 2026), both read on 18 November 2026.
-pub(super) const CAR_LIMITS: [(&str, &str); 3] = [
+/// ATO 'Assets and exclusions', Table 2 (2022-23 to 2025-26), and
+/// 'Purchasing a motor vehicle' (2026-27). Each worksheet sets its own periods.
+pub(super) const CAR_LIMITS: [(&str, &str); 5] = [
+    ("2022-23", "64741"),
+    ("2023-24", "68108"),
     ("2024-25", "69674"),
     ("2025-26", "69674"),
     ("2026-27", "69883"),

@@ -19,7 +19,7 @@
 use std::cmp::Ordering;
 
 use super::{Comparison, Evaluation, Money, dict, get, shown};
-use crate::client::{Client, Outcome, Status};
+use crate::client::{Client, Outcome};
 use crate::contract::{DEPRECIATION_RANGE, range_gap};
 use crate::decimal::Decimal;
 use crate::p;
@@ -252,24 +252,8 @@ pub fn evaluate_outcome(
         reasons,
         ..common.clone()
     };
-    match outcome.status {
-        Status::UpstreamNotFound => {
-            return Ok(with(
-                Evaluation::UnsupportedPeriod,
-                outcome.findings.clone(),
-            ));
-        }
-        Status::UpstreamUnavailable | Status::UpstreamThrottled | Status::RefusedToSend => {
-            return Ok(with(
-                Evaluation::UpstreamUnavailable,
-                outcome.findings.clone(),
-            ));
-        }
-        Status::UpstreamRefused => {
-            return Ok(with(Evaluation::ScopeMismatch, outcome.findings.clone()));
-        }
-        Status::Computed => {}
-        _ => return Ok(with(Evaluation::ContractFailure, outcome.findings.clone())),
+    if let Some(evaluation) = super::not_computed(outcome.status) {
+        return Ok(with(evaluation, outcome.findings.clone()));
     }
     let values: Money = dict(&outcome.values);
     let (closes, found) = reconcile(&values, supplied_additions)?;
@@ -308,6 +292,7 @@ pub fn evaluate_outcome(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::client::Status;
 
     fn dec(text: &str) -> Decimal {
         Decimal::parse_exact(text).expect("a literal")

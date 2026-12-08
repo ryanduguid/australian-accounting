@@ -78,7 +78,9 @@ fn month_days(y: i64, m: i64) -> i64 {
 }
 
 // Howard Hinnant's days_from_civil and civil_from_days.
-fn from_civil(y: i64, m: i64, d: i64) -> i64 {
+/// The day number of a year, month and day, for any year (`parse` reads 1900
+/// to 2100 only).
+pub fn from_civil(y: i64, m: i64, d: i64) -> i64 {
     let y = if m <= 2 { y - 1 } else { y };
     let era = y.div_euclid(400);
     let yoe = y - era * 400;

@@ -724,3 +724,130 @@ fn rulings_census_refuses_non_object_row_after_cache_hit() {
     let err = rulings::census(&ctx).unwrap_err();
     assert_eq!(err, "a rulings row is not a JSON object.");
 }
+
+#[test]
+fn a_pdf_page_marker_of_any_length_is_read_as_a_page_number() {
+    let tree = relation_tree("library-page-long");
+    fs::write(
+        tree.0.join("big.md"),
+        format!(
+            "<!-- PDF page {} -->
+GST guidance
+",
+            "9".repeat(400)
+        ),
+    )
+    .unwrap();
+    let found = library::search(&edge_context(tree.0.clone()), "GST", 5, 0).unwrap();
+    assert_eq!(found["matches"][0]["pdf_page"].to_string(), "9".repeat(400));
+}
+
+#[test]
+fn a_file_the_server_may_not_read_refuses_a_read_as_unreadable() {
+    let tree = relation_tree("library-read-denied");
+    fs::write(tree.0.join("locked.md"), "GST guidance").unwrap();
+    let mut context = edge_context(tree.0.clone());
+    context.denied = true;
+    assert_eq!(
+        library::read(&context, "locked.md", 1, 1).unwrap_err(),
+        "Cannot read that UTF-8 Markdown file in the configured library."
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn library_search_leaves_out_a_linked_folder() {
+    let tree = relation_tree("library-linked-folder");
+    fs::write(tree.0.join("ok.md"), "GST guidance").unwrap();
+    let outside = tree.0.join("outside");
+    fs::create_dir(&outside).unwrap();
+    fs::write(outside.join("hidden.md"), "GST hidden").unwrap();
+    let library = tree.0.join("library");
+    fs::create_dir(&library).unwrap();
+    fs::copy(tree.0.join("ok.md"), library.join("ok.md")).unwrap();
+    std::os::unix::fs::symlink(&outside, library.join("linked")).unwrap();
+    let found = library::search(&edge_context(library), "GST", 5, 0).unwrap();
+    let matches = found["matches"].as_array().unwrap();
+    assert_eq!(matches.len(), 1);
+    assert_eq!(matches[0]["path"], "ok.md");
+}
+
+#[cfg(unix)]
+fn locked(path: &Path) -> RestoreMode {
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(path, fs::Permissions::from_mode(0o000)).unwrap();
+    RestoreMode(path.to_path_buf(), 0o755)
+}
+
+#[cfg(unix)]
+#[test]
+fn an_unreadable_rulings_folder_is_refused_by_name() {
+    let tree = relation_tree("rulings-folder-locked");
+    let _guard = locked(&tree.0);
+    assert_eq!(
+        rulings::census(&edge_context(tree.0.clone())).unwrap_err(),
+        "Cannot read the configured rulings folder."
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn an_unreadable_rulings_manifest_is_refused_as_invalid() {
+    let tree = relation_tree("rulings-manifest-locked");
+    let run = tree.0.join("run-2099-01-01");
+    fs::create_dir(&run).unwrap();
+    fs::write(run.join("rulings.jsonl"), "").unwrap();
+    fs::write(run.join("manifest.json"), "{}").unwrap();
+    let _guard = locked(&run.join("manifest.json"));
+    assert_eq!(
+        rulings::census(&edge_context(tree.0.clone())).unwrap_err(),
+        "Rulings run run-2099-01-01 has an invalid manifest.json: it is not readable UTF-8 JSON without duplicate keys."
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn an_unreadable_corpus_markdown_folder_is_refused_by_name() {
+    let tree = relation_tree("corpus-markdown-locked");
+    let titles = tree.0.join("markdown");
+    fs::create_dir(&titles).unwrap();
+    let _guard = locked(&titles);
+    assert_eq!(
+        corpus::census(&edge_context(tree.0.clone())).unwrap_err(),
+        "Cannot read a UTF-8 JSONL index in the configured corpus."
+    );
+}
+
+#[test]
+fn a_manifest_with_a_repeated_key_past_the_recursion_limit_is_refused_as_invalid() {
+    let tree = relation_tree("rulings-manifest-deep-repeat");
+    let run = tree.0.join("run-2099-01-01");
+    fs::create_dir(&run).unwrap();
+    fs::write(run.join("rulings.jsonl"), "").unwrap();
+    fs::write(
+        run.join("manifest.json"),
+        format!(
+            r#"{{"stage":"rulings","deep":{}{{"k":1,"k":2}}{}}}"#,
+            "[".repeat(300),
+            "]".repeat(300)
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        rulings::census(&edge_context(tree.0.clone())).unwrap_err(),
+        "Rulings run run-2099-01-01 has an invalid manifest.json: it is not readable UTF-8 JSON without duplicate keys."
+    );
+}
+
+#[test]
+fn a_listing_that_fails_to_open_or_part_way_gives_the_stated_message() {
+    type Listing = io::Result<std::vec::IntoIter<io::Result<u8>>>;
+    let listed = |items: Vec<io::Result<u8>>| -> Listing { Ok(items.into_iter()) };
+    assert_eq!(read_all(listed(vec![Ok(1), Ok(2)]), "no"), Ok(vec![1, 2]));
+    assert_eq!(
+        read_all(listed(vec![Ok(1), Err(io::Error::other("x"))]), "no"),
+        Err("no")
+    );
+    let unopened: Listing = Err(io::Error::other("x"));
+    assert_eq!(read_all(unopened, "no"), Err("no"));
+}

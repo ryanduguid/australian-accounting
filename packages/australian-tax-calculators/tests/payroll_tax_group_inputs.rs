@@ -49,6 +49,18 @@ fn malformed_persons_are_refused() {
             "taxable_wages must be an amount as a string.",
         ),
         (
+            json!([{"id": "A", "taxable_wages": null}]),
+            "taxable_wages must be an amount as a string.",
+        ),
+        (
+            json!([{"id": "A", "taxable_wages": ""}]),
+            "taxable_wages must be an amount as a string.",
+        ),
+        (
+            json!([{"id": "A", "taxable_wages": "  "}]),
+            "taxable_wages must be an amount as a string.",
+        ),
+        (
             json!([{"id": "A", "taxable_wages": "1.00", "carries_on_business": "yes"}]),
             "carries_on_business must be true or false.",
         ),
@@ -111,6 +123,36 @@ fn a_fact_test_takes_no_percent() {
     let (code, text) = refused(&group(json!({"controlling_interests": facts})));
     assert_eq!(code, "payroll_tax_group.fact_invalid");
     assert_eq!(text, "The sole_owner test takes no percent.");
+}
+
+/// A percent that is not a finite number above 0 and at most 100, a NaN or an
+/// infinity included, is refused as such, whichever fact states it.
+#[test]
+fn a_percent_that_is_not_a_finite_share_is_refused() {
+    for percent in [
+        json!("NaN"),
+        json!("-NaN"),
+        json!("sNaN"),
+        json!("-sNaN"),
+        json!("Infinity"),
+        json!("-Infinity"),
+        json!(null),
+        json!(""),
+        json!("  "),
+    ] {
+        for changes in [
+            json!({"controlling_interests": [
+                {"holders": ["A"], "business": "B", "test": "voting_shares", "percent": percent},
+            ]}),
+            json!({"voting_interests": [
+                {"holders": ["A"], "corporation": "B", "percent": percent},
+            ]}),
+        ] {
+            let (code, text) = refused(&group(changes));
+            assert_eq!(code, "payroll_tax_group.percent_invalid", "{percent}");
+            assert_eq!(text, "percent must be a string above 0 and at most 100.");
+        }
+    }
 }
 
 /// A related pair that does not include the excluded member does not bar
@@ -181,6 +223,30 @@ fn an_excluded_members_votes_are_not_traced() {
         "exclusions": ["C"],
     }));
     let result = run(&input);
+    assert_eq!(result["group"], json!(["A", "B"]));
+    assert_eq!(result["excluded"], json!(["C"]));
+}
+
+/// A controlling interest held by an excluded member is not counted.
+#[test]
+fn an_excluded_members_controlling_interest_is_not_counted() {
+    let input = group(json!({
+        "persons": [
+            {"id": "A", "taxable_wages": "500000.00", "interstate_wages": "0"},
+            {"id": "B", "taxable_wages": "400000.00", "interstate_wages": "0"},
+            {"id": "C", "taxable_wages": "300000.00", "interstate_wages": "0",
+             "carries_on_business": false},
+            {"id": "D", "taxable_wages": "200000.00", "interstate_wages": "0"},
+        ],
+        "common_employees": [["A", "B"]],
+        "controlling_interests": [
+            {"holders": ["C"], "business": "A", "test": "sole_owner"},
+            {"holders": ["C"], "business": "D", "test": "sole_owner"},
+        ],
+        "exclusions": ["C"],
+    }));
+    let result = run(&input);
+    // Were C's holdings counted, they would join D to A.
     assert_eq!(result["group"], json!(["A", "B"]));
     assert_eq!(result["excluded"], json!(["C"]));
 }

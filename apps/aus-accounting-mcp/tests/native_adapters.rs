@@ -287,6 +287,8 @@ fn frozen_resource_contracts() {
             }
         }
         if uri == "aus-accounting://scope" {
+            expected["review_tools"]["get_bas_preparation_checklist"] =
+                aus_accounting_mcp::contracts::tool("get_bas_preparation_checklist").unwrap()["description"].clone();
             for (kind, entry) in expected["calculation_worksheets"].as_object_mut().unwrap() {
                 engine::catalogue(kind, entry);
             }
@@ -392,8 +394,19 @@ fn frozen_prompt_contracts() {
         if let Some(error) = case.get("error") {
             assert_eq!(actual.unwrap_err(), error["message"].as_str().unwrap());
         } else {
+            let mut expected = case["result"].clone();
+            if let Some(text) = expected
+                .pointer("/messages/0/content/text")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+            {
+                *expected.pointer_mut("/messages/0/content/text").unwrap() = json!(format!(
+                    "{} {text}",
+                    aus_accounting_mcp::prompts::READ_ONLY_TAG
+                ));
+            }
             assert_eq!(
-                difference(&actual.unwrap(), &case["result"], ""),
+                difference(&actual.unwrap(), &expected, ""),
                 None,
                 "{}",
                 case["name"]

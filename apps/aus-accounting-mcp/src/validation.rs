@@ -171,6 +171,10 @@ fn boolean(
 }
 
 pub fn arguments(name: &str, input: &Value) -> Result<Value, String> {
+    // This native-only tool delegates the exact JSON request to the engine's validator.
+    if name == "get_bas_preparation_checklist" {
+        return Ok(input.clone());
+    }
     let rule = &RULES[name];
     let mut errors = vec![];
     let result = validate(rule, Some(input), "", &Value::Null, &mut errors);
@@ -314,6 +318,13 @@ mod tests {
                 json!({"type": "int", "ge": -1}),
                 json!(-2),
                 vec!["|greater_than_equal|Input should be greater than or equal to -1|-2"],
+            ),
+            // Annotated[int, Field(gt=3)]: 4 passes, 3 is refused.
+            (json!({"type": "int", "gt": 3}), json!(4), vec![]),
+            (
+                json!({"type": "int", "gt": 3}),
+                json!(3),
+                vec!["|greater_than|Input should be greater than 3|3"],
             ),
             // A lax bool given 'maybe' and 2.
             (

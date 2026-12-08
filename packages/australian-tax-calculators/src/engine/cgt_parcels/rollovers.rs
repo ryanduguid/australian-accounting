@@ -124,9 +124,10 @@ pub fn cgt_rollover(args: &CgtRolloverArgs) -> Result<Value> {
             out[k] = v;
         }
     }
-    if let Some(w) = out["warnings"].as_array_mut() {
-        w.extend(warnings);
-    }
+    out["warnings"]
+        .as_array_mut()
+        .expect("every result lists its warnings")
+        .extend(warnings);
     Ok(out)
 }
 

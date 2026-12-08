@@ -42,34 +42,39 @@ regime confusion; this case is that pattern.
 ## Run it
 
 ```bash
-uvx --from payday-super-checker==0.1.7 payday-super-check examples/quarterly_remittance_2026_27.csv --as-at 2026-10-28 -o quarterly-report.csv
+cargo run --locked -- examples/quarterly_remittance_2026_27.csv --as-at 2026-10-28 -o quarterly-report.csv
 ```
 
 Run from `packages/payday-super-checker/`. The command exits 2 because it finds late
-contributions.
+and unresolved contributions.
 
 ## Result
 
-`ON_TIME: 0  AT_RISK: 0  LATE: 7  UNPAID: 0  UNKNOWN: 0  SKIPPED: 0`
+`ON_TIME: 0  AT_RISK: 0  LATE: 6  UNPAID: 0  UNKNOWN: 1  SKIPPED: 0`
 
-Every payday is late to fund receipt, from 101 days (2 July payday, due 13 July) to 15
-days (24 September payday, due 7 October). Because the fund received the full amount
-before any assessment, the final shortfall is nil, and what remains is notional earnings
-and uplift: `experimental estimated SG charge $62.49 - $99.98` across the 7 lines. The
-checker labels these figures experimental estimates; the ATO assesses the charge.
+The first 6 paydays are late to fund receipt, from 101 days (2 July payday, due 13 July) to 31
+days (10 September payday, due 21 September). Because the fund received the full amount
+before any assessment, the final shortfall is nil, and what remains across those 6 lines is
+notional earnings and uplift: `experimental estimated SG charge $60.21 - $96.33`. The 7th
+payday (24 September) stays `UNKNOWN` with SG charge withheld because WA King's Birthday
+(28 September 2026) sits in its 7-business-day window (`2026-10-07` or `2026-10-08`) and is
+marked unresolved under SGAA 1992 s 6(1). The checker labels its figures experimental
+estimates; the ATO assesses the charge.
 
-The maintained guide and the checker agree that all 7 contributions are late. The guide
-gives the rule and the working paper; the checker adds the per-payday dates, the day
-counts and the estimate. The outdated Agent Skills export would have marked the quarter
-as paid on time.
+The maintained guide and the checker agree that every contribution in the quarter was paid
+after its due date. The guide gives the rule and the working paper; the checker adds the
+per-payday dates, the day counts, the withheld exposure on the unresolved payday and the
+estimate. The outdated Agent Skills export would have marked the quarter as paid on time.
 
 ## What stays with the reviewer
 
 - Whether each `sg_amount` is the right super guarantee amount (qualifying earnings,
   salary sacrifice, employee status). Neither the guide's working paper nor the checker
   decides it.
-- Whether any contribution was the first to a new fund, which extends its due date. The
-  checker's report says how the last payday changes if it was.
+- Whether any contribution was the first to a new fund, which extends its due date to
+  20 business days. As written, the report leaves the 7th payday `UNKNOWN` with exposure
+  withheld until both `first_contribution_to_fund` and the WA King's Birthday status are
+  confirmed.
 - What to do about the late contributions, including any voluntary disclosure. The
   estimate range depends on facts the checker does not have.
 

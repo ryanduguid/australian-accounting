@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 use std::ffi::OsString;
-use std::io::{stderr, stdout};
+use std::io::{stderr, stdin, stdout};
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -24,20 +24,25 @@ fn main() -> ExitCode {
         .iter()
         .map(|arg| arg.to_string_lossy().into_owned())
         .collect();
-    if let Some(("release", rest)) = args
-        .split_first()
-        .map(|(first, rest)| (first.as_str(), rest))
-    {
-        let mut host = System { pypi: PYPI.into() };
-        return ExitCode::from(release::run(rest, &mut host, &mut stdout(), &mut stderr()));
-    }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let today = chrono::Local::now().date_naive();
-    ExitCode::from(ci_tools::run(
-        &args,
-        &root,
-        today,
-        &mut stdout(),
-        &mut stderr(),
-    ))
+    ExitCode::from(dispatch(&args, &root))
+}
+
+/// Runs the command `args` name for the checkout at `root`; returns its exit code.
+fn dispatch(args: &[String], root: &Path) -> u8 {
+    let (out, err) = (&mut stdout(), &mut stderr());
+    match args.split_first() {
+        Some((command, rest)) if command == "app-ci" => {
+            ci_tools::app_ci::run(root, rest, &ci_tools::app_ci::process_env, out, err)
+        }
+        Some((command, rest)) if command == "select-package" => {
+            ci_tools::package::run(root, rest, &mut stdin(), out, err)
+        }
+        // Like the script it replaces, orphan-tests takes no arguments and ignores any given.
+        Some((command, _)) if command == "orphan-tests" => ci_tools::orphans::run(root, out, err),
+        Some((command, rest)) if command == "release" => {
+            release::run(rest, &mut System { pypi: PYPI.into() }, out, err)
+        }
+        _ => ci_tools::run(args, root, chrono::Local::now().date_naive(), out, err),
+    }
 }

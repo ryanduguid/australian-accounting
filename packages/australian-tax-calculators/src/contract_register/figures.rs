@@ -375,7 +375,11 @@ pub(super) fn set_out(rows: &[Row], options: &Options) -> Result<SetOut, Refusal
         kinds.entry(row.kind.name).or_insert_with(|| {
             json!({
                 "command": row.kind.command,
-                "scope": result["scope"],
+                // The register passes no substituted accounting period.
+                "scope": format!(
+                    "{} The contract register takes no substituted accounting period (ITAA 1936 s 18): its income years run from 1 July to 30 June.",
+                    result["scope"].as_str().unwrap_or_default()
+                ),
                 "sources": result["sources"],
                 "source_checked": result["source_checked"],
             })

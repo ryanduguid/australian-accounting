@@ -242,8 +242,13 @@ GST Regulations 2019 compilation 5 (F2025C01015, from 1 November 2025) regs
 168-5.01 to 168-5.17, the WET Act compilation 32 (C2026C00149) ss 25-5 and
 31-10, and the WET Regulations 2019 as made (F2019L01154) regs 25-5.01 to
 25-5.07. The ABF's 'Tourist Refund Scheme (TRS)' and 'Making the claim' pages
-were read for context: they state the $300, the 60 days and the 30 minutes as
-the regulations do, and add that no cash refund is paid.
+were read for context; they add that no cash refund is paid. Read on 6
+December 2026, the ABF's 'Information for retailers' page (last updated 1
+October 2026) and the ATO's 'Tourist refund scheme' page (last updated 22
+April 2022) count towards the $300 only purchases made within 60 days of
+departure (the ABF: 'provided each purchase is made within 60 days of the
+customer's departure from Australia'). That is administrative guidance, not
+words of the regulations.
 
 Reg 168-5.04 sets the $300 for the acquisition Subdivision 168-A specifies;
 the 60 days are in Subdivision 168-C. Items failing a Subdivision 168-A
@@ -251,8 +256,11 @@ condition never count. Where the qualifying items fall short of $300 but
 items failing only the 60 days would bring the total to $300, the command
 refuses (`tourist_refund.threshold_unsettled`) when every other claim condition
 holds, and otherwise returns an ineligible result listing every failing
-condition with nil refunds: neither the regulations nor the
-ABF's pages settle whether such items count. The GST Regulations compilation 4
+condition with nil refunds. Reg 168-5.04 counts items from the same registered
+entity without a time limit, but whether goods exported more than 60 days
+after acquisition (reg 168-5.09) can make up the $300 for the other goods is
+not settled by the Act or regulations; the ABF counts only purchases made
+within 60 days of departure. The command refuses rather than decide it. The GST Regulations compilation 4
 (1 July 2023) and GST Act compilation 95 (1 November 2025) read the same for
 these provisions (checked by the review on 24 November 2026), so 1 November
 2025 marks the coverage of the law read, not a change in it. Reg
@@ -1527,6 +1535,12 @@ paying WET' (QC22762), 'Wine equalisation tax (WET)' (QC33703, 1 May 2025)
 and 'Instructions for completing your BAS' (QC17458, 14 September 2026) were
 read that day, as was the Library's GST collection at ¶22-280 and ¶22-290.
 
+Sections 5-5(3) and 19-15(1) apply 29% to the applicable value. The worksheet
+rounds the resulting tax and eligible rebate half up to cents for each dealing.
+For example, one unit out of 7 units sold for $70.12 has a displayed value of
+$10.02. Applying 29% to $70.12 / 7 gives $2.90. BAS labels use the whole-dollar
+period totals. [Wine Equalisation Tax Act 1999, Divisions 5, 9 and 19](https://www.legislation.gov.au/C2004A00452/2026-04-01/2026-04-01/text/original/pdf)
+
 The Act fixes no value basis for the 10% wholesale share of s 9-25(3), so the
 command takes it as a stated fact. The ATO rounds its tasting bottle's
 notional wholesale selling price to $5.83 where this command gives $5.84; the
@@ -1854,6 +1868,26 @@ exist) gives the same day, so both readings agree.
 
 ## Hire purchase schedule
 
+For agreements starting in 2022-23 or 2023-24, the starting-year compilations
+of ITAA 1997 ss 8-1, 40-230 and Division 240 and GST Act ss 11-25, 29-10 and
+69-10 apply the same schedule and credit methods used below. Section 69-10
+uses the car limit for the year of first use. The ATO gives $64,741 for 2022-23
+and $68,108 for 2023-24. For a purchase whose GST exceeds the cap and full
+creditable use, one eleventh rounds to $5,885.55 and $6,191.64 respectively.
+The hire purchase fixture adds $1,523.38 GST on finance separately itemised
+on the held tax invoice. One invoice may identify both supplies. The preparer
+determines attribution for each supply. For an ordinary hire purchase supply,
+the first consideration or an earlier invoice determines attribution under
+GST Act ss 29-10(1) and 158-5, including when the hirer accounts on a cash basis.
+
+Under GST Act s 93-5, the four-year period runs from the return due date for
+the original attribution period, disregarding the requirement to hold a tax
+invoice. The `gst-credit-time-limit` worksheet applies the ordinary s 93-5
+limit. The preparer assesses any applicable s 93-10 exceptions separately.
+[ATO time limit on GST credits](https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/claiming-gst-credits/time-limits-on-gst-credits-and-refunds)
+
+Sources checked on 5 December 2026. [ATO Table 2, yearly car limit](https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/depreciation-and-capital-expenses-and-allowances/simpler-depreciation-for-small-business/assets-and-exclusions), [ITAA 1997 at 1 July 2022](https://www.legislation.gov.au/C2004A05138/2022-07-01), [ITAA 1997 at 1 July 2023](https://www.legislation.gov.au/C2004A05138/2023-07-01), [GST Act at 1 July 2022](https://www.legislation.gov.au/C2004A00446/2022-06-22) and [GST Act at 1 July 2023](https://www.legislation.gov.au/C2004A00446/2023-07-01).
+
 This worksheet was added on 15 November 2026. ITAA 1997 ss 240-17, 240-55 and
 240-60 were read that day on the ATO's legal database and in compilation 268
 (1 October 2026) on the Federal Register of Legislation. Section 240-60(1)'s
@@ -2035,6 +2069,9 @@ a present value check and balanced journals.
 
 ## Chattel mortgage schedule
 
+The [historical contract year checks](#hire-purchase-schedule) above also cover
+the purchaser’s car credit in these schedules.
+
 This worksheet was added on 19 November 2026, with every source below read
 that day (AEDT). ITAA 1997 compilation 268 (1 October 2026): s 8-1 in
 volume 1 at 09:27, s 240-10 in volume 5 and s 995-1 'hire purchase
@@ -2099,6 +2136,259 @@ the same car limits.
 | $1,000, 2 x $100 and a $1,000 balloon; the same in advance with $979 | As `hire-purchase-schedule` | 10% a month; $90.00 and $89.00 |
 | Darren's car: $91,242.80 with $2,407.80 luxury car tax, 2026-27, $10,000 deposit | 'Purchasing a motor vehicle'; s 69-10(1) and (3) | GST $8,075.91; credit $6,353.00, $3,176.50 at 50%; $8,075.91 when an ABN is quoted |
 | $33,000 of other goods with a $3,000 trade-in, 50% creditable | s 9-75(1), s 11-30(3) | $3,000.00 GST; $1,500.00 credit |
+| $12,000, 12 monthly instalments from 15 July 2026, December substituted accounting period 2026 | ITAA 1936 s 18; PS LA 2007/21 para 4A and Example 5 | Periods 1 to 5 in 2026-27, period 6 (15 December to 15 January) apart with 17 and 14 days, periods 7 to 12 in 2027-28; the schedule unchanged |
+| Periods ending in November, July, March, May and December | PS LA 2007/21 para 4A, Examples 5 and 6 | In lieu of 2025-26, 2025-26, 2026-27, 2022-23 and 2023-24; a December period given as 2025-26 is refused |
+| 11 and 13 months, 364 days, June ends, 28 and 29 February ends | ITAA 1936 s 18 ('the 12 months ending on some date other than 30 June'); a February end is this worksheet's own limit | Refused |
+| 7 ordinary-year contracts recorded before the substituted accounting period was added | `tests/data/chattel_mortgage_ordinary_year.jsonl` | Numerical results unchanged; only the scope and source fields differ (also after fees, duty and the cost were added) |
+| $1,000 at 12%, 3 months, of which $110.00 pays a fee; a $10.00 fee and $30.00 duty paid in cash; $100.00 deposit; other goods, registered, 100% creditable; no car limit | Worked by hand: price $1,000.00 - $110.00 + $100.00 = $990.00; credit $990.00 / 11 = $90.00; cost $990.00 + $30.00 - $90.00 = $930.00 | Interest $20.07 (on the whole $1,000.00, as without the fee); price $990.00; credit $90.00; Division 40 cost $930.00; fees $120.00 set apart, loan 15 July to 14 October 2026 (`loan_term_end`, the day before the 15 October balloon date) |
+| $1,000 at 12%, 3 months, of which $110.00 pays a fee, or $30.00 pays duty, with no deposit, trade-in, GST facts or cost | Worked by hand: price $1,000.00 - $110.00 + $0.00 + $0.00 = $890.00, or $1,000.00 - $30.00 = $970.00 | Financed charges $110.00 (or $30.00); price $890.00 (or $970.00); interest $20.07, as without the charge. The same fee paid in cash leaves no price, as before |
+| Darren's car held from 30 June 2026 and first used in 2026-27, registered, 100% creditable, car limit applies | GST Act s 69-10(1) (limit for the year of first use) and ITAA 1997 s 40-230(1) (limit for the year the purchaser started to hold it) | Credit $69,883 / 11 = $6,353.00; cost $91,242.80 - $6,353.00 = $84,889.80, reduced to the 2025-26 limit, $69,674.00 |
+| Darren's car with $3,000.00 duty, car limit applies | s 40-180(3), s 27-80(1), s 40-230(1); ATO ID 2002/933 | $91,242.80 + $3,000.00 = $94,242.80; less $6,353.00 = $87,889.80, or less $3,176.50 at 50% = $91,066.30; both reduced to the 2026-27 car limit, $69,883.00 |
+| Unregistered car costing $69,883.00 and $69,883.01 from 15 July 2026; $70,000.00 from 30 June 2023 and 1 July 2023 | s 40-230(1): reduced only if the cost exceeds the limit for the financial year the purchaser started to hold the car | $69,883.00 both; $69,883.01 without the car limit; $64,741.00 (2022-23) and $68,108.00 (2023-24) |
+| Fees dated 30 June, 1 July 2026, 30 June and 1 July 2027 for a 12-month loan made on 15 July 2026; with a period ending 31 December 2026, 31 December 2025 to 1 January 2027 | The worksheet's own limit: the income year (or accounting period) the loan is made | The first and last of each set refused, the others taken |
+| $999.98 of fees and $0.01 of duty financed out of $1,000.00, then $999.99 and $0.01 | The price must keep part of the amount financed | Price $0.01; refused |
+| A fee or duty without a date, malformed, the cost with a trade-in or without every GST fact | s 40-185(1) item 4 (a trade-in at market value); s 27-80(1) | Refused |
+| $990.11 financed, registered, accruals, 50% creditable, other goods, no car limit | s 27-80(1); GST Act s 9-90(1). Worked by hand, rounding in this order: GST $990.11 / 11 = $90.0100, $90.01 to the cent; credit $90.01 x 0.5 = $45.005, $45.01 to the cent, 0.5 up, as shown; cost $990.11 - $45.01 = $945.10 | Credit $45.01; cost $945.10, so the credit and the cost shown add back to the price. The credit is rounded to the cent, half up, before it reduces the cost; where only part of the credit is claimable, the cost can differ from one worked on the unrounded credit by up to half a cent (here $945.105, shown as $945.11). A capped car's credit (1/11 of the car limit, times the creditable purpose) is rounded the same way, so its cost can differ likewise |
+| Ben: $40,000.00 at 8%, 48 months from 1 September 2025, $3,600.00 fee that day; the fees as given to `borrowing-expenses` for 2025-26 | s 25-25(4) and (5)(a): 1 September 2025 to 31 August 2029, 1,461 days; $3,600.00 x 303 / 1,461 = $746.6119 | `loan_term_end` 2029-08-31 (balloon date 2029-09-01); $746.61 |
+| $600.00 fee on 29 February 2024 for 60 months from that day; given to `borrowing-expenses` for 2023-24 | s 25-25(4) and (5)(a), months counted as `borrowing-expenses` counts them (Acts Interpretation Act 1901 s 2G(2)): 2029 has no 29 February, so the term ends on 28 February 2029, 1,827 days; 29 February to 30 June 2024 is 1 + 31 + 30 + 31 + 30 = 123 days; $600.00 x 123 / 1,827 = $40.3941 | `loan_term_end` 2029-02-28, the balloon date itself; 1,827 days, $40.39 |
+| A fee dated 14 and 15 October 2026 for the 3-month loan from 15 July 2026 | The term's last day is 14 October 2026; a later fee is refused as this worksheet's limit, not as a finding of law (s 25-25(1) tests what the expenditure is for, not its date) | Taken; refused (`chattel_mortgage.fee_after_term`) |
+| `car_limit` true with `gst` asset `other` | The facts contradict: the GST facts say the goods are not a car | Refused |
+| Fees and duty dated 1 January, 30 June and 1 July 1900, 31 December 2099, 30 June, 1 July and 31 December 2100, with and without a substituted accounting period | Inside the dates read (1900 to 2100) but outside the year the loan is made; outside them, malformed | Refused as outside the year, or as malformed, never a failure |
+
+### Substituted accounting period
+
+Added on 6 December 2026, with every source read that day. ITAA 1936 s 18 in
+compilation 193 (1 October 2026), volume 1 on the Federal Register of
+Legislation, and the same text in compilation 179A (1 July 2022): 'Any person
+may, with the leave of the Commissioner, adopt an accounting period being the
+12 months ending on some date other than 30 June. For the purposes of this
+Act, the person's accounting period in each succeeding year shall end on the
+corresponding date of that year', unless another date is adopted with leave or
+s 18A ends it earlier. ITAA 1997 s 4-10(2)(b), compilation 268 (1 October
+2026): 'if you have an accounting period that is not the same as the financial
+year, each such accounting period ... is an income year'. The ATO's PS LA
+2007/21 'Substituted accounting periods (SAPs)' (amended to 18 July 2024),
+para 4A: a SAP ending 'on any date between 1 July and 30 November' is in lieu
+of the income year ending on the preceding 30 June (late balancing), and one
+ending 'on any date between 1 December and 31 May' is in lieu of the income
+year ending on the succeeding 30 June (early balancing); Examples 5 and 6 work
+a 31 December and a 30 November balance date. The ATO's 'Entities with a
+substituted accounting period' (last updated 20 July 2026) gives the same
+rule, and its 'Substituted accounting periods' lodgment page (last updated 1
+July 2026) says a late December balance date can no longer be requested.
+
+So the worksheet totals a chattel mortgage's interest, deductible under s 8-1
+in the income year it is incurred, by these accounting periods, and refuses
+what the sources leave open: a period other than 12 months (the transitional
+period on adopting or changing a SAP is set by the Commissioner on approval,
+PS LA 2007/21 paras 4E to 4G, and a 52 or 53 week period is not 12 months), a
+June end other than 30 June (para 4A relates none to a 30 June year) and a
+`year` other than the one para 4A gives, which is how an entity that kept a
+late December balance date is refused rather than relabelled. It also refuses
+an end on 28 or 29 February: that is this worksheet's own limit, not the
+law's. PS LA 2007/21 para 6H says 'a small number of entities retain a
+balance date of 31 December in lieu of the preceding 30 June (late December
+balancers)'; the scope excludes them. It also excludes a partnership that
+becomes or ceases to be a VCLP, an ESVCLP, an AFOF or a VCMP during the
+contract: s 18A(1) then ends the accounting period immediately before that day
+and starts another, which the worksheet does not follow (the shorter period
+itself is not 12 months and is refused). Under s 18A(2) the section does not
+apply to an event on the day an accounting period begins, which leaves the
+periods as they are, so that case is in scope. With a substituted accounting period
+`start_date` must still fall from 1 July 2022 to 30 June 2027, the dates the
+compilations above cover. GST attribution follows tax periods and the s 69-10
+car limit the financial year of first use, so neither changes.
+[ITAA 1936 compilation 193, volume 1](https://www.legislation.gov.au/C1936A00027/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html),
+[ITAA 1936 compilation 179A, volume 1](https://www.legislation.gov.au/C1936A00027/2022-07-01/2022-07-01/text/original/epub/OEBPS/document_1/document_1.html),
+[ITAA 1997 compilation 268, volume 1](https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html),
+[PS LA 2007/21](https://www.ato.gov.au/law/view/document?docid=PSR/PS200721/NAT/ATO/00001),
+[Entities with a substituted accounting period](https://www.ato.gov.au/businesses-and-organisations/corporate-tax-measures-and-assurance/large-business/compliance-and-governance/entities-with-a-substituted-accounting-period)
+and [Substituted accounting periods](https://www.ato.gov.au/tax-and-super-professionals/for-tax-professionals/prepare-and-lodge/registered-agent-lodgment-program/due-dates-for-tax-returns-by-client-type/substituted-accounting-periods).
+
+### Fees, stamp duty and the Division 40 cost
+
+Added on 6 December 2026, with every source read that day on the ATO's legal
+database.
+
+- **Fees.** ITAA 1997 s 25-25(1): 'You can deduct expenditure you incur for
+  borrowing money, to the extent that you use the money for the purpose of
+  producing assessable income. In most cases the deduction is spread over the
+  period of the loan.' Subsection (4) spreads it by days, and subsection (5)
+  makes the period of the loan the shortest of the original contract's period,
+  the period to repayment and 5 years from the first borrowing. Subsection (6)
+  deducts the whole in the year incurred when the total of every amount of
+  borrowing expenditure incurred in that year, at its income-producing
+  proportion, is $100 or less. That test needs every borrowing of the year and
+  the income use, which this worksheet does not see, so it lists the fees
+  apart with `loan_start` and `loan_term_end` for `borrowing-expenses-schedule`
+  and works no deduction. Subsection (4) counts the days of the period of the
+  loan, its first and last day included: its example's 'original period of
+  the loan is 4 years starting on 1 September 1997' is '1,461 days', 1
+  September 1997 to 31 August 2001. The contract's period ends the day before
+  the balloon date (a 48-month loan from 1 September 2025 ends on 31 August
+  2029, as the half-open schedule periods show), which is shorter than the
+  period to repayment on the balloon date (s 25-25(5)(b), which counts the
+  repayment day), so `loan_term_end` is that last day, the date
+  `borrowing-expenses` takes under that name ('the last day of the period the
+  original loan contract specifies'). For Ben's $3,600.00 on that loan the
+  hand-off gives 303 ÷ 1,461 × $3,600.00 = $746.6119, so $746.61, for
+  2025-26; the balloon date (1,462 days) would give $746.10. Months are
+  counted as `borrowing-expenses` counts them (`dates::months_end`, Acts
+  Interpretation Act 1901 s 2G(2)): when the start's day of the month does
+  not exist in the final month, the term's last day is that month's last
+  day, which is the balloon date itself (60 months from 29 February 2024 end
+  on 28 February 2029). The worksheet takes the contract's period to end on
+  the term's last day as derived from the schedule; s 25-25(5)(a) takes 'the
+  period of the loan as specified in the original loan contract', so a
+  contract that states a different end date is run through
+  `borrowing-expenses` with that date. Step 1 of
+  s 25-25(4) takes the whole expenditure in the income year the period of the
+  loan begins; this worksheet takes only a fee incurred in the income year the
+  loan is made, its own limit (a fee incurred in an earlier year is refused,
+  not because step 1 excludes it), and refuses a fee dated after the term's
+  last day, also its own limit (s 25-25(1) tests what the expenditure is
+  for, not a date); a periodic fee is out of scope. A fee is not
+  interest and not consideration for the goods, so a financed fee stays in the
+  amount the interest is worked on and comes out of the price on which the
+  credit is worked.
+- **Stamp duty.** ITAA 1997 s 40-180(3): 'The first element of cost includes
+  an amount you paid or are taken to have paid in relation to starting to hold
+  the depreciating asset if that amount is directly connected with holding the
+  asset.' The operator establishes that the duty given is such an amount (for
+  example, duty on a vehicle's transfer); no ATO page read names stamp duty on
+  a car, so this is the operator's fact, not the worksheet's finding. Duty on
+  the loan is out of scope.
+- **Division 40 cost.** s 40-175 gives cost 2 elements; s 40-180(1) works the
+  first out when the purchaser began to hold the asset, as the amounts taken to
+  have been paid under s 40-185(1) (item 1, an amount paid; item 2, a
+  liability incurred; item 4, a non-cash benefit at its market value, which is
+  why a trade-in is refused). s 27-80(1) reduces the cost by the input tax
+  credit for the acquisition when, by paragraph (c), 'the entity can deduct
+  amounts for the asset under Division 40 or 328'; the operator establishes
+  that in asking for the cost. s 40-230(1): 'The first element of the cost of a
+  car designed mainly for carrying passengers (after applying section 40-225
+  and Subdivision 27-B) is reduced to the car limit for the financial year in
+  which you started to hold it if its cost exceeds that limit'; under s 40-230(2)
+  the car limit does not apply to a car '(a) fitted out for transporting
+  disabled people in wheelchairs for profit; or (b) whose first element of
+  cost exceeds that limit only because of modifications made to enable an
+  individual with a disability to use it for a taxable purpose', so the
+  operator gives `car_limit`. ATO ID 2002/933
+  reduces a $79,500 car's cost by the maximum $5,012 credit before the $55,134
+  limit, and the ATO's 'Guide to depreciating assets 2026' says to 'reduce the
+  cost of the car by GST input tax credits' before applying the limit. The
+  limits are the ones the GST credit uses, by the financial year of
+  `start_date` here rather than the year of first use. Out of scope: s 40-225
+  (a discount referable to another asset), a market value cost under
+  s 40-180(2), a jointly held car (s 40-230(4)), a pooled asset (s 27-80(6)),
+  the second element and any GST on a fee or the duty. Any other amount paid
+  in relation to starting to hold the goods that is not in the price or the
+  duty given (such as a separate acquisition charge) is outside the cost
+  worked out, which is then incomplete.
+- **Confirmed at the source.** ss 25-25, 27-80 and 40-230 as quoted here
+  match the Federal Register of Legislation's compilation 268 of ITAA 1997
+  (in force 1 October 2026), read on 6 December 2026: volume 1 live, volume
+  2 (s 40-230) from its Wayback Machine copy of 17 November 2026, as the
+  live page refused the request.
+
+[s 25-25](https://www.ato.gov.au/law/view/document?docid=PAC/19970038/25-25),
+[s 27-80](https://www.ato.gov.au/law/view/document?docid=PAC/19970038/27-80),
+[s 40-175](https://www.ato.gov.au/law/view/document?docid=PAC/19970038/40-175),
+[s 40-180](https://www.ato.gov.au/law/view/document?docid=PAC/19970038/40-180),
+[s 40-185](https://www.ato.gov.au/law/view/document?docid=PAC/19970038/40-185),
+[s 40-230](https://www.ato.gov.au/law/view/document?docid=PAC/19970038/40-230),
+[ATO ID 2002/933](https://www.ato.gov.au/law/view/document?docid=AID/AID2002933)
+and the [Guide to depreciating assets 2026](https://www.ato.gov.au/law/view/document?docid=SAV/DEPRECIATING/00001).
+
+## Deposit and trade-in dates
+
+Added on 6 December 2026 for `hire-purchase-schedule` and
+`chattel-mortgage-schedule`. Sources read that day: the GST Act compilation 96
+(C2026C00081, 1 January 2026) and the ITAA 1997 compilation 268
+(C2026C00471, 1 October 2026), as Word text through the Federal Register of
+Legislation, and
+[GSTR 2000/29](https://www.ato.gov.au/law/view/document?docid=GST/GSTR200029/NAT/ATO/00001)
+and [GSTR 2006/2](https://www.ato.gov.au/law/view/document?docid=GST/GSTR20062/NAT/ATO/00001)
+on the ATO's legal database.
+
+`deposit_date` and `trade_in_date` give the day a deposit was paid or a
+trade-in handed over and credited, on or before `start_date` and in the income
+year (or substituted accounting period) it falls in; `start_date` when
+omitted, and a date equal to it gives the same result byte for byte.
+`gst.tax_invoices` is `one` (the default) or `separate`.
+
+- **The notional loan.** ITAA 1997 s 240-25(3): the notional loan principal is
+  'the consideration for the sale of the property less any amount paid, or
+  credited by the notional seller as having been paid, by the notional buyer
+  to the notional seller, at or before the start of the arrangement, for the
+  cost of the property.' An earlier day is still 'before the start', so no
+  amount of a hire purchase changes.
+- **The Division 40 cost.** ITAA 1997 s 40-180(1): 'The first element is
+  worked out as at the time when you began to hold the depreciating asset
+  ... It is: ... the amount you are taken to have paid to hold the asset
+  under section 40-185.' A deposit paid earlier is still paid to hold the
+  goods, so a chattel mortgage's cost does not change. A cost with a trade-in
+  stays refused (s 40-185(1) item 4).
+- **The input tax credit's tax period.** GST Act s 29-10(1): the credit is
+  attributable to 'the tax period in which you provide any of the
+  consideration for the acquisition' or, 'if, before you provide any of the
+  consideration, an invoice is issued relating to the acquisition—the tax
+  period in which the invoice is issued'; on a cash basis s 29-10(2)(b)
+  attributes it 'only to the extent that you provided the consideration in
+  that tax period' (for a hire purchase, s 158-5 treats the hirer as not on a
+  cash basis). s 99-5(1): 'A deposit held as security for the performance of
+  an obligation is not treated as consideration for a supply, unless the
+  deposit ... (b) is applied as all or part of the consideration for a
+  supply.' GSTR 2000/29 para 57: 'There are no special attribution rules in
+  Division 99 for input tax credits on creditable acquisitions. The
+  attribution rules in section 29-10 apply'. GSTR 2006/2 para 31 sets a
+  deposit paid as an earnest 'to bind the bargain' apart from 'an initial
+  instalment payment, or a part payment', and para 36 (Example 2) finds a
+  payment 'a part payment of the agreed purchase price'. So an earlier
+  deposit is consideration when paid if it is a part payment, and only when
+  applied if it is held as security: the 2 readings put the credit in
+  different tax periods, and the commands are not told which applies. A
+  trade-in handed over earlier is likewise consideration then or only when
+  applied at the start, by the terms it was handed over on. With GST facts
+  other than `{"registered": false}` an earlier day is therefore refused.
+- **Separate tax invoices.** GSTR 2000/29 para 104A: a hire purchase
+  agreement 'involves both the supply and acquisition of goods and the supply
+  and acquisition of credit'. On separate invoices each is rounded alone (GST
+  Act s 9-90(1): 'the only taxable supply recorded on a particular invoice')
+  and each credit is attributable, under s 29-10(1), to 'the tax period in
+  which you provide any of the consideration for the acquisition' or, 'if,
+  before you provide any of the consideration, an invoice is issued relating
+  to the acquisition—the tax period in which the invoice is issued'. The
+  command is not told when each invoice was issued or when the instalments
+  first provide consideration for the credit, so a hire purchase on separate
+  invoices is refused unless `registered` is `false`.
+  A hirer neither registered nor required to be registered makes no creditable
+  acquisition (s 11-5(d): 'you are
+  registered, or required to be registered'), so there is no credit to
+  attribute and `separate` beside `registered: false` gives the figures of
+  one invoice. A chattel mortgage's loan is already a separate supply, input
+  taxed (s 40-5(1)), so its figures do not change.
+- **The earliest day.** Neither s 240-25(3) nor s 40-180(1) sets one. The
+  commands take the first day of the income year (or accounting period) the
+  start falls in, as their limit: each is scoped to that one year, and a
+  payment in an earlier year is refused rather than worked.
+
+`tests/deposit_dates.rs` holds these cases, and `tests/properties.rs` dates
+random deposits and trade-ins earlier in the year and checks that the
+journals still balance and that the bank and trade-in credits come to the
+payments, deposit and trade-in.
+
+| Case | Source | Worksheet |
+| --- | --- | --- |
+| Hire purchase: $1,000 financed, 2 x $100 a month in arrears and a $1,000 balloon from 15 July 2026, $100 deposit paid 1 July, $250 trade-in on the start date; no GST facts, then not registered | s 240-25(3). By hand: the principal stays $1,000.00 and the consideration $1,000.00 + $100.00 + $250.00 = $1,350.00; paid in all $100.00 + $250.00 + $100.00 + $100.00 + $1,000.00 = $1,550.00 | Every amount and row as on the start date; `paid_before_start` lists the $100.00 on 1 July; journal on 1 July debits `paid_before_start` $100.00 from `bank`; the start entry credits it with $250.00 to `trade_in_allowance` against the $1,350.00 asset and $1,000.00 liability |
+| The same, trade-in on 2 July and deposit on 10 July | s 240-25(3) | Listed trade-in first; the start entry credits `paid_before_start` $350.00 |
+| Chattel mortgage: $1,000 at 12% for 3 months from 15 July 2026, $100 deposit paid 10 July, not registered, Division 40 cost asked for | s 40-180(1). By hand: price $1,000.00 + $100.00 = $1,100.00; credit nil (s 11-5(d)); cost $1,100.00 | Every amount as on the start date; cost $1,100.00; the `deposit` step says it was paid before the purchase |
+| Both commands, $100 deposit on 1 July and $50 trade-in, not registered | By hand: what is listed before the start, at it and in the schedule comes to the total payments plus $150.00 | Equal to the cent; one nil `input_tax_credit` |
+| A chattel mortgage with a period from 1 January 2026; a deposit on 1 March 2026; without the period | The worksheet's limit | Taken; refused (`hire_purchase.upfront_date_outside_year`) |
+| A deposit or trade-in dated before the start with GST facts, registered or incomplete | GST Act ss 29-10 and 99-5(1); GSTR 2006/2 paras 31 and 36 | Refused (`hire_purchase.deposit_date_gst_unsettled`, `hire_purchase.trade_in_date_gst_unsettled`) |
+| A hire purchase with `gst.tax_invoices` `separate` and `registered` true or absent; a chattel mortgage the same | GST Act ss 9-90(1), 29-10(1), 40-5(1); GSTR 2000/29 para 104A | Refused (`hire_purchase.separate_invoices_unsupported`); the same figures as one invoice |
+| Either command with `gst` `{"registered": false, "tax_invoices": "separate"}` | GST Act s 11-5(d) | The same figures as `{"registered": false}` |
+| A date after the start, before its income year, without an amount above nil, or malformed | s 240-25(3) ('at or before the start'); the worksheet's limit | Refused (`hire_purchase.upfront_date_after_start`, `hire_purchase.upfront_date_outside_year`, `hire_purchase.upfront_date_without_amount`, `input.date_invalid`) |
 
 ## Loan transactions
 
@@ -2986,6 +3276,19 @@ November 2026 from these copies, each read that day:
   allows it in writing; cl 9(2) [TW - [GTW / (GTW + GIW) x AD]] x R; cl 9(3)
   and cl 12: TW x R.
 
+Payroll Tax Act 2007 (Vic) Sch 1 cl 8 (authorised version 041), Payroll Tax
+Act 2009 (SA) Sch 1 cl 8 (version 31.3.2026) and Payroll Tax Act 2011 (ACT)
+Sch 1 s 1.8 (republication R20) were read on 30 November 2026. Each says no
+member is liable to pay payroll tax for the year when the group's taxable and
+interstate wages are not more than the group threshold amount, TA x C / FY
+(TA $1,000,000, $1,500,000 and, under DI2026-151 s 5(a), $1,750,000). Where
+the group has a designated group employer the worksheet applies them as it
+applies the New South Wales, Tasmanian and Northern Territory clauses. Each
+Act works the group's result on its members' actual interstate wages (Vic
+Sch 1 cl 1; NSW, SA, Tas and NT Sch 1 cl 7; ACT Sch 1 s 1.7; Qld s 33; WA
+s 17(2)), so a member's omitted `interstate_wages` is refused as
+`payroll_tax_group.fact_invalid`, never taken as nil.
+
 | Case | Source | Result |
 |---|---|---|
 | 80% x 70% = 56% groups; x 40% = 22.4% does not | Payroll Tax Act 2007 (Vic) s 77(5) | B grouped, C not |
@@ -2998,6 +3301,9 @@ November 2026 from these copies, each read that day:
 | $1,800,000 in South Australia; $2,500,000 in the ACT | SA Sch 1 cl 9(2); ACT Sch 1 s 1.9(2) | $600,000; $1,750,000 |
 | $3,000,000 of $4,000,000 in New South Wales | NSW Sch 1 cl 9(2) | $900,000 |
 | $1,100,000 and $1,200,000 in New South Wales with a DGE | NSW Sch 1 cl 8 | no member liable |
+| $500,000 (DGE) and $400,000 in Victoria, none interstate | Vic Sch 1 cl 8 | no member liable |
+| $1,000,000 (DGE) and $500,000 in South Australia, none interstate | SA Sch 1 cl 8 | no member liable |
+| $1,000,000 (DGE) and $750,000 in the ACT, none interstate | ACT Sch 1 s 1.8 | no member liable |
 | $1,500,000 in Tasmania | Tas Sch 1 cl 9A(2) | $1,250,000 |
 | $4,000,000 of $5,000,000 in Tasmania | Tas Sch 1 cl 9B(2) | $1,000,000; top bracket $1,600,000 |
 | $4,000,000 of $5,000,000 in the Northern Territory | NT Sch 1 cl 7 and 9(2) | AD $1,250,000; $1,000,000 |

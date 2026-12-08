@@ -467,7 +467,7 @@ impl Rates {
         let limit = if couple {
             self.limit
                 .div(&int(2))
-                .unwrap_or_else(|_| self.limit.clone())
+                .expect("a finite table limit halves")
         } else {
             self.limit.clone()
         };

@@ -455,9 +455,9 @@ pub fn zone_tax_offset(a: &ZoneArgs) -> Result<Value> {
             rate("days_in_year", days_in_year),
         ];
         let mut out = result(ZONE, &year, amounts, rates)?;
-        if let Value::Object(map) = &mut out {
-            map.extend(zone_extra(area, days, days_in_year, basis, lines));
-        }
+        out.as_object_mut()
+            .expect("a result is an object")
+            .extend(zone_extra(area, days, days_in_year, basis, lines));
         Ok(out)
     })
 }

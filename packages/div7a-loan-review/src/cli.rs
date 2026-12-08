@@ -1086,7 +1086,8 @@ fn run_register(parsed: &Parsed, out: &mut String) -> Result<i32, Failure> {
         .transpose()?;
     let name = parsed.command.name;
     let input = parsed.get("input").unwrap_or_default();
-    let report = if name == "gate" {
+    let gate_only = name == "gate";
+    let (nominated, year) = if gate_only {
         let nominated = match parsed.get("year").filter(|y| !y.is_empty()) {
             Some(year) => Some(year_arg(year)?),
             None => None,
@@ -1095,31 +1096,21 @@ fn run_register(parsed: &Parsed, out: &mut String) -> Result<i32, Failure> {
             Some(year) => year,
             None => label_year(input)?,
         };
-        review_register_file(
-            input,
-            year,
-            Mode {
-                gate_only: true,
-                myr_only: false,
-            },
-            nominated,
-            Some(&table),
-            over.as_ref(),
-        )?
+        (nominated, year)
     } else {
-        let year = year_arg(parsed.get("year").unwrap_or_default())?;
-        review_register_file(
-            input,
-            year,
-            Mode {
-                gate_only: false,
-                myr_only: name == "myr",
-            },
-            None,
-            Some(&table),
-            over.as_ref(),
-        )?
+        (None, year_arg(parsed.get("year").unwrap_or_default())?)
     };
+    let report = review_register_file(
+        input,
+        year,
+        Mode {
+            gate_only,
+            myr_only: name == "myr",
+        },
+        nominated,
+        Some(&table),
+        over.as_ref(),
+    )?;
     if parsed.get("format") == Some("json") {
         emit_json(envelope(name, report.to_json()?), out);
     } else {

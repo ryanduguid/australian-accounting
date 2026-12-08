@@ -285,3 +285,32 @@ fn tax_worksheet_refuses_invalid_money_and_depreciation_decimals() {
             .contains("ConversionSyntax")
     );
 }
+
+#[test]
+fn payday_unresolved_holidays_withhold_fixed_due_date_and_sgc() {
+    let reply = call(
+        "calc_payday_super_deadline",
+        &json!({
+            "qe_day": "2026-09-21",
+            "sg_amount": "120.00",
+            "remitted": "2026-10-02",
+            "remitted_amount": "120.00",
+            "received": "2026-10-02",
+            "matched_amount": "120.00",
+            "as_at": "2026-10-20"
+        }),
+    );
+    assert_eq!(reply["isError"], false, "{reply}");
+    let r = &reply["structuredContent"]["result"];
+    assert_eq!(r["verdict"], "UNKNOWN");
+    assert!(r["due"].is_null());
+    assert_eq!(r["status"], "UNRESOLVED");
+    assert_eq!(r["possible_dues"], json!(["2026-10-01", "2026-10-02"]));
+    assert!(
+        r["due_date_note"]
+            .as_str()
+            .is_some_and(|s| s.contains("2026-09-28"))
+    );
+    assert_eq!(r["unresolved_days"][0]["date"], "2026-09-28");
+    assert!(r["experimental_sgc_low"].is_null());
+}

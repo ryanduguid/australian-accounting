@@ -149,7 +149,8 @@ pub(super) fn totals(
     let consolidated: Vec<(&'static str, Decimal)> = rows
         .iter()
         .map(|r| Ok((r.class, r.combined.add(&r.eliminations)?)))
-        .collect::<Calc<_>>()?;
+        .collect::<Calc<_>>()
+        .expect("a row sum is under 1e17, inside the 40-digit context");
     let consolidated = profit(consolidated.into_iter())?;
     let nci_share = nci_profit(g, after_tax)?;
     let owners = consolidated.sub(&nci_share)?;

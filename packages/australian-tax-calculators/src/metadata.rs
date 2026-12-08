@@ -1204,6 +1204,11 @@ pub fn supported_periods(kind: &str) -> Vec<&'static str> {
 }
 
 #[cfg(feature = "full")]
+const YEARS_2020_TO_2027: &[&str] = &[
+    "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
+];
+
+#[cfg(feature = "full")]
 fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
     Some(match kind {
         // The GST rate (GST Act s 9-70) has no year; the years are those read.
@@ -1234,10 +1239,10 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
             "2017-18", "2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25",
             "2025-26", "2026-27", "2027-28",
         ],
-        // Hire purchase: the years read.
-        "hire_purchase_schedule" | "chattel_mortgage_schedule" | "loan_transactions" => {
-            vec!["2024-25", "2025-26", "2026-27"]
+        "hire_purchase_schedule" | "chattel_mortgage_schedule" => {
+            vec!["2022-23", "2023-24", "2024-25", "2025-26", "2026-27"]
         }
+        "loan_transactions" => vec!["2024-25", "2025-26", "2026-27"],
         // s 40-880 as amended by Act No 92 of 2020 applies to expenditure
         // incurred from 1 July 2020, unamended to compilation 268. It and
         // Subdivision 328-C set no figure by year, and the Register's one later
@@ -1269,12 +1274,8 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // yet published (s 307-350, indexed each February).
         // Schedule 12 as read covers payments from 13 October 2020; the
         // untaxed plan cap for 2027-28 is not yet published.
-        "super_withholding" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
-        "super_benefit_tax" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "super_withholding" => YEARS_2020_TO_2027.to_vec(),
+        "super_benefit_tax" => YEARS_2020_TO_2027.to_vec(),
         // Division 75 sets no figure by year; the years are gst's.
         "gst_margin_scheme" => vec!["2025-26", "2026-27", "2027-28"],
         // ITAA 1997 Division 205 sets no figure by year; the years the
@@ -1373,9 +1374,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // beneficiary and zone amounts are fixed in the law); the invalid carer
         // amount for 2026-27 is unpublished, and the net medical expenses
         // offset ran to 2018-19 (ITAA 1936 s 159P(1A)).
-        "beneficiary_tax_offset" | "zone_tax_offset" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "beneficiary_tax_offset" | "zone_tax_offset" => YEARS_2020_TO_2027.to_vec(),
         "invalid_carer_tax_offset" => keys(INVALID_CARER_OFFSET),
         "net_medical_expenses_tax_offset" => keys(NET_MEDICAL_LIMITS),
         // The years of receipt with rates for an earlier, recent accrual year,
@@ -1414,21 +1413,15 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // return instructions and its current pages apply them.
         // Subdivision 328-F reads the same in compilations 210 (1 July 2020),
         // 223 (1 July 2021) and 268 (1 October 2026) but for the rate.
-        "small_business_income_offset" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "small_business_income_offset" => YEARS_2020_TO_2027.to_vec(),
         // Sections 70-35 to 70-50 and 328-285 to 328-295 of ITAA 1997 and
         // ss 82KZL to 82KZMF of ITAA 1936 read the same from these years'
         // compilations to the current ones, but for the $50 million entity
         // (trading stock from 2021-22; prepayments from 1 July 2020).
-        "trading_stock" | "prepayments" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "trading_stock" | "prepayments" => YEARS_2020_TO_2027.to_vec(),
         // Division 35 reads the same in compilations 210 (1 July 2020), 223
         // (1 July 2021) and 268 (1 October 2026).
-        "non_commercial_losses" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "non_commercial_losses" => YEARS_2020_TO_2027.to_vec(),
         // Part 2-42 reads the same in compilations 210 (1 July 2020), 223
         // (1 July 2021) and 268 (1 October 2026).
         // Division 6AA and ITRA ss 13 and 15 and Schedule 11 read the same in the
@@ -1438,9 +1431,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // Division 295's rules and the Rates Act's rates read the same for
         // each year (history notes and endnotes read on 22 November 2026);
         // s 295-545(2A) applies to income derived from 2018-19.
-        "smsf_tax" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "smsf_tax" => YEARS_2020_TO_2027.to_vec(),
         // SISR reg 5.03 and Schedule 7, Rates Act s 26(1)(a) and ITAA 1997
         // s 307-80 read the same for each year; the years pension_minimum and
         // smsf_tax (for the stated tax) share.
@@ -1448,9 +1439,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // Division 83A reads the same in compilations 234 (1 July 2022) and
         // 268 (1 October 2026); compilation 210 (1 July 2020) adds only the
         // cessation taxing point, applied before 1 July 2022.
-        "ess_discount" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "ess_discount" => YEARS_2020_TO_2027.to_vec(),
         // Contracts from 1 July 2025 to 22 November 2026, the day the
         // site page's rules were read.
         "first_home_owner_grant" => vec!["2025-26", "2026-27"],
@@ -1477,9 +1466,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         "salary_dividend" | "sole_trader_set_aside" | "salary_packaging" | "novated_lease" => {
             vec!["2024-25", "2025-26", "2026-27"]
         }
-        "psi_test" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "psi_test" => YEARS_2020_TO_2027.to_vec(),
         // Division 45 of Schedule 1 to the TAA 1953 reads the same for
         // ss 45-110 to 45-420 in compilations 219 (1 July 2025) and 227
         // (1 October 2026), apart from the Commissioner's notional tax.
@@ -1492,9 +1479,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         ],
         // ITAA 1936 s 6(1) 'resident' reads the same in compilations 169
         // (1 July 2020) and 193 (1 October 2026).
-        "residency_tests" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "residency_tests" => YEARS_2020_TO_2027.to_vec(),
         // Each year's lodgment instrument, read on the register; none for the
         // 2027 year yet.
         "lodgment_required" => vec![
@@ -1505,9 +1490,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // current on 22 November 2026, with no unincorporated amendments).
         "gst_creditable_purpose_change"
         | "gst_annual_apportionment"
-        | "gst_financial_acquisitions_threshold" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        | "gst_financial_acquisitions_threshold" => YEARS_2020_TO_2027.to_vec(),
         // GST Act s 38-325, Subdivision 66-A, Division 21 and Subdivision
         // 136-A read the same in compilations 82 and 96.
         // Tax periods from 28 September 2017, when the 2017 food retailer
@@ -1523,9 +1506,9 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // Departures from 1 November 2025, the GST Regulations 2019 compilation 5
         // read, to 30 June 2027.
         "tourist_refund" => vec!["2025-26", "2026-27"],
-        "gst_going_concern" | "gst_second_hand_goods" | "gst_bad_debt" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "gst_going_concern" | "gst_second_hand_goods" | "gst_bad_debt" => {
+            YEARS_2020_TO_2027.to_vec()
+        }
         // AASB 119 paras 8, 9, 11, 13, 15, 16, 67, 68, 70, 72, 75 to 87 and 153 to 156
         // read the same for every reporting period ending in these years: since
         // 2016 only para 3 (AASB 2021-7, an editorial reference), para 8 (insurance
@@ -1536,19 +1519,13 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // AASB 15 paras 35 to 45, 105 to 108 and B14 to B18 were not amended
         // after 2014 (the compilation's table of amendments, read on
         // 24 November 2026), so they read the same for every year.
-        "deferred_revenue" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "deferred_revenue" => YEARS_2020_TO_2027.to_vec(),
         // A management measure with no statutory rate: the years the other
         // AASB worksheets take.
-        "wip_lockup" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "wip_lockup" => YEARS_2020_TO_2027.to_vec(),
         // Planning arithmetic the site's pages mirror, with no statutory rate:
         // the years the other management worksheets take.
-        "break_even" | "cash_forecast" | "hourly_rate" | "fixed_fee" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "break_even" | "cash_forecast" | "hourly_rate" | "fixed_fee" => YEARS_2020_TO_2027.to_vec(),
         // The years the ATO's 'Super guarantee' tables 21, 23 and 24 give both
         // the percentage and the maximum contribution base for (read on
         // 26 November 2026).
@@ -1566,59 +1543,39 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // AASB 10 paras 19 to 24 and B86 to B96 were not amended after July
         // 2015 (the ACOMPnov24_01-26 compilation's table of amendments, read on
         // 26 November 2026).
-        "consolidation_eliminations" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "consolidation_eliminations" => YEARS_2020_TO_2027.to_vec(),
         // ITAA 1997 Division 230 as compiled on 1 October 2026, read on 26
         // November 2026: the year the taxpayer starts to have the arrangement.
-        "tofa_accruals" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "tofa_accruals" => YEARS_2020_TO_2027.to_vec(),
         // Subdivision 820-AA applies to income years starting on or after
         // 1 July 2023 (Act No. 23, 2024 Schedule 2 item 144); Division 245 reads
         // the same for every year shown (s 245-145 last amended by No. 93, 2011).
         "thin_capitalisation" => vec!["2023-24", "2024-25", "2025-26", "2026-27"],
-        "debt_forgiveness" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
-        "impairment_test" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
-        "leave_provisions" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "debt_forgiveness" => YEARS_2020_TO_2027.to_vec(),
+        "impairment_test" => YEARS_2020_TO_2027.to_vec(),
+        "leave_provisions" => YEARS_2020_TO_2027.to_vec(),
         // The financial year holding the last day, from 1 July 2020 (and each
         // Act's text as read on 24 November 2026) to 30 June 2027.
-        "long_service_leave" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "long_service_leave" => YEARS_2020_TO_2027.to_vec(),
         // AASB 112's applied paragraphs read the same for every reporting
         // period these years cover (compilations of March 2020 and September
         // 2023, AASB 18 Appendix D), and the s 23(2) rates are on the ATO's
         // tables for 2020-21 to 2025-26 and in compilation 66 for 2026-27.
-        "deferred_tax" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "deferred_tax" => YEARS_2020_TO_2027.to_vec(),
         // ITAA 1997 ss 4-15, 36-10, 36-17 and 36-20 apply alike to these
         // years: their history notes, read on 26 November 2026, show only
         // s 36-17(1)'s note 2 (Acts No. 92 of 2020, No. 8 of 2022 and No. 71
         // of 2026) changed since 1 July 2020; the years match deferred_tax's.
-        "book_to_tax" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "book_to_tax" => YEARS_2020_TO_2027.to_vec(),
         // Subdivisions 122-A, 126-A and 152-E and ss 104-190 to 104-198,
         // 115-25, 115-30 and 115-34 show no change since 1 July 2020 in their
         // history notes, read on 26 November 2026, other than the wording of
         // an example to s 126-15 (Act No. 13 of 2021).
-        "cgt_rollover" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "cgt_rollover" => YEARS_2020_TO_2027.to_vec(),
         // ITAA 1997 s 960-50 and ss 770-70 to 770-80 read the same in
         // compilations 210 (1 July 2020) and 268 (1 October 2026); the worked
         // limit takes only the years of RESIDENT_TAX_SCALES.
-        "foreign_income_conversion" | "foreign_income_tax_offset" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "foreign_income_conversion" | "foreign_income_tax_offset" => YEARS_2020_TO_2027.to_vec(),
         "income_tests" => vec!["2024-25", "2025-26", "2026-27"],
         // Each year's rates were read at the ATO, the Commissioner's
         // instruments and PCG 2023/1 on 22 November 2026; 2027-28 has no cents
@@ -1626,12 +1583,8 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // The financial year holding the notice day, from 27 March 2021, when
         // s 117(4) began (Act No. 25, 2021), to 30 June 2027; the Act's text
         // was read on 24 November 2026.
-        "notice_period" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
-        "work_expenses" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "notice_period" => YEARS_2020_TO_2027.to_vec(),
+        "work_expenses" => YEARS_2020_TO_2027.to_vec(),
         // The years whose thresholds and percentages the ATO publishes, from
         // 2020-21; the percentages from 1 April 2027 are refused line by line.
         "private_health_insurance_rebate" => {
@@ -1645,17 +1598,11 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         | "depreciation_low_value_pool"
         | "depreciation_small_business_pool"
         | "capital_works"
-        | "instant_asset_write_off" => {
-            vec![
-                "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-            ]
-        }
+        | "instant_asset_write_off" => YEARS_2020_TO_2027.to_vec(),
         // The ATO's co-contribution thresholds from 2020-21, under the Act's
         // compilation 28 (1 July 2018 to 30 June 2027); income-tests'
         // definitions read the same in the compilations of 1 July 2020.
-        "government_super_amounts" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "government_super_amounts" => YEARS_2020_TO_2027.to_vec(),
         // Act No. 92 of 2020's rates, cap and clawback rules, for income years
         // starting on or after 1 July 2021, are unchanged to 2026-27.
         "rd_tax_offset" => vec![
@@ -1692,9 +1639,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // 2020-21 (no amendment after Act No. 126 of 2017 in compilation 264's
         // history but s 43-145's build to rent manner, out of scope); the tax
         // effect is refused before 2024-25, the first year resident-tax holds.
-        "rental_property" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "rental_property" => YEARS_2020_TO_2027.to_vec(),
         // TAA Sch 1 s 14-200 from 1 July 2017 (Act No. 57 of 2017) to 30 June
         // 2027; 15% and no threshold from 1 January 2025 (Act No. 135 of 2024).
         // FATA 1975 Part 6A (ss 115A to 115T) and Fees Imposition Regulations
@@ -1702,9 +1647,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // in 2020-21 to 2026-27 (each ending on or after 30 June 2021), with
         // doubled fees for vacancy years starting on or after 9 April 2024
         // (Act No. 17 of 2024 Sch 2, Regs s 67(2)).
-        "residential_vacancy_fee" => vec![
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-        ],
+        "residential_vacancy_fee" => YEARS_2020_TO_2027.to_vec(),
         "foreign_resident_withholding" => vec![
             "2017-18", "2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25",
             "2025-26", "2026-27",
@@ -1860,7 +1803,7 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
         ),
         "payroll_tax_group" => (
             "2026-11-24",
-            "Payroll Tax Act 2007 (Vic) Pt 5 (ss 67 to 80) and Sch 1 Pts 3 and 4 (authorised version 041, 1 May 2026); Payroll Tax Act 1971 (Qld) ss 32, 33 and 44 to 48 and Pt 4 (ss 67 to 75; current reprint); Pay-roll Tax Assessment Act 2002 (WA) s 17 and Pt 4 (ss 30 to 39; 04-d0-03); Payroll Tax Act 2009 (SA) Pt 5 and Sch 1 Pt 3 (31.3.2026); Payroll Tax Act 2011 (ACT) Pt 5 and Sch 1 Pts 1.3 and 1.4 (current republication); with SRO Victoria's 'Grouping' and QRO's 'Payroll tax deductions'; read on 27 November 2026, Payroll Tax Act 2007 (NSW) Pt 5 (ss 67 to 81) and Sch 1 Pts 3 and 4 (AustLII consolidation as at 22 October 2026, the formulas from its page images), Payroll Tax Act 2008 (Tas) Pt 5 and Sch 1 cl 1 and Pts 3 and 4 (current version, the formulas from its images) and Payroll Tax Act 2009 (NT) Pt 5 and Sch 1 Pts 3 and 4 (as in force at 1 July 2026)",
+            "Payroll Tax Act 2007 (Vic) Pt 5 (ss 67 to 80) and Sch 1 Pts 3 and 4 (authorised version 041, 1 May 2026); Payroll Tax Act 1971 (Qld) ss 32, 33 and 44 to 48 and Pt 4 (ss 67 to 75; current reprint); Pay-roll Tax Assessment Act 2002 (WA) s 17 and Pt 4 (ss 30 to 39; 04-d0-03); Payroll Tax Act 2009 (SA) Pt 5 and Sch 1 Pt 3 (31.3.2026); Payroll Tax Act 2011 (ACT) Pt 5 and Sch 1 Pts 1.3 and 1.4 (current republication); with SRO Victoria's 'Grouping' and QRO's 'Payroll tax deductions'; read on 27 November 2026, Payroll Tax Act 2007 (NSW) Pt 5 (ss 67 to 81) and Sch 1 Pts 3 and 4 (AustLII consolidation as at 22 October 2026, the formulas from its page images), Payroll Tax Act 2008 (Tas) Pt 5 and Sch 1 cl 1 and Pts 3 and 4 (current version, the formulas from its images) and Payroll Tax Act 2009 (NT) Pt 5 and Sch 1 Pts 3 and 4 (as in force at 1 July 2026); read on 30 November 2026, Payroll Tax Act 2007 (Vic) Sch 1 cl 8 (authorised version 041), Payroll Tax Act 2009 (SA) Sch 1 cl 8 (31.3.2026) and Payroll Tax Act 2011 (ACT) Sch 1 s 1.8 (republication R20)",
         ),
         "payroll_tax_monthly" => (
             "2026-11-26",
@@ -1907,12 +1850,12 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
             "As for balancing_adjustment, with ITAA 1997 ss 27-80, 27-95, 40-180, 40-185, 40-225, 40-230 and 40-365, compilation 268 (1 October 2026); GST Act ss 9-5, 9-70, 9-75, 11-5, 11-25, 11-30, 69-10 and 132-5, compilation 96 (1 January 2026); the ATO's 'Purchasing a motor vehicle' (last updated 3 June 2026: the 2026-27 car limit and Darren's example), 'Disposing of a motor vehicle' (last updated 29 May 2024: trade-ins) and 'GST and the disposal of capital assets' (last updated 24 May 2017: Ian's decreasing adjustment)",
         ),
         "hire_purchase_schedule" => (
-            "2026-11-18",
-            "ITAA 1997 Division 240 (ss 240-17, 240-20, 240-25, 240-55, 240-60, 240-65, 240-70, 240-75, 240-85, 240-105 and 240-110), s 40-230 and s 995-1 'termination amount', compilation 268 (1 October 2026); GST Act ss 9-70, 9-75, 9-90, 11-5, 11-25, 11-30, 29-10, 69-10 and 158-5, compilation 96 (1 January 2026); the ATO's 'GST – Hire purchase and leasing' (last updated 6 April 2017), 'Purchasing a motor vehicle' (last updated 3 June 2026: the 2026-27 car limit), 'Assets and exclusions' (last updated 27 May 2026: the 2024-25 and 2025-26 car limits) and the GST issues register 'Financial services - questions and answers' (issues 1.1, 1.3, 1.9, 1.15 and 1.17, updated to 7 September 2012 and 2 May 2013)",
+            "2026-12-06",
+            "ITAA 1997 Division 240 (ss 240-17, 240-20, 240-25, 240-55, 240-60, 240-65, 240-70, 240-75, 240-85, 240-105 and 240-110), s 40-230 and s 995-1 'termination amount', compilation 268 (1 October 2026); GST Act ss 9-70, 9-75, 9-90, 11-5, 11-25, 11-30, 29-10, 69-10 and 158-5, compilation 96 (1 January 2026); the ATO's 'GST – Hire purchase and leasing' (last updated 6 April 2017), 'Purchasing a motor vehicle' (last updated 3 June 2026: the 2026-27 car limit), 'Assets and exclusions' (last updated 27 May 2026: the 2022-23 to 2025-26 car limits) and the GST issues register 'Financial services - questions and answers' (issues 1.1, 1.3, 1.9, 1.15 and 1.17, updated to 7 September 2012 and 2 May 2013); for the earlier contracts, ITAA 1997 compilations 234 and 243, GST Act compilations 89 and 90, and the ATO's 'Assets and exclusions', Table 2; for deposit and trade-in dates and separate tax invoices, GST Act s 99-5 and GSTR 2000/29 (paras 54 to 57 and 104A) and GSTR 2006/2 (paras 31 and 36), read on 6 December 2026",
         ),
         "chattel_mortgage_schedule" => (
-            "2026-11-19",
-            "ITAA 1997 ss 8-1, 240-10 and 995-1 'hire purchase agreement', compilation 268 (1 October 2026); GST Act ss 9-75, 9-90, 11-25, 11-30, 29-10, 40-5 and 69-10, compilation 96 (1 January 2026); the ATO's GST issues register 'Financial services - questions and answers' (issues 1.1, 1.14 and 1.19 to 1.21, updated to 2 May 2013), TR 93/16 (paras 2, 18 and 28 to 31) and 'Purchasing a motor vehicle' (last updated 3 June 2026: the 2026-27 car limit and Darren's example)",
+            "2026-12-06",
+            "ITAA 1997 ss 8-1, 240-10 and 995-1 'hire purchase agreement', compilation 268 (1 October 2026); GST Act ss 9-75, 9-90, 11-25, 11-30, 29-10, 40-5 and 69-10, compilation 96 (1 January 2026); the ATO's GST issues register 'Financial services - questions and answers' (issues 1.1, 1.14 and 1.19 to 1.21, updated to 2 May 2013), TR 93/16 (paras 2, 18 and 28 to 31) and 'Purchasing a motor vehicle' (last updated 3 June 2026: the 2026-27 car limit and Darren's example); for the earlier contracts, ITAA 1997 compilations 234 and 243, GST Act compilations 89 and 90, and the ATO's 'Assets and exclusions', Table 2; for a substituted accounting period, ITAA 1936 ss 18 and 18A (compilations 179A, 1 July 2022, and 193, 1 October 2026), ITAA 1997 s 4-10(2) and the ATO's PS LA 2007/21 para 4A (amended to 18 July 2024); for fees, stamp duty and the Division 40 cost, ITAA 1997 ss 25-25, 27-80, 40-175, 40-180, 40-185 and 40-230 on the ATO's legal database, ATO ID 2002/933 and the ATO's 'Guide to depreciating assets 2026' (car limit), read on 6 December 2026; for deposit and trade-in dates, GST Act s 99-5, GSTR 2000/29 (paras 54 to 57) and GSTR 2006/2 (paras 31 and 36), read on 6 December 2026",
         ),
         "loan_transactions" => (
             "2026-11-19",
@@ -4866,15 +4809,39 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "deposit",
-                "AUD, paid at the purchase towards the price, beside the amount financed; 0.00 when omitted",
+                "AUD, paid at or before the purchase towards the price (see deposit_date), beside the amount financed; 0.00 when omitted",
+            ),
+            (
+                "deposit_date",
+                "the day the deposit was paid (YYYY-MM-DD), on or before start_date and in its income year (or substituted accounting period); start_date when omitted. An earlier day changes no amount and is listed in paid_before_start; with gst other than registered false it is refused, as the tax period of the input tax credit (GST Act s 29-10) then turns on facts not given. Refused without a deposit above nil",
             ),
             (
                 "trade_in",
-                "AUD, the trade-in allowance credited at the purchase towards the price; 0.00 when omitted",
+                "AUD, the trade-in allowance credited at or before the purchase towards the price (see trade_in_date); 0.00 when omitted",
+            ),
+            (
+                "trade_in_date",
+                "the day the trade-in was handed over and credited (YYYY-MM-DD), on or before start_date and in its income year (or substituted accounting period); start_date when omitted. An earlier day changes no amount and is listed in paid_before_start; with gst other than registered false it is refused, as the tax period of the input tax credit (GST Act s 29-10) then turns on facts not given. Refused without a trade_in above nil",
             ),
             (
                 "gst",
-                "object of GST facts, for the purchaser's input tax credit on the price: as hire_purchase_schedule takes them. A passenger_car worth more than the car limit and not quoted for has its credit capped at 1/11 of the limit (GST Act s 69-10(1))",
+                "object of GST facts, for the purchaser's input tax credit on the price: as hire_purchase_schedule takes them. A passenger_car worth more than the car limit and not quoted for has its credit capped at 1/11 of the limit (GST Act s 69-10(1)). tax_invoices: one or separate gives the same figures, as the loan is a separate, input taxed supply (s 40-5(1))",
+            ),
+            (
+                "substituted_accounting_period",
+                "object of start and end (YYYY-MM-DD): the substituted accounting period (ITAA 1936 s 18) that start_date falls in, the 12 months ending on a day other than in June or on 28 or 29 February, in lieu of the income year given (PS LA 2007/21 para 4A); later periods end on the same day each year. The interest is then totalled by these periods; the ordinary 1 July to 30 June year when omitted",
+            ),
+            (
+                "fees",
+                "list of 1 to 20 objects of date (YYYY-MM-DD), amount (AUD above nil) and financed (boolean, true when amount_financed includes it): each a fee for borrowing the money, incurred in the income year (or substituted accounting period) the loan is made. A fee without a date, or dated after the term's last day, is refused. They are set apart as borrowing expenses (ITAA 1997 s 25-25) with the loan's start and term end, and a financed fee is taken out of the price",
+            ),
+            (
+                "stamp_duty",
+                "object of date (YYYY-MM-DD), amount (AUD above nil) and financed (boolean): stamp duty paid in relation to starting to hold the goods, such as duty on a vehicle's transfer, incurred in the income year (or substituted accounting period) the loan is made. It is in the goods' cost (ITAA 1997 s 40-180(3)), and taken out of the price when financed",
+            ),
+            (
+                "division_40_cost",
+                "object of car_limit (boolean, true for a car designed mainly for carrying passengers that s 40-230(2) does not except): asks for the goods' Division 40 cost, the price and stamp duty less the input tax credit (ITAA 1997 ss 40-180 and 27-80(1)), reduced for a car to the car limit for the financial year of start_date (s 40-230(1)). Needs the gst facts; refused with a trade-in, or with car_limit true when the gst asset is other",
             ),
         ],
         "rental_property" => vec![(
@@ -4911,8 +4878,16 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
                 "AUD, paid at or before the start for the cost of the goods, beside the amount financed (ITAA 1997 s 240-25(3)); 0.00 when omitted",
             ),
             (
+                "deposit_date",
+                "the day the deposit was paid (YYYY-MM-DD), on or before start_date and in its income year; start_date when omitted. An earlier day changes no amount and is listed in paid_before_start; with gst other than registered false it is refused, as the tax period of the input tax credit (GST Act s 29-10) then turns on facts not given. Refused without a deposit above nil",
+            ),
+            (
                 "trade_in",
                 "AUD, credited by the financier as paid at or before the start for the cost of the goods (s 240-25(3)); 0.00 when omitted",
+            ),
+            (
+                "trade_in_date",
+                "the day the trade-in was handed over and credited (YYYY-MM-DD), on or before start_date and in its income year; start_date when omitted. An earlier day changes no amount and is listed in paid_before_start; with gst other than registered false it is refused, as the tax period of the input tax credit (GST Act s 29-10) then turns on facts not given. Refused without a trade_in above nil",
             ),
             (
                 "payout",
@@ -4920,7 +4895,7 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "gst",
-                "object of GST facts, for an input tax credit: registered (boolean); when true, accounting_basis (cash or accruals), creditable_purpose (decimal fraction from 0 to 1) and asset (passenger_car, a car GST Act s 69-10 applies to, or other); for a passenger_car, first_used_year (2024-25 to 2026-27), gst_inclusive_market_value (AUD), luxury_car_tax (AUD) and quotes_abn_for_luxury_car_tax (boolean). A missing fact gives no GST figure, and nor does a passenger_car worth more than the car limit and not quoted for (gst.review says why)",
+                "object of GST facts, for an input tax credit: registered (boolean: true for a hirer registered or required to be registered for GST, false for one neither registered nor required to be registered for GST, GST Act s 11-5(d)); when true, accounting_basis (cash or accruals), creditable_purpose (decimal fraction from 0 to 1) and asset (passenger_car, a car GST Act s 69-10 applies to, or other); for a passenger_car, first_used_year (2022-23 to 2026-27), gst_inclusive_market_value (AUD), luxury_car_tax (AUD) and quotes_abn_for_luxury_car_tax (boolean). A missing fact gives no GST figure. For a passenger_car above the car limit where the hirer may not quote an ABN for luxury car tax, give separate_tax_invoice with the held invoice's goods and finance consideration and GST amounts, or see gst.review. tax_invoices: one (the default) or separate, beside registered true or false; separate tax invoices for the goods and the credit are refused unless registered is false, when the hirer, neither registered nor required to be registered, has no input tax credit (GST Act s 11-5(d)) and the figures are those of one invoice. separate_tax_invoice is one held tax invoice that separately identifies the goods and finance supplies, not tax_invoices separate, which is refused beside it for a registered hirer",
             ),
         ],
         "depreciation" => vec![(
@@ -5883,7 +5858,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
         "chattel_mortgage_schedule" => vec![
             (
                 "amount_financed",
-                "AUD, the amount lent and paid to the supplier for the goods: the price less any deposit or trade-in",
+                "AUD, the amount lent: paid to the supplier for the goods (the price less any deposit or trade-in), with any fees and stamp duty given as financed",
             ),
             (
                 "instalments",

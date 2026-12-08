@@ -283,7 +283,7 @@ jobs:
           BASE: ${{ steps.archive.outputs.base }}
         run: |
           set -euo pipefail
-          # The next step names its ignored test literally, as check_orphan_tests.py reads it.
+          # The next step names its ignored test literally, as ci-tools orphan-tests reads it.
           if [[ "$CANDIDATE_TEST" != native_candidate ]]; then
             echo "::error::No step verifies candidate test $CANDIDATE_TEST."
             exit 1
@@ -313,7 +313,8 @@ jobs:
 
   dependency-audit:
     # The calendar also runs a Python audit. Each release gate must select one job.
-    name: ${{ inputs.package == 'lodgment-calendar' && 'Rust dependency-audit' || 'dependency-audit' }}
+    # The literal suffix lets the aggregate gate check rule this name out as a gate's.
+    name: ${{ inputs.package == 'lodgment-calendar' && 'Rust ' || '' }}dependency-audit
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -324,13 +325,13 @@ jobs:
         id: install-cargo-audit
         continue-on-error: true
         with:
-          tool: cargo-audit@0.22.2
+          tool: cargo-audit@0.23.0
           fallback: none
       - name: Retry the tool install
         if: steps.install-cargo-audit.outcome == 'failure'
         uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
-          tool: cargo-audit@0.22.2
+          tool: cargo-audit@0.23.0
           fallback: none
       # Ryan, 18 November 2026: an unmaintained crate fails only the weekly
       # scheduled run; a vulnerability, an unsound or a yanked crate fails every run.
@@ -343,7 +344,7 @@ jobs:
           for attempt in 1 2 3; do
             status=0
             cargo audit ${{ github.event_name == 'schedule' && '--deny warnings' || '--deny unsound --deny yanked' }} 2>&1 | tee "$RUNNER_TEMP/audit.log" || status=$?
-            # cargo-audit 0.22.2 exits 0 when it cannot fetch or open the crates.io
+            # cargo-audit can exit 0 when it cannot fetch or open the crates.io
             # index or look a crate up in it, so no crate was checked for being yanked.
             ! grep -qE "couldn't (check if the package is yanked|update crates.io index|open crates.io index)" "$RUNNER_TEMP/audit.log" || status=1
             [ "$status" -eq 0 ] && exit 0
