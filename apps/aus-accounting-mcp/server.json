@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.ryanduguid/aus-accounting",
   "title": "aus-accounting-mcp",
-  "description": "Reviews, 179 bounded tax and super worksheets, cited retrieval from your local Markdown. Not advice.",
+  "description": "Keyless hosted HTTP calculators and local stdio server with 179 worksheet kinds. Not advice.",
   "websiteUrl": "https://duguid.com.au/tools/australian-tax-ai-agents/",
   "icons": [
     {
@@ -25,6 +25,12 @@
     "source": "github"
   },
   "version": "0.14.2",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://duguid.com.au/mcp"
+    }
+  ],
   "packages": [
     {
       "registryType": "pypi",

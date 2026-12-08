@@ -44,6 +44,7 @@ def server(**overrides: object) -> dict[str, object]:
     document: dict[str, object] = {
         "name": preflight.SERVER_NAME,
         "version": VERSION,
+        "remotes": [{"type": "streamable-http", "url": preflight.REMOTE_URL}],
         "packages": [
             {
                 "registryType": "pypi",
@@ -161,6 +162,12 @@ def test_an_absent_package_version_fails_before_any_provenance_lookup(tmp_path: 
     [
         (server(name="io.github.someone/else"), "server.json name"),
         (server(version="9.9.8"), "server.json version"),
+        (server(remotes=[]), "server.json remotes"),
+        (server(remotes=[{"type": "sse", "url": preflight.REMOTE_URL}]), "server.json remotes"),
+        (
+            server(remotes=[{"type": "streamable-http", "url": "https://example.com/mcp"}]),
+            "server.json remotes",
+        ),
         (server(packages=[]), "exactly one package"),
         (server(packages=[package(registryType="npm")]), "PyPI package"),
         (server(packages=[package(identifier="other-mcp")]), "server.json package 'other-mcp'"),
@@ -397,6 +404,11 @@ def test_readback_refuses_ambiguous_records_and_does_not_match_substrings(tmp_pa
     "overrides, message",
     [
         ({"version": "0.0.1"}, "version"),
+        ({"remotes": []}, "server.json remotes"),
+        (
+            {"remotes": [{"type": "streamable-http", "url": "https://example.com/mcp"}]},
+            "server.json remotes",
+        ),
         ({"packages": [package(version="0.0.1")]}, "package version"),
         ({"packages": [package(identifier="other-package")]}, "package"),
         ({"repository": {"url": "https://github.com/other/repo"}}, "repository"),
