@@ -25,7 +25,7 @@ use crate::config::AdapterConfig;
 use crate::errors::{CONFIGURATION, DISALLOWED_TARGET, TRANSPORT};
 use crate::https::{Failure, header_lines, latin1, parse_header_lines, read_line, status_line};
 use crate::pyops::{Exc, R};
-use crate::{py, pyurl, sre};
+use crate::{py, pytext, pyurl};
 
 /// `http.client._MAXLINE` and `_MAXHEADERS`.
 const MAXLINE: usize = 65536;
@@ -257,18 +257,18 @@ fn has(map: &[(String, String)], key: &str) -> bool {
 }
 
 fn lower(text: &str) -> String {
-    sre::str_lower(&crate::pyops::pts(text))
+    pytext::str_lower(&crate::pyops::pts(text))
         .into_iter()
         .filter_map(char::from_u32)
         .collect()
 }
 
 fn upper_char(c: char) -> char {
-    char::from_u32(sre::upper(u32::from(c))).unwrap_or(c)
+    char::from_u32(pytext::upper(u32::from(c))).unwrap_or(c)
 }
 
 fn lower_char(c: char) -> char {
-    char::from_u32(sre::lower(u32::from(c))).unwrap_or(c)
+    char::from_u32(pytext::lower(u32::from(c))).unwrap_or(c)
 }
 
 /// `_PyUnicode_IsCased`.

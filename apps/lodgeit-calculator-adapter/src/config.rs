@@ -17,7 +17,7 @@ use num_traits::{One, Signed, ToPrimitive};
 
 use crate::errors::{CONFIGURATION, DISALLOWED_TARGET, NOT_ENABLED};
 use crate::pyops::{Exc, R, pts};
-use crate::{py, pyurl, sre};
+use crate::{py, pytext, pyurl};
 
 /// Hosts this adapter is built to talk to. Configuration may narrow this set,
 /// never widen it beyond what the caller passes as `allowed_hosts`.
@@ -169,7 +169,7 @@ impl AdapterConfig {
             return refused("credentials in a URL are refused".into());
         }
         let host: String =
-            sre::str_lower(&pts(&pyurl::hostname(&parts.netloc).unwrap_or_default()))
+            pytext::str_lower(&pts(&pyurl::hostname(&parts.netloc).unwrap_or_default()))
                 .into_iter()
                 .filter_map(char::from_u32)
                 .collect();
@@ -263,7 +263,7 @@ impl AdapterConfig {
 
 /// `str.lower()`.
 fn lower(text: &str) -> String {
-    sre::str_lower(&pts(text))
+    pytext::str_lower(&pts(text))
         .into_iter()
         .filter_map(char::from_u32)
         .collect()
