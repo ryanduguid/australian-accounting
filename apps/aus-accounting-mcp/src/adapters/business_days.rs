@@ -75,58 +75,68 @@ fn select_calendar(
     }
 }
 
+fn run_add(
+    cal: &BusinessCalendar,
+    map: &Map<String, Value>,
+    start: Date,
+) -> Result<(&'static str, Date, i64), String> {
+    if map.get("end_date").is_some_and(|v| !v.is_null()) {
+        return Err("end_date must be omitted or null when operation is 'add'".into());
+    }
+    let days = map
+        .get("business_days")
+        .and_then(Value::as_i64)
+        .filter(|&n| (0..=MAX_BUSINESS_DAYS).contains(&n))
+        .ok_or_else(|| {
+            format!("business_days must be an integer between 0 and {MAX_BUSINESS_DAYS}")
+        })?;
+    let outcomes = cal
+        .add_business_days_scenarios(start, days)
+        .expect("non-negative days within bundled unresolved cap");
+    if outcomes.possible.iter().any(|&d| d > cal.coverage_until) {
+        return Err(format!(
+            "OUT_OF_COVERAGE: adding {days} business day(s) from {} exceeds the verified holiday calendar ({} to {}); refusing to approximate with weekdays only",
+            start.isoformat(),
+            cal.verified_from.isoformat(),
+            cal.coverage_until.isoformat()
+        ));
+    }
+    let end = if outcomes.possible.len() == 1 {
+        outcomes.possible[0]
+    } else {
+        return Err(cal.add_business_days(start, days).unwrap_err().message());
+    };
+    Ok(("add", end, days))
+}
+
+fn run_count(
+    cal: &BusinessCalendar,
+    map: &Map<String, Value>,
+    start: Date,
+) -> Result<(&'static str, Date, i64), String> {
+    if map.get("business_days").is_some_and(|v| !v.is_null()) {
+        return Err("business_days must be omitted or null when operation is 'count'".into());
+    }
+    let end = parse_iso_date(map, "end_date")?;
+    check_in_coverage(cal, end, "end_date")?;
+    let count = cal
+        .count_business_days(start, end)
+        .map_err(|e| e.message())?;
+    Ok(("count", end, count))
+}
+
 fn run_operation(
     cal: &BusinessCalendar,
     map: &Map<String, Value>,
     start: Date,
 ) -> Result<(&'static str, Date, i64), String> {
-    let op = map
+    match map
         .get("operation")
         .and_then(Value::as_str)
-        .ok_or("operation must be 'add' or 'count'")?;
-    match op {
-        "add" => {
-            if map.get("end_date").is_some_and(|v| !v.is_null()) {
-                return Err("end_date must be omitted or null when operation is 'add'".into());
-            }
-            let days = map
-                .get("business_days")
-                .and_then(Value::as_i64)
-                .filter(|&n| (0..=MAX_BUSINESS_DAYS).contains(&n))
-                .ok_or_else(|| {
-                    format!("business_days must be an integer between 0 and {MAX_BUSINESS_DAYS}")
-                })?;
-            let outcomes = cal
-                .add_business_days_scenarios(start, days)
-                .expect("non-negative days within bundled unresolved cap");
-            if outcomes.possible.iter().any(|&d| d > cal.coverage_until) {
-                return Err(format!(
-                    "OUT_OF_COVERAGE: adding {days} business day(s) from {} exceeds the verified holiday calendar ({} to {}); refusing to approximate with weekdays only",
-                    start.isoformat(),
-                    cal.verified_from.isoformat(),
-                    cal.coverage_until.isoformat()
-                ));
-            }
-            let end = if outcomes.possible.len() == 1 {
-                outcomes.possible[0]
-            } else {
-                return Err(cal.add_business_days(start, days).unwrap_err().message());
-            };
-            Ok(("add", end, days))
-        }
-        "count" => {
-            if map.get("business_days").is_some_and(|v| !v.is_null()) {
-                return Err(
-                    "business_days must be omitted or null when operation is 'count'".into(),
-                );
-            }
-            let end = parse_iso_date(map, "end_date")?;
-            check_in_coverage(cal, end, "end_date")?;
-            let count = cal
-                .count_business_days(start, end)
-                .map_err(|e| e.message())?;
-            Ok(("count", end, count))
-        }
+        .ok_or("operation must be 'add' or 'count'")?
+    {
+        "add" => run_add(cal, map, start),
+        "count" => run_count(cal, map, start),
         other => Err(format!(
             "operation '{other}' is unsupported; use 'add' or 'count'"
         )),
