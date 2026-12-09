@@ -121,6 +121,10 @@ fn unsupported_types_and_dates_refuse_explicitly() {
             "income_year",
         ),
         (
+            json!({"assessment_type":"original_income_tax","income_year":"2025","notice_given_date":"2026-08-01","review_period_years":2}),
+            "income_year",
+        ),
+        (
             json!({"assessment_type":"original_income_tax","notice_given_date":"2026-08-01","review_period_years":2}),
             "income_year",
         ),
