@@ -12,8 +12,8 @@ use serde_json::{Map, Value, json};
 const SUPPORTED_YEARS: [&str; 5] = ["2022-23", "2023-24", "2024-25", "2025-26", "2026-27"];
 const NOT_SAFE_HARBOUR_CAVEAT: &str = "Green zone is NOT a safe harbour: PCG 2021/4 is an ATO compliance risk-allocation guideline, not a binding ruling or protection against Part IVA, s 100A, Division 7A or PSI (PCG 2021/4 paras 36-37).";
 const ANNUAL_SELF_ASSESSMENT_CAVEAT: &str = "Self-assessment under PCG 2021/4 must be performed annually per individual professional practitioner (IPP) and supported by contemporaneous evidence for Gateways 1 and 2 and any commercial remuneration benchmark used for Factor 3.";
-const GATEWAY_FAILURE_SUMMARY: &str = "Arrangement fails Gateway 1 and/or Gateway 2 and is outside the PCG 2021/4 risk assessment framework (paras 10-12 and 31-48). No Green/Amber/Red risk zone applies; the arrangement carries high-risk ATO review and Part IVA exposure.";
-const SCOPE_UNCONFIRMED_SUMMARY: &str = "PCG 2021/4 framework scope is not confirmed (scope_confirmed is false). Confirm the taxpayer is an individual professional practitioner (IPP) in a professional firm and that personal services income (PSI) rules under ITAA 1997 Part 2-42 (Divisions 85-86) do not apply before scoring.";
+const GATEWAY_FAILURE_SUMMARY: &str = "Arrangement fails Gateway 1 (paras 39-46) and/or Gateway 2 (paras 47-59) and is outside the PCG 2021/4 risk assessment framework (paras 10-12). No Green/Amber/Red risk zone applies; the arrangement carries high-risk ATO review and Part IVA exposure.";
+const SCOPE_UNCONFIRMED_SUMMARY: &str = "PCG 2021/4 paragraph 28 framework eligibility is not confirmed (scope_confirmed is false). Confirm a legally effective firm structure, IPP status with direct or indirect equity ownership, PSI exclusion under ITAA 1997 Part 2-42 (Divisions 85-86) and all other applicable PCG 2021/4 paragraph 28 eligibility conditions before scoring.";
 
 fn require_bool(map: &Map<String, Value>, field: &str) -> Result<bool, String> {
     map.get(field)

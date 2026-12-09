@@ -50,16 +50,26 @@ fn gateway_and_scope_failures_return_outside_framework_with_no_risk_zone() {
         );
     }
 
-    // scope_confirmed: false returns OUTSIDE_FRAMEWORK citing PSI / Part 2-42.
+    // scope_confirmed: false returns OUTSIDE_FRAMEWORK even with otherwise Green-scoring inputs.
     let out_scope = call_ok(json!({
         "scope_confirmed": false,
         "gateway_1_passed": true,
-        "gateway_2_passed": true
+        "gateway_2_passed": true,
+        "ipp_profit_share_pct": 95,
+        "effective_tax_rate_pct": 45,
+        "benchmark_remuneration_pct": 210
     }));
     assert_eq!(out_scope["status"], "OUTSIDE_FRAMEWORK");
     assert_eq!(out_scope["scope_confirmed"], false);
     assert_eq!(out_scope["gateway_outcome"], "SCOPE_NOT_CONFIRMED");
     assert!(out_scope["risk_zone"].is_null());
+    assert!(out_scope["scores"].is_null());
+    assert!(
+        out_scope["summary"]
+            .as_str()
+            .unwrap()
+            .contains("paragraph 28")
+    );
     assert!(out_scope["summary"].as_str().unwrap().contains("Part 2-42"));
 }
 
@@ -133,18 +143,18 @@ fn three_factor_scale_thresholds_and_paragraph_81_full_return() {
         assert_eq!(out["risk_zone"], zone);
     }
 
-    // Paragraph 81: 100% returned to IPP is green without supplying effective_tax_rate_pct or Factor 3.
-    let full = call_ok(json!({
-        "scope_confirmed": true,
-        "gateway_1_passed": true,
-        "gateway_2_passed": true,
-        "ipp_profit_share_pct": 100.0
-    }));
-    assert_eq!(full["scoring_scale"], "paragraph_81_full_return");
-    assert_eq!(full["risk_zone"], "green");
-    assert_eq!(full["scores"]["factor_1"], 1);
-    assert!(full["scores"]["factor_2"].is_null());
-    assert!(full["scores"]["aggregate"].is_null());
+    // Paragraph 81: 100% returned to IPP is green with effective_tax_rate_pct omitted or explicit null.
+    for args in [
+        json!({"scope_confirmed": true, "gateway_1_passed": true, "gateway_2_passed": true, "ipp_profit_share_pct": 100.0}),
+        json!({"scope_confirmed": true, "gateway_1_passed": true, "gateway_2_passed": true, "ipp_profit_share_pct": 100.0, "effective_tax_rate_pct": null}),
+    ] {
+        let full = call_ok(args);
+        assert_eq!(full["scoring_scale"], "paragraph_81_full_return");
+        assert_eq!(full["risk_zone"], "green");
+        assert_eq!(full["scores"]["factor_1"], 1);
+        assert!(full["scores"]["factor_2"].is_null());
+        assert!(full["scores"]["aggregate"].is_null());
+    }
 }
 
 #[test]
@@ -203,6 +213,14 @@ fn invalid_inputs_and_missing_fields_refuse_explicitly() {
             "scope_confirmed",
         ),
         (
+            json!({"scope_confirmed": "true", "gateway_1_passed": true, "gateway_2_passed": true}),
+            "scope_confirmed",
+        ),
+        (
+            json!({"scope_confirmed": null, "gateway_1_passed": true, "gateway_2_passed": true}),
+            "scope_confirmed",
+        ),
+        (
             json!({"scope_confirmed": true, "gateway_2_passed": true}),
             "gateway_1_passed",
         ),
@@ -230,6 +248,14 @@ fn invalid_inputs_and_missing_fields_refuse_explicitly() {
             json!({"scope_confirmed": true, "gateway_1_passed": true, "gateway_2_passed": true, "ipp_profit_share_pct": 80.123, "effective_tax_rate_pct": 35}),
             "2 decimal places",
         ),
+    ] {
+        assert!(call_err(args).contains(expected), "{expected}");
+    }
+}
+
+#[test]
+fn invalid_income_years_and_extra_fields_refuse_explicitly() {
+    for (args, expected) in [
         (
             json!({"scope_confirmed": true, "gateway_1_passed": true, "gateway_2_passed": true, "ipp_profit_share_pct": 80, "effective_tax_rate_pct": 35, "income_year": "1900-01"}),
             "2022-23",
