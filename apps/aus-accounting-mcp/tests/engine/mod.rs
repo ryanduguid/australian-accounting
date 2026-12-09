@@ -23,13 +23,15 @@ pub fn original_definitions(definitions: &str) -> String {
     let (bas_block, rest) = added
         .split_once("\n\n## calculate_business_days (")
         .unwrap();
-    let (bd_block, ivc_block) = rest
+    let (bd_block, rest) = rest
         .split_once("\n\n## calculate_part_ivc_objection_deadline (")
         .unwrap();
+    let (ivc_block, pcg_block) = rest.split_once("\n\n## score_pcg_2021_4_risk (").unwrap();
     for (name, block) in [
         ("get_bas_preparation_checklist", bas_block),
         ("calculate_business_days", bd_block),
         ("calculate_part_ivc_objection_deadline", ivc_block),
+        ("score_pcg_2021_4_risk", pcg_block),
     ] {
         let tool = aus_accounting_mcp::contracts::CATALOGUE["tools"]
             .as_array()
@@ -48,10 +50,11 @@ pub fn original_definitions(definitions: &str) -> String {
     }
     let tools = "\n\n# Tools\n\n";
     let guidance = format!(
-        "{}{}{}{tools}",
+        "{}{}{}{}{tools}",
         aus_accounting_mcp::contracts::BAS_GUIDANCE,
         aus_accounting_mcp::contracts::BUSINESS_DAYS_GUIDANCE,
-        aus_accounting_mcp::contracts::PART_IVC_GUIDANCE
+        aus_accounting_mcp::contracts::PART_IVC_GUIDANCE,
+        aus_accounting_mcp::contracts::PCG_2021_4_GUIDANCE
     );
     assert!(original.contains(&guidance));
     original.replacen(&guidance, tools, 1)

@@ -143,6 +143,9 @@ fn questions_and_complete_actual_stdio_context_match_original() {
         aus_accounting_mcp::contracts::tool("calculate_part_ivc_objection_deadline").unwrap()
             ["description"]
             .clone();
+    expected["review_tools"]["score_pcg_2021_4_risk"] =
+        aus_accounting_mcp::contracts::tool("score_pcg_2021_4_risk").unwrap()["description"]
+            .clone();
     // The linked engine's commits, named in tests/engine/mod.rs.
     for (kind, entry) in expected["calculation_worksheets"].as_object_mut().unwrap() {
         engine::catalogue(kind, entry);

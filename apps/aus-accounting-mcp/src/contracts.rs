@@ -11,6 +11,7 @@ const WORKSHEET_COUNT_PLACEHOLDER: &str = "{worksheet_count}";
 pub const BAS_GUIDANCE: &str = "\n- get_bas_preparation_checklist prepares a monthly or quarterly 2026-27 BAS checklist. Each result includes the source dates for its checks and due dates.\n";
 pub const BUSINESS_DAYS_GUIDANCE: &str = "- calculate_business_days adds or counts Australian business days using payday-super-checker's verified holiday table in all_australia_payday_super or single_jurisdiction mode, refusing out-of-coverage dates and unresolved holidays.\n";
 pub const PART_IVC_GUIDANCE: &str = "- calculate_part_ivc_objection_deadline calculates Part IVC objection deadlines for original and amended income tax assessments under TAA 1953 s 14ZW(1)(aa), (1B) and (1BA), refusing other decision types and distinguishing s 14ZW(2) extension-of-time requests.\n";
+pub const PCG_2021_4_GUIDANCE: &str = "- score_pcg_2021_4_risk scores an individual professional practitioner's profit allocation risk zone under PCG 2021/4 using explicit Gateways 1 and 2 and the 2-factor or 3-factor scale (never scoring omitted Factor 3 as 0; Green zone is not a safe harbour).\n";
 
 pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
     let mut catalogue: Value = serde_json::from_str(include_str!("../data/catalogue.v1.json"))
@@ -27,9 +28,10 @@ pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
     tools.push(bas_checklist_tool(&dates));
     tools.push(business_days_tool(&dates));
     tools.push(part_ivc_tool(&dates));
+    tools.push(pcg_2021_4_tool(&dates));
     let instructions = &mut catalogue["initialize"]["instructions"];
     *instructions = json!(format!(
-        "{}{BAS_GUIDANCE}{BUSINESS_DAYS_GUIDANCE}{PART_IVC_GUIDANCE}",
+        "{}{BAS_GUIDANCE}{BUSINESS_DAYS_GUIDANCE}{PART_IVC_GUIDANCE}{PCG_2021_4_GUIDANCE}",
         instructions.as_str().unwrap()
     ));
     catalogue
@@ -234,6 +236,57 @@ fn part_ivc_tool(dates: &Value) -> Value {
             "required": ["assessment_type", "income_year", "notice_given_date", "review_period_years"]
         },
         "outputSchema": part_ivc_output_schema()
+    })
+}
+
+fn pcg_2021_4_output_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "ok": {"const": true},
+            "engine": {"const": "australian-tax-calculators"},
+            "engine_version": {"type": "string"},
+            "income_year": {"type": ["string", "null"]},
+            "status": {"type": "string", "enum": ["SCORED", "OUTSIDE_FRAMEWORK"]},
+            "scope_confirmed": {"type": "boolean"},
+            "gateway_outcome": {"type": "string", "enum": ["PASSED", "GATEWAY_FAILED", "SCOPE_NOT_CONFIRMED"]},
+            "gateway_1_passed": {"type": "boolean"},
+            "gateway_2_passed": {"type": "boolean"},
+            "failed_gateways": {"type": "array", "items": {"type": "string", "enum": ["gateway_1", "gateway_2"]}},
+            "scoring_scale": {"enum": ["2_factor", "3_factor", "paragraph_81_full_return", null]},
+            "risk_zone": {"enum": ["green", "amber", "red", null]},
+            "risk_level": {"enum": ["low", "moderate", "high", null]},
+            "percentages": {"anyOf": [{"type": "null"}, {"type": "object", "required": ["returned", "effective_tax_rate", "benchmark_share"], "properties": {"returned": {"type": "string"}, "effective_tax_rate": {"type": ["string", "null"]}, "benchmark_share": {"type": ["string", "null"]}}}]},
+            "scores": {"anyOf": [{"type": "null"}, {"type": "object", "required": ["factor_1", "factor_2", "factor_3", "aggregate"], "properties": {"factor_1": {"type": "integer"}, "factor_2": {"type": ["integer", "null"]}, "factor_3": {"type": ["integer", "null"]}, "aggregate": {"type": ["integer", "null"]}}}]},
+            "steps": {"type": "array", "items": {"type": "object", "required": ["id", "authority", "working"], "properties": {"id": {"type": "string"}, "authority": {"type": "string"}, "working": {"type": "string"}}}},
+            "summary": {"type": "string"},
+            "caveats": {"type": "array", "items": {"type": "string"}}
+        },
+        "required": ["ok", "engine", "engine_version", "income_year", "status", "scope_confirmed", "gateway_outcome", "gateway_1_passed", "gateway_2_passed", "failed_gateways", "scoring_scale", "risk_zone", "risk_level", "percentages", "scores", "steps", "summary", "caveats"]
+    })
+}
+
+fn pcg_2021_4_tool(dates: &Value) -> Value {
+    json!({
+        "name": "score_pcg_2021_4_risk",
+        "title": "Score PCG 2021/4 professional firm profit allocation risk",
+        "description": "Score an individual professional practitioner's (IPP's) profit allocation risk zone under ATO PCG 2021/4 (Table 1 and Table 2, 2022-23 to 2026-27). Requires explicit boolean scope_confirmed confirming all 4 non-gateway PCG 2021/4 para 28 conditions (which with Gateways 1 and 2 form the 6 para 28 criteria): (1) the IPP provides professional services to clients of the firm or is actively involved in managing the firm, (2) the IPP is an equity holder in the firm (directly or through an associated entity) with a legal or beneficial interest and entitlement to share in firm profits, (3) the firm's structure is legally effective, and (4) the income is not subject to PSI rules under ITAA 1997 Part 2-42 (Divisions 85-86); plus Gateways 1 (paras 39-46) and 2 (paras 47-59). Failing any returns OUTSIDE_FRAMEWORK with no risk zone. Evaluates 2-factor vs 3-factor thresholds without ever scoring an omitted Factor 3 as 0, applies paragraph 81 for 100% IPP return without requiring Factor 2, and states that Green zone is not a safe harbour.",
+        "annotations": dates["annotations"],
+        "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "scope_confirmed": {"type": "boolean", "description": "Required explicit boolean confirming all 4 non-gateway PCG 2021/4 paragraph 28 eligibility conditions (which with Gateways 1 and 2 form the 6 paragraph 28 criteria): (1) the IPP provides professional services to clients of the firm or is actively involved in managing the firm; (2) the IPP is an equity holder in the firm (directly or through an associated entity) with a legal or beneficial interest and entitlement to share in firm profits; (3) the firm's structure is legally effective; and (4) the income is not subject to the personal services income (PSI) rules under ITAA 1997 Part 2-42 (Divisions 85-86). Passing false returns OUTSIDE_FRAMEWORK."},
+                "gateway_1_passed": {"type": "boolean", "description": "Required explicit boolean: true if the arrangement satisfies PCG 2021/4 Gateway 1 (commercial rationale, paras 39-46); false places it outside the framework."},
+                "gateway_2_passed": {"type": "boolean", "description": "Required explicit boolean: true if the arrangement satisfies PCG 2021/4 Gateway 2 (no high-risk features, paras 47-59); false places it outside the framework."},
+                "ipp_profit_share_pct": {"type": ["number", "null"], "minimum": 0, "maximum": 100, "description": "Factor 1 percentage (0 to 100, up to 2 decimal places): proportion of profit entitlement from the whole of firm group returned in the hands of the IPP. Required when scope and both gateways pass."},
+                "effective_tax_rate_pct": {"type": ["number", "null"], "minimum": 0, "maximum": 100, "description": "Factor 2 percentage (0 to 100, up to 2 decimal places): total effective tax rate on firm income for the IPP and associated entities. Required when scope and gateways pass and ipp_profit_share_pct < 100; optional under paragraph 81 when ipp_profit_share_pct == 100."},
+                "benchmark_remuneration_pct": {"type": ["number", "null"], "minimum": 0, "maximum": 10000, "description": "Optional Factor 3 percentage (0 to 10000, up to 2 decimal places): IPP remuneration as a percentage of the commercial benchmark. Omit or pass null to evaluate on the 2-factor scale (never scored as 0)."},
+                "income_year": {"enum": ["2022-23", "2023-24", "2024-25", "2025-26", "2026-27", null], "description": "Optional income year in 2022-23 to 2026-27 (PCG 2021/4 applies from 1 July 2022); passed directly to the engine."}
+            },
+            "required": ["scope_confirmed", "gateway_1_passed", "gateway_2_passed"]
+        },
+        "outputSchema": pcg_2021_4_output_schema()
     })
 }
 

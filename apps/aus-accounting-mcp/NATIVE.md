@@ -388,6 +388,27 @@ New tools and command:
   TAA 1953 s 14ZW(2) extension-of-time requests are distinguished from the
   ordinary deadline. The native server supplies this tool.
 
+- `score_pcg_2021_4_risk` scores an individual professional practitioner's
+  (IPP's) profit allocation risk zone under ATO PCG 2021/4 (2022-23 to
+  2026-27), delegating Table 1 band scoring, Table 2 2-factor vs 3-factor
+  thresholds and paragraph 81 full-return handling to
+  `australian-tax-calculators`'s `pcg-2021-4` engine. `scope_confirmed`
+  (confirming all 4 non-gateway PCG 2021/4 paragraph 28 conditions, which with
+  Gateways 1 and 2 form the 6 paragraph 28 criteria: the IPP provides
+  professional services to clients of the firm or is actively involved in
+  managing the firm; the IPP is an equity holder in the firm, directly or
+  through an associated entity, with a legal or beneficial interest and
+  entitlement to share in firm profits; the firm's structure is legally
+  effective; and the income is not subject to the personal services income
+  (PSI) rules under ITAA 1997 Part 2-42, Divisions 85-86) and Gateways 1
+  (paragraphs 39-46) and 2 (paragraphs 47-59) must be supplied explicitly as
+  booleans (failing any returns
+  `OUTSIDE_FRAMEWORK` with no risk zone), paragraph 81 allows omitting Factor
+  2 when 100% of profit entitlement is returned to the IPP, omitting Factor 3
+  evaluates strictly on the 2-factor scale (never scoring Factor 3 as 0), and
+  every response states that Green zone is not a safe harbour. The native
+  server supplies this tool.
+
 - `get_reviewed_rate` returns one bundled, reviewed ATO rate or threshold for a
   date in 2025-26 or 2026-27, with its source page and verbatim quote. Any other
   date, a date outside the record's period or an unknown id is refused with no
