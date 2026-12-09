@@ -177,6 +177,7 @@ pub fn arguments(name: &str, input: &Value) -> Result<Value, String> {
         "get_bas_preparation_checklist"
             | "calculate_business_days"
             | "calculate_part_ivc_objection_deadline"
+            | "score_pcg_2021_4_risk"
     ) {
         return Ok(input.clone());
     }

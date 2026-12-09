@@ -11,6 +11,7 @@ mod gst;
 mod money;
 mod part_ivc;
 mod payday;
+mod pcg_2021_4;
 mod reviewed_rates;
 mod synthetic;
 pub(crate) mod tax;
@@ -56,6 +57,7 @@ fn evaluate_domain(name: &str, input: &Value) -> Result<Value, String> {
         "get_bas_preparation_checklist" => lodgment_calendar::api::evaluate("bas-checklist", input),
         "calculate_business_days" => business_days::evaluate(input),
         "calculate_part_ivc_objection_deadline" => part_ivc::evaluate(input),
+        "score_pcg_2021_4_risk" => pcg_2021_4::evaluate(input),
         "list_ato_benchmark_industries" => benchmarks::list(input),
         "get_ato_benchmarks" => benchmarks::compare(input),
         "calculate_tax_worksheet" => tax::calculate(input),

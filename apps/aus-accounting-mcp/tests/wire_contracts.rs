@@ -68,6 +68,7 @@ fn linked(request: &Value, mut expected: Value) -> Value {
                 ) + aus_accounting_mcp::contracts::BAS_GUIDANCE
                     + aus_accounting_mcp::contracts::BUSINESS_DAYS_GUIDANCE
                     + aus_accounting_mcp::contracts::PART_IVC_GUIDANCE
+                    + aus_accounting_mcp::contracts::PCG_2021_4_GUIDANCE
             );
         }
     }
@@ -95,6 +96,11 @@ fn linked(request: &Value, mut expected: Value) -> Value {
         );
         tools.push(
             aus_accounting_mcp::contracts::tool("calculate_part_ivc_objection_deadline")
+                .unwrap()
+                .clone(),
+        );
+        tools.push(
+            aus_accounting_mcp::contracts::tool("score_pcg_2021_4_risk")
                 .unwrap()
                 .clone(),
         );
@@ -135,6 +141,9 @@ fn linked(request: &Value, mut expected: Value) -> Value {
         )
         .unwrap()["description"]
             .clone();
+        reviews["score_pcg_2021_4_risk"] =
+            aus_accounting_mcp::contracts::tool("score_pcg_2021_4_risk").unwrap()["description"]
+                .clone();
     }
     if request["params"]["uri"] == "aus-accounting://disclaimer" {
         let text = expected.pointer_mut("/result/contents/0/text").unwrap();
@@ -490,7 +499,7 @@ fn unknown_arguments_and_expected_input_errors_leave_the_session_usable() {
             Some("misspelled_fact"),
         ));
     }
-    assert_eq!(cases.len(), 29);
+    assert_eq!(cases.len(), 30);
     let mut partial = payday.clone();
     partial["matched_amount"] = json!("50.00");
     cases.push((
@@ -553,7 +562,7 @@ fn unknown_arguments_and_expected_input_errors_leave_the_session_usable() {
         replay(vec![
             json!({"label":"original-boundary-errors-and-recovery","exchanges":exchanges})
         ]),
-        47
+        48
     );
 }
 
@@ -649,6 +658,7 @@ fn current_evaluation_answers_follow_actual_reference_calls_and_dependent_facts(
     assert!(registered.remove("get_bas_preparation_checklist"));
     assert!(registered.remove("calculate_business_days"));
     assert!(registered.remove("calculate_part_ivc_objection_deadline"));
+    assert!(registered.remove("score_pcg_2021_4_risk"));
     assert_eq!(selected, registered);
     let mut results: BTreeMap<String, Vec<Value>> = BTreeMap::new();
     replay_observed(
