@@ -392,11 +392,14 @@ New tools and command:
   (IPP's) profit allocation risk zone under ATO PCG 2021/4 (2022-23 to
   2026-27), delegating Table 1 band scoring, Table 2 2-factor vs 3-factor
   thresholds and paragraph 81 full-return handling to
-  `australian-tax-calculators`'s `pcg-2021-4` engine. `scope_confirmed` (all
-  PCG 2021/4 paragraph 28 eligibility conditions: legally effective firm
-  structure, IPP status with direct or indirect equity ownership, PSI
-  exclusion under ITAA 1997 Part 2-42 Divisions 85-86 and other applicable
-  paragraph 28 conditions) and Gateways 1 (paragraphs 39-46) and 2 (paragraphs
+  `australian-tax-calculators`'s `pcg-2021-4` engine. `scope_confirmed`
+  (confirming all 4 PCG 2021/4 paragraph 28 conditions: the IPP provides
+  professional services to clients of the firm or is actively involved in
+  managing the firm; the IPP and/or associated entities hold a legal or
+  beneficial interest in the firm with an entitlement to share in firm
+  profits; the firm's structure is legally effective; and the income is not
+  subject to the personal services income (PSI) rules under ITAA 1997 Part
+  2-42, Divisions 85-86) and Gateways 1 (paragraphs 39-46) and 2 (paragraphs
   47-59) must be supplied explicitly as booleans (failing any returns
   `OUTSIDE_FRAMEWORK` with no risk zone), paragraph 81 allows omitting Factor
   2 when 100% of profit entitlement is returned to the IPP, omitting Factor 3
