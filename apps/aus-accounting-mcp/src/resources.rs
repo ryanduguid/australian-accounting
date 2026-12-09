@@ -32,6 +32,10 @@ pub fn read(uri: &str) -> Result<Value, String> {
                     .clone();
             value["review_tools"]["calculate_business_days"] =
                 crate::contracts::tool("calculate_business_days").unwrap()["description"].clone();
+            value["review_tools"]["calculate_part_ivc_objection_deadline"] =
+                crate::contracts::tool("calculate_part_ivc_objection_deadline").unwrap()
+                    ["description"]
+                    .clone();
             value["calculation_worksheets"] = crate::adapters::tax::advertised_worksheets()?;
             for name in RETRIEVAL_FOLDERS {
                 let configured = std::env::var_os(name)
