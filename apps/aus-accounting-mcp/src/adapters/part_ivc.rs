@@ -8,10 +8,15 @@
 //! and Acts Interpretation Act 1901 ss 2G and 36).
 
 use australian_tax_calculators::{api, engine};
+use payday_super_checker::{
+    calendar::{self, DayStatus, Holiday},
+    py::Date,
+};
 use serde_json::{Map, Value, json};
 
 const SERVICE_CAVEAT: &str = "notice_given_date is caller-supplied; this tool never derives a service date from a notice issue date.";
-const HOLIDAY_CAVEAT: &str = "Acts Interpretation Act 1901 s 36(2) weekend shift to the next weekday is applied. Public holidays at the place of lodgment are not applied automatically; confirm local public holidays if the last day falls on one.";
+const REVIEW_PERIOD_CAVEAT: &str = "review_period_years is caller-confirmed; confirm ITAA 1936 s 170(1) exceptions, pre-2021-22 medium-business 4-year periods, and that ITAA 1936 s 170(1) item 3A's 4-year amendment window does not extend a 2-year objection period under TAA 1953 s 14ZW(1)(aa).";
+const HOLIDAY_CAVEAT: &str = "Acts Interpretation Act 1901 s 36(2) weekend rollover is always applied. State-wide and territory-wide public-holiday rollover is applied only when jurisdiction is supplied within verified calendar coverage; regional/local holidays are excluded and must be checked separately.";
 const SCOPE_CAVEAT: &str = "Covers original and amended income tax assessments under TAA 1953 s 14ZW(1)(aa), (1B) and (1BA) only (not GST, FBT, private rulings or other Part IVC decisions), assuming no special review-period exclusion (such as fraud or evasion) applies.";
 
 fn valid_income_year(raw: &str) -> Result<String, String> {
@@ -51,38 +56,29 @@ fn optional_date(map: &Map<String, Value>, field: &str) -> Result<Option<String>
     }
 }
 
-fn resolve_review_period(map: &Map<String, Value>) -> Result<(i64, &'static str), String> {
-    let explicit = match map.get("review_period_years") {
-        None | Some(Value::Null) => None,
-        Some(v) => match v.as_i64() {
-            Some(2) => Some(2),
-            Some(4) => Some(4),
-            _ => return Err("review_period_years must be 2 or 4".into()),
-        },
-    };
-    let classified = match map.get("taxpayer_classification") {
-        None | Some(Value::Null) => None,
-        Some(Value::String(s)) => match s.as_str() {
-            "individual" | "small_business_entity" | "medium_business_entity" => Some(2),
-            "other" => Some(4),
-            other => {
-                return Err(format!(
-                    "taxpayer_classification '{other}' is unsupported; use 'individual', 'small_business_entity', 'medium_business_entity' or 'other'"
-                ));
-            }
-        },
-        Some(_) => return Err("taxpayer_classification must be a string or null".into()),
-    };
-    match (explicit, classified) {
-        (Some(y), None) => Ok((y, "caller_supplied_review_period")),
-        (None, Some(y)) => Ok((y, "taxpayer_classification_assumption")),
-        (Some(e), Some(c)) if e == c => Ok((e, "caller_supplied_review_period")),
-        (Some(e), Some(c)) => Err(format!(
-            "review_period_years ({e}) conflicts with taxpayer_classification ({c} years); omit taxpayer_classification to override explicitly"
-        )),
-        (None, None) => {
-            Err("supply either review_period_years (2 or 4) or taxpayer_classification".into())
+fn resolve_review_period(map: &Map<String, Value>) -> Result<i64, String> {
+    match map.get("taxpayer_classification") {
+        None | Some(Value::Null) => {}
+        Some(Value::String(s))
+            if matches!(
+                s.as_str(),
+                "individual" | "small_business_entity" | "medium_business_entity" | "other"
+            ) => {}
+        Some(Value::String(other)) => {
+            return Err(format!(
+                "taxpayer_classification '{other}' is unsupported; use 'individual', 'small_business_entity', 'medium_business_entity' or 'other'"
+            ));
         }
+        Some(_) => return Err("taxpayer_classification must be a string or null".into()),
+    }
+    match map.get("review_period_years") {
+        None | Some(Value::Null) => Err(
+            "review_period_years (2 or 4) is required; confirm the applicable objection period under TAA 1953 s 14ZW(1)(aa) and ITAA 1936 s 170(1) — taxpayer_classification never substitutes for review_period_years because s 170(1) exceptions, pre-2021-22 medium-business 4-year periods and s 170(1) item 3A (whose 4-year amendment window does not extend the 2-year objection period) can change the statutory period"
+                .into(),
+        ),
+        Some(v) if v.as_i64() == Some(2) => Ok(2),
+        Some(v) if v.as_i64() == Some(4) => Ok(4),
+        Some(_) => Err("review_period_years must be 2 or 4".into()),
     }
 }
 
@@ -92,9 +88,13 @@ fn amended_request(
 ) -> Result<(Value, Option<String>), String> {
     let orig = require_date(map, "original_notice_given_date")?;
     let amended_before = match map.get("amended_before") {
-        None | Some(Value::Null) => false,
         Some(Value::Bool(b)) => *b,
-        Some(_) => return Err("amended_before must be a boolean or null".into()),
+        _ => {
+            return Err(
+                "amended_before (boolean) is required for 'amended_income_tax' under TAA 1953 s 14ZW(1C) to avoid silently misapplying a 4-year review period to a repeat amendment"
+                    .into(),
+            );
+        }
     };
     req["decision"] = json!("amended_assessment");
     req["original_notice_date"] = json!(orig);
@@ -143,21 +143,88 @@ fn build_engine_request(
     }
 }
 
-fn timeliness_value(as_at_date: Option<String>, last_day: &str) -> Option<Value> {
+fn holiday_json(h: &Holiday) -> Value {
+    json!({"date": h.day.isoformat(), "name": h.name, "jurisdictions": h.jurisdictions})
+}
+
+struct Rollover {
+    jurisdiction: Option<String>,
+    last_day: String,
+    checked: bool,
+    extended: bool,
+    applied: Vec<Value>,
+}
+
+fn unchecked(jurisdiction: Option<String>, weekend_last_day: &str) -> Rollover {
+    Rollover {
+        jurisdiction,
+        last_day: weekend_last_day.to_owned(),
+        checked: false,
+        extended: false,
+        applied: Vec::new(),
+    }
+}
+
+fn public_holiday_rollover(
+    map: &Map<String, Value>,
+    weekend_last_day: &str,
+) -> Result<Rollover, String> {
+    let jur = match map.get("jurisdiction") {
+        None | Some(Value::Null) => return Ok(unchecked(None, weekend_last_day)),
+        Some(Value::String(s)) => s.clone(),
+        Some(_) => {
+            return Err(
+                "jurisdiction must be an Australian state or territory code or null".into(),
+            );
+        }
+    };
+    let base = calendar::load_calendar(None).map_err(|e| e.message())?;
+    let cal = base.for_jurisdiction(&jur).map_err(|e| e.message())?;
+    let start = Date::fromisoformat(weekend_last_day).expect("engine returned YYYY-MM-DD");
+    let mut cur = start;
+    let mut applied = Vec::new();
+    loop {
+        if !(cal.verified_from..=cal.coverage_until).contains(&cur) {
+            return Ok(unchecked(Some(jur), weekend_last_day));
+        }
+        match cal.day_status(cur) {
+            DayStatus::BusinessDay => {
+                return Ok(Rollover {
+                    jurisdiction: Some(jur),
+                    last_day: cur.isoformat(),
+                    checked: true,
+                    extended: cur > start,
+                    applied,
+                });
+            }
+            DayStatus::Unresolved(_) => return Ok(unchecked(Some(jur), weekend_last_day)),
+            DayStatus::NonBusinessDay => {
+                if cur.weekday() < 5
+                    && let Some(h) = cal.holidays().find(|h| h.day == cur && !h.provisional)
+                {
+                    applied.push(holiday_json(h));
+                }
+                cur = cur.add_days(1).expect("valid date within coverage");
+            }
+        }
+    }
+}
+
+fn timeliness_value(as_at_date: Option<String>, last_day: &str, checked: bool) -> Option<Value> {
     as_at_date.map(|as_at| {
         let status = if as_at.as_str() <= last_day {
             "WITHIN_TIME"
-        } else {
+        } else if checked {
             "OUT_OF_TIME"
+        } else {
+            "CONDITIONAL_PUBLIC_HOLIDAY_CHECK_REQUIRED"
         };
         json!({"as_at_date": as_at, "status": status})
     })
 }
 
 pub fn evaluate(input: &Value) -> Result<Value, String> {
-    let map = input
-        .as_object()
-        .expect("check_arguments verified JSON object");
+    let map = input.as_object().expect("check_arguments verified object");
     let assessment_type = map
         .get("assessment_type")
         .and_then(Value::as_str)
@@ -169,34 +236,31 @@ pub fn evaluate(input: &Value) -> Result<Value, String> {
     )?;
     let notice_given_date = require_date(map, "notice_given_date")?;
     let as_at_date = optional_date(map, "as_at_date")?;
-    let (review_period_years, review_period_basis) = resolve_review_period(map)?;
-    let (engine_req, original_notice_given_date) = build_engine_request(
+    let review_period_years = resolve_review_period(map)?;
+    let (req, orig) = build_engine_request(
         map,
         assessment_type,
         &notice_given_date,
         review_period_years,
     )?;
-    let out = api::evaluate("objection-deadline", &engine_req)?;
+    let out = api::evaluate("objection-deadline", &req)?;
     let period_ends = out["period_ends"].as_str().unwrap();
-    let last_day = out["last_day"].as_str().unwrap();
+    let weekend_last = out["last_day"].as_str().unwrap();
+    let r = public_holiday_rollover(map, weekend_last)?;
     Ok(json!({
-        "ok": true,
-        "engine": "australian-tax-calculators",
-        "engine_version": engine::VERSION,
-        "assessment_type": assessment_type,
-        "income_year": income_year,
-        "notice_given_date": notice_given_date,
-        "original_notice_given_date": original_notice_given_date,
-        "review_period_years": review_period_years,
-        "review_period_basis": review_period_basis,
-        "provision": out["provision"],
-        "ordinary_period_ends": period_ends,
-        "last_day_to_lodge": last_day,
-        "weekend_extended": last_day != period_ends,
+        "ok": true, "engine": "australian-tax-calculators", "engine_version": engine::VERSION,
+        "assessment_type": assessment_type, "income_year": income_year,
+        "notice_given_date": notice_given_date, "original_notice_given_date": orig,
+        "review_period_years": review_period_years, "review_period_basis": "caller_supplied_review_period",
+        "jurisdiction": r.jurisdiction, "provision": out["provision"],
+        "ordinary_period_ends": period_ends, "last_day_to_lodge": r.last_day,
+        "weekend_extended": weekend_last != period_ends,
+        "public_holidays_checked": r.checked, "public_holiday_extended": r.extended,
+        "public_holidays_applied": r.applied,
         "amended_60_day_ends": out.get("amended_notice_period_ends").cloned().unwrap_or(Value::Null),
         "original_period_ends": out.get("original_notice_period_ends").cloned().unwrap_or(Value::Null),
-        "timeliness": timeliness_value(as_at_date, last_day),
+        "timeliness": timeliness_value(as_at_date, &r.last_day, r.checked),
         "extension_of_time_note": out["late_objection"],
-        "caveats": [SERVICE_CAVEAT, HOLIDAY_CAVEAT, SCOPE_CAVEAT],
+        "caveats": [SERVICE_CAVEAT, REVIEW_PERIOD_CAVEAT, HOLIDAY_CAVEAT, SCOPE_CAVEAT],
     }))
 }
