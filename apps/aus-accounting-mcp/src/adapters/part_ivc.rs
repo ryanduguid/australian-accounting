@@ -9,14 +9,14 @@
 
 use australian_tax_calculators::{api, engine};
 use payday_super_checker::{
-    calendar::{self, DayStatus, Holiday},
+    calendar::{self, DayStatus, Holiday, STATE_JURISDICTIONS},
     py::Date,
 };
 use serde_json::{Map, Value, json};
 
 const SERVICE_CAVEAT: &str = "notice_given_date is caller-supplied; this tool never derives a service date from a notice issue date.";
 const REVIEW_PERIOD_CAVEAT: &str = "review_period_years is caller-confirmed; confirm ITAA 1936 s 170(1) exceptions, pre-2021-22 medium-business 4-year periods, and that ITAA 1936 s 170(1) item 3A's 4-year amendment window does not extend a 2-year objection period under TAA 1953 s 14ZW(1)(aa).";
-const HOLIDAY_CAVEAT: &str = "Acts Interpretation Act 1901 s 36(2) weekend rollover is always applied. State-wide and territory-wide public-holiday rollover is applied only when jurisdiction is supplied within verified calendar coverage; regional/local holidays are excluded and must be checked separately.";
+const HOLIDAY_CAVEAT: &str = "TAA 1953 Schedule 1 s 388-52 (with ITAA 1997 s 995-1) and Acts Interpretation Act 1901 s 36(2) nationwide weekend and state/territory-wide public-holiday rollover is applied within verified calendar coverage regardless of jurisdiction. Regional/local public holidays and qualifying office closures under AIA 1901 s 36(3) are not in the bundled table; definitive OUT_OF_TIME requires settled nationwide coverage and confirm_no_local_holiday_or_office_closure: true.";
 const SCOPE_CAVEAT: &str = "Covers original and amended income tax assessments under TAA 1953 s 14ZW(1)(aa), (1B) and (1BA) only (not GST, FBT, private rulings or other Part IVC decisions), assuming no special review-period exclusion (such as fraud or evasion) applies.";
 
 fn valid_income_year(raw: &str) -> Result<String, String> {
@@ -155,13 +155,22 @@ struct Rollover {
     applied: Vec<Value>,
 }
 
-fn unchecked(jurisdiction: Option<String>, weekend_last_day: &str) -> Rollover {
-    Rollover {
-        jurisdiction,
-        last_day: weekend_last_day.to_owned(),
-        checked: false,
-        extended: false,
-        applied: Vec::new(),
+fn optional_jurisdiction(map: &Map<String, Value>) -> Result<Option<String>, String> {
+    match map.get("jurisdiction") {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(s)) if STATE_JURISDICTIONS.contains(&s.as_str()) => Ok(Some(s.clone())),
+        Some(_) => Err(format!(
+            "jurisdiction must be one of {} or null",
+            STATE_JURISDICTIONS.join(", ")
+        )),
+    }
+}
+
+fn optional_bool(map: &Map<String, Value>, field: &str) -> Result<bool, String> {
+    match map.get(field) {
+        None | Some(Value::Null) => Ok(false),
+        Some(Value::Bool(b)) => Ok(*b),
+        Some(_) => Err(format!("{field} must be a boolean or null")),
     }
 }
 
@@ -169,35 +178,18 @@ fn public_holiday_rollover(
     map: &Map<String, Value>,
     weekend_last_day: &str,
 ) -> Result<Rollover, String> {
-    let jur = match map.get("jurisdiction") {
-        None | Some(Value::Null) => return Ok(unchecked(None, weekend_last_day)),
-        Some(Value::String(s)) => s.clone(),
-        Some(_) => {
-            return Err(
-                "jurisdiction must be an Australian state or territory code or null".into(),
-            );
-        }
-    };
-    let base = calendar::load_calendar(None).map_err(|e| e.message())?;
-    let cal = base.for_jurisdiction(&jur).map_err(|e| e.message())?;
+    let jurisdiction = optional_jurisdiction(map)?;
+    let cal = calendar::load_calendar(None).map_err(|e| e.message())?;
     let start = Date::fromisoformat(weekend_last_day).expect("engine returned YYYY-MM-DD");
     let mut cur = start;
     let mut applied = Vec::new();
-    loop {
+    let checked = loop {
         if !(cal.verified_from..=cal.coverage_until).contains(&cur) {
-            return Ok(unchecked(Some(jur), weekend_last_day));
+            break false;
         }
         match cal.day_status(cur) {
-            DayStatus::BusinessDay => {
-                return Ok(Rollover {
-                    jurisdiction: Some(jur),
-                    last_day: cur.isoformat(),
-                    checked: true,
-                    extended: cur > start,
-                    applied,
-                });
-            }
-            DayStatus::Unresolved(_) => return Ok(unchecked(Some(jur), weekend_last_day)),
+            DayStatus::BusinessDay => break true,
+            DayStatus::Unresolved(_) => break false,
             DayStatus::NonBusinessDay => {
                 if cur.weekday() < 5
                     && let Some(h) = cal.holidays().find(|h| h.day == cur && !h.provisional)
@@ -207,14 +199,21 @@ fn public_holiday_rollover(
                 cur = cur.add_days(1).expect("valid date within coverage");
             }
         }
-    }
+    };
+    Ok(Rollover {
+        jurisdiction,
+        last_day: cur.isoformat(),
+        checked,
+        extended: cur > start,
+        applied,
+    })
 }
 
-fn timeliness_value(as_at_date: Option<String>, last_day: &str, checked: bool) -> Option<Value> {
+fn timeliness_value(as_at_date: Option<String>, last_day: &str, definitive: bool) -> Option<Value> {
     as_at_date.map(|as_at| {
         let status = if as_at.as_str() <= last_day {
             "WITHIN_TIME"
-        } else if checked {
+        } else if definitive {
             "OUT_OF_TIME"
         } else {
             "CONDITIONAL_PUBLIC_HOLIDAY_CHECK_REQUIRED"
@@ -236,6 +235,7 @@ pub fn evaluate(input: &Value) -> Result<Value, String> {
     )?;
     let notice_given_date = require_date(map, "notice_given_date")?;
     let as_at_date = optional_date(map, "as_at_date")?;
+    let local_confirmed = optional_bool(map, "confirm_no_local_holiday_or_office_closure")?;
     let review_period_years = resolve_review_period(map)?;
     let (req, orig) = build_engine_request(
         map,
@@ -257,9 +257,10 @@ pub fn evaluate(input: &Value) -> Result<Value, String> {
         "weekend_extended": weekend_last != period_ends,
         "public_holidays_checked": r.checked, "public_holiday_extended": r.extended,
         "public_holidays_applied": r.applied,
+        "local_holidays_and_office_closures_confirmed": local_confirmed,
         "amended_60_day_ends": out.get("amended_notice_period_ends").cloned().unwrap_or(Value::Null),
         "original_period_ends": out.get("original_notice_period_ends").cloned().unwrap_or(Value::Null),
-        "timeliness": timeliness_value(as_at_date, &r.last_day, r.checked),
+        "timeliness": timeliness_value(as_at_date, &r.last_day, r.checked && local_confirmed),
         "extension_of_time_note": out["late_objection"],
         "caveats": [SERVICE_CAVEAT, REVIEW_PERIOD_CAVEAT, HOLIDAY_CAVEAT, SCOPE_CAVEAT],
     }))

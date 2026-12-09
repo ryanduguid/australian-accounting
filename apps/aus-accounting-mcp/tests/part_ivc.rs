@@ -45,8 +45,7 @@ fn original_income_tax_two_and_four_year_deadlines_and_leap_years() {
     assert_eq!(two_yr["public_holidays_checked"], false);
     assert_eq!(two_yr["timeliness"]["status"], "WITHIN_TIME");
 
-    // 4-year with optional non-binding taxpayer_classification ("individual" under s 170(1) exception);
-    // out-of-coverage 2028-02-29 returns conditional timeliness when as_at_date > last_day.
+    // 4-year out-of-coverage 2028-02-29 stays conditional even when local_confirmed is true.
     let four_yr = call_ok(json!({
         "assessment_type": "original_income_tax",
         "income_year": "2023-24",
@@ -54,6 +53,7 @@ fn original_income_tax_two_and_four_year_deadlines_and_leap_years() {
         "review_period_years": 4,
         "taxpayer_classification": "individual",
         "jurisdiction": "NSW",
+        "confirm_no_local_holiday_or_office_closure": true,
         "as_at_date": "2028-03-01"
     }));
     assert_eq!(four_yr["provision"], "subparagraph 14ZW(1)(aa)(ii)");
@@ -77,71 +77,87 @@ fn original_income_tax_two_and_four_year_deadlines_and_leap_years() {
 }
 
 #[test]
-fn public_holiday_rollover_and_timeliness_with_and_without_jurisdiction() {
-    // 2024-10-05 + 2y = 2026-10-05 (Mon, NSW Labour Day) -> rolls to Tue 2026-10-06.
-    let nsw = call_ok(json!({
-        "assessment_type": "original_income_tax",
-        "income_year": "2023-24",
-        "notice_given_date": "2024-10-05",
-        "review_period_years": 2,
-        "jurisdiction": "NSW",
-        "as_at_date": "2026-10-06"
-    }));
-    assert_eq!(nsw["last_day_to_lodge"], "2026-10-06");
-    assert_eq!(nsw["weekend_extended"], false);
-    assert_eq!(nsw["public_holidays_checked"], true);
-    assert_eq!(nsw["public_holiday_extended"], true);
-    assert_eq!(nsw["public_holidays_applied"][0]["date"], "2026-10-05");
-    assert_eq!(nsw["timeliness"]["status"], "WITHIN_TIME");
-
-    // Day after verified NSW rolled deadline -> definitive OUT_OF_TIME.
-    let nsw_late = call_ok(json!({
-        "assessment_type": "original_income_tax",
-        "income_year": "2023-24",
-        "notice_given_date": "2024-10-05",
-        "review_period_years": 2,
-        "jurisdiction": "NSW",
-        "as_at_date": "2026-10-07"
-    }));
-    assert_eq!(nsw_late["timeliness"]["status"], "OUT_OF_TIME");
-
-    // Friday public holiday (2026-09-25 VIC AFL Grand Final Friday) rolls across weekend to Mon 2026-09-28.
-    let vic = call_ok(json!({
+fn nationwide_public_holiday_rollover_applies_across_jurisdictions() {
+    // Cross-jurisdiction: NSW caller whose deadline lands on VIC AFL Grand Final Friday (2026-09-25)
+    // rolls across the weekend to Mon 2026-09-28 under TAA 1953 Sch 1 s 388-52 + ITAA 1997 s 995-1.
+    let nsw_on_vic_holiday = call_ok(json!({
         "assessment_type": "original_income_tax",
         "income_year": "2023-24",
         "notice_given_date": "2024-09-25",
         "review_period_years": 2,
-        "jurisdiction": "VIC",
+        "jurisdiction": "NSW",
         "as_at_date": "2026-09-28"
     }));
-    assert_eq!(vic["last_day_to_lodge"], "2026-09-28");
-    assert_eq!(vic["public_holidays_applied"][0]["date"], "2026-09-25");
-    assert_eq!(vic["timeliness"]["status"], "WITHIN_TIME");
+    assert_eq!(nsw_on_vic_holiday["last_day_to_lodge"], "2026-09-28");
+    assert_eq!(nsw_on_vic_holiday["public_holiday_extended"], true);
+    assert_eq!(
+        nsw_on_vic_holiday["public_holidays_applied"][0]["date"],
+        "2026-09-25"
+    );
+    assert_eq!(nsw_on_vic_holiday["timeliness"]["status"], "WITHIN_TIME");
+
+    // Cross-jurisdiction settled nationwide rollover: NSW caller on NT Picnic Day (2026-08-03) rolls to Tue 2026-08-04.
+    let nsw_on_nt_holiday = call_ok(json!({
+        "assessment_type": "original_income_tax",
+        "income_year": "2023-24",
+        "notice_given_date": "2024-08-03",
+        "review_period_years": 2,
+        "jurisdiction": "NSW",
+        "as_at_date": "2026-08-04"
+    }));
+    assert_eq!(nsw_on_nt_holiday["last_day_to_lodge"], "2026-08-04");
+    assert_eq!(nsw_on_nt_holiday["public_holidays_checked"], true);
+    assert_eq!(nsw_on_nt_holiday["public_holiday_extended"], true);
+    assert_eq!(
+        nsw_on_nt_holiday["public_holidays_applied"][0]["date"],
+        "2026-08-03"
+    );
+    assert_eq!(nsw_on_nt_holiday["timeliness"]["status"], "WITHIN_TIME");
 }
 
 #[test]
-fn unchecked_or_unresolved_public_holidays_return_conditional_timeliness() {
-    // Omitted jurisdiction: 2026-10-06 is after 2026-10-05 but must NOT return false OUT_OF_TIME.
-    let no_jur = call_ok(json!({
+fn out_of_time_requires_local_confirmation_and_settled_nationwide_coverage() {
+    // Settled nationwide rollover (2026-10-05 -> 2026-10-06) with local confirmation omitted -> conditional.
+    let unconfirmed = call_ok(json!({
         "assessment_type": "original_income_tax",
         "income_year": "2023-24",
         "notice_given_date": "2024-10-05",
         "review_period_years": 2,
-        "as_at_date": "2026-10-06"
+        "as_at_date": "2026-10-07"
     }));
-    assert_eq!(no_jur["public_holidays_checked"], false);
+    assert_eq!(unconfirmed["last_day_to_lodge"], "2026-10-06");
+    assert_eq!(unconfirmed["public_holidays_checked"], true);
     assert_eq!(
-        no_jur["timeliness"]["status"],
+        unconfirmed["local_holidays_and_office_closures_confirmed"],
+        false
+    );
+    assert_eq!(
+        unconfirmed["timeliness"]["status"],
         "CONDITIONAL_PUBLIC_HOLIDAY_CHECK_REQUIRED"
     );
 
-    // Unresolved holiday (2026-09-28 WA King's Birthday) -> unchecked & conditional timeliness.
+    // Same deadline with explicit confirm_no_local_holiday_or_office_closure: true -> definitive OUT_OF_TIME.
+    let confirmed = call_ok(json!({
+        "assessment_type": "original_income_tax",
+        "income_year": "2023-24",
+        "notice_given_date": "2024-10-05",
+        "review_period_years": 2,
+        "confirm_no_local_holiday_or_office_closure": true,
+        "as_at_date": "2026-10-07"
+    }));
+    assert_eq!(
+        confirmed["local_holidays_and_office_closures_confirmed"],
+        true
+    );
+    assert_eq!(confirmed["timeliness"]["status"], "OUT_OF_TIME");
+
+    // Unresolved nationwide holiday (2026-09-28 WA King's Birthday) stays conditional even when local confirmation is true.
     let unresolved = call_ok(json!({
         "assessment_type": "original_income_tax",
         "income_year": "2023-24",
         "notice_given_date": "2024-09-28",
         "review_period_years": 2,
-        "jurisdiction": "WA",
+        "confirm_no_local_holiday_or_office_closure": true,
         "as_at_date": "2026-09-29"
     }));
     assert_eq!(unresolved["public_holidays_checked"], false);
@@ -255,8 +271,8 @@ fn invalid_review_period_jurisdiction_and_amended_fields_refuse_explicitly() {
             "jurisdiction",
         ),
         (
-            json!({"assessment_type":"original_income_tax","income_year":"2025-26","notice_given_date":"2026-08-01","review_period_years":2,"jurisdiction":1}),
-            "jurisdiction",
+            json!({"assessment_type":"original_income_tax","income_year":"2025-26","notice_given_date":"2026-08-01","review_period_years":2,"confirm_no_local_holiday_or_office_closure":"yes"}),
+            "confirm_no_local_holiday_or_office_closure",
         ),
         (
             json!({"assessment_type":"original_income_tax","income_year":"2025-26","notice_given_date":"2026-08-01","review_period_years":2,"original_notice_given_date":"2026-07-01"}),

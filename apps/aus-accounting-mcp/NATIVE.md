@@ -374,17 +374,19 @@ New tools and command:
 
 - `calculate_part_ivc_objection_deadline` calculates the ordinary statutory
   Part IVC objection deadline for an original or amended income tax assessment
-  under TAA 1953 s 14ZW(1)(aa), (1B) and (1BA) with Acts Interpretation Act
-  1901 ss 2G and 36(2) weekend rollover and optional state/territory
-  public-holiday rollover within verified calendar coverage, delegating date
-  arithmetic to `australian-tax-calculators`'s `objection-deadline` engine.
+  under TAA 1953 s 14ZW(1)(aa), (1B) and (1BA) with TAA 1953 Schedule 1
+  s 388-52 (ITAA 1997 s 995-1) and Acts Interpretation Act 1901 ss 2G and
+  36(2) nationwide weekend and state/territory public-holiday rollover within
+  verified calendar coverage, delegating date arithmetic to
+  `australian-tax-calculators`'s `objection-deadline` engine.
   `review_period_years` (and `amended_before` for amended assessments under
   s 14ZW(1C)) must be supplied explicitly, unsupported decision types (GST,
   FBT, private rulings, other Part IVC decisions) are refused explicitly,
-  `notice_given_date` is never derived from an issue date, timeliness returns
-  conditional status whenever public holidays are unchecked, and TAA 1953
-  s 14ZW(2) extension-of-time requests are distinguished from the ordinary
-  deadline. The native server supplies this tool.
+  `notice_given_date` is never derived from an issue date, definitive
+  `OUT_OF_TIME` requires settled nationwide holiday coverage and explicit
+  `confirm_no_local_holiday_or_office_closure: true` (AIA 1901 s 36(3)), and
+  TAA 1953 s 14ZW(2) extension-of-time requests are distinguished from the
+  ordinary deadline. The native server supplies this tool.
 
 - `get_reviewed_rate` returns one bundled, reviewed ATO rate or threshold for a
   date in 2025-26 or 2026-27, with its source page and verbatim quote. Any other
