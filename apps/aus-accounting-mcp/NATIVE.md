@@ -393,14 +393,16 @@ New tools and command:
   2026-27), delegating Table 1 band scoring, Table 2 2-factor vs 3-factor
   thresholds and paragraph 81 full-return handling to
   `australian-tax-calculators`'s `pcg-2021-4` engine. `scope_confirmed`
-  (confirming all 4 PCG 2021/4 paragraph 28 conditions: the IPP provides
+  (confirming all 4 non-gateway PCG 2021/4 paragraph 28 conditions, which with
+  Gateways 1 and 2 form the 6 paragraph 28 criteria: the IPP provides
   professional services to clients of the firm or is actively involved in
-  managing the firm; the IPP and/or associated entities hold a legal or
-  beneficial interest in the firm with an entitlement to share in firm
-  profits; the firm's structure is legally effective; and the income is not
-  subject to the personal services income (PSI) rules under ITAA 1997 Part
-  2-42, Divisions 85-86) and Gateways 1 (paragraphs 39-46) and 2 (paragraphs
-  47-59) must be supplied explicitly as booleans (failing any returns
+  managing the firm; the IPP is an equity holder in the firm, directly or
+  through an associated entity, with a legal or beneficial interest and
+  entitlement to share in firm profits; the firm's structure is legally
+  effective; and the income is not subject to the personal services income
+  (PSI) rules under ITAA 1997 Part 2-42, Divisions 85-86) and Gateways 1
+  (paragraphs 39-46) and 2 (paragraphs 47-59) must be supplied explicitly as
+  booleans (failing any returns
   `OUTSIDE_FRAMEWORK` with no risk zone), paragraph 81 allows omitting Factor
   2 when 100% of profit entitlement is returned to the IPP, omitting Factor 3
   evaluates strictly on the 2-factor scale (never scoring Factor 3 as 0), and
