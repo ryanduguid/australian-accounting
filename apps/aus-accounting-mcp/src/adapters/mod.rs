@@ -9,6 +9,7 @@ mod div7a;
 pub(crate) mod freshness;
 mod gst;
 mod money;
+mod part_ivc;
 mod payday;
 mod reviewed_rates;
 mod synthetic;
@@ -54,6 +55,7 @@ fn evaluate_domain(name: &str, input: &Value) -> Result<Value, String> {
         "get_lodgment_due_dates" => lodgment(input),
         "get_bas_preparation_checklist" => lodgment_calendar::api::evaluate("bas-checklist", input),
         "calculate_business_days" => business_days::evaluate(input),
+        "calculate_part_ivc_objection_deadline" => part_ivc::evaluate(input),
         "list_ato_benchmark_industries" => benchmarks::list(input),
         "get_ato_benchmarks" => benchmarks::compare(input),
         "calculate_tax_worksheet" => tax::calculate(input),

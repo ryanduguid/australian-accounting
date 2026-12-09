@@ -291,6 +291,10 @@ fn frozen_resource_contracts() {
                 aus_accounting_mcp::contracts::tool("get_bas_preparation_checklist").unwrap()["description"].clone();
             expected["review_tools"]["calculate_business_days"] =
                 aus_accounting_mcp::contracts::tool("calculate_business_days").unwrap()["description"].clone();
+            expected["review_tools"]["calculate_part_ivc_objection_deadline"] =
+                aus_accounting_mcp::contracts::tool("calculate_part_ivc_objection_deadline")
+                    .unwrap()["description"]
+                    .clone();
             for (kind, entry) in expected["calculation_worksheets"].as_object_mut().unwrap() {
                 engine::catalogue(kind, entry);
             }

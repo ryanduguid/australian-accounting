@@ -172,7 +172,12 @@ fn boolean(
 
 pub fn arguments(name: &str, input: &Value) -> Result<Value, String> {
     // Native-only tools delegate the exact JSON request to their own strict validators.
-    if name == "get_bas_preparation_checklist" || name == "calculate_business_days" {
+    if matches!(
+        name,
+        "get_bas_preparation_checklist"
+            | "calculate_business_days"
+            | "calculate_part_ivc_objection_deadline"
+    ) {
         return Ok(input.clone());
     }
     let rule = &RULES[name];

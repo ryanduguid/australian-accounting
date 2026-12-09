@@ -10,6 +10,7 @@ use std::sync::LazyLock;
 const WORKSHEET_COUNT_PLACEHOLDER: &str = "{worksheet_count}";
 pub const BAS_GUIDANCE: &str = "\n- get_bas_preparation_checklist prepares a monthly or quarterly 2026-27 BAS checklist. Each result includes the source dates for its checks and due dates.\n";
 pub const BUSINESS_DAYS_GUIDANCE: &str = "- calculate_business_days adds or counts Australian business days using payday-super-checker's verified holiday table in all_australia_payday_super or single_jurisdiction mode, refusing out-of-coverage dates and unresolved holidays.\n";
+pub const PART_IVC_GUIDANCE: &str = "- calculate_part_ivc_objection_deadline calculates Part IVC objection deadlines for original and amended income tax assessments under TAA 1953 s 14ZW(1)(aa), (1B) and (1BA), refusing other decision types and distinguishing s 14ZW(2) extension-of-time requests.\n";
 
 pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
     let mut catalogue: Value = serde_json::from_str(include_str!("../data/catalogue.v1.json"))
@@ -25,9 +26,10 @@ pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
         .clone();
     tools.push(bas_checklist_tool(&dates));
     tools.push(business_days_tool(&dates));
+    tools.push(part_ivc_tool(&dates));
     let instructions = &mut catalogue["initialize"]["instructions"];
     *instructions = json!(format!(
-        "{}{BAS_GUIDANCE}{BUSINESS_DAYS_GUIDANCE}",
+        "{}{BAS_GUIDANCE}{BUSINESS_DAYS_GUIDANCE}{PART_IVC_GUIDANCE}",
         instructions.as_str().unwrap()
     ));
     catalogue
@@ -172,6 +174,71 @@ fn business_days_tool(dates: &Value) -> Value {
             "required": ["operation", "mode", "start_date"]
         },
         "outputSchema": business_days_output_schema()
+    })
+}
+
+fn part_ivc_output_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "ok": {"const": true},
+            "engine": {"const": "australian-tax-calculators"},
+            "engine_version": {"type": "string"},
+            "assessment_type": {"type": "string", "enum": ["original_income_tax", "amended_income_tax"]},
+            "income_year": {"type": "string"},
+            "notice_given_date": {"type": "string", "format": "date"},
+            "original_notice_given_date": {"type": ["string", "null"], "format": "date"},
+            "review_period_years": {"type": "integer", "enum": [2, 4]},
+            "review_period_basis": {"type": "string", "enum": ["caller_supplied_review_period", "taxpayer_classification_assumption"]},
+            "provision": {"type": "string"},
+            "ordinary_period_ends": {"type": "string", "format": "date"},
+            "last_day_to_lodge": {"type": "string", "format": "date"},
+            "weekend_extended": {"type": "boolean"},
+            "amended_60_day_ends": {"type": ["string", "null"], "format": "date"},
+            "original_period_ends": {"type": ["string", "null"], "format": "date"},
+            "timeliness": {
+                "anyOf": [
+                    {"type": "null"},
+                    {
+                        "type": "object",
+                        "required": ["as_at_date", "status"],
+                        "properties": {
+                            "as_at_date": {"type": "string", "format": "date"},
+                            "status": {"type": "string", "enum": ["WITHIN_TIME", "OUT_OF_TIME"]}
+                        }
+                    }
+                ]
+            },
+            "extension_of_time_note": {"type": "string"},
+            "caveats": {"type": "array", "items": {"type": "string"}}
+        },
+        "required": ["ok", "engine", "engine_version", "assessment_type", "income_year", "notice_given_date", "original_notice_given_date", "review_period_years", "review_period_basis", "provision", "ordinary_period_ends", "last_day_to_lodge", "weekend_extended", "amended_60_day_ends", "original_period_ends", "timeliness", "extension_of_time_note", "caveats"]
+    })
+}
+
+fn part_ivc_tool(dates: &Value) -> Value {
+    json!({
+        "name": "calculate_part_ivc_objection_deadline",
+        "title": "Calculate Part IVC income tax objection deadline",
+        "description": "Calculate the ordinary statutory Part IVC objection deadline for an original or amended income tax assessment under TAA 1953 s 14ZW(1)(aa), (1B) and (1BA) with Acts Interpretation Act 1901 ss 2G and 36(2) weekend rollover. Refuses unsupported decision types (GST, FBT, private rulings, other decisions) and distinguishes TAA 1953 s 14ZW(2) extension-of-time requests.",
+        "annotations": dates["annotations"],
+        "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "assessment_type": {"type": "string", "enum": ["original_income_tax", "amended_income_tax"], "description": "Supported income tax assessment type: 'original_income_tax' or 'amended_income_tax' (other Part IVC decisions are refused)."},
+                "income_year": {"type": "string", "maxLength": 7, "description": "Income year of the assessment as consecutive calendar years, e.g. '2025-26'."},
+                "notice_given_date": {"type": "string", "format": "date", "maxLength": 10, "description": "Date the notice of assessment (or amended assessment) was given/served in strict ISO YYYY-MM-DD format; never derived from an issue date."},
+                "review_period_years": {"enum": [2, 4, null], "description": "Caller-supplied applicable review period (2 or 4 years under ITAA 1936 s 170(1)); supply this or taxpayer_classification."},
+                "taxpayer_classification": {"enum": ["individual", "small_business_entity", "medium_business_entity", "other", null], "description": "Optional taxpayer classification used to infer the 2-year or 4-year review period when review_period_years is omitted."},
+                "original_notice_given_date": {"type": ["string", "null"], "format": "date", "maxLength": 10, "description": "Required strict ISO YYYY-MM-DD date notice of the assessment being amended was given when assessment_type is 'amended_income_tax'; omit or pass null otherwise."},
+                "amended_before": {"type": ["boolean", "null"], "description": "Optional boolean for 'amended_income_tax' indicating whether the assessment being amended had itself been amended before (defaults to false)."},
+                "first_notice_given_date": {"type": ["string", "null"], "format": "date", "maxLength": 10, "description": "Strict ISO YYYY-MM-DD date of the first assessment's notice, required under s 14ZW(1C) only when amended_before is true and review_period_years is 4."},
+                "as_at_date": {"type": ["string", "null"], "format": "date", "maxLength": 10, "description": "Optional strict ISO YYYY-MM-DD evaluation date to classify the objection as WITHIN_TIME or OUT_OF_TIME."}
+            },
+            "required": ["assessment_type", "income_year", "notice_given_date"]
+        },
+        "outputSchema": part_ivc_output_schema()
     })
 }
 
