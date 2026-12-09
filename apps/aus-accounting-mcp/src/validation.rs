@@ -171,8 +171,8 @@ fn boolean(
 }
 
 pub fn arguments(name: &str, input: &Value) -> Result<Value, String> {
-    // This native-only tool delegates the exact JSON request to the engine's validator.
-    if name == "get_bas_preparation_checklist" {
+    // Native-only tools delegate the exact JSON request to their own strict validators.
+    if name == "get_bas_preparation_checklist" || name == "calculate_business_days" {
         return Ok(input.clone());
     }
     let rule = &RULES[name];

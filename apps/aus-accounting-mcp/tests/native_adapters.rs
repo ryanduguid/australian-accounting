@@ -289,6 +289,8 @@ fn frozen_resource_contracts() {
         if uri == "aus-accounting://scope" {
             expected["review_tools"]["get_bas_preparation_checklist"] =
                 aus_accounting_mcp::contracts::tool("get_bas_preparation_checklist").unwrap()["description"].clone();
+            expected["review_tools"]["calculate_business_days"] =
+                aus_accounting_mcp::contracts::tool("calculate_business_days").unwrap()["description"].clone();
             for (kind, entry) in expected["calculation_worksheets"].as_object_mut().unwrap() {
                 engine::catalogue(kind, entry);
             }

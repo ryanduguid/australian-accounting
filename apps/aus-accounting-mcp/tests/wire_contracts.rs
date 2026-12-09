@@ -66,6 +66,7 @@ fn linked(request: &Value, mut expected: Value) -> Value {
                     "covers fourteen bounded worksheets",
                     "covers 14 bounded worksheets",
                 ) + aus_accounting_mcp::contracts::BAS_GUIDANCE
+                    + aus_accounting_mcp::contracts::BUSINESS_DAYS_GUIDANCE
             );
         }
     }
@@ -83,6 +84,11 @@ fn linked(request: &Value, mut expected: Value) -> Value {
         ));
         tools.push(
             aus_accounting_mcp::contracts::tool("get_bas_preparation_checklist")
+                .unwrap()
+                .clone(),
+        );
+        tools.push(
+            aus_accounting_mcp::contracts::tool("calculate_business_days")
                 .unwrap()
                 .clone(),
         );
@@ -115,6 +121,9 @@ fn linked(request: &Value, mut expected: Value) -> Value {
         )
         .unwrap()["description"]
             .clone();
+        reviews["calculate_business_days"] =
+            aus_accounting_mcp::contracts::tool("calculate_business_days").unwrap()["description"]
+                .clone();
     }
     if request["params"]["uri"] == "aus-accounting://disclaimer" {
         let text = expected.pointer_mut("/result/contents/0/text").unwrap();
@@ -470,7 +479,7 @@ fn unknown_arguments_and_expected_input_errors_leave_the_session_usable() {
             Some("misspelled_fact"),
         ));
     }
-    assert_eq!(cases.len(), 27);
+    assert_eq!(cases.len(), 28);
     let mut partial = payday.clone();
     partial["matched_amount"] = json!("50.00");
     cases.push((
@@ -533,7 +542,7 @@ fn unknown_arguments_and_expected_input_errors_leave_the_session_usable() {
         replay(vec![
             json!({"label":"original-boundary-errors-and-recovery","exchanges":exchanges})
         ]),
-        45
+        46
     );
 }
 
@@ -627,6 +636,7 @@ fn current_evaluation_answers_follow_actual_reference_calls_and_dependent_facts(
     // The shared evaluation corpus predates the native-only BAS checklist. Its three
     // engine fixtures and refused calls are exercised by the separate stdio test above.
     assert!(registered.remove("get_bas_preparation_checklist"));
+    assert!(registered.remove("calculate_business_days"));
     assert_eq!(selected, registered);
     let mut results: BTreeMap<String, Vec<Value>> = BTreeMap::new();
     replay_observed(
