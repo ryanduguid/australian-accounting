@@ -87,6 +87,30 @@ fn outside_framework_response(
     })
 }
 
+fn scored_response(income_year: Option<String>, out: Value, has_f3: bool) -> Value {
+    let scale = if out["scores"]["aggregate"].is_null() {
+        "paragraph_81_full_return"
+    } else if has_f3 {
+        "3_factor"
+    } else {
+        "2_factor"
+    };
+    let summary = out["steps"]
+        .as_array()
+        .and_then(|s| s.last())
+        .and_then(|s| s["working"].as_str())
+        .unwrap_or("");
+    json!({
+        "ok": true, "engine": "australian-tax-calculators", "engine_version": engine::VERSION,
+        "income_year": income_year, "status": "SCORED", "scope_confirmed": true,
+        "gateway_outcome": "PASSED", "gateway_1_passed": true, "gateway_2_passed": true,
+        "failed_gateways": [], "scoring_scale": scale, "risk_zone": out["zone"],
+        "risk_level": out["risk_level"], "percentages": out["percentages"],
+        "scores": out["scores"], "steps": out["steps"], "summary": summary,
+        "caveats": [NOT_SAFE_HARBOUR_CAVEAT, ANNUAL_SELF_ASSESSMENT_CAVEAT],
+    })
+}
+
 pub fn evaluate(input: &Value) -> Result<Value, String> {
     let map = input.as_object().expect("check_arguments verified object");
     let scope_confirmed = require_bool(map, "scope_confirmed")?;
@@ -116,34 +140,13 @@ pub fn evaluate(input: &Value) -> Result<Value, String> {
     };
     let mut req = json!({
         "year": income_year.as_deref().unwrap_or("2026-27"),
-        "scope_confirmed": true,
-        "gateway_1": true,
-        "gateway_2": true,
-        "factor_3": f3.is_some(),
-        "entitlement": "100",
-        "returned": f1_text,
-        "tax": f2_text,
+        "scope_confirmed": true, "gateway_1": true, "gateway_2": true,
+        "factor_3": f3.is_some(), "entitlement": "100", "returned": f1_text, "tax": f2_text,
     });
     if let Some((remuneration, _)) = &f3 {
         req["remuneration"] = json!(remuneration);
         req["benchmark"] = json!("100");
     }
     let out = api::evaluate("pcg-2021-4", &req)?;
-    let scale = if out["scores"]["aggregate"].is_null() {
-        "paragraph_81_full_return"
-    } else if f3.is_some() {
-        "3_factor"
-    } else {
-        "2_factor"
-    };
-    Ok(json!({
-        "ok": true, "engine": "australian-tax-calculators", "engine_version": engine::VERSION,
-        "income_year": income_year, "status": "SCORED", "scope_confirmed": true,
-        "gateway_outcome": "PASSED", "gateway_1_passed": true, "gateway_2_passed": true,
-        "failed_gateways": [], "scoring_scale": scale, "risk_zone": out["zone"],
-        "risk_level": out["risk_level"], "percentages": out["percentages"],
-        "scores": out["scores"], "steps": out["steps"],
-        "summary": out["steps"].as_array().and_then(|s| s.last()).and_then(|s| s["working"].as_str()).unwrap_or(""),
-        "caveats": [NOT_SAFE_HARBOUR_CAVEAT, ANNUAL_SELF_ASSESSMENT_CAVEAT],
-    }))
+    Ok(scored_response(income_year, out, f3.is_some()))
 }
