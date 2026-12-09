@@ -389,14 +389,17 @@ New tools and command:
   ordinary deadline. The native server supplies this tool.
 
 - `score_pcg_2021_4_risk` scores an individual professional practitioner's
-  (IPP's) profit allocation risk zone under ATO PCG 2021/4, delegating Table 1
-  band scoring, Table 2 2-factor vs 3-factor thresholds and paragraph 81 full
-  return handling to `australian-tax-calculators`'s `pcg-2021-4` engine.
-  Gateways 1 and 2 must be supplied explicitly as booleans (failing either
-  returns `OUTSIDE_FRAMEWORK` / `GATEWAY_FAILED` with no risk zone), omitting
-  Factor 3 evaluates strictly on the 2-factor scale (never scoring Factor 3 as
-  0), and every response states that Green zone is not a safe harbour. The
-  native server supplies this tool.
+  (IPP's) profit allocation risk zone under ATO PCG 2021/4 (2022-23 to
+  2026-27), delegating Table 1 band scoring, Table 2 2-factor vs 3-factor
+  thresholds and paragraph 81 full-return handling to
+  `australian-tax-calculators`'s `pcg-2021-4` engine. `scope_confirmed` (IPP
+  eligibility and PSI exclusion under ITAA 1997 Part 2-42) and Gateways 1 and
+  2 must be supplied explicitly as booleans (failing any returns
+  `OUTSIDE_FRAMEWORK` with no risk zone), paragraph 81 allows omitting Factor
+  2 when 100% of profit entitlement is returned to the IPP, omitting Factor 3
+  evaluates strictly on the 2-factor scale (never scoring Factor 3 as 0), and
+  every response states that Green zone is not a safe harbour. The native
+  server supplies this tool.
 
 - `get_reviewed_rate` returns one bundled, reviewed ATO rate or threshold for a
   date in 2025-26 or 2026-27, with its source page and verbatim quote. Any other

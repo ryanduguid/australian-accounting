@@ -9,9 +9,11 @@
 use australian_tax_calculators::{api, engine};
 use serde_json::{Map, Value, json};
 
+const SUPPORTED_YEARS: [&str; 5] = ["2022-23", "2023-24", "2024-25", "2025-26", "2026-27"];
 const NOT_SAFE_HARBOUR_CAVEAT: &str = "Green zone is NOT a safe harbour: PCG 2021/4 is an ATO compliance risk-allocation guideline, not a binding ruling or protection against Part IVA, s 100A, Division 7A or PSI (PCG 2021/4 paras 36-37).";
 const ANNUAL_SELF_ASSESSMENT_CAVEAT: &str = "Self-assessment under PCG 2021/4 must be performed annually per individual professional practitioner (IPP) and supported by contemporaneous evidence for Gateways 1 and 2 and any commercial remuneration benchmark used for Factor 3.";
 const GATEWAY_FAILURE_SUMMARY: &str = "Arrangement fails Gateway 1 and/or Gateway 2 and is outside the PCG 2021/4 risk assessment framework (paras 10-12 and 31-48). No Green/Amber/Red risk zone applies; the arrangement carries high-risk ATO review and Part IVA exposure.";
+const SCOPE_UNCONFIRMED_SUMMARY: &str = "PCG 2021/4 framework scope is not confirmed (scope_confirmed is false). Confirm the taxpayer is an individual professional practitioner (IPP) in a professional firm and that personal services income (PSI) rules under ITAA 1997 Part 2-42 (Divisions 85-86) do not apply before scoring.";
 
 fn require_bool(map: &Map<String, Value>, field: &str) -> Result<bool, String> {
     map.get(field)
@@ -20,28 +22,21 @@ fn require_bool(map: &Map<String, Value>, field: &str) -> Result<bool, String> {
 }
 
 fn optional_income_year(map: &Map<String, Value>) -> Result<Option<String>, String> {
-    let raw = match map.get("income_year") {
-        None | Some(Value::Null) => return Ok(None),
-        Some(Value::String(s)) => s.as_str(),
-        Some(_) => return Err("income_year must be a string like '2025-26' or null".into()),
-    };
-    let bytes = raw.as_bytes();
-    if bytes.len() == 7
-        && bytes[4] == b'-'
-        && bytes[..4].iter().chain(&bytes[5..]).all(u8::is_ascii_digit)
-    {
-        let start: u32 = raw[..4].parse().unwrap();
-        let end: u32 = raw[5..].parse().unwrap();
-        if start >= 1900 && end == (start + 1) % 100 {
-            return Ok(Some(raw.to_owned()));
-        }
+    match map.get("income_year") {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(s)) if SUPPORTED_YEARS.contains(&s.as_str()) => Ok(Some(s.clone())),
+        Some(Value::String(other)) => Err(format!(
+            "income_year '{other}' is unsupported; PCG 2021/4 applies from 2022-23 (supported years: 2022-23 to 2026-27)"
+        )),
+        Some(_) => Err("income_year must be a string in 2022-23 to 2026-27 or null".into()),
     }
-    Err(format!(
-        "income_year '{raw}' must be consecutive calendar years like '2025-26'"
-    ))
 }
 
-fn optional_pct(map: &Map<String, Value>, field: &str, max: f64) -> Result<Option<String>, String> {
+fn optional_pct(
+    map: &Map<String, Value>,
+    field: &str,
+    max: f64,
+) -> Result<Option<(String, f64)>, String> {
     match map.get(field) {
         None | Some(Value::Null) => Ok(None),
         Some(Value::Number(n)) => {
@@ -56,18 +51,18 @@ fn optional_pct(map: &Map<String, Value>, field: &str, max: f64) -> Result<Optio
                     "{field} ({v}) must be a plain decimal with at most 2 decimal places"
                 ));
             }
-            Ok(Some(text))
+            Ok(Some((text, v)))
         }
         Some(_) => Err(format!("{field} must be a number between 0 and {max}")),
     }
 }
 
-fn require_pct(map: &Map<String, Value>, field: &str) -> Result<String, String> {
-    optional_pct(map, field, 100.0)?
-        .ok_or_else(|| format!("{field} is required when both gateways pass"))
-}
-
-fn gateway_failed_response(income_year: Option<String>, g1: bool, g2: bool) -> Value {
+fn outside_framework_response(
+    income_year: Option<String>,
+    scope_confirmed: bool,
+    g1: bool,
+    g2: bool,
+) -> Value {
     let mut failed = Vec::new();
     if !g1 {
         failed.push("gateway_1");
@@ -75,51 +70,61 @@ fn gateway_failed_response(income_year: Option<String>, g1: bool, g2: bool) -> V
     if !g2 {
         failed.push("gateway_2");
     }
+    let (outcome, summary) = if !scope_confirmed {
+        ("SCOPE_NOT_CONFIRMED", SCOPE_UNCONFIRMED_SUMMARY)
+    } else {
+        ("GATEWAY_FAILED", GATEWAY_FAILURE_SUMMARY)
+    };
     json!({
-        "ok": true,
-        "engine": "australian-tax-calculators",
-        "engine_version": engine::VERSION,
-        "income_year": income_year,
-        "status": "OUTSIDE_FRAMEWORK",
-        "gateway_outcome": "GATEWAY_FAILED",
-        "gateway_1_passed": g1,
-        "gateway_2_passed": g2,
-        "failed_gateways": failed,
-        "scoring_scale": Value::Null,
-        "risk_zone": Value::Null,
-        "risk_level": Value::Null,
-        "percentages": Value::Null,
-        "scores": Value::Null,
-        "steps": [],
-        "summary": GATEWAY_FAILURE_SUMMARY,
+        "ok": true, "engine": "australian-tax-calculators", "engine_version": engine::VERSION,
+        "income_year": income_year, "status": "OUTSIDE_FRAMEWORK",
+        "scope_confirmed": scope_confirmed, "gateway_outcome": outcome,
+        "gateway_1_passed": g1, "gateway_2_passed": g2, "failed_gateways": failed,
+        "scoring_scale": Value::Null, "risk_zone": Value::Null, "risk_level": Value::Null,
+        "percentages": Value::Null, "scores": Value::Null, "steps": [],
+        "summary": summary,
         "caveats": [NOT_SAFE_HARBOUR_CAVEAT, ANNUAL_SELF_ASSESSMENT_CAVEAT],
     })
 }
 
 pub fn evaluate(input: &Value) -> Result<Value, String> {
     let map = input.as_object().expect("check_arguments verified object");
+    let scope_confirmed = require_bool(map, "scope_confirmed")?;
     let g1 = require_bool(map, "gateway_1_passed")?;
     let g2 = require_bool(map, "gateway_2_passed")?;
     let income_year = optional_income_year(map)?;
+    let f1 = optional_pct(map, "ipp_profit_share_pct", 100.0)?;
+    let f2 = optional_pct(map, "effective_tax_rate_pct", 100.0)?;
     let f3 = optional_pct(map, "benchmark_remuneration_pct", 10_000.0)?;
-    if !g1 || !g2 {
-        let _ = optional_pct(map, "ipp_profit_share_pct", 100.0)?;
-        let _ = optional_pct(map, "effective_tax_rate_pct", 100.0)?;
-        return Ok(gateway_failed_response(income_year, g1, g2));
+    if !scope_confirmed || !g1 || !g2 {
+        return Ok(outside_framework_response(
+            income_year,
+            scope_confirmed,
+            g1,
+            g2,
+        ));
     }
-    let f1 = require_pct(map, "ipp_profit_share_pct")?;
-    let f2 = require_pct(map, "effective_tax_rate_pct")?;
+    let (f1_text, f1_val) =
+        f1.ok_or("ipp_profit_share_pct is required when scope and gateways pass")?;
+    let f2_text = match f2 {
+        Some((t, _)) => t,
+        None if f1_val == 100.0 => "0".into(),
+        None => return Err(
+            "effective_tax_rate_pct is required unless ipp_profit_share_pct is 100 (paragraph 81)"
+                .into(),
+        ),
+    };
     let mut req = json!({
-        "year": "2026-27",
+        "year": income_year.as_deref().unwrap_or("2026-27"),
         "scope_confirmed": true,
         "gateway_1": true,
         "gateway_2": true,
         "factor_3": f3.is_some(),
         "entitlement": "100",
-        "returned": f1,
-        "tax": f2,
+        "returned": f1_text,
+        "tax": f2_text,
     });
-    if let Some(remuneration) = &f3 {
+    if let Some((remuneration, _)) = &f3 {
         req["remuneration"] = json!(remuneration);
         req["benchmark"] = json!("100");
     }
@@ -133,10 +138,11 @@ pub fn evaluate(input: &Value) -> Result<Value, String> {
     };
     Ok(json!({
         "ok": true, "engine": "australian-tax-calculators", "engine_version": engine::VERSION,
-        "income_year": income_year, "status": "SCORED", "gateway_outcome": "PASSED",
-        "gateway_1_passed": true, "gateway_2_passed": true, "failed_gateways": [],
-        "scoring_scale": scale, "risk_zone": out["zone"], "risk_level": out["risk_level"],
-        "percentages": out["percentages"], "scores": out["scores"], "steps": out["steps"],
+        "income_year": income_year, "status": "SCORED", "scope_confirmed": true,
+        "gateway_outcome": "PASSED", "gateway_1_passed": true, "gateway_2_passed": true,
+        "failed_gateways": [], "scoring_scale": scale, "risk_zone": out["zone"],
+        "risk_level": out["risk_level"], "percentages": out["percentages"],
+        "scores": out["scores"], "steps": out["steps"],
         "summary": out["steps"].as_array().and_then(|s| s.last()).and_then(|s| s["working"].as_str()).unwrap_or(""),
         "caveats": [NOT_SAFE_HARBOUR_CAVEAT, ANNUAL_SELF_ASSESSMENT_CAVEAT],
     }))
