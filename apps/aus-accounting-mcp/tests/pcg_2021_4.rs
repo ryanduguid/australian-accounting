@@ -212,6 +212,10 @@ fn invalid_inputs_and_missing_fields_refuse_explicitly() {
             "income_year",
         ),
         (
+            json!({"gateway_1_passed": true, "gateway_2_passed": true, "ipp_profit_share_pct": 80, "effective_tax_rate_pct": 35, "income_year": "2025"}),
+            "income_year",
+        ),
+        (
             json!({"gateway_1_passed": true, "gateway_2_passed": true, "ipp_profit_share_pct": 80, "effective_tax_rate_pct": 35, "income_year": 2025}),
             "income_year",
         ),
