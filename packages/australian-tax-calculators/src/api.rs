@@ -1070,7 +1070,6 @@ const COMMAND_ARGS: &[(&str, &[(&str, Kind)])] = &[
             ("additional_payment", Dec),
             ("pay_periods", Raw),
             ("pay_period", Raw),
-            ("scale", Raw),
             ("study_loan", Raw),
             ("year", Raw),
             ("scope_confirmed", Raw),
@@ -4150,10 +4149,14 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
             let o = [
                 optional(v, "spouse_rebate_income", Dec)?,
                 optional(v, "spouse_taxable_income", Dec)?,
+                optional(v, "spouse_exempt_pension_income", Dec)?,
+                optional(v, "spouse_sapto_eligible", Raw)?,
             ];
             let spouse = engine::SaptoSpouse {
                 rebate_income: o[0].as_ref(),
                 taxable_income: o[1].as_ref(),
+                exempt_pension_income: o[2].as_ref(),
+                sapto_eligible: o[3].as_ref(),
             };
             engine::seniors_pensioners_tax_offset(&a[0], &a[1], &a[2], &a[3], spouse)
         }
@@ -4274,16 +4277,30 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
                 &a[10],
             )
         }
-        "schedule-5-method-a" => engine::schedule_5_method_a(
-            &a[0],
-            &a[1],
-            &a[2],
-            &a[3],
-            &a[4],
-            (&a[5], pay_date.as_ref()),
-            &a[6],
-            &a[7],
-        ),
+        "schedule-5-method-a" => {
+            let o = [
+                optional(v, "scale", Raw)?,
+                optional(v, "status", Raw)?,
+                optional(v, "medicare_levy_exemption", Raw)?,
+                optional(v, "schedule_9_declaration_confirmed", Raw)?,
+            ];
+            let table = engine::Schedule5TableArgs {
+                scale: o[0].as_ref(),
+                status: o[1].as_ref(),
+                medicare_levy_exemption: o[2].as_ref(),
+                schedule_9_declaration_confirmed: o[3].as_ref(),
+            };
+            engine::schedule_5_method_a(
+                &a[0],
+                &a[1],
+                &a[2],
+                &a[3],
+                &table,
+                (&a[4], pay_date.as_ref()),
+                &a[5],
+                &a[6],
+            )
+        }
         "schedule-5-method-b-i" => engine::schedule_5_method_b_i(
             &a[0],
             &a[1],

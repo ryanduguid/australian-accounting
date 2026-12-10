@@ -890,3 +890,228 @@ fn the_catalogue_examples_are_the_ato_examples() {
         assert_eq!(entry["source_checked"], "2026-11-14", "{kind}");
     }
 }
+
+/// R3511: Schedule 5 Method A using Schedule 9 (NAT 4466) for seniors and
+/// pensioners across all status columns (single, illness_separated, couple),
+/// Medicare levy exemptions (none, full, half), optional Schedule 8 study-loan
+/// component, 47% combined withholding limit, and refusal boundaries.
+#[test]
+fn schedule_9_method_a_covers_statuses_exemptions_study_loan_cap_and_refusals() {
+    let senior_bonus = |earnings: &str,
+                        additional: &str,
+                        pay_periods: i64,
+                        pay_period: &str,
+                        status: &str,
+                        exemption: &str,
+                        study_loan: bool,
+                        year: &str,
+                        pay_date: Option<&str>| {
+        let mut facts = json!({
+            "earnings": earnings,
+            "additional_payment": additional,
+            "pay_periods": pay_periods,
+            "pay_period": pay_period,
+            "status": status,
+            "medicare_levy_exemption": exemption,
+            "schedule_9_declaration_confirmed": true,
+            "study_loan": study_loan,
+            "year": year,
+            "scope_confirmed": true,
+        });
+        if let Some(date) = pay_date {
+            facts["pay_date"] = json!(date);
+        }
+        facts
+    };
+
+    // Verify Schedule 9 Method A against direct Schedule 9 calls and derive
+    // across single, illness_separated and couple, and none, full and half
+    // Medicare levy exemptions (scales 1..=9).
+    for (status, exemption, expected_scale) in [
+        ("single", "none", "1"),
+        ("illness_separated", "none", "2"),
+        ("couple", "none", "3"),
+        ("single", "full", "4"),
+        ("couple", "full", "6"),
+        ("single", "half", "7"),
+        ("illness_separated", "half", "8"),
+    ] {
+        let facts = senior_bonus(
+            "1000.00", "2600.00", 52, "weekly", status, exemption, false, "2026-27", None,
+        );
+        let out = run(A, &facts);
+        assert_eq!(out["rates"]["table"], "schedule_9");
+        assert_eq!(out["rates"]["status"], status);
+        assert_eq!(out["rates"]["medicare_levy_exemption"], exemption);
+        assert_eq!(out["rates"]["scale"], expected_scale);
+
+        // Cross-check steps 2 and 5 directly against seniors-pensioners-withholding.
+        let s9 = |e: &str| {
+            api::evaluate(
+                "seniors-pensioners-withholding",
+                &json!({
+                    "earnings": e, "pay_period": "weekly", "status": status,
+                    "medicare_levy_exemption": exemption, "year": "2026-27",
+                    "scope_confirmed": true
+                }),
+            )
+            .unwrap()["amounts"]["withholding"]
+                .clone()
+        };
+        assert_eq!(out["amounts"]["withholding_on_earnings"], s9("1000.00"));
+        assert_eq!(
+            out["amounts"]["withholding_on_earnings_and_share"],
+            s9("1050.00")
+        );
+
+        // Audit trail (derive) must cite Schedule 9 (NAT 4466), never Schedule 1.
+        let doc = api::evaluate("derive", &json!({"command": A, "input": facts})).unwrap();
+        assert_eq!(doc["result"].to_string(), out.to_string());
+        let steps = doc["steps"].as_array().unwrap();
+        for id in [
+            "withholding_on_earnings",
+            "withholding_on_earnings_and_share",
+        ] {
+            let step = steps.iter().find(|s| s["id"] == id).unwrap();
+            let auth = step["authority"].as_str().unwrap();
+            assert!(auth.contains("Schedule 9 (NAT 4466)"), "{id}: {auth}");
+            assert!(!auth.contains("Schedule 1"), "{id}: {auth}");
+        }
+    }
+
+    // Schedule 9 + HELP debt (Schedule 8 component with payment-date-dependent coefficients):
+    // 2025-26 with pay_date >= 2025-09-24 and 2026-27.
+    for (year, pay_date) in [("2026-27", None), ("2025-26", Some("2025-10-01"))] {
+        let facts = senior_bonus(
+            "1800.00", "5200.00", 52, "weekly", "single", "none", true, year, pay_date,
+        );
+        let out = run(A, &facts);
+        let mut s9_in = json!({
+            "earnings": "1800.00", "pay_period": "weekly", "status": "single",
+            "medicare_levy_exemption": "none", "study_loan": true, "year": year,
+            "scope_confirmed": true
+        });
+        if let Some(d) = pay_date {
+            s9_in["pay_date"] = json!(d);
+        }
+        let base_w = api::evaluate("seniors-pensioners-withholding", &s9_in).unwrap()["amounts"]
+            ["withholding"]
+            .clone();
+        s9_in["earnings"] = json!("1900.00");
+        let plus_w = api::evaluate("seniors-pensioners-withholding", &s9_in).unwrap()["amounts"]
+            ["withholding"]
+            .clone();
+        assert_eq!(out["amounts"]["withholding_on_earnings"], base_w);
+        assert_eq!(out["amounts"]["withholding_on_earnings_and_share"], plus_w);
+        // Also verify without study_loan yields strictly less withholding on earnings.
+        let no_loan = run(
+            A,
+            &senior_bonus(
+                "1800.00", "5200.00", 52, "weekly", "single", "none", false, year, None,
+            ),
+        );
+        assert_ne!(
+            out["amounts"]["withholding_on_earnings"],
+            no_loan["amounts"]["withholding_on_earnings"]
+        );
+        let doc = api::evaluate("derive", &json!({"command": A, "input": facts})).unwrap();
+        assert_eq!(doc["result"].to_string(), out.to_string());
+    }
+
+    // Fortnightly Schedule 9 bonus (covers 26-period branch).
+    let fortnightly = run(
+        A,
+        &senior_bonus(
+            "2000.00",
+            "2600.00",
+            26,
+            "fortnightly",
+            "couple",
+            "none",
+            false,
+            "2026-27",
+            None,
+        ),
+    );
+    assert_eq!(fortnightly["period"], "2026-27 fortnightly");
+    assert_eq!(fortnightly["rates"]["table"], "schedule_9");
+
+    // Schedule 9 + HELP debt near/above 47% cap: combined additional-payment withholding capped at 47%.
+    let capped = run(
+        A,
+        &senior_bonus(
+            "4000.00", "10400.00", 52, "weekly", "single", "none", true, "2026-27", None,
+        ),
+    );
+    // 47% of $10,400 = $4,888.00; Schedule 9 top rate (47%) + Schedule 8 (10%) exceeds 47%.
+    assert_eq!(capped["amounts"]["withholding_limit"], "4888.00");
+    assert_eq!(
+        capped["amounts"]["withholding_on_additional_payment"],
+        "4888.00"
+    );
+
+    // Quarterly Schedule 9 bonus is refused with the NAT 4466 statutory message.
+    let quarterly = api::evaluate_coded(
+        A,
+        &senior_bonus(
+            "1000.00",
+            "2000.00",
+            4,
+            "quarterly",
+            "single",
+            "none",
+            false,
+            "2026-27",
+            None,
+        ),
+    )
+    .unwrap_err();
+    assert_eq!(quarterly.code, "input.pay_period_invalid");
+    assert!(quarterly.message.contains("Schedule 9 (NAT 4466)"));
+
+    // Conflicting scale and Schedule 9 inputs are refused.
+    let mut conflict = senior_bonus(
+        "1000.00", "2600.00", 52, "weekly", "single", "none", false, "2026-27", None,
+    );
+    conflict["scale"] = json!(2);
+    assert_eq!(refusal(A, &conflict), "input.field_unknown");
+
+    // Schedule 9 without required declaration confirmation (omitted or false) is refused.
+    let mut undeclared = senior_bonus(
+        "1000.00", "2600.00", 52, "weekly", "single", "none", false, "2026-27", None,
+    );
+    undeclared
+        .as_object_mut()
+        .unwrap()
+        .remove("schedule_9_declaration_confirmed");
+    assert_eq!(refusal(A, &undeclared), "scope.not_confirmed");
+    undeclared["schedule_9_declaration_confirmed"] = json!(false);
+    assert_eq!(refusal(A, &undeclared), "scope.not_confirmed");
+
+    // Missing status, missing medicare_levy_exemption, or neither scale nor Schedule 9 are refused.
+    let mut no_status = senior_bonus(
+        "1000.00", "2600.00", 52, "weekly", "single", "none", false, "2026-27", None,
+    );
+    no_status.as_object_mut().unwrap().remove("status");
+    assert_eq!(refusal(A, &no_status), "input.missing_field");
+
+    let mut no_exemption = senior_bonus(
+        "1000.00", "2600.00", 52, "weekly", "single", "none", false, "2026-27", None,
+    );
+    no_exemption
+        .as_object_mut()
+        .unwrap()
+        .remove("medicare_levy_exemption");
+    assert_eq!(refusal(A, &no_exemption), "input.missing_field");
+
+    let neither = json!({
+        "earnings": "1000.00",
+        "additional_payment": "2600.00",
+        "pay_periods": 52,
+        "pay_period": "weekly",
+        "study_loan": false,
+        "year": "2026-27",
+        "scope_confirmed": true,
+    });
+    assert_eq!(refusal(A, &neither), "input.missing_field");
+}

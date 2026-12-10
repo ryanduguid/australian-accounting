@@ -120,7 +120,16 @@ const PAY_PARTS: [&str; 3] = [
 /// Schedule 5 Method A, for one bonus, commission or back payment paid with a
 /// regular pay. That pay's part gives it these inputs.
 const BONUS: &str = "schedule-5-method-a";
-const BONUS_FROM_PAY: [&str; 5] = ["earnings", "pay_period", "scale", "study_loan", "pay_date"];
+const BONUS_FROM_PAY: [&str; 8] = [
+    "earnings",
+    "pay_period",
+    "scale",
+    "status",
+    "medicare_levy_exemption",
+    "schedule_9_declaration_confirmed",
+    "study_loan",
+    "pay_date",
+];
 /// The regular pay's declared Schedule 1 adjustments, which Method A here does
 /// not take.
 const DECLARED: [&str; 3] = [
@@ -693,15 +702,16 @@ fn run_parts(v: &Value, foreign: bool) -> Result<Map<String, Value>, Refusal> {
                 }
             }
         }
-        // The Medicare levy's SAPTO thresholds follow the offset worked out
-        // above: entitlement at more than nil, as its scope requires.
+        // The Medicare levy's SAPTO thresholds follow the final offset worked
+        // out above: an actual SAPTO entitlement of at least $1, not merely
+        // passing the s 160AAAA joint income test.
         if command == "medicare-levy"
             && let (Some(object), Some(sapto)) = (input.as_object_mut(), results.get(SAPTO))
         {
             let amount = sapto["amounts"]["seniors_pensioners_tax_offset"].as_str();
             let entitled = amount
                 .and_then(|a| Decimal::parse(a).ok())
-                .is_some_and(|a| !a.is_zero());
+                .is_some_and(|a| Decimal::from_int(1).le(&a).unwrap_or(false));
             object.insert("sapto_entitled".into(), json!(entitled));
         }
         let result = evaluate_coded(command, &input)
@@ -991,18 +1001,12 @@ fn given_pay(v: &Value) -> Result<Option<&'static str>, Refusal> {
     Ok(Some(pay))
 }
 
-/// Method A here takes a Schedule 1 or 8 pay with none of the payee's
-/// declared adjustments, so its amounts at steps 2 and 5 are the regular pay's.
+/// Method A here takes a Schedule 1, 8 or 9 pay with none of the payee's
+/// declared Schedule 1 adjustments, so its amounts at steps 2 and 5 are the
+/// regular pay's.
 fn check_bonus(v: &Value, pay: &str) -> Result<(), Refusal> {
     if v.get(BONUS).is_none() {
         return Ok(());
-    }
-    if pay == "seniors-pensioners-withholding" {
-        return Err(beside(
-            BONUS,
-            pay,
-            "Method A here works from Schedule 1 amounts, not Schedule 9's",
-        ));
     }
     let declared = DECLARED
         .into_iter()
@@ -1109,7 +1113,8 @@ fn pays_in_year(v: &Value, pay: &str, regular: &Value) -> Result<i64, Refusal> {
 }
 
 /// Method A's input: the bonus with the regular pay's earnings, period,
-/// scale, study loan and pay date.
+/// table selection (Schedule 1 scale or Schedule 9 status, Medicare levy
+/// exemption and declaration confirmation), study loan and pay date.
 fn bonus_input(v: &Value, pay: &str) -> Value {
     let mut input = part_input(v, BONUS, false);
     for key in BONUS_FROM_PAY {
@@ -1117,7 +1122,15 @@ fn bonus_input(v: &Value, pay: &str) -> Value {
             input[key] = value.clone();
         }
     }
-    input["study_loan"] = json!(pay == "study-loan-withholding");
+    if pay == "seniors-pensioners-withholding" {
+        input["study_loan"] = v[pay]
+            .get("study_loan")
+            .cloned()
+            .unwrap_or_else(|| json!(false));
+        input["schedule_9_declaration_confirmed"] = json!(true);
+    } else {
+        input["study_loan"] = json!(pay == "study-loan-withholding");
+    }
     input
 }
 

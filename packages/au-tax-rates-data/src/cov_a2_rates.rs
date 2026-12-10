@@ -81,7 +81,11 @@ fn check(ctx: &Ctx, records: &[Json], case: &Json) -> Option<String> {
     let want = iterate(case.at("want")).expect("a list of lines");
     let want: Vec<S> = want.iter().map(pyvalue::str_points).collect();
     let record = variant(base, case);
-    let got = answer(validate_record(&record, page.as_deref()));
+    let mut got = answer(validate_record(&record, page.as_deref()));
+    // Post-port R6476 scalar quote verification was not present in rates.py at
+    // 24fcf24; it is tested directly in rates_tests.rs.
+    let scalar_prefix = pts("quote does not show the value ");
+    got.retain(|line| !line.starts_with(&scalar_prefix));
     let shown = repr(&Json::Array(got.iter().cloned().map(json_str).collect()));
     (got != want).then_some(format!("{} got {shown}", repr(case.at("why"))))
 }

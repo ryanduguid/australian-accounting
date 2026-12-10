@@ -5191,7 +5191,15 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "spouse_taxable_income",
-                "AUD, whole dollars, not for a single person: to transfer the spouse's unused base rebate amount (regulations s 12), the spouse's taxable income for the year with any exempt disability support, carer, invalidity service or partner service pension added (s 12(5)); give it only for a spouse entitled to the offset whose whole taxable income is ordinary taxable income taxed at the resident scale (Income Tax Rates Act 1986 Sch 7 Part I item table, with no superannuation or employment termination remainder taxed at 45%); omit for no transfer",
+                "AUD, whole dollars, not for a single person: to transfer the spouse's unused base rebate amount (regulations s 12), the spouse's taxable income for the year (requires spouse_sapto_eligible); give it only when the spouse's whole taxable income is ordinary taxable income taxed at the resident scale (Income Tax Rates Act 1986 Sch 7 Part I item table, with no superannuation or employment termination remainder taxed at 45%); omit for no transfer",
+            ),
+            (
+                "spouse_exempt_pension_income",
+                "AUD, whole dollars, with spouse_taxable_income only: any exempt disability support, carer, invalidity service or partner service pension added to the spouse's taxable income under regulations s 12(5)",
+            ),
+            (
+                "spouse_sapto_eligible",
+                "boolean, required with spouse_taxable_income and taken only then: whether the transferor spouse is themselves entitled to SAPTO under ITAA 1936 s 160AAAA (regulations s 12(1)(b))",
             ),
         ],
         "invalid_carer_tax_offset" => vec![
@@ -5286,7 +5294,29 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
                 "AUD, the part of long_service_leave attributable to the pre-18/8/93 period, 16 August 1978 to 17 August 1993 (ss 83-90(2) and 83-95 to 83-115); required, 0 if none, for a normal termination when leave_accrual_start is before 18 August 1993 and long_service_leave is not nil; refused above nil when it is not before that day",
             ),
         ],
-        "schedule_5_method_a" | "schedule_5_method_b_i" | "schedule_5_method_b_ii" => vec![(
+        "schedule_5_method_a" => vec![
+            (
+                "scale",
+                "integer 1, 2, 3, 5 or 6, the Schedule 1 scale used for the employee's normal earnings; give either scale or Schedule 9 inputs (status, medicare_levy_exemption and schedule_9_declaration_confirmed), not both",
+            ),
+            (
+                "status",
+                "single, illness_separated or couple: for a senior or pensioner using Schedule 9 (NAT 4466) instead of Schedule 1; requires medicare_levy_exemption and schedule_9_declaration_confirmed: true; refused alongside scale",
+            ),
+            (
+                "medicare_levy_exemption",
+                "none, full or half: the Schedule 9 Medicare levy exemption claimed on a Medicare levy variation declaration; required with status; refused alongside scale",
+            ),
+            (
+                "schedule_9_declaration_confirmed",
+                "boolean, required (true) when using Schedule 9, confirming the payee provided a valid Withholding declaration claiming Australian residency, the tax-free threshold and SAPTO and meets Schedule 9's eligibility conditions; refused alongside scale",
+            ),
+            (
+                "pay_date",
+                "YYYY-MM-DD date this pay is made, within the income year, with study_loan true only; required with it for 2025-26, whose Schedule 8 coefficients apply from 24 September 2025",
+            ),
+        ],
+        "schedule_5_method_b_i" | "schedule_5_method_b_ii" => vec![(
             "pay_date",
             "YYYY-MM-DD date this pay is made, within the income year, with study_loan true only; required with it for 2025-26, whose Schedule 8 coefficients apply from 24 September 2025; Method B(i) refuses a 2025-26 study loan",
         )],
@@ -6788,24 +6818,25 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
                 "integer 1, 2, 3, 5 or 6, the Schedule 1 scale used for the employee's normal earnings (3 for a foreign resident who gave a TFN), or 4 when no TFN was provided",
             ),
         ],
-        "schedule_5_method_a" => [
-            vec![
-                (
-                    "earnings",
-                    "AUD, the pay's gross earnings excluding additional payments; cents are ignored",
-                ),
-                (
-                    "additional_payment",
-                    "AUD, the back payments, commissions, bonuses and similar payments made in this pay",
-                ),
-                (
-                    "pay_periods",
-                    "integer, 52 weekly, 26 fortnightly or 12 monthly pay periods; fewer, from 2, only for a commission, bonus or similar payment for a defined period of less than 12 months: the pay periods it relates to",
-                ),
-            ],
-            schedule_5_pay,
-        ]
-        .concat(),
+        "schedule_5_method_a" => vec![
+            (
+                "earnings",
+                "AUD, the pay's gross earnings excluding additional payments; cents are ignored",
+            ),
+            (
+                "additional_payment",
+                "AUD, the back payments, commissions, bonuses and similar payments made in this pay",
+            ),
+            (
+                "pay_periods",
+                "integer, 52 weekly, 26 fortnightly or 12 monthly pay periods; fewer, from 2, only for a commission, bonus or similar payment for a defined period of less than 12 months: the pay periods it relates to",
+            ),
+            ("pay_period", "weekly, fortnightly or monthly"),
+            (
+                "study_loan",
+                "boolean, whether the payee declared a study and training support loan debt; true adds the Schedule 8 component for the pay date to each table amount, for 2026-27 and 2025-26 pays made from 24 September 2025",
+            ),
+        ],
         "schedule_5_method_b_i" => [
             vec![
                 (
