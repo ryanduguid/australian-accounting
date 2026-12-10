@@ -170,65 +170,64 @@ fn tool_properties() -> Value {
     })
 }
 
+fn success_output_schema() -> Value {
+    json!({
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+            "ok",
+            "engine",
+            "engine_version",
+            "calculation",
+            "period",
+            "amounts",
+            "rates",
+            "scope",
+            "sources",
+            "source_checked",
+            "warnings",
+        ],
+        "properties": {
+            "ok": { "const": true },
+            "engine": { "const": "australian-tax-calculators" },
+            "engine_version": { "type": "string" },
+            "calculation": { "const": "payg_withholding" },
+            "period": { "type": "string" },
+            "amounts": {
+                "type": "object",
+                "additionalProperties": { "type": "string" },
+                "description": "Computed AUD decimal string amounts (rounded to 2 decimal places)."
+            },
+            "rates": {
+                "type": "object",
+                "additionalProperties": { "type": "string" },
+                "description": "Schedule 1 coefficients and scale parameters applied."
+            },
+            "scope": { "type": "string" },
+            "sources": { "type": "array", "items": { "type": "string" } },
+            "source_checked": { "type": "string", "format": "date" },
+            "warnings": { "type": "array", "items": { "type": "string" } }
+        }
+    })
+}
+
+fn refusal_output_schema() -> Value {
+    json!({
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ok", "code", "message"],
+        "properties": {
+            "ok": { "const": false },
+            "code": { "type": "string" },
+            "message": { "type": "string" }
+        }
+    })
+}
+
 fn tool_output_schema() -> Value {
     json!({
         "type": "object",
-        "oneOf": [
-            {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "ok",
-                    "engine",
-                    "engine_version",
-                    "calculation",
-                    "period",
-                    "amounts",
-                    "rates",
-                    "scope",
-                    "sources",
-                    "source_checked",
-                    "warnings",
-                ],
-                "properties": {
-                    "ok": { "const": true },
-                    "engine": { "const": "australian-tax-calculators" },
-                    "engine_version": { "type": "string" },
-                    "calculation": { "const": "payg_withholding" },
-                    "period": { "type": "string" },
-                    "amounts": {
-                        "type": "object",
-                        "additionalProperties": { "type": "string" },
-                        "description": "Computed AUD decimal string amounts (rounded to 2 decimal places)."
-                    },
-                    "rates": {
-                        "type": "object",
-                        "additionalProperties": { "type": "string" },
-                        "description": "Schedule 1 coefficients and scale parameters applied."
-                    },
-                    "scope": { "type": "string" },
-                    "sources": {
-                        "type": "array",
-                        "items": { "type": "string" }
-                    },
-                    "source_checked": { "type": "string", "format": "date" },
-                    "warnings": {
-                        "type": "array",
-                        "items": { "type": "string" }
-                    }
-                }
-            },
-            {
-                "type": "object",
-                "additionalProperties": false,
-                "required": ["ok", "code", "message"],
-                "properties": {
-                    "ok": { "const": false },
-                    "code": { "type": "string" },
-                    "message": { "type": "string" }
-                }
-            }
-        ]
+        "oneOf": [success_output_schema(), refusal_output_schema()]
     })
 }
 

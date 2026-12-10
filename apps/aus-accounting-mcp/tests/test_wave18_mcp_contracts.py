@@ -2,20 +2,35 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-"""Wave 18 MCP contract tests: Schedule 9 Method A, SAPTO spouse transfer,
-not_covered boundaries and sibling tool disambiguation."""
+"""Wave 18 MCP contracts for Schedule 9, SAPTO, not_covered and routing."""
 
 import asyncio
+from typing import Any
 
 from aus_accounting_mcp.adapters import tax
 from aus_accounting_mcp.server import mcp
 
+EXPECTED_SINGLE_NOT_COVERED = [
+    "Related contributions and s 18C(2) item 4 deadline alignment across paydays "
+    "(use review_payday_super_contributions).",
+    "Allocation of raw bank or clearing-house receipts across qualifying-earnings days.",
+    "Calculation of statutory SG entitlement (sg_amount is operator-supplied).",
+    "Returned contributions and LCR 2026/1 transition allocation confirmation.",
+]
 
-def _call_worksheet(facts):
+EXPECTED_GROUP_NOT_COVERED = [
+    "Allocation of raw bank or clearing-house receipts to individual contribution rows.",
+    "Calculation of statutory SG entitlement (sg_amount is operator-supplied).",
+    "Confirmation of LCR 2026/1 transition allocation or returned-contribution assessment.",
+]
+
+
+def _call_worksheet(facts: dict[str, Any]) -> Any:
     return asyncio.run(mcp.call_tool("calculate_tax_worksheet", {"facts": facts}))
 
 
-def test_schedule_5_method_a_schedule_9_inputs_exposed_and_callable():
+def test_schedule_5_method_a_schedule_9_inputs_exposed_and_callable() -> None:
+    """Schedule 9 Method A inputs are exposed in the catalogue and callable."""
     entry = tax.worksheet_catalogue()["schedule_5_method_a"]
     optional = entry["optional_inputs"]
     for name in ("status", "medicare_levy_exemption", "schedule_9_declaration_confirmed"):
@@ -37,7 +52,8 @@ def test_schedule_5_method_a_schedule_9_inputs_exposed_and_callable():
     assert result.structured_content["calculation"] == "schedule_5_method_a"
 
 
-def test_sapto_spouse_transfer_inputs_exposed_and_callable():
+def test_sapto_spouse_transfer_inputs_exposed_and_callable() -> None:
+    """SAPTO spouse-transfer inputs are exposed in the catalogue and callable."""
     entry = tax.worksheet_catalogue()["seniors_pensioners_tax_offset"]
     optional = entry["optional_inputs"]
     for name in ("spouse_sapto_eligible", "spouse_exempt_pension_income"):
@@ -57,16 +73,15 @@ def test_sapto_spouse_transfer_inputs_exposed_and_callable():
     assert result.structured_content["amounts"]["spouse_unused_amount_transferred"] == "1302.00"
 
 
-def test_payday_super_tools_emit_structured_not_covered_boundaries():
+def test_payday_super_tools_emit_exact_not_covered_boundaries() -> None:
+    """Payday Super tools return the exact cross-language not_covered boundary arrays."""
     single = asyncio.run(mcp.call_tool("calc_payday_super_deadline", {
         "qe_day": "2027-07-01",
         "sg_amount": "120.00",
         "as_at": "2027-08-01",
     }))
     assert not single.is_error
-    single_nc = single.structured_content["not_covered"]
-    assert isinstance(single_nc, list) and len(single_nc) == 4
-    assert any("item 4" in item for item in single_nc)
+    assert single.structured_content["not_covered"] == EXPECTED_SINGLE_NOT_COVERED
 
     group = asyncio.run(mcp.call_tool("review_payday_super_contributions", {
         "contributions": [{
@@ -80,12 +95,11 @@ def test_payday_super_tools_emit_structured_not_covered_boundaries():
         "as_at": "2027-08-01",
     }))
     assert not group.is_error
-    group_nc = group.structured_content["not_covered"]
-    assert isinstance(group_nc, list) and len(group_nc) == 3
-    assert any("receipts" in item for item in group_nc)
+    assert group.structured_content["not_covered"] == EXPECTED_GROUP_NOT_COVERED
 
 
-def test_sibling_tool_descriptions_disambiguate_routing():
+def test_sibling_tool_descriptions_disambiguate_routing() -> None:
+    """Sibling tools explicitly distinguish their responsibilities in tools/list."""
     tools = {tool.name: tool.description or "" for tool in asyncio.run(mcp.list_tools())}
     assert "does not perform" in tools["get_reviewed_rate"]
     assert "search_tax_rates" in tools["get_reviewed_rate"]

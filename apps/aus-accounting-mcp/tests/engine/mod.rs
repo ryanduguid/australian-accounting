@@ -60,6 +60,58 @@ pub fn original_definitions(definitions: &str) -> String {
     original.replacen(&guidance, tools, 1)
 }
 
+fn sort_json_keys(value: &Value) -> Value {
+    match value {
+        Value::Object(map) => {
+            let sorted: std::collections::BTreeMap<_, _> = map
+                .iter()
+                .map(|(k, v)| (k.clone(), sort_json_keys(v)))
+                .collect();
+            Value::Object(sorted.into_iter().collect())
+        }
+        Value::Array(items) => Value::Array(items.iter().map(sort_json_keys).collect()),
+        other => other.clone(),
+    }
+}
+
+/// Apply the current native catalogue's updated tool descriptions and output schemas
+/// to the frozen evaluation context definitions block.
+pub fn expected_definitions(raw: &str) -> String {
+    let mut text = raw
+        .replace(
+            "covers fourteen bounded worksheets",
+            "covers 14 bounded worksheets",
+        )
+        .replace(
+            "Calculate one of fourteen bounded tax and super worksheets",
+            "Calculate one of 14 bounded tax and super worksheets",
+        );
+    for updated in [
+        "calc_payday_super_deadline",
+        "review_payday_super_contributions",
+        "calculate_tax_worksheet",
+        "get_reviewed_rate",
+        "search_tax_rates",
+    ] {
+        let tool = aus_accounting_mcp::contracts::tool(updated).unwrap();
+        let heading = format!("## {updated} ({})\n\n", tool["title"].as_str().unwrap());
+        let start = text.find(&heading).unwrap();
+        let body_start = start + heading.len();
+        let end = text[body_start..]
+            .find("\n\n## ")
+            .map(|i| body_start + i)
+            .unwrap_or(text.len());
+        let replacement = format!(
+            "{}\n\nInput schema:\n\n{}\n\nOutput schema:\n\n{}",
+            tool["description"].as_str().unwrap().trim(),
+            serde_json::to_string_pretty(&sort_json_keys(&tool["inputSchema"])).unwrap(),
+            serde_json::to_string_pretty(&sort_json_keys(&tool["outputSchema"])).unwrap(),
+        );
+        text.replace_range(body_start..end, &replacement);
+    }
+    text
+}
+
 // fd0b593e (#543) opens 2026-27 for gst, capital gains and depreciation, b4a70733 (#551)
 // opens 2024-25 and 2025-26 for payg_withholding and d8f34dc2 (#567) opens the FBT year
 // ending 31 March 2027. Later commits widen study loan withholding, the Medicare levy,

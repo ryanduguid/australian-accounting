@@ -194,56 +194,53 @@ fn calendar_coverage(cal: &BusinessCalendar) -> Value {
     })
 }
 
-pub fn evaluate(input: &Value) -> Result<Value, String> {
-    let map = input
-        .as_object()
-        .expect("check_arguments verified JSON object");
-    let base = calendar::load_calendar(None).expect("bundled holiday calendar");
-    let (mode, jurisdiction, cal) = select_calendar(&base, map)?;
-    let start = parse_iso_date(map, "start_date")?;
-    check_in_coverage(&cal, start, "start_date")?;
-    let caveats = if mode == "all_australia_payday_super" {
-        vec![PAYDAY_CAVEAT]
-    } else {
-        vec![JURISDICTION_CAVEAT]
-    };
-    let op = map
-        .get("operation")
-        .and_then(Value::as_str)
-        .ok_or("operation must be 'add', 'count' or 'list_holidays'")?;
+fn list_holidays_response(
+    cal: &BusinessCalendar,
+    mode: String,
+    jurisdiction: Option<String>,
+    start: Date,
+    map: &Map<String, Value>,
+    caveats: Vec<&'static str>,
+) -> Result<Value, String> {
+    let (end, holidays, unresolved_days) = run_list_holidays(cal, map, start)?;
+    Ok(json!({
+        "ok": true,
+        "engine": "payday-super-checker",
+        "engine_version": engine::VERSION,
+        "law_content_date": engine::LAW_CONTENT_DATE,
+        "operation": "list_holidays",
+        "mode": mode,
+        "jurisdiction": jurisdiction,
+        "start_date": start.isoformat(),
+        "end_date": end.isoformat(),
+        "interval_semantics": INTERVAL_SEMANTICS,
+        "regional_holiday_policy": REGIONAL_POLICY,
+        "holidays": holidays,
+        "unresolved_days": unresolved_days,
+        "calendar_coverage": calendar_coverage(cal),
+        "not_covered": NOT_COVERED,
+        "caveats": caveats,
+    }))
+}
 
-    if op == "list_holidays" {
-        let (end, holidays, unresolved_days) = run_list_holidays(&cal, map, start)?;
-        return Ok(json!({
-            "ok": true,
-            "engine": "payday-super-checker",
-            "engine_version": engine::VERSION,
-            "law_content_date": engine::LAW_CONTENT_DATE,
-            "operation": "list_holidays",
-            "mode": mode,
-            "jurisdiction": jurisdiction,
-            "start_date": start.isoformat(),
-            "end_date": end.isoformat(),
-            "interval_semantics": INTERVAL_SEMANTICS,
-            "regional_holiday_policy": REGIONAL_POLICY,
-            "holidays": holidays,
-            "unresolved_days": unresolved_days,
-            "calendar_coverage": calendar_coverage(&cal),
-            "not_covered": NOT_COVERED,
-            "caveats": caveats,
-        }));
-    }
-
+fn arithmetic_response(
+    cal: &BusinessCalendar,
+    op: &str,
+    mode: String,
+    jurisdiction: Option<String>,
+    start: Date,
+    map: &Map<String, Value>,
+    caveats: Vec<&'static str>,
+) -> Result<Value, String> {
     let (operation, end, business_days) = match op {
-        "add" => run_add(&cal, map, start)?,
-        "count" => run_count(&cal, map, start)?,
+        "add" => run_add(cal, map, start)?,
+        "count" => run_count(cal, map, start)?,
         other => {
             return Err(format!(
                 "operation '{other}' is unsupported; use 'add', 'count' or 'list_holidays'"
             ));
         }
     };
-
     let holidays_skipped: Vec<Value> = cal
         .holidays_in_range(start, end)
         .into_iter()
@@ -255,7 +252,6 @@ pub fn evaluate(input: &Value) -> Result<Value, String> {
             })
         })
         .collect();
-
     Ok(json!({
         "ok": true,
         "engine": "payday-super-checker",
@@ -270,10 +266,35 @@ pub fn evaluate(input: &Value) -> Result<Value, String> {
         "interval_semantics": INTERVAL_SEMANTICS,
         "regional_holiday_policy": REGIONAL_POLICY,
         "holidays_skipped": holidays_skipped,
-        "calendar_coverage": calendar_coverage(&cal),
+        "calendar_coverage": calendar_coverage(cal),
         "not_covered": NOT_COVERED,
         "caveats": caveats,
     }))
+}
+
+pub fn evaluate(input: &Value) -> Result<Value, String> {
+    let map = input
+        .as_object()
+        .expect("check_arguments verified JSON object");
+    let base = calendar::load_calendar(None).map_err(|e| e.message())?;
+    let (mode, jurisdiction, cal) = select_calendar(&base, map)?;
+    let start = parse_iso_date(map, "start_date")?;
+    check_in_coverage(&cal, start, "start_date")?;
+    let caveats = if mode == "all_australia_payday_super" {
+        vec![PAYDAY_CAVEAT]
+    } else {
+        vec![JURISDICTION_CAVEAT]
+    };
+    let op = map
+        .get("operation")
+        .and_then(Value::as_str)
+        .ok_or("operation must be 'add', 'count' or 'list_holidays'")?;
+
+    if op == "list_holidays" {
+        list_holidays_response(&cal, mode, jurisdiction, start, map, caveats)
+    } else {
+        arithmetic_response(&cal, op, mode, jurisdiction, start, map, caveats)
+    }
 }
 
 #[cfg(test)]

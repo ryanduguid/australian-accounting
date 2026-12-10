@@ -307,3 +307,65 @@ fn list_holidays_returns_confirmed_weekend_and_unresolved_entries() {
     assert_eq!(excluded["holidays"], json!([]));
     assert_eq!(excluded["unresolved_days"], json!([]));
 }
+
+#[test]
+fn input_and_output_schemas_enforce_conditional_and_closed_contracts() {
+    let tool = contracts::tool("calculate_business_days").unwrap();
+    let input_schema = &tool["inputSchema"];
+    let output_schema = &tool["outputSchema"];
+
+    // Valid inputs pass inputSchema.
+    for valid in [
+        json!({"operation":"add","mode":"all_australia_payday_super","start_date":"2026-07-30","business_days":7}),
+        json!({"operation":"count","mode":"single_jurisdiction","jurisdiction":"NSW","start_date":"2026-07-30","end_date":"2026-08-11"}),
+        json!({"operation":"list_holidays","mode":"all_australia_payday_super","start_date":"2026-12-23","end_date":"2026-12-31"}),
+    ] {
+        contracts::validate_schema(input_schema, &valid).expect("valid input passes schema");
+    }
+
+    // Operation-specific and mode-specific input violations fail inputSchema.
+    for invalid in [
+        json!({"operation":"add","mode":"all_australia_payday_super","start_date":"2026-07-30"}),
+        json!({"operation":"add","mode":"all_australia_payday_super","start_date":"2026-07-30","business_days":null}),
+        json!({"operation":"add","mode":"all_australia_payday_super","start_date":"2026-07-30","business_days":1,"end_date":"2026-08-01"}),
+        json!({"operation":"count","mode":"all_australia_payday_super","start_date":"2026-07-30"}),
+        json!({"operation":"count","mode":"all_australia_payday_super","start_date":"2026-07-30","end_date":"2026-08-11","business_days":7}),
+        json!({"operation":"list_holidays","mode":"all_australia_payday_super","start_date":"2026-12-23"}),
+        json!({"operation":"list_holidays","mode":"all_australia_payday_super","start_date":"2026-12-23","end_date":"2026-12-31","business_days":1}),
+        json!({"operation":"count","mode":"single_jurisdiction","start_date":"2026-07-30","end_date":"2026-08-11"}),
+        json!({"operation":"count","mode":"all_australia_payday_super","jurisdiction":"NSW","start_date":"2026-07-30","end_date":"2026-08-11"}),
+    ] {
+        assert!(
+            contracts::validate_schema(input_schema, &invalid).is_err(),
+            "expected inputSchema rejection for {invalid}"
+        );
+    }
+
+    // Output schema closes both branches and nested objects (additionalProperties: false).
+    let mut added = call_ok(json!({
+        "operation": "add",
+        "mode": "all_australia_payday_super",
+        "start_date": "2026-07-30",
+        "business_days": 7
+    }));
+    added["holidays"] = json!([]);
+    assert!(contracts::validate_schema(output_schema, &added).is_err());
+
+    let mut listed = call_ok(json!({
+        "operation": "list_holidays",
+        "mode": "all_australia_payday_super",
+        "start_date": "2026-12-23",
+        "end_date": "2026-12-31"
+    }));
+    listed["business_days"] = json!(0);
+    assert!(contracts::validate_schema(output_schema, &listed).is_err());
+
+    let mut nested = call_ok(json!({
+        "operation": "list_holidays",
+        "mode": "all_australia_payday_super",
+        "start_date": "2026-12-23",
+        "end_date": "2026-12-31"
+    }));
+    nested["calendar_coverage"]["unexpected"] = json!(true);
+    assert!(contracts::validate_schema(output_schema, &nested).is_err());
+}
