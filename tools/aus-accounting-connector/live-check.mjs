@@ -15,7 +15,7 @@ const modern = new Map(Object.entries(require('./tests/fixtures/reference.json')
 const { cases } = require('../../apps/aus-accounting-mcp/conformance/cases.json');
 
 const byText = (a, b) => a.localeCompare(b);
-const TOOLS = ['calc_payday_super_deadline', 'get_div7a_benchmark_rate', 'review_div7a_loan', 'refuse_div7a', 'calculate_tax_worksheet', 'describe_tax_worksheet', 'get_data_freshness'];
+const TOOLS = ['calc_payday_super_deadline', 'get_div7a_benchmark_rate', 'review_div7a_loan', 'refuse_div7a', 'calculate_tax_worksheet', 'describe_tax_worksheet', 'get_data_freshness', 'upcoming_super_deadlines'];
 
 export async function check(endpoint, release, request = fetch) {
   const url = new URL(endpoint);

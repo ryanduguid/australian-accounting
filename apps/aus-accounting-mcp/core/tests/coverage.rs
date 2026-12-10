@@ -314,3 +314,219 @@ fn payday_unresolved_holidays_withhold_fixed_due_date_and_sgc() {
     assert_eq!(r["unresolved_days"][0]["date"], "2026-09-28");
     assert!(r["experimental_sgc_low"].is_null());
 }
+
+#[test]
+fn upcoming_super_deadlines_projects_recurrence_and_explicit_schedules() {
+    // Recurrence: weekly with anchor before as_of_date, hitting ATO NT Picnic Day worked example (2026-07-30 -> 2026-08-11).
+    let weekly = call(
+        "upcoming_super_deadlines",
+        &json!({
+            "as_of_date": "2026-07-30",
+            "frequency": "weekly",
+            "anchor_date": "2026-07-16",
+            "count": 2
+        }),
+    );
+    assert_eq!(weekly["isError"], false, "{weekly}");
+    let sc = &weekly["structuredContent"];
+    assert_eq!(sc["schedule_mode"], "recurrence");
+    assert_eq!(sc["frequency"], "weekly");
+    assert_eq!(sc["forecast_scope"], "standard_pathway_forecast");
+    assert_eq!(sc["pathway"], "USUAL_7BD");
+    let rows = sc["deadlines"].as_array().unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0]["pay_date"], "2026-07-30");
+    assert_eq!(rows[0]["due_date"], "2026-08-11");
+    assert_eq!(rows[0]["status"], "SETTLED");
+    assert_eq!(rows[0]["holidays_skipped"][0]["date"], "2026-08-03");
+    assert_eq!(rows[1]["pay_date"], "2026-08-06");
+
+    // Fortnightly and four_weekly with anchor >= as_of_date.
+    let fortnightly = call(
+        "upcoming_super_deadlines",
+        &json!({
+            "as_of_date": "2026-07-01",
+            "frequency": "fortnightly",
+            "anchor_date": "2026-07-02",
+            "count": 2
+        }),
+    );
+    assert_eq!(fortnightly["isError"], false, "{fortnightly}");
+    assert_eq!(
+        fortnightly["structuredContent"]["deadlines"][1]["pay_date"],
+        "2026-07-16"
+    );
+
+    let four_weekly = call(
+        "upcoming_super_deadlines",
+        &json!({
+            "as_of_date": "2026-07-01",
+            "frequency": "four_weekly",
+            "anchor_date": "2026-07-02",
+            "count": 2
+        }),
+    );
+    assert_eq!(four_weekly["isError"], false, "{four_weekly}");
+    assert_eq!(
+        four_weekly["structuredContent"]["deadlines"][1]["pay_date"],
+        "2026-07-30"
+    );
+
+    // Explicit pay_dates: filters dates before as_of_date, sorts and deduplicates.
+    let explicit = call(
+        "upcoming_super_deadlines",
+        &json!({
+            "as_of_date": "2026-07-15",
+            "pay_dates": ["2026-07-30", "2026-07-08", "2026-07-15", "2026-07-30"]
+        }),
+    );
+    assert_eq!(explicit["isError"], false, "{explicit}");
+    let sc = &explicit["structuredContent"];
+    assert_eq!(sc["schedule_mode"], "explicit_pay_dates");
+    assert!(sc["frequency"].is_null());
+    assert!(sc["anchor_date"].is_null());
+    assert_eq!(sc["excluded_before_as_of_count"], 1);
+    let rows = sc["deadlines"].as_array().unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0]["pay_date"], "2026-07-15");
+    assert_eq!(rows[1]["pay_date"], "2026-07-30");
+    assert_eq!(rows[1]["due_date"], "2026-08-11");
+}
+
+#[test]
+fn upcoming_super_deadlines_withholds_due_date_for_unresolved_part_day_holidays() {
+    let reply = call(
+        "upcoming_super_deadlines",
+        &json!({
+            "as_of_date": "2026-12-10",
+            "pay_dates": ["2026-12-16"]
+        }),
+    );
+    assert_eq!(reply["isError"], false, "{reply}");
+    let entry = &reply["structuredContent"]["deadlines"][0];
+    assert_eq!(entry["pay_date"], "2026-12-16");
+    assert_eq!(entry["status"], "UNRESOLVED");
+    assert!(entry["due_date"].is_null());
+    assert!(entry["possible_due_dates"].as_array().unwrap().len() >= 2);
+    assert_eq!(entry["unresolved_days"][0]["date"], "2026-12-24");
+    assert_eq!(entry["unresolved_days"][0]["reason"], "PART_DAY_UNRESOLVED");
+    assert!(
+        entry["due_date_note"]
+            .as_str()
+            .is_some_and(|s| s.contains("No fixed due date emitted"))
+    );
+}
+
+#[test]
+fn upcoming_super_deadlines_validates_inputs_and_calendar_coverage() {
+    let cases = [
+        (json!({}), "as_of_date must be a YYYY-MM-DD date string"),
+        (
+            json!({"as_of_date": "2026-06-30", "pay_dates": ["2026-07-02"]}),
+            "OUT_OF_COVERAGE: as_of_date",
+        ),
+        (
+            json!({"as_of_date": "2027-09-01", "pay_dates": ["2027-09-02"]}),
+            "OUT_OF_COVERAGE: as_of_date",
+        ),
+        (
+            json!({"as_of_date": "2026-07-01"}),
+            "supply either 'pay_dates' or a recurrence schedule",
+        ),
+        (
+            json!({
+                "as_of_date": "2026-07-01",
+                "frequency": "weekly",
+                "anchor_date": "2026-07-02",
+                "count": 1,
+                "pay_dates": ["2026-07-02"]
+            }),
+            "not both",
+        ),
+        (
+            json!({
+                "as_of_date": "2026-07-01",
+                "frequency": "monthly",
+                "anchor_date": "2026-07-02",
+                "count": 2
+            }),
+            "frequency must be 'weekly', 'fortnightly' or 'four_weekly'",
+        ),
+        (
+            json!({
+                "as_of_date": "2026-07-01",
+                "frequency": "weekly",
+                "count": 2
+            }),
+            "anchor_date must be a YYYY-MM-DD date string",
+        ),
+        (
+            json!({
+                "as_of_date": "2026-07-01",
+                "frequency": "weekly",
+                "anchor_date": "2026-07-02",
+                "count": 0
+            }),
+            "count must be an integer between 1 and 26",
+        ),
+        (
+            json!({
+                "as_of_date": "2026-07-01",
+                "frequency": "weekly",
+                "anchor_date": "2026-07-02",
+                "count": 27
+            }),
+            "count must be an integer between 1 and 26",
+        ),
+        (
+            json!({"as_of_date": "2026-07-01", "pay_dates": []}),
+            "pay_dates must be an array of 1 to 26",
+        ),
+        (
+            json!({"as_of_date": "2026-07-01", "pay_dates": [123]}),
+            "pay_dates[0] must be a YYYY-MM-DD date string",
+        ),
+        (
+            json!({"as_of_date": "2026-07-01", "pay_dates": ["2028-01-15"]}),
+            "OUT_OF_COVERAGE: pay_dates[0]",
+        ),
+        (
+            json!({"as_of_date": "2026-07-01", "pay_dates": ["2026-02-29"]}),
+            "pay_dates[0]: '2026-02-29' is not a YYYY-MM-DD date",
+        ),
+        (
+            json!({
+                "as_of_date": "2026-07-01",
+                "frequency": "weekly",
+                "anchor_date": "2028-01-01",
+                "count": 1
+            }),
+            "OUT_OF_COVERAGE: anchor_date",
+        ),
+        (
+            json!({
+                "as_of_date": "2027-08-15",
+                "frequency": "four_weekly",
+                "anchor_date": "2027-08-15",
+                "count": 2
+            }),
+            "OUT_OF_COVERAGE: pay_date",
+        ),
+        (
+            json!({"as_of_date": "2027-08-25", "pay_dates": ["2027-08-27"]}),
+            "OUT_OF_COVERAGE: 7-business-day due date for pay_date (2027-08-27)",
+        ),
+    ];
+    for (args, expected) in cases {
+        let reply = call("upcoming_super_deadlines", &args);
+        assert_eq!(reply["isError"], true, "{args}: {reply}");
+        assert!(
+            reply["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains(expected),
+            "{args}: expected '{expected}' in {}",
+            reply["content"][0]["text"]
+        );
+    }
+}

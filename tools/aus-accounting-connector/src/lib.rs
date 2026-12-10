@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! Stateless Streamable HTTP for the native server's 7 hosted tools. Everything
+//! Stateless Streamable HTTP for the native server's 8 hosted tools. Everything
 //! but the Workers glue in `worker.rs` is plain Rust, tested natively.
 
 pub mod http_api;
@@ -107,7 +107,7 @@ fn ordered(value: &Value, fields: &[&str]) -> Value {
 
 /// The catalogue's tools, each with its fields in the order the native server
 /// serialises them.
-fn tools() -> Value {
+pub(crate) fn tools() -> Value {
     const TOOL: [&str; 6] = [
         "name",
         "title",
@@ -503,5 +503,49 @@ mod tests {
                 "{wrong}"
             );
         }
+    }
+
+    #[test]
+    fn mcp_lists_and_calls_upcoming_super_deadlines() {
+        let list_body = json!({"jsonrpc":"2.0","id":1,"method":"tools/list",
+            "params":{"_meta":{VERSION_KEY:MODERN,CAPABILITIES_KEY:{}}}});
+        let list_headers = Map(HashMap::from([
+            ("mcp-protocol-version", MODERN.to_owned()),
+            ("mcp-method", "tools/list".to_owned()),
+        ]));
+        let list_reply = respond(
+            list_body.to_string().as_bytes(),
+            &list_headers,
+            "2026-12-07",
+        );
+        let list_json: Value = serde_json::from_str(&list_reply.body.unwrap()).unwrap();
+        assert!(
+            list_json["result"]["tools"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|t| t["name"] == "upcoming_super_deadlines")
+        );
+
+        let call_body = json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{
+            "name":"upcoming_super_deadlines",
+            "arguments":{"as_of_date":"2026-07-30","pay_dates":["2026-07-30"]},
+            "_meta":{VERSION_KEY:MODERN,CAPABILITIES_KEY:{}}}});
+        let call_headers = Map(HashMap::from([
+            ("mcp-protocol-version", MODERN.to_owned()),
+            ("mcp-method", "tools/call".to_owned()),
+            ("mcp-name", "upcoming_super_deadlines".to_owned()),
+        ]));
+        let call_reply = respond(
+            call_body.to_string().as_bytes(),
+            &call_headers,
+            "2026-12-07",
+        );
+        let call_json: Value = serde_json::from_str(&call_reply.body.unwrap()).unwrap();
+        assert_eq!(call_json["result"]["isError"], false);
+        assert_eq!(
+            call_json["result"]["structuredContent"]["deadlines"][0]["due_date"],
+            "2026-08-11"
+        );
     }
 }

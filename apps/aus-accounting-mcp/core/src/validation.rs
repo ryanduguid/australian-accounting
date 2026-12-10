@@ -212,6 +212,9 @@ fn tagged_union(
 }
 
 pub fn arguments(name: &str, input: &Value) -> Result<Value, String> {
+    if name == "upcoming_super_deadlines" {
+        return Ok(input.clone());
+    }
     let rule = &RULES[name];
     let mut errors = vec![];
     let result = validate(rule, Some(input), "", &Value::Null, &mut errors);
