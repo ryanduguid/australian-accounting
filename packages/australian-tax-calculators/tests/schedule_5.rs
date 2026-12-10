@@ -1117,3 +1117,142 @@ fn schedule_9_method_a_covers_statuses_exemptions_study_loan_cap_and_refusals() 
     });
     assert_eq!(refusal(A, &neither), "input.missing_field");
 }
+
+/// Independent statutory assertions for Schedule 9 scales 5 and 9, fortnightly
+/// and monthly Method A, Schedule 8 23 vs 24 September 2025 commencement,
+/// invalid status/exemption validation, and fractional/exact 47% cap edges.
+#[test]
+fn schedule_9_method_a_independent_statutory_and_boundary_checks() {
+    let s9 = |e: &str, add: &str, n: i64, p: &str, st: &str, ex: &str, loan: bool, y: &str| {
+        json!({
+            "earnings": e, "additional_payment": add, "pay_periods": n, "pay_period": p,
+            "status": st, "medicare_levy_exemption": ex, "schedule_9_declaration_confirmed": true,
+            "study_loan": loan, "year": y, "scope_confirmed": true,
+        })
+    };
+    // Scale 5 (illness_separated + full, weekly): 0.4277*900.99-307.9976=$77, 0.4277*950.99-307.9976=$99.
+    let s5_in = s9(
+        "900.00",
+        "2600.00",
+        52,
+        "weekly",
+        "illness_separated",
+        "full",
+        false,
+        "2026-27",
+    );
+    let s5 = run(A, &s5_in);
+    assert_eq!(s5["rates"]["scale"], "5");
+    assert_eq!(s5["amounts"]["withholding_on_earnings"], "77.00");
+    assert_eq!(
+        s5["amounts"]["withholding_on_additional_payment"],
+        "1144.00"
+    );
+    assert_eq!(s5["amounts"]["withholding"], "1221.00");
+    let s5_doc = api::evaluate("derive", &json!({"command": A, "input": s5_in})).unwrap();
+    assert_eq!(s5_doc["result"].to_string(), s5.to_string());
+
+    // Scale 9 (couple + half, weekly): 0.3527*1200.99-244.4452=$179, 0.3527*1250.99-244.4452=$197.
+    let s9_in = s9(
+        "1200.00", "2600.00", 52, "weekly", "couple", "half", false, "2026-27",
+    );
+    let s9_out = run(A, &s9_in);
+    assert_eq!(s9_out["rates"]["scale"], "9");
+    assert_eq!(s9_out["amounts"]["withholding_on_earnings"], "179.00");
+    assert_eq!(
+        s9_out["amounts"]["withholding_on_additional_payment"],
+        "936.00"
+    );
+    assert_eq!(s9_out["amounts"]["withholding"], "1115.00");
+    let s9_doc = api::evaluate("derive", &json!({"command": A, "input": s9_in})).unwrap();
+    assert_eq!(s9_doc["result"].to_string(), s9_out.to_string());
+
+    // Fortnightly (couple, none, scale 3): $2,000 -> $266, $2,100 -> $306; (306-266)*26 = $1,040.
+    let fn_out = run(
+        A,
+        &s9(
+            "2000.00",
+            "2600.00",
+            26,
+            "fortnightly",
+            "couple",
+            "none",
+            false,
+            "2026-27",
+        ),
+    );
+    assert_eq!(fn_out["amounts"]["withholding_on_earnings"], "266.00");
+    assert_eq!(
+        fn_out["amounts"]["withholding_on_additional_payment"],
+        "1040.00"
+    );
+    assert_eq!(fn_out["amounts"]["withholding"], "1306.00");
+
+    // Monthly (single, none, scale 1): $4,000 -> $381, $4,500 -> $641; extra $3,120 capped at 47% ($2,820).
+    let mo_out = run(
+        A,
+        &s9(
+            "4000.00", "6000.00", 12, "monthly", "single", "none", false, "2026-27",
+        ),
+    );
+    assert_eq!(mo_out["amounts"]["withholding_on_earnings"], "381.00");
+    assert_eq!(
+        mo_out["amounts"]["withholding_on_additional_payment"],
+        "2820.00"
+    );
+    assert_eq!(mo_out["amounts"]["withholding"], "3201.00");
+
+    // 2025-26 Schedule 8 commencement: 23 Sep 2025 refused, 24 Sep 2025 accepted.
+    let mut s8_25 = s9(
+        "1800.00", "5200.00", 52, "weekly", "single", "none", true, "2025-26",
+    );
+    s8_25["pay_date"] = json!("2025-09-23");
+    assert_eq!(refusal(A, &s8_25), "payg.pay_date_before_schedule");
+    s8_25["pay_date"] = json!("2025-09-24");
+    assert!(api::evaluate(A, &s8_25).is_ok());
+
+    // Invalid status and Medicare levy exemption refused with specific codes.
+    assert_eq!(
+        refusal(
+            A,
+            &s9(
+                "1000.00", "2600.00", 52, "weekly", "married", "none", false, "2026-27"
+            )
+        ),
+        "input.status_invalid"
+    );
+    assert_eq!(
+        refusal(
+            A,
+            &s9(
+                "1000.00", "2600.00", 52, "weekly", "single", "quarter", false, "2026-27"
+            )
+        ),
+        "input.medicare_levy_exemption_invalid"
+    );
+
+    // 47% cap: fractional-dollar limit ($1,001 * 0.47 = $470.47 -> $470.00) and exact equality ($5,200 * 0.47 = $2,444.00).
+    let frac = run(
+        A,
+        &s9(
+            "4000.00", "1001.00", 52, "weekly", "single", "none", true, "2026-27",
+        ),
+    );
+    assert_eq!(frac["amounts"]["withholding_limit"], "470.47");
+    assert_eq!(
+        frac["amounts"]["withholding_on_additional_payment"],
+        "470.00"
+    );
+    let exact = run(
+        A,
+        &s9(
+            "4000.00", "5200.00", 52, "weekly", "single", "none", false, "2026-27",
+        ),
+    );
+    assert_eq!(exact["amounts"]["withholding_before_limit"], "2444.00");
+    assert_eq!(exact["amounts"]["withholding_limit"], "2444.00");
+    assert_eq!(
+        exact["amounts"]["withholding_on_additional_payment"],
+        "2444.00"
+    );
+}

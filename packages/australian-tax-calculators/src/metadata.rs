@@ -5199,7 +5199,7 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "spouse_sapto_eligible",
-                "boolean, required with spouse_taxable_income and taken only then: whether the transferor spouse is themselves entitled to SAPTO under ITAA 1936 s 160AAAA (regulations s 12(1)(b))",
+                "boolean, required with spouse_taxable_income and taken only then: whether the transferor spouse is themselves entitled to SAPTO under ITAA 1936 s 160AAAA (regulations s 12(1)(a)(i))",
             ),
         ],
         "invalid_carer_tax_offset" => vec![

@@ -1140,6 +1140,10 @@ fn medicare_levy_sapto_concession_requires_actual_offset_of_at_least_one_dollar(
         no_transfer["components"]["seniors-pensioners-tax-offset"]["amounts"]["seniors_pensioners_tax_offset"],
         "0.00"
     );
+    assert_eq!(
+        no_transfer["components"]["medicare-levy"]["rates"]["family_income_threshold"],
+        "47238"
+    );
     assert_ne!(no_transfer["amounts"]["medicare_levy"], "0.00");
 
     // Same couple with a valid spouse transfer (spouse_sapto_eligible: true):
@@ -1177,5 +1181,46 @@ fn medicare_levy_sapto_concession_requires_actual_offset_of_at_least_one_dollar(
         with_transfer["components"]["seniors-pensioners-tax-offset"]["amounts"]["seniors_pensioners_tax_offset"],
         "1834.00"
     );
+    assert_eq!(
+        with_transfer["components"]["medicare-levy"]["rates"]["family_income_threshold"],
+        "61623"
+    );
     assert_eq!(with_transfer["amounts"]["medicare_levy"], "0.00");
+
+    // Exact $0 vs $1 SAPTO boundary (single 2025-26: cut-out $52,759 -> $0.00; $52,758 -> $1.00).
+    let at_zero = api::evaluate(
+        COMMAND,
+        &input(
+            "2025-26",
+            "52759",
+            json!({"seniors-pensioners-tax-offset": {"rebate_income": "52759", "status": "single"}}),
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        at_zero["components"]["seniors-pensioners-tax-offset"]["amounts"]["seniors_pensioners_tax_offset"],
+        "0.00"
+    );
+    assert_eq!(
+        at_zero["components"]["medicare-levy"]["rates"]["threshold_amount"],
+        "28011"
+    );
+
+    let at_one = api::evaluate(
+        COMMAND,
+        &input(
+            "2025-26",
+            "52758",
+            json!({"seniors-pensioners-tax-offset": {"rebate_income": "52758", "status": "single"}}),
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        at_one["components"]["seniors-pensioners-tax-offset"]["amounts"]["seniors_pensioners_tax_offset"],
+        "1.00"
+    );
+    assert_eq!(
+        at_one["components"]["medicare-levy"]["rates"]["threshold_amount"],
+        "44268"
+    );
 }

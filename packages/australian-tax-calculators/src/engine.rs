@@ -6636,7 +6636,7 @@ fn whole_dollar_money(value: &Arg, what: &str) -> Result<Decimal> {
 /// The spouse's rebate income, which s 160AAAA(4) needs for a spouse and which
 /// a single person cannot have, and the spouse's transfer inputs (taxable
 /// income, optional exempt pension income under regulations s 12(5), and
-/// explicit transferor SAPTO eligibility under s 12(1)(b)).
+/// explicit transferor SAPTO eligibility under s 12(1)(a)(i)).
 #[cfg(feature = "full")]
 fn sapto_spouse(
     spouse: &SaptoSpouse,
@@ -6827,10 +6827,17 @@ fn unused_from_spouse(
         None => spouse_taxable_income.clone(),
     };
     if transfer_income.le(&floor)? {
-        let authority = sapto_regulations!(
-            year,
-            "s 12(1) and (3)(b)(i): the spouse's taxable income is at most $6,000, so no tax and the whole base amount is unused"
-        );
+        let authority = if spouse_exempt_pension_income.is_some_and(|e| !e.is_zero()) {
+            sapto_regulations!(
+                year,
+                "s 12(1), (3)(b)(i) and (5): the spouse's taxable income plus prescribed exempt pension is at most $6,000, so no tax and the whole base amount is unused"
+            )
+        } else {
+            sapto_regulations!(
+                year,
+                "s 12(1) and (3)(b)(i): the spouse's taxable income is at most $6,000, so no tax and the whole base amount is unused"
+            )
+        };
         return Ok((base.clone(), "base_rebate_amount", authority));
     }
     let reduction = transfer_income
@@ -6933,13 +6940,13 @@ fn sapto_working(
         if let Some(exempt) = &transfer.exempt_pension_income {
             values.push(("spouse_exempt_pension_income", exempt.clone()));
         }
-        // s 12(1)(b), (d) and (e): the transferor spouse must themselves be
+        // s 12(1)(a)(i), (d)(i) and (e): the transferor spouse must themselves be
         // entitled to SAPTO, and the recipient must be entitled with an own
         // offset below their base rebate amount.
         let (unused, formula, authority) = if !transfer.spouse_eligible {
             let authority = sapto_regulations!(
                 year,
-                "s 12(1)(b): only a spouse who is themselves entitled to the rebate can transfer an unused amount; not here, so nil"
+                "s 12(1)(a)(i): only a spouse who is themselves entitled to the rebate can transfer an unused amount; not here, so nil"
             );
             (int(0), "0", authority)
         } else if entitled && offset_before.lt(base)? {

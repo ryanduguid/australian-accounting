@@ -253,7 +253,7 @@ static NUMBER: LazyLock<[(&str, Pattern); 4]> = LazyLock::new(|| {
 });
 
 static AUD_TOKEN: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\$([\d,]+(?:\.\d+)?)(?:\s*(million|m))?").expect("static AUD token pattern")
+    Regex::new(r"\$([\d,]+(?:\.\d+)?)(?:\s*(million|m)\b)?").expect("static AUD token pattern")
 });
 static BARE_NUM: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\d+(?:\.\d+)?").expect("static bare number pattern"));
@@ -265,6 +265,12 @@ static CENTS_PER_DOLLAR_TOKEN: LazyLock<Regex> = LazyLock::new(|| {
 static CPK_TOKEN: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(\d+(?:\.\d+)?)\s*(?:cents|c)(?:\s+per\s+(?:kilometre|km)|/km)")
         .expect("static cents_per_km token pattern")
+});
+static UNIT_SUFFIX: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)^\s*(?:%|(?:million|billion|thousand|percent|per\s+cent|cents(?:\s+per\s+(?:kilometre|km)|/km)?|c(?:\s+per\s+(?:kilometre|km)|/km|\s+for\s+each\s+\$1)|dollars?|aud)\b)",
+    )
+    .expect("static unit suffix pattern")
 });
 static ISO_DATE_TOKEN: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\d{4}-\d{2}-\d{2}").expect("static ISO date token pattern"));
@@ -1496,8 +1502,9 @@ fn validate_record(record: &Json, page_text: Option<&[u32]>) -> R<Vec<S>> {
 }
 
 /// Verify that a scalar record's `quote` shows its recorded `value` using
-/// pattern-scoped extraction when `pattern` matches inside `quote`, and
-/// unit-specific decimal/date matching with strict token boundaries otherwise.
+/// pattern-scoped extraction when `pattern` matches inside `quote` (failing
+/// closed on invalid or partial captures), and unit-specific decimal/date
+/// matching with strict token boundaries otherwise.
 fn scalar_quote_problem(
     record: &Json,
     unit_name: &str,
@@ -1508,15 +1515,19 @@ fn scalar_quote_problem(
         && let Ok(compiled) = compile(pattern)
         && compiled.groups == 1
         && let Some(found) = compiled.search(quote)
-        && let Some((start, end)) = found.span(1)
-        && let Ok(parsed) = parse_text(record.at("unit"), &quote[start..end])
     {
-        let matched = match parsed {
-            Found::Date(iso) => py_eq(&json_str(iso), value),
-            Found::Number(found_dec) => {
-                let expected = str_decimal(value)?;
-                calc(found_dec.equals(&expected))?
+        let matched = match found.span(1) {
+            Some((start, end)) if capture_boundaries_ok(quote, start, end) => {
+                match parse_text(record.at("unit"), &quote[start..end]) {
+                    Ok(Found::Date(iso)) => py_eq(&json_str(iso), value),
+                    Ok(Found::Number(found_dec)) => {
+                        let expected = str_decimal(value)?;
+                        calc(found_dec.equals(&expected))?
+                    }
+                    Err(_) => false,
+                }
             }
+            _ => false,
         };
         return Ok((!matched).then(|| p!("quote does not show the value ", str_points(value))));
     }
@@ -1534,6 +1545,25 @@ fn scalar_quote_problem(
     Ok((!matched).then(|| p!("quote does not show the value ", str_points(value))))
 }
 
+fn capture_boundaries_ok(quote: &[u32], start: usize, end: usize) -> bool {
+    let prev = start
+        .checked_sub(1)
+        .and_then(|i| quote.get(i).copied())
+        .and_then(char::from_u32);
+    let next = quote.get(end).copied().and_then(char::from_u32);
+    let next2 = quote.get(end + 1).copied().and_then(char::from_u32);
+    if prev.is_some_and(|ch| ch.is_ascii_digit() || ch == '.' || ch == ',') {
+        return false;
+    }
+    !matches!(
+        (next, next2),
+        (Some(c), _) if c.is_ascii_digit()
+    ) && !matches!(
+        (next, next2),
+        (Some('.' | ','), Some(n)) if n.is_ascii_digit()
+    )
+}
+
 fn prev_char(s: &str, idx: usize) -> Option<char> {
     s[..idx].chars().next_back()
 }
@@ -1543,7 +1573,9 @@ fn next_char(s: &str, idx: usize) -> Option<char> {
 }
 
 fn is_num_boundary_left(s: &str, idx: usize) -> bool {
-    !prev_char(s, idx).is_some_and(|ch| ch.is_ascii_digit() || ch == '.' || ch == ',')
+    !prev_char(s, idx).is_some_and(|ch| {
+        ch.is_ascii_alphanumeric() || matches!(ch, '_' | '.' | ',' | '-' | '+' | '\u{2212}')
+    })
 }
 
 fn is_num_boundary_right(s: &str, idx: usize) -> bool {
@@ -1555,7 +1587,22 @@ fn is_num_boundary_right(s: &str, idx: usize) -> bool {
     }
 }
 
+fn valid_grouping(raw: &str) -> bool {
+    let int_part = raw.split('.').next().unwrap_or(raw);
+    if !int_part.contains(',') {
+        return true;
+    }
+    let mut parts = int_part.split(',');
+    let first = parts.next().unwrap_or("");
+    (1..=3).contains(&first.len())
+        && first.bytes().all(|b| b.is_ascii_digit())
+        && parts.all(|g| g.len() == 3 && g.bytes().all(|b| b.is_ascii_digit()))
+}
+
 fn parse_decimal_token(raw: &str, scale_millions: bool) -> Option<Decimal> {
+    if !valid_grouping(raw) {
+        return None;
+    }
     let mut digits: String = raw.chars().filter(|&c| c != ',').collect();
     if scale_millions {
         digits.push_str("E6");
@@ -1563,20 +1610,25 @@ fn parse_decimal_token(raw: &str, scale_millions: bool) -> Option<Decimal> {
     Decimal::parse(&digits).ok()
 }
 
+fn is_year_label(raw: &str) -> bool {
+    raw.len() == 4
+        && raw.bytes().all(|b| b.is_ascii_digit())
+        && matches!(raw.parse::<u16>(), Ok(1900..=2100))
+}
+
 fn quote_matches_aud(quote: &str, expected: &Decimal) -> R<bool> {
     for caps in AUD_TOKEN.captures_iter(quote) {
         let full = caps.get(0).expect("full match");
-        if prev_char(quote, full.start()).is_some_and(|c| c.is_ascii_digit()) {
+        if prev_char(quote, full.start())
+            .is_some_and(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '+' | '\u{2212}'))
+        {
             continue;
         }
         let has_millions = caps.get(2).is_some();
         let after = next_char(quote, full.end());
-        if has_millions {
-            if after.is_some_and(|c| c.is_ascii_alphanumeric()) {
-                continue;
-            }
-        } else if !is_num_boundary_right(quote, full.end())
-            || after.is_some_and(|c| c.is_ascii_alphabetic())
+        if !has_millions
+            && (!is_num_boundary_right(quote, full.end())
+                || after.is_some_and(|c| c.is_ascii_alphabetic()))
         {
             continue;
         }
@@ -1587,18 +1639,20 @@ fn quote_matches_aud(quote: &str, expected: &Decimal) -> R<bool> {
         }
     }
     // Explicit ($m) table heading: accept standalone numeric cells after ($m),
-    // excluding year ranges (2026–27), dollar-prefixed values and percentages.
+    // excluding identifiers, standalone 4-digit year labels, year ranges,
+    // dollar-prefixed values and whitespace-separated unit suffixes.
     if let Some(hdr) = quote.find("($m)") {
         let tail = &quote[hdr + 4..];
         for m in BARE_NUM.find_iter(tail) {
             let before = prev_char(tail, m.start());
             let after = next_char(tail, m.end());
             let bad_before = !is_num_boundary_left(tail, m.start())
-                || matches!(before, Some('$' | '-' | '\u{2013}' | '\u{2014}'));
+                || matches!(before, Some('$' | '\u{2013}' | '\u{2014}'));
             let bad_after = !is_num_boundary_right(tail, m.end())
-                || matches!(after, Some('%' | '-' | '\u{2013}' | '\u{2014}'))
-                || after.is_some_and(|c| c.is_ascii_alphabetic());
-            if bad_before || bad_after {
+                || matches!(after, Some('-' | '\u{2013}' | '\u{2014}'))
+                || after.is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+                || UNIT_SUFFIX.is_match(&tail[m.end()..]);
+            if bad_before || bad_after || is_year_label(m.as_str()) {
                 continue;
             }
             if let Some(found) = parse_decimal_token(m.as_str(), true)
@@ -1612,17 +1666,26 @@ fn quote_matches_aud(quote: &str, expected: &Decimal) -> R<bool> {
 }
 
 fn quote_matches_percent(quote: &str, expected: &Decimal) -> R<bool> {
-    for regex in [&*PCT_TOKEN, &*CENTS_PER_DOLLAR_TOKEN] {
-        for caps in regex.captures_iter(quote) {
-            let full = caps.get(0).expect("full match");
-            if !is_num_boundary_left(quote, full.start()) {
-                continue;
-            }
-            if let Some(found) = parse_decimal_token(&caps[1], false)
-                && calc(found.equals(expected))?
-            {
-                return Ok(true);
-            }
+    for caps in PCT_TOKEN.captures_iter(quote) {
+        let full = caps.get(0).expect("full match");
+        if !is_num_boundary_left(quote, full.start()) {
+            continue;
+        }
+        if let Some(found) = parse_decimal_token(&caps[1], false)
+            && calc(found.equals(expected))?
+        {
+            return Ok(true);
+        }
+    }
+    for caps in CENTS_PER_DOLLAR_TOKEN.captures_iter(quote) {
+        let full = caps.get(0).expect("full match");
+        if !is_num_boundary_left(quote, full.start()) || !is_num_boundary_right(quote, full.end()) {
+            continue;
+        }
+        if let Some(found) = parse_decimal_token(&caps[1], false)
+            && calc(found.equals(expected))?
+        {
+            return Ok(true);
         }
     }
     Ok(false)
@@ -1652,7 +1715,8 @@ fn quote_matches_factor(quote: &str, expected: &Decimal) -> R<bool> {
         if !is_num_boundary_left(quote, m.start())
             || before == Some('$')
             || !is_num_boundary_right(quote, m.end())
-            || after.is_some_and(|c| c == '%' || c.is_ascii_alphabetic())
+            || after.is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+            || UNIT_SUFFIX.is_match(&quote[m.end()..])
         {
             continue;
         }
@@ -1667,8 +1731,8 @@ fn quote_matches_factor(quote: &str, expected: &Decimal) -> R<bool> {
 
 fn quote_matches_date(quote: &str, expected: Date) -> bool {
     for m in ISO_DATE_TOKEN.find_iter(quote) {
-        if prev_char(quote, m.start()).is_some_and(|c| c.is_ascii_digit())
-            || next_char(quote, m.end()).is_some_and(|c| c.is_ascii_digit())
+        if prev_char(quote, m.start()).is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+            || next_char(quote, m.end()).is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
         {
             continue;
         }
@@ -1677,8 +1741,8 @@ fn quote_matches_date(quote: &str, expected: Date) -> bool {
         }
     }
     for m in LONG_DATE_TOKEN.find_iter(quote) {
-        if prev_char(quote, m.start()).is_some_and(|c| c.is_ascii_digit())
-            || next_char(quote, m.end()).is_some_and(|c| c.is_ascii_digit())
+        if prev_char(quote, m.start()).is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+            || next_char(quote, m.end()).is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
         {
             continue;
         }
