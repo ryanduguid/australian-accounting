@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! Plain keyless HTTP endpoints (`/health`, `/openapi.json`, `/api/<tool>`) for
-//! the 7 allowlisted hosted tools. Zero storage, zero logging, zero outbound
-//! fetch, and TFN validation is never exposed.
+//! Plain keyless HTTP endpoints (`/health`, `/openapi.json`, `/tools.json`,
+//! `/openai/tools.json`, `/api/<tool>`) for the 8 allowlisted hosted tools.
+//! Zero storage, zero logging, zero outbound fetch, and TFN validation is never exposed.
 
 use crate::{BODY_LIMIT, COMMIT, Headers, LOCAL, ORIGINS, Reply, SERVE_UNTIL};
 use aus_accounting_mcp_core::contracts;
@@ -12,6 +12,8 @@ use serde_json::{Map, Value, json};
 
 pub const HEALTH_PATH: &str = "/health";
 pub const OPENAPI_PATH: &str = "/openapi.json";
+pub const TOOLS_PATH: &str = "/tools.json";
+pub const OPENAI_TOOLS_PATH: &str = "/openai/tools.json";
 pub const API_PREFIX: &str = "/api/";
 /// Only non-sensitive public metadata tools are reachable via HTTP GET.
 const GET_SAFE_TOOLS: [&str; 1] = ["get_data_freshness"];
@@ -20,12 +22,17 @@ const GET_SAFE_TOOLS: [&str; 1] = ["get_data_freshness"];
 pub enum HttpRoute {
     Health,
     OpenApi,
+    Tools,
+    OpenAiTools,
     ApiGet(&'static str),
     ApiPost(String),
 }
 
 pub fn is_http_path(path: &str) -> bool {
-    path == HEALTH_PATH || path == OPENAPI_PATH || path.starts_with(API_PREFIX)
+    matches!(
+        path,
+        HEALTH_PATH | OPENAPI_PATH | TOOLS_PATH | OPENAI_TOOLS_PATH
+    ) || path.starts_with(API_PREFIX)
 }
 
 /// Checks route, method, Origin, Content-Length and Content-Type before body read.
@@ -59,15 +66,15 @@ pub fn admit_http(method: &str, path: &str, headers: &impl Headers) -> Result<Ht
 }
 
 fn resolve_route(method: &str, path: &str) -> Result<(&'static str, HttpRoute), Reply> {
-    if path == HEALTH_PATH {
+    if let Some(route) = match path {
+        HEALTH_PATH => Some(HttpRoute::Health),
+        OPENAPI_PATH => Some(HttpRoute::OpenApi),
+        TOOLS_PATH => Some(HttpRoute::Tools),
+        OPENAI_TOOLS_PATH => Some(HttpRoute::OpenAiTools),
+        _ => None,
+    } {
         return match method {
-            "GET" | "OPTIONS" => Ok(("GET", HttpRoute::Health)),
-            _ => Err(Reply::new(405, None).header("allow", "GET")),
-        };
-    }
-    if path == OPENAPI_PATH {
-        return match method {
-            "GET" | "OPTIONS" => Ok(("GET", HttpRoute::OpenApi)),
+            "GET" | "OPTIONS" => Ok(("GET", route)),
             _ => Err(Reply::new(405, None).header("allow", "GET")),
         };
     }
@@ -99,6 +106,8 @@ pub fn respond_http(route: &HttpRoute, body: &[u8], today: &str) -> Reply {
     match route {
         HttpRoute::Health => Reply::json(200, &health_payload()),
         HttpRoute::OpenApi => Reply::json(200, &openapi_spec()),
+        HttpRoute::Tools => Reply::json(200, &tools_manifest()),
+        HttpRoute::OpenAiTools => Reply::json(200, &openai_tools_manifest()),
         HttpRoute::ApiGet(tool) => call_api(tool, &json!({}), today),
         HttpRoute::ApiPost(tool) => {
             let arguments = if body.iter().all(u8::is_ascii_whitespace) {
@@ -164,6 +173,16 @@ pub fn openapi_spec() -> Value {
         json!({"get": {"operationId": "openapi", "summary": "OpenAPI 3.1 specification for hosted keyless endpoints",
             "responses": {"200": {"description": "OpenAPI 3.1 JSON document"}}}}),
     );
+    paths.insert(
+        TOOLS_PATH.to_owned(),
+        json!({"get": {"operationId": "tools_manifest", "summary": "Canonical tool descriptor manifest generated from the registry",
+            "responses": {"200": {"description": "Canonical JSON tool descriptor list"}}}}),
+    );
+    paths.insert(
+        OPENAI_TOOLS_PATH.to_owned(),
+        json!({"get": {"operationId": "openai_tools_manifest", "summary": "OpenAI function-calling tool manifest generated from the registry",
+            "responses": {"200": {"description": "OpenAI function-calling tool definitions"}}}}),
+    );
     for tool in contracts::CATALOGUE["tools"]
         .as_array()
         .into_iter()
@@ -181,6 +200,37 @@ pub fn openapi_spec() -> Value {
         },
         "servers": [{"url": "https://duguid.com.au"}],
         "paths": paths
+    })
+}
+
+pub fn tools_manifest() -> Value {
+    json!({
+        "dialect": "canonical",
+        "version": env!("CARGO_PKG_VERSION"),
+        "tools": crate::tools(),
+    })
+}
+
+pub fn openai_tools_manifest() -> Value {
+    let tools: Vec<Value> = contracts::CATALOGUE["tools"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|tool| {
+            json!({
+                "type": "function",
+                "function": {
+                    "name": tool["name"],
+                    "description": tool["description"],
+                    "parameters": tool["inputSchema"],
+                }
+            })
+        })
+        .collect();
+    json!({
+        "dialect": "openai",
+        "version": env!("CARGO_PKG_VERSION"),
+        "tools": tools,
     })
 }
 
@@ -241,7 +291,7 @@ mod tests {
         assert_eq!(reply.status, 200);
         let body: Value = serde_json::from_str(&reply.body.unwrap()).unwrap();
         assert_eq!(body["status"], "ok");
-        assert_eq!(body["tool_count"], 7);
+        assert_eq!(body["tool_count"], 8);
         assert_eq!(body["serve_until"], SERVE_UNTIL);
 
         let route = admit_http("GET", OPENAPI_PATH, &empty).unwrap();
@@ -360,5 +410,140 @@ mod tests {
         assert_eq!(pkg["registryType"], "pypi");
         assert_eq!(pkg["identifier"], "aus-accounting-mcp");
         assert_eq!(pkg["transport"]["type"], "stdio");
+    }
+
+    #[test]
+    fn tools_json_and_openai_tools_json_match_canonical_registry_with_no_internal_leaks() {
+        let empty = TestHeaders(HashMap::new());
+        let expected_names: Vec<&str> = contracts::CATALOGUE["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t["name"].as_str().unwrap())
+            .collect();
+        assert!(expected_names.contains(&"upcoming_super_deadlines"));
+
+        let route = admit_http("GET", TOOLS_PATH, &empty).unwrap();
+        let reply = respond_http(&route, b"", "2026-12-07");
+        assert_eq!(reply.status, 200);
+        let raw_tools = reply.body.unwrap();
+        assert!(!raw_tools.contains("oracle_base"));
+        assert!(!raw_tools.to_lowercase().contains("validate_tfn"));
+        let canonical: Value = serde_json::from_str(&raw_tools).unwrap();
+        assert_eq!(canonical["dialect"], "canonical");
+        let canonical_names: Vec<&str> = canonical["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(canonical_names, expected_names);
+
+        let route = admit_http("GET", OPENAI_TOOLS_PATH, &empty).unwrap();
+        let reply = respond_http(&route, b"", "2026-12-07");
+        assert_eq!(reply.status, 200);
+        let raw_openai = reply.body.unwrap();
+        assert!(!raw_openai.contains("oracle_base"));
+        assert!(!raw_openai.contains("outputSchema"));
+        assert!(!raw_openai.to_lowercase().contains("validate_tfn"));
+        let openai: Value = serde_json::from_str(&raw_openai).unwrap();
+        assert_eq!(openai["dialect"], "openai");
+        let openai_names: Vec<&str> = openai["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| {
+                assert_eq!(entry["type"], "function");
+                let func = entry["function"].as_object().unwrap();
+                assert_eq!(func.len(), 3);
+                assert!(func["description"].is_string());
+                assert!(func["parameters"].is_object());
+                func["name"].as_str().unwrap()
+            })
+            .collect();
+        assert_eq!(openai_names, expected_names);
+    }
+
+    #[test]
+    fn manifest_endpoints_enforce_methods_origins_and_appear_in_openapi() {
+        let empty = TestHeaders(HashMap::new());
+        let ok_origin = json_headers(&[("origin", "https://duguid.com.au")]);
+        let bad_origin = json_headers(&[("origin", "https://evil.example")]);
+        assert!(is_http_path(TOOLS_PATH));
+        assert!(is_http_path(OPENAI_TOOLS_PATH));
+
+        for path in [TOOLS_PATH, OPENAI_TOOLS_PATH] {
+            let err = admit_http("POST", path, &empty).unwrap_err();
+            assert_eq!(err.status, 405, "{path}");
+            assert!(err.headers.iter().any(|(k, v)| *k == "allow" && v == "GET"));
+            assert_eq!(
+                admit_http("OPTIONS", path, &ok_origin).unwrap_err().status,
+                204
+            );
+            assert_eq!(
+                admit_http("GET", path, &bad_origin).unwrap_err().status,
+                403
+            );
+        }
+
+        let spec = openapi_spec();
+        assert!(spec["paths"][TOOLS_PATH]["get"].is_object());
+        assert!(spec["paths"][OPENAI_TOOLS_PATH]["get"].is_object());
+        assert!(spec["paths"]["/api/upcoming_super_deadlines"]["post"].is_object());
+        assert!(
+            spec["paths"]["/api/upcoming_super_deadlines"]
+                .get("get")
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn upcoming_super_deadlines_http_endpoint_handles_valid_unresolved_and_invalid_requests() {
+        let empty = TestHeaders(HashMap::new());
+        let err = admit_http("GET", "/api/upcoming_super_deadlines", &empty).unwrap_err();
+        assert_eq!(err.status, 405);
+        assert!(
+            err.headers
+                .iter()
+                .any(|(k, v)| *k == "allow" && v == "POST")
+        );
+
+        let route =
+            admit_http("POST", "/api/upcoming_super_deadlines", &json_headers(&[])).unwrap();
+
+        let ok = respond_http(
+            &route,
+            br#"{"as_of_date":"2026-07-01","frequency":"fortnightly","anchor_date":"2026-07-02","count":2}"#,
+            "2026-12-07",
+        );
+        assert_eq!(ok.status, 200);
+        let parsed: Value = serde_json::from_str(&ok.body.unwrap()).unwrap();
+        assert_eq!(parsed["ok"], true);
+        assert_eq!(parsed["deadlines"].as_array().unwrap().len(), 2);
+
+        let unresolved = respond_http(
+            &route,
+            br#"{"as_of_date":"2026-12-10","pay_dates":["2026-12-16"]}"#,
+            "2026-12-07",
+        );
+        assert_eq!(unresolved.status, 200);
+        let parsed: Value = serde_json::from_str(&unresolved.body.unwrap()).unwrap();
+        assert_eq!(parsed["deadlines"][0]["status"], "UNRESOLVED");
+        assert!(parsed["deadlines"][0]["due_date"].is_null());
+
+        let out_of_range = respond_http(
+            &route,
+            br#"{"as_of_date":"2028-01-01","pay_dates":["2028-01-15"]}"#,
+            "2026-12-07",
+        );
+        assert_eq!(out_of_range.status, 400);
+        let parsed: Value = serde_json::from_str(&out_of_range.body.unwrap()).unwrap();
+        assert_eq!(parsed["ok"], false);
+        assert!(
+            parsed["error"]
+                .as_str()
+                .unwrap()
+                .contains("OUT_OF_COVERAGE")
+        );
     }
 }

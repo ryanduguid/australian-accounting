@@ -39,6 +39,7 @@ fn requests() -> Vec<Value> {
         .map(|case| json!({"name":case["id"],"tool":case["tool"],"arguments":case["arguments"]}))
         .collect();
     calls.push(json!({"name":"refuse_div7a","tool":"refuse_div7a","arguments":{}}));
+    calls.push(json!({"name":"upcoming_super_deadlines_fortnightly","tool":"upcoming_super_deadlines","arguments":{"as_of_date":"2026-07-01","frequency":"fortnightly","anchor_date":"2026-07-02","count":2}}));
     for tool in [
         "calc_payday_super_deadline",
         "get_div7a_benchmark_rate",

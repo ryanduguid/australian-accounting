@@ -7,6 +7,7 @@ mod div7a;
 pub mod freshness;
 mod money;
 mod payday;
+mod payday_upcoming;
 pub mod tax;
 
 use serde_json::{Value, json};
@@ -22,6 +23,7 @@ pub fn evaluate(name: &str, input: &Value) -> Result<Value, String> {
         "describe_tax_worksheet" => tax::describe(input),
         "get_data_freshness" => freshness::report(input),
         "calc_payday_super_deadline" => payday::evaluate(input),
+        "upcoming_super_deadlines" => payday_upcoming::evaluate(input),
         _ => Err(format!(
             "{name}: native migration is incomplete; use the existing Python server"
         )),
