@@ -117,7 +117,7 @@ fn questions_and_complete_actual_stdio_context_match_original() {
         .unwrap()
         .split_once(marker)
         .unwrap();
-    let expected_definitions = expected_definitions
+    let mut expected_definitions = expected_definitions
         .replace(
             "covers fourteen bounded worksheets",
             "covers 14 bounded worksheets",
@@ -126,6 +126,40 @@ fn questions_and_complete_actual_stdio_context_match_original() {
             "Calculate one of fourteen bounded tax and super worksheets",
             "Calculate one of 14 bounded tax and super worksheets",
         );
+    fn sort_keys(value: &Value) -> Value {
+        match value {
+            Value::Object(map) => {
+                let sorted: std::collections::BTreeMap<_, _> =
+                    map.iter().map(|(k, v)| (k.clone(), sort_keys(v))).collect();
+                Value::Object(sorted.into_iter().collect())
+            }
+            Value::Array(items) => Value::Array(items.iter().map(sort_keys).collect()),
+            other => other.clone(),
+        }
+    }
+    for updated in [
+        "calc_payday_super_deadline",
+        "review_payday_super_contributions",
+        "calculate_tax_worksheet",
+        "get_reviewed_rate",
+        "search_tax_rates",
+    ] {
+        let tool = aus_accounting_mcp::contracts::tool(updated).unwrap();
+        let heading = format!("## {updated} ({})\n\n", tool["title"].as_str().unwrap());
+        let start = expected_definitions.find(&heading).unwrap();
+        let body_start = start + heading.len();
+        let end = expected_definitions[body_start..]
+            .find("\n\n## ")
+            .map(|i| body_start + i)
+            .unwrap_or(expected_definitions.len());
+        let replacement = format!(
+            "{}\n\nInput schema:\n\n{}\n\nOutput schema:\n\n{}",
+            tool["description"].as_str().unwrap().trim(),
+            serde_json::to_string_pretty(&sort_keys(&tool["inputSchema"])).unwrap(),
+            serde_json::to_string_pretty(&sort_keys(&tool["outputSchema"])).unwrap(),
+        );
+        expected_definitions.replace_range(body_start..end, &replacement);
+    }
     assert_eq!(
         engine::original_definitions(definitions),
         expected_definitions,

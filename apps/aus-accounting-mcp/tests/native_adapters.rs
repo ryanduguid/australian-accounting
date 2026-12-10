@@ -134,6 +134,14 @@ fn frozen_effective_adapter_contracts() {
             if name == "build_payday_super_evidence_pack" {
                 native_pack(&mut expected["structuredContent"]["files"]);
             }
+            if name == "calc_payday_super_deadline" {
+                expected["structuredContent"]["not_covered"] =
+                    json!(aus_accounting_mcp::adapters::payday::SINGLE_NOT_COVERED);
+            }
+            if name == "review_payday_super_contributions" {
+                expected["structuredContent"]["not_covered"] =
+                    json!(aus_accounting_mcp::adapters::payday::GROUP_NOT_COVERED);
+            }
             if name.contains("payday_super") {
                 engine::payday(&mut expected);
             }

@@ -111,6 +111,7 @@ fn tools_list_result() -> Value {
                 "openWorldHint": false,
             },
             "inputSchema": tool_input_schema(),
+            "outputSchema": tool_output_schema(),
         }]
     })
 }
@@ -166,6 +167,68 @@ fn tool_properties() -> Value {
             "type": "boolean",
             "description": "Weekly and fortnightly pays only: true when the year has 53 weekly or 27 fortnightly pays and the payee asked for the additional amount."
         }
+    })
+}
+
+fn tool_output_schema() -> Value {
+    json!({
+        "type": "object",
+        "oneOf": [
+            {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "ok",
+                    "engine",
+                    "engine_version",
+                    "calculation",
+                    "period",
+                    "amounts",
+                    "rates",
+                    "scope",
+                    "sources",
+                    "source_checked",
+                    "warnings",
+                ],
+                "properties": {
+                    "ok": { "const": true },
+                    "engine": { "const": "australian-tax-calculators" },
+                    "engine_version": { "type": "string" },
+                    "calculation": { "const": "payg_withholding" },
+                    "period": { "type": "string" },
+                    "amounts": {
+                        "type": "object",
+                        "additionalProperties": { "type": "string" },
+                        "description": "Computed AUD decimal string amounts (rounded to 2 decimal places)."
+                    },
+                    "rates": {
+                        "type": "object",
+                        "additionalProperties": { "type": "string" },
+                        "description": "Schedule 1 coefficients and scale parameters applied."
+                    },
+                    "scope": { "type": "string" },
+                    "sources": {
+                        "type": "array",
+                        "items": { "type": "string" }
+                    },
+                    "source_checked": { "type": "string", "format": "date" },
+                    "warnings": {
+                        "type": "array",
+                        "items": { "type": "string" }
+                    }
+                }
+            },
+            {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["ok", "code", "message"],
+                "properties": {
+                    "ok": { "const": false },
+                    "code": { "type": "string" },
+                    "message": { "type": "string" }
+                }
+            }
+        ]
     })
 }
 
@@ -269,6 +332,64 @@ mod tests {
             refused["result"]["structuredContent"]["code"],
             "input.missing_field"
         );
+    }
+
+    fn matches_variant(schema: &Value, payload: &Value) -> bool {
+        let obj = payload.as_object().unwrap();
+        let props = schema["properties"].as_object().unwrap();
+        let required = schema["required"].as_array().unwrap();
+        required
+            .iter()
+            .all(|k| obj.contains_key(k.as_str().unwrap()))
+            && obj.keys().all(|k| props.contains_key(k))
+            && obj.iter().all(|(key, value)| {
+                let prop = &props[key];
+                if let Some(expected) = prop.get("const") {
+                    value == expected
+                } else {
+                    match prop["type"].as_str().unwrap() {
+                        "string" => value.is_string(),
+                        "array" => value
+                            .as_array()
+                            .is_some_and(|items| items.iter().all(Value::is_string)),
+                        _ => value
+                            .as_object()
+                            .is_some_and(|map| map.values().all(Value::is_string)),
+                    }
+                }
+            })
+    }
+
+    #[test]
+    fn output_schema_covers_success_and_refusal_results() {
+        let list = parse(&handle(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#));
+        let tool = &list["result"]["tools"][0];
+        let variants = tool["outputSchema"]["oneOf"].as_array().unwrap();
+        assert_eq!(variants.len(), 2);
+        let (success_schema, refusal_schema) = (&variants[0], &variants[1]);
+
+        for args in [
+            json!({"earnings":"1500.00","pay_period":"weekly","scale":2,"year":"2026-27","scope_confirmed":true}),
+            json!({"earnings":"1500.00","pay_period":"weekly","scale":2,"year":"2026-27","scope_confirmed":true,"tax_offsets":"500.00","medicare_adjustment_children":1,"extra_pay_withholding":true}),
+            json!({"earnings":"1500.00","pay_period":"weekly","scale":4,"year":"2026-27","scope_confirmed":true,"foreign_resident":false}),
+        ] {
+            let direct = australian_tax_calculators::api::evaluate_payg_withholding(&args).unwrap();
+            let req = json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"payg_withholding","arguments":args}});
+            let reply = parse(&handle(&req.to_string()));
+            assert_eq!(reply["result"]["isError"], false);
+            let sc = &reply["result"]["structuredContent"];
+            assert_eq!(sc, &direct);
+            assert!(matches_variant(success_schema, sc), "success failed: {sc}");
+            assert!(!matches_variant(refusal_schema, sc));
+        }
+
+        let refused = parse(&handle(
+            r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"payg_withholding","arguments":{"earnings":"1500.00","pay_period":"daily","scale":2,"year":"2026-27","scope_confirmed":true}}}"#,
+        ));
+        assert_eq!(refused["result"]["isError"], true);
+        let sc = &refused["result"]["structuredContent"];
+        assert!(matches_variant(refusal_schema, sc), "refusal failed: {sc}");
+        assert!(!matches_variant(success_schema, sc));
     }
 
     #[test]

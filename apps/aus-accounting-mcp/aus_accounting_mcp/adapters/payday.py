@@ -54,6 +54,20 @@ SINGLE_CONTRIBUTION_CAVEAT = (
     "The supplied sg_amount is not a calculation of SG entitlement."
 )
 
+SINGLE_NOT_COVERED = [
+    "Related contributions and s 18C(2) item 4 deadline alignment across paydays "
+    "(use review_payday_super_contributions).",
+    "Allocation of raw bank or clearing-house receipts across qualifying-earnings days.",
+    "Calculation of statutory SG entitlement (sg_amount is operator-supplied).",
+    "Returned contributions and LCR 2026/1 transition allocation confirmation.",
+]
+
+GROUP_NOT_COVERED = [
+    "Allocation of raw bank or clearing-house receipts to individual contribution rows.",
+    "Calculation of statutory SG entitlement (sg_amount is operator-supplied).",
+    "Confirmation of LCR 2026/1 transition allocation or returned-contribution assessment.",
+]
+
 #: Carried by every ON_TIME verdict or horizon candidate, because the linked checker
 #: has no input for a contribution the fund returned. This states the limit and
 #: applies no rule of its own, so the verdict, exit code and figures stay the
@@ -293,6 +307,7 @@ def review_contribution(*, as_at: str, **facts: Any) -> dict[str, Any]:
         "as_at": as_at_day.isoformat(),
         "assessment_scope": "single_contribution",
         "disclaimer": DISCLAIMER,
+        "not_covered": list(SINGLE_NOT_COVERED),
         "result": _serialise(results[0]),
     }
 
@@ -342,6 +357,7 @@ def review_contributions(contributions: list[ContributionInput], as_at: str) -> 
         "ok": True, "engine": "payday-super-checker", "engine_version": PAYDAY_VERSION,
         "law_content_date": LAW_CONTENT_DATE, "as_at": as_at_day.isoformat(),
         "assessment_scope": "contribution_group", "disclaimer": DISCLAIMER,
+        "not_covered": list(GROUP_NOT_COVERED),
         "caveats": [
             "Supply all related contributions for one employer. Employee references are exact.",
             "Receipt amounts must already be allocated to rows without double counting. "

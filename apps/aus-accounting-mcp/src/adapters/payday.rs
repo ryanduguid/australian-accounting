@@ -19,6 +19,17 @@ use std::sync::LazyLock;
 
 pub const DISCLAIMER: &str = "Experimental review aid. Not a compliance determination, an ATO assessment or professional advice. payday-super-checker refuses or marks UNKNOWN where the supplied facts do not establish the statutory test (SGAA 1992 s 18C). This MCP does not model clearing-house latency. Fund receipt must be supplied before a contribution can be ON_TIME.";
 const SINGLE: &str = "This review covers one contribution. It does not review related contributions, allocate receipts across QE days or apply s 18C(2) item 4 deadline alignment. Those facts can change the deadline or shortfall. Use payday-super-checker's full contribution review with the related evidence before drawing a conclusion. The supplied sg_amount is not a calculation of SG entitlement.";
+pub const SINGLE_NOT_COVERED: [&str; 4] = [
+    "Related contributions and s 18C(2) item 4 deadline alignment across paydays (use review_payday_super_contributions).",
+    "Allocation of raw bank or clearing-house receipts across qualifying-earnings days.",
+    "Calculation of statutory SG entitlement (sg_amount is operator-supplied).",
+    "Returned contributions and LCR 2026/1 transition allocation confirmation.",
+];
+pub const GROUP_NOT_COVERED: [&str; 3] = [
+    "Allocation of raw bank or clearing-house receipts to individual contribution rows.",
+    "Calculation of statutory SG entitlement (sg_amount is operator-supplied).",
+    "Confirmation of LCR 2026/1 transition allocation or returned-contribution assessment.",
+];
 /// Carried by every ON_TIME verdict or horizon candidate, because the server's
 /// assessment takes no fund return. It applies no rule of its own.
 const RETURNED: &str = "aus-accounting-mcp: returned contributions were not assessed, so ON_TIME assumes the fund kept every receipt. Check fund records before relying on it.";
@@ -247,6 +258,7 @@ pub fn evaluate(name: &str, input: &Value) -> Result<Value, String> {
         attach_pack(&mut output, &results, &gic, as_at)?;
     } else if single {
         output["assessment_scope"] = json!("single_contribution");
+        output["not_covered"] = json!(SINGLE_NOT_COVERED);
         output["result"] = serialise(&results[0], true)?;
     } else {
         attach_group(&mut output, &results)?;
@@ -348,6 +360,7 @@ fn pack_caveats(qualified: bool) -> Value {
 
 fn attach_group(output: &mut Value, results: &[Assessed]) -> Result<(), String> {
     output["assessment_scope"] = json!("contribution_group");
+    output["not_covered"] = json!(GROUP_NOT_COVERED);
     let rows: Result<Vec<Value>, String> = results
         .iter()
         .map(|result| serialise(result, false))

@@ -10,7 +10,7 @@ pub(crate) mod freshness;
 mod gst;
 mod money;
 mod part_ivc;
-mod payday;
+pub mod payday;
 mod pcg_2021_4;
 mod reviewed_rates;
 mod synthetic;

@@ -9,7 +9,7 @@ use std::sync::LazyLock;
 
 const WORKSHEET_COUNT_PLACEHOLDER: &str = "{worksheet_count}";
 pub const BAS_GUIDANCE: &str = "\n- get_bas_preparation_checklist prepares a monthly or quarterly 2026-27 BAS checklist. Each result includes the source dates for its checks and due dates.\n";
-pub const BUSINESS_DAYS_GUIDANCE: &str = "- calculate_business_days adds or counts Australian business days using payday-super-checker's verified holiday table in all_australia_payday_super or single_jurisdiction mode, refusing out-of-coverage dates and unresolved holidays.\n";
+pub const BUSINESS_DAYS_GUIDANCE: &str = "- calculate_business_days adds or counts Australian business days or lists confirmed, provisional and unresolved public holidays over (start_date, end_date] using payday-super-checker's verified holiday table in all_australia_payday_super or single_jurisdiction mode (use calc_payday_super_deadline or review_payday_super_contributions for statutory Payday Super deadlines).\n";
 pub const PART_IVC_GUIDANCE: &str = "- calculate_part_ivc_objection_deadline calculates Part IVC objection deadlines for original and amended income tax assessments under TAA 1953 s 14ZW(1)(aa), (1B) and (1BA), refusing other decision types and distinguishing s 14ZW(2) extension-of-time requests.\n";
 pub const PCG_2021_4_GUIDANCE: &str = "- score_pcg_2021_4_risk scores an individual professional practitioner's profit allocation risk zone under PCG 2021/4 using explicit Gateways 1 and 2 and the 2-factor or 3-factor scale (never scoring omitted Factor 3 as 0; Green zone is not a safe harbour).\n";
 
@@ -114,45 +114,100 @@ fn bas_checklist_tool(dates: &Value) -> Value {
 }
 
 fn business_days_output_schema() -> Value {
+    let coverage = json!({
+        "type": "object",
+        "required": ["verified_from", "verified_until", "coverage_until"],
+        "properties": {
+            "verified_from": {"type": "string", "format": "date"},
+            "verified_until": {"type": "string", "format": "date"},
+            "coverage_until": {"type": "string", "format": "date"}
+        }
+    });
     json!({
         "type": "object",
-        "properties": {
-            "ok": {"const": true},
-            "engine": {"const": "payday-super-checker"},
-            "engine_version": {"type": "string"},
-            "law_content_date": {"type": "string", "format": "date"},
-            "operation": {"type": "string", "enum": ["add", "count"]},
-            "mode": {"type": "string", "enum": ["all_australia_payday_super", "single_jurisdiction"]},
-            "jurisdiction": {"type": ["string", "null"]},
-            "start_date": {"type": "string", "format": "date"},
-            "end_date": {"type": "string", "format": "date"},
-            "business_days": {"type": "integer", "minimum": 0},
-            "interval_semantics": {"const": "start_date_excluded_end_date_included"},
-            "regional_holiday_policy": {"const": "statewide_and_territory_wide_only_regional_excluded"},
-            "holidays_skipped": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "required": ["date", "name", "jurisdictions"],
-                    "properties": {
-                        "date": {"type": "string", "format": "date"},
-                        "name": {"type": "string"},
-                        "jurisdictions": {"type": "array", "items": {"type": "string"}}
-                    }
-                }
-            },
-            "calendar_coverage": {
+        "oneOf": [
+            {
                 "type": "object",
-                "required": ["verified_from", "verified_until", "coverage_until"],
                 "properties": {
-                    "verified_from": {"type": "string", "format": "date"},
-                    "verified_until": {"type": "string", "format": "date"},
-                    "coverage_until": {"type": "string", "format": "date"}
-                }
+                    "ok": {"const": true},
+                    "engine": {"const": "payday-super-checker"},
+                    "engine_version": {"type": "string"},
+                    "law_content_date": {"type": "string", "format": "date"},
+                    "operation": {"type": "string", "enum": ["add", "count"]},
+                    "mode": {"type": "string", "enum": ["all_australia_payday_super", "single_jurisdiction"]},
+                    "jurisdiction": {"type": ["string", "null"]},
+                    "start_date": {"type": "string", "format": "date"},
+                    "end_date": {"type": "string", "format": "date"},
+                    "business_days": {"type": "integer", "minimum": 0},
+                    "interval_semantics": {"const": "start_date_excluded_end_date_included"},
+                    "regional_holiday_policy": {"const": "statewide_and_territory_wide_only_regional_excluded"},
+                    "holidays_skipped": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": ["date", "name", "jurisdictions"],
+                            "properties": {
+                                "date": {"type": "string", "format": "date"},
+                                "name": {"type": "string"},
+                                "jurisdictions": {"type": "array", "items": {"type": "string"}}
+                            }
+                        }
+                    },
+                    "calendar_coverage": coverage,
+                    "not_covered": {"type": "array", "items": {"type": "string"}},
+                    "caveats": {"type": "array", "items": {"type": "string"}}
+                },
+                "required": ["ok", "engine", "engine_version", "law_content_date", "operation", "mode", "jurisdiction", "start_date", "end_date", "business_days", "interval_semantics", "regional_holiday_policy", "holidays_skipped", "calendar_coverage", "not_covered", "caveats"]
             },
-            "caveats": {"type": "array", "items": {"type": "string"}}
-        },
-        "required": ["ok", "engine", "engine_version", "law_content_date", "operation", "mode", "jurisdiction", "start_date", "end_date", "business_days", "interval_semantics", "regional_holiday_policy", "holidays_skipped", "calendar_coverage", "caveats"]
+            {
+                "type": "object",
+                "properties": {
+                    "ok": {"const": true},
+                    "engine": {"const": "payday-super-checker"},
+                    "engine_version": {"type": "string"},
+                    "law_content_date": {"type": "string", "format": "date"},
+                    "operation": {"const": "list_holidays"},
+                    "mode": {"type": "string", "enum": ["all_australia_payday_super", "single_jurisdiction"]},
+                    "jurisdiction": {"type": ["string", "null"]},
+                    "start_date": {"type": "string", "format": "date"},
+                    "end_date": {"type": "string", "format": "date"},
+                    "interval_semantics": {"const": "start_date_excluded_end_date_included"},
+                    "regional_holiday_policy": {"const": "statewide_and_territory_wide_only_regional_excluded"},
+                    "holidays": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": ["date", "name", "jurisdictions", "status", "affects_business_days"],
+                            "properties": {
+                                "date": {"type": "string", "format": "date"},
+                                "name": {"type": "string"},
+                                "jurisdictions": {"type": "array", "items": {"type": "string"}},
+                                "status": {"type": "string", "enum": ["confirmed", "provisional"]},
+                                "affects_business_days": {"type": "boolean"}
+                            }
+                        }
+                    },
+                    "unresolved_days": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": ["date", "name", "jurisdictions", "reason", "affects_business_days"],
+                            "properties": {
+                                "date": {"type": "string", "format": "date"},
+                                "name": {"type": "string"},
+                                "jurisdictions": {"type": "array", "items": {"type": "string"}},
+                                "reason": {"type": "string"},
+                                "affects_business_days": {"type": "boolean"}
+                            }
+                        }
+                    },
+                    "calendar_coverage": coverage,
+                    "not_covered": {"type": "array", "items": {"type": "string"}},
+                    "caveats": {"type": "array", "items": {"type": "string"}}
+                },
+                "required": ["ok", "engine", "engine_version", "law_content_date", "operation", "mode", "jurisdiction", "start_date", "end_date", "interval_semantics", "regional_holiday_policy", "holidays", "unresolved_days", "calendar_coverage", "not_covered", "caveats"]
+            }
+        ]
     })
 }
 
@@ -160,17 +215,17 @@ fn business_days_tool(dates: &Value) -> Value {
     json!({
         "name": "calculate_business_days",
         "title": "Calculate Australian business days",
-        "description": "Add or count Australian business days over (start_date, end_date] (start_date excluded, end_date included) using payday-super-checker's verified public-holiday calendar. Supports all_australia_payday_super (SGAA 1992 s 6(1) national business days; excludes weekends and any state-wide or territory-wide holiday) and single_jurisdiction (one state/territory; regional show days excluded). Refuses dates outside the verified holiday coverage window and unresolved holidays.",
+        "description": "General Australian business-day arithmetic and holiday listing over (start_date, end_date] (start_date excluded, end_date included) using payday-super-checker's verified public-holiday calendar. Supports 'add', 'count' and 'list_holidays' (returning confirmed, provisional and unresolved calendar entries) in all_australia_payday_super (SGAA 1992 s 6(1) national business days; excludes weekends and any state-wide or territory-wide holiday) or single_jurisdiction (one state or territory; regional show days excluded) mode. Refuses dates outside the verified holiday coverage window, and 'add'/'count' refuse unresolved holidays. It does not determine Payday Super contribution deadlines; use calc_payday_super_deadline for one contribution or review_payday_super_contributions for multiple related contributions.",
         "annotations": dates["annotations"],
         "inputSchema": {
             "type": "object",
             "additionalProperties": false,
             "properties": {
-                "operation": {"type": "string", "enum": ["add", "count"], "description": "Operation to run: 'add' adds business_days after start_date; 'count' counts business days in (start_date, end_date]."},
-                "mode": {"type": "string", "enum": ["all_australia_payday_super", "single_jurisdiction"], "description": "Calendar mode: 'all_australia_payday_super' excludes any state-wide or territory-wide public holiday; 'single_jurisdiction' excludes only state/territory-wide holidays for the named jurisdiction."},
+                "operation": {"type": "string", "enum": ["add", "count", "list_holidays"], "description": "Operation to run: 'add' adds business_days after start_date; 'count' counts business days in (start_date, end_date]; 'list_holidays' lists confirmed, provisional and unresolved public holidays in (start_date, end_date]."},
+                "mode": {"type": "string", "enum": ["all_australia_payday_super", "single_jurisdiction"], "description": "Calendar mode: 'all_australia_payday_super' applies any state-wide or territory-wide public holiday; 'single_jurisdiction' applies only state/territory-wide holidays for the named jurisdiction."},
                 "start_date": {"type": "string", "format": "date", "maxLength": 10, "description": "Start date in strict ISO YYYY-MM-DD format (excluded from the half-open interval)."},
-                "business_days": {"type": ["integer", "null"], "minimum": 0, "maximum": 1000, "description": "Required non-negative integer when operation is 'add'; omit or pass null when operation is 'count'."},
-                "end_date": {"type": ["string", "null"], "format": "date", "maxLength": 10, "description": "Required strict ISO YYYY-MM-DD end date (included in the half-open interval) when operation is 'count'; omit or pass null when operation is 'add'."},
+                "business_days": {"type": ["integer", "null"], "minimum": 0, "maximum": 1000, "description": "Required non-negative integer when operation is 'add'; omit or pass null when operation is 'count' or 'list_holidays'."},
+                "end_date": {"type": ["string", "null"], "format": "date", "maxLength": 10, "description": "Required strict ISO YYYY-MM-DD end date (included in the half-open interval) when operation is 'count' or 'list_holidays'; omit or pass null when operation is 'add'."},
                 "jurisdiction": {"enum": ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA", null], "description": "Required Australian state or territory code when mode is 'single_jurisdiction'; omit or pass null when mode is 'all_australia_payday_super'."}
             },
             "required": ["operation", "mode", "start_date"]

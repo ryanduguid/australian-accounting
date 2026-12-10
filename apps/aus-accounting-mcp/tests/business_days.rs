@@ -44,6 +44,7 @@ fn ato_worked_example_add_and_count_skip_nt_picnic_day() {
     );
     assert_eq!(added["holidays_skipped"][0]["date"], "2026-08-03");
     assert_eq!(added["holidays_skipped"][0]["name"], "Picnic Day");
+    assert_eq!(added["not_covered"].as_array().unwrap().len(), 3);
     assert!(
         added["caveats"][0]
             .as_str()
@@ -182,6 +183,10 @@ fn invalid_arguments_refuse_explicitly() {
             "jurisdiction is required",
         ),
         (
+            json!({"operation":"add","mode":"single_jurisdiction","jurisdiction":"XYZ","start_date":"2026-07-30","business_days":1}),
+            "jurisdiction must be one of",
+        ),
+        (
             json!({"operation":"add","mode":"bogus","start_date":"2026-07-30","business_days":1}),
             "unsupported",
         ),
@@ -217,7 +222,88 @@ fn invalid_arguments_refuse_explicitly() {
             json!({"operation":"count","mode":"all_australia_payday_super","start_date":"2026-08-11","end_date":"2026-07-30"}),
             "on or after",
         ),
+        (
+            json!({"operation":"list_holidays","mode":"all_australia_payday_super","start_date":"2026-07-30","end_date":"2026-08-11","business_days":1}),
+            "business_days",
+        ),
+        (
+            json!({"operation":"list_holidays","mode":"all_australia_payday_super","start_date":"2026-08-11","end_date":"2026-07-30"}),
+            "on or after",
+        ),
+        (
+            json!({"operation":"list_holidays","mode":"all_australia_payday_super","start_date":"2027-08-30","end_date":"2027-09-01"}),
+            "OUT_OF_COVERAGE",
+        ),
     ] {
         assert!(call_err(args).contains(expected), "{expected}");
     }
+}
+
+#[test]
+fn list_holidays_returns_confirmed_weekend_and_unresolved_entries() {
+    // National mode over Christmas 2026 includes confirmed weekday holidays,
+    // confirmed weekend holiday (2026-12-26, affects_business_days: false)
+    // and unresolved part-day holidays (2026-12-24, 2026-12-31).
+    let listed = call_ok(json!({
+        "operation": "list_holidays",
+        "mode": "all_australia_payday_super",
+        "start_date": "2026-12-23",
+        "end_date": "2026-12-31"
+    }));
+    assert_eq!(listed["operation"], "list_holidays");
+    assert_eq!(listed["jurisdiction"], Value::Null);
+    assert_eq!(
+        listed["interval_semantics"],
+        "start_date_excluded_end_date_included"
+    );
+    assert_eq!(listed["not_covered"].as_array().unwrap().len(), 3);
+    assert!(listed.get("business_days").is_none());
+
+    let holidays = listed["holidays"].as_array().unwrap();
+    let christmas = holidays.iter().find(|h| h["date"] == "2026-12-25").unwrap();
+    assert_eq!(christmas["status"], "confirmed");
+    assert_eq!(christmas["affects_business_days"], true);
+    let boxing_sat = holidays.iter().find(|h| h["date"] == "2026-12-26").unwrap();
+    assert_eq!(boxing_sat["status"], "confirmed");
+    assert_eq!(boxing_sat["affects_business_days"], false);
+    let boxing_obs = holidays.iter().find(|h| h["date"] == "2026-12-28").unwrap();
+    assert_eq!(boxing_obs["status"], "confirmed");
+    assert_eq!(boxing_obs["affects_business_days"], true);
+
+    let unresolved = listed["unresolved_days"].as_array().unwrap();
+    let xmas_eve = unresolved
+        .iter()
+        .find(|u| u["date"] == "2026-12-24")
+        .unwrap();
+    assert_eq!(xmas_eve["reason"], "PART_DAY_UNRESOLVED");
+    assert_eq!(xmas_eve["affects_business_days"], true);
+    assert!(unresolved.iter().any(|u| u["date"] == "2026-12-31"));
+
+    // Single-jurisdiction mode filters both holidays and unresolved_days to the state.
+    let wa = call_ok(json!({
+        "operation": "list_holidays",
+        "mode": "single_jurisdiction",
+        "jurisdiction": "WA",
+        "start_date": "2026-09-24",
+        "end_date": "2026-09-29"
+    }));
+    assert_eq!(wa["jurisdiction"], "WA");
+    assert_eq!(wa["holidays"], json!([]));
+    assert_eq!(wa["unresolved_days"].as_array().unwrap().len(), 1);
+    assert_eq!(wa["unresolved_days"][0]["date"], "2026-09-28");
+    assert_eq!(
+        wa["unresolved_days"][0]["reason"],
+        "LOCAL_SUBSTITUTE_UNRESOLVED"
+    );
+
+    // Half-open interval (start_date, end_date]: start_date itself is excluded.
+    let excluded = call_ok(json!({
+        "operation": "list_holidays",
+        "mode": "single_jurisdiction",
+        "jurisdiction": "WA",
+        "start_date": "2026-09-28",
+        "end_date": "2026-09-28"
+    }));
+    assert_eq!(excluded["holidays"], json!([]));
+    assert_eq!(excluded["unresolved_days"], json!([]));
 }
