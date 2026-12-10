@@ -108,9 +108,7 @@ fn resolve_recurrence(
 ) -> Result<Schedule, String> {
     let (frequency, step) = parse_frequency(map.get("frequency").and_then(Value::as_str))?;
     let anchor = require_date_field(map, "anchor_date")?;
-    if anchor > cal.coverage_until {
-        check_in_coverage(cal, anchor, "anchor_date")?;
-    }
+    check_in_coverage(cal, anchor, "anchor_date")?;
     let count = map
         .get("count")
         .and_then(Value::as_u64)

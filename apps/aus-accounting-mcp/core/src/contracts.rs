@@ -171,7 +171,32 @@ fn upcoming_super_deadlines_tool(annotations: &Value) -> Value {
                     "description": "Explicit list of 1 to 26 pay dates in YYYY-MM-DD format; omit or pass null when supplying a recurrence schedule."
                 }
             },
-            "required": ["as_of_date"]
+            "required": ["as_of_date"],
+            "oneOf": [
+                {
+                    "required": ["frequency", "anchor_date", "count"],
+                    "properties": {
+                        "frequency": {"type": "string", "enum": ["weekly", "fortnightly", "four_weekly"]},
+                        "anchor_date": {"type": "string", "format": "date", "maxLength": 10},
+                        "count": {"type": "integer", "minimum": 1, "maximum": 26},
+                        "pay_dates": {"type": "null"}
+                    }
+                },
+                {
+                    "required": ["pay_dates"],
+                    "properties": {
+                        "pay_dates": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 26,
+                            "items": {"type": "string", "format": "date", "maxLength": 10}
+                        },
+                        "frequency": {"type": "null"},
+                        "anchor_date": {"type": "null"},
+                        "count": {"type": "null"}
+                    }
+                }
+            ]
         },
         "outputSchema": upcoming_super_deadlines_output_schema()
     })

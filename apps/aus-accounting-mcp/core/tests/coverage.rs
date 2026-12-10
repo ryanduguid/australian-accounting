@@ -498,6 +498,15 @@ fn upcoming_super_deadlines_validates_inputs_and_calendar_coverage() {
             json!({
                 "as_of_date": "2026-07-01",
                 "frequency": "weekly",
+                "anchor_date": "2026-06-24",
+                "count": 1
+            }),
+            "OUT_OF_COVERAGE: anchor_date",
+        ),
+        (
+            json!({
+                "as_of_date": "2026-07-01",
+                "frequency": "weekly",
                 "anchor_date": "2028-01-01",
                 "count": 1
             }),
@@ -527,6 +536,66 @@ fn upcoming_super_deadlines_validates_inputs_and_calendar_coverage() {
                 .contains(expected),
             "{args}: expected '{expected}' in {}",
             reply["content"][0]["text"]
+        );
+    }
+}
+
+#[test]
+fn upcoming_super_deadlines_input_schema_and_runtime_agree_on_schedule_modes() {
+    let schema = &contracts::tool("upcoming_super_deadlines").unwrap()["inputSchema"];
+
+    // (a) Neither mode, (b) incomplete recurrence, (c) both modes simultaneously -> both reject.
+    let invalid = [
+        json!({"as_of_date": "2026-07-01"}),
+        json!({"as_of_date": "2026-07-01", "frequency": "weekly", "anchor_date": "2026-07-02"}),
+        json!({"as_of_date": "2026-07-01", "frequency": "weekly", "anchor_date": "2026-07-02", "count": null}),
+        json!({
+            "as_of_date": "2026-07-01",
+            "frequency": "weekly",
+            "anchor_date": "2026-07-02",
+            "count": 1,
+            "pay_dates": ["2026-07-02"]
+        }),
+    ];
+    for args in invalid {
+        assert!(
+            contracts::validate_schema(schema, &args).is_err(),
+            "schema should reject {args}"
+        );
+        assert_eq!(
+            call("upcoming_super_deadlines", &args)["isError"],
+            true,
+            "runtime should reject {args}"
+        );
+    }
+
+    // (d) Valid recurrence and valid explicit pay_dates with explicit nulls for inactive fields -> both accept.
+    let valid = [
+        json!({
+            "as_of_date": "2026-07-01",
+            "frequency": "weekly",
+            "anchor_date": "2026-07-02",
+            "count": 1,
+            "pay_dates": null
+        }),
+        json!({
+            "as_of_date": "2026-07-01",
+            "pay_dates": ["2026-07-02"],
+            "frequency": null,
+            "anchor_date": null,
+            "count": null
+        }),
+    ];
+    for args in valid {
+        assert!(
+            contracts::validate_schema(schema, &args).is_ok(),
+            "schema should accept {args}: {:?}",
+            contracts::validate_schema(schema, &args)
+        );
+        assert_eq!(
+            call("upcoming_super_deadlines", &args)["isError"],
+            false,
+            "runtime should accept {args}"
         );
     }
 }
