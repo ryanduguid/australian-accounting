@@ -236,9 +236,22 @@ fn with(key: &str, value: Value) -> Value {
 
 #[test]
 fn what_the_schedule_does_not_settle_is_refused() {
-    // No quarterly rule in Schedule 9.
+    // No quarterly rule in Schedule 9 (NAT 4466): weekly, fortnightly and monthly only.
+    let quarterly_msg = "Quarterly pay periods are not supported by Schedule 9 (NAT 4466). Schedule 9 specifies weekly, fortnightly and monthly withholding calculations only.".to_string();
     assert_eq!(
         refusal(&with("pay_period", json!("quarterly"))),
+        ("input.pay_period_invalid", quarterly_msg.clone())
+    );
+    // Quarterly Schedule 9 + study loan is also refused cleanly despite Schedule 8 supporting quarterly.
+    let mut quarterly_loan = with("pay_period", json!("quarterly"));
+    quarterly_loan["study_loan"] = json!(true);
+    assert_eq!(
+        refusal(&quarterly_loan),
+        ("input.pay_period_invalid", quarterly_msg)
+    );
+    // Other unsupported pay periods keep the general refusal.
+    assert_eq!(
+        refusal(&with("pay_period", json!("annual"))),
         (
             "input.pay_period_invalid",
             "pay_period must be weekly, fortnightly or monthly.".into()

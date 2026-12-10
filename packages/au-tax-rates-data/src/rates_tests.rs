@@ -2306,3 +2306,325 @@ fn unsupported_sre_constructs_report_findings_and_multibyte_spans_align() {
     let (start, end) = m.span(1).expect("group 1");
     assert_eq!(pyvalue::points_lossy(&subject[start..end]), "$69,674");
 }
+
+fn check_scalar_quote(unit: &str, value: Json, quote: &str, pattern: Option<&str>) -> bool {
+    let mut fields = vec![
+        ("id", Json::str("test-scalar")),
+        ("label", Json::str("Test scalar")),
+        ("unit", Json::str(unit)),
+        ("value", value),
+        ("period", Json::obj([("income_year", Json::str("2026-27"))])),
+        ("source_url", Json::str("https://www.ato.gov.au/test")),
+        ("retrieved_at", Json::str("2026-10-01T00:00:00+00:00")),
+        ("quote", Json::str(quote)),
+    ];
+    if let Some(pat) = pattern {
+        fields.push(("pattern", Json::str(pat)));
+    }
+    let rec = Json::Object(
+        fields
+            .into_iter()
+            .map(|(k, v)| (PyStr::Text(k.to_string()), v))
+            .collect(),
+    );
+    validate_record(&rec, None)
+        .expect("validate_record")
+        .is_empty()
+}
+
+#[test]
+fn scalar_quote_factor_controls() {
+    let i = |n: i64| Json::Int(BigInt::from(n));
+    assert!(!check_scalar_quote("factor", i(10), "100", None));
+    assert!(!check_scalar_quote("factor", i(10), "10,000 10.0.1", None));
+    let bad = "10 % 10 million 10 cents per kilometre ABC10";
+    assert!(!check_scalar_quote("factor", i(10), bad, None));
+    assert!(!check_scalar_quote(
+        "factor",
+        Json::Float(1.5),
+        "-1.5",
+        None
+    ));
+    assert!(!check_scalar_quote(
+        "factor",
+        Json::Float(1.8868),
+        "11.8868",
+        None
+    ));
+    let ok = "Ending 31 March 2027 47% 1.8868";
+    assert!(check_scalar_quote("factor", Json::Float(1.8868), ok, None));
+    assert!(!check_scalar_quote("factor", i(47), "$47 47%", None));
+}
+
+#[test]
+fn scalar_quote_percent_controls() {
+    let i = |n: i64| Json::Int(BigInt::from(n));
+    assert!(!check_scalar_quote(
+        "percent",
+        i(10),
+        "100% .10% -10% A10%",
+        None
+    ));
+    assert!(check_scalar_quote("percent", i(10), "10.00%", None));
+    assert!(!check_scalar_quote("percent", i(10), "10.01%", None));
+    assert!(check_scalar_quote(
+        "percent",
+        Json::Float(8.77),
+        "rate is 8.7700%",
+        None
+    ));
+    assert!(check_scalar_quote(
+        "percent",
+        i(15),
+        "15c for each $1 over $69,528",
+        None
+    ));
+    let bads = [
+        "17c for each $1",
+        "15c for each $10",
+        "15c for each $100",
+        "15c for each $1,000",
+        "15c for each $1.50",
+        "15c for each $1 million",
+        "15c for each $1m",
+    ];
+    for bad in bads {
+        assert!(!check_scalar_quote("percent", i(15), bad, None), "{bad}");
+    }
+}
+
+#[test]
+fn scalar_quote_aud_controls() {
+    let i = |n: i64| Json::Int(BigInt::from(n));
+    assert!(!check_scalar_quote("AUD", i(10_000), "$100,000", None));
+    assert!(check_scalar_quote(
+        "AUD",
+        i(20_000),
+        "threshold is $20,000.",
+        None
+    ));
+    assert!(check_scalar_quote(
+        "AUD",
+        i(20_000),
+        "The threshold is $20,000, and applies from July.",
+        None
+    ));
+    assert!(check_scalar_quote(
+        "AUD",
+        i(1_000),
+        "The threshold is $1,000, monthly.",
+        None
+    ));
+    assert!(check_scalar_quote(
+        "AUD",
+        i(20_000),
+        "threshold is $20000",
+        None
+    ));
+}
+
+#[test]
+fn scalar_quote_aud_suffix_and_grouping_controls() {
+    let i = |n: i64| Json::Int(BigInt::from(n));
+    for word in ["monthly.", "maximum", "minimum", "must"] {
+        let q = format!("The threshold is $20,000 {word}");
+        assert!(check_scalar_quote("AUD", i(20_000), &q, None), "{word}");
+    }
+    assert!(!check_scalar_quote(
+        "AUD",
+        i(20_000),
+        "1$20,000 $20,000x -$20,000",
+        None
+    ));
+    assert!(!check_scalar_quote("AUD", i(1_000), "$10,00", None));
+    assert!(!check_scalar_quote("AUD", i(123_456), "$1,23,456", None));
+    assert!(!check_scalar_quote("AUD", i(1), "$1,,000 $1,.50", None));
+    assert!(!check_scalar_quote("AUD", i(20_000), "$20,000,,500", None));
+    assert!(check_scalar_quote(
+        "AUD",
+        i(50_000_000),
+        "2021\u{2013}22 and future years $50m 25.0% 30.0%",
+        None
+    ));
+    assert!(!check_scalar_quote("AUD", i(50_000_000), "$50meters", None));
+    assert!(check_scalar_quote(
+        "AUD",
+        i(2_000_000),
+        "$2 million, you can access",
+        None
+    ));
+}
+
+#[test]
+fn scalar_quote_aud_millions_header() {
+    let i = |n: i64| Json::Int(BigInt::from(n));
+    assert!(check_scalar_quote(
+        "AUD",
+        i(2_100_000),
+        "Table 26: General transfer balance cap Year General transfer balance cap ($m) 2026\u{2013}27 2.1",
+        None
+    ));
+    assert!(!check_scalar_quote(
+        "AUD",
+        i(2_100_000),
+        "General transfer balance cap 2026\u{2013}27 2.1 million elsewhere",
+        None
+    ));
+    assert!(!check_scalar_quote(
+        "AUD",
+        i(2_026_000_000),
+        "Cap ($m) 2026\u{2013}27 25% 2.1",
+        None
+    ));
+    assert!(!check_scalar_quote(
+        "AUD",
+        i(25_000_000),
+        "Cap ($m) 2026\u{2013}27 2.1 Adjustment 25 %",
+        None
+    ));
+    assert!(!check_scalar_quote(
+        "AUD",
+        i(2_026_000_000),
+        "Cap ($m) 2026 2.1",
+        None
+    ));
+    assert!(!check_scalar_quote(
+        "AUD",
+        i(2_100_000),
+        "Cap ($m) reference A2.1",
+        None
+    ));
+}
+
+#[test]
+fn scalar_quote_cents_per_km_controls() {
+    let i = |n: i64| Json::Int(BigInt::from(n));
+    assert!(check_scalar_quote(
+        "cents_per_km",
+        i(91),
+        "2026-27: use 91 cents per kilometre",
+        None
+    ));
+    assert!(check_scalar_quote(
+        "cents_per_km",
+        i(91),
+        "rate is 91 cents/km",
+        None
+    ));
+    let bad = "191 cents/km .91 cents/km 91 cents/kmh";
+    assert!(!check_scalar_quote("cents_per_km", i(91), bad, None));
+}
+
+#[test]
+fn scalar_quote_date_controls() {
+    let d = Json::str("2026-07-01");
+    assert!(!check_scalar_quote(
+        "date",
+        d.clone(),
+        "Effective 11 July 2026",
+        None
+    ));
+    assert!(check_scalar_quote(
+        "date",
+        d.clone(),
+        "apply from 1 July 2026",
+        None
+    ));
+    assert!(check_scalar_quote(
+        "date",
+        d.clone(),
+        "apply from 2026-07-01 onwards",
+        None
+    ));
+    let bads = [
+        "2026-07-02",
+        "2026-07-011",
+        "12026-07-01",
+        "ID2026-07-01",
+        "2026-07-01A",
+        "A1 July 2026",
+        "1 July 20260",
+    ];
+    for bad in bads {
+        assert!(!check_scalar_quote("date", d.clone(), bad, None), "{bad}");
+    }
+}
+
+#[test]
+fn scalar_quote_pattern_scoping() {
+    let i = |n: i64| Json::Int(BigInt::from(n));
+    let div296 =
+        "For the 2026\u{2013}27 income year, the LSBT is $3 million and the VLSBT is $10 million.";
+    let lsbt = Some(r"the LSBT is (\$\d+ million)");
+    assert!(check_scalar_quote("AUD", i(3_000_000), div296, lsbt));
+    assert!(!check_scalar_quote("AUD", i(10_000_000), div296, lsbt));
+    let dpat = Some(r"apply from (\d{1,2} \w+ \d{4})");
+    assert!(check_scalar_quote(
+        "date",
+        Json::str("2026-07-01"),
+        "apply from 1 July 2026",
+        dpat
+    ));
+    assert!(!check_scalar_quote(
+        "date",
+        Json::str("2026-07-02"),
+        "apply from 1 July 2026",
+        dpat
+    ));
+    let bare = Some(r"\$(10)");
+    assert!(check_scalar_quote(
+        "AUD",
+        i(10),
+        "The threshold is $10",
+        bare
+    ));
+    for bad in ["The threshold is -$10", "ID$10"] {
+        assert!(!check_scalar_quote("AUD", i(10), bad, bare), "{bad}");
+    }
+}
+
+#[test]
+fn scalar_quote_pattern_fail_closed_boundaries() {
+    let ten = Json::Int(BigInt::from(10));
+    let pat = Some(r"(\$10)");
+    for bad in [
+        "The threshold is $100",
+        "The threshold is $10.50",
+        "The threshold is 1$10",
+        "The threshold is -$10",
+        "The threshold is $10x",
+        "The threshold is $10 million",
+        "The threshold is $10m",
+    ] {
+        assert!(!check_scalar_quote("AUD", ten.clone(), bad, pat), "{bad}");
+    }
+    for bad in ["10 %", "10 million"] {
+        assert!(!check_scalar_quote(
+            "factor",
+            ten.clone(),
+            bad,
+            Some("(10)")
+        ));
+    }
+    let iso = Some(r"(\d{4}-\d{2}-\d{2})");
+    for bad in ["ID2026-07-01", "2026-07-01A"] {
+        assert!(!check_scalar_quote(
+            "date",
+            Json::str("2026-07-01"),
+            bad,
+            iso
+        ));
+    }
+    assert!(!check_scalar_quote(
+        "AUD",
+        ten.clone(),
+        "Note: foo ($10)",
+        Some(r"Note: (\w+)")
+    ));
+    assert!(!check_scalar_quote(
+        "AUD",
+        ten,
+        "Note: $10",
+        Some(r"Note:(?: (foo))?")
+    ));
+}

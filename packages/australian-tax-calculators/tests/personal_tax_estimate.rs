@@ -387,6 +387,7 @@ fn parts_that_describe_different_families_are_refused() {
     }
     let mut same_spouse = sapto.clone();
     same_spouse["spouse_taxable_income"] = json!("20000.00");
+    same_spouse["spouse_sapto_eligible"] = json!(true);
     let couple = json!({"medicare-levy": levy, "medicare-levy-surcharge": surcharge,
         "seniors-pensioners-tax-offset": same_spouse});
     let out = api::evaluate(COMMAND, &input("2025-26", "30000", couple)).unwrap();
@@ -866,10 +867,11 @@ fn withholding_inputs_that_conflict_or_are_missing_are_refused() {
                 "2026-27",
                 "84300",
                 json!({"seniors-pensioners-withholding": senior, "pays_in_year": 12,
-                    "schedule-5-method-a": bonus}),
+                    "schedule-5-method-a": {"additional_payment": "5000", "pay_periods": 12,
+                        "status": "single"}}),
             ),
             "input.field_unknown",
-            "schedule-5-method-a is not an input of personal-tax-estimate beside seniors-pensioners-withholding: Method A here works from Schedule 1 amounts, not Schedule 9's",
+            "status is not an input of schedule-5-method-a within personal-tax-estimate: it comes from the regular pay's part",
         ),
         (
             with(json!({"schedule-5-method-a": {"additional_payment": "5000",
@@ -1029,4 +1031,196 @@ fn a_bonus_beside_a_declared_adjustment_is_refused() {
             r.message
         );
     }
+}
+
+/// R3511: a senior or pensioner paid under Schedule 9 composes cleanly with
+/// Schedule 5 Method A for a bonus (both without and with a study loan).
+#[test]
+fn a_senior_bonus_composes_with_schedule_9_in_personal_tax_estimate() {
+    let senior = json!({
+        "earnings": "4000", "pay_period": "monthly",
+        "status": "single", "medicare_levy_exemption": "none",
+    });
+    let bonus = json!({"additional_payment": "6000", "pay_periods": 12});
+    let out = api::evaluate(
+        COMMAND,
+        &input(
+            "2026-27",
+            "54000",
+            json!({
+                "seniors-pensioners-withholding": senior,
+                "pays_in_year": 12,
+                "schedule-5-method-a": bonus,
+            }),
+        ),
+    )
+    .unwrap();
+    let alone = api::evaluate(
+        "schedule-5-method-a",
+        &json!({
+            "earnings": "4000", "additional_payment": "6000",
+            "pay_periods": 12, "pay_period": "monthly",
+            "status": "single", "medicare_levy_exemption": "none",
+            "schedule_9_declaration_confirmed": true,
+            "study_loan": false, "year": "2026-27", "scope_confirmed": true,
+        }),
+    )
+    .unwrap();
+    assert_eq!(out["components"]["schedule-5-method-a"], alone);
+    let per_pay = cents(&out["amounts"]["withholding_per_pay"]);
+    let extra = cents(&out["amounts"]["additional_payment_withholding"]);
+    assert_eq!(cents(&out["amounts"]["tax_withheld"]), per_pay * 12 + extra);
+
+    // With a study loan declared on seniors-pensioners-withholding:
+    let senior_loan = json!({
+        "earnings": "6000", "pay_period": "monthly",
+        "status": "couple", "medicare_levy_exemption": "half",
+        "study_loan": true,
+    });
+    let out_loan = api::evaluate(
+        COMMAND,
+        &input(
+            "2026-27",
+            "78000",
+            json!({
+                "seniors-pensioners-withholding": senior_loan,
+                "pays_in_year": 12,
+                "schedule-5-method-a": bonus,
+                "study-loan-repayment": {"repayment_income": "78000"},
+            }),
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        out_loan["components"]["schedule-5-method-a"]["rates"]["study_loan"],
+        "true"
+    );
+    assert_eq!(
+        out_loan["components"]["schedule-5-method-a"]["rates"]["table"],
+        "schedule_9"
+    );
+}
+
+/// R3511: Medicare levy SAPTO concession requires an actual final SAPTO amount
+/// of at least $1 (not merely passing the s 160AAAA joint income test).
+#[test]
+fn medicare_levy_sapto_concession_requires_actual_offset_of_at_least_one_dollar() {
+    // Couple (2025-26): taxpayer $50,000, spouse $0. Half of $50,000 is $25,000
+    // (< $43,810 cut-out), so the taxpayer passes the s 160AAAA joint income
+    // test, yet own offset is $0.00 ($50,000 > $43,810). Without a transfer,
+    // Medicare levy must NOT apply the SAPTO family threshold ($50,000 exceeds
+    // the standard family lower threshold, so Medicare levy is non-zero).
+    let no_transfer = api::evaluate(
+        COMMAND,
+        &input(
+            "2025-26",
+            "50000",
+            json!({
+                "seniors-pensioners-tax-offset": {
+                    "rebate_income": "50000",
+                    "status": "couple",
+                    "spouse_rebate_income": "0",
+                },
+                "medicare-levy": {
+                    "section_9a_adjustment_applies": false,
+                    "spouse_taxable_income": "0",
+                    "spouse_sapto_entitled": false,
+                },
+                "medicare-levy-surcharge": {
+                    "reportable_fringe_benefits": "0",
+                    "income_for_surcharge_purposes": "50000",
+                    "spouse_income_for_surcharge_purposes": "0",
+                    "days_without_cover": 0,
+                },
+            }),
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        no_transfer["components"]["seniors-pensioners-tax-offset"]["amounts"]["seniors_pensioners_tax_offset"],
+        "0.00"
+    );
+    assert_eq!(
+        no_transfer["components"]["medicare-levy"]["rates"]["family_income_threshold"],
+        "47238"
+    );
+    assert_ne!(no_transfer["amounts"]["medicare_levy"], "0.00");
+
+    // Same couple with a valid spouse transfer (spouse_sapto_eligible: true):
+    // unused $1,602 transfers, raising final SAPTO above $1 ($1,834.00). Now
+    // the Medicare levy SAPTO family threshold applies and Medicare levy is $0.00.
+    let with_transfer = api::evaluate(
+        COMMAND,
+        &input(
+            "2025-26",
+            "50000",
+            json!({
+                "seniors-pensioners-tax-offset": {
+                    "rebate_income": "50000",
+                    "status": "couple",
+                    "spouse_rebate_income": "0",
+                    "spouse_taxable_income": "0",
+                    "spouse_sapto_eligible": true,
+                },
+                "medicare-levy": {
+                    "section_9a_adjustment_applies": false,
+                    "spouse_taxable_income": "0",
+                    "spouse_sapto_entitled": true,
+                },
+                "medicare-levy-surcharge": {
+                    "reportable_fringe_benefits": "0",
+                    "income_for_surcharge_purposes": "50000",
+                    "spouse_income_for_surcharge_purposes": "0",
+                    "days_without_cover": 0,
+                },
+            }),
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        with_transfer["components"]["seniors-pensioners-tax-offset"]["amounts"]["seniors_pensioners_tax_offset"],
+        "1834.00"
+    );
+    assert_eq!(
+        with_transfer["components"]["medicare-levy"]["rates"]["family_income_threshold"],
+        "61623"
+    );
+    assert_eq!(with_transfer["amounts"]["medicare_levy"], "0.00");
+
+    // Exact $0 vs $1 SAPTO boundary (single 2025-26: cut-out $52,759 -> $0.00; $52,758 -> $1.00).
+    let at_zero = api::evaluate(
+        COMMAND,
+        &input(
+            "2025-26",
+            "52759",
+            json!({"seniors-pensioners-tax-offset": {"rebate_income": "52759", "status": "single"}}),
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        at_zero["components"]["seniors-pensioners-tax-offset"]["amounts"]["seniors_pensioners_tax_offset"],
+        "0.00"
+    );
+    assert_eq!(
+        at_zero["components"]["medicare-levy"]["rates"]["threshold_amount"],
+        "28011"
+    );
+
+    let at_one = api::evaluate(
+        COMMAND,
+        &input(
+            "2025-26",
+            "52758",
+            json!({"seniors-pensioners-tax-offset": {"rebate_income": "52758", "status": "single"}}),
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        at_one["components"]["seniors-pensioners-tax-offset"]["amounts"]["seniors_pensioners_tax_offset"],
+        "1.00"
+    );
+    assert_eq!(
+        at_one["components"]["medicare-levy"]["rates"]["threshold_amount"],
+        "44268"
+    );
 }

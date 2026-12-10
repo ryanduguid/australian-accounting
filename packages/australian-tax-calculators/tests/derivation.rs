@@ -4071,19 +4071,19 @@ const PERSONAL: [(&str, &str, &str); 44] = [
     (
         "example_9",
         "seniors-pensioners-tax-offset",
-        r#"{"rebate_income": "48000", "status": "illness_separated", "spouse_rebate_income": "10000", "spouse_taxable_income": "10000"}"#,
+        r#"{"rebate_income": "48000", "status": "illness_separated", "spouse_rebate_income": "10000", "spouse_taxable_income": "10000", "spouse_sapto_eligible": true}"#,
     ),
     // A spouse at most $6,000 passes the whole base amount; an offset at its
     // base amount takes nothing.
     (
         "whole_transfer",
         "seniors-pensioners-tax-offset",
-        r#"{"rebate_income": "35000", "status": "couple", "spouse_rebate_income": "5000", "spouse_taxable_income": "5000"}"#,
+        r#"{"rebate_income": "35000", "status": "couple", "spouse_rebate_income": "5000", "spouse_taxable_income": "5000", "spouse_sapto_eligible": true}"#,
     ),
     (
         "no_transfer",
         "seniors-pensioners-tax-offset",
-        r#"{"rebate_income": "25000", "status": "couple", "spouse_rebate_income": "25000", "spouse_taxable_income": "5000"}"#,
+        r#"{"rebate_income": "25000", "status": "couple", "spouse_rebate_income": "25000", "spouse_taxable_income": "5000", "spouse_sapto_eligible": true}"#,
     ),
     (
         "sapto_2026",
@@ -4820,6 +4820,7 @@ fn seeded_personal_tax_inputs_are_recomputed_from_their_working() {
             sapto["spouse_rebate_income"] = json!(rng.dollars(70_000));
             if rng.below(2) == 0 {
                 sapto["spouse_taxable_income"] = json!(rng.dollars(30_000));
+                sapto["spouse_sapto_eligible"] = json!(rng.below(2) == 0);
             }
         }
         cases.push(("seniors-pensioners-tax-offset", sapto));

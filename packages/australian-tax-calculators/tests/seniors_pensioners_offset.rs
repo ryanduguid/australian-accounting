@@ -117,7 +117,8 @@ fn ato_example_9_transfers_the_spouses_unused_amount() {
             "illness_separated",
             "2025-26",
             json!({"spouse_rebate_income": spouse_rebate_income,
-                   "spouse_taxable_income": "10000"}),
+                   "spouse_taxable_income": "10000",
+                   "spouse_sapto_eligible": true}),
         );
         assert_eq!(
             result["amounts"],
@@ -215,7 +216,7 @@ fn only_2026_27_warns_that_its_thresholds_are_worked_from_the_regulations() {
 #[test]
 fn the_transfer_shades_out_with_the_spouses_taxable_income() {
     let transfer = |taxable: &str| {
-        let facts = json!({"spouse_rebate_income": taxable, "spouse_taxable_income": taxable});
+        let facts = json!({"spouse_rebate_income": taxable, "spouse_taxable_income": taxable, "spouse_sapto_eligible": true});
         evaluate("40000", "couple", "2025-26", facts)["amounts"].clone()
     };
     for taxable in ["0", "6000"] {
@@ -246,7 +247,7 @@ fn the_transfer_shades_out_with_the_spouses_taxable_income() {
 #[test]
 fn the_transfer_starts_when_the_own_offset_falls_below_the_base() {
     let at = |income: &str| {
-        let facts = json!({"spouse_rebate_income": "0", "spouse_taxable_income": "0"});
+        let facts = json!({"spouse_rebate_income": "0", "spouse_taxable_income": "0", "spouse_sapto_eligible": true});
         evaluate(income, "couple", "2025-26", facts)["amounts"].clone()
     };
     let below = at("30994");
@@ -256,10 +257,132 @@ fn the_transfer_starts_when_the_own_offset_falls_below_the_base() {
     assert_eq!(above["spouse_unused_amount_transferred"], "1602.00");
     assert_eq!(above["seniors_pensioners_tax_offset"], "3204.00");
     // Not entitled: half of $87,620 is the $43,810 cut-out, so nothing passes.
-    let facts = json!({"spouse_rebate_income": "43810", "spouse_taxable_income": "0"});
+    let facts = json!({"spouse_rebate_income": "43810", "spouse_taxable_income": "0", "spouse_sapto_eligible": true});
     let out = evaluate("43810", "couple", "2025-26", facts);
     assert_eq!(out["amounts"]["spouse_unused_amount_transferred"], "0.00");
     assert_eq!(out["amounts"]["seniors_pensioners_tax_offset"], "0.00");
+}
+
+#[test]
+fn transfer_checks_transferor_eligibility_and_exempt_pension_income() {
+    // Missing spouse_sapto_eligible: refuse rather than assuming eligibility.
+    assert_eq!(
+        refusal(input(
+            "40000",
+            "couple",
+            "2025-26",
+            json!({"spouse_rebate_income": "0", "spouse_taxable_income": "0"})
+        )),
+        (
+            "input.missing_field",
+            "spouse_sapto_eligible is required with spouse_taxable_income".to_string()
+        )
+    );
+    // Ineligible transferor spouse: no transfer under s 12(1)(a)(i) (not s 12(1)(b)).
+    let ineligible_in = input(
+        "40000",
+        "couple",
+        "2025-26",
+        json!({"spouse_rebate_income": "0", "spouse_taxable_income": "0", "spouse_sapto_eligible": false}),
+    );
+    let ineligible = api::evaluate(COMMAND, &ineligible_in).unwrap();
+    assert_eq!(
+        ineligible["amounts"]["spouse_unused_amount_transferred"],
+        "0.00"
+    );
+    assert_eq!(
+        ineligible["amounts"]["seniors_pensioners_tax_offset"],
+        "477.00"
+    );
+    let doc = api::evaluate(
+        "derive",
+        &json!({"command": COMMAND, "input": ineligible_in}),
+    )
+    .unwrap();
+    let step = doc["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["id"] == "spouse_unused_amount_transferred")
+        .unwrap();
+    let auth = step["authority"].as_str().unwrap();
+    assert!(auth.contains("s 12(1)(a)(i)"), "{auth}");
+    assert!(!auth.contains("s 12(1)(b)"), "{auth}");
+    // Prescribed exempt pension income (s 12(5)) reduces the unused amount:
+    // $4,000 taxable + $4,000 exempt pension = $8,000 transfer income ->
+    // $1,602 - 0.15 x ($8,000 - $6,000) = $1,302.
+    let with_exempt = evaluate(
+        "40000",
+        "couple",
+        "2025-26",
+        json!({"spouse_rebate_income": "8000", "spouse_taxable_income": "4000",
+               "spouse_exempt_pension_income": "4000", "spouse_sapto_eligible": true}),
+    );
+    assert_eq!(
+        with_exempt["amounts"]["spouse_unused_amount_transferred"],
+        "1302.00"
+    );
+    // Transfer income at or below $6,000 including exempt pension still transfers full base
+    // and cites s 12(5).
+    let exempt_under_in = input(
+        "40000",
+        "couple",
+        "2025-26",
+        json!({"spouse_rebate_income": "6000", "spouse_taxable_income": "2000",
+               "spouse_exempt_pension_income": "4000", "spouse_sapto_eligible": true}),
+    );
+    let exempt_doc = api::evaluate(
+        "derive",
+        &json!({"command": COMMAND, "input": exempt_under_in}),
+    )
+    .unwrap();
+    assert_eq!(
+        exempt_doc["result"]["amounts"]["spouse_unused_amount_transferred"],
+        "1602.00"
+    );
+    let exempt_auth = exempt_doc["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["id"] == "spouse_unused_amount_transferred")
+        .unwrap()["authority"]
+        .as_str()
+        .unwrap();
+    assert!(
+        exempt_auth.contains("s 12(1), (3)(b)(i) and (5)"),
+        "{exempt_auth}"
+    );
+    // Floor boundaries ($5,999, $6,000, $6,001) and exhaustion boundaries ($16,679, $16,680, $16,681).
+    for (taxable, exempt, expected) in [
+        ("1999", "4000", "1602.00"),
+        ("2000", "4000", "1602.00"),
+        ("2001", "4000", "1601.85"),
+        ("12679", "4000", "0.15"),
+        ("12680", "4000", "0.00"),
+        ("12681", "4000", "0.00"),
+    ] {
+        let out = evaluate(
+            "40000",
+            "couple",
+            "2025-26",
+            json!({"spouse_rebate_income": taxable, "spouse_taxable_income": taxable,
+                   "spouse_exempt_pension_income": exempt, "spouse_sapto_eligible": true}),
+        );
+        assert_eq!(
+            out["amounts"]["spouse_unused_amount_transferred"], expected,
+            "taxable={taxable} exempt={exempt}"
+        );
+    }
+    // Transfer-only spouse fields without spouse_taxable_income are refused.
+    for extra in [
+        json!({"spouse_rebate_income": "0", "spouse_sapto_eligible": true}),
+        json!({"spouse_rebate_income": "0", "spouse_exempt_pension_income": "1000"}),
+    ] {
+        assert_eq!(
+            refusal(input("40000", "couple", "2025-26", extra)).0,
+            "input.field_unknown"
+        );
+    }
 }
 
 #[test]
@@ -305,7 +428,8 @@ fn refusals() {
         )
     );
     for cents in [
-        json!({"spouse_rebate_income": "0", "spouse_taxable_income": "1.50"}),
+        json!({"spouse_rebate_income": "0", "spouse_taxable_income": "1.50", "spouse_sapto_eligible": true}),
+        json!({"spouse_rebate_income": "0", "spouse_taxable_income": "0", "spouse_sapto_eligible": true, "spouse_exempt_pension_income": "1.50"}),
         json!({"spouse_rebate_income": "1.50"}),
     ] {
         assert_eq!(
@@ -331,7 +455,15 @@ fn catalogue_lists_the_worksheet_and_its_example_runs() {
         .unwrap()
         .keys()
         .collect();
-    assert_eq!(optional, ["spouse_rebate_income", "spouse_taxable_income"]);
+    assert_eq!(
+        optional,
+        [
+            "spouse_rebate_income",
+            "spouse_taxable_income",
+            "spouse_exempt_pension_income",
+            "spouse_sapto_eligible",
+        ]
+    );
     let mut facts = entry["example"]["facts"].clone();
     facts.as_object_mut().unwrap().remove("kind");
     let result = api::evaluate(COMMAND, &facts).unwrap();

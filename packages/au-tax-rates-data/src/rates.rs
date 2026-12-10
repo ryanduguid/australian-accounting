@@ -241,15 +241,46 @@ fn is_json_name(name: &[u32]) -> bool {
 
 static NUMBER: LazyLock<[(&str, Pattern); 4]> = LazyLock::new(|| {
     [
-        ("AUD", r"^\$?([\d,]+(?:\.\d+)?)( million)?$"),
+        ("AUD", r"^\$?([\d,]+(?:\.\d+)?)(?:\s*(million|m))?$"),
         ("percent", r"^([\d.]+)\s?%?$"),
         ("factor", r"^(\d+(?:\.\d+)?)$"),
         (
             "cents_per_km",
-            r"^([\d.]+)\s?(?:c|cents)(?: per (?:kilometre|km))?$",
+            r"^([\d.]+)\s?(?:c|cents)(?: per (?:kilometre|km)|/km)?$",
         ),
     ]
     .map(|(unit, pattern)| (unit, Pattern::new(pattern).expect("static number pattern")))
+});
+
+static AUD_TOKEN: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\$(\d+(?:,\d+)*(?:\.\d+)?)(?:\s*(million|m)\b)?")
+        .expect("static AUD token pattern")
+});
+static BARE_NUM: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\d+(?:\.\d+)?").expect("static bare number pattern"));
+static PCT_TOKEN: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(\d+(?:\.\d+)?)\s*%").expect("static percent token pattern"));
+static CENTS_PER_DOLLAR_TOKEN: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(\d+(?:\.\d+)?)c for each \$1").expect("static cents-per-dollar token pattern")
+});
+static CPK_TOKEN: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(\d+(?:\.\d+)?)\s*(?:cents|c)(?:\s+per\s+(?:kilometre|km)|/km)")
+        .expect("static cents_per_km token pattern")
+});
+static MAGNITUDE_SUFFIX: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^\s*(?:million|billion|thousand|m)\b")
+        .expect("static magnitude suffix pattern")
+});
+static UNIT_SUFFIX: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)^\s*(?:%|(?:million|billion|thousand|percent|per\s+cent|cents(?:\s+per\s+(?:kilometre|km)|/km)?|c(?:\s+per\s+(?:kilometre|km)|/km|\s+for\s+each\s+\$1)|dollars?|aud)\b)",
+    )
+    .expect("static unit suffix pattern")
+});
+static ISO_DATE_TOKEN: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\d{4}-\d{2}-\d{2}").expect("static ISO date token pattern"));
+static LONG_DATE_TOKEN: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\d{1,2} [A-Za-z]+ \d{4}").expect("static long date token pattern")
 });
 
 // ---------------------------------------------------------------- Python values
@@ -1387,15 +1418,21 @@ fn validate_record(record: &Json, page_text: Option<&[u32]>) -> R<Vec<S>> {
     let value_problems = check_value(unit_name, value)?;
     let scale_checked = value_problems.is_empty();
     problems.extend(value_problems);
-    if unit_name == "tax_scale" && scale_checked {
+    if scale_checked {
         let quote = norm(&str_points(record.at("quote")));
-        for rendering in scale_renderings(&json_scale_rows(value)?)? {
-            if !contains(&quote, &rendering) {
-                problems.push(p!(
-                    "quote does not show the bracket ",
-                    repr_points(&rendering)
-                ));
+        if unit_name == "tax_scale" {
+            for rendering in scale_renderings(&json_scale_rows(value)?)? {
+                if !contains(&quote, &rendering) {
+                    problems.push(p!(
+                        "quote does not show the bracket ",
+                        repr_points(&rendering)
+                    ));
+                }
             }
+        } else if !quote.is_empty()
+            && let Some(problem) = scalar_quote_problem(record, unit_name, value, &quote)?
+        {
+            problems.push(problem);
         }
     }
     let period = record.at("period");
@@ -1467,6 +1504,295 @@ fn validate_record(record: &Json, page_text: Option<&[u32]>) -> R<Vec<S>> {
         problems.extend(page_problems(record, text)?);
     }
     Ok(problems)
+}
+
+/// Verify that a scalar record's `quote` shows its recorded `value` using
+/// pattern-scoped extraction when `pattern` matches inside `quote` (failing
+/// closed on invalid or partial captures), and unit-specific decimal/date
+/// matching with strict token boundaries otherwise.
+fn scalar_quote_problem(
+    record: &Json,
+    unit_name: &str,
+    value: &Json,
+    quote: &[u32],
+) -> R<Option<S>> {
+    if let Some(pattern) = record.get("pattern")
+        && let Ok(compiled) = compile(pattern)
+        && compiled.groups == 1
+        && let Some(found) = compiled.search(quote)
+    {
+        let matched = match found.span(1) {
+            Some((start, end)) if capture_boundaries_ok(quote, start, end, unit_name) => {
+                match parse_text(record.at("unit"), &quote[start..end]) {
+                    Ok(Found::Date(iso)) => py_eq(&json_str(iso), value),
+                    Ok(Found::Number(found_dec)) => {
+                        let expected = str_decimal(value)?;
+                        calc(found_dec.equals(&expected))?
+                    }
+                    Err(_) => false,
+                }
+            }
+            _ => false,
+        };
+        return Ok((!matched).then(|| p!("quote does not show the value ", str_points(value))));
+    }
+    let quote_text: String = quote
+        .iter()
+        .map(|&cp| char::from_u32(cp).unwrap_or('\u{FFFD}'))
+        .collect();
+    let matched = match unit_name {
+        "AUD" => quote_matches_aud(&quote_text, &str_decimal(value)?)?,
+        "percent" => quote_matches_percent(&quote_text, &str_decimal(value)?)?,
+        "cents_per_km" => quote_matches_cents_per_km(&quote_text, &str_decimal(value)?)?,
+        "factor" => quote_matches_factor(&quote_text, &str_decimal(value)?)?,
+        _ => quote_matches_date(&quote_text, fromisoformat(value)?),
+    };
+    Ok((!matched).then(|| p!("quote does not show the value ", str_points(value))))
+}
+
+fn capture_boundaries_ok(quote: &[u32], start: usize, end: usize, unit_name: &str) -> bool {
+    let prev = start
+        .checked_sub(1)
+        .and_then(|i| quote.get(i).copied())
+        .and_then(char::from_u32);
+    let next = quote.get(end).copied().and_then(char::from_u32);
+    let next2 = quote.get(end + 1).copied().and_then(char::from_u32);
+    if prev.is_some_and(|ch| ch.is_ascii_digit() || ch == '.' || ch == ',')
+        || matches!(next, Some(c) if c.is_ascii_digit())
+        || matches!(
+            (next, next2),
+            (Some('.' | ','), Some(n)) if n.is_ascii_digit() || matches!(n, '.' | ',')
+        )
+    {
+        return false;
+    }
+    let after: String = quote[end..]
+        .iter()
+        .map(|&cp| char::from_u32(cp).unwrap_or('\u{FFFD}'))
+        .collect();
+    match unit_name {
+        "AUD" => {
+            let left = if prev == Some('$') {
+                start
+                    .checked_sub(2)
+                    .and_then(|i| quote.get(i).copied())
+                    .and_then(char::from_u32)
+            } else {
+                prev
+            };
+            !left.is_some_and(|c| {
+                c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '+' | '\u{2212}')
+            }) && !next.is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+                && !MAGNITUDE_SUFFIX.is_match(&after)
+        }
+        "factor" => {
+            !prev.is_some_and(|c| {
+                c.is_ascii_alphanumeric() || matches!(c, '_' | '$' | '-' | '+' | '\u{2212}')
+            }) && !next.is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+                && !UNIT_SUFFIX.is_match(&after)
+        }
+        "date" => {
+            !prev.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+                && !next.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+        }
+        _ => true,
+    }
+}
+
+fn prev_char(s: &str, idx: usize) -> Option<char> {
+    s[..idx].chars().next_back()
+}
+
+fn next_char(s: &str, idx: usize) -> Option<char> {
+    s[idx..].chars().next()
+}
+
+fn is_num_boundary_left(s: &str, idx: usize) -> bool {
+    !prev_char(s, idx).is_some_and(|ch| {
+        ch.is_ascii_alphanumeric() || matches!(ch, '_' | '.' | ',' | '-' | '+' | '\u{2212}')
+    })
+}
+
+fn is_num_boundary_right(s: &str, idx: usize) -> bool {
+    let mut chars = s[idx..].chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), _) if c.is_ascii_digit() => false,
+        (Some('.' | ','), Some(next)) if next.is_ascii_digit() || matches!(next, '.' | ',') => {
+            false
+        }
+        _ => true,
+    }
+}
+
+fn valid_grouping(raw: &str) -> bool {
+    let int_part = raw.split('.').next().unwrap_or(raw);
+    if !int_part.contains(',') {
+        return true;
+    }
+    let mut parts = int_part.split(',');
+    let first = parts.next().unwrap_or("");
+    (1..=3).contains(&first.len())
+        && first.bytes().all(|b| b.is_ascii_digit())
+        && parts.all(|g| g.len() == 3 && g.bytes().all(|b| b.is_ascii_digit()))
+}
+
+fn parse_decimal_token(raw: &str, scale_millions: bool) -> Option<Decimal> {
+    if !valid_grouping(raw) {
+        return None;
+    }
+    let mut digits: String = raw.chars().filter(|&c| c != ',').collect();
+    if scale_millions {
+        digits.push_str("E6");
+    }
+    Decimal::parse(&digits).ok()
+}
+
+fn is_year_label(raw: &str) -> bool {
+    raw.len() == 4
+        && raw.bytes().all(|b| b.is_ascii_digit())
+        && matches!(raw.parse::<u16>(), Ok(1900..=2100))
+}
+
+fn quote_matches_aud(quote: &str, expected: &Decimal) -> R<bool> {
+    for caps in AUD_TOKEN.captures_iter(quote) {
+        let full = caps.get(0).expect("full match");
+        if prev_char(quote, full.start())
+            .is_some_and(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '+' | '\u{2212}'))
+        {
+            continue;
+        }
+        let has_millions = caps.get(2).is_some();
+        let after = next_char(quote, full.end());
+        if !has_millions
+            && (!is_num_boundary_right(quote, full.end())
+                || after.is_some_and(|c| c.is_ascii_alphabetic()))
+        {
+            continue;
+        }
+        if let Some(found) = parse_decimal_token(&caps[1], has_millions)
+            && calc(found.equals(expected))?
+        {
+            return Ok(true);
+        }
+    }
+    // Explicit ($m) table heading: accept standalone numeric cells after ($m),
+    // excluding identifiers, standalone 4-digit year labels, year ranges,
+    // dollar-prefixed values and whitespace-separated unit suffixes.
+    if let Some(hdr) = quote.find("($m)") {
+        let tail = &quote[hdr + 4..];
+        for m in BARE_NUM.find_iter(tail) {
+            let before = prev_char(tail, m.start());
+            let after = next_char(tail, m.end());
+            let bad_before = !is_num_boundary_left(tail, m.start())
+                || matches!(before, Some('$' | '\u{2013}' | '\u{2014}'));
+            let bad_after = !is_num_boundary_right(tail, m.end())
+                || matches!(after, Some('-' | '\u{2013}' | '\u{2014}'))
+                || after.is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+                || UNIT_SUFFIX.is_match(&tail[m.end()..]);
+            if bad_before || bad_after || is_year_label(m.as_str()) {
+                continue;
+            }
+            if let Some(found) = parse_decimal_token(m.as_str(), true)
+                && calc(found.equals(expected))?
+            {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
+fn quote_matches_percent(quote: &str, expected: &Decimal) -> R<bool> {
+    for caps in PCT_TOKEN.captures_iter(quote) {
+        let full = caps.get(0).expect("full match");
+        if !is_num_boundary_left(quote, full.start()) {
+            continue;
+        }
+        if let Some(found) = parse_decimal_token(&caps[1], false)
+            && calc(found.equals(expected))?
+        {
+            return Ok(true);
+        }
+    }
+    for caps in CENTS_PER_DOLLAR_TOKEN.captures_iter(quote) {
+        let full = caps.get(0).expect("full match");
+        let after = next_char(quote, full.end());
+        if !is_num_boundary_left(quote, full.start())
+            || !is_num_boundary_right(quote, full.end())
+            || after.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+            || MAGNITUDE_SUFFIX.is_match(&quote[full.end()..])
+        {
+            continue;
+        }
+        if let Some(found) = parse_decimal_token(&caps[1], false)
+            && calc(found.equals(expected))?
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn quote_matches_cents_per_km(quote: &str, expected: &Decimal) -> R<bool> {
+    for caps in CPK_TOKEN.captures_iter(quote) {
+        let full = caps.get(0).expect("full match");
+        if !is_num_boundary_left(quote, full.start())
+            || next_char(quote, full.end()).is_some_and(|c| c.is_ascii_alphanumeric())
+        {
+            continue;
+        }
+        if let Some(found) = parse_decimal_token(&caps[1], false)
+            && calc(found.equals(expected))?
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn quote_matches_factor(quote: &str, expected: &Decimal) -> R<bool> {
+    for m in BARE_NUM.find_iter(quote) {
+        let before = prev_char(quote, m.start());
+        let after = next_char(quote, m.end());
+        if !is_num_boundary_left(quote, m.start())
+            || before == Some('$')
+            || !is_num_boundary_right(quote, m.end())
+            || after.is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+            || UNIT_SUFFIX.is_match(&quote[m.end()..])
+        {
+            continue;
+        }
+        if let Some(found) = parse_decimal_token(m.as_str(), false)
+            && calc(found.equals(expected))?
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn quote_matches_date(quote: &str, expected: Date) -> bool {
+    for m in ISO_DATE_TOKEN.find_iter(quote) {
+        if prev_char(quote, m.start()).is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+            || next_char(quote, m.end()).is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+        {
+            continue;
+        }
+        if crate::pydatetime::date_fromisoformat(m.as_str()).ok() == Some(expected) {
+            return true;
+        }
+    }
+    for m in LONG_DATE_TOKEN.find_iter(quote) {
+        if prev_char(quote, m.start()).is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+            || next_char(quote, m.end()).is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+        {
+            continue;
+        }
+        if crate::strptime::date(&pts(m.as_str())).ok() == Some(expected) {
+            return true;
+        }
+    }
+    false
 }
 
 /// The optional `legislation` list: each entry names a provision as the

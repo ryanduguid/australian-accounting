@@ -132,7 +132,7 @@ fn payee(
             "Schedule 7 sends every payment to a working holiday maker, unused leave included, to Schedule 15: use working-holiday-maker-withholding.",
         );
     }
-    let foreign = super::foreign_resident(foreign_resident, pay.scale)?;
+    let foreign = super::foreign_resident(foreign_resident, pay.table.scale())?;
     let key = match foreign {
         None => return Ok(None),
         Some(true) => "no_tfn_foreign_resident_rate",
@@ -283,7 +283,7 @@ pub fn unused_leave_payment(
         ]),
     }
     rates.extend([
-        rate("scale", pay.scale),
+        rate("scale", pay.table.scale()),
         rate("lump_sum_a_type", if concessional { "R" } else { "T" }),
     ]);
     derived_result(KIND, &pay.year, steps, rates)

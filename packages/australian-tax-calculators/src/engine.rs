@@ -5418,6 +5418,45 @@ pub use cgt_parcels::{
     cgt_parcels, cgt_rollover,
 };
 
+/// Which withholding table an additional-payment calculation uses: Schedule 1
+/// (by scale) or Schedule 9 (derived from senior/pensioner status and Medicare
+/// levy exemption; never an independently supplied scale).
+#[cfg(feature = "full")]
+#[derive(Clone, Copy)]
+enum TableKind {
+    Schedule1 {
+        scale: i64,
+    },
+    Schedule9 {
+        status: SeniorsStatus,
+        medicare_levy_exemption: MedicareLevyExemption,
+    },
+}
+
+#[cfg(feature = "full")]
+impl TableKind {
+    fn scale(self) -> i64 {
+        match self {
+            Self::Schedule1 { scale } => scale,
+            Self::Schedule9 {
+                status,
+                medicare_levy_exemption,
+            } => (medicare_levy_exemption as i64) * 3 + (status as i64) + 1,
+        }
+    }
+}
+
+/// Table selection inputs for `schedule_5_method_a`: either a Schedule 1
+/// `scale`, or Schedule 9's `status`, `medicare_levy_exemption` and
+/// `schedule_9_declaration_confirmed`.
+#[cfg(feature = "full")]
+pub struct Schedule5TableArgs<'a> {
+    pub scale: Option<&'a Arg>,
+    pub status: Option<&'a Arg>,
+    pub medicare_levy_exemption: Option<&'a Arg>,
+    pub schedule_9_declaration_confirmed: Option<&'a Arg>,
+}
+
 /// One pay that includes an additional payment, as Schedule 5 (NAT 3348) reads it.
 #[cfg(feature = "full")]
 struct AdditionalPay {
@@ -5425,7 +5464,7 @@ struct AdditionalPay {
     year: String,
     earnings: Decimal,
     period: String,
-    scale: i64,
+    table: TableKind,
     study_loan: bool,
     /// The pay date, given only with a study loan, for its Schedule 8 component.
     pay_date: Option<Arg>,
@@ -5510,7 +5549,92 @@ fn additional_pay(
         year,
         earnings,
         period,
-        scale,
+        table: TableKind::Schedule1 { scale },
+        study_loan,
+        pay_date: pay_date.cloned(),
+        per_year,
+        most_pays,
+    })
+}
+
+/// Method A's regular-pay setup: either Schedule 1 (`scale`) or Schedule 9
+/// (`status`, `medicare_levy_exemption` and `schedule_9_declaration_confirmed`),
+/// never both and never silently assuming Schedule 9 eligibility.
+#[cfg(feature = "full")]
+fn additional_pay_method_a(
+    earnings: &Arg,
+    pay_period: &Arg,
+    table: &Schedule5TableArgs,
+    (study_loan, pay_date): StudyLoan,
+    year: &Arg,
+    scope_confirmed: &Arg,
+) -> Result<AdditionalPay> {
+    const KIND: &str = "schedule_5_method_a";
+    let year_checked = scope(scope_confirmed, year, KIND)?;
+    let has_s9 = table.status.is_some()
+        || table.medicare_levy_exemption.is_some()
+        || table.schedule_9_declaration_confirmed.is_some();
+    if table.scale.is_some() && has_s9 {
+        return refuse(
+            "input.field_unknown",
+            "give either Schedule 1 scale or Schedule 9 inputs (status, medicare_levy_exemption and schedule_9_declaration_confirmed), not both.",
+        );
+    }
+    if let Some(scale) = table.scale {
+        return additional_pay(
+            KIND,
+            earnings,
+            pay_period,
+            scale,
+            (study_loan, pay_date),
+            year,
+            scope_confirmed,
+        );
+    }
+    if !has_s9 {
+        return refuse(
+            "input.missing_field",
+            "scale is required for Schedule 1, or status, medicare_levy_exemption and schedule_9_declaration_confirmed for Schedule 9.",
+        );
+    }
+    let earnings = money(earnings)?;
+    let period = schedule_9_pay_period(pay_period)?;
+    let Some(status_arg) = table.status else {
+        return refuse("input.missing_field", "status is required for Schedule 9.");
+    };
+    let status = seniors_status_kind(status_arg)?;
+    let Some(exemption_arg) = table.medicare_levy_exemption else {
+        return refuse(
+            "input.missing_field",
+            "medicare_levy_exemption is required for Schedule 9.",
+        );
+    };
+    let medicare_levy_exemption = medicare_levy_exemption_kind(exemption_arg)?;
+    let declared = table
+        .schedule_9_declaration_confirmed
+        .map(|value| flag(value, "schedule_9_declaration_confirmed"))
+        .transpose()?;
+    if declared != Some(true) {
+        return refuse(
+            "scope.not_confirmed",
+            "Schedule 9 requires schedule_9_declaration_confirmed: true confirming the payee provided the required Withholding declaration claiming Australian residency, the tax-free threshold and SAPTO.",
+        );
+    }
+    let study_loan = study_loan_flag(KIND, &year_checked, (study_loan, pay_date))?;
+    let (per_year, most_pays) = match period.as_str() {
+        "weekly" => (52, 53),
+        "fortnightly" => (26, 27),
+        _ => (12, 12),
+    };
+    Ok(AdditionalPay {
+        kind: KIND,
+        year: year_checked,
+        earnings,
+        period,
+        table: TableKind::Schedule9 {
+            status,
+            medicare_levy_exemption,
+        },
         study_loan,
         pay_date: pay_date.cloned(),
         per_year,
@@ -5521,47 +5645,84 @@ fn additional_pay(
 #[cfg(feature = "full")]
 impl AdditionalPay {
     /// What the relevant tax table withholds from `earnings` for one pay: the
-    /// Schedule 1 amount, plus the Schedule 8 component for a study and
-    /// training support loan, which Schedule 5 allows in place of separate
-    /// calculations.
+    /// Schedule 1 or Schedule 9 amount, plus the Schedule 8 component for a
+    /// study and training support loan, which Schedule 5 allows in place of
+    /// separate calculations.
     fn table(&self, earnings: &Decimal) -> Result<Decimal> {
-        let args = [
-            Arg::Decimal(earnings.clone()),
-            Arg::Text(self.period.clone()),
-            Arg::Int(self.scale),
-            Arg::Text(self.year.clone()),
-            Arg::Bool(true),
-        ];
-        let [e, p, s, y, c] = &args;
-        let out = if self.study_loan {
-            study_loan_withholding(e, p, s, y, c, self.pay_date.as_ref())?
-        } else {
-            payg_withholding(e, p, s, y, c, &PaygOptions::default())?
+        let out = match self.table {
+            TableKind::Schedule1 { scale } => {
+                let args = [
+                    Arg::Decimal(earnings.clone()),
+                    Arg::Text(self.period.clone()),
+                    Arg::Int(scale),
+                    Arg::Text(self.year.clone()),
+                    Arg::Bool(true),
+                ];
+                let [e, p, s, y, c] = &args;
+                if self.study_loan {
+                    study_loan_withholding(e, p, s, y, c, self.pay_date.as_ref())?
+                } else {
+                    payg_withholding(e, p, s, y, c, &PaygOptions::default())?
+                }
+            }
+            TableKind::Schedule9 {
+                status,
+                medicare_levy_exemption,
+            } => {
+                let args = [
+                    Arg::Decimal(earnings.clone()),
+                    Arg::Text(self.period.clone()),
+                    Arg::Text(status.as_str().to_string()),
+                    Arg::Text(medicare_levy_exemption.as_str().to_string()),
+                    Arg::Text(self.year.clone()),
+                    Arg::Bool(true),
+                    Arg::Bool(self.study_loan),
+                ];
+                let [e, p, st, ex, y, c, loan] = &args;
+                seniors_pensioners_withholding(e, p, st, ex, y, c, (loan, self.pay_date.as_ref()))?
+            }
         };
         Ok(d(out["amounts"]["withholding"]
             .as_str()
             .expect("withholding amount")))
     }
 
-    /// How [`Self::table`] works out its amount on `earnings`: Schedule 1's
-    /// formula, plus Schedule 8's component for a study loan, on `e`, the
-    /// formula for those earnings, with the coefficients of the rows the
-    /// earnings fall in written in. The amount is taken in cents, as the
+    /// How [`Self::table`] works out its amount on `earnings`: Schedule 1's or
+    /// Schedule 9's formula, plus Schedule 8's component for a study loan, on
+    /// `e`, the formula for those earnings, with the coefficients of the rows
+    /// the earnings fall in written in. The amount is taken in cents, as the
     /// table's result gives it. Also the number of times `e` appears.
     fn table_formula(&self, earnings: &Decimal, e: &str) -> Calc<(String, usize)> {
         let (x, x_formula, _) = weekly_earnings_working(earnings, &self.period, e)?;
         let x_formula = group(&x_formula);
-        let mut tables = vec![payg_rows(&self.year, self.scale).expect("checked scale")];
-        if self.study_loan {
-            tables.push(study_loan_rows(&self.year, self.scale));
-        }
+        let mut tables = match self.table {
+            TableKind::Schedule1 { scale } => {
+                let mut rows = vec![payg_rows(&self.year, scale).expect("checked scale")];
+                if self.study_loan {
+                    rows.push(study_loan_rows(&self.year, scale));
+                }
+                rows
+            }
+            TableKind::Schedule9 { .. } => {
+                let scale = self.table.scale() as usize;
+                let mut rows =
+                    vec![lookup(meta::SENIORS_PENSIONERS_COEFFICIENTS, &self.year)[scale - 1]];
+                if self.study_loan {
+                    rows.push(*lookup(
+                        lookup(meta::STUDY_LOAN_WITHHOLDING_COEFFICIENTS, &self.year),
+                        "threshold_or_foreign",
+                    ));
+                }
+                rows
+            }
+        };
         let mut terms = Vec::new();
-        for rows in &tables {
+        for rows in tables.drain(..) {
             let (a, b, weekly) = weekly_formula(&x, rows)?;
             let weekly_formula = format!("max(0, dollars({a} x {x_formula} - {b}))");
             terms.push(for_pay_period_working(&weekly, &self.period, &weekly_formula)?.1);
         }
-        Ok((format!("cents({})", terms.join(" + ")), tables.len()))
+        Ok((format!("cents({})", terms.join(" + ")), terms.len()))
     }
 
     /// The step for `amount`, [`Self::table`]'s result on `earnings`, whose
@@ -5579,10 +5740,21 @@ impl AdditionalPay {
     }
 
     fn finish(&self, steps: Vec<Step>, extra: Vec<(String, String)>) -> Result<Value> {
-        let mut rates = vec![
-            rate("scale", self.scale),
-            rate("study_loan", self.study_loan),
-        ];
+        let mut rates = match self.table {
+            TableKind::Schedule1 { scale } => {
+                vec![rate("scale", scale), rate("study_loan", self.study_loan)]
+            }
+            TableKind::Schedule9 {
+                status,
+                medicare_levy_exemption,
+            } => vec![
+                rate("table", "schedule_9"),
+                rate("status", status.as_str()),
+                rate("medicare_levy_exemption", medicare_levy_exemption.as_str()),
+                rate("scale", self.table.scale()),
+                rate("study_loan", self.study_loan),
+            ],
+        };
         rates.extend(extra);
         let period = format!("{} {}", self.year, self.period);
         derived_result(self.kind, &period, steps, rates)
@@ -5639,16 +5811,26 @@ fn method_a_steps(pay: &AdditionalPay, additional: &Decimal, periods: i64) -> Re
         let total = on_earnings.add(&on_additional)?;
         let (n, limit_rate) = (int(periods), d(meta::SCHEDULE_5_LIMIT_RATE));
         let with_share_earnings = earnings.add(&share)?;
+        let (step2_authority, step4_authority) = match pay.table {
+            TableKind::Schedule1 { .. } => (
+                "Schedule 5, Method A step 2; Schedule 1, 'Using a formula', with Schedule 8 for a study loan",
+                "Schedule 5, Method A steps 4 and 5; Schedule 1, 'Using a formula', with Schedule 8 for a study loan",
+            ),
+            TableKind::Schedule9 { .. } => (
+                "Schedule 5, Method A step 2; Schedule 9 (NAT 4466), 'Using a formula', with Schedule 8 for a study loan",
+                "Schedule 5, Method A steps 4 and 5; Schedule 9 (NAT 4466), 'Using a formula', with Schedule 8 for a study loan",
+            ),
+        };
         let withholding_on_earnings = pay.table_step(
             "withholding_on_earnings",
-            "Schedule 5, Method A step 2; Schedule 1, 'Using a formula', with Schedule 8 for a study loan",
+            step2_authority,
             (&earnings, "earnings_used", &[&earnings]),
             on_earnings.clone(),
         );
         let withholding_on_earnings = withholding_on_earnings?;
         let withholding_on_earnings_and_share = pay.table_step(
             "withholding_on_earnings_and_share",
-            "Schedule 5, Method A steps 4 and 5; Schedule 1, 'Using a formula', with Schedule 8 for a study loan",
+            step4_authority,
             (
                 &with_share_earnings,
                 "earnings_used + additional_payment_per_period",
@@ -5715,16 +5897,15 @@ pub fn schedule_5_method_a(
     additional_payment: &Arg,
     pay_periods: &Arg,
     pay_period: &Arg,
-    scale: &Arg,
+    table: &Schedule5TableArgs,
     study_loan: StudyLoan,
     year: &Arg,
     scope_confirmed: &Arg,
 ) -> Result<Value> {
-    let pay = additional_pay(
-        "schedule_5_method_a",
+    let pay = additional_pay_method_a(
         earnings,
         pay_period,
-        scale,
+        table,
         study_loan,
         year,
         scope_confirmed,
@@ -6206,6 +6387,19 @@ fn weekly_fortnightly_or_monthly(pay_period: &Arg) -> Result<String> {
     }
 }
 
+/// A pay period for Schedule 9 (NAT 4466), which expressly provides weekly,
+/// fortnightly and monthly withholding conversions only — never quarterly.
+#[cfg(feature = "full")]
+fn schedule_9_pay_period(pay_period: &Arg) -> Result<String> {
+    if pay_period.text() == Some("quarterly") {
+        return refuse(
+            "input.pay_period_invalid",
+            "Quarterly pay periods are not supported by Schedule 9 (NAT 4466). Schedule 9 specifies weekly, fortnightly and monthly withholding calculations only.",
+        );
+    }
+    weekly_fortnightly_or_monthly(pay_period)
+}
+
 #[cfg(feature = "full")]
 const SENIORS_PENSIONERS: &str = "seniors_pensioners_withholding";
 
@@ -6217,15 +6411,73 @@ fn position(value: &Arg, names: [&str; 3]) -> Option<usize> {
         .and_then(|text| names.iter().position(|name| *name == text))
 }
 
+#[cfg(feature = "full")]
+#[derive(Clone, Copy)]
+enum SeniorsStatus {
+    Single = 0,
+    IllnessSeparated = 1,
+    Couple = 2,
+}
+
+#[cfg(feature = "full")]
+impl SeniorsStatus {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Single => "single",
+            Self::IllnessSeparated => "illness_separated",
+            Self::Couple => "couple",
+        }
+    }
+}
+
+#[cfg(feature = "full")]
+#[derive(Clone, Copy)]
+enum MedicareLevyExemption {
+    None = 0,
+    Full = 1,
+    Half = 2,
+}
+
+#[cfg(feature = "full")]
+impl MedicareLevyExemption {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Full => "full",
+            Self::Half => "half",
+        }
+    }
+}
+
 /// A senior's or pensioner's status, as Schedule 9 and the offset take it: 0
 /// single, 1 a member of an illness-separated couple, 2 a member of a couple.
 #[cfg(feature = "full")]
-fn seniors_status(status: &Arg) -> Result<usize> {
+fn seniors_status_kind(status: &Arg) -> Result<SeniorsStatus> {
     match position(status, ["single", "illness_separated", "couple"]) {
-        Some(index) => Ok(index),
-        None => refuse(
+        Some(0) => Ok(SeniorsStatus::Single),
+        Some(1) => Ok(SeniorsStatus::IllnessSeparated),
+        Some(2) => Ok(SeniorsStatus::Couple),
+        _ => refuse(
             "input.status_invalid",
             "status must be single, illness_separated or couple.",
+        ),
+    }
+}
+
+#[cfg(feature = "full")]
+fn seniors_status(status: &Arg) -> Result<usize> {
+    Ok(seniors_status_kind(status)? as usize)
+}
+
+#[cfg(feature = "full")]
+fn medicare_levy_exemption_kind(exemption: &Arg) -> Result<MedicareLevyExemption> {
+    match position(exemption, ["none", "full", "half"]) {
+        Some(0) => Ok(MedicareLevyExemption::None),
+        Some(1) => Ok(MedicareLevyExemption::Full),
+        Some(2) => Ok(MedicareLevyExemption::Half),
+        _ => refuse(
+            "input.medicare_levy_exemption_invalid",
+            "medicare_levy_exemption must be none, full or half.",
         ),
     }
 }
@@ -6236,12 +6488,7 @@ fn seniors_status(status: &Arg) -> Result<usize> {
 #[cfg(feature = "full")]
 fn schedule_9_scale(status: &Arg, exemption: &Arg) -> Result<usize> {
     let status = seniors_status(status)?;
-    let Some(exemption) = position(exemption, ["none", "full", "half"]) else {
-        return refuse(
-            "input.medicare_levy_exemption_invalid",
-            "medicare_levy_exemption must be none, full or half.",
-        );
-    };
+    let exemption = medicare_levy_exemption_kind(exemption)? as usize;
     Ok(exemption * 3 + status + 1)
 }
 
@@ -6283,7 +6530,7 @@ pub fn seniors_pensioners_withholding(
 ) -> Result<Value> {
     let year = scope(scope_confirmed, year, SENIORS_PENSIONERS)?;
     let earnings = money(earnings)?;
-    let period = weekly_fortnightly_or_monthly(pay_period)?;
+    let period = schedule_9_pay_period(pay_period)?;
     let scale = schedule_9_scale(status, medicare_levy_exemption)?;
     let rows = lookup(meta::SENIORS_PENSIONERS_COEFFICIENTS, &year)[scale - 1];
     let loan_rows = schedule_9_study_loan_rows(&year, study_loan)?;
@@ -6367,6 +6614,16 @@ const SAPTO: &str = "seniors_pensioners_tax_offset";
 pub struct SaptoSpouse<'a> {
     pub rebate_income: Option<&'a Arg>,
     pub taxable_income: Option<&'a Arg>,
+    pub exempt_pension_income: Option<&'a Arg>,
+    pub sapto_eligible: Option<&'a Arg>,
+}
+
+/// Validated spouse transfer inputs for regulations s 12.
+#[cfg(feature = "full")]
+struct SaptoSpouseTransfer {
+    taxable_income: Decimal,
+    exempt_pension_income: Option<Decimal>,
+    spouse_eligible: bool,
 }
 
 #[cfg(feature = "full")]
@@ -6377,12 +6634,19 @@ fn whole_dollar_money(value: &Arg, what: &str) -> Result<Decimal> {
 }
 
 /// The spouse's rebate income, which s 160AAAA(4) needs for a spouse and which
-/// a single person cannot have, and the spouse's taxable income for a transfer.
+/// a single person cannot have, and the spouse's transfer inputs (taxable
+/// income, optional exempt pension income under regulations s 12(5), and
+/// explicit transferor SAPTO eligibility under s 12(1)(a)(i)).
 #[cfg(feature = "full")]
-fn sapto_spouse(spouse: &SaptoSpouse, status: usize) -> Result<(Option<Decimal>, Option<Decimal>)> {
+fn sapto_spouse(
+    spouse: &SaptoSpouse,
+    status: usize,
+) -> Result<(Option<Decimal>, Option<SaptoSpouseTransfer>)> {
     let given = [
         ("spouse_rebate_income", spouse.rebate_income),
         ("spouse_taxable_income", spouse.taxable_income),
+        ("spouse_exempt_pension_income", spouse.exempt_pension_income),
+        ("spouse_sapto_eligible", spouse.sapto_eligible),
     ];
     if status == 0 {
         return match given.iter().find(|(_, value)| value.is_some()) {
@@ -6402,11 +6666,42 @@ fn sapto_spouse(spouse: &SaptoSpouse, status: usize) -> Result<(Option<Decimal>,
         );
     };
     let rebate_income = whole_dollar_money(rebate_income, "spouse rebate income")?;
-    let taxable_income = spouse
-        .taxable_income
-        .map(|value| whole_dollar_money(value, "spouse taxable income"))
+    let Some(taxable_arg) = spouse.taxable_income else {
+        for (name, value) in [
+            ("spouse_exempt_pension_income", spouse.exempt_pension_income),
+            ("spouse_sapto_eligible", spouse.sapto_eligible),
+        ] {
+            if value.is_some() {
+                return refuse(
+                    "input.field_unknown",
+                    format!(
+                        "{name} is not an input of seniors-pensioners-tax-offset without spouse_taxable_income"
+                    ),
+                );
+            }
+        }
+        return Ok((Some(rebate_income), None));
+    };
+    let taxable_income = whole_dollar_money(taxable_arg, "spouse taxable income")?;
+    let Some(eligible_arg) = spouse.sapto_eligible else {
+        return refuse(
+            "input.missing_field",
+            "spouse_sapto_eligible is required with spouse_taxable_income",
+        );
+    };
+    let spouse_eligible = flag(eligible_arg, "spouse_sapto_eligible")?;
+    let exempt_pension_income = spouse
+        .exempt_pension_income
+        .map(|value| whole_dollar_money(value, "spouse exempt pension income"))
         .transpose()?;
-    Ok((Some(rebate_income), taxable_income))
+    Ok((
+        Some(rebate_income),
+        Some(SaptoSpouseTransfer {
+            taxable_income,
+            exempt_pension_income,
+            spouse_eligible,
+        }),
+    ))
 }
 
 #[cfg(feature = "full")]
@@ -6514,32 +6809,52 @@ fn rebate_amount(
     Ok((amount, formula))
 }
 
-/// Regulations s 12(3)(b): the spouse's unused base rebate amount, its formula
-/// and the provision. At or below $6,000 of taxable income, below the tax-free
+/// Regulations s 12(3)(b) and (5): the spouse's unused base rebate amount, its
+/// formula and the provision. At or below $6,000 of transfer income (taxable
+/// income plus any prescribed exempt pension under s 12(5)), below the tax-free
 /// threshold, the resident spouse pays no tax and the whole base amount is
 /// unused (s 12(3)(b)(i)); above it s 12(3)(b)(ii) takes 15% of the excess.
 #[cfg(feature = "full")]
 fn unused_from_spouse(
     base: &Decimal,
     spouse_taxable_income: &Decimal,
+    spouse_exempt_pension_income: Option<&Decimal>,
     year: &str,
 ) -> Calc<(Decimal, &'static str, &'static str)> {
     let floor = sapto_rule("transfer_income_floor");
-    if spouse_taxable_income.le(&floor)? {
-        let authority = sapto_regulations!(
-            year,
-            "s 12(1) and (3)(b)(i): the spouse's taxable income is at most $6,000, so no tax and the whole base amount is unused"
-        );
+    let transfer_income = match spouse_exempt_pension_income {
+        Some(exempt) => spouse_taxable_income.add(exempt)?,
+        None => spouse_taxable_income.clone(),
+    };
+    if transfer_income.le(&floor)? {
+        let authority = if spouse_exempt_pension_income.is_some_and(|e| !e.is_zero()) {
+            sapto_regulations!(
+                year,
+                "s 12(1), (3)(b)(i) and (5): the spouse's taxable income plus prescribed exempt pension is at most $6,000, so no tax and the whole base amount is unused"
+            )
+        } else {
+            sapto_regulations!(
+                year,
+                "s 12(1) and (3)(b)(i): the spouse's taxable income is at most $6,000, so no tax and the whole base amount is unused"
+            )
+        };
         return Ok((base.clone(), "base_rebate_amount", authority));
     }
-    let reduction = spouse_taxable_income
+    let reduction = transfer_income
         .sub(&floor)?
         .mul(&sapto_rule("transfer_rate"))?;
-    Ok((
-        py_max(int(0), base.sub(&reduction)?)?,
-        "max(0, base_rebate_amount - (spouse_taxable_income - transfer_income_floor) x transfer_rate)",
-        sapto_regulations!(year, "s 12(1), (3)(b)(ii) and (4)"),
-    ))
+    let (formula, authority) = if spouse_exempt_pension_income.is_some() {
+        (
+            "max(0, base_rebate_amount - (spouse_taxable_income + spouse_exempt_pension_income - transfer_income_floor) x transfer_rate)",
+            sapto_regulations!(year, "s 12(1), (3)(b)(ii), (4) and (5)"),
+        )
+    } else {
+        (
+            "max(0, base_rebate_amount - (spouse_taxable_income - transfer_income_floor) x transfer_rate)",
+            sapto_regulations!(year, "s 12(1), (3)(b)(ii) and (4)"),
+        )
+    };
+    Ok((py_max(int(0), base.sub(&reduction)?)?, formula, authority))
 }
 
 /// The steps and rates for one person's offset.
@@ -6552,7 +6867,7 @@ fn sapto_working(
     year: &str,
     (base, status): (&Decimal, usize),
     spouse_rebate_income: Option<&Decimal>,
-    spouse_taxable_income: Option<&Decimal>,
+    spouse_transfer: Option<&SaptoSpouseTransfer>,
 ) -> Calc<SaptoWorking> {
     let rates = sapto_rates(year);
     let mut values: Vec<(&str, Decimal)> = rates.iter().map(|(k, v)| (k.as_str(), d(v))).collect();
@@ -6620,12 +6935,27 @@ fn sapto_working(
     );
     let mut offset = (offset_before.clone(), offset_formula);
     let mut raised_by_transfer = false;
-    if let Some(spouse) = spouse_taxable_income {
-        values.push(("spouse_taxable_income", spouse.clone()));
-        // s 12(1)(d) and (e): only an entitled person whose offset is below
-        // its base amount takes the spouse's unused amount.
-        let (unused, formula, authority) = if entitled && offset_before.lt(base)? {
-            unused_from_spouse(base, spouse, year)?
+    if let Some(transfer) = spouse_transfer {
+        values.push(("spouse_taxable_income", transfer.taxable_income.clone()));
+        if let Some(exempt) = &transfer.exempt_pension_income {
+            values.push(("spouse_exempt_pension_income", exempt.clone()));
+        }
+        // s 12(1)(a)(i), (d)(i) and (e): the transferor spouse must themselves be
+        // entitled to SAPTO, and the recipient must be entitled with an own
+        // offset below their base rebate amount.
+        let (unused, formula, authority) = if !transfer.spouse_eligible {
+            let authority = sapto_regulations!(
+                year,
+                "s 12(1)(a)(i): only a spouse who is themselves entitled to the rebate can transfer an unused amount; not here, so nil"
+            );
+            (int(0), "0", authority)
+        } else if entitled && offset_before.lt(base)? {
+            unused_from_spouse(
+                base,
+                &transfer.taxable_income,
+                transfer.exempt_pension_income.as_ref(),
+                year,
+            )?
         } else {
             let authority = sapto_regulations!(
                 year,
@@ -6738,14 +7068,16 @@ pub fn seniors_pensioners_tax_offset(
     let year = scope(scope_confirmed, year, SAPTO)?;
     let income = whole_dollar_money(rebate_income, "rebate income")?;
     let status = seniors_status(status)?;
-    let (spouse_rebate_income, spouse_taxable_income) = sapto_spouse(&spouse, status)?;
+    let (spouse_rebate_income, spouse_transfer) = sapto_spouse(&spouse, status)?;
     let base = d(meta::SAPTO_BASE_REBATE_AMOUNTS[status]);
     let (steps, rates) = precise(|| {
-        let (rebate, taxable) = (
+        let working = sapto_working(
+            &income,
+            &year,
+            (&base, status),
             spouse_rebate_income.as_ref(),
-            spouse_taxable_income.as_ref(),
+            spouse_transfer.as_ref(),
         );
-        let working = sapto_working(&income, &year, (&base, status), rebate, taxable);
         Ok(working?)
     })?;
     let mut out = derived_result(SAPTO, &year, steps, rates)?;
