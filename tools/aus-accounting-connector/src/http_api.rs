@@ -415,11 +415,6 @@ mod tests {
     #[test]
     fn tools_json_and_openai_tools_json_match_canonical_registry_with_no_internal_leaks() {
         let empty = TestHeaders(HashMap::new());
-        let ok_origin = json_headers(&[("origin", "https://duguid.com.au")]);
-        let bad_origin = json_headers(&[("origin", "https://evil.example")]);
-        assert!(is_http_path(TOOLS_PATH));
-        assert!(is_http_path(OPENAI_TOOLS_PATH));
-
         let expected_names: Vec<&str> = contracts::CATALOGUE["tools"]
             .as_array()
             .unwrap()
@@ -453,8 +448,9 @@ mod tests {
         assert!(!raw_openai.to_lowercase().contains("validate_tfn"));
         let openai: Value = serde_json::from_str(&raw_openai).unwrap();
         assert_eq!(openai["dialect"], "openai");
-        let openai_tools = openai["tools"].as_array().unwrap();
-        let openai_names: Vec<&str> = openai_tools
+        let openai_names: Vec<&str> = openai["tools"]
+            .as_array()
+            .unwrap()
             .iter()
             .map(|entry| {
                 assert_eq!(entry["type"], "function");
@@ -466,8 +462,16 @@ mod tests {
             })
             .collect();
         assert_eq!(openai_names, expected_names);
+    }
 
-        // Method and origin enforcement on manifest endpoints.
+    #[test]
+    fn manifest_endpoints_enforce_methods_origins_and_appear_in_openapi() {
+        let empty = TestHeaders(HashMap::new());
+        let ok_origin = json_headers(&[("origin", "https://duguid.com.au")]);
+        let bad_origin = json_headers(&[("origin", "https://evil.example")]);
+        assert!(is_http_path(TOOLS_PATH));
+        assert!(is_http_path(OPENAI_TOOLS_PATH));
+
         for path in [TOOLS_PATH, OPENAI_TOOLS_PATH] {
             let err = admit_http("POST", path, &empty).unwrap_err();
             assert_eq!(err.status, 405, "{path}");
@@ -482,7 +486,6 @@ mod tests {
             );
         }
 
-        // OpenAPI advertises the manifest endpoints and upcoming_super_deadlines (POST only).
         let spec = openapi_spec();
         assert!(spec["paths"][TOOLS_PATH]["get"].is_object());
         assert!(spec["paths"][OPENAI_TOOLS_PATH]["get"].is_object());

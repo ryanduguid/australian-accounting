@@ -159,6 +159,33 @@ fn format_unresolved_note(possible: &[Date], unresolved: &[UnresolvedDay]) -> St
     )
 }
 
+fn settle_deadline_status(
+    outcomes: &calendar::BusinessDayOutcomes,
+) -> (&'static str, Option<String>, Vec<Value>, Option<String>) {
+    if outcomes.possible.len() == 1 {
+        return (
+            STATUS_SETTLED,
+            Some(outcomes.possible[0].isoformat()),
+            Vec::new(),
+            None,
+        );
+    }
+    let unresolved = outcomes
+        .active_unresolved
+        .iter()
+        .map(|u| {
+            json!({
+                "date": u.day.isoformat(),
+                "name": u.name,
+                "jurisdictions": u.jurisdictions,
+                "reason": u.reason,
+            })
+        })
+        .collect();
+    let note = format_unresolved_note(&outcomes.possible, &outcomes.active_unresolved);
+    (STATUS_UNRESOLVED, None, unresolved, Some(note))
+}
+
 fn build_deadline_entry(cal: &BusinessCalendar, pay_date: Date) -> Result<Value, String> {
     let outcomes = cal
         .add_business_days_scenarios(pay_date, STANDARD_BUSINESS_DAYS)
@@ -175,38 +202,10 @@ fn build_deadline_entry(cal: &BusinessCalendar, pay_date: Date) -> Result<Value,
     let holidays_skipped: Vec<Value> = cal
         .holidays_in_range(pay_date, latest)
         .into_iter()
-        .map(|h| {
-            json!({
-                "date": h.day.isoformat(),
-                "name": h.name,
-                "jurisdictions": h.jurisdictions,
-            })
-        })
+        .map(|h| json!({"date": h.day.isoformat(), "name": h.name, "jurisdictions": h.jurisdictions}))
         .collect();
     let possible_due_dates: Vec<String> = outcomes.possible.iter().map(Date::isoformat).collect();
-    let (status, due_date, unresolved_days, due_date_note) = if outcomes.possible.len() == 1 {
-        (
-            STATUS_SETTLED,
-            Some(outcomes.possible[0].isoformat()),
-            Vec::new(),
-            None,
-        )
-    } else {
-        let unresolved = outcomes
-            .active_unresolved
-            .iter()
-            .map(|u| {
-                json!({
-                    "date": u.day.isoformat(),
-                    "name": u.name,
-                    "jurisdictions": u.jurisdictions,
-                    "reason": u.reason,
-                })
-            })
-            .collect();
-        let note = format_unresolved_note(&outcomes.possible, &outcomes.active_unresolved);
-        (STATUS_UNRESOLVED, None, unresolved, Some(note))
-    };
+    let (status, due_date, unresolved_days, due_date_note) = settle_deadline_status(&outcomes);
     Ok(json!({
         "pay_date": pay_date.isoformat(),
         "due_date": due_date,
@@ -220,14 +219,11 @@ fn build_deadline_entry(cal: &BusinessCalendar, pay_date: Date) -> Result<Value,
     }))
 }
 
-pub fn evaluate(input: &Value) -> Result<Value, String> {
-    let map = input
-        .as_object()
-        .expect("check_arguments verified JSON object");
-    let cal = calendar::load_calendar(None).expect("bundled holiday calendar is valid");
-    let as_of = require_date_field(map, "as_of_date")?;
-    check_in_coverage(&cal, as_of, "as_of_date")?;
-
+fn resolve_schedule(
+    cal: &BusinessCalendar,
+    as_of: Date,
+    map: &Map<String, Value>,
+) -> Result<Schedule, String> {
     let has_pay_dates = map.get("pay_dates").is_some_and(|v| !v.is_null());
     let has_recurrence = ["frequency", "anchor_date", "count"]
         .iter()
@@ -238,13 +234,23 @@ pub fn evaluate(input: &Value) -> Result<Value, String> {
                 .into(),
         );
     }
-
-    let schedule = if has_pay_dates {
-        resolve_explicit(&cal, as_of, &map["pay_dates"])?
+    if has_pay_dates {
+        resolve_explicit(cal, as_of, &map["pay_dates"])
     } else {
-        resolve_recurrence(&cal, as_of, map)?
-    };
-    let (schedule_mode, frequency, anchor_date, pay_dates, excluded_before_as_of) = match schedule {
+        resolve_recurrence(cal, as_of, map)
+    }
+}
+
+type ScheduleParts = (
+    &'static str,
+    Option<&'static str>,
+    Option<String>,
+    Vec<Date>,
+    usize,
+);
+
+fn schedule_parts(schedule: Schedule) -> ScheduleParts {
+    match schedule {
         Schedule::Recurrence {
             frequency,
             anchor_date,
@@ -266,12 +272,23 @@ pub fn evaluate(input: &Value) -> Result<Value, String> {
             pay_dates,
             excluded_before_as_of,
         ),
-    };
-
-    let mut deadlines = Vec::with_capacity(pay_dates.len());
-    for pay_date in pay_dates {
-        deadlines.push(build_deadline_entry(&cal, pay_date)?);
     }
+}
+
+pub fn evaluate(input: &Value) -> Result<Value, String> {
+    let map = input
+        .as_object()
+        .expect("check_arguments verified JSON object");
+    let cal = calendar::load_calendar(None).expect("bundled holiday calendar is valid");
+    let as_of = require_date_field(map, "as_of_date")?;
+    check_in_coverage(&cal, as_of, "as_of_date")?;
+
+    let (schedule_mode, frequency, anchor_date, pay_dates, excluded_before_as_of) =
+        schedule_parts(resolve_schedule(&cal, as_of, map)?);
+    let deadlines: Vec<Value> = pay_dates
+        .into_iter()
+        .map(|pay_date| build_deadline_entry(&cal, pay_date))
+        .collect::<Result<_, _>>()?;
     Ok(json!({
         "ok": true,
         "engine": "payday-super-checker",

@@ -33,6 +33,43 @@ pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
     catalogue
 });
 
+fn upcoming_super_deadlines_item_schema() -> Value {
+    let holiday = json!({
+        "type": "object",
+        "required": ["date", "name", "jurisdictions"],
+        "properties": {
+            "date": {"type": "string", "format": "date"},
+            "name": {"type": "string"},
+            "jurisdictions": {"type": "array", "items": {"type": "string"}}
+        }
+    });
+    let unresolved = json!({
+        "type": "object",
+        "required": ["date", "name", "jurisdictions", "reason"],
+        "properties": {
+            "date": {"type": "string", "format": "date"},
+            "name": {"type": "string"},
+            "jurisdictions": {"type": "array", "items": {"type": "string"}},
+            "reason": {"type": "string"}
+        }
+    });
+    json!({
+        "type": "object",
+        "required": ["pay_date", "due_date", "status", "pathway", "forecast_kind", "possible_due_dates", "holidays_skipped", "unresolved_days", "due_date_note"],
+        "properties": {
+            "pay_date": {"type": "string", "format": "date"},
+            "due_date": {"type": ["string", "null"], "format": "date"},
+            "status": {"type": "string", "enum": ["SETTLED", "UNRESOLVED"]},
+            "pathway": {"const": "USUAL_7BD"},
+            "forecast_kind": {"const": "standard_pathway_forecast"},
+            "possible_due_dates": {"type": "array", "items": {"type": "string", "format": "date"}},
+            "holidays_skipped": {"type": "array", "items": holiday},
+            "unresolved_days": {"type": "array", "items": unresolved},
+            "due_date_note": {"type": ["string", "null"]}
+        }
+    })
+}
+
 fn upcoming_super_deadlines_output_schema() -> Value {
     json!({
         "type": "object",
@@ -56,78 +93,85 @@ fn upcoming_super_deadlines_output_schema() -> Value {
                     "coverage_until": {"type": "string", "format": "date"}
                 }
             },
-            "deadlines": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "required": [
-                        "pay_date",
-                        "due_date",
-                        "status",
-                        "pathway",
-                        "forecast_kind",
-                        "possible_due_dates",
-                        "holidays_skipped",
-                        "unresolved_days",
-                        "due_date_note"
-                    ],
-                    "properties": {
-                        "pay_date": {"type": "string", "format": "date"},
-                        "due_date": {"type": ["string", "null"], "format": "date"},
-                        "status": {"type": "string", "enum": ["SETTLED", "UNRESOLVED"]},
-                        "pathway": {"const": "USUAL_7BD"},
-                        "forecast_kind": {"const": "standard_pathway_forecast"},
-                        "possible_due_dates": {"type": "array", "items": {"type": "string", "format": "date"}},
-                        "holidays_skipped": {
-                            "type": "array",
-                            "items": {
-                                "type": "object",
-                                "required": ["date", "name", "jurisdictions"],
-                                "properties": {
-                                    "date": {"type": "string", "format": "date"},
-                                    "name": {"type": "string"},
-                                    "jurisdictions": {"type": "array", "items": {"type": "string"}}
-                                }
-                            }
-                        },
-                        "unresolved_days": {
-                            "type": "array",
-                            "items": {
-                                "type": "object",
-                                "required": ["date", "name", "jurisdictions", "reason"],
-                                "properties": {
-                                    "date": {"type": "string", "format": "date"},
-                                    "name": {"type": "string"},
-                                    "jurisdictions": {"type": "array", "items": {"type": "string"}},
-                                    "reason": {"type": "string"}
-                                }
-                            }
-                        },
-                        "due_date_note": {"type": ["string", "null"]}
-                    }
-                }
-            },
+            "deadlines": {"type": "array", "items": upcoming_super_deadlines_item_schema()},
             "excluded_before_as_of_count": {"type": "integer", "minimum": 0},
             "disclaimer": {"type": "string"},
             "caveats": {"type": "array", "items": {"type": "string"}}
         },
         "required": [
-            "ok",
-            "engine",
-            "engine_version",
-            "law_content_date",
-            "as_of_date",
-            "schedule_mode",
-            "frequency",
-            "anchor_date",
-            "forecast_scope",
-            "pathway",
-            "calendar_coverage",
-            "deadlines",
-            "excluded_before_as_of_count",
-            "disclaimer",
-            "caveats"
+            "ok", "engine", "engine_version", "law_content_date", "as_of_date",
+            "schedule_mode", "frequency", "anchor_date", "forecast_scope", "pathway",
+            "calendar_coverage", "deadlines", "excluded_before_as_of_count",
+            "disclaimer", "caveats"
         ]
+    })
+}
+
+fn upcoming_super_deadlines_schedule_modes() -> Value {
+    json!([
+        {
+            "required": ["frequency", "anchor_date", "count"],
+            "properties": {
+                "frequency": {"type": "string", "enum": ["weekly", "fortnightly", "four_weekly"]},
+                "anchor_date": {"type": "string", "format": "date", "maxLength": 10},
+                "count": {"type": "integer", "minimum": 1, "maximum": 26},
+                "pay_dates": {"type": "null"}
+            }
+        },
+        {
+            "required": ["pay_dates"],
+            "properties": {
+                "pay_dates": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 26,
+                    "items": {"type": "string", "format": "date", "maxLength": 10}
+                },
+                "frequency": {"type": "null"},
+                "anchor_date": {"type": "null"},
+                "count": {"type": "null"}
+            }
+        }
+    ])
+}
+
+fn upcoming_super_deadlines_input_schema() -> Value {
+    json!({
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+            "as_of_date": {
+                "type": "string",
+                "format": "date",
+                "maxLength": 10,
+                "description": "Explicit reference date in YYYY-MM-DD format; only pay dates on or after this date are projected."
+            },
+            "frequency": {
+                "enum": ["weekly", "fortnightly", "four_weekly", null],
+                "description": "Payroll recurrence frequency. Supply with anchor_date and count; omit or pass null when supplying pay_dates."
+            },
+            "anchor_date": {
+                "type": ["string", "null"],
+                "format": "date",
+                "maxLength": 10,
+                "description": "Explicit anchor payday in YYYY-MM-DD format for recurrence mode; omit or pass null when supplying pay_dates."
+            },
+            "count": {
+                "type": ["integer", "null"],
+                "minimum": 1,
+                "maximum": 26,
+                "description": "Number of recurring paydays to project (1 to 26); omit or pass null when supplying pay_dates."
+            },
+            "pay_dates": {
+                "type": ["array", "null"],
+                "minItems": 1,
+                "maxItems": 26,
+                "items": {"type": "string", "format": "date", "maxLength": 10},
+                "description": "Explicit list of 1 to 26 pay dates in YYYY-MM-DD format; omit or pass null when supplying a recurrence schedule."
+            }
+        },
+        "required": ["as_of_date"],
+        "oneOf": upcoming_super_deadlines_schedule_modes()
     })
 }
 
@@ -137,67 +181,7 @@ fn upcoming_super_deadlines_tool(annotations: &Value) -> Value {
         "title": "Forecast upcoming Payday Super deadlines",
         "description": "Project standard 7-business-day Payday Super due dates (SGAA 1992 s 18C usual period) for upcoming pay dates on or after an explicit as_of_date, using payday-super-checker's verified national public-holiday calendar. Accepts either a recurrence schedule (frequency: weekly, fortnightly or four_weekly; anchor_date; count 1..=26) or an explicit pay_dates array (1..=26 dates). Withholds a fixed due_date when an unresolved s 6(1) part-day or locally substituted holiday affects a deadline, and refuses dates outside the verified holiday calendar range rather than extrapolating. Standard-pathway forecast only: does not model new-employee 20-business-day, out-of-cycle, item 4 or clearing-house transitional exceptions.",
         "annotations": annotations,
-        "inputSchema": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-                "as_of_date": {
-                    "type": "string",
-                    "format": "date",
-                    "maxLength": 10,
-                    "description": "Explicit reference date in YYYY-MM-DD format; only pay dates on or after this date are projected."
-                },
-                "frequency": {
-                    "enum": ["weekly", "fortnightly", "four_weekly", null],
-                    "description": "Payroll recurrence frequency. Supply with anchor_date and count; omit or pass null when supplying pay_dates."
-                },
-                "anchor_date": {
-                    "type": ["string", "null"],
-                    "format": "date",
-                    "maxLength": 10,
-                    "description": "Explicit anchor payday in YYYY-MM-DD format for recurrence mode; omit or pass null when supplying pay_dates."
-                },
-                "count": {
-                    "type": ["integer", "null"],
-                    "minimum": 1,
-                    "maximum": 26,
-                    "description": "Number of recurring paydays to project (1 to 26); omit or pass null when supplying pay_dates."
-                },
-                "pay_dates": {
-                    "type": ["array", "null"],
-                    "minItems": 1,
-                    "maxItems": 26,
-                    "items": {"type": "string", "format": "date", "maxLength": 10},
-                    "description": "Explicit list of 1 to 26 pay dates in YYYY-MM-DD format; omit or pass null when supplying a recurrence schedule."
-                }
-            },
-            "required": ["as_of_date"],
-            "oneOf": [
-                {
-                    "required": ["frequency", "anchor_date", "count"],
-                    "properties": {
-                        "frequency": {"type": "string", "enum": ["weekly", "fortnightly", "four_weekly"]},
-                        "anchor_date": {"type": "string", "format": "date", "maxLength": 10},
-                        "count": {"type": "integer", "minimum": 1, "maximum": 26},
-                        "pay_dates": {"type": "null"}
-                    }
-                },
-                {
-                    "required": ["pay_dates"],
-                    "properties": {
-                        "pay_dates": {
-                            "type": "array",
-                            "minItems": 1,
-                            "maxItems": 26,
-                            "items": {"type": "string", "format": "date", "maxLength": 10}
-                        },
-                        "frequency": {"type": "null"},
-                        "anchor_date": {"type": "null"},
-                        "count": {"type": "null"}
-                    }
-                }
-            ]
-        },
+        "inputSchema": upcoming_super_deadlines_input_schema(),
         "outputSchema": upcoming_super_deadlines_output_schema()
     })
 }
