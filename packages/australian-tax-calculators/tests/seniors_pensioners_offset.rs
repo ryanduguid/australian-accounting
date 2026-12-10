@@ -374,7 +374,8 @@ fn refusals() {
         )
     );
     for cents in [
-        json!({"spouse_rebate_income": "0", "spouse_taxable_income": "1.50"}),
+        json!({"spouse_rebate_income": "0", "spouse_taxable_income": "1.50", "spouse_sapto_eligible": true}),
+        json!({"spouse_rebate_income": "0", "spouse_taxable_income": "0", "spouse_sapto_eligible": true, "spouse_exempt_pension_income": "1.50"}),
         json!({"spouse_rebate_income": "1.50"}),
     ] {
         assert_eq!(

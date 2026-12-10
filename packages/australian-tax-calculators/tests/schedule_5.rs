@@ -1087,6 +1087,8 @@ fn schedule_9_method_a_covers_statuses_exemptions_study_loan_cap_and_refusals() 
     assert_eq!(refusal(A, &undeclared), "scope.not_confirmed");
     undeclared["schedule_9_declaration_confirmed"] = json!(false);
     assert_eq!(refusal(A, &undeclared), "scope.not_confirmed");
+    undeclared["schedule_9_declaration_confirmed"] = json!("yes");
+    assert_eq!(refusal(A, &undeclared), "input.flag_invalid");
 
     // Missing status, missing medicare_levy_exemption, or neither scale nor Schedule 9 are refused.
     let mut no_status = senior_bonus(

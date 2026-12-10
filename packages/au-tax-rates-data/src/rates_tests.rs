@@ -2307,225 +2307,200 @@ fn unsupported_sre_constructs_report_findings_and_multibyte_spans_align() {
     assert_eq!(pyvalue::points_lossy(&subject[start..end]), "$69,674");
 }
 
-#[test]
-fn scalar_quote_verification_controls_and_pattern_scoping() {
-    let make_record = |unit: &str, value: Json, quote: &str, pattern: Option<&str>| {
-        let mut fields = vec![
-            ("id", Json::str("test-scalar")),
-            ("label", Json::str("Test scalar")),
-            ("unit", Json::str(unit)),
-            ("value", value),
-            ("period", Json::obj([("income_year", Json::str("2026-27"))])),
-            ("source_url", Json::str("https://www.ato.gov.au/test")),
-            ("retrieved_at", Json::str("2026-10-01T00:00:00+00:00")),
-            ("quote", Json::str(quote)),
-        ];
-        if let Some(pat) = pattern {
-            fields.push(("pattern", Json::str(pat)));
-        }
-        Json::Object(
-            fields
-                .into_iter()
-                .map(|(k, v)| (PyStr::Text(k.to_string()), v))
-                .collect(),
-        )
-    };
-    let check = |unit: &str, value: Json, quote: &str, pattern: Option<&str>| -> bool {
-        let rec = make_record(unit, value, quote, pattern);
-        let problems = validate_record(&rec, None).expect("validate_record");
-        problems.is_empty()
-    };
+fn check_scalar_quote(unit: &str, value: Json, quote: &str, pattern: Option<&str>) -> bool {
+    let mut fields = vec![
+        ("id", Json::str("test-scalar")),
+        ("label", Json::str("Test scalar")),
+        ("unit", Json::str(unit)),
+        ("value", value),
+        ("period", Json::obj([("income_year", Json::str("2026-27"))])),
+        ("source_url", Json::str("https://www.ato.gov.au/test")),
+        ("retrieved_at", Json::str("2026-10-01T00:00:00+00:00")),
+        ("quote", Json::str(quote)),
+    ];
+    if let Some(pat) = pattern {
+        fields.push(("pattern", Json::str(pat)));
+    }
+    let rec = Json::Object(
+        fields
+            .into_iter()
+            .map(|(k, v)| (PyStr::Text(k.to_string()), v))
+            .collect(),
+    );
+    validate_record(&rec, None)
+        .expect("validate_record")
+        .is_empty()
+}
 
-    // False-positive and false-negative controls (Alcuin section 3.4):
-    // factor: 10 vs 100 -> Fail; 1.8868 vs 11.8868 -> Fail; exact -> Pass.
-    assert!(!check("factor", Json::Int(BigInt::from(10)), "100", None));
-    assert!(!check("factor", Json::Float(1.8868), "11.8868", None));
-    assert!(check(
+#[test]
+fn scalar_quote_factor_and_percent_controls() {
+    let i = |n: i64| Json::Int(BigInt::from(n));
+    assert!(!check_scalar_quote("factor", i(10), "100", None));
+    assert!(!check_scalar_quote("factor", i(10), "10,000 10.0.1", None));
+    assert!(!check_scalar_quote(
+        "factor",
+        Json::Float(1.8868),
+        "11.8868",
+        None
+    ));
+    assert!(check_scalar_quote(
         "factor",
         Json::Float(1.8868),
         "Ending 31 March 2027 47% 1.8868",
         None
     ));
-    // factor must not match dollar-prefixed or percent-suffixed numbers.
-    assert!(!check(
-        "factor",
-        Json::Int(BigInt::from(47)),
-        "$47 47%",
+    assert!(!check_scalar_quote("factor", i(47), "$47 47%", None));
+    assert!(!check_scalar_quote("percent", i(10), "100% .10%", None));
+    assert!(check_scalar_quote("percent", i(10), "10.00%", None));
+    assert!(!check_scalar_quote("percent", i(10), "10.01%", None));
+    assert!(check_scalar_quote(
+        "percent",
+        Json::Float(8.77),
+        "rate is 8.7700%",
         None
     ));
-
-    // percent: 10% vs 100% -> Fail; 10% vs 10.00% -> Pass; 10% vs 10.01% -> Fail.
-    assert!(!check("percent", Json::Int(BigInt::from(10)), "100%", None));
-    assert!(check(
+    assert!(check_scalar_quote(
         "percent",
-        Json::Int(BigInt::from(10)),
-        "10.00%",
-        None
-    ));
-    assert!(!check(
-        "percent",
-        Json::Int(BigInt::from(10)),
-        "10.01%",
-        None
-    ));
-    assert!(check("percent", Json::Float(8.77), "rate is 8.7700%", None));
-    assert!(check(
-        "percent",
-        Json::Int(BigInt::from(15)),
+        i(15),
         "15c for each $1 over $69,528",
         None
     ));
+}
 
-    // AUD: $10,000 vs $100,000 -> Fail; $20,000 / $20000 / $50m / $2 million / ($m) 2.1 -> Pass.
-    assert!(!check(
+#[test]
+fn scalar_quote_aud_controls() {
+    let i = |n: i64| Json::Int(BigInt::from(n));
+    assert!(!check_scalar_quote("AUD", i(10_000), "$100,000", None));
+    assert!(check_scalar_quote(
         "AUD",
-        Json::Int(BigInt::from(10_000)),
-        "$100,000",
-        None
-    ));
-    assert!(check(
-        "AUD",
-        Json::Int(BigInt::from(20_000)),
+        i(20_000),
         "threshold is $20,000.",
         None
     ));
-    assert!(check(
+    assert!(check_scalar_quote(
         "AUD",
-        Json::Int(BigInt::from(20_000)),
+        i(20_000),
         "threshold is $20000",
         None
     ));
-    assert!(check(
+    assert!(!check_scalar_quote(
         "AUD",
-        Json::Int(BigInt::from(50_000_000)),
+        i(20_000),
+        "1$20,000 $20,000x",
+        None
+    ));
+    assert!(check_scalar_quote(
+        "AUD",
+        i(50_000_000),
         "2021\u{2013}22 and future years $50m 25.0% 30.0%",
         None
     ));
-    assert!(!check(
+    assert!(!check_scalar_quote("AUD", i(50_000_000), "$50meters", None));
+    assert!(check_scalar_quote(
         "AUD",
-        Json::Int(BigInt::from(50_000_000)),
-        "$50meters",
-        None
-    ));
-    assert!(check(
-        "AUD",
-        Json::Int(BigInt::from(2_000_000)),
+        i(2_000_000),
         "$2 million, you can access",
         None
     ));
-    assert!(check(
+}
+
+#[test]
+fn scalar_quote_aud_millions_header() {
+    let i = |n: i64| Json::Int(BigInt::from(n));
+    assert!(check_scalar_quote(
         "AUD",
-        Json::Int(BigInt::from(2_100_000)),
+        i(2_100_000),
         "Table 26: General transfer balance cap Year General transfer balance cap ($m) 2026\u{2013}27 2.1",
         None
     ));
-    // Without ($m) header, bare 2.1 must NOT match 2,100,000 AUD.
-    assert!(!check(
+    assert!(!check_scalar_quote(
         "AUD",
-        Json::Int(BigInt::from(2_100_000)),
+        i(2_100_000),
         "General transfer balance cap 2026\u{2013}27 2.1 million elsewhere",
         None
     ));
-    // Under ($m), year ranges and percentages are skipped, not scaled.
-    assert!(!check(
+    assert!(!check_scalar_quote(
         "AUD",
-        Json::Int(BigInt::from(2_026_000_000)),
+        i(2_026_000_000),
         "Cap ($m) 2026\u{2013}27 25% 2.1",
         None
     ));
+}
 
-    // cents_per_km: 91 cents per kilometre and 91 cents/km -> Pass; 191 -> Fail.
-    assert!(check(
+#[test]
+fn scalar_quote_cents_per_km_and_date_controls() {
+    let i = |n: i64| Json::Int(BigInt::from(n));
+    assert!(check_scalar_quote(
         "cents_per_km",
-        Json::Int(BigInt::from(91)),
+        i(91),
         "2026-27: use 91 cents per kilometre",
         None
     ));
-    assert!(check(
+    assert!(check_scalar_quote(
         "cents_per_km",
-        Json::Int(BigInt::from(91)),
+        i(91),
         "rate is 91 cents/km",
         None
     ));
-    assert!(!check(
+    assert!(!check_scalar_quote(
         "cents_per_km",
-        Json::Int(BigInt::from(91)),
-        "rate is 191 cents/km",
+        i(91),
+        "191 cents/km .91 cents/km 91 cents/kmh",
         None
     ));
-
-    // date: 2026-07-01 vs 11 July 2026 -> Fail; 1 July 2026 -> Pass; 2026-07-01 -> Pass.
-    assert!(!check(
+    assert!(!check_scalar_quote(
         "date",
         Json::str("2026-07-01"),
         "Effective 11 July 2026",
         None
     ));
-    assert!(check(
+    assert!(check_scalar_quote(
         "date",
         Json::str("2026-07-01"),
-        "apply from 1 July 2026 Regular payments",
+        "apply from 1 July 2026",
         None
     ));
-    assert!(check(
+    assert!(check_scalar_quote(
         "date",
         Json::str("2026-07-01"),
         "apply from 2026-07-01 onwards",
         None
     ));
-    assert!(!check(
+    assert!(!check_scalar_quote(
         "date",
         Json::str("2026-07-01"),
-        "apply from 2026-07-011 onwards",
+        "2026-07-02 2026-07-011 12026-07-01 1 July 20260",
         None
     ));
+}
 
-    // Pattern-scoped extraction (Alcuin section 3.3): Div 296 quote has both $3 million
-    // and $10 million; swapping values MUST fail even though both values appear in quote.
-    let div296_quote =
+#[test]
+fn scalar_quote_pattern_scoping() {
+    let i = |n: i64| Json::Int(BigInt::from(n));
+    let div296 =
         "For the 2026\u{2013}27 income year, the LSBT is $3 million and the VLSBT is $10 million.";
-    assert!(check(
+    assert!(check_scalar_quote(
         "AUD",
-        Json::Int(BigInt::from(3_000_000)),
-        div296_quote,
+        i(3_000_000),
+        div296,
         Some(r"the LSBT is (\$\d+ million)")
     ));
-    assert!(!check(
+    assert!(!check_scalar_quote(
         "AUD",
-        Json::Int(BigInt::from(10_000_000)),
-        div296_quote,
+        i(10_000_000),
+        div296,
         Some(r"the LSBT is (\$\d+ million)")
     ));
-    assert!(check(
+    assert!(check_scalar_quote(
         "date",
         Json::str("2026-07-01"),
         "apply from 1 July 2026",
         Some(r"apply from (\d{1,2} \w+ \d{4})")
     ));
-    assert!(!check(
+    assert!(!check_scalar_quote(
         "date",
         Json::str("2026-07-02"),
         "apply from 1 July 2026",
         Some(r"apply from (\d{1,2} \w+ \d{4})")
-    ));
-    // Token boundary edge cases for AUD, percent, cents_per_km and date.
-    assert!(!check(
-        "AUD",
-        Json::Int(BigInt::from(20_000)),
-        "1$20,000 $20,000x",
-        None
-    ));
-    assert!(!check("percent", Json::Int(BigInt::from(10)), ".10%", None));
-    assert!(!check(
-        "cents_per_km",
-        Json::Int(BigInt::from(91)),
-        ".91 cents/km 91 cents/kmh",
-        None
-    ));
-    assert!(!check(
-        "date",
-        Json::str("2026-07-01"),
-        "12026-07-01 1 July 20260",
-        None
     ));
 }
