@@ -2438,6 +2438,8 @@ fn scalar_quote_aud_suffix_and_grouping_controls() {
     ));
     assert!(!check_scalar_quote("AUD", i(1_000), "$10,00", None));
     assert!(!check_scalar_quote("AUD", i(123_456), "$1,23,456", None));
+    assert!(!check_scalar_quote("AUD", i(1), "$1,,000 $1,.50", None));
+    assert!(!check_scalar_quote("AUD", i(20_000), "$20,000,,500", None));
     assert!(check_scalar_quote(
         "AUD",
         i(50_000_000),
@@ -2569,6 +2571,16 @@ fn scalar_quote_pattern_scoping() {
         "apply from 1 July 2026",
         dpat
     ));
+    let bare = Some(r"\$(10)");
+    assert!(check_scalar_quote(
+        "AUD",
+        i(10),
+        "The threshold is $10",
+        bare
+    ));
+    for bad in ["The threshold is -$10", "ID$10"] {
+        assert!(!check_scalar_quote("AUD", i(10), bad, bare), "{bad}");
+    }
 }
 
 #[test]

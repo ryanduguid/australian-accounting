@@ -1559,7 +1559,10 @@ fn capture_boundaries_ok(quote: &[u32], start: usize, end: usize, unit_name: &st
     let next2 = quote.get(end + 1).copied().and_then(char::from_u32);
     if prev.is_some_and(|ch| ch.is_ascii_digit() || ch == '.' || ch == ',')
         || matches!(next, Some(c) if c.is_ascii_digit())
-        || matches!((next, next2), (Some('.' | ','), Some(n)) if n.is_ascii_digit())
+        || matches!(
+            (next, next2),
+            (Some('.' | ','), Some(n)) if n.is_ascii_digit() || matches!(n, '.' | ',')
+        )
     {
         return false;
     }
@@ -1569,7 +1572,15 @@ fn capture_boundaries_ok(quote: &[u32], start: usize, end: usize, unit_name: &st
         .collect();
     match unit_name {
         "AUD" => {
-            !prev.is_some_and(|c| {
+            let left = if prev == Some('$') {
+                start
+                    .checked_sub(2)
+                    .and_then(|i| quote.get(i).copied())
+                    .and_then(char::from_u32)
+            } else {
+                prev
+            };
+            !left.is_some_and(|c| {
                 c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '+' | '\u{2212}')
             }) && !next.is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
                 && !MAGNITUDE_SUFFIX.is_match(&after)
@@ -1606,7 +1617,9 @@ fn is_num_boundary_right(s: &str, idx: usize) -> bool {
     let mut chars = s[idx..].chars();
     match (chars.next(), chars.next()) {
         (Some(c), _) if c.is_ascii_digit() => false,
-        (Some('.' | ','), Some(next)) if next.is_ascii_digit() => false,
+        (Some('.' | ','), Some(next)) if next.is_ascii_digit() || matches!(next, '.' | ',') => {
+            false
+        }
         _ => true,
     }
 }
