@@ -753,7 +753,7 @@
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "description": "Review one contribution against payday-super-checker.\n\nqe_day is the qualifying-earnings (payday) date. as_at is required.\nsg_amount, remitted_amount and matched_amount are AUD decimal strings such\nas \"1000.00\": finite, at most 2 decimal places, at most 1000000000000.00.\nreceived is fund receipt. remitted is the day money was sent. This tool\ndoes not invent clearing-house latency and cannot confirm LCR 2026/1\ntransition allocation. Without a fund-receipt date the statutory test\ncannot return ON_TIME. Returned contributions are not assessed: returned_by_fund\nrefuses the review, and otherwise ON_TIME assumes the fund kept every receipt, and\ncarries verdict_qualification and a caveat saying so, as does an UNKNOWN listing\nON_TIME in horizon_verdicts. Check fund records before relying on it. Returns a\ndeadline, pathway, verdict and caveats;\nassessment_scope is single_contribution. Related contributions, receipt\nallocation and s 18C(2) item 4 alignment are not reviewed by this tool.\nsg_amount is operator-supplied; this tool does not calculate SG entitlement.\nResults are experimental reviews, not compliance determinations. Runs locally\nwithout network access, remitting contributions or changing records.\n",
+      "description": "Review one contribution against payday-super-checker.\n\nqe_day is the qualifying-earnings (payday) date. as_at is required.\nsg_amount, remitted_amount and matched_amount are AUD decimal strings such\nas \"1000.00\": finite, at most 2 decimal places, at most 1000000000000.00.\nreceived is fund receipt. remitted is the day money was sent. This tool\ndoes not invent clearing-house latency and cannot confirm LCR 2026/1\ntransition allocation. Without a fund-receipt date the statutory test\ncannot return ON_TIME. Returned contributions are not assessed: returned_by_fund\nrefuses the review, and otherwise ON_TIME assumes the fund kept every receipt, and\ncarries verdict_qualification and a caveat saying so, as does an UNKNOWN listing\nON_TIME in horizon_verdicts. Check fund records before relying on it. Returns a\ndeadline, pathway, verdict and caveats;\nassessment_scope is single_contribution. Related contributions, receipt\nallocation and s 18C(2) item 4 alignment are not reviewed by this tool; use\nreview_payday_super_contributions for multiple related contributions,\nbuild_payday_super_evidence_pack for workpaper files, or\ncalculate_business_days for general Australian business-day arithmetic.\nsg_amount is operator-supplied; this tool does not calculate SG entitlement.\nResults are experimental reviews, not compliance determinations. Runs locally\nwithout network access, remitting contributions or changing records.\n",
       "inputSchema": {
         "properties": {
           "qe_day": {
@@ -1286,6 +1286,13 @@
           "result": {
             "$ref": "#/$defs/PaydayAssessment",
             "description": "Contribution assessment; not a compliance determination."
+          },
+          "not_covered": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Explicit statutory and operational boundaries outside this tool."
           }
         },
         "required": [
@@ -1296,7 +1303,8 @@
           "assessment_scope",
           "as_at",
           "disclaimer",
-          "result"
+          "result",
+          "not_covered"
         ],
         "title": "PaydayReview",
         "type": "object"
@@ -2961,7 +2969,7 @@
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "description": "Review related paydays together, including s 18C(2) item 4 alignment.\n\nSupply rows for one employer and preserve exact employee references. Establish\neligibility flags before calling. Allocate receipts to rows first; this tool\ndoes not allocate raw payments, calculate SG entitlement or confirm transition\nallocation. Assumes no ATO assessment has issued. Returned contributions are not\nassessed: a row's returned_by_fund refuses the review, and otherwise an ON_TIME row\nassumes the fund kept every receipt, and carries verdict_qualification and a caveat\nsaying so, as does an UNKNOWN row listing ON_TIME in horizon_verdicts. Retain\nevery row's warnings, UNKNOWN outcomes and engine metadata. Local review aid, not\nadvice.\n",
+      "description": "Review multiple related Payday Super contributions together, including s 18C(2) item 4 alignment.\n\nUse this tool when an employer has multiple related contributions; use\ncalc_payday_super_deadline for a single contribution,\nbuild_payday_super_evidence_pack for workpaper files, or\ncalculate_business_days for general Australian business-day arithmetic.\nSupply rows for one employer and preserve exact employee references. Establish\neligibility flags before calling. Allocate receipts to rows first; this tool\ndoes not allocate raw payments, calculate SG entitlement or confirm transition\nallocation. Assumes no ATO assessment has issued. Returned contributions are not\nassessed: a row's returned_by_fund refuses the review, and otherwise an ON_TIME row\nassumes the fund kept every receipt, and carries verdict_qualification and a caveat\nsaying so, as does an UNKNOWN row listing ON_TIME in horizon_verdicts. Retain\nevery row's warnings, UNKNOWN outcomes and engine metadata. Local review aid, not\nadvice.\n",
       "inputSchema": {
         "$defs": {
           "ContributionInput": {
@@ -3520,6 +3528,13 @@
             },
             "title": "Results",
             "type": "array"
+          },
+          "not_covered": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Explicit statutory and operational boundaries outside this tool."
           }
         },
         "required": [
@@ -3531,7 +3546,8 @@
           "assessment_scope",
           "disclaimer",
           "caveats",
-          "results"
+          "results",
+          "not_covered"
         ],
         "title": "PaydayGroupReview",
         "type": "object"
@@ -5062,7 +5078,7 @@
                   }
                 ],
                 "default": null,
-                "description": "True if total income was over $2 million both in 2024\u201325 and in the latest year lodged (for a head company, a member's); null when the 2 differ or are not known, because ATO pages name each year. Omit or null when not established.",
+                "description": "True if total income was over $2 million both in 2024–25 and in the latest year lodged (for a head company, a member's); null when the 2 differ or are not known, because ATO pages name each year. Omit or null when not established.",
                 "title": "Total Income Over 2M"
               },
               "prior_year_non_taxable_or_refund": {
@@ -5455,7 +5471,7 @@
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "description": "Calculate one of {worksheet_count} bounded tax and super worksheets, GST to Division 293.\n\nEach kind has a bounded scope and period in aus-accounting://scope. Most cover\n2025-26; resident basic tax also covers 2024-25 and 2026-27. FBT covers the year\nended 31 March 2026. PAYG withholding covers regular pays from 1 July 2026.\nContribution caps and account-based pension minimums cover 2024-25 to 2026-27.\nStudy loan repayments cover 2025-26 and 2026-27 from established repayment income.\nStudy loan withholding adds the Schedule 8 component to regular pays from 1 July 2026.\nThe single Medicare levy covers 2024-25 and 2025-26; the low income tax offset\nand Division 293 tax cover 2024-25 to 2026-27.\nRequire operator-established classifications and eligibility.\nPass scope_confirmed true only after establishing every scope condition listed\nin calculation_worksheets for the kind; resolve missing or uncertain scope first.\nScope confirmation is not evidence of eligibility. Never invent it. Every money\nfield is a non-negative AUD amount in plain decimal notation, such as 1234.56,\nwith at most 2 decimal places and at most 1000000000000.00.\nResults include engine version, source-check date, citations and exclusions.\nWith file_note true the result also carries a Markdown file note that restates\nit for a workpaper; a refused worksheet still returns only its refusal.\nThese worksheets do not prepare a BAS or return, apply Medicare family reductions,\nexemptions or the surcharge, limit a study loan repayment to the loan balance,\nvalue benefits or assets, or establish post-June 2026 SG entitlement.\nAll maths stays in australian-tax-calculators. Local review aid, not advice.\n",
+      "description": "Calculate one of {worksheet_count} bounded tax and super worksheets, GST to Division 293.\n\nEach kind has a bounded scope and period in aus-accounting://scope. Most cover\n2025-26; resident basic tax also covers 2024-25 and 2026-27. FBT covers the year\nended 31 March 2026. PAYG withholding covers regular pays from 1 July 2026.\nContribution caps and account-based pension minimums cover 2024-25 to 2026-27.\nStudy loan repayments cover 2025-26 and 2026-27 from established repayment income.\nStudy loan withholding adds the Schedule 8 component to regular pays from 1 July 2026.\nThe single Medicare levy covers 2024-25 and 2025-26; the low income tax offset\nand Division 293 tax cover 2024-25 to 2026-27.\nRequire operator-established classifications and eligibility.\nPass scope_confirmed true only after establishing every scope condition listed\nin calculation_worksheets for the kind; resolve missing or uncertain scope first.\nScope confirmation is not evidence of eligibility. Never invent it. Every money\nfield is a non-negative AUD amount in plain decimal notation, such as 1234.56,\nwith at most 2 decimal places and at most 1000000000000.00.\nResults include engine version, source-check date, citations and exclusions.\nWith file_note true the result also carries a Markdown file note that restates\nit for a workpaper; a refused worksheet still returns only its refusal.\nThese worksheets do not prepare a BAS or return, apply Medicare family reductions,\nexemptions or the surcharge, limit a study loan repayment to the loan balance,\nvalue benefits or assets, or establish post-June 2026 SG entitlement.\nUse standalone tools instead for non-worksheet tasks: get_reviewed_rate for a\nknown reviewed ATO rate record, search_tax_rates for legislative corpus\nsearching, calc_payday_super_deadline or review_payday_super_contributions for\nPayday Super contribution reviews, calculate_business_days for general\nAustralian business-day arithmetic, and get_lodgment_due_dates,\nget_bas_preparation_checklist, review_gst_coding or reconcile_bas_to_ledger for\ndedicated BAS, GST and lodgment workflows.\nAll maths stays in australian-tax-calculators. Local review aid, not advice.\n",
       "inputSchema": {
         "$defs": {
           "CapitalGainsFacts": {
@@ -6678,7 +6694,7 @@
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "description": "Return one reviewed ATO rate or threshold for a date, with its source and quote.\n\nReads a bundled copy of reviewed records, each holding the figure, its unit and\nperiod, the ATO page, when that page was captured and a verbatim quote containing\nthe figure, with no folder to configure. The records cover 2025-26 and 2026-27\nonly. status is FOUND only when as_at falls in those years and in the named\nrecord's own period. Otherwise status is REFUSED, the reason says so and no figure\nis returned: a date outside those years, even for an open-ended record; a date\noutside the record's period, with covering_ids naming any record of the same\nfigure that holds that date; a record with no recorded period; or an unknown id.\nNever answer a refusal with a nearby year. An open-ended record stays FOUND for a\ndate after it was last read, with after_last_read true and after_last_read_note\nsaying that it was last read on that date and does not show the figure still applied\non as_at. A record is a point-in-time copy, not a\nlive lookup, and takes no account of an entity's facts: retain source_url, quote,\nnotes and the statement, and confirm the figure at the source. Use\nsearch_tax_rates for a configured legislation corpus and the reviewed engines for\na calculation. Reads no network.\n",
+      "description": "Return one reviewed ATO rate or threshold for a date, with its source and quote.\n\nReads a bundled copy of reviewed records, each holding the figure, its unit and\nperiod, the ATO page, when that page was captured and a verbatim quote containing\nthe figure, with no folder to configure. The records cover 2025-26 and 2026-27\nonly. status is FOUND only when as_at falls in those years and in the named\nrecord's own period. Otherwise status is REFUSED, the reason says so and no figure\nis returned: a date outside those years, even for an open-ended record; a date\noutside the record's period, with covering_ids naming any record of the same\nfigure that holds that date; a record with no recorded period; or an unknown id.\nNever answer a refusal with a nearby year. An open-ended record stays FOUND for a\ndate after it was last read, with after_last_read true and after_last_read_note\nsaying that it was last read on that date and does not show the figure still applied\non as_at. A record is a point-in-time copy, not a\nlive lookup, and takes no account of an entity's facts: retain source_url, quote,\nnotes and the statement, and confirm the figure at the source. This tool retrieves one known reviewed ATO record for a specified date and does\nnot perform general legislative research; use search_tax_rates to search the\nconfigured legislation corpus for rate, threshold and indexation provisions, and\nthe reviewed engines for a calculation. Reads no network.\n",
       "inputSchema": {
         "properties": {
           "record_id": {
@@ -9804,7 +9820,7 @@
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "description": "Search rate, threshold, indexation and factor rows in the configured corpus.\n\nRows come best first, a heading or topic holding the words ahead of content\nthat does. Each row carries the amounts and years exactly as the provision\nstates them, with the Act, section, compilation number and register page that\nset them.\nStop words are dropped and listed in dropped_words; words of legal force such as\n'must', 'may' and 'not' are kept. matches hold every remaining word as a whole\nword, and a modal word in its stated form. Room left on a page goes to\npartial_hits, ranked below every match, whose heading, topic and content hold at\nleast 2 of the words and every word with a digit, such as a year. A modal word's\nopposite form counts towards the 2 but stays in missing_words, and only that gives\na 2-word query partial hits: 'must lodge' offers a row saying 'must not lodge' with\njust 'lodge' matched. They show\nshared words, not an answer, so never present one as a match.\nyear narrows to rows stating that year; rows that state no year are then\nleft out, so drop the filter to see a rate the provision does not date.\nRows from a superseded compilation are left out unless in_force_only is\nfalse; a row whose currency the corpus did not record is kept either way.\nAmounts are unparsed text, not a calculation: a row can be superseded, indexed\nelsewhere or subject to conditions the row does not carry, so confirm the\noperative figure against the official source. Rates the corpus builds no rows\nfor, including any figure set outside legislation, are simply absent. Use the\nreviewed engines for a calculation.\n",
+      "description": "Search rate, threshold, indexation and factor rows in the configured corpus.\n\nRows come best first, a heading or topic holding the words ahead of content\nthat does. Each row carries the amounts and years exactly as the provision\nstates them, with the Act, section, compilation number and register page that\nset them.\nStop words are dropped and listed in dropped_words; words of legal force such as\n'must', 'may' and 'not' are kept. matches hold every remaining word as a whole\nword, and a modal word in its stated form. Room left on a page goes to\npartial_hits, ranked below every match, whose heading, topic and content hold at\nleast 2 of the words and every word with a digit, such as a year. A modal word's\nopposite form counts towards the 2 but stays in missing_words, and only that gives\na 2-word query partial hits: 'must lodge' offers a row saying 'must not lodge' with\njust 'lodge' matched. They show\nshared words, not an answer, so never present one as a match.\nyear narrows to rows stating that year; rows that state no year are then\nleft out, so drop the filter to see a rate the provision does not date.\nRows from a superseded compilation are left out unless in_force_only is\nfalse; a row whose currency the corpus did not record is kept either way.\nAmounts are unparsed text, not a calculation, and this tool does not establish\nthe current operative ATO rate: a row can be superseded, indexed elsewhere or\nsubject to conditions the row does not carry, so confirm the operative figure\nagainst the official source. Rates the corpus builds no rows for, including any\nfigure set outside legislation, are simply absent. Use get_reviewed_rate to\nretrieve one known reviewed ATO rate record for a date, or the reviewed engines\nfor a calculation.\n",
       "inputSchema": {
         "properties": {
           "query": {

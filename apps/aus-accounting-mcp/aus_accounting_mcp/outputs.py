@@ -358,6 +358,10 @@ class PaydayReview(EngineResult):
     disclaimer: Annotated[
         str, Field(description="Experimental review and fund-receipt limitations.")
     ]
+    not_covered: Annotated[
+        list[str],
+        Field(description="Explicit statutory and operational boundaries outside this tool."),
+    ]
     result: Annotated[
         PaydayAssessment,
         Field(description="Contribution assessment; not a compliance determination."),
@@ -406,6 +410,7 @@ class PaydayGroupReview(EngineResult):
     as_at: DateText
     assessment_scope: Literal["contribution_group"]
     disclaimer: str
+    not_covered: list[str]
     caveats: Caveats
     results: list[PaydayAssessment]
 

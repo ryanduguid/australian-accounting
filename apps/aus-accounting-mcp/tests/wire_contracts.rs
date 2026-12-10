@@ -75,15 +75,20 @@ fn linked(request: &Value, mut expected: Value) -> Value {
     if let Some(tools) = expected
         .pointer_mut("/result/tools")
         .and_then(Value::as_array_mut)
-        && let Some(worksheet) = tools
-            .iter_mut()
-            .find(|t| t["name"] == "calculate_tax_worksheet")
-        && let Some(description) = worksheet["description"].as_str().map(str::to_owned)
     {
-        worksheet["description"] = json!(description.replace(
-            "Calculate one of fourteen bounded tax and super worksheets",
-            "Calculate one of 14 bounded tax and super worksheets",
-        ));
+        for updated in [
+            "calc_payday_super_deadline",
+            "review_payday_super_contributions",
+            "calculate_tax_worksheet",
+            "get_reviewed_rate",
+            "search_tax_rates",
+        ] {
+            if let Some(slot) = tools.iter_mut().find(|t| t["name"] == updated) {
+                *slot = aus_accounting_mcp::contracts::tool(updated)
+                    .unwrap()
+                    .clone();
+            }
+        }
         tools.push(
             aus_accounting_mcp::contracts::tool("get_bas_preparation_checklist")
                 .unwrap()
@@ -185,6 +190,16 @@ fn linked(request: &Value, mut expected: Value) -> Value {
             }
             if result["engine"] == "australian-tax-calculators" {
                 result["engine_version"] = json!(CALCULATORS);
+            }
+            if request["params"]["name"] == "calc_payday_super_deadline" && result["ok"] == true {
+                result["not_covered"] =
+                    json!(aus_accounting_mcp::adapters::payday::SINGLE_NOT_COVERED);
+            }
+            if request["params"]["name"] == "review_payday_super_contributions"
+                && result["ok"] == true
+            {
+                result["not_covered"] =
+                    json!(aus_accounting_mcp::adapters::payday::GROUP_NOT_COVERED);
             }
         }
     }

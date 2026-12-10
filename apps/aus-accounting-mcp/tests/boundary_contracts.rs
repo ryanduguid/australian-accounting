@@ -355,3 +355,37 @@ fn audit_log_flag_and_leak_guard_work_at_boundary() {
             .contains("Tax File Number")
     );
 }
+
+#[test]
+fn payday_super_not_covered_boundaries_match_exact_contract_strings() {
+    let expected_single = json!([
+        "Related contributions and s 18C(2) item 4 deadline alignment across paydays (use review_payday_super_contributions).",
+        "Allocation of raw bank or clearing-house receipts across qualifying-earnings days.",
+        "Calculation of statutory SG entitlement (sg_amount is operator-supplied).",
+        "Returned contributions and LCR 2026/1 transition allocation confirmation.",
+    ]);
+    let expected_group = json!([
+        "Allocation of raw bank or clearing-house receipts to individual contribution rows.",
+        "Calculation of statutory SG entitlement (sg_amount is operator-supplied).",
+        "Confirmation of LCR 2026/1 transition allocation or returned-contribution assessment.",
+    ]);
+
+    let single = payload("calc_payday_super_deadline", &payday());
+    assert_eq!(single["not_covered"], expected_single);
+
+    let group = payload(
+        "review_payday_super_contributions",
+        &json!({
+            "contributions": [{
+                "employee_id": "SYN001",
+                "qe_day": "2027-07-01",
+                "sg_amount": "120.00",
+                "first_to_fund": false,
+                "out_of_cycle": false,
+                "db_interest": false,
+            }],
+            "as_at": "2027-08-01",
+        }),
+    );
+    assert_eq!(group["not_covered"], expected_group);
+}

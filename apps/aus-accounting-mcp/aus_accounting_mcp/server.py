@@ -600,7 +600,9 @@ def calc_payday_super_deadline(
     ON_TIME in horizon_verdicts. Check fund records before relying on it. Returns a
     deadline, pathway, verdict and caveats;
     assessment_scope is single_contribution. Related contributions, receipt
-    allocation and s 18C(2) item 4 alignment are not reviewed by this tool.
+    allocation and s 18C(2) item 4 alignment are not reviewed by this tool; use
+    review_payday_super_contributions for multiple related contributions or
+    build_payday_super_evidence_pack for workpaper files.
     sg_amount is operator-supplied; this tool does not calculate SG entitlement.
     Results are experimental reviews, not compliance determinations. Runs locally
     without network access, remitting contributions or changing records.
@@ -886,8 +888,11 @@ def review_payday_super_contributions(
     as_at: Annotated[str, Field(
         max_length=40, description="Explicit assessment date, YYYY-MM-DD.")],
 ) -> PaydayGroupReview:
-    """Review related paydays together, including s 18C(2) item 4 alignment.
+    """Review multiple related Payday Super contributions (including s 18C(2) item 4 alignment).
 
+    Use this tool when an employer has multiple related contributions; use
+    calc_payday_super_deadline for a single contribution or
+    build_payday_super_evidence_pack when a practitioner needs workpaper files.
     Supply rows for one employer and preserve exact employee references. Establish
     eligibility flags before calling. Allocate receipts to rows first; this tool
     does not allocate raw payments, calculate SG entitlement or confirm transition
@@ -1093,7 +1098,13 @@ def calculate_tax_worksheet(
     With file_note true the result also carries a Markdown file note that restates
     it for a workpaper; a refused worksheet still returns only its refusal.
     These worksheets do not prepare a BAS or return; each kind's scope states what
-    it excludes. All maths stays in australian-tax-calculators. Local review aid, not advice.
+    it excludes. Use standalone tools instead for non-worksheet tasks:
+    get_reviewed_rate for a known reviewed ATO rate record, search_tax_rates for
+    legislative corpus searching, calc_payday_super_deadline or
+    review_payday_super_contributions for Payday Super contribution reviews, and
+    get_lodgment_due_dates, review_gst_coding or reconcile_bas_to_ledger for
+    dedicated BAS, GST and lodgment workflows. All maths stays in
+    australian-tax-calculators. Local review aid, not advice.
     """
     result = calculate(facts)
     if file_note:
@@ -1151,9 +1162,11 @@ def get_reviewed_rate(
     saying that it was last read on that date and does not show the figure still applied
     on as_at. A record is a point-in-time copy, not a
     live lookup, and takes no account of an entity's facts: retain source_url, quote,
-    notes and the statement, and confirm the figure at the source. Use
-    search_tax_rates for a configured legislation corpus and the reviewed engines for
-    a calculation. Reads no network.
+    notes and the statement, and confirm the figure at the source. This tool
+    retrieves one known reviewed ATO record for a date and does not perform
+    general legislative research; use search_tax_rates to search the configured
+    legislation corpus for rate, threshold and indexation provisions, and the
+    reviewed engines for a calculation. Reads no network.
     """
     return cast(ReviewedRate, reviewed_rate(record_id, as_at))
 
@@ -1530,11 +1543,13 @@ def search_tax_rates(
     left out, so drop the filter to see a rate the provision does not date.
     Rows from a superseded compilation are left out unless in_force_only is
     false; a row whose currency the corpus did not record is kept either way.
-    Amounts are unparsed text, not a calculation: a row can be superseded, indexed
-    elsewhere or subject to conditions the row does not carry, so confirm the
-    operative figure against the official source. Rates the corpus builds no rows
-    for, including any figure set outside legislation, are simply absent. Use the
-    reviewed engines for a calculation.
+    Amounts are unparsed text, not a calculation, and this tool does not establish
+    the current operative ATO rate: a row can be superseded, indexed elsewhere or
+    subject to conditions the row does not carry, so confirm the operative figure
+    against the official source. Rates the corpus builds no rows for, including any
+    figure set outside legislation, are simply absent. Use get_reviewed_rate to
+    retrieve one known reviewed ATO rate record for a date, or the reviewed engines
+    for a calculation.
     """
     return cast(RateSearch, search_rates(query, limit, offset, topic, year, in_force_only))
 
