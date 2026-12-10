@@ -544,11 +544,15 @@ fn upcoming_super_deadlines_validates_inputs_and_calendar_coverage() {
 fn upcoming_super_deadlines_input_schema_and_runtime_agree_on_schedule_modes() {
     let schema = &contracts::tool("upcoming_super_deadlines").unwrap()["inputSchema"];
 
-    // (a) Neither mode, (b) incomplete recurrence, (c) both modes simultaneously -> both reject.
+    // (a) Neither mode, (b) incomplete recurrence, (c) both modes simultaneously,
+    // and non-integral / out-of-range float counts -> both reject.
     let invalid = [
         json!({"as_of_date": "2026-07-01"}),
         json!({"as_of_date": "2026-07-01", "frequency": "weekly", "anchor_date": "2026-07-02"}),
         json!({"as_of_date": "2026-07-01", "frequency": "weekly", "anchor_date": "2026-07-02", "count": null}),
+        json!({"as_of_date": "2026-07-01", "frequency": "weekly", "anchor_date": "2026-07-02", "count": 1.5}),
+        json!({"as_of_date": "2026-07-01", "frequency": "weekly", "anchor_date": "2026-07-02", "count": 0.0}),
+        json!({"as_of_date": "2026-07-01", "frequency": "weekly", "anchor_date": "2026-07-02", "count": 27.0}),
         json!({
             "as_of_date": "2026-07-01",
             "frequency": "weekly",
@@ -569,7 +573,12 @@ fn upcoming_super_deadlines_input_schema_and_runtime_agree_on_schedule_modes() {
         );
     }
 
-    // (d) Valid recurrence and valid explicit pay_dates with explicit nulls for inactive fields -> both accept.
+    // (d) Valid recurrence (including integral JSON numbers 1.0 and 1e0) and valid explicit pay_dates
+    // with explicit nulls for inactive fields -> both accept.
+    let sci_one: serde_json::Value = serde_json::from_str(
+        r#"{"as_of_date":"2026-07-01","frequency":"weekly","anchor_date":"2026-07-02","count":1e0}"#,
+    )
+    .unwrap();
     let valid = [
         json!({
             "as_of_date": "2026-07-01",
@@ -578,6 +587,13 @@ fn upcoming_super_deadlines_input_schema_and_runtime_agree_on_schedule_modes() {
             "count": 1,
             "pay_dates": null
         }),
+        json!({
+            "as_of_date": "2026-07-01",
+            "frequency": "weekly",
+            "anchor_date": "2026-07-02",
+            "count": 1.0
+        }),
+        sci_one,
         json!({
             "as_of_date": "2026-07-01",
             "pay_dates": ["2026-07-02"],

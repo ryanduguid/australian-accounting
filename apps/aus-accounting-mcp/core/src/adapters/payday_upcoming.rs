@@ -101,6 +101,23 @@ fn resolve_explicit(
     })
 }
 
+fn parse_count(value: Option<&Value>) -> Result<usize, String> {
+    let err = || format!("count must be an integer between 1 and {MAX_COUNT}");
+    let raw = value.ok_or_else(err)?;
+    let n = raw
+        .as_u64()
+        .and_then(|v| usize::try_from(v).ok())
+        .or_else(|| {
+            raw.as_f64()
+                .filter(|x| {
+                    x.is_finite() && x.fract() == 0.0 && (1.0..=MAX_COUNT as f64).contains(x)
+                })
+                .map(|x| x as usize)
+        })
+        .ok_or_else(err)?;
+    (1..=MAX_COUNT).contains(&n).then_some(n).ok_or_else(err)
+}
+
 fn resolve_recurrence(
     cal: &BusinessCalendar,
     as_of: Date,
@@ -109,12 +126,7 @@ fn resolve_recurrence(
     let (frequency, step) = parse_frequency(map.get("frequency").and_then(Value::as_str))?;
     let anchor = require_date_field(map, "anchor_date")?;
     check_in_coverage(cal, anchor, "anchor_date")?;
-    let count = map
-        .get("count")
-        .and_then(Value::as_u64)
-        .and_then(|n| usize::try_from(n).ok())
-        .filter(|&n| (1..=MAX_COUNT).contains(&n))
-        .ok_or_else(|| format!("count must be an integer between 1 and {MAX_COUNT}"))?;
+    let count = parse_count(map.get("count"))?;
     let first_ordinal = if anchor >= as_of {
         anchor.ordinal()
     } else {
