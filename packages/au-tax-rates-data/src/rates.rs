@@ -253,7 +253,8 @@ static NUMBER: LazyLock<[(&str, Pattern); 4]> = LazyLock::new(|| {
 });
 
 static AUD_TOKEN: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\$([\d,]+(?:\.\d+)?)(?:\s*(million|m)\b)?").expect("static AUD token pattern")
+    Regex::new(r"\$(\d+(?:,\d+)*(?:\.\d+)?)(?:\s*(million|m)\b)?")
+        .expect("static AUD token pattern")
 });
 static BARE_NUM: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\d+(?:\.\d+)?").expect("static bare number pattern"));
@@ -265,6 +266,10 @@ static CENTS_PER_DOLLAR_TOKEN: LazyLock<Regex> = LazyLock::new(|| {
 static CPK_TOKEN: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(\d+(?:\.\d+)?)\s*(?:cents|c)(?:\s+per\s+(?:kilometre|km)|/km)")
         .expect("static cents_per_km token pattern")
+});
+static MAGNITUDE_SUFFIX: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^\s*(?:million|billion|thousand|m)\b")
+        .expect("static magnitude suffix pattern")
 });
 static UNIT_SUFFIX: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
@@ -1517,7 +1522,7 @@ fn scalar_quote_problem(
         && let Some(found) = compiled.search(quote)
     {
         let matched = match found.span(1) {
-            Some((start, end)) if capture_boundaries_ok(quote, start, end) => {
+            Some((start, end)) if capture_boundaries_ok(quote, start, end, unit_name) => {
                 match parse_text(record.at("unit"), &quote[start..end]) {
                     Ok(Found::Date(iso)) => py_eq(&json_str(iso), value),
                     Ok(Found::Number(found_dec)) => {
@@ -1545,23 +1550,42 @@ fn scalar_quote_problem(
     Ok((!matched).then(|| p!("quote does not show the value ", str_points(value))))
 }
 
-fn capture_boundaries_ok(quote: &[u32], start: usize, end: usize) -> bool {
+fn capture_boundaries_ok(quote: &[u32], start: usize, end: usize, unit_name: &str) -> bool {
     let prev = start
         .checked_sub(1)
         .and_then(|i| quote.get(i).copied())
         .and_then(char::from_u32);
     let next = quote.get(end).copied().and_then(char::from_u32);
     let next2 = quote.get(end + 1).copied().and_then(char::from_u32);
-    if prev.is_some_and(|ch| ch.is_ascii_digit() || ch == '.' || ch == ',') {
+    if prev.is_some_and(|ch| ch.is_ascii_digit() || ch == '.' || ch == ',')
+        || matches!(next, Some(c) if c.is_ascii_digit())
+        || matches!((next, next2), (Some('.' | ','), Some(n)) if n.is_ascii_digit())
+    {
         return false;
     }
-    !matches!(
-        (next, next2),
-        (Some(c), _) if c.is_ascii_digit()
-    ) && !matches!(
-        (next, next2),
-        (Some('.' | ','), Some(n)) if n.is_ascii_digit()
-    )
+    let after: String = quote[end..]
+        .iter()
+        .map(|&cp| char::from_u32(cp).unwrap_or('\u{FFFD}'))
+        .collect();
+    match unit_name {
+        "AUD" => {
+            !prev.is_some_and(|c| {
+                c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '+' | '\u{2212}')
+            }) && !next.is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+                && !MAGNITUDE_SUFFIX.is_match(&after)
+        }
+        "factor" => {
+            !prev.is_some_and(|c| {
+                c.is_ascii_alphanumeric() || matches!(c, '_' | '$' | '-' | '+' | '\u{2212}')
+            }) && !next.is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+                && !UNIT_SUFFIX.is_match(&after)
+        }
+        "date" => {
+            !prev.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+                && !next.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+        }
+        _ => true,
+    }
 }
 
 fn prev_char(s: &str, idx: usize) -> Option<char> {
@@ -1679,7 +1703,12 @@ fn quote_matches_percent(quote: &str, expected: &Decimal) -> R<bool> {
     }
     for caps in CENTS_PER_DOLLAR_TOKEN.captures_iter(quote) {
         let full = caps.get(0).expect("full match");
-        if !is_num_boundary_left(quote, full.start()) || !is_num_boundary_right(quote, full.end()) {
+        let after = next_char(quote, full.end());
+        if !is_num_boundary_left(quote, full.start())
+            || !is_num_boundary_right(quote, full.end())
+            || after.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+            || MAGNITUDE_SUFFIX.is_match(&quote[full.end()..])
+        {
             continue;
         }
         if let Some(found) = parse_decimal_token(&caps[1], false)

@@ -2385,6 +2385,8 @@ fn scalar_quote_percent_controls() {
         "15c for each $100",
         "15c for each $1,000",
         "15c for each $1.50",
+        "15c for each $1 million",
+        "15c for each $1m",
     ];
     for bad in bads {
         assert!(!check_scalar_quote("percent", i(15), bad, None), "{bad}");
@@ -2404,19 +2406,29 @@ fn scalar_quote_aud_controls() {
     assert!(check_scalar_quote(
         "AUD",
         i(20_000),
+        "The threshold is $20,000, and applies from July.",
+        None
+    ));
+    assert!(check_scalar_quote(
+        "AUD",
+        i(1_000),
+        "The threshold is $1,000, monthly.",
+        None
+    ));
+    assert!(check_scalar_quote(
+        "AUD",
+        i(20_000),
         "threshold is $20000",
         None
     ));
+}
+
+#[test]
+fn scalar_quote_aud_suffix_and_grouping_controls() {
+    let i = |n: i64| Json::Int(BigInt::from(n));
     for word in ["monthly.", "maximum", "minimum", "must"] {
-        assert!(
-            check_scalar_quote(
-                "AUD",
-                i(20_000),
-                &format!("The threshold is $20,000 {word}"),
-                None
-            ),
-            "{word}"
-        );
+        let q = format!("The threshold is $20,000 {word}");
+        assert!(check_scalar_quote("AUD", i(20_000), &q, None), "{word}");
     }
     assert!(!check_scalar_quote(
         "AUD",
@@ -2567,8 +2579,29 @@ fn scalar_quote_pattern_fail_closed_boundaries() {
         "The threshold is $100",
         "The threshold is $10.50",
         "The threshold is 1$10",
+        "The threshold is -$10",
+        "The threshold is $10x",
+        "The threshold is $10 million",
+        "The threshold is $10m",
     ] {
         assert!(!check_scalar_quote("AUD", ten.clone(), bad, pat), "{bad}");
+    }
+    for bad in ["10 %", "10 million"] {
+        assert!(!check_scalar_quote(
+            "factor",
+            ten.clone(),
+            bad,
+            Some("(10)")
+        ));
+    }
+    let iso = Some(r"(\d{4}-\d{2}-\d{2})");
+    for bad in ["ID2026-07-01", "2026-07-01A"] {
+        assert!(!check_scalar_quote(
+            "date",
+            Json::str("2026-07-01"),
+            bad,
+            iso
+        ));
     }
     assert!(!check_scalar_quote(
         "AUD",
