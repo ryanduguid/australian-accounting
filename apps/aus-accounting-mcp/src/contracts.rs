@@ -164,6 +164,36 @@ fn business_days_arithmetic_output_schema() -> Value {
     })
 }
 
+fn business_days_holiday_item_schema() -> Value {
+    json!({
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["date", "name", "jurisdictions", "status", "affects_business_days"],
+        "properties": {
+            "date": {"type": "string", "format": "date"},
+            "name": {"type": "string"},
+            "jurisdictions": {"type": "array", "items": {"type": "string"}},
+            "status": {"type": "string", "enum": ["confirmed", "provisional"]},
+            "affects_business_days": {"type": "boolean"}
+        }
+    })
+}
+
+fn business_days_unresolved_item_schema() -> Value {
+    json!({
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["date", "name", "jurisdictions", "reason", "affects_business_days"],
+        "properties": {
+            "date": {"type": "string", "format": "date"},
+            "name": {"type": "string"},
+            "jurisdictions": {"type": "array", "items": {"type": "string"}},
+            "reason": {"type": "string"},
+            "affects_business_days": {"type": "boolean"}
+        }
+    })
+}
+
 fn business_days_list_output_schema() -> Value {
     json!({
         "type": "object",
@@ -180,36 +210,8 @@ fn business_days_list_output_schema() -> Value {
             "end_date": {"type": "string", "format": "date"},
             "interval_semantics": {"const": "start_date_excluded_end_date_included"},
             "regional_holiday_policy": {"const": "statewide_and_territory_wide_only_regional_excluded"},
-            "holidays": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": ["date", "name", "jurisdictions", "status", "affects_business_days"],
-                    "properties": {
-                        "date": {"type": "string", "format": "date"},
-                        "name": {"type": "string"},
-                        "jurisdictions": {"type": "array", "items": {"type": "string"}},
-                        "status": {"type": "string", "enum": ["confirmed", "provisional"]},
-                        "affects_business_days": {"type": "boolean"}
-                    }
-                }
-            },
-            "unresolved_days": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": ["date", "name", "jurisdictions", "reason", "affects_business_days"],
-                    "properties": {
-                        "date": {"type": "string", "format": "date"},
-                        "name": {"type": "string"},
-                        "jurisdictions": {"type": "array", "items": {"type": "string"}},
-                        "reason": {"type": "string"},
-                        "affects_business_days": {"type": "boolean"}
-                    }
-                }
-            },
+            "holidays": {"type": "array", "items": business_days_holiday_item_schema()},
+            "unresolved_days": {"type": "array", "items": business_days_unresolved_item_schema()},
             "calendar_coverage": business_days_coverage_schema(),
             "not_covered": {"type": "array", "items": {"type": "string"}},
             "caveats": {"type": "array", "items": {"type": "string"}}
