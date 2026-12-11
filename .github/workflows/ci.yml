@@ -235,7 +235,7 @@ jobs:
           python-version: ${{ matrix.python }}
           allow-prereleases: true
       - name: Install the locked toolchain
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.5"
           enable-cache: true
@@ -288,7 +288,7 @@ jobs:
           python-version: "3.15"
           allow-prereleases: true
       - name: install the locked toolchain
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.5"
           enable-cache: true
@@ -317,7 +317,7 @@ jobs:
           python-version: "3.15"
           allow-prereleases: true
       - name: install the locked toolchain
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.5"
           enable-cache: true
@@ -424,7 +424,7 @@ jobs:
       # The default toolchain, so llvm-cov's test and report steps share it.
       - run: rustup toolchain install 1.99 --profile minimal --component llvm-tools && rustup default 1.99
       - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-llvm-cov@0.9.1
           fallback: none
