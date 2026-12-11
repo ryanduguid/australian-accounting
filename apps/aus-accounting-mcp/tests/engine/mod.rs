@@ -474,9 +474,40 @@ const HINT_BEFORE: &str =
     "If it is a new starter or a fund switch, set first_contribution_to_fund=yes";
 const HINT_AFTER: &str = "If it is the first after employment starts or recommences (including rehiring a worker under a new arrangement), or after a fund switch, set first_contribution_to_fund=yes";
 
-/// Frozen payday text, as the linked engine words it.
+/// Frozen payday text, as the linked engine words it (including Q3 2026-27 GIC provenance).
 pub fn payday_hint(text: &str) -> String {
-    text.replace(HINT_BEFORE, HINT_AFTER)
+    gic_q3_2026_27_text(&text.replace(HINT_BEFORE, HINT_AFTER))
+}
+
+/// Q3 2026-27 GIC (11.93% p.a., 1 January to 31 March 2027, checked 11 December 2026) text delta.
+pub fn gic_q3_2026_27_text(text: &str) -> String {
+    text.replace(
+        "GIC table covers 2026-04-01 to 2026-12-31 (latest quarter 11.51% p.a., checked 2026-09-14)",
+        "GIC table covers 2026-04-01 to 2027-03-31 (latest quarter 11.93% p.a., checked 2026-12-11)",
+    )
+    .replace("on record (2026-12-31)", "on record (2027-03-31)")
+    .replace(
+        "at the last known rate (11.51% p.a.)",
+        "at the last known rate (11.93% p.a.)",
+    )
+    .replace(
+        "243e64b50d686ac5f780c6f32c856db434b4495f99e117af9f6062954985e550",
+        "f5c4449740aad21a5b6dba557dfdc911e37e46118905d1a402d57539ab2f6097",
+    )
+    .replace(
+        "53f2ced849a085031a8fb69ca8c068752560ecbee27e1ecec0fb3e62a9184880",
+        "030ca50e1fe2fc19cf6840c5ce1e7bf06fe487661764d51f58020942a6a2a4a5",
+    )
+}
+
+/// Frozen `aus-accounting://payday-coverage` resource with Q3 2026-27 GIC coverage applied.
+pub fn payday_coverage(value: &mut Value) {
+    if let Some(gic) = value.get_mut("gic").and_then(Value::as_object_mut)
+        && gic.get("known_until").and_then(Value::as_str) == Some("2026-12-31")
+    {
+        gic.insert("known_until".into(), json!("2027-03-31"));
+    }
+    payday(value);
 }
 
 /// The bundled business-day note after the 14 November 2026 reading of the WA, TAS and ACT pages.
@@ -528,10 +559,11 @@ pub fn gst(result: &mut Value) {
     *counts = next;
 }
 
-/// The two Division 296 rate records added after the frozen list.
-const ADDED_RATE_IDS: [&str; 2] = [
+/// The rate records added after the frozen list (two Division 296 rates plus Q3 2026-27 GIC).
+const ADDED_RATE_IDS: [&str; 3] = [
     "division-296-tax-rate",
     "division-296-very-large-balance-tax-rate",
+    "gic-annual-rate-jan-mar-2027",
 ];
 
 pub fn reviewed_rates(value: &mut Value) {
@@ -561,6 +593,32 @@ pub fn reviewed_rates(value: &mut Value) {
 
 pub fn rate_records(row: &mut Value) {
     if row["dataset"] == "reviewed_ato_rates" && row["provenance"]["records"] == 72 {
-        row["provenance"]["records"] = json!(74);
+        row["provenance"]["records"] = json!(75);
+        if let Some(retrieved) = row.get_mut("retrieved").and_then(Value::as_array_mut)
+            && !retrieved.iter().any(|v| v.as_str() == Some("2026-12-11"))
+        {
+            retrieved.push(json!("2026-12-11"));
+        }
+    }
+    if row["dataset"] == "payday_gic_rates" {
+        if let Some(periods) = row
+            .get_mut("effective_periods")
+            .and_then(Value::as_array_mut)
+            && !periods
+                .iter()
+                .any(|p| p["id"].as_str() == Some("2027-01-01/2027-03-31"))
+        {
+            periods.push(json!({
+                "id": "2027-01-01/2027-03-31",
+                "basis": "GIC quarter",
+                "start": "2027-01-01",
+                "end": "2027-03-31"
+            }));
+        }
+        if let Some(retrieved) = row.get_mut("retrieved").and_then(Value::as_array_mut)
+            && !retrieved.iter().any(|v| v.as_str() == Some("2026-12-11"))
+        {
+            retrieved.push(json!("2026-12-11"));
+        }
     }
 }
