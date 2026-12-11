@@ -494,6 +494,10 @@ pub fn gic_q3_2026_27_text(text: &str) -> String {
         "243e64b50d686ac5f780c6f32c856db434b4495f99e117af9f6062954985e550",
         "f5c4449740aad21a5b6dba557dfdc911e37e46118905d1a402d57539ab2f6097",
     )
+    .replace(
+        "53f2ced849a085031a8fb69ca8c068752560ecbee27e1ecec0fb3e62a9184880",
+        "030ca50e1fe2fc19cf6840c5ce1e7bf06fe487661764d51f58020942a6a2a4a5",
+    )
 }
 
 /// Frozen `aus-accounting://payday-coverage` resource with Q3 2026-27 GIC coverage applied.
