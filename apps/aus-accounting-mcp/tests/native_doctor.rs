@@ -29,11 +29,19 @@ fn python_unconfigured() -> (String, i32, String) {
     let fixture: Value =
         serde_json::from_str(include_str!("fixtures/native/retrieval-contracts.json")).unwrap();
     let expected = &fixture["doctor_unconfigured"];
-    let stdout = expected["stdout"].as_str().unwrap().replacen(
-        "aus-accounting-mcp 0.7.1\n",
-        "aus-accounting-mcp 1.0.0\n",
-        1,
-    );
+    let stdout = expected["stdout"]
+        .as_str()
+        .unwrap()
+        .replacen(
+            "aus-accounting-mcp 0.7.1\n",
+            "aus-accounting-mcp 1.0.0\n",
+            1,
+        )
+        .replacen(
+            "payday_gic_rates: 2026-04-01 to 2026-12-31\n",
+            "payday_gic_rates: 2026-04-01 to 2027-03-31\n",
+            1,
+        );
     (
         stdout,
         expected["exit"].as_i64().unwrap() as i32,
