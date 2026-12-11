@@ -3,21 +3,21 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 //! The published rates: GIC and SIC annual rates by quarter and the penalty
-//! unit by date, all read on 22 November 2026.
+//! unit by date, all read on 12 December 2026.
 
 use crate::dates;
 
 /// The last day of the last quarter the ATO has published (both tables).
-pub(in crate::engine) const TABLE_END: &str = "2026-12-31";
+pub(in crate::engine) const TABLE_END: &str = "2027-03-31";
 
 /// The base interest rate is the GIC rate less 7 points (TAA 1953
 /// s 8AAD(1)), in hundredths of 1%.
 pub(super) const GIC_UPLIFT: u32 = 700;
 
 /// Each quarter's first day and annual GIC rate in hundredths of 1%, from the
-/// ATO's 'General interest charge (GIC) rates' (last updated 4 September
-/// 2026), 1 July 1999 to 31 December 2026.
-pub(super) const GIC: [(&str, u32); 110] = [
+/// ATO's 'General interest charge (GIC) rates' (last updated 7 December
+/// 2026), 1 July 1999 to 31 March 2027.
+pub(super) const GIC: [(&str, u32); 111] = [
     ("1999-07-01", 1272),
     ("1999-10-01", 1273),
     ("2000-01-01", 1308),
@@ -128,12 +128,13 @@ pub(super) const GIC: [(&str, u32); 110] = [
     ("2026-04-01", 1096),
     ("2026-07-01", 1143),
     ("2026-10-01", 1151),
+    ("2027-01-01", 1193),
 ];
 
 /// Each quarter's first day and annual SIC rate in hundredths of 1%, from the
-/// ATO's 'Shortfall interest charge (SIC) rates' (last updated 4 September
-/// 2026), 1 April 2005 to 31 December 2026.
-pub(super) const SIC: [(&str, u32); 87] = [
+/// ATO's 'Shortfall interest charge (SIC) rates' (last updated 7 December
+/// 2026), 1 April 2005 to 31 March 2027.
+pub(super) const SIC: [(&str, u32); 88] = [
     ("2005-04-01", 863),
     ("2005-07-01", 868),
     ("2005-10-01", 862),
@@ -221,6 +222,7 @@ pub(super) const SIC: [(&str, u32); 87] = [
     ("2026-04-01", 696),
     ("2026-07-01", 743),
     ("2026-10-01", 751),
+    ("2027-01-01", 793),
 ];
 
 /// The penalty unit from each day, in dollars: the ATO's 'Penalty units'
