@@ -39,7 +39,7 @@ DATASET = PACKAGES / "au-tax-rates-data" / "data"
 
 # How many engine copies of dataset figures _dataset_pairs() compares. An engine
 # table that starts holding a dataset figure needs its own entry there.
-DATASET_PAIRS = 62
+DATASET_PAIRS = 63
 
 
 def _metadata_literal(name: str):
@@ -193,7 +193,7 @@ def _dataset_pairs() -> list[tuple[str, Decimal, Decimal | None]]:
     quarters = {(q["from"], q["to"]): q["annual_pct"]
                 for q in json.loads(PAYDAY_GIC.read_text(encoding="utf-8"))["quarters"]}
     for name in ("gic-annual-rate-apr-jun-2026", "gic-annual-rate-jul-sep-2026",
-                 "gic-annual-rate-oct-dec-2026"):
+                 "gic-annual-rate-oct-dec-2026", "gic-annual-rate-jan-mar-2027"):
         period = _record(name)["period"]
         copy = quarters.get((period["effective_from"], period["effective_to"]))
         pairs.append((f"GIC from {period['effective_from']} (paydaysuper gic_rates.json)",

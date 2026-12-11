@@ -154,6 +154,11 @@ fn linked(request: &Value, mut expected: Value) -> Value {
         let text = expected.pointer_mut("/result/contents/0/text").unwrap();
         *text = json!(engine::disclaimer(text.as_str().unwrap()));
     }
+    if request["params"]["uri"] == "aus-accounting://payday-coverage"
+        && let Some(coverage) = expected.pointer_mut("/result/contents/0/text")
+    {
+        engine::payday_coverage(coverage);
+    }
     if let Some(worksheets) = expected
         .pointer_mut("/result/contents/0/text/calculation_worksheets")
         .and_then(Value::as_object_mut)
@@ -194,12 +199,19 @@ fn linked(request: &Value, mut expected: Value) -> Value {
             if request["params"]["name"] == "calc_payday_super_deadline" && result["ok"] == true {
                 result["not_covered"] =
                     json!(aus_accounting_mcp::adapters::payday::SINGLE_NOT_COVERED);
+                engine::payday(result);
             }
             if request["params"]["name"] == "review_payday_super_contributions"
                 && result["ok"] == true
             {
                 result["not_covered"] =
                     json!(aus_accounting_mcp::adapters::payday::GROUP_NOT_COVERED);
+                engine::payday(result);
+            }
+            if request["params"]["name"] == "build_payday_super_evidence_pack"
+                && result["ok"] == true
+            {
+                engine::payday(result);
             }
         }
     }
