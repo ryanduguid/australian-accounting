@@ -951,8 +951,8 @@
       "coverage_until": "2027-08-31"
     },
     "gic": {
-      "known_until": "2026-12-31",
-      "provenance": "GIC table covers 2026-04-01 to 2026-12-31 (latest quarter 11.51% p.a., checked 2026-09-14)",
+      "known_until": "2027-03-31",
+      "provenance": "GIC table covers 2026-04-01 to 2027-03-31 (latest quarter 11.93% p.a., checked 2026-12-12)",
       "beyond_coverage": "A row whose notional-earnings period reaches past this date keeps its verdict and its shortfall and carries no SG charge estimate: notional_earnings, uplift and both experimental_sgc figures are null, and a caveat names the last quarter on record. Estimating at the last known rate is a CLI-only opt-in and is not available here."
     },
     "notes": [

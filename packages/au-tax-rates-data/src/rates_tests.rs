@@ -621,11 +621,15 @@ fn a_record_ending_without_a_successor_is_a_finding() {
     more.push(successor);
     assert!(sg_findings(&more, "2027-06-17").is_empty());
     // Consecutive GIC quarters succeed one another; the last one does not.
-    let gic: Vec<String> = texts(&expiring(&records, &date("2026-12-20")).unwrap())
-        .iter()
-        .map(|f| f.split(':').next().unwrap().to_string())
-        .collect();
-    assert_eq!(gic, ["`gic-annual-rate-oct-dec-2026`"]);
+    let gic_at = |day| -> Vec<String> {
+        texts(&expiring(&records, &date(day)).unwrap())
+            .into_iter()
+            .map(|f| f.split(':').next().unwrap().to_string())
+            .filter(|id| id.starts_with("`gic-"))
+            .collect()
+    };
+    assert!(gic_at("2026-12-20").is_empty());
+    assert_eq!(gic_at("2027-03-20"), ["`gic-annual-rate-jan-mar-2027`"]);
     let (text, _) = report(&records, &snapshot_pages(&records), "2027-07-01");
     assert!(text.contains("`super-guarantee-rate-2026-27`: ends 2027-06-30"));
 }

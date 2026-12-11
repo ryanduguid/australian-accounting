@@ -487,14 +487,75 @@ pub fn calendar_note(text: &str) -> String {
     text.replace(CALENDAR_BEFORE, CALENDAR_AFTER)
 }
 
+const GIC_CUTOFF_BEFORE: &str = "IC quarter on record (2026-12-31)";
+const GIC_CUTOFF_AFTER: &str = "IC quarter on record (2027-03-31)";
+const GIC_LAST_RATE_BEFORE: &str = "the last known rate (11.51% p.a.)";
+const GIC_LAST_RATE_AFTER: &str = "the last known rate (11.93% p.a.)";
+const GIC_SUMMARY_BEFORE: &str =
+    "covers 2026-04-01 to 2026-12-31 (latest quarter 11.51% p.a., checked 2026-09-14)";
+const GIC_SUMMARY_AFTER: &str =
+    "covers 2026-04-01 to 2027-03-31 (latest quarter 11.93% p.a., checked 2026-12-12)";
+
+const GIC_SHA_BEFORE: &str = "243e64b50d686ac5f780c6f32c856db434b4495f99e117af9f6062954985e550";
+const GIC_SHA_AFTER: &str = "e1704169983000dc24b89ccf2e6eda42695c3522c925944cc493d53d982552a3";
+
+pub fn gic_note(text: &str) -> String {
+    text.replace(GIC_CUTOFF_BEFORE, GIC_CUTOFF_AFTER)
+        .replace(GIC_LAST_RATE_BEFORE, GIC_LAST_RATE_AFTER)
+        .replace(GIC_SUMMARY_BEFORE, GIC_SUMMARY_AFTER)
+        .replace(GIC_SHA_BEFORE, GIC_SHA_AFTER)
+}
+
+fn sync_evidence_pack_sha(value: &mut Value) {
+    let Some(files) = value
+        .get_mut("structuredContent")
+        .and_then(|s| s.get_mut("files"))
+        .and_then(Value::as_object_mut)
+    else {
+        return;
+    };
+    let Some(report) = files.get("report.csv").and_then(Value::as_str) else {
+        return;
+    };
+    let digest: String = {
+        use sha2::{Digest, Sha256};
+        Sha256::digest(report.as_bytes())
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect()
+    };
+    for (file_name, prefix) in [
+        ("practitioner-review.md", "- Source SHA-256: `"),
+        ("exceptions.json", "\"report_sha256\": \""),
+        ("decision-log.md", "Report SHA-256: `"),
+    ] {
+        if let Some(body) = files
+            .get(file_name)
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            && let Some(start) = body.find(prefix)
+        {
+            let hash_start = start + prefix.len();
+            if body.len() >= hash_start + 64 {
+                let mut updated = body;
+                updated.replace_range(hash_start..hash_start + 64, &digest);
+                files.insert(file_name.into(), json!(updated));
+            }
+        }
+    }
+}
+
 /// Every string of a frozen payday result, as the linked engine words it.
 pub fn payday(value: &mut Value) {
     match value {
-        Value::String(text) => *text = calendar_note(&payday_hint(text)),
+        Value::String(text) => *text = gic_note(&calendar_note(&payday_hint(text))),
         Value::Array(items) => items.iter_mut().for_each(payday),
-        Value::Object(object) => object.values_mut().for_each(payday),
+        Value::Object(object) => {
+            object.values_mut().for_each(payday);
+        }
         _ => {}
     }
+    sync_evidence_pack_sha(value);
 }
 
 /// A computed native repayment records when the agreed loan term was not supplied.
@@ -528,10 +589,11 @@ pub fn gst(result: &mut Value) {
     *counts = next;
 }
 
-/// The two Division 296 rate records added after the frozen list.
-const ADDED_RATE_IDS: [&str; 2] = [
+/// The rate records added after the frozen list.
+const ADDED_RATE_IDS: [&str; 3] = [
     "division-296-tax-rate",
     "division-296-very-large-balance-tax-rate",
+    "gic-annual-rate-jan-mar-2027",
 ];
 
 pub fn reviewed_rates(value: &mut Value) {
@@ -561,6 +623,34 @@ pub fn reviewed_rates(value: &mut Value) {
 
 pub fn rate_records(row: &mut Value) {
     if row["dataset"] == "reviewed_ato_rates" && row["provenance"]["records"] == 72 {
-        row["provenance"]["records"] = json!(74);
+        row["provenance"]["records"] = json!(75);
+        if let Some(retrieved) = row.get_mut("retrieved").and_then(Value::as_array_mut)
+            && !retrieved.iter().any(|v| v == "2026-12-12")
+        {
+            retrieved.push(json!("2026-12-12"));
+        }
+    }
+    if row["dataset"] == "payday_gic_rates" {
+        if let Some(periods) = row
+            .get_mut("effective_periods")
+            .and_then(Value::as_array_mut)
+            && periods.len() == 3
+        {
+            periods.push(json!({
+                "id": "2027-01-01/2027-03-31",
+                "basis": "GIC quarter",
+                "start": "2027-01-01",
+                "end": "2027-03-31",
+            }));
+        }
+        if let Some(retrieved) = row.get_mut("retrieved").and_then(Value::as_array_mut)
+            && !retrieved.iter().any(|v| v == "2026-12-12")
+        {
+            retrieved.push(json!("2026-12-12"));
+        }
+        if let Some(table) = row["provenance"].get_mut("table") {
+            table["sha256"] =
+                json!("e1704169983000dc24b89ccf2e6eda42695c3522c925944cc493d53d982552a3");
+        }
     }
 }

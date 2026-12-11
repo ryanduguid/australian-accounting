@@ -114,8 +114,8 @@ fn gic_agrees_with_the_sites_published_payment_plans() {
         assert_eq!(amount(&r, "gic"), charge, "{due}");
         assert_eq!(r["assumed_days"], json!(0), "{due}");
     }
-    // 12 monthly instalments from 15 November 2026: 287 days after the
-    // published quarters, at 11.51% and at 9%.
+    // 12 monthly instalments from 15 November 2026: 197 days after the
+    // published quarters (to 31 March 2027), at 11.51%, 9% and 11.93%.
     let days: Vec<String> = (0..11)
         .map(|k| {
             let (y, m) = (2026 + (10 + k) / 12, (10 + k) % 12 + 1);
@@ -124,8 +124,9 @@ fn gic_agrees_with_the_sites_published_payment_plans() {
         .collect();
     let days: Vec<&str> = days.iter().map(String::as_str).collect();
     for (rate, each, balance, charge) in [
-        ("11.51", "1755.63", "1755.66", "1067.59"),
-        ("9", "1740.95", "1740.98", "891.43"),
+        ("11.51", "1756.89", "1756.94", "1082.73"),
+        ("9", "1749.72", "1749.74", "996.66"),
+        ("11.93", "1758.09", "1758.12", "1097.11"),
     ] {
         let mut facts = gic("20000.00", "2026-11-15", "2027-10-14", pays(&days, each));
         facts["assumed_annual_rate"] = json!(rate);
@@ -135,7 +136,7 @@ fn gic_agrees_with_the_sites_published_payment_plans() {
             (balance, charge),
             "{rate}"
         );
-        assert_eq!(r["assumed_days"], json!(287));
+        assert_eq!(r["assumed_days"], json!(197));
     }
 }
 
@@ -199,11 +200,31 @@ fn gic_takes_each_quarters_rate_at_its_boundary() {
     assert_eq!(stretches[1]["annual_rate_percent"], "11.51");
     // 1,000,000 x (1 + 0.1143/365) x (1 + 0.1151/365) - 1,000,000.
     assert_eq!(amount(&r, "gic"), "628.59");
+
+    // 31 December 2026 (11.51%) -> 1 January 2027 (11.93%) boundary.
+    let q1_edge = run(
+        "gic",
+        "2026-27",
+        json!({"amount": "1000000.00", "due_date": "2026-12-31", "to": "2027-01-01"}),
+    );
+    let q1_stretches = q1_edge["stretches"].as_array().unwrap();
+    assert_eq!(q1_stretches[0]["annual_rate_percent"], "11.51");
+    assert_eq!(q1_stretches[1]["annual_rate_percent"], "11.93");
+
+    // $1,000,000 over 90 days in Jan-Mar 2027 at unrounded 11.93%/365, single half-up rounding: $29,848.43.
+    let q1_full = run(
+        "gic",
+        "2026-27",
+        json!({"amount": "1000000.00", "due_date": "2027-01-01", "to": "2027-03-31"}),
+    );
+    assert_eq!(q1_full["days"], json!(90));
+    assert_eq!(amount(&q1_full, "gic"), "29848.43");
+    assert_eq!(amount(&q1_full, "balance"), "1029848.43");
 }
 
 #[test]
 fn gic_refuses_days_without_a_rate_and_bad_payments() {
-    let after = json!({"amount": "100.00", "due_date": "2026-12-01", "to": "2027-01-01"});
+    let after = json!({"amount": "100.00", "due_date": "2027-03-01", "to": "2027-04-01"});
     assert_eq!(
         code("gic", "2026-27", after),
         "ato_interest_penalties.rate_unpublished"
@@ -283,7 +304,12 @@ fn sic_runs_from_the_due_day_to_the_day_before_the_notice() {
     // A notice on the due day leaves no day of SIC.
     let r = run("sic", "2025-26", sic("500.00", "2025-11-21", "2025-11-21"));
     assert_eq!(amount(&r, "sic"), "0.00");
-    let late = sic("500.00", "2026-11-21", "2027-01-05");
+    // Q1 2027 SIC boundary: 31 Dec 2026 (7.51%) -> 1 Jan 2027 (7.93%), valid through 31 Mar 2027.
+    let q1_sic = run("sic", "2026-27", sic("500.00", "2026-11-21", "2027-01-05"));
+    let sic_stretches = q1_sic["stretches"].as_array().unwrap();
+    assert_eq!(sic_stretches[0]["annual_rate_percent"], "7.51");
+    assert_eq!(sic_stretches[1]["annual_rate_percent"], "7.93");
+    let late = sic("500.00", "2027-03-01", "2027-04-02");
     assert_eq!(
         code("sic", "2026-27", late),
         "ato_interest_penalties.rate_unpublished"

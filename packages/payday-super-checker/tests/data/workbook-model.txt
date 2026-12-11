@@ -236,27 +236,33 @@ sheet GIC | cell A1 text "from" | fmt="General" font{name=Calibri sz=11 b color=
 sheet GIC | cell A2 number 46113 | fmt="yyyy-mm-dd" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
 sheet GIC | cell A3 number 46204 | fmt="yyyy-mm-dd" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
 sheet GIC | cell A4 number 46296 | fmt="yyyy-mm-dd" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
-sheet GIC | cell A7 text "General interest charge, TAA 1953 s 8AAD: annual rate divided by the days in the calendar year. Only the ATO's published quarters are listed. A line whose accrual runs past the last row keeps its verdict, days late and shortfall and shows no notional earnings or charge estimate, as the checker does without --allow-stale-gic; the workbook has no opt-in. Add each new quarter from the ATO GIC rates page." | fmt="General"
+sheet GIC | cell A5 number 46388 | fmt="yyyy-mm-dd" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
+sheet GIC | cell A8 text "General interest charge, TAA 1953 s 8AAD: annual rate divided by the days in the calendar year. Only the ATO's published quarters are listed. A line whose accrual runs past the last row keeps its verdict, days late and shortfall and shows no notional earnings or charge estimate, as the checker does without --allow-stale-gic; the workbook has no opt-in. Add each new quarter from the ATO GIC rates page." | fmt="General"
 sheet GIC | cell B1 text "to" | fmt="General" font{name=Calibri sz=11 b color=#FFFFFF} fill{solid fgColor=#5C2D91}
 sheet GIC | cell B2 number 46203 | fmt="yyyy-mm-dd" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
 sheet GIC | cell B3 number 46295 | fmt="yyyy-mm-dd" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
 sheet GIC | cell B4 number 46387 | fmt="yyyy-mm-dd" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
+sheet GIC | cell B5 number 46477 | fmt="yyyy-mm-dd" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
 sheet GIC | cell C1 text "annual_pct" | fmt="General" font{name=Calibri sz=11 b color=#FFFFFF} fill{solid fgColor=#5C2D91}
 sheet GIC | cell C2 number 10.96 | fmt="General" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
 sheet GIC | cell C3 number 11.43 | fmt="General" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
 sheet GIC | cell C4 number 11.51 | fmt="General" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
+sheet GIC | cell C5 number 11.93 | fmt="General" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
 sheet GIC | cell D1 text "divisor" | fmt="General" font{name=Calibri sz=11 b color=#FFFFFF} fill{solid fgColor=#5C2D91}
 sheet GIC | cell D2 number 365 | fmt="General" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
 sheet GIC | cell D3 number 365 | fmt="General" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
 sheet GIC | cell D4 number 365 | fmt="General" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
+sheet GIC | cell D5 number 365 | fmt="General" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
 sheet GIC | cell E1 text "basis" | fmt="General" font{name=Calibri sz=11 b color=#FFFFFF} fill{solid fgColor=#5C2D91}
 sheet GIC | cell E2 text "known" | fmt="General" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
 sheet GIC | cell E3 text "known" | fmt="General" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
 sheet GIC | cell E4 text "known" | fmt="General" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
+sheet GIC | cell E5 text "known" | fmt="General" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
 sheet GIC | cell F1 text "seen" | fmt="General" font{name=Calibri sz=11 b color=#FFFFFF} fill{solid fgColor=#5C2D91}
 sheet GIC | cell F2 text "2026-08-14" | fmt="General" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
 sheet GIC | cell F3 text "2026-08-14" | fmt="General" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
 sheet GIC | cell F4 text "2026-09-14" | fmt="General" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
+sheet GIC | cell F5 text "2026-12-12" | fmt="General" font{name=Calibri sz=11 color=#1F4E9E} fill{solid fgColor=#E2E0DF}
 sheet GIC | col A width=14 custom=1 hidden=0 style=[fmt="General"]
 sheet GIC | col B width=14 custom=1 hidden=0 style=[fmt="General"]
 sheet GIC | col C width=14 custom=1 hidden=0 style=[fmt="General"]
@@ -1306,7 +1312,7 @@ sheet Sources & Version | cell B2 text "1.0.0" | fmt="General"
 sheet Sources & Version | cell B4 text "Superannuation Guarantee (Administration) Act 1992 as amended by the Treasury Laws Amendment (Payday Superannuation) Act 2025 (No. 57 of 2025) and the Superannuation Guarantee Charge Amendment Act 2025 (No. 58 of 2025); Payday Superannuation Regulations 2026 (F2026L00133); F2026L00784; LCR 2026/1, 2026/2 and 2026/3" | fmt="General"
 sheet Sources & Version | cell B5 text "docs/primary-source-review-2026-08-15.md in the repository" | fmt="General"
 sheet Sources & Version | cell B6 text "Official whole-of-jurisdiction sources checked through 2027-08-31" | fmt="General"
-sheet Sources & Version | cell B7 text "ATO general interest charge rates, known through 2026-12-31; an accrual past that day withholds the charge estimate" | fmt="General"
+sheet Sources & Version | cell B7 text "ATO general interest charge rates, known through 2027-03-31; an accrual past that day withholds the charge estimate" | fmt="General"
 sheet Sources & Version | cell B8 text "https://duguid.com.au/tools/payday-super/" | fmt="General"
 sheet Sources & Version | cell B9 text "Experimental review aid. Not a compliance determination, not an ATO assessment, and not tax, legal or financial advice." | fmt="General"
 sheet Sources & Version | col A width=52 custom=1 hidden=0 style=[fmt="General"]
@@ -1417,7 +1423,7 @@ table tblGic | column 3 "annual_pct"
 table tblGic | column 4 "divisor"
 table tblGic | column 5 "basis"
 table tblGic | column 6 "seen"
-table tblGic | sheet=GIC name=tblGic ref=A1:F4 header=1 totals=0 autofilter=0 style=TableStyleLight1 firstCol=0 lastCol=0 rowStripes=1 colStripes=0
+table tblGic | sheet=GIC name=tblGic ref=A1:F5 header=1 totals=0 autofilter=0 style=TableStyleLight1 firstCol=0 lastCol=0 rowStripes=1 colStripes=0
 table tblHolidays | column 1 "date"
 table tblHolidays | column 2 "name"
 table tblHolidays | column 3 "jurisdictions"

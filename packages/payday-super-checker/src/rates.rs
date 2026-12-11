@@ -332,10 +332,10 @@ mod tests {
     #[test]
     fn the_bundled_tables_load() {
         let gic = load_gic().unwrap();
-        assert_eq!(gic.last_known().isoformat(), "2026-12-31");
+        assert_eq!(gic.last_known().isoformat(), "2027-03-31");
         assert!(
             gic.provenance()
-                .starts_with("GIC table covers 2026-04-01 to 2026-12-31")
+                .starts_with("GIC table covers 2026-04-01 to 2027-03-31")
         );
         assert!(load_rates().unwrap().get("financial_years").is_some());
     }
