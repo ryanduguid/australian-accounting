@@ -9,7 +9,7 @@
   },
   "devDependencies": {
     "miniflare": "4.20260730.0",
-    "wrangler": "4.169.1"
+    "wrangler": "4.171.0"
   },
   "overrides": {
     "miniflare@4.20260730.0": {
