@@ -15,9 +15,9 @@ use super::{
 use crate::dates;
 use crate::engine::{Result, rate, refuse, result};
 
-const GIC_RATE: &str = "TAA 1953 s 8AAD(1): the general interest charge rate for a day is the base interest rate for the day plus 7 percentage points, divided by the number of days in the calendar year; the annual rate for each quarter as the ATO publishes it ('General interest charge (GIC) rates', last updated 4 September 2026)";
+const GIC_RATE: &str = "TAA 1953 s 8AAD(1): the general interest charge rate for a day is the base interest rate for the day plus 7 percentage points, divided by the number of days in the calendar year; the annual rate for each quarter as the ATO publishes it ('General interest charge (GIC) rates', last updated 7 December 2026)";
 const GIC_DAYS: &str = "ITAA 1997 s 5-15 and TAA 1953 s 8AAC(3): GIC for each day from the start of the due day to the end of the last day at whose end any of the amount or its GIC remains unpaid, on the unpaid amount plus unpaid GIC from previous days, so it compounds daily; a payment on a day is applied before that day's charge; worked exactly and rounded half up to the cent once";
-const SIC_RATE: &str = "TAA 1953 Sch 1 s 280-105(2): the base interest rate plus 3 percentage points, divided by the number of days in the calendar year; the annual rate for each quarter as the ATO publishes it ('Shortfall interest charge (SIC) rates', last updated 4 September 2026)";
+const SIC_RATE: &str = "TAA 1953 Sch 1 s 280-105(2): the base interest rate plus 3 percentage points, divided by the number of days in the calendar year; the annual rate for each quarter as the ATO publishes it ('Shortfall interest charge (SIC) rates', last updated 7 December 2026)";
 const SIC_DAYS: &str = "TAA 1953 Sch 1 ss 280-100(1) and (2) and 280-105(1): SIC on the additional income tax for each day from the start of the day the first assessment's tax was due (or the earlier amended assessment's, for a reinstated liability, s 280-100(3)) to the end of the day before notice of the amended assessment, on the additional tax plus SIC from previous days; paying early does not stop it (PS LA 2006/8 paras 75 to 78); worked exactly and rounded half up to the cent once";
 
 /// Half up on a non-negative exact ratio, in cents.

@@ -420,7 +420,7 @@ fn transfer_balance_refusals() {
         (
             tba(
                 &[("2026-07-01", "new_income_stream", "2200000.00")],
-                "2027-01-01",
+                "2027-04-01",
                 "2026-27",
                 false,
             ),
@@ -513,7 +513,7 @@ fn the_concessional_charge_compounds_daily_to_the_day_before_tax_is_due() {
     let late = excess(
         "concessional_charge",
         "2020-21",
-        json!({"additional_tax": "1.00", "tax_due_date": "2027-01-02"}),
+        json!({"additional_tax": "1.00", "tax_due_date": "2027-04-02"}),
     );
     assert_eq!(
         code("excess-contributions", &late),

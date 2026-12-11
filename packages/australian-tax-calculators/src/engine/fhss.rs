@@ -77,10 +77,10 @@ pub fn fhss(args: &FhssArgs) -> Result<Value> {
         );
     }
     // The supported years start with 2018-19, when determinations began.
-    if determined > dates::parse("2026-12-31").expect("date") {
+    if determined > dates::parse("2027-03-31").expect("date") {
         return refuse(
             "fhss.rate_unpublished",
-            "determination_date must be no later than 31 December 2026, the last quarter whose SIC rate the ATO had published when this was built.",
+            "determination_date must be no later than 31 March 2027, the last quarter whose SIC rate the ATO had published when this was built.",
         );
     }
     let (components, detail, basis) = match (args.contributions, args.determination) {

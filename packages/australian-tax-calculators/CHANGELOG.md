@@ -4,6 +4,10 @@
 
 ### Added
 
+- `ato-interest-penalties` and `fhss` add the ATO's published January to March
+  2027 General Interest Charge (`11.93%` annual) and Shortfall Interest Charge
+  (`7.93%` annual) rates (ATO tables last updated 7 December 2026), extending
+  published rate coverage to 31 March 2027.
 - `hire-purchase-schedule` and `chattel-mortgage-schedule` take optional
   `deposit_date` and `trade_in_date`, on or before `start_date` and in its
   income year (or accounting period), and the GST fact `tax_invoices` (`one`
