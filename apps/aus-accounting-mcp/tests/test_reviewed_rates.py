@@ -130,6 +130,7 @@ def test_an_open_ended_record_is_flagged_after_the_day_it_was_last_read():
     # The law sets an income year's figure for the whole year, and a closed period ends itself.
     ("concessional-cap-2026-27", "2027-06-30"),
     ("gic-annual-rate-oct-dec-2026", "2026-12-31"),
+    ("gic-annual-rate-jan-mar-2027", "2027-03-31"),
 ])
 def test_a_record_with_an_end_is_not_flagged(record_id, as_at):
     result = call(record_id, as_at)
@@ -220,7 +221,7 @@ def test_an_impossible_date_is_an_input_error(as_at):
 def test_every_dated_record_answers_at_the_first_date_it_holds_and_returns_itself():
     held = reviewed_rates.records()
 
-    assert len(held) == 74
+    assert len(held) == 75
     for record_id, record in held.items():
         period = record["period"]
         if "as_at" in period:
@@ -239,7 +240,7 @@ def test_the_freshness_report_lists_the_records():
 
     assert dataset["dataset"] == "reviewed_ato_rates"
     assert [period["id"] for period in dataset["effective_periods"]] == ["2025-26", "2026-27"]
-    assert dataset["provenance"] == {"records": 74}
+    assert dataset["provenance"] == {"records": 75}
     assert all(url.startswith("https://www.ato.gov.au/") for url in dataset["sources"])
 
 
