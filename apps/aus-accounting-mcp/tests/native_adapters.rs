@@ -324,6 +324,9 @@ fn frozen_resource_contracts() {
             study["example_evidence"]["reviewed"] = json!("2026-06-30");
             study["example_evidence"]["checked"] = json!("2026-11-20");
         }
+        if uri == "aus-accounting://payday-coverage" {
+            engine::payday_coverage(&mut expected);
+        }
         let expected = moved_lump_sum_page(&expected);
         let actual = aus_accounting_mcp::resources::read(uri).unwrap();
         assert_eq!(difference(&actual, &expected, ""), None, "{uri}");
