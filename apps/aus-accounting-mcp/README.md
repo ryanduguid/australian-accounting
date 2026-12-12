@@ -12,9 +12,10 @@
 Australian accounting tools for Claude, Antigravity, Codex and other MCP clients. The
 server runs on your machine over stdio, needs no API key or account, and makes no
 network calls once installed. For web clients that only accept remote servers (such as
-Claude.ai and ChatGPT connectors), the production Worker `aus-accounting-connector/v0.1.0`
-is live at `https://duguid.com.au/mcp` (7 tools, keyless Streamable HTTP,
-`serve_until=2026-12-31`).
+Claude.ai and ChatGPT connectors), use `https://duguid.com.au/mcp` over Streamable
+HTTP without an API key. The [hosted connector](../../tools/aus-accounting-connector/README.md#deployment-status)
+serves 8 tools. Release `aus-accounting-connector/v0.2.0` refuses tool calls from
+31 March 2027 UTC (`serve_until=2027-03-31`).
 
 Find its published identity in the
 [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.ryanduguid%2Faus-accounting&version=latest).
@@ -140,8 +141,8 @@ codex mcp add aus-accounting -- uvx --from 'aus-accounting-mcp==0.14.2' aus-acco
 The [client setup guide](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/docs/REFERENCE.md#client-setup)
 covers Gemini CLI, VS Code, Zed and others. ChatGPT connectors and the Claude.ai web
 app accept only remote servers; point them at the live production endpoint
-`https://duguid.com.au/mcp` (`aus-accounting-connector/v0.1.0`, 7 tools, keyless
-Streamable HTTP, `serve_until=2026-12-31`).
+`https://duguid.com.au/mcp`. Check the [deployment status](../../tools/aus-accounting-connector/README.md#deployment-status)
+for the current release and its cut-off date.
 
 ## Example requests
 

@@ -1,9 +1,8 @@
 # Aus Accounting MCP core
 
-The tool call of the native Aus Accounting MCP server without a transport, for
-the 7 tools a hosted connector can serve: `calculate_tax_worksheet`,
-`describe_tax_worksheet`, `calc_payday_super_deadline`, `get_div7a_benchmark_rate`, `review_div7a_loan`,
-`refuse_div7a` and `get_data_freshness`. `call(name, arguments)` checks the
+The core runs the [8 hosted tools](../../../tools/aus-accounting-connector/README.md)
+of the native Aus Accounting MCP server without a transport.
+`call(name, arguments)` checks the
 arguments, applies the effective input models, runs the linked engine and
 validates the result against the tool's declared output schema, returning the
 complete `tools/call` result. It reads no clock, file or network and has no MCP
