@@ -460,10 +460,7 @@ mod tests {
         use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
         let cert = include_bytes!("../fixtures/tls/untrusted-loopback.cert.der");
         let key = include_bytes!("../fixtures/tls/untrusted-loopback.key.der");
-        let provider = std::sync::Arc::new(rustls::crypto::ring::default_provider());
-        let config = rustls::ServerConfig::builder_with_provider(provider)
-            .with_safe_default_protocol_versions()
-            .unwrap()
+        let config = rustls::ServerConfig::builder()
             .with_no_client_auth()
             .with_single_cert(
                 vec![CertificateDer::from(cert.to_vec())],
