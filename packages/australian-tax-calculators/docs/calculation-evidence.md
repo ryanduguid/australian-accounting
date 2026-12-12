@@ -7948,6 +7948,36 @@ means the document bytes changed; it does not establish that the rule changed.
 
 ## Charity check
 
+### Comparing the register with an Annual Information Statement
+
+Checked on 12 December 2026 against the [register user notes](https://data.gov.au/data/dataset/b050b242-4487-4306-abf5-07ca073e5594/resource/8687e783-a9de-4431-a8fc-d677bc475c03/download/acnc-registered-charities-dataset-user-notes-dec-2024.pdf)
+(paragraphs 4, 7 and 16 to 21), the [ACNC size thresholds](https://www.acnc.gov.au/tools/topic-guides/charity-size)
+and the [group reporting instructions](https://www.acnc.gov.au/group-annual-information-statement-member-spreadsheets).
+
+1. Record the snapshot date, reporting period and statement version. The weekly
+   register uses the latest statement submitted. A difference from an older
+   statement can reflect timing. The effective registration date and the date
+   the organisation was established are separate fields.
+2. Match the full ABN after removing display spaces and checking the digits.
+   Cross-check the legal name, allowing for case and repeated spaces. Keep the
+   original values. Investigate a changed name or conflicting identifier.
+   Never assign an ABN by name alone or compare group totals with a single
+   member. Keep withheld identifiers and unresolved matches separate.
+3. For the same charity and period, compare annual revenue with the thresholds
+   for that statement. Before the 2022 statement, medium began at $250,000 and
+   large at $1 million. From the 2022 statement, medium begins at $500,000 and
+   large at $3 million. Each lower bound is inclusive. Below the medium
+   threshold the charity is small.
+4. A blank size can mean no statement has been submitted or the value was
+   withheld. Record an explanation only when the evidence supports it.
+   Flag a contradiction only when the entity, period, version and reporting
+   basis agree and the published values still conflict.
+
+The compact lookup retains neither size nor revenue. It cannot perform this
+comparison on its own.
+
+### Snapshot evidence
+
 `charity-check` adds no rate. Read on 24 November 2026 (AEDT): the data.gov.au
 record for `acnc-register` (licence CC BY 3.0 AU; CSV resource last modified
 2026-11-22T17:39:55, 15,227,773 bytes, SHA-256

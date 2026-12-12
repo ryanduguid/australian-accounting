@@ -122,6 +122,33 @@ fn stops_on_a_value_it_cannot_read() {
 }
 
 #[test]
+fn rejects_ambiguous_columns_before_reading_any_charity() {
+    for name in ["ABN", "Charity_Legal_Name", "Registration_Date", "PBI"] {
+        let header = header_line().replace("Charity_Website", name);
+        assert_eq!(
+            rows(&header).unwrap_err(),
+            format!("the header repeats the {name} column")
+        );
+    }
+}
+
+#[test]
+fn a_shared_name_does_not_merge_two_abns_or_fill_a_withheld_one() {
+    let name = "Solomon Fund";
+    let text = file(&[
+        row("23000000004", name, "", &[2]),
+        row("", name, "03/12/2012", &[1]),
+        row("61000000002", name, "03/12/2012", &[14]),
+    ]);
+    let read = rows(&text).unwrap();
+    assert_eq!((read.withheld, read.kept.len()), (1, 2));
+    assert_eq!(read.kept[0].0, "23000000004");
+    assert_eq!(read.kept[0].2, None);
+    assert_eq!(read.kept[1].0, "61000000002");
+    assert_eq!(read.kept[1].3, [14]);
+}
+
+#[test]
 fn stops_on_a_layout_it_cannot_read() {
     assert_stops(vec![
         (
