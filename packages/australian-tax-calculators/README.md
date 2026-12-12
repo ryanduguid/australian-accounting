@@ -47,9 +47,8 @@ are the retired Python package; see Install for the releases after 1.4.0.
 
 ## Install
 
-These commands install 2.1.1, the latest calculators release (paired with `main`;
-for the published MCP server 0.14.2 release, install 2.0.0).
-For an existing MCP installation, use the calculator version its release pins.
+These commands install 2.1.1, the version required by `aus-accounting-mcp`
+0.15.0. If you are staying on MCP server 0.14.2, keep calculators 2.0.0.
 
 Each `australian-tax-calculators/v*` release on GitHub Releases carries the
 executable for x86_64 Linux (static, musl) and x86_64 Windows, built and
