@@ -53,16 +53,16 @@ The listing identifies the distribution; it does not prove a client's installed 
 Requires Python 3.14+ and [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uvx --from 'aus-accounting-mcp==0.14.2' aus-accounting-mcp
+uvx --from 'aus-accounting-mcp==0.15.0' aus-accounting-mcp
 ```
 
-This selects the published [0.14.2 release](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v0.14.2).
+This selects the [0.15.0 release](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v0.15.0).
 The source checkout may be ahead of the published release. The pin selects the
 server version; it does not lock every transitive dependency.
 
-The tax worksheets on `main` use the `australian-tax-calculators` 2.1.1
-executable, which `uvx` does not install (published `aus-accounting-mcp` 0.14.2
-still expects 2.0.0). On x86_64 Linux, one command downloads 2.1.1
+The tax worksheets in 0.15.0 require the `australian-tax-calculators` 2.1.1
+executable. Install it separately when using `uvx`. If you are staying on
+0.14.2, keep calculators 2.0.0. On x86_64 Linux, one command downloads 2.1.1
 from the [australian-tax-calculators/v2.1.1 release](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.1.1),
 verifies it and adds its folder to `PATH`:
 
@@ -108,7 +108,7 @@ From 0.8.0, each release also has an MCP Bundle for Claude Desktop: download
 `aus-accounting-mcp-<version>.mcpb` from the
 [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true)
 and open it with Claude Desktop. On first launch uv installs the pinned server from
-PyPI and resolves its dependencies. The 0.14.2 bundle includes the pinned calculators
+PyPI and resolves its dependencies. The 0.15.0 bundle includes the pinned calculators
 executable for x86-64 Linux and Windows. On other platforms, build the calculators
 from source as described under Install and make them available to Claude Desktop.
 Use the bundle release's `SHA256SUMS` and GitHub attestation to verify the file.
@@ -124,7 +124,7 @@ Copy Config File Path names):
   "mcpServers": {
     "aus-accounting": {
       "command": "uvx",
-      "args": ["--from", "aus-accounting-mcp==0.14.2", "aus-accounting-mcp"]
+      "args": ["--from", "aus-accounting-mcp==0.15.0", "aus-accounting-mcp"]
     }
   }
 }
@@ -134,8 +134,8 @@ Copy Config File Path names):
 or from a terminal:
 
 ```bash
-claude mcp add --scope user aus-accounting -- uvx --from 'aus-accounting-mcp==0.14.2' aus-accounting-mcp
-codex mcp add aus-accounting -- uvx --from 'aus-accounting-mcp==0.14.2' aus-accounting-mcp
+claude mcp add --scope user aus-accounting -- uvx --from 'aus-accounting-mcp==0.15.0' aus-accounting-mcp
+codex mcp add aus-accounting -- uvx --from 'aus-accounting-mcp==0.15.0' aus-accounting-mcp
 ```
 
 The [client setup guide](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/docs/REFERENCE.md#client-setup)
@@ -273,12 +273,12 @@ Release `aus-accounting-mcp==0.5.0` provides 14 worksheets through
 `australian-tax-calculators==0.2.0`, including Schedule 8 study-loan withholding,
 the bounded annual Medicare levy, LITO and Division 293. The preceding 0.4.0
 release provides 10 through calculators 0.1.8. From 0.10.0 the 14 run through the
-`australian-tax-calculators` 1.0.0 executable instead. Release 0.11.0 serves all 66 kinds in the 1.1.0 catalogue, 0.12.0 all 102 in the 1.2.0 catalogue, 0.13.0 all 148 in the 1.4.0 catalogue, and 0.14.0, 0.14.1 and 0.14.2 all 179 in the 2.0.0 catalogue. See the
+`australian-tax-calculators` 1.0.0 executable instead. Release 0.11.0 serves all 66 kinds in the 1.1.0 catalogue, 0.12.0 all 102 in the 1.2.0 catalogue, 0.13.0 all 148 in the 1.4.0 catalogue, and 0.14.0 to 0.14.2 all 179 in the 2.0.0 catalogue. Release 0.15.0 serves all 179 in the 2.1.1 catalogue. See the
 [worksheet release verification](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/docs/worksheet-release.md) for the installed
 package checks.
 
 [Release notes](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/RELEASE_NOTES.md),
-[v0.14.2 release record](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v0.14.2),
+[v0.15.0 release record](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v0.15.0),
 [CITATION.cff](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/CITATION.cff).
 
 <sub>Not tax, legal or financial advice. Payday Super and Division 7A reviews are experimental and need human review before consequential accounting action; fixtures are not a lodgement. Ryan Duguid is not a registered tax agent or BAS agent. Support covers software issues reproduced with fabricated data: do not send taxpayer information or ask for advice, return preparation, tax-treatment confirmation or lodgement. See [DISCLAIMER.md](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/DISCLAIMER.md).</sub>

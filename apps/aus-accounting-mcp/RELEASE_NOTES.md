@@ -1,3 +1,17 @@
+# v0.15.0
+
+## Changed
+
+- Pairs all 179 tax and super worksheets with `australian-tax-calculators`
+  2.1.1. Install that executable alongside the server when using `uvx`.
+  Keep calculators 2.0.0 with server 0.14.2.
+- Includes the January to March 2027 general interest charge and shortfall
+  interest charge rates through that engine. The hire purchase and chattel
+  mortgage schedules also accept optional `deposit_date`, `trade_in_date`
+  and `tax_invoices` inputs.
+- Lists the hosted connector alongside the local package in the MCP Registry
+  metadata. The connector offers 8 tools. Local folders stay on your machine.
+
 # v0.14.2
 
 ## Changed
