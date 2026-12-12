@@ -1359,14 +1359,21 @@ rates' and 'Shortfall interest charge (SIC) rates' (both last updated
 entities - penalties' (1 July 2026); PS LA 2006/8, 2011/19, 2011/23 and
 2012/5; MT 2008/2 and MT 2012/3.
 
-The GIC table holds 110 quarters, 1 July 1999 to 31 December 2026, and equals
+The November check covered 110 GIC quarters from 1 July 1999 to 31 December
+2026. Those rates matched
 the site's `rates/general-interest-charge/general-interest-charge-rates.csv`
-value for value. The SIC table holds 87 quarters from 1 April 2005, each the
+value for value. The 87 SIC quarters from 1 April 2005 each used the
 GIC rate less 4 points, as ss 8AAD(1) and 280-105(2) imply. The base interest
 rate is the GIC rate less 7 points; the ATO's credit interest page publishes
 1 July 2023 to 30 September 2026, and all 13 of its quarters agree. October
-to December 2026 (4.51%) is not yet on that page; it is both 11.51 - 7 and
-SIC's 7.51 - 3.
+to December 2026 (4.51%) was absent from that page at the November check.
+It equals both 11.51 less 7 and 7.51 less 3.
+
+The ATO updated both quarterly tables on 7 December 2026. The quarter
+ending 31 March 2027 brings the tables to 111 GIC quarters and 88 SIC
+quarters. The [GIC rate](https://www.ato.gov.au/tax-rates-and-codes/general-interest-charge-rates)
+is 11.93% and the [SIC rate](https://www.ato.gov.au/tax-rates-and-codes/shortfall-interest-charge-rates)
+is 7.93%. The figures were checked again on 13 December 2026.
 
 GIC follows the site's GIC payment plan oracle (`scripts/tests/calculator_oracle.rs`
 in `ryanduguid/ryanduguid.github.io`): exact daily compounding, each payment

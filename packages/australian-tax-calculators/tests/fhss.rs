@@ -264,7 +264,14 @@ fn sue_has_17_percent_withheld() {
     assert_eq!(r["withholding_basis"], "reg_53A_1_b");
     assert_eq!(r["associated_earnings_basis"], "stated");
     let catalogue = api::evaluate("worksheet-catalogue", &json!({})).unwrap();
-    let mut facts = catalogue["fhss"]["example"]["facts"].clone();
+    let entry = &catalogue["fhss"];
+    for field in [
+        &entry["scope"],
+        &entry["required_inputs"]["determination_date"],
+    ] {
+        assert!(field.as_str().unwrap().contains("31 March 2027"));
+    }
+    let mut facts = entry["example"]["facts"].clone();
     facts.as_object_mut().unwrap().remove("kind");
     assert_eq!(run(&facts)["amounts"]["tax_withheld"], "1589.00");
 }

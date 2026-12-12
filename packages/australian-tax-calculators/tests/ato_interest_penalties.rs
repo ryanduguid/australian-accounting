@@ -223,6 +223,13 @@ fn gic_takes_each_quarters_rate_at_its_boundary() {
 }
 
 #[test]
+fn gic_catalogue_identifies_the_last_day_with_a_published_rate() {
+    let catalogue = api::evaluate("worksheet-catalogue", &json!({})).unwrap();
+    let rate = &catalogue["ato_interest_penalties"]["optional_inputs"]["assumed_annual_rate"];
+    assert!(rate.as_str().unwrap().contains("after 31 March 2027"));
+}
+
+#[test]
 fn gic_refuses_days_without_a_rate_and_bad_payments() {
     let after = json!({"amount": "100.00", "due_date": "2027-03-01", "to": "2027-04-01"});
     assert_eq!(

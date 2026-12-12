@@ -452,12 +452,12 @@ fn transfer_balance_refusals() {
     assert_eq!(code("transfer-balance", &flag), "input.field_unknown");
 }
 
-/// The last published GIC day, 31 December 2026, still earns.
+/// The last published GIC day, 31 March 2027, still earns.
 #[test]
 fn excess_runs_to_the_last_published_rate() {
     let out = run(
-        &[("2026-12-31", "new_income_stream", "2100000.01")],
-        "2026-12-31",
+        &[("2027-03-31", "new_income_stream", "2100000.01")],
+        "2027-03-31",
         "2026-27",
     );
     assert_eq!(out["excess_periods"][0]["days"], 1);
