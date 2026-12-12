@@ -59,19 +59,20 @@ This selects the published [0.14.2 release](https://github.com/ryanduguid/austra
 The source checkout may be ahead of the published release. The pin selects the
 server version; it does not lock every transitive dependency.
 
-The tax worksheets use the `australian-tax-calculators` 2.0.0
-executable, which `uvx` does not install. On x86_64 Linux, one command downloads it
-from the [australian-tax-calculators/v2.0.0 release](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.0.0),
+The tax worksheets on `main` use the `australian-tax-calculators` 2.1.1
+executable, which `uvx` does not install (published `aus-accounting-mcp` 0.14.2
+still expects 2.0.0). On x86_64 Linux, one command downloads 2.1.1
+from the [australian-tax-calculators/v2.1.1 release](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.1.1),
 verifies it and adds its folder to `PATH`:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.0.0 --modify-path
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.1.1 --modify-path
 ```
 
 In PowerShell on x86_64 Windows:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.0.0 -ModifyPath
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.1.1 -ModifyPath
 ```
 
 Both need the [GitHub CLI](https://cli.github.com/), with no sign-in, and install nothing
