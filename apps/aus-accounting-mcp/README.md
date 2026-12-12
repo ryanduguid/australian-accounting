@@ -12,9 +12,10 @@
 Australian accounting tools for Claude, Antigravity, Codex and other MCP clients. The
 server runs on your machine over stdio, needs no API key or account, and makes no
 network calls once installed. For web clients that only accept remote servers (such as
-Claude.ai and ChatGPT connectors), the production Worker `aus-accounting-connector/v0.1.0`
-is live at `https://duguid.com.au/mcp` (7 tools, keyless Streamable HTTP,
-`serve_until=2026-12-31`).
+Claude.ai and ChatGPT connectors), use `https://duguid.com.au/mcp` over Streamable
+HTTP without an API key. The [hosted connector](https://github.com/ryanduguid/australian-accounting/blob/main/tools/aus-accounting-connector/README.md#deployment-status)
+serves 8 tools. Release `aus-accounting-connector/v0.2.0` refuses tool calls from
+31 March 2027 UTC (`serve_until=2027-03-31`).
 
 Find its published identity in the
 [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.ryanduguid%2Faus-accounting&version=latest).
@@ -52,26 +53,27 @@ The listing identifies the distribution; it does not prove a client's installed 
 Requires Python 3.14+ and [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uvx --from 'aus-accounting-mcp==0.14.2' aus-accounting-mcp
+uvx --from 'aus-accounting-mcp==0.15.0' aus-accounting-mcp
 ```
 
-This selects the published [0.14.2 release](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v0.14.2).
+This selects the [0.15.0 release](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v0.15.0).
 The source checkout may be ahead of the published release. The pin selects the
 server version; it does not lock every transitive dependency.
 
-The tax worksheets use the `australian-tax-calculators` 2.0.0
-executable, which `uvx` does not install. On x86_64 Linux, one command downloads it
-from the [australian-tax-calculators/v2.0.0 release](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.0.0),
+The tax worksheets in 0.15.0 require the `australian-tax-calculators` 2.1.1
+executable. Install it separately when using `uvx`. If you are staying on
+0.14.2, keep calculators 2.0.0. On x86_64 Linux, one command downloads 2.1.1
+from the [australian-tax-calculators/v2.1.1 release](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.1.1),
 verifies it and adds its folder to `PATH`:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.0.0 --modify-path
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.1.1 --modify-path
 ```
 
 In PowerShell on x86_64 Windows:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.0.0 -ModifyPath
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.1.1 -ModifyPath
 ```
 
 Both need the [GitHub CLI](https://cli.github.com/), with no sign-in, and install nothing
@@ -106,7 +108,7 @@ From 0.8.0, each release also has an MCP Bundle for Claude Desktop: download
 `aus-accounting-mcp-<version>.mcpb` from the
 [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true)
 and open it with Claude Desktop. On first launch uv installs the pinned server from
-PyPI and resolves its dependencies. The 0.14.2 bundle includes the pinned calculators
+PyPI and resolves its dependencies. The 0.15.0 bundle includes the pinned calculators
 executable for x86-64 Linux and Windows. On other platforms, build the calculators
 from source as described under Install and make them available to Claude Desktop.
 Use the bundle release's `SHA256SUMS` and GitHub attestation to verify the file.
@@ -122,25 +124,25 @@ Copy Config File Path names):
   "mcpServers": {
     "aus-accounting": {
       "command": "uvx",
-      "args": ["--from", "aus-accounting-mcp==0.14.2", "aus-accounting-mcp"]
+      "args": ["--from", "aus-accounting-mcp==0.15.0", "aus-accounting-mcp"]
     }
   }
 }
 ```
 
-[Add to Cursor](https://cursor.com/en/install-mcp?name=aus-accounting&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJhdXMtYWNjb3VudGluZy1tY3A9PTAuMTQuMiIsImF1cy1hY2NvdW50aW5nLW1jcCJdfQ==),
+[Add to Cursor](https://cursor.com/en/install-mcp?name=aus-accounting&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJhdXMtYWNjb3VudGluZy1tY3A9PTAuMTUuMCIsImF1cy1hY2NvdW50aW5nLW1jcCJdfQ==),
 or from a terminal:
 
 ```bash
-claude mcp add --scope user aus-accounting -- uvx --from 'aus-accounting-mcp==0.14.2' aus-accounting-mcp
-codex mcp add aus-accounting -- uvx --from 'aus-accounting-mcp==0.14.2' aus-accounting-mcp
+claude mcp add --scope user aus-accounting -- uvx --from 'aus-accounting-mcp==0.15.0' aus-accounting-mcp
+codex mcp add aus-accounting -- uvx --from 'aus-accounting-mcp==0.15.0' aus-accounting-mcp
 ```
 
 The [client setup guide](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/docs/REFERENCE.md#client-setup)
 covers Gemini CLI, VS Code, Zed and others. ChatGPT connectors and the Claude.ai web
 app accept only remote servers; point them at the live production endpoint
-`https://duguid.com.au/mcp` (`aus-accounting-connector/v0.1.0`, 7 tools, keyless
-Streamable HTTP, `serve_until=2026-12-31`).
+`https://duguid.com.au/mcp`. Check the [deployment status](https://github.com/ryanduguid/australian-accounting/blob/main/tools/aus-accounting-connector/README.md#deployment-status)
+for the current release and its cut-off date.
 
 ## Example requests
 
@@ -271,12 +273,12 @@ Release `aus-accounting-mcp==0.5.0` provides 14 worksheets through
 `australian-tax-calculators==0.2.0`, including Schedule 8 study-loan withholding,
 the bounded annual Medicare levy, LITO and Division 293. The preceding 0.4.0
 release provides 10 through calculators 0.1.8. From 0.10.0 the 14 run through the
-`australian-tax-calculators` 1.0.0 executable instead. Release 0.11.0 serves all 66 kinds in the 1.1.0 catalogue, 0.12.0 all 102 in the 1.2.0 catalogue, 0.13.0 all 148 in the 1.4.0 catalogue, and 0.14.0, 0.14.1 and 0.14.2 all 179 in the 2.0.0 catalogue. See the
+`australian-tax-calculators` 1.0.0 executable instead. Release 0.11.0 serves all 66 kinds in the 1.1.0 catalogue, 0.12.0 all 102 in the 1.2.0 catalogue, 0.13.0 all 148 in the 1.4.0 catalogue, and 0.14.0 to 0.14.2 all 179 in the 2.0.0 catalogue. Release 0.15.0 serves all 179 in the 2.1.1 catalogue. See the
 [worksheet release verification](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/docs/worksheet-release.md) for the installed
 package checks.
 
 [Release notes](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/RELEASE_NOTES.md),
-[v0.14.2 release record](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v0.14.2),
+[v0.15.0 release record](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v0.15.0),
 [CITATION.cff](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/CITATION.cff).
 
 <sub>Not tax, legal or financial advice. Payday Super and Division 7A reviews are experimental and need human review before consequential accounting action; fixtures are not a lodgement. Ryan Duguid is not a registered tax agent or BAS agent. Support covers software issues reproduced with fabricated data: do not send taxpayer information or ask for advice, return preparation, tax-treatment confirmation or lodgement. See [DISCLAIMER.md](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/DISCLAIMER.md).</sub>

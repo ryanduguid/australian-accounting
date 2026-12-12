@@ -1,5 +1,5 @@
 # The worksheet kinds the hosted connector serves, from the released
-# australian-tax-calculators 2.0.0 (tag australian-tax-calculators/v2.0.0,
+# australian-tax-calculators 2.1.1 (tag australian-tax-calculators/v2.1.1,
 # engine.rs KINDS). Cargo.toml links the engine at that tag, and a test holds
 # this list to the linked version. build.rs serves only these, and fails if the
 # linked engine lacks one. Kinds and fixes on main join with the next
@@ -31,18 +31,9 @@
 #   long_service_leave
 #   help_indexation
 #   foreign_pension_upp
-#
-# Not served: 3 released kinds whose 2.0.0 result can be wrong where main has
-# since been corrected. payroll_tax_group takes an omitted interstate_wages as
-# nil in Victoria, Queensland, Western Australia, South Australia and the ACT,
-# so it can find no member liable; gst_error_correction neither starts the
-# debit error time limit the day after the earlier return's due date nor moves
-# it off a weekend or public holiday; rental_property accepts an
-# ownership_share over 10 decimal places and can be a cent out. They join with
-# the next calculators release:
-#   payroll_tax_group
-#   gst_error_correction
-#   rental_property
+payroll_tax_group
+gst_error_correction
+rental_property
 gst
 gst_margin_scheme
 gst_food_retailer_sam

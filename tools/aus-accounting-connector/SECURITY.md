@@ -9,7 +9,7 @@ that the Worker makes no outbound request and that workerd's output never holds
 a request body.
 
 There is no sign-in and no session. Anyone who can reach the route can call the
-7 tools, so the admission limits are the boundary:
+[hosted tools](README.md). The following limits apply to each request.
 
 - Cloudflare Workers Free applies a 10 ms CPU allowance per invocation. Free
   deployments omit custom CPU limits.

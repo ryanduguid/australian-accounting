@@ -18,13 +18,13 @@ const endpoint = () => new URL('/mcp', worker.url).href;
 
 test('the live check passes against the built Worker', async () => {
   assert.match(endpoint(), /^http:\/\/(127\.0\.0\.1|localhost):\d+\/mcp$/);
-  const result = await check(endpoint(), 'aus-accounting-connector/v0.1.0');
+  const result = await check(endpoint(), 'aus-accounting-connector/v0.2.0');
   assert.equal(result.cases, 32);
-  assert.match(result.release, /^aus-accounting-connector\/v0\.1\.0; /);
+  assert.match(result.release, /^aus-accounting-connector\/v0\.2\.0; /);
 });
 
 test('the live check fails on another release name', async () => {
-  await assert.rejects(check(endpoint(), 'aus-accounting-connector/v0.2.0'), /release is/);
+  await assert.rejects(check(endpoint(), 'aus-accounting-connector/v0.3.0'), /release is/);
 });
 
 test('the live check fails when one result differs', async () => {

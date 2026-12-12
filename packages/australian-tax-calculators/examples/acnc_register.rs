@@ -17,12 +17,12 @@
 //! ```
 //!
 //! It keeps the ABN, legal name, registration date and the 14 subtype columns
-//! of each charity with an ABN, sorted by ABN, and counts and drops a row
-//! whose ABN is withheld (blank) or fails the check digit test (the dataset
-//! of 22 November 2026 gives 2 ACNC groups an 11-digit number that is not an
-//! ABN), since `charity-check` refuses such a number before any lookup. It keeps no address, website, size,
+//! of each charity with a valid ABN, sorted by ABN. The reader counts and
+//! drops blank and invalid ABNs separately. It never fills either from a name.
+//! See the charity check in docs/calculation-evidence.md for comparisons
+//! with Annual Information Statements. It keeps no address, website, size,
 //! responsible persons, financial year, operating location or beneficiary
-//! column. It stops on: a header without the expected columns, a row with
+//! column. It stops on a missing or repeated required column, a row with
 //! another number of fields or an unclosed quote, a duplicate ABN, a registration date other
 //! than blank or DD/MM/YYYY, or a subtype cell other than blank or Y.
 use serde_json::json;
@@ -154,10 +154,15 @@ fn records<'a>(lines: impl Iterator<Item = &'a str>) -> Result<Vec<(usize, Strin
 }
 
 fn column(header: &[String], name: &str) -> Result<usize> {
-    header
+    let mut matches = header
         .iter()
-        .position(|h| h == name)
-        .ok_or_else(|| format!("the header has no {name} column"))
+        .enumerate()
+        .filter_map(|(i, h)| (h == name).then_some(i));
+    match (matches.next(), matches.next()) {
+        (Some(i), None) => Ok(i),
+        (None, _) => Err(format!("the header has no {name} column")),
+        _ => Err(format!("the header repeats the {name} column")),
+    }
 }
 
 type Row = (String, String, Option<String>, Vec<usize>);

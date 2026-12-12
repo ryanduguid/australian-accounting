@@ -5,19 +5,19 @@ name = "aus-accounting-mcp-core"
 version = "1.0.0"
 edition = "2024"
 rust-version = "1.99"
-description = "Transport-free tool calls of the native Aus Accounting MCP server for its 7 hosted tools"
+description = "Transport-free calls to the hosted tools of the native Aus Accounting MCP server"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/ryanduguid/australian-accounting"
 publish = false
 
 [dependencies]
 div7a-loan-review = { path = "../../../packages/div7a-loan-review" }
-australian-tax-calculators = { git = "https://github.com/ryanduguid/australian-accounting", tag = "australian-tax-calculators/v2.0.0" }
+australian-tax-calculators = { git = "https://github.com/ryanduguid/australian-accounting", tag = "australian-tax-calculators/v2.1.1" }
 payday-super-checker = { path = "../../../packages/payday-super-checker" }
 jiff = { version = "1.0.0", default-features = false, features = ["std"] }
 regex = "=1.13.1"
 serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
 
 [build-dependencies]
-australian-tax-calculators = { git = "https://github.com/ryanduguid/australian-accounting", tag = "australian-tax-calculators/v2.0.0" }
+australian-tax-calculators = { git = "https://github.com/ryanduguid/australian-accounting", tag = "australian-tax-calculators/v2.1.1" }
 serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
