@@ -10,6 +10,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { closeSync, openSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { EOL } from 'node:os';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { mcpHandle, paygWithholding } from '../pkg/payg_withholding_npm.js';
@@ -58,7 +59,7 @@ for (const [file, years] of [
           const input = JSON.stringify({ earnings, pay_period: period, scale, year, scope_confirmed: true });
           const wasm = paygWithholding(input);
           assert.equal(JSON.parse(wasm).amounts.withholding, `${withheld[column]}.00`, `${year} ${line} scale ${scale}`);
-          same({ status: 0, stdout: `${wasm}\n`, stderr: '' }, native([], input), `${year} ${line} scale ${scale}`);
+          same({ status: 0, stdout: `${wasm}${EOL}`, stderr: '' }, native([], input), `${year} ${line} scale ${scale}`);
           checked += 1;
         }
       }
