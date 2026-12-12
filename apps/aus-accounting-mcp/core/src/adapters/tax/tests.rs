@@ -356,7 +356,7 @@ fn serves_exactly_the_released_kinds() {
     assert_eq!(catalogue.as_object().unwrap().len(), released.len());
 }
 
-/// Each of the 25 released kinds the list keeps out is an engine kind that both
+/// Each of the 22 released kinds the list keeps out is an engine kind that both
 /// tools refuse, even with its own catalogue example; with the served kinds they
 /// make up the whole release.
 #[test]
@@ -367,7 +367,7 @@ fn refuses_each_unserved_released_kind() {
         .lines()
         .filter_map(|line| line.strip_prefix("#   "))
         .collect();
-    assert_eq!(unserved.len(), 25);
+    assert_eq!(unserved.len(), 22);
     assert_eq!(
         super::kinds().count() + unserved.len(),
         engine.as_object().unwrap().len()
