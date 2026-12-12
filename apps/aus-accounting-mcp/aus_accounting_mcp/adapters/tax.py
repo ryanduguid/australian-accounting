@@ -34,11 +34,11 @@ from ..errors import InputError
 
 CALCULATORS = "australian-tax-calculators"
 #: The only calculators release this server accepts.
-CALCULATORS_VERSION = "2.1.0"
+CALCULATORS_VERSION = "2.1.1"
 #: The release-policy commit whose release-binary.yml signed that release, as its
 #: attestations record it. Change it with CALCULATORS_VERSION, not with the
 #: calculators workflow's pin: a release keeps the signer it was cut with.
-CALCULATORS_SIGNER = "e645c9aec7653b7d01ced6a3745d4ec4452565f2"
+CALCULATORS_SIGNER = "c86cd15102fbf27987a4559ba0128053d2483f8e"
 #: SHA-256 of the executables in that release's x86_64 Linux and Windows archives,
 #: whose own digests its SHA256SUMS lists. Change them with CALCULATORS_VERSION.
 #: Until the release is verified, source builds require an operator-supplied digest.

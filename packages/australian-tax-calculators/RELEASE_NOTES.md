@@ -1,3 +1,15 @@
+# v2.1.1
+
+`v2.1.0` was not published after GitHub's `windows-latest` runner image removed
+`unzip` during binary packaging. `v2.1.1` pins `ryanduguid/release-policy`
+`v0.12.1` (`c86cd151`) and ships all `v2.1.0` changes: January to March 2027
+ATO GIC (11.93% annual) and SIC (7.93% annual) rates through 31 March 2027,
+plus optional `deposit_date`, `trade_in_date` and `tax_invoices` inputs for
+`hire-purchase-schedule` and `chattel-mortgage-schedule`.
+
+GitHub Releases provides attested x86-64 Linux and Windows executables, and
+PyPI wheels wrap those same executables.
+
 # v2.1.0
 
 `ato-interest-penalties` and `fhss` add the ATO's published January to March
