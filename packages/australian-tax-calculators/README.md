@@ -460,9 +460,9 @@ DI2026-157).
 
 | Worksheet | Period and boundary |
 | --- | --- |
-| Transfer balance | `year` is the financial year of `to`, 2017-18 to 2026-27; one person's account from 1 July 2017 with the general cap of each year and GIC days to 31 December 2026, the last published quarter; established events and values; an estimate before any determination |
-| Excess contributions | The concessional contributions charge for 2013-14 to 2020-21, on days to 31 December 2026; the non-concessional release for contributions years 2013-14 to 2025-26, released in full; established excess, tax and dates; estimates of the determination |
-| ATO penalties and interest | `year` is the financial year of the question's end date, 2020-21 to 2027-28; GIC days from 1 July 1999 and SIC days from 1 April 2005 to 31 December 2026, the last published quarter, and GIC days after it at a stated assumed rate; penalty units from 28 December 2012; established behaviour, positions, disclosures, size and entitlement facts; amounts before remission |
+| Transfer balance | `year` is the financial year of `to`, 2017-18 to 2026-27; one person's account from 1 July 2017 with the general cap of each year and GIC days to 31 March 2027, the last published quarter; established events and values; an estimate before any determination |
+| Excess contributions | The concessional contributions charge for 2013-14 to 2020-21, on days to 31 March 2027; the non-concessional release for contributions years 2013-14 to 2025-26, released in full; established excess, tax and dates; estimates of the determination |
+| ATO penalties and interest | `year` is the financial year of the question's end date, 2020-21 to 2027-28; GIC days from 1 July 1999 and SIC days from 1 April 2005 to 31 March 2027, the last published quarter, and GIC days after it at a stated assumed rate; penalty units from 28 December 2012; established behaviour, positions, disclosures, size and entitlement facts; amounts before remission |
 | Luxury car tax | Tax periods in 2019-20 to 2026-27, the years from the $10,000 refunds to the last thresholds the ATO publishes, with supplies from 2012-13 for adjustments; established cars, values, ratings, quotes and refund conditions |
 | GST | 2025-26 to 2027-28, one ordinary taxable supply at 10%; no classification or BAS |
 | Fuel tax credits | 2022-23 to 2026-27, fuel acquired from 1 July 2022 to 31 January 2027 at the ATO's 16 published rate periods; established entitlement, fuel, quantity and use |
@@ -512,7 +512,7 @@ DI2026-157).
 | FBT tax-exempt body entertainment | Years ended 31 March 2026 and 2027; established non-deductible entertainment expenditure, actual or per head |
 | FBT meal entertainment register | Years ended 31 March 2026 and 2027; one 12 week register's period, entries and validity years, with the 20% rule from the yearly expenses given; not whether the period is representative or an entry false |
 | FBT minor benefits | Years ended 31 March 2026 and 2027; one benefit's established category, notional taxable value and s 58P(1)(f) criteria, weighed as TR 2007/12's examples weigh them |
-| First Home Super Saver scheme | Determinations made from 1 July 2018 to 31 December 2026; established eligibility and eligible employer voluntary and personal contributions from 1 July 2017, with no excess contributions; associated earnings an estimate |
+| First Home Super Saver scheme | Determinations made from 1 July 2018 to 31 March 2027; established eligibility and eligible employer voluntary and personal contributions from 1 July 2017, with no excess contributions; associated earnings an estimate |
 | PPSR timing | Registrations, possession or attachment and security agreements in 2025-26 and 2026-27, ACT legal time; s 588FL critical times from 1 July 2025 to 30 June 2027; the public holidays the count spans as listed by the caller |
 | FBT entertainment classifier | Years ended 31 March 2026 and 2027; an ordinary taxable employer's entertainment expense lines with established facts, split per head between attendee classes; no tax-exempt bodies, Subdivision 32-B exceptions, salary packaging or reportable fringe benefits amounts |
 | Depreciation | 2020-21 to 2026-27 (temporary full expensing and backing business investment flagged, not applied), an ordinary tangible Division 40 asset's start year, or a later year from its established opening adjustable value; established life and use |
@@ -865,7 +865,7 @@ debits under regulations, and the Commissioner's excess transfer balance
 determinations, commutation authorities and non-commutable notices. It also
 refuses an event before 1 July 2017 or after `to`, an account whose first day
 has no credit (`transfer_balance.date_order`), a day with excess after
-31 December 2026, the last published GIC quarter
+31 March 2027, the last published GIC quarter
 (`transfer_balance.rate_unpublished`), and a 2017 excess that s 294-30 may
 yet remove (`transfer_balance.transition_undecided`).
 
@@ -1503,7 +1503,7 @@ See [calculation evidence](docs/calculation-evidence.md#fbt-minor-benefit-check)
 
 `fhss` works out a first home super saver determination's components and
 what its release pays and costs, for a determination made from 1 July 2018 to
-31 December 2026 (`year` is its financial year). Give one of:
+31 March 2027 (`year` is its financial year). Give one of:
 
 - `contributions`, to estimate the determination: each with `date`, `amount`
   and `kind`, `employer_voluntary` (salary sacrifice or another employer
@@ -1625,7 +1625,7 @@ refused with `ato_interest_penalties.year_mismatch`. Dates are `YYYY-MM-DD`.
   still unpaid at the end of the day (s 8AAC(3)), a payment that day applied
   first. It is worked exactly and rounded half up to the cent once, as the
   site's GIC payment plan oracle does: `gic`, `paid` and `balance`, with each
-  stretch of days at one rate. Days after 31 December 2026 need
+  stretch of days at one rate. Days after 31 March 2027 need
   `assumed_annual_rate` (a percentage), and the result counts them in
   `assumed_days`. End date: `to`.
 - `sic`: `amount` of additional income tax, the first assessment's

@@ -1394,7 +1394,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         "fbt_minor_benefit_check" => vec!["2026", "2027"],
         // The financial years of the determination day: determinations began
         // on 1 July 2018, and the last published SIC quarter ends on
-        // 31 December 2026.
+        // 31 March 2027.
         "fhss" => vec![
             "2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26",
             "2026-27",
@@ -1618,7 +1618,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // The question's end date. GIC days run back to 1 July 1999 and SIC
         // days to 1 April 2005; the penalty unit holds at $364 until the next
         // indexation day, 1 July 2029 (Crimes Act s 4AA(3)); GIC days after
-        // 31 December 2026 need an assumed rate.
+        // 31 March 2027 need an assumed rate.
         "ato_interest_penalties" => vec![
             "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27", "2027-28",
         ],
@@ -1630,7 +1630,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         ],
         // The charge's or contributions' year: the charge runs from 2013-14 to
         // 2020-21, and the release needs every base rate of the year, published
-        // to 31 December 2026.
+        // to 31 March 2027.
         "excess_contributions" => vec![
             "2013-14", "2014-15", "2015-16", "2016-17", "2017-18", "2018-19", "2019-20", "2020-21",
             "2021-22", "2022-23", "2023-24", "2024-25", "2025-26",
@@ -2039,7 +2039,7 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
         ),
         "fhss" => (
             "2026-11-20",
-            "TAA 1953 Sch 1 ss 12-460, 131-5, 131-10, 138-10, 138-25, 138-30, 138-35, 138-40 and 280-105, and ITAA 1997 ss 313-20, 313-25, 313-50 and 313-60, from the ATO's legal database; Taxation Administration Regulations 2017 reg 53A, compilation 18 (14 November 2026); Treasury Laws Amendment (2023 Measures No. 3) Act 2023 Sch 4 items 28 and 30, as made; GN 2024/1 sections 1 to 7 and examples 6, 7 and 11 to 13; the ATO's 'About FHSS release amounts' (Mary), 'FHSS tax assessment' and 'Shortfall interest charge (SIC) rates' (last updated 4 September 2026) pages",
+            "TAA 1953 Sch 1 ss 12-460, 131-5, 131-10, 138-10, 138-25, 138-30, 138-35, 138-40 and 280-105, and ITAA 1997 ss 313-20, 313-25, 313-50 and 313-60, from the ATO's legal database; Taxation Administration Regulations 2017 reg 53A, compilation 18 (14 November 2026); Treasury Laws Amendment (2023 Measures No. 3) Act 2023 Sch 4 items 28 and 30, as made; GN 2024/1 sections 1 to 7 and examples 6, 7 and 11 to 13; the ATO's 'About FHSS release amounts' (Mary), 'FHSS tax assessment' and 'Shortfall interest charge (SIC) rates' (quarterly tables updated 7 December 2026) pages",
         ),
         "fbt_entertainment_classifier" => (
             "2026-11-16",
@@ -2055,11 +2055,11 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
         ),
         "ato_interest_penalties" => (
             "2026-11-22",
-            "TAA 1953 ss 8AAC and 8AAD and Sch 1 ss 280-100, 280-105, 284-75, 284-80, 284-85, 284-90, 284-220, 284-224, 284-225, 286-75, 286-80 and 298-20, ITAA 1997 s 5-15 and Crimes Act 1914 s 4AA at the ATO's legal database; Taxation (Interest on Overpayments and Early Payments) Act 1983 ss 3, 3C, 8A to 8C, 9, 10, 12D and 12E (compilation 58, 14 October 2024, at the Federal Register of Legislation, and the ATO's legal database); the ATO's 'General interest charge (GIC) rates' and 'Shortfall interest charge (SIC) rates' (last updated 4 September 2026), 'Credit interest rates and calculation' (QC58284, 19 June 2026), 'Penalty units' (QC71196, 26 June 2026) and 'Significant global entities - penalties' (1 July 2026); PS LA 2006/8, PS LA 2011/19 paras 15 to 30, PS LA 2011/23 para 4, PS LA 2012/5 paras 95 to 137, MT 2008/2 paras 33 and 55 to 63 and MT 2012/3 paras 35 and 88 to 89",
+            "TAA 1953 ss 8AAC and 8AAD and Sch 1 ss 280-100, 280-105, 284-75, 284-80, 284-85, 284-90, 284-220, 284-224, 284-225, 286-75, 286-80 and 298-20, ITAA 1997 s 5-15 and Crimes Act 1914 s 4AA at the ATO's legal database; Taxation (Interest on Overpayments and Early Payments) Act 1983 ss 3, 3C, 8A to 8C, 9, 10, 12D and 12E (compilation 58, 14 October 2024, at the Federal Register of Legislation, and the ATO's legal database); the ATO's 'General interest charge (GIC) rates' and 'Shortfall interest charge (SIC) rates' (quarterly tables updated 7 December 2026), 'Credit interest rates and calculation' (QC58284, 19 June 2026), 'Penalty units' (QC71196, 26 June 2026) and 'Significant global entities - penalties' (1 July 2026); PS LA 2006/8, PS LA 2011/19 paras 15 to 30, PS LA 2011/23 para 4, PS LA 2012/5 paras 95 to 137, MT 2008/2 paras 33 and 55 to 63 and MT 2012/3 paras 35 and 88 to 89",
         ),
         "transfer_balance" => (
             "2026-11-22",
-            "ITAA 1997 ss 294-15 to 294-55, 294-80, 294-85, 294-90, 294-230 and 294-235 (ATO legal database); IT(TP)A 1997 ss 294-30 and 294-55 (compilation 104); Superannuation (Excess Transfer Balance Tax) Imposition Act 2016 s 5; ATO Calculating your personal transfer balance cap (31 March 2026), its 6 examples; Transfer balance account (18 June 2025); Excess transfer balance (7 February 2025); GIC rates (4 September 2026)",
+            "ITAA 1997 ss 294-15 to 294-55, 294-80, 294-85, 294-90, 294-230 and 294-235 (ATO legal database); IT(TP)A 1997 ss 294-30 and 294-55 (compilation 104); Superannuation (Excess Transfer Balance Tax) Imposition Act 2016 s 5; ATO Calculating your personal transfer balance cap (31 March 2026), its 6 examples; Transfer balance account (18 June 2025); Excess transfer balance (7 February 2025); GIC rates (quarterly table updated 7 December 2026)",
         ),
         "excess_contributions" => (
             "2026-11-22",
@@ -3946,7 +3946,7 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "assumed_annual_rate",
-                "percentage above 0 and at most 100, gic only: the annual rate for days after 31 December 2026, the last published quarter; without it such days are refused",
+                "percentage above 0 and at most 100, gic only: the annual rate for days after 31 March 2027, the last published quarter; without it such days are refused",
             ),
             (
                 "notice_date",
@@ -7084,7 +7084,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
         "fhss" => vec![
             (
                 "determination_date",
-                "YYYY-MM-DD, the day the Commissioner makes the first home super saver determination, from 1 July 2018 to 31 December 2026; associated earnings run to it (s 138-40(3))",
+                "YYYY-MM-DD, the day the Commissioner makes the first home super saver determination, from 1 July 2018 to 31 March 2027; associated earnings run to it (s 138-40(3))",
             ),
         ],
         "fbt_entertainment_classifier" => vec![
