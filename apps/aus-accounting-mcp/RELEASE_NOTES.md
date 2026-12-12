@@ -5,6 +5,8 @@
 - Pairs all 179 tax and super worksheets with `australian-tax-calculators`
   2.1.1. Install that executable alongside the server when using `uvx`.
   Keep calculators 2.0.0 with server 0.14.2.
+- Retains `payday-super-checker` 0.2.3, `ato-benchmark-compare` 0.2.2,
+  `div7a-loan-review` 0.3.2, `gst-review` 0.1.0 and `lodgment-calendar` 0.2.0.
 - Includes the January to March 2027 general interest charge and shortfall
   interest charge rates through that engine. The hire purchase and chattel
   mortgage schedules also accept optional `deposit_date`, `trade_in_date`
