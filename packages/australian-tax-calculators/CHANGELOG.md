@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 2.1.1 - 2026-12-12
+
+### Fixed
+
+- Pinned `.github/workflows/release-australian-tax-calculators.yml` and the MCP
+  adapter signer to `ryanduguid/release-policy` `v0.12.1` (`c86cd151`) for
+  `windows-latest` runner zip extraction compatibility. The `v2.1.0` tag failed
+  before publication; all `v2.1.0` changes ship in `v2.1.1`.
+
 ## 2.1.0 - 2026-12-12
 
 ### Added
