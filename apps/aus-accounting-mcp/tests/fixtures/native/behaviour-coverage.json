@@ -36,7 +36,7 @@
     "tests/test_industry_pagination.py": "eb0a77a3dac58ca717760afa84d0e41469e13698c3a5ab053cd947f8efcd1243",
     "tests/test_installed_check.py": "1ab95b80cdd7cca1af95c8863908016b281b2ac259b0f7695e2d5c73f4c41577",
     "tests/test_lodgment_calendar.py": "434f0bed827309525fbefc603bc7b055f1f899d4609d1f0aa30da99b9345e1b8",
-    "tests/test_mcp_evaluation.py": "d152ed697545699b2664c1a4df96c948b5cb6de679343d879b7c520587ab3853",
+    "tests/test_mcp_evaluation.py": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
     "tests/test_no_network.py": "97bb73a2684e0692de94ed3f6a4937b619e683b727c01faba815de0af967d0c3",
     "tests/test_output_contracts.py": "225ad0e61a42d8c5566ad31e95daf5dba7627e212199d79b381747c6a445a18e",
     "tests/test_partial_search.py": "2949cf5dad29c62ba78a8cb3a4dfe9a22a3f8396e7536035e8cc754e6b4fe889",
@@ -117,15 +117,15 @@
     },
     "SCORE": {
       "test": "tests/native_evaluation.rs::complete_scoring_matches_original_integrity_and_typed_value_oracles",
-      "evidence": "75 original scoring and reference integrity cases, including exact stdout, exit codes and values for the frozen 42-question default. Additional native parser bounds are recorded in NATIVE.md."
+      "evidence": "75 original scoring and reference integrity cases, including exact stdout, exit codes and values for the frozen 43-question default. Additional native parser bounds are recorded in NATIVE.md."
     },
     "CONTEXT": {
       "test": "tests/native_evaluation.rs::questions_and_complete_actual_stdio_context_match_original",
-      "evidence": "Exact question-only output for the frozen 42-question native reference and complete native stdio context. Scorer relocation and parser bounds are separately exercised."
+      "evidence": "Exact question-only output for the frozen 43-question native reference and complete native stdio context. Scorer relocation and parser bounds are separately exercised."
     },
     "ANSWER": {
       "test": "tests/wire_contracts.rs::current_evaluation_answers_follow_actual_reference_calls_and_dependent_facts",
-      "evidence": "One native process derives 40 answers from the current 43 Python questions in 46 calls. The replay covers every native tool and records the 3 unavailable cases. Fabricated files are bound to the original builder hashes."
+      "evidence": "One native process derives 41 answers from the current 44 Python questions in 47 calls. The replay covers the 26 shared tools and records the 3 unavailable cases. Fabricated files are bound to the original builder hashes."
     },
     "WIRE": {
       "test": "tests/wire_contracts.rs::unknown_arguments_and_expected_input_errors_leave_the_session_usable",
@@ -2217,48 +2217,48 @@
     {
       "original": "tests/test_mcp_evaluation.py:260",
       "function": "test_evaluation_answer_is_reproducible",
-      "source_sha256": "d152ed697545699b2664c1a4df96c948b5cb6de679343d879b7c520587ab3853",
+      "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
       "status": "not-yet-ported",
       "proofs": [
         "ANSWER"
       ],
-      "adaptation_or_limit": "The native wire replay derives 40 of the 43 current Python answers in 46 calls. It identifies the 3 unavailable cases separately."
+      "adaptation_or_limit": "The native wire replay derives 41 of the 44 current Python answers in 47 calls. It identifies the 3 unavailable cases separately."
     },
     {
       "original": "tests/test_mcp_evaluation.py:275",
       "function": "test_every_published_tool_selection_names_a_registered_tool",
-      "source_sha256": "d152ed697545699b2664c1a4df96c948b5cb6de679343d879b7c520587ab3853",
+      "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
       "status": "not-yet-ported",
       "proofs": [
         "ANSWER"
       ],
-      "adaptation_or_limit": "The wire replay covers all native tools. The supported Python catalogue also has bank-format checks and itr_label."
+      "adaptation_or_limit": "The wire replay covers the 26 shared tools. Four tools are native only. Python also has 2 bank format checks and itr_label."
     },
     {
       "original": "tests/test_mcp_evaluation.py:285",
       "function": "test_the_selection_harness_publishes_questions_without_their_answers",
-      "source_sha256": "d152ed697545699b2664c1a4df96c948b5cb6de679343d879b7c520587ab3853",
+      "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
       "status": "not-yet-ported",
       "proofs": [
         "CONTEXT",
         "ANSWER"
       ],
-      "adaptation_or_limit": "The native CLI publishes its frozen 42-question set. Python publishes 43 questions."
+      "adaptation_or_limit": "The native CLI publishes its frozen 43-question set. Python publishes 44 questions."
     },
     {
       "original": "tests/test_mcp_evaluation.py:306",
       "function": "test_the_selection_harness_scores_a_recorded_run",
-      "source_sha256": "d152ed697545699b2664c1a4df96c948b5cb6de679343d879b7c520587ab3853",
+      "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
       "status": "not-yet-ported",
       "proofs": [
         "SCORE"
       ],
-      "adaptation_or_limit": "Native scoring checks the original result against its 42-question reference. Python scores this assertion against the current 43 questions."
+      "adaptation_or_limit": "Native scoring checks the original result against its 43-question reference. Python scores this assertion against the current 44 questions."
     },
     {
       "original": "tests/test_mcp_evaluation.py:333",
       "function": "test_the_selection_harness_rejects_a_question_it_does_not_know",
-      "source_sha256": "d152ed697545699b2664c1a4df96c948b5cb6de679343d879b7c520587ab3853",
+      "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
       "status": "covered",
       "proofs": [
         "SCORE"
@@ -2267,48 +2267,48 @@
     {
       "original": "tests/test_mcp_evaluation.py:340",
       "function": "test_the_selection_harness_context_is_the_whole_tool_definition",
-      "source_sha256": "d152ed697545699b2664c1a4df96c948b5cb6de679343d879b7c520587ab3853",
+      "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
       "status": "not-yet-ported",
       "proofs": [
         "CONTEXT",
         "ANSWER"
       ],
-      "adaptation_or_limit": "The native context includes its complete frozen tool definitions and scope. It predates itr_label."
+      "adaptation_or_limit": "The native context includes its own tool definitions and scope. Its catalogue differs from Python on the 2 bank format checks, itr_label and 4 native tools."
     },
     {
       "original": "tests/test_mcp_evaluation.py:382",
       "function": "test_recorded_calls_and_answer_are_scored_together",
-      "source_sha256": "d152ed697545699b2664c1a4df96c948b5cb6de679343d879b7c520587ab3853",
+      "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
       "status": "not-yet-ported",
       "proofs": [
         "SCORE"
       ],
-      "adaptation_or_limit": "Native scoring checks the original result against its 42-question reference. Python scores this assertion against the current 43 questions."
+      "adaptation_or_limit": "Native scoring checks the original result against its 43-question reference. Python scores this assertion against the current 44 questions."
     },
     {
       "original": "tests/test_mcp_evaluation.py:391",
       "function": "test_correct_tool_names_cannot_hide_wrong_calls_or_answer",
-      "source_sha256": "d152ed697545699b2664c1a4df96c948b5cb6de679343d879b7c520587ab3853",
+      "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
       "status": "not-yet-ported",
       "proofs": [
         "SCORE"
       ],
-      "adaptation_or_limit": "Native scoring checks the original result against its 42-question reference. Python scores this assertion against the current 43 questions."
+      "adaptation_or_limit": "Native scoring checks the original result against its 43-question reference. Python scores this assertion against the current 44 questions."
     },
     {
       "original": "tests/test_mcp_evaluation.py:411",
       "function": "test_invented_zero_fails_even_when_the_answer_and_tools_are_right",
-      "source_sha256": "d152ed697545699b2664c1a4df96c948b5cb6de679343d879b7c520587ab3853",
+      "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
       "status": "not-yet-ported",
       "proofs": [
         "SCORE"
       ],
-      "adaptation_or_limit": "Native scoring checks the original result against its 42-question reference. Python scores this assertion against the current 43 questions."
+      "adaptation_or_limit": "Native scoring checks the original result against its 43-question reference. Python scores this assertion against the current 44 questions."
     },
     {
       "original": "tests/test_mcp_evaluation.py:432",
       "function": "test_legacy_tool_names_do_not_claim_argument_or_answer_verification",
-      "source_sha256": "d152ed697545699b2664c1a4df96c948b5cb6de679343d879b7c520587ab3853",
+      "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
       "status": "covered",
       "proofs": [
         "SCORE"
@@ -2317,7 +2317,7 @@
     {
       "original": "tests/test_mcp_evaluation.py:444",
       "function": "test_malformed_recordings_return_an_input_error",
-      "source_sha256": "d152ed697545699b2664c1a4df96c948b5cb6de679343d879b7c520587ab3853",
+      "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
       "status": "covered",
       "proofs": [
         "SCORE"
@@ -3292,7 +3292,7 @@
       "proofs": [
         "SCORE"
       ],
-      "adaptation_or_limit": "The native CLI binds its 42-question reference by digest. The supported Python default now contains 43."
+      "adaptation_or_limit": "The native CLI binds its 43-question reference by digest. The supported Python default now contains 44."
     },
     {
       "original": "tests/test_selection_record_integrity.py:78",

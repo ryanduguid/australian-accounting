@@ -114,8 +114,8 @@ native observable checks, 60 with explicit native adaptations, 74 retained
 with the supported Python distribution and its release, Registry, documentation
 or media workflow, and 16 awaiting a port. These cover the Python calculator
 catalogue beyond the original 14 worksheets and the current Python tool selection,
-question set and scores. The native evaluation CLI uses its versioned 42-question
-reference in `data/evaluation.v1.xml`. The supported Python evaluation has 43.
+question set and scores. The native evaluation CLI uses its versioned 43-question
+reference in `data/evaluation.v1.xml`. The supported Python evaluation has 44.
 The record identifies proof symbols and limitations for each function; a Rust
 test refuses changed original source hashes until the reconciliation is reviewed.
 To review a changed file, reread every row the record lists for it against the
@@ -132,11 +132,12 @@ model bounds, pension day limits, receipt rounding against the actual CSV,
 related-payday alignment, current GIC provenance, conformance cases, labour
 warning prerequisites, Division 7A response sizes, current lodgment facts and
 linked versions. Retrieval tests use valid external link targets and an invalid
-manifest to test refusal and parse ordering. The stdio tests execute the current
-40 evaluation questions with fabricated files, derive their reference answers and
-check result-dependent arguments. Another session tests all 24 unknown-argument
-refusals, partial receipts, input errors, all 11 rejected evidence-pack argument
-variants and recovery, checking for working-directory writes after every reply.
+manifest to test refusal and parse ordering. The stdio tests use fabricated files
+to derive 41 of the 44 Python answers in 47 calls and check result-dependent
+arguments. They record the 2 bank format checks and `itr_label` as unavailable.
+Another session tests unknown arguments on all 30 tools, partial receipts, input
+errors, all 11 rejected evidence-pack argument variants and recovery. It checks
+for working-directory writes after every reply.
 
 The same test target includes an ignored integration check
 (`native_builder_fabricated_page_reaches_registered_mcp_citation_tools`) that
