@@ -20,10 +20,7 @@ use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
 fn server_config() -> rustls::ServerConfig {
     let cert = include_bytes!("../fixtures/tls/trusted-loopback.cert.der");
     let key = include_bytes!("../fixtures/tls/trusted-loopback.key.der");
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
-    rustls::ServerConfig::builder_with_provider(provider)
-        .with_safe_default_protocol_versions()
-        .unwrap()
+    rustls::ServerConfig::builder()
         .with_no_client_auth()
         .with_single_cert(
             vec![CertificateDer::from(cert.to_vec())],
