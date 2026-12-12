@@ -7955,9 +7955,9 @@ Checked on 12 December 2026 against the [register user notes](https://data.gov.a
 and the [group reporting instructions](https://www.acnc.gov.au/group-annual-information-statement-member-spreadsheets).
 
 1. Record the snapshot date, reporting period and statement version. The weekly
-   register uses the latest statement submitted. A difference from an older
-   statement can reflect timing. The effective registration date and the date
-   the organisation was established are separate fields.
+   register uses the latest submitted statement for charity size. A difference
+   from an older statement can reflect timing. The effective registration date
+   and the date the organisation was established are separate fields.
 2. Match the full ABN after removing display spaces and checking the digits.
    Cross-check the legal name, allowing for case and repeated spaces. Keep the
    original values. Investigate a changed name or conflicting identifier.

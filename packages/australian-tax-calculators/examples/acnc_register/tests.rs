@@ -126,7 +126,7 @@ fn rejects_ambiguous_columns_before_reading_any_charity() {
     for name in ["ABN", "Charity_Legal_Name", "Registration_Date", "PBI"] {
         let header = header_line().replace("Charity_Website", name);
         assert_eq!(
-            rows(&header).unwrap_err(),
+            rows(&format!("{header}\n\"unterminated")).unwrap_err(),
             format!("the header repeats the {name} column")
         );
     }
