@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.1.0 - 2026-12-12
+
 ### Added
 
 - `ato-interest-penalties` and `fhss` add the ATO's published January to March
