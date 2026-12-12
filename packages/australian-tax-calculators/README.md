@@ -6996,6 +6996,12 @@ lists only charities registered on its date, a charity may have its ABN or a
 subtype withheld, and registration settles neither income tax exemption (ITAA
 1997 Division 50) nor DGR status (`dgr-check`).
 
+The registration date can differ from the date the charity was established.
+The ACNC assigned 3 December 2012 to charities already registered for tax
+concessions when it began. The lookup omits charity size. See the
+[comparison method](docs/calculation-evidence.md#charity-check) before matching a
+weekly register entry to an Annual Information Statement.
+
 The copy answers for `as_at` from its date to 31 days after
 (`data.answers_until`); the dataset is weekly. An earlier `as_at` is refused
 with `charity_check.as_at_before_snapshot` and a later one with

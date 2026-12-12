@@ -52,7 +52,7 @@ const LIMITS: [&str; 5] = [
     "An ABN not in the data is not shown as a registered charity on that date; that does not establish that the entity is not registered. A charity may have its ABN withheld from the dataset (para 7), and a withheld subtype shows as absent (para 32). The ACNC Charity Register shows the current position.",
     "Registration with the ACNC is one condition of the income tax exemption for a charity; ITAA 1997 Division 50 sets the others, so this result does not settle exemption.",
     "Registration is not DGR endorsement: use dgr-check for a recipient's DGR entries.",
-    "The registration date is the effective date of registration with the ACNC; it is 3 December 2012 for a charity registered for tax concessions before the ACNC began (paras 16 and 17).",
+    "The registration date records when ACNC registration took effect. It can differ from the founding date. Charities already registered for tax concessions when the ACNC began have 3 December 2012 recorded automatically (user notes paras 16 to 18).",
 ];
 
 pub(crate) struct Register {
