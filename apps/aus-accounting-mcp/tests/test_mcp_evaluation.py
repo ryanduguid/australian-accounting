@@ -230,14 +230,17 @@ async def _answer(session, case):
 
 
 async def _evaluate_all(library_root, corpus_root, rulings_root):
+    # The client inherits PATH but drops the calculator settings from conftest.
+    calculator = {tax.DIGEST_VARIABLE: os.environ[tax.DIGEST_VARIABLE]}
+    if tax.BINARY_VARIABLE in os.environ:
+        calculator[tax.BINARY_VARIABLE] = os.environ[tax.BINARY_VARIABLE]
     parameters = StdioServerParameters(
         command=sys.executable, args=["-m", "aus_accounting_mcp.cli"],
         env={
             "AUS_ACCOUNTING_LIBRARY_ROOT": library_root,
             "AUS_ACCOUNTING_CORPUS_ROOT": corpus_root,
             "AUS_ACCOUNTING_RULINGS_ROOT": rulings_root,
-            # conftest names the suite's executable; the client passes PATH, not this.
-            tax.DIGEST_VARIABLE: os.environ[tax.DIGEST_VARIABLE],
+            **calculator,
         },
     )
     # One server answers every question, as a host keeps one server for a whole

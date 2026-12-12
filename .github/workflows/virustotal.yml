@@ -30,7 +30,7 @@ jobs:
           && github.event.workflow_run.head_repository.full_name == github.repository)
     permissions:
       contents: write # The reusable workflow edits the release notes in a separate job.
-    uses: ryanduguid/release-policy/.github/workflows/virustotal-release.yml@e645c9aec7653b7d01ced6a3745d4ec4452565f2
+    uses: ryanduguid/release-policy/.github/workflows/virustotal-release.yml@c86cd15102fbf27987a4559ba0128053d2483f8e
     with:
       tag: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.workflow_run.head_branch }}
     secrets:

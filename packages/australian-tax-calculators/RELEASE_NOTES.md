@@ -1,3 +1,30 @@
+# v2.1.1
+
+`v2.1.0` was not published after GitHub's `windows-latest` runner image removed
+`unzip` during binary packaging. `v2.1.1` pins `ryanduguid/release-policy`
+`v0.12.1` (`c86cd151`) and ships all `v2.1.0` changes: January to March 2027
+ATO GIC (11.93% annual) and SIC (7.93% annual) rates through 31 March 2027,
+plus optional `deposit_date`, `trade_in_date` and `tax_invoices` inputs for
+`hire-purchase-schedule` and `chattel-mortgage-schedule`.
+
+GitHub Releases provides attested x86-64 Linux and Windows executables, and
+PyPI wheels wrap those same executables.
+
+# v2.1.0
+
+`ato-interest-penalties` and `fhss` add the ATO's published January to March
+2027 General Interest Charge (11.93% annual) and Shortfall Interest Charge
+(7.93% annual) rates (ATO tables last updated 7 December 2026), extending
+published rate coverage through 31 March 2027.
+
+`hire-purchase-schedule` and `chattel-mortgage-schedule` also accept optional
+`deposit_date`, `trade_in_date` and `tax_invoices` inputs whilst preserving
+existing results when omitted. See [CHANGELOG.md](CHANGELOG.md#210---2026-12-12)
+for full details and refusal codes.
+
+GitHub Releases provides attested x86-64 Linux and Windows executables, and
+PyPI wheels wrap those same executables.
+
 # v2.0.0
 
 Update existing worksheet inputs before upgrading.

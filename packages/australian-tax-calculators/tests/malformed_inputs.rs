@@ -87,7 +87,7 @@ fn ato_interest_and_penalties_refuse_malformed_facts() {
             overpaid(
                 json!([{"paid_on": "2026-07-01", "amount": "100.00"}]),
                 "100.00",
-                "2027-02-01",
+                "2027-05-01",
                 "2026-07-15",
             ),
         ),

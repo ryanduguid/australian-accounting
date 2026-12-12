@@ -405,7 +405,8 @@ fn refusals() {
         input["year"] = json!(fy(d));
         input
     };
-    assert_eq!(code(&date("2027-01-04")), "fhss.rate_unpublished");
+    assert_eq!(run(&date("2027-03-31"))["ok"], json!(true));
+    assert_eq!(code(&date("2027-04-01")), "fhss.rate_unpublished");
     assert_eq!(code(&date("2027-07-01")), "period.unsupported");
     assert_eq!(code(&date("2018-06-30")), "period.unsupported");
     assert_eq!(code(&with("year", json!("2023-24"))), "fhss.year_mismatch");

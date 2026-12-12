@@ -34,16 +34,16 @@ from ..errors import InputError
 
 CALCULATORS = "australian-tax-calculators"
 #: The only calculators release this server accepts.
-CALCULATORS_VERSION = "2.0.0"
+CALCULATORS_VERSION = "2.1.1"
 #: The release-policy commit whose release-binary.yml signed that release, as its
 #: attestations record it. Change it with CALCULATORS_VERSION, not with the
 #: calculators workflow's pin: a release keeps the signer it was cut with.
-CALCULATORS_SIGNER = "ca5492bd09693be9e1fd47d980e2740ef8daf023"
+CALCULATORS_SIGNER = "c86cd15102fbf27987a4559ba0128053d2483f8e"
 #: SHA-256 of the executables in that release's x86_64 Linux and Windows archives,
 #: whose own digests its SHA256SUMS lists. Change them with CALCULATORS_VERSION.
 RELEASED_DIGESTS = frozenset({
-    "6130415154b998b49e0cb2f78d00387c552a142aa802e85e626d754aef44f87f",  # linux-musl
-    "9aa58a901638fd12dbe85bf6745613345385e94b9d044ea5a9d5228502d8eb6a",  # windows-msvc
+    "89a41e7e2913bd0e2c86bfa80d780889e35b9c1105c7c88ce32c41529f01126c",  # linux-musl
+    "d75e56b447e0d597cd13d4c584641f0293e77d960a306b83d1137f6cf779f94f",  # windows-msvc
 })
 BINARY_VARIABLE = "AUS_TAX_CALCULATORS_BIN"
 DIGEST_VARIABLE = "AUS_TAX_CALCULATORS_SHA256"

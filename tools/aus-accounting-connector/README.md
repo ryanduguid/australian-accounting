@@ -1,9 +1,10 @@
 # Aus Accounting MCP calculators on Cloudflare Workers
 
-A stateless Streamable HTTP MCP endpoint for 7 tools of
-the native Aus Accounting MCP server, `calculate_tax_worksheet`,
-`describe_tax_worksheet`, `calc_payday_super_deadline`, `get_div7a_benchmark_rate`, `review_div7a_loan`,
-`refuse_div7a` and `get_data_freshness`. Each tool call runs
+A stateless Streamable HTTP MCP endpoint for 8 tools of
+the native Aus Accounting MCP server. It serves `calculate_tax_worksheet`,
+`describe_tax_worksheet`, `calc_payday_super_deadline`, `upcoming_super_deadlines`,
+`get_div7a_benchmark_rate`, `review_div7a_loan`, `refuse_div7a` and
+`get_data_freshness`. Each tool call runs
 [the core](../../apps/aus-accounting-mcp/core/) compiled to WebAssembly, so the
 engines' results pass through unchanged.
 
@@ -92,9 +93,12 @@ commit.
 
 ## Deployment status
 
-Production release `aus-accounting-connector/v0.1.0` is live at `https://duguid.com.au/mcp`
-(7 tools, keyless Streamable HTTP, `serve_until=2026-12-31`). The test Worker serves
-`/mcp-test`.
+Connect to `https://duguid.com.au/mcp` over Streamable HTTP without an API key.
+Production and `https://duguid.com.au/mcp-test` both run
+[`aus-accounting-connector/v0.2.0`](RELEASE_NOTES.md#v020).
+This release serves 157 of 179 worksheet kinds. It refuses tool calls from
+31 March 2027 UTC (`serve_until=2027-03-31`).
+
 A tag `aus-accounting-connector/vX.Y.Z` on main's
 head runs
 [`release-aus-accounting-connector.yml`](../../.github/workflows/release-aus-accounting-connector.yml):

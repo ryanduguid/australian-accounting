@@ -19,10 +19,10 @@ use crate::engine::{Result, d, refuse};
 
 /// The SIC annual rate, in per cent, for each quarter from 1 July 2017:
 /// (calendar year, first month of the quarter, rate). The ATO's 'Shortfall
-/// interest charge (SIC) rates' page, last updated 4 September 2026, read on
-/// 20 November 2026. Each is the base interest rate plus 3 percentage points
+/// interest charge (SIC) rates' page, last updated 7 December 2026, read on
+/// 12 December 2026. Each is the base interest rate plus 3 percentage points
 /// (s 280-105(2)).
-const SIC: [(i64, i64, &str); 38] = [
+const SIC: [(i64, i64, &str); 39] = [
     (2017, 7, "4.73"),
     (2017, 10, "4.70"),
     (2018, 1, "4.72"),
@@ -61,6 +61,7 @@ const SIC: [(i64, i64, &str); 38] = [
     (2026, 4, "6.96"),
     (2026, 7, "7.43"),
     (2026, 10, "7.51"),
+    (2027, 1, "7.93"),
 ];
 
 /// The SIC rate for `day`: the quarter's annual rate over the days in the

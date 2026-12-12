@@ -1,16 +1,15 @@
 # Aus Accounting MCP core
 
-The tool call of the native Aus Accounting MCP server without a transport, for
-the 7 tools a hosted connector can serve: `calculate_tax_worksheet`,
-`describe_tax_worksheet`, `calc_payday_super_deadline`, `get_div7a_benchmark_rate`, `review_div7a_loan`,
-`refuse_div7a` and `get_data_freshness`. `call(name, arguments)` checks the
+The core runs the [8 hosted tools](../../../tools/aus-accounting-connector/README.md)
+of the native Aus Accounting MCP server without a transport.
+`call(name, arguments)` checks the
 arguments, applies the effective input models, runs the linked engine and
 validates the result against the tool's declared output schema, returning the
 complete `tools/call` result. It reads no clock, file or network and has no MCP
 SDK, so it builds for `wasm32-unknown-unknown` as well as natively.
 
-`calculate_tax_worksheet` serves 154 of the 179 worksheet kinds of the released
-australian-tax-calculators 2.0.0, pinned in
+`calculate_tax_worksheet` serves 157 of the 179 worksheet kinds of the released
+australian-tax-calculators 2.1.1, pinned in
 [`data/released-worksheets.txt`](data/released-worksheets.txt): 14 with typed
 facts, and the rest through `WorksheetFacts`, which takes the inputs the kind's
 catalogue entry lists, as the local server does. `build.rs` works out each
@@ -18,12 +17,9 @@ pinned kind's catalogue entry once at build time and fails if the linked engine
 lacks one; kinds added on `main` join when the list moves to the next release.
 No request builds the whole catalogue. `describe_tax_worksheet` returns one
 kind's entry (scope, inputs, periods and example), since a hosted client has
-no scope resource to read it from. Of the other 25, 22 return a date, label,
+no scope resource to read it from. The other 22 return a date, label,
 provision or flag in `amounts` or `rates`, which the published output model
-refuses, and 3 (`payroll_tax_group`, `gst_error_correction` and
-`rental_property`) can give a wrong result at 2.0.0 that `main` has since
-corrected, so they wait for the next calculators release; the list names
-them all.
+refuses; the list names them all.
 
 The code and data come from the draft native server (pull request 599, branch
 `ryan/b1-rust-mcp-2026-11-08`, head `caff9b7`): `AccountingServer::call`, the
@@ -40,8 +36,8 @@ parameters: `validate` is split across `validation.rs` and
 
 `div7a-loan-review` and `payday-super-checker` are linked by path, so their
 results follow `packages/` at this commit. `australian-tax-calculators` is
-linked at its release tag, `australian-tax-calculators/v2.0.0`, so worksheet
-results are the released 2.0.0 code whatever `packages/australian-tax-calculators`
+linked at its release tag, `australian-tax-calculators/v2.1.1`, so worksheet
+results are the released 2.1.1 code whatever `packages/australian-tax-calculators`
 holds on `main`; a test fails if the list and the linked version disagree.
 
 One change from the draft: `review_div7a_loan` refuses a remaining term that

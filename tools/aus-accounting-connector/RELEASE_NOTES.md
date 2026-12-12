@@ -1,3 +1,13 @@
+# v0.2.0
+
+Extends the hosted calculators Worker through 30 March 2027 UTC (`serve_until=2027-03-31`;
+tool calls are refused from 31 March 2027 UTC) with the ATO's January to March 2027
+General Interest Charge (11.93% p.a.) and Shortfall Interest Charge (7.93% p.a.)
+rates, and upgrades the linked worksheet engine from `australian-tax-calculators/v2.0.0`
+to `australian-tax-calculators/v2.1.1`. `calculate_tax_worksheet` now serves 157 of
+the 179 worksheet kinds (adding `payroll_tax_group`, `gst_error_correction` and
+`rental_property` now that their fixes are published in 2.1.1).
+
 # v0.1.0
 
 First release of the hosted calculators Worker: a stateless Streamable HTTP MCP

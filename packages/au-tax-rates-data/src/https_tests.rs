@@ -203,15 +203,10 @@ fn the_tls_config_verifies_with_the_platform_and_offers_http_1_1() {
     assert_eq!(config.alpn_protocols, [b"http/1.1".to_vec()]);
 }
 
-use rustls::crypto::CryptoProvider;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer, ServerName};
 use std::net::TcpListener;
 use std::sync::mpsc;
 use std::thread;
-
-fn provider() -> Arc<CryptoProvider> {
-    Arc::new(rustls::crypto::ring::default_provider())
-}
 
 /// The loopback server's Ed25519 key: PKCS#8 v1 around a fixed test seed.
 fn key_der() -> Vec<u8> {
@@ -287,9 +282,7 @@ fn client_config() -> Result<Arc<rustls::ClientConfig>, Failure> {
     roots
         .add(CertificateDer::from(certificate()))
         .expect("a root");
-    let config = rustls::ClientConfig::builder_with_provider(provider())
-        .with_safe_default_protocol_versions()
-        .expect("the default versions")
+    let config = rustls::ClientConfig::builder()
         .with_root_certificates(roots)
         .with_no_client_auth();
     Ok(Arc::new(config))
@@ -312,9 +305,7 @@ fn drain(mut socket: TcpStream) {
 fn a_table_is_fetched_over_tls_from_a_loopback_server() {
     let (tx, rx) = mpsc::channel();
     let address = listen(move |socket| {
-        let config = rustls::ServerConfig::builder_with_provider(provider())
-            .with_safe_default_protocol_versions()
-            .expect("the default versions")
+        let config = rustls::ServerConfig::builder()
             .with_no_client_auth()
             .with_single_cert(
                 vec![CertificateDer::from(certificate())],

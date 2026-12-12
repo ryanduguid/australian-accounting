@@ -181,7 +181,9 @@ to the release-policy commit the release workflow pinned when `tag` was cut:
   including `aus-accounting-mcp/v0.7.1`;
 - `ca5492bd09693be9e1fd47d980e2740ef8daf023` for later releases up to and
   including `aus-accounting-mcp/v0.14.0`;
-- `e645c9aec7653b7d01ced6a3745d4ec4452565f2` for later releases, the commit the
+- `e645c9aec7653b7d01ced6a3745d4ec4452565f2` for later releases up to and
+  including `aus-accounting-mcp/v0.14.2`;
+- `c86cd15102fbf27987a4559ba0128053d2483f8e` for later releases, the commit the
   release workflow now pins.
 
 Update `tag` and `signer` if the intended version changes and run these checks

@@ -148,10 +148,7 @@ type WantsClientCert = rustls::ConfigBuilder<rustls::ClientConfig, rustls::clien
 fn tls_config_with(
     verifier: fn(WantsVerifier) -> Result<WantsClientCert, rustls::Error>,
 ) -> Result<Arc<rustls::ClientConfig>, Failure> {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
-    let mut config = rustls::ClientConfig::builder_with_provider(provider)
-        .with_safe_default_protocol_versions()
-        .and_then(verifier)
+    let mut config = verifier(rustls::ClientConfig::builder())
         .map_err(|e| format!("SSL: {e}"))?
         .with_no_client_auth();
     // _create_https_context offers HTTP/1.1 by ALPN.
