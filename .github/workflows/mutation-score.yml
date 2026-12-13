@@ -12,10 +12,13 @@ concurrency:
 
 jobs:
   measure:
-    if: github.repository == 'ryanduguid/australian-accounting' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Require the default branch in this repository
+        run: |
+          test "$GITHUB_REPOSITORY" = ryanduguid/australian-accounting
+          test "$GITHUB_REF" = refs/heads/main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
