@@ -1,0 +1,46 @@
+name: Mutation score (GST going concern)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-score
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Require the default branch in this repository
+        run: |
+          test "$GITHUB_REPOSITORY" = ryanduguid/australian-accounting
+          test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare Rust
+        run: rustup toolchain install 1.100.1 --profile minimal
+      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        with:
+          tool: cargo-mutants@27.1.0
+          fallback: none
+      - name: Check the score adapter
+        run: cargo +1.100.1 test --locked --manifest-path .github/mutation-score/Cargo.toml
+      - name: Measure GST going concern
+        env:
+          RUSTUP_TOOLCHAIN: '1.100.1'
+        working-directory: packages/australian-tax-calculators
+        run: |
+          bash "$GITHUB_WORKSPACE/.github/mutation-score/measure.sh" "$RUNNER_TEMP/measurement"
+          cat "$RUNNER_TEMP/measurement/public-summary/report.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain the review copy
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-score-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/measurement/public-summary/
+          if-no-files-found: error
+          retention-days: 14
