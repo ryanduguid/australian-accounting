@@ -99,16 +99,14 @@ fn add_days(date: &str, days: i64) -> String {
 #[test]
 fn the_ruling_examples_decide_alike() {
     let visitor = json!({"usual_place_of_abode_outside": true});
+    let visiting = |year: &str, from: &str, to: &str| {
+        let presence = json!({"presence": [span(from, to)]});
+        with(base(year), with(visitor.clone(), presence))
+    };
     let cases: Vec<(&str, Value, bool, Vec<&str>, i64)> = vec![
         (
             "example 5, Conchita: 9 months on holiday, abode in Mexico",
-            with(
-                base("2025-26"),
-                with(
-                    visitor.clone(),
-                    json!({"presence": [span("2025-08-01", "2026-04-30")]}),
-                ),
-            ),
+            visiting("2025-26", "2025-08-01", "2026-04-30"),
             false,
             vec![],
             273,
@@ -162,52 +160,28 @@ fn the_ruling_examples_decide_alike() {
         ),
         (
             "example 14, Alani: 9 months of seasonal work, abode in Papua New Guinea",
-            with(
-                base("2025-26"),
-                with(
-                    visitor.clone(),
-                    json!({"presence": [span("2025-09-01", "2026-05-31")]}),
-                ),
-            ),
+            visiting("2025-26", "2025-09-01", "2026-05-31"),
             false,
             vec![],
             273,
         ),
         (
             "example 15, Grace: a 12-month working holiday from August, abode in the UK",
-            with(
-                base("2025-26"),
-                with(
-                    visitor.clone(),
-                    json!({"presence": [span("2025-08-15", "2026-08-14")]}),
-                ),
-            ),
+            visiting("2025-26", "2025-08-15", "2026-08-14"),
             false,
             vec![],
             320,
         ),
         (
             "example 18, Ryan: first year of 2 working holidays, abode in Ireland",
-            with(
-                base("2024-25"),
-                with(
-                    visitor.clone(),
-                    json!({"presence": [span("2024-07-01", "2026-06-30")]}),
-                ),
-            ),
+            visiting("2024-25", "2024-07-01", "2026-06-30"),
             false,
             vec![],
             365,
         ),
         (
             "example 18, Ryan: second year, a share house on a 12-month lease",
-            with(
-                base("2025-26"),
-                with(
-                    visitor.clone(),
-                    json!({"presence": [span("2024-07-01", "2026-06-30")]}),
-                ),
-            ),
+            visiting("2025-26", "2024-07-01", "2026-06-30"),
             false,
             vec![],
             365,
