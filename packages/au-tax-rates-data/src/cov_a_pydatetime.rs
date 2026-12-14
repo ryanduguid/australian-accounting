@@ -208,16 +208,7 @@ const FROMISOFORMAT_CASES: &[(&str, Result<&str, &str>)] = &[
 #[test]
 fn fromisoformat_answers_as_cpython_does() {
     for (input, expected) in FROMISOFORMAT_CASES {
-        let points: Vec<u32> = input
-            .chars()
-            .map(|c| {
-                if c == '\u{fffe}' {
-                    0xd800
-                } else {
-                    u32::from(c)
-                }
-            })
-            .collect();
+        let points = crate::pyvalue::cov_a_tests::points(input);
         let got = datetime_fromisoformat(&points);
         let got = got.as_ref().map(render).map_err(String::as_str);
         let got = got.as_ref().map(String::as_str).map_err(|e| *e);

@@ -433,4 +433,4 @@ mod tests {
 
 #[cfg(test)]
 #[path = "cov_a_pyvalue.rs"]
-mod cov_a_tests;
+pub(crate) mod cov_a_tests;
