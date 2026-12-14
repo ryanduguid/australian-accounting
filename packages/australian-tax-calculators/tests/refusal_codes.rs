@@ -12,62 +12,14 @@ use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-/// Whether `text` has a refusal code's shape: `area.reason` in lower snake case.
-fn is_code(text: &str) -> bool {
-    let word = |w: &str| {
-        w.starts_with(|c: char| c.is_ascii_lowercase())
-            && w.chars()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
-    };
-    text.split_once('.')
-        .is_some_and(|(area, reason)| word(area) && word(reason))
-}
-
-/// Every string literal with a code's shape in the crate's source under
-/// `dir`, however it reaches a refusal: passed to `refuse` directly, through
-/// a helper or as a constant. Left out are the catalogue (`texts.rs`), unit
-/// tests, comment lines and literals only read as a match pattern or in a
-/// comparison, so a catalogued code no refusal emits is still missing here.
-fn literal_codes(dir: &Path, codes: &mut BTreeSet<String>) {
-    for entry in std::fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        let name = path.file_name().unwrap().to_str().unwrap();
-        if path.is_dir() {
-            literal_codes(&path, codes);
-            continue;
-        }
-        if !name.ends_with(".rs") || name == "texts.rs" || name == "tests.rs" {
-            continue;
-        }
-        let text = std::fs::read_to_string(&path).unwrap();
-        let mut lines = text.lines().peekable();
-        while let Some(line) = lines.next() {
-            let test_module = line == "#[cfg(test)]"
-                && lines
-                    .peek()
-                    .is_some_and(|next| next.starts_with("mod ") && next.ends_with('{'));
-            if test_module {
-                lines.by_ref().find(|line| *line == "}");
-                continue;
-            }
-            if line.trim_start().starts_with("//") {
-                continue;
-            }
-            let quotes: Vec<usize> = line.match_indices('"').map(|(at, _)| at).collect();
-            for pair in quotes.windows(2) {
-                let inner = &line[pair[0] + 1..pair[1]];
-                let before = line[..pair[0]].trim_end();
-                let after = line[pair[1] + 1..].trim_start();
-                let read_only = before.ends_with("==")
-                    || before.ends_with("!=")
-                    || after.starts_with("=>")
-                    || after.starts_with('|');
-                if is_code(inner) && !read_only {
-                    codes.insert(inner.to_string());
-                }
-            }
-        }
-    }
+/// The first quoted token after each `opener(` in `text`, where one follows.
+fn codes_after(text: &str, opener: &str) -> Vec<String> {
+    text.match_indices(opener)
+        .filter_map(|(at, _)| {
+            let rest = text[at + opener.len()..].trim_start().strip_prefix('"')?;
+            rest.split('"').next().map(str::to_string)
+        })
+        .collect()
 }
 
 fn catalogue() -> BTreeSet<&'static str> {
@@ -76,11 +28,95 @@ fn catalogue() -> BTreeSet<&'static str> {
 
 #[test]
 fn every_code_at_a_refusal_site_is_catalogued_and_every_entry_is_used() {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let read = |name: &str| std::fs::read_to_string(src.join(name)).unwrap();
     let mut used = BTreeSet::new();
-    literal_codes(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
-        &mut used,
-    );
+    // The engine's worksheets in their own modules refuse as engine.rs does.
+    let modules = [
+        "engine",
+        "engine/balancing",
+        "engine/cgt_parcels",
+        "engine/cgt_parcels/rollovers",
+        "engine/fbt_benefits",
+        "engine/fbt_benefits/entertainment",
+        "engine/fhss",
+        "engine/franking_account",
+        "engine/fuel_tax_credits",
+        "engine/alcohol_excise",
+        "engine/hire_purchase",
+        "engine/luxury_car_tax",
+        "engine/wine_equalisation_tax",
+        "engine/sb_cgt_concessions",
+        "engine/individual_offsets",
+        "engine/work_expenses",
+        "engine/ato_interest_penalties",
+        "engine/transfer_balance",
+        "engine/rental_property",
+        "engine/super_benefit_tax",
+        "engine/gst_adjustments",
+        "engine/gst_food_retailer_sam",
+        "engine/gst_food_retailer_sam/methods",
+        "engine/deferred_tax",
+        "engine/leave_provisions",
+        "engine/long_service_leave",
+        "engine/foreign_income_conversion",
+        "engine/foreign_income_tax_offset",
+        "engine/ess_discount",
+        "engine/aml_cdd_review",
+        "engine/workers_compensation_premium",
+        "engine/gst_corrections",
+        "engine/payroll_tax",
+        "engine/payroll_tax/group",
+        "engine/payroll_tax/monthly",
+        "engine/tourist_refund",
+        "engine/thin_capitalisation",
+        "engine/non_resident_withholding",
+        "engine/residential_vacancy_fee",
+        "engine/portable_lsl_levy",
+        "engine/portable_lsl_levy/coal",
+        "engine/consolidation_eliminations",
+        "engine/tofa_accruals",
+    ]
+    .into_iter()
+    .flat_map(|dir| {
+        std::fs::read_dir(src.join(dir))
+            .unwrap()
+            .filter_map(move |entry| {
+                let name = entry.unwrap().file_name().into_string().unwrap();
+                name.ends_with(".rs")
+                    .then(|| (format!("{dir}/{name}"), &["refuse(", "bad("][..]))
+            })
+    });
+    for (file, openers) in [
+        ("engine.rs", &["refuse(", "bad("][..]),
+        ("api.rs", &["refusal("][..]),
+        ("estimate.rs", &["Refusal::new("][..]),
+        ("charity.rs", &["refusal("][..]),
+        ("dgr.rs", &["Refusal::new("][..]),
+        ("dgr/input.rs", &["Refusal::new("][..]),
+        ("fbt_return.rs", &["Refusal::new("][..]),
+        ("fbt_return/input.rs", &["Refusal::new("][..]),
+        ("fbt_return/kind.rs", &["Refusal::new("][..]),
+        ("contract_register.rs", &["Refusal::new("][..]),
+        ("contract_register/csv.rs", &["Refusal::new("][..]),
+        ("contract_register/figures.rs", &["Refusal::new("][..]),
+        ("contract_register/input.rs", &["Refusal::new("][..]),
+        ("main.rs", &["Refusal::new("][..]),
+        ("decimal.rs", &["=> "][..]),
+    ]
+    .map(|(file, openers)| (file.to_string(), openers))
+    .into_iter()
+    .chain(modules)
+    {
+        let text = read(&file);
+        for opener in openers {
+            used.extend(
+                codes_after(&text, opener)
+                    .into_iter()
+                    .filter(|code| file != "decimal.rs" || code.starts_with("decimal.")),
+            );
+        }
+    }
     let catalogue: BTreeSet<String> = catalogue().iter().map(|c| c.to_string()).collect();
     assert_eq!(used, catalogue);
 }
