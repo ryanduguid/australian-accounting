@@ -24,8 +24,8 @@ use super::charges::{self, Charges};
 use super::regime::{self, Unit};
 use super::upfront::{self, Upfront};
 use super::{
-    Agreement, Period, by_income_year, date_arg, gst, income_year, rates, start_in_year, statement,
-    timing,
+    Agreement, Amounts, by_income_year, date_arg, gst, income_year, rates, start_in_year,
+    statement, timing,
 };
 use crate::dates;
 use crate::decimal::{Decimal, Rounding};
@@ -351,16 +351,6 @@ fn printable(rows: &[Value]) -> String {
     statement::markdown(&headers, &right, &cells)
 }
 
-/// The rate a period it is scheduled at, the schedule rows and periods, and
-/// the steps.
-type Worked = (
-    Decimal,
-    Vec<Value>,
-    Vec<Period>,
-    Vec<Step>,
-    Option<gst::Worked>,
-);
-
 fn worked(
     args: &ChattelMortgageArgs,
     terms: &Terms,
@@ -368,7 +358,7 @@ fn worked(
     upfront: &[Upfront; 2],
     gst_facts: &gst::Facts,
     extra: &Charges,
-) -> Result<(Agreement, Worked)> {
+) -> Result<(Agreement, Amounts)> {
     let (agreement, rate, mut steps) = agreement(args, terms)?;
     let financed = &agreement.financed;
     let financed_charges = extra.financed()?;
