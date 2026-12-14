@@ -23,13 +23,12 @@ use num_traits::ToPrimitive;
 
 use crate::config::AdapterConfig;
 use crate::errors::{CONFIGURATION, DISALLOWED_TARGET, TRANSPORT};
-use crate::https::{Failure, header_lines, latin1, parse_header_lines, read_line, status_line};
+use crate::https::{
+    Failure, MAXHEADERS, MAXLINE, header_lines, latin1, parse_header_lines, read_line, status_line,
+};
 use crate::pyops::{Exc, R};
 use crate::{py, pytext, pyurl};
 
-/// `http.client._MAXLINE` and `_MAXHEADERS`.
-const MAXLINE: usize = 65536;
-const MAXHEADERS: usize = 100;
 const MAXINTERIM: usize = 100;
 
 /// What a request needs from its configuration: `transport._RequestConfig`.
@@ -658,11 +657,6 @@ fn safe_read(fp: &mut impl BufRead, amt: u64) -> Io<Vec<u8>> {
     Ok(data)
 }
 
-/// Python's `str.strip()` over Latin-1 text.
-fn strip(text: &str) -> &str {
-    text.trim_matches(py::is_space)
-}
-
 /// `_HeaderReader.readline`: a header-section line must end in a newline,
 /// so the end of the stream, or a line cut at the length limit, fails.
 fn header_line_of(fp: &mut impl BufRead) -> Result<Vec<u8>, Failure> {
@@ -723,7 +717,7 @@ impl<'a> Response<'a> {
             let codings: Vec<String> = codings
                 .iter()
                 .flat_map(|value| value.split(','))
-                .map(|part| strip(part).to_ascii_lowercase())
+                .map(|part| py::strip(part).to_ascii_lowercase())
                 .collect();
             let (last, before) = codings.split_last().expect("one value at least");
             if codings.iter().any(String::is_empty) || before.iter().any(|c| c == "chunked") {
@@ -737,7 +731,7 @@ impl<'a> Response<'a> {
             let values: Vec<&str> = lengths
                 .iter()
                 .flat_map(|value| value.split(','))
-                .map(strip)
+                .map(py::strip)
                 .collect();
             if values
                 .iter()
