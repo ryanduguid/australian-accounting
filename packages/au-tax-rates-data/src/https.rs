@@ -41,22 +41,17 @@ pub fn get(host: &str, path: &str) -> Result<Response, Failure> {
 /// One GET over a connected stream, which is dropped, closing the
 /// connection, however the exchange ends.
 fn exchange<S: Read + Write>(mut stream: S, host: &str, path: &str) -> Result<Response, Failure> {
-    let mut message = format!("GET {path} HTTP/1.1\r\n").into_bytes();
-    message.extend_from_slice(format!("Host: {host}\r\n").as_bytes());
-    message.extend_from_slice(b"Accept-Encoding: identity\r\n\r\n");
+    let message =
+        format!("GET {path} HTTP/1.1\r\nHost: {host}\r\nAccept-Encoding: identity\r\n\r\n");
     stream
-        .write_all(&message)
+        .write_all(message.as_bytes())
         .and_then(|()| stream.flush())
         .map_err(|e| os_error(&e))?;
     let mut wire = BufReader::with_capacity(1 << 16, stream);
     let head = begin(&mut wire)?;
-    if head.status != 200 {
-        return Ok(Response {
-            status: head.status,
-            body: Vec::new(),
-        });
-    }
-    let body = if head.chunked {
+    let body = if head.status != 200 {
+        Vec::new()
+    } else if head.chunked {
         read_chunked(&mut wire)?
     } else {
         match head.length {
