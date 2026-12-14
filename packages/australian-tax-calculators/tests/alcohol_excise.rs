@@ -425,34 +425,15 @@ fn every_rate_table_entry_on_each_period_boundary() {
 /// The held range: 1 July 2022 to 31 January 2027.
 #[test]
 fn dates_outside_the_held_rates_are_refused() {
-    assert_eq!(
-        code(&input(
-            "2022-23",
-            json!([line("2022-06-30", "spirit", "1", "40")])
-        )),
-        "alcohol_excise.date_outside_year"
-    );
-    assert_eq!(
-        code(&input(
-            "2026-27",
-            json!([line("2027-02-01", "spirit", "1", "40")])
-        )),
-        "alcohol_excise.rate_unpublished"
-    );
-    assert_eq!(
-        code(&input(
-            "2021-22",
-            json!([line("2022-06-30", "spirit", "1", "40")])
-        )),
-        "period.unsupported"
-    );
-    assert_eq!(
-        code(&input(
-            "2025-26",
-            json!([line("2026-07-01", "spirit", "1", "40")])
-        )),
-        "alcohol_excise.date_outside_year"
-    );
+    for (year, date, expected) in [
+        ("2022-23", "2022-06-30", "alcohol_excise.date_outside_year"),
+        ("2026-27", "2027-02-01", "alcohol_excise.rate_unpublished"),
+        ("2021-22", "2022-06-30", "period.unsupported"),
+        ("2025-26", "2026-07-01", "alcohol_excise.date_outside_year"),
+    ] {
+        let lines = json!([line(date, "spirit", "1", "40")]);
+        assert_eq!(code(&input(year, lines)), expected, "{year} {date}");
+    }
 }
 
 /// The map row's refusals: wine, tobacco, fuel, the approval-based free
