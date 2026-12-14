@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! `usi-check` through the binary, on the fabricated extract in the fuzz corpus.
+//! `usi-check` through the binary, on a fabricated extract included in the crate.
 //! It writes one report and reports through its exit code; nothing else runs.
 
 use std::path::{Path, PathBuf};
@@ -11,7 +11,7 @@ use std::process::Command;
 use payday_super_checker::usi::parse_extract;
 
 fn extract() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("fuzz/corpus/usi_extract")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/usi-extract.txt")
 }
 
 /// A folder for one test, under the build's own scratch directory.

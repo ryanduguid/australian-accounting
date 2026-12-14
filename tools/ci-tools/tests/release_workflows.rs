@@ -224,6 +224,18 @@ fn calendar_tags_select_one_release_family() {
     let cargo = toml_at(&format!("{calendar}/Cargo.toml"));
     let package = &cargo["package"];
     let version = package["version"].as_str().unwrap();
+    // The policy refuses publish = ["crates-io"] unless the native job names
+    // that registry; v1.0.0's tag was spent on that refusal.
+    let registries: Vec<&str> = package["publish"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|registry| registry.as_str().unwrap())
+        .collect();
+    assert_eq!(registries, ["crates-io"]);
+    assert!(
+        text.contains("      artifact-stem: lodgment-calendar\n      crate-registry: crates-io\n")
+    );
     let python = toml_at(&format!("{calendar}/pyproject.toml"));
     let python_version = python["project"]["version"].as_str().unwrap();
     assert_eq!(read(&format!("{calendar}/VERSION")), format!("{version}\n"));

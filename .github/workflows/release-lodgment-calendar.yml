@@ -1,8 +1,10 @@
 name: Release lodgment-calendar
 
 # Tags below v1 build the attested Python distribution and publish it to
-# PyPI. Tags from v1 use the attested Rust binary release. In either case,
-# Release Policy binds the component version, lockfile and checks on main.
+# PyPI. Tags from v1 use the attested Rust binary release, whose
+# crate-registry requires Cargo.toml's publish = ["crates-io"]; the crates.io
+# upload is a separate step (docs/crates-io.md). In either case, Release
+# Policy binds the component version, lockfile and checks on main.
 
 on:
   push:
@@ -49,6 +51,7 @@ jobs:
     uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@c86cd15102fbf27987a4559ba0128053d2483f8e
     with:
       artifact-stem: lodgment-calendar
+      crate-registry: crates-io
       required-checks: |
         .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
         .github/workflows/ci.yml: rust lodgment-calendar / check (ubuntu-latest)

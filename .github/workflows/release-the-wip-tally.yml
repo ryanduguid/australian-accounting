@@ -1,0 +1,46 @@
+name: Release the-wip-tally
+
+# Binary release for packages/the-wip-tally. The namespaced tag
+# the-wip-tally/vX.Y.Z selects exactly this crate: the reusable
+# release-policy workflow binds the tag, the crate directory, VERSION, the
+# literal Cargo.toml version, the RELEASE_NOTES.md header, Cargo.lock and the
+# main commit before it builds the Linux, macOS and Windows executables,
+# attests them and publishes the immutable GitHub release. crate-registry
+# requires Cargo.toml's publish = ["crates-io"]; the crates.io upload is a
+# separate step (docs/crates-io.md).
+
+on:
+  push:
+    tags: ["the-wip-tally/v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-the-wip-tally-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    permissions:
+      actions: read # Read main's runs for the release commit's required checks.
+      attestations: write # Record provenance and SBOM attestations for release assets.
+      contents: write # Create the draft release, upload assets and publish it.
+      id-token: write # Obtain the OIDC identity required to sign attestations.
+    uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@c86cd15102fbf27987a4559ba0128053d2483f8e
+    with:
+      artifact-stem: the-wip-tally
+      binary: wip-tally
+      crate-registry: crates-io
+      required-checks: |
+        .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
+        .github/workflows/ci.yml: rust the-wip-tally / check (ubuntu-latest)
+        .github/workflows/ci.yml: rust the-wip-tally / check (windows-latest)
+        .github/workflows/ci.yml: rust the-wip-tally / check (macos-latest)
+        .github/workflows/ci.yml: rust the-wip-tally / dependency-audit
+        .github/workflows/boundaries.yml: boundaries
+        .github/workflows/boundaries.yml: ci-tools
+        .github/workflows/codeql.yml: Analyze Rust
+        .github/workflows/codeql.yml: codeql-gates
+      source-directory: packages/the-wip-tally
+      tag-prefix: the-wip-tally

@@ -7,6 +7,9 @@
 //! adapters and the declared output schemas. No clock, file, network or MCP SDK.
 pub mod adapters;
 pub mod contracts;
+// Cargo omits nested packages from the server archive. Keep the shared
+// validator in the server and compile the same files for the hosted core.
+#[path = "../../src/schema/mod.rs"]
 mod schema;
 mod validation;
 

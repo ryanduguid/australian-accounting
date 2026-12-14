@@ -26,7 +26,7 @@ REMOVED_IMPORTS = {
     "gst-review": "gstreview",
 }
 # Crates release-policy's release-binary.yml publishes as executables.
-BINARY_RELEASES = {"australian-tax-calculators", "solomons-sword", "the-exchequer-tally"}
+BINARY_RELEASES = {"ato-benchmark-compare", "australian-tax-calculators", "div7a-loan-review", "gst-review", "payday-super-checker", "solomons-sword", "the-exchequer-tally", "the-wip-tally"}
 # Runtime crates an engine may use; none is another engine or a path dependency.
 ALLOWED_DEPENDENCIES = {"num-bigint", "num-integer", "num-traits", "serde_json", "jiff", "sha2"}
 

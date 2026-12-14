@@ -4,34 +4,13 @@
 
 """Individual return destinations from year- and channel-specific ATO instructions."""
 
+import json
+from importlib.resources import files
+
 from .outputs import ReturnDestination
 
+_DATA = files("aus_accounting_mcp").joinpath("return_labels.json")
 DESTINATIONS: dict[tuple[str, str, str], ReturnDestination] = {
-    ("2025-26", "paper", "employee_union_fees"): {
-        "heading": "Other work-related expenses",
-        "question": "D5",
-        "label": "E",
-        "source_url": (
-            "https://www.ato.gov.au/forms-and-instructions/individual-tax-return-2026-instructions/"
-            "deduction-questions-d1-d10-individual-tax-return-2026/"
-            "d5-other-work-related-expenses-2026"
-        ),
-        "source_quote": (
-            "union fees and subscriptions to trade, business or professional associations"
-        ),
-        "checked_on": "2026-11-23",
-    },
-    ("2025-26", "mytax", "employee_union_fees"): {
-        "heading": "Other work-related expenses",
-        "question": None,
-        "label": None,
-        "source_url": (
-            "https://www.ato.gov.au/individuals-and-families/your-tax-return/"
-            "instructions-to-complete-your-tax-return/mytax-instructions/2026/deductions/"
-            "work-related-expenses/other-work-related-expenses"
-        ),
-        "source_quote": "show your union and professional fees from the Income statements and "
-        "payment summaries section",
-        "checked_on": "2026-11-23",
-    },
+    (row["year"], row["channel"], row["item"]): row["destination"]
+    for row in json.loads(_DATA.read_text(encoding="utf-8"))
 }

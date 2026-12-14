@@ -26,26 +26,7 @@ pub fn read(uri: &str) -> Result<Value, String> {
         .ok_or_else(|| format!("Unknown resource: {uri}"))?
         .clone();
     match uri {
-        "aus-accounting://scope" => {
-            value["review_tools"]["get_bas_preparation_checklist"] =
-                crate::contracts::tool("get_bas_preparation_checklist").unwrap()["description"]
-                    .clone();
-            value["review_tools"]["calculate_business_days"] =
-                crate::contracts::tool("calculate_business_days").unwrap()["description"].clone();
-            value["review_tools"]["calculate_part_ivc_objection_deadline"] =
-                crate::contracts::tool("calculate_part_ivc_objection_deadline").unwrap()
-                    ["description"]
-                    .clone();
-            value["review_tools"]["score_pcg_2021_4_risk"] =
-                crate::contracts::tool("score_pcg_2021_4_risk").unwrap()["description"].clone();
-            value["calculation_worksheets"] = crate::adapters::tax::advertised_worksheets()?;
-            for name in RETRIEVAL_FOLDERS {
-                let configured = std::env::var_os(name)
-                    .filter(|s| !s.is_empty())
-                    .is_some_and(|p| std::path::Path::new(&p).is_dir());
-                value["retrieval_folders_configured"][name] = json!(configured);
-            }
-        }
+        "aus-accounting://scope" => configure_scope(&mut value),
         "aus-accounting://disclaimer" => value = disclaimer(value)?,
         "aus-accounting://component-versions" => {
             value["server"]["version"] = json!(crate::VERSION);
@@ -74,30 +55,48 @@ pub fn read(uri: &str) -> Result<Value, String> {
     Ok(value)
 }
 
-fn disclaimer(value: Value) -> Result<Value, String> {
-    // Python lists its installed engine's worksheet scopes; these are the linked
-    // engine's, as the scope resource serves them.
-    let catalogue = crate::adapters::tax::advertised_worksheets()?;
-    let heading = "# australian-tax-calculators\n\n";
-    let text = value.as_str().unwrap();
-    let (head, rest) = text.split_once(heading).ok_or("disclaimer")?;
-    let (section, tail) = rest.split_once("\n\n# gst-review").ok_or("disclaimer")?;
-    let scopes = section
-        .split('\n')
-        .map(|line| worksheet_scope(line, &catalogue))
-        .collect::<Result<Vec<_>, String>>()?;
-    Ok(json!(format!(
-        "{head}{heading}{}\n\n# gst-review{tail}",
-        scopes.join("\n")
-    )))
+fn configure_scope(value: &mut Value) {
+    let reviews = &mut value["review_tools"];
+    reviews["itr_label"] = json!(
+        "Find a sourced individual return destination by income year, channel and item. Keep unmapped destinations open."
+    );
+    reviews["validate_bsb_format"] = json!(
+        "Test a BSB's 6 digit format; proves no institution, branch or account, and holds no BSB directory."
+    );
+    reviews["validate_account_number_format"] = json!(
+        "Test a bank account number against the 9 character BECS field; proves no account, payee or BSB match."
+    );
+    for name in [
+        "get_bas_preparation_checklist",
+        "calculate_business_days",
+        "calculate_part_ivc_objection_deadline",
+        "score_pcg_2021_4_risk",
+    ] {
+        reviews[name] = crate::contracts::tool(name).unwrap()["description"].clone();
+    }
+    value["calculation_worksheets"] = crate::adapters::tax::WORKSHEETS.clone();
+    for name in RETRIEVAL_FOLDERS {
+        let configured = std::env::var_os(name)
+            .filter(|s| !s.is_empty())
+            .is_some_and(|p| std::path::Path::new(&p).is_dir());
+        value["retrieval_folders_configured"][name] = json!(configured);
+    }
 }
 
-fn worksheet_scope(line: &str, catalogue: &Value) -> Result<String, String> {
-    let kind = line.split_once(": ").ok_or("disclaimer scope")?.0;
-    let scope = catalogue[kind]["scope"]
+fn disclaimer(value: Value) -> Result<Value, String> {
+    let (head, tail) = value
         .as_str()
-        .ok_or("disclaimer scope")?;
-    Ok(format!("{kind}: {scope}"))
+        .unwrap()
+        .split_once("{worksheet_scopes}")
+        .ok_or("disclaimer")?;
+    let scopes = crate::adapters::tax::WORKSHEETS
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(kind, entry)| format!("{kind}: {}", entry["scope"].as_str().unwrap()))
+        .collect::<Vec<_>>()
+        .join("\n");
+    Ok(json!(format!("{head}{scopes}{tail}")))
 }
 
 fn benchmark_years(value: &mut Value, dir: &DataDir) -> Result<(), String> {
@@ -138,15 +137,8 @@ mod tests {
     use std::path::PathBuf;
 
     #[test]
-    fn a_disclaimer_scope_line_that_names_no_served_kind_is_refused() {
-        for line in ["no colon here", "unknown_kind: its scope"] {
-            let text = format!("# australian-tax-calculators\n\n{line}\n\n# gst-review");
-            assert_eq!(
-                disclaimer(json!(text)).unwrap_err(),
-                "disclaimer scope",
-                "{line}"
-            );
-        }
+    fn disclaimer_requires_the_worksheet_placeholder() {
+        assert_eq!(disclaimer(json!("missing")).unwrap_err(), "disclaimer");
     }
 
     #[test]

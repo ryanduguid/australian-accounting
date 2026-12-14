@@ -6,12 +6,15 @@
 use serde_json::Value;
 use std::{
     fs,
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::{Command, Output, Stdio},
     sync::atomic::{AtomicU64, Ordering},
 };
 
+mod current_reference;
 mod engine;
+#[path = "native_evaluation/limits.rs"]
+mod limits;
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!("fixtures/native/evaluation.json")).unwrap()
@@ -110,6 +113,13 @@ fn questions_and_complete_actual_stdio_context_match_original() {
     assert!(context.status.success(), "{:?}", context.stderr);
     assert!(context.stderr.is_empty());
     let context = String::from_utf8(context.stdout).unwrap();
+    for required in [
+        "only for an established zero",
+        "1000000000000.00",
+        "unsupported_calculations",
+    ] {
+        assert!(context.contains(required), "{required}");
+    }
     let marker = "# Preloaded scope resource\n\naus-accounting://scope\n\n";
     let (definitions, scope) = context.split_once(marker).unwrap();
     let (expected_definitions, expected_scope) = fixture["context"]
@@ -117,7 +127,7 @@ fn questions_and_complete_actual_stdio_context_match_original() {
         .unwrap()
         .split_once(marker)
         .unwrap();
-    let expected_definitions = engine::expected_definitions(expected_definitions);
+    let expected_definitions = engine::current_definitions(expected_definitions);
     assert_eq!(
         engine::original_definitions(definitions),
         expected_definitions,
@@ -126,65 +136,12 @@ fn questions_and_complete_actual_stdio_context_match_original() {
     // Resource JSON formatting is incidental; every decoded field is compared.
     let actual: Value = serde_json::from_str(scope).unwrap();
     let mut expected: Value = serde_json::from_str(expected_scope).unwrap();
-    expected["review_tools"]["get_bas_preparation_checklist"] =
-        aus_accounting_mcp::contracts::tool("get_bas_preparation_checklist").unwrap()["description"].clone();
-    expected["review_tools"]["calculate_business_days"] =
-        aus_accounting_mcp::contracts::tool("calculate_business_days").unwrap()["description"]
-            .clone();
-    expected["review_tools"]["calculate_part_ivc_objection_deadline"] =
-        aus_accounting_mcp::contracts::tool("calculate_part_ivc_objection_deadline").unwrap()
-            ["description"]
-            .clone();
-    expected["review_tools"]["score_pcg_2021_4_risk"] =
-        aus_accounting_mcp::contracts::tool("score_pcg_2021_4_risk").unwrap()["description"]
-            .clone();
-    // The linked engine's commits, named in tests/engine/mod.rs.
-    for (kind, entry) in expected["calculation_worksheets"].as_object_mut().unwrap() {
-        engine::catalogue(kind, entry);
-    }
-    // Existing reviewed native study-loan provenance, as qualified for scope
-    // resources and recorded in NATIVE.md. No calculation field is adapted.
-    let worksheet = &mut expected["calculation_worksheets"]["study_loan_repayment"];
-    for (pointer, before, after) in [
-        (
-            "/source",
-            "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-support-loans-rates-and-repayment-thresholds",
-            "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates",
-        ),
-        (
-            "/sources/0",
-            "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-support-loans-rates-and-repayment-thresholds",
-            "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates",
-        ),
-        ("/source_checked", "2026-09-27", "2026-11-20"),
-        ("/example_evidence/checked", "2026-09-27", "2026-11-20"),
-        (
-            "/example_evidence/paragraphs",
-            "tables 1 and 2, examples 1 to 3",
-            "tables 1 and 2, examples 1 and 2",
-        ),
-        (
-            "/source_passage",
-            "Study and training loan repayment thresholds and rates: tables 1 and 2, repayment income, examples 1 to 3; Gazette C2026G00249 for the 2026-27 minimum repayment income and replacement indexable amount",
-            "Study and training loan repayment thresholds and rates: tables 1 and 2, repayment income, examples 1 and 2; Gazette C2026G00249 for the 2026-27 minimum repayment income and replacement indexable amount",
-        ),
-    ] {
-        let value = worksheet.pointer_mut(pointer).unwrap();
-        assert_eq!(value, before);
-        *value = Value::String(after.into());
-    }
-    // Reviewed native engine correction, afa19a4 (#474): the ATO moved this page.
-    let medicare = &mut expected["calculation_worksheets"]["medicare_levy"]["sources"][3];
-    assert_eq!(
-        medicare,
-        "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/tax-offsets/lump-sum-payment-in-arrears-tax-offsets"
-    );
-    *medicare = Value::String("https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/income-you-must-declare/lump-sum-payment-in-arrears".into());
+    engine::update_scope(&mut expected);
     assert_eq!(actual, expected);
 }
 
 #[test]
-fn score_option_forms_and_nested_inputs_are_bounded() {
+fn score_accepts_both_digest_forms_and_help() {
     let fixture = fixture();
     let temp = Temp::new();
     let record = temp.0.join("record.json");
@@ -216,186 +173,6 @@ fn score_option_forms_and_nested_inputs_are_bounded() {
                 .contains("AGPL-3.0-or-later with additional terms (see NOTICE).")
         );
     }
-    for depth in [600, 990, 1_001] {
-        let text = format!(
-            r#"{{"unknown-rate":{{"calls":[{{"name":"get_div7a_benchmark_rate","arguments":{{"value":{}1{}}}}}],"answer":"UNKNOWN"}}}}"#,
-            "[".repeat(depth),
-            "]".repeat(depth)
-        );
-        fs::write(&record, text).unwrap();
-        let output = run(&["score", path]);
-        if depth < 1_000 {
-            assert!(
-                output.status.success(),
-                "depth {depth}: {:?}",
-                output.stderr
-            );
-            assert!(
-                String::from_utf8(output.stdout)
-                    .unwrap()
-                    .contains("calls differ (arguments, order or count)")
-            );
-            assert!(output.stderr.is_empty());
-        } else {
-            assert_eq!(output.status.code(), Some(2));
-            assert!(output.stdout.is_empty());
-            assert!(
-                String::from_utf8(output.stderr)
-                    .unwrap()
-                    .contains("1,000 containers")
-            );
-        }
-    }
-    // Refuse entity amplification before parsing/expansion, independently of
-    // roxmltree's per-entity recursion guards and regardless of scoring result.
-    let reference = temp.0.join("expanded.xml");
-    fs::write(&reference, format!("<!DOCTYPE questions [<!ENTITY a '{}'>]><questions><qa_pair id='x'><question>Q</question><calls>[]</calls><answer>{}</answer></qa_pair></questions>", "a".repeat(4_096), "&a;".repeat(4_096))).unwrap();
-    fs::write(&record, "{}").unwrap();
-    let output = run(&["--reference", reference.to_str().unwrap(), "score", path]);
-    assert_eq!(output.status.code(), Some(2));
-    assert!(output.stdout.is_empty());
-    assert!(String::from_utf8(output.stderr).unwrap().contains("DTD"));
-    // Bad recordings are rejected before an unavailable custom reference.
-    fs::write(&record, "null").unwrap();
-    let output = run(&[
-        "--reference",
-        temp.0.join("missing.xml").to_str().unwrap(),
-        "score",
-        path,
-    ]);
-    assert_eq!(
-        String::from_utf8(output.stderr).unwrap(),
-        "invalid recording: recording must be an object keyed by question id\n"
-    );
-    // A valid recording then fails on the unavailable custom reference, writing no score.
-    fs::write(&record, "{}").unwrap();
-    let output = run(&[
-        "--reference",
-        temp.0.join("missing.xml").to_str().unwrap(),
-        "score",
-        path,
-    ]);
-    assert_eq!(output.status.code(), Some(2));
-    assert!(output.stdout.is_empty());
-    let stderr = String::from_utf8(output.stderr).unwrap();
-    assert!(stderr.starts_with("invalid recording: "), "{stderr}");
-    assert!(!stderr.contains("recording must be"), "{stderr}");
-}
-
-#[test]
-fn large_nested_values_use_borrowed_tokens_and_bounded_work() {
-    let temp = Temp::new();
-    let record = temp.0.join("record.json");
-    for (depth, bytes, expected_exit) in [
-        (800, 1_048_576, 0),
-        (995, 1_048_576, 0),
-        (600, 2_097_152, 2),
-    ] {
-        let text = format!(
-            r#"{{"unknown-rate":{{"calls":[{{"name":"get_div7a_benchmark_rate","arguments":{{"value":{}"{}"{}}}}}],"answer":"UNKNOWN"}}}}"#,
-            "[".repeat(depth),
-            "a".repeat(bytes),
-            "]".repeat(depth)
-        );
-        fs::write(&record, text).unwrap();
-        let output = run(&["score", record.to_str().unwrap()]);
-        assert_eq!(
-            output.status.code(),
-            Some(expected_exit),
-            "depth {depth}: {:?}",
-            output.stderr
-        );
-        if expected_exit == 0 {
-            assert!(output.stderr.is_empty());
-            assert!(
-                String::from_utf8(output.stdout)
-                    .unwrap()
-                    .contains("calls differ (arguments, order or count)")
-            );
-        } else {
-            assert!(output.stdout.is_empty());
-            assert!(
-                String::from_utf8(output.stderr)
-                    .unwrap()
-                    .contains("cumulative parsing work")
-            );
-        }
-    }
-}
-
-#[test]
-fn deeply_nested_reference_xml_is_bounded() {
-    // roxmltree parses recursively per element; the reference scan must refuse
-    // excessive nesting instead of exhausting the stack. Total nesting is the
-    // questions/qa_pair/question wrappers plus the chain, so 3 + depth.
-    let temp = Temp::new();
-    let record = temp.0.join("record.json");
-    fs::write(&record, "{}").unwrap();
-    let path = record.to_str().unwrap();
-    let reference = temp.0.join("deep.xml");
-    // No construct may end earlier in the scan than in roxmltree and expose an
-    // inner "</" or a false opener: a quoted "/>" or '>' in an attribute value,
-    // a '>' inside a processing instruction (also hiding a fake CDATA opener),
-    // or a comment opening with "<!-->". roxmltree enters an empty leaf too,
-    // so it is one more level. Each shape is (prefix, opener, innermost, the
-    // deepest accepted chain).
-    let shapes = [
-        ("", "<a>", "", 997),
-        ("", "<a b=\"/>\">", "", 997),
-        ("", "<a b='x>/'>", "", 997),
-        ("", "<a><?p > </a>?>", "", 997),
-        ("", "<a><!--> </a> -->", "", 997),
-        ("<?p > <![CDATA[?>", "<a>", "<![CDATA[]]>", 997),
-        ("", "<a>", "<leaf/>", 996),
-    ];
-    let cases = shapes.into_iter().flat_map(|shape| {
-        let deepest = shape.3;
-        [
-            (deepest, false),
-            (deepest + 1, true),
-            (2_000, true),
-            (100_000, true),
-        ]
-        .map(|case| (shape, case))
-    });
-    for ((prefix, open, inner, _), (depth, bounded)) in cases {
-        let xml = format!(
-            "<questions><qa_pair id='x'><question>Q{prefix}{}{inner}{}</question><calls>[]</calls><answer>A</answer></qa_pair></questions>",
-            open.repeat(depth),
-            "</a>".repeat(depth)
-        );
-        fs::write(&reference, xml).unwrap();
-        for (command, exit) in [("questions", 1), ("score", 2)] {
-            let mut args = vec!["--reference", reference.to_str().unwrap()];
-            args.push(command);
-            if command == "score" {
-                args.push(path);
-            }
-            let output = run(&args);
-            if bounded {
-                assert_eq!(
-                    output.status.code(),
-                    Some(exit),
-                    "{prefix}{open}{inner} depth {depth} {command}: {:?}",
-                    output.stderr
-                );
-                assert!(output.stdout.is_empty());
-                assert!(
-                    String::from_utf8(output.stderr)
-                        .unwrap()
-                        .contains("1,000 nested elements"),
-                    "{prefix}{open}{inner} depth {depth} {command}"
-                );
-            } else {
-                assert!(
-                    output.status.success(),
-                    "{prefix}{open}{inner} depth {depth} {command}: {:?}",
-                    output.stderr
-                );
-                assert!(output.stderr.is_empty());
-            }
-        }
-    }
 }
 
 #[test]
@@ -411,51 +188,14 @@ fn lenient_questions_keep_first_position_and_last_duplicate_value() {
         "b: Last\na: Middle\n"
     );
 }
-#[test]
-fn embedded_reference_and_sibling_server_work_outside_checkout() {
-    let temp = Temp::new();
-    for name in ["aus-accounting-mcp-evaluate", "aus-accounting-mcp"] {
-        let source = if name.ends_with("evaluate") {
-            env!("CARGO_BIN_EXE_aus-accounting-mcp-evaluate")
-        } else {
-            env!("CARGO_BIN_EXE_aus-accounting-mcp")
-        };
-        fs::copy(
-            source,
-            temp.0
-                .join(format!("{name}{}", std::env::consts::EXE_SUFFIX)),
-        )
-        .unwrap();
-    }
-    let exe = temp.0.join(format!(
-        "aus-accounting-mcp-evaluate{}",
-        std::env::consts::EXE_SUFFIX
-    ));
-    let empty = temp.0.join("empty");
-    fs::create_dir(&empty).unwrap();
-    for command in ["questions", "context"] {
-        let output = Command::new(&exe)
-            .arg(command)
-            .current_dir(&empty)
-            .env("PATH", "")
-            .env_remove("AUS_ACCOUNTING_LIBRARY_ROOT")
-            .env_remove("AUS_ACCOUNTING_CORPUS_ROOT")
-            .env_remove("AUS_ACCOUNTING_RULINGS_ROOT")
-            .stdin(Stdio::null())
-            .output()
-            .unwrap();
-        assert!(output.status.success(), "{:?}", output.stderr);
-        assert!(output.stderr.is_empty());
-        assert!(!output.stdout.is_empty());
-        assert_eq!(fs::read_dir(&empty).unwrap().count(), 0);
-    }
-    let output = Command::new(&exe)
+fn check_configured_scope(exe: &Path, empty: &Path) {
+    let output = Command::new(exe)
         .arg("context")
-        .current_dir(&empty)
+        .current_dir(empty)
         .env("PATH", "")
-        .env("AUS_ACCOUNTING_LIBRARY_ROOT", &empty)
-        .env("AUS_ACCOUNTING_CORPUS_ROOT", &empty)
-        .env("AUS_ACCOUNTING_RULINGS_ROOT", &empty)
+        .env("AUS_ACCOUNTING_LIBRARY_ROOT", empty)
+        .env("AUS_ACCOUNTING_CORPUS_ROOT", empty)
+        .env("AUS_ACCOUNTING_RULINGS_ROOT", empty)
         .output()
         .unwrap();
     assert!(output.status.success());
@@ -474,11 +214,46 @@ fn embedded_reference_and_sibling_server_work_outside_checkout() {
     ] {
         assert_eq!(scope["retrieval_folders_configured"][name], true);
     }
-    fs::remove_file(temp.0.join(format!(
-        "aus-accounting-mcp{}",
-        std::env::consts::EXE_SUFFIX
-    )))
-    .unwrap();
+}
+
+#[test]
+fn embedded_reference_and_sibling_server_work_outside_checkout() {
+    let temp = Temp::new();
+    let install = |name: &str, source: &str| {
+        let path = temp
+            .0
+            .join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
+        fs::copy(source, &path).unwrap();
+        path
+    };
+    let exe = install(
+        "aus-accounting-mcp-evaluate",
+        env!("CARGO_BIN_EXE_aus-accounting-mcp-evaluate"),
+    );
+    let server = install(
+        "aus-accounting-mcp",
+        env!("CARGO_BIN_EXE_aus-accounting-mcp"),
+    );
+    let empty = temp.0.join("empty");
+    fs::create_dir(&empty).unwrap();
+    for command in ["questions", "context"] {
+        let output = Command::new(&exe)
+            .arg(command)
+            .current_dir(&empty)
+            .env("PATH", "")
+            .env_remove("AUS_ACCOUNTING_LIBRARY_ROOT")
+            .env_remove("AUS_ACCOUNTING_CORPUS_ROOT")
+            .env_remove("AUS_ACCOUNTING_RULINGS_ROOT")
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{:?}", output.stderr);
+        assert!(output.stderr.is_empty());
+        assert!(!output.stdout.is_empty());
+        assert_eq!(fs::read_dir(&empty).unwrap().count(), 0);
+    }
+    check_configured_scope(&exe, &empty);
+    fs::remove_file(server).unwrap();
     let output = Command::new(&exe)
         .arg("context")
         .current_dir(&empty)
@@ -487,6 +262,7 @@ fn embedded_reference_and_sibling_server_work_outside_checkout() {
     assert_eq!(output.status.code(), Some(1));
     assert!(output.stdout.is_empty());
 }
+
 #[test]
 fn command_line_forms_and_usage_errors() {
     let help = "Offline supplementary tool-selection evaluation. Recordings are never executed.\n";
@@ -533,25 +309,11 @@ fn command_line_forms_and_usage_errors() {
             "{args:?}"
         );
     }
+}
+
+#[test]
+fn double_dash_allows_a_recording_named_with_a_leading_dash() {
     let temp = Temp::new();
-    // CPython's json.loads refuses an integer over 4,300 digits
-    // (sys.int_info.default_max_str_digits); 4,300 digits still read.
-    let record = temp.0.join("long.json");
-    for (digits, refused) in [(4_300, false), (4_301, true)] {
-        fs::write(&record, format!(r#"{{"x": {}}}"#, "1".repeat(digits))).unwrap();
-        let output = run(&["score", record.to_str().unwrap()]);
-        let error = String::from_utf8(output.stderr).unwrap();
-        assert_eq!(
-            error.contains("JSON integer exceeds 4,300 digits"),
-            refused,
-            "{error}"
-        );
-        if refused {
-            assert_eq!(output.status.code(), Some(2), "{error}");
-            assert!(output.stdout.is_empty());
-        }
-    }
-    // After `--` a recording may start with a dash.
     let fixture = fixture();
     let case = &fixture["cases"][0];
     let record = temp.0.join("-record.json");

@@ -24,24 +24,37 @@ fn doctor(roots: [Option<&std::ffi::OsStr>; 3]) -> Output {
     command.output().unwrap()
 }
 
-/// Python's complete report with no folder set; only the version line is the native release's.
+/// The original report with the native version and the newer return label period.
 fn python_unconfigured() -> (String, i32, String) {
     let fixture: Value =
         serde_json::from_str(include_str!("fixtures/native/retrieval-contracts.json")).unwrap();
     let expected = &fixture["doctor_unconfigured"];
-    let stdout = expected["stdout"]
-        .as_str()
+    let stdout = expected["stdout"].as_str().unwrap().replacen(
+        "aus-accounting-mcp 0.7.1\n",
+        "aus-accounting-mcp 1.0.0\n",
+        1,
+    ).replacen(
+        "payday_gic_rates: 2026-04-01 to 2026-12-31\n",
+        "payday_gic_rates: 2026-04-01 to 2027-03-31\n",
+        1,
+    ).replace(
+        "reviewed_ato_rates: 2025-07-01 to 2027-06-30\n",
+        "reviewed_ato_rates: 2025-07-01 to 2027-06-30\n  individual_return_destinations: 2025-07-01 to 2026-06-30\n",
+    );
+    let (head, rest) = stdout.split_once("  tax_worksheet:").unwrap();
+    let (_, tail) = rest.split_once("  lodgment_program:").unwrap();
+    let mut stdout = head.to_owned();
+    for (kind, entry) in australian_tax_calculators::engine::worksheet_catalogue()
+        .as_object()
         .unwrap()
-        .replacen(
-            "aus-accounting-mcp 0.7.1\n",
-            "aus-accounting-mcp 1.0.0\n",
-            1,
-        )
-        .replacen(
-            "payday_gic_rates: 2026-04-01 to 2026-12-31\n",
-            "payday_gic_rates: 2026-04-01 to 2027-03-31\n",
-            1,
-        );
+    {
+        let periods = entry["supported_periods"].as_array().unwrap();
+        let start = periods.first().unwrap()["start"].as_str().unwrap();
+        let end = periods.last().unwrap()["end"].as_str().unwrap();
+        stdout.push_str(&format!("  tax_worksheet:{kind}: {start} to {end}\n"));
+    }
+    stdout.push_str("  lodgment_program:");
+    stdout.push_str(tail);
     (
         stdout,
         expected["exit"].as_i64().unwrap() as i32,

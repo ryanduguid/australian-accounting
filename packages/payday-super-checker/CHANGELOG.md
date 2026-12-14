@@ -1,9 +1,5 @@
 # Changes
 
-## Unreleased
-
-- Relicensed Ryan Duguid's code under AGPL-3.0-or-later with section 7(b) attribution terms.
-
 ## 1.0.0 (unreleased)
 
 Standalone Rust binary, replacing Python package 0.2.2 and its `paydaysuper`
@@ -16,6 +12,10 @@ status, the returned contributions and the receipt evidence columns below (their
 refusals, and 3 more fields in every printed list of valid fields), the
 wording of the first-contribution hint on a late line, and the import's notice
 of skipped super rows.
+
+### Changed
+
+- Relicensed Ryan Duguid's code under AGPL-3.0-or-later with section 7(b) attribution terms.
 
 ### Added
 

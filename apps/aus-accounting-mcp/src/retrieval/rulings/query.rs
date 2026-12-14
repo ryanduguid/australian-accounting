@@ -131,6 +131,20 @@ fn requested(input: &Value) -> Result<WordLists, String> {
         .unwrap_or_default();
     Ok((terms, words, family))
 }
+
+fn in_family(row: &Value, terms: &[String]) -> bool {
+    if terms.is_empty() {
+        return true;
+    }
+    // Runs can carry either label. Keep the captured one for ranking and citations.
+    match row["family"].as_str() {
+        Some("GST determination" | "Goods and Services Tax Determination") => terms
+            .iter()
+            .all(|term| "gst determination goods and services tax determination".contains(term)),
+        _ => corpus::holds(row, &["family"], terms),
+    }
+}
+
 fn consider(
     hits: &mut Hits,
     query: &Query<'_>,
@@ -140,7 +154,7 @@ fn consider(
 ) -> Result<(), String> {
     let key = canonical(row["docid"].as_str().unwrap_or(""));
     if query.catalogue.owner.get(&key) != Some(&run.name)
-        || !corpus::holds(row, &["family"], query.family)
+        || !in_family(row, query.family)
         || !words::holds_all(
             query.words,
             &corpus::joined(row, &["title", "heading", "text"]),

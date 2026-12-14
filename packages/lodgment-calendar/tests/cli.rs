@@ -45,6 +45,35 @@ fn success_writes_one_json_result_and_errors_only_use_stderr() {
 }
 
 #[test]
+fn to_ics_accepts_a_due_dates_result_and_returns_one_json_document() {
+    let input=br#"{"obligation":"ias","entity_type":"trust","financial_year":"2026-27","channel":"self","reporting_cycle":"monthly","holidays_complete_until":"2027-09-30"}"#;
+    let dates = run(&["due-dates"], input);
+    assert!(dates.status.success());
+    let result: serde_json::Value = serde_json::from_slice(&dates.stdout).unwrap();
+    let export = serde_json::json!({"result": result, "uid_scope": "Lumbridge"});
+    let output = run(&["to-ics"], export.to_string().as_bytes());
+    assert!(output.status.success());
+    assert!(output.stderr.is_empty());
+    let actual: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(actual["unknown"].as_array().unwrap().is_empty());
+    assert_eq!(
+        actual["ics"]
+            .as_str()
+            .unwrap()
+            .matches("BEGIN:VEVENT")
+            .count(),
+        12
+    );
+    let bad = run(&["to-ics"], br#"{"result":{},"uid_scope":false}"#);
+    assert_eq!(bad.status.code(), Some(2));
+    assert!(bad.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("uid_scope"));
+    for flag in ["--help", "--api-help"] {
+        assert!(String::from_utf8_lossy(&run(&[flag], b"").stdout).contains("to-ics"));
+    }
+}
+
+#[test]
 fn bounded_input_and_command_help() {
     let output = run(&["due-dates"], &vec![b' '; (8 << 20) + 1]);
     assert_eq!(output.status.code(), Some(2));

@@ -1,6 +1,16 @@
 # Changes
 
-## Unreleased
+## 2.1.2 (unreleased)
+
+### Fixed
+
+- The `fhss` scope, `determination_date` description and refusal, and the
+  `ato-interest-penalties` `assumed_annual_rate` description now end the
+  published GIC and SIC rates at 31 March 2027, not 31 December 2026, and the
+  source notes cite the ATO tables updated 7 December 2026. The calculations
+  already used the January to March 2027 quarter.
+- The `charity-check` note says the ACNC registration date can differ from the
+  date the charity was founded (user notes paras 16 to 18).
 
 ## 2.1.1 - 2026-12-12
 

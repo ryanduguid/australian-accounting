@@ -18,7 +18,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-mod engine;
+#[path = "native_installation/builder.rs"]
+mod builder;
 
 struct Directory(PathBuf);
 impl Directory {
@@ -174,11 +175,7 @@ fn installed_server(root: &Path) -> (PathBuf, PathBuf) {
     (server, empty)
 }
 
-#[test]
-fn installed_binary_exercises_every_advertised_worksheet_period() {
-    let directory = Directory::new();
-    let (binary, empty) = installed_server(&directory.0);
-    let mut server = Server::start(&binary, &empty, None);
+fn check_versions(server: &mut Server) {
     let versions = server.resource("aus-accounting://component-versions");
     assert_eq!(versions["server"]["version"], aus_accounting_mcp::VERSION);
     let engines = versions["engines"].as_array().unwrap();
@@ -202,204 +199,137 @@ fn installed_binary_exercises_every_advertised_worksheet_period() {
         assert_eq!(matched.len(), 1, "{name}");
         assert_eq!(matched[0]["version"], version, "{name}");
     }
-    let scope = server.resource("aus-accounting://scope");
-    let catalogue = scope["calculation_worksheets"].as_object().unwrap();
-    let frozen: Value =
-        serde_json::from_str(include_str!("fixtures/native/resource-contracts.json")).unwrap();
-    let original = frozen["aus-accounting://scope"]["calculation_worksheets"]
-        .as_object()
-        .unwrap();
-    assert_eq!(catalogue.len(), 14);
-    assert_eq!(
-        catalogue.keys().collect::<Vec<_>>(),
-        original.keys().collect::<Vec<_>>()
+}
+
+fn check_example(server: &mut Server, kind: &str, entry: &Value) {
+    let example = &entry["example"]["facts"];
+    let result = server.tool(
+        "calculate_tax_worksheet",
+        json!({"facts":example,"file_note":true}),
     );
-    let mut calls = 0;
-    for (kind, entry) in catalogue {
-        let mut linked = original[kind].clone();
-        engine::catalogue(kind, &mut linked);
-        assert_eq!(
-            entry["supported_periods"], linked["supported_periods"],
-            "{kind}"
-        );
-        assert_eq!(
-            entry["example"]["facts"], original[kind]["example"]["facts"],
-            "{kind}"
-        );
-        let periods = entry["supported_periods"].as_array().unwrap();
-        assert!(!periods.is_empty(), "{kind}");
-        for period in periods {
-            let mut facts = entry["example"]["facts"].as_object().unwrap().clone();
-            facts.extend(period["arguments"].as_object().unwrap().clone());
-            let result = server.tool("calculate_tax_worksheet", json!({"facts":facts}));
-            assert_eq!(result["calculation"], kind.as_str());
-            assert_eq!(result["source_checked"], entry["source_checked"], "{kind}");
-            assert_eq!(
-                result["engine_version"],
-                australian_tax_calculators::engine::VERSION
-            );
-            assert!(!result["warnings"].as_array().unwrap().is_empty(), "{kind}");
-            calls += 1;
-        }
-    }
-    assert_eq!(
-        calls,
-        original
-            .values()
-            .map(|e| e["supported_periods"].as_array().unwrap().len())
-            .sum::<usize>()
+    check_identity(kind, entry, &result);
+    assert_eq!(result["scope"], entry["scope"], "{kind}");
+    assert!(
+        result["file_note"]
+            .as_str()
+            .unwrap()
+            .contains(entry["scope"].as_str().unwrap())
     );
-    server.finish();
-    assert_eq!(fs::read_dir(&empty).unwrap().count(), 0);
-    println!(
-        "Installed native server: {} worksheet kinds, {calls} supported-period calls, 6 linked engine identities; synthetic examples, not tax validation.",
-        catalogue.len()
+
+    check_note(example, &result, &entry["source_passage"]);
+}
+
+fn check_refusal(server: &mut Server, kind: &str, id: &str, facts: &Value) {
+    // The unmodified example must still produce the exact refusal.
+    let reply = server.request(
+        "tools/call",
+        json!({"name":"calculate_tax_worksheet","arguments":{"facts":facts}}),
+    );
+    let error = engine_result(kind, facts).unwrap_err();
+    assert_eq!(reply["isError"], true, "{kind} {id}");
+    assert_eq!(
+        reply["content"][0]["text"],
+        format!("Error executing tool calculate_tax_worksheet: {error}")
     );
 }
 
-fn builder_run(binary: &Path, root: &Path, response: Value, out: &Path) -> i32 {
-    fs::create_dir(root).unwrap();
-    let script = root.join("http.json");
-    let log = root.join("http.log");
-    let targets = root.join("targets.json");
-    fs::write(
-        &script,
-        json!({"today":"2099-01-01","responses":[response]}).to_string(),
-    )
-    .unwrap();
-    fs::write(&targets, json!(["TXR/TR20991/NAT/ATO/00001"]).to_string()).unwrap();
-    let mut command = Command::new(binary);
-    command
-        .args(["rulings"])
-        .arg(&targets)
-        .arg("--out")
-        .arg(out)
-        .current_dir(root)
-        .env("PATH", "")
-        .env("FADDEN_FAKE_HTTP", &script)
-        .env("FADDEN_FAKE_HTTP_LOG", &log)
-        .env("NO_PROXY", "")
-        .env("no_proxy", "");
-    // The builder's own differential harness uses this feature probe. A normal
-    // build cannot pass it; proxies also keep a mistaken build off the network.
-    for name in [
-        "HTTP_PROXY",
-        "HTTPS_PROXY",
-        "ALL_PROXY",
-        "http_proxy",
-        "https_proxy",
-        "all_proxy",
-    ] {
-        command.env(name, "http://127.0.0.1:9");
-    }
-    struct OwnedChild(Child);
-    impl Drop for OwnedChild {
-        fn drop(&mut self) {
-            let _ = self.0.kill();
-            let _ = self.0.wait();
+fn apply_overrides(kind: &str, period: &Value, facts: &mut Value, changes: &Value) {
+    let id = period["id"].as_str().unwrap();
+    for (field, value) in changes.as_object().unwrap() {
+        assert!(
+            period["arguments"].get(field).is_none(),
+            "{kind} {id} changes period"
+        );
+        if value.is_null() {
+            facts.as_object_mut().unwrap().shift_remove(field).unwrap();
+        } else {
+            facts[field] = value.clone();
         }
     }
-    let mut child = OwnedChild(
-        command
-            .stdin(Stdio::null())
-            .stdout(fs::File::create(root.join("stdout.log")).unwrap())
-            .stderr(fs::File::create(root.join("stderr.log")).unwrap())
-            .spawn()
-            .unwrap(),
-    );
-    let deadline = Instant::now() + Duration::from_secs(30);
-    let status = loop {
-        if let Some(status) = child.0.try_wait().unwrap() {
-            break status;
+}
+
+fn check_periods(
+    server: &mut Server,
+    kind: &str,
+    entry: &Value,
+    overrides: &mut Value,
+) -> (usize, usize) {
+    let example = &entry["example"]["facts"];
+    let mut refusals = 0;
+    let periods = entry["supported_periods"].as_array().unwrap();
+    assert!(!periods.is_empty(), "{kind}");
+    for period in periods {
+        let mut facts = example.clone();
+        facts
+            .as_object_mut()
+            .unwrap()
+            .extend(period["arguments"].as_object().unwrap().clone());
+        let id = period["id"].as_str().unwrap();
+        if let Some(changes) = overrides
+            .get_mut(kind)
+            .and_then(Value::as_object_mut)
+            .and_then(|periods| periods.shift_remove(id))
+        {
+            check_refusal(server, kind, id, &facts);
+            refusals += 1;
+            apply_overrides(kind, period, &mut facts, &changes);
         }
-        assert!(Instant::now() < deadline, "builder timed out");
-        thread::sleep(Duration::from_millis(10));
-    };
+        let expected =
+            engine_result(kind, &facts).unwrap_or_else(|error| panic!("{kind} {id}: {error}"));
+        let result = server.tool("calculate_tax_worksheet", json!({"facts":facts}));
+        check_identity(kind, entry, &result);
+        assert_eq!(result, expected, "{kind} {id}");
+    }
+    (periods.len(), refusals)
+}
+
+#[test]
+fn installed_binary_exercises_every_advertised_worksheet_period() {
+    let directory = Directory::new();
+    let (binary, empty) = installed_server(&directory.0);
+    let mut server = Server::start(&binary, &empty, None);
+    check_versions(&mut server);
+    let scope = server.resource("aus-accounting://scope");
+    let catalogue = scope["calculation_worksheets"].as_object().unwrap();
     assert_eq!(
-        fs::read_to_string(log).expect("fake-http build must log its scripted request"),
-        "GET https://www.ato.gov.au/law/view/document?docid=TXR/TR20991/NAT/ATO/00001\n"
+        scope["calculation_worksheets"],
+        australian_tax_calculators::engine::worksheet_catalogue()
     );
-    status.code().expect("builder exit status")
+    let mut calls = 0;
+    // Synthetic overrides only for examples whose other facts no longer fit
+    // the requested period. Null removes an optional input from the example.
+    let mut overrides: Value =
+        serde_json::from_str(include_str!("fixtures/native/worksheet-periods.json")).unwrap();
+    let mut refusals = 0;
+    for (kind, entry) in catalogue {
+        check_example(&mut server, kind, entry);
+        let (periods, rejected) = check_periods(&mut server, kind, entry, &mut overrides);
+        calls += periods;
+        refusals += rejected;
+    }
+    for (kind, unused) in overrides.as_object().unwrap() {
+        assert!(
+            unused.as_object().unwrap().is_empty(),
+            "unused {kind} fixtures: {unused}"
+        );
+    }
+    server.finish();
+    assert_eq!(fs::read_dir(&empty).unwrap().count(), 0);
+    println!(
+        "Installed native server: {} worksheet kinds, {calls} successful period calls and {refusals} separate engine refusals, 6 linked engine identities; synthetic examples, not tax validation.",
+        catalogue.len()
+    );
 }
 
 #[test]
 #[ignore = "requires FADDEN_SETUP_BINARY built with the corpus builder's fake-http feature"]
 fn native_builder_fabricated_page_reaches_registered_mcp_citation_tools() {
-    let retained = std::env::var_os("FADDEN_SETUP_OUT").map(PathBuf::from);
-    if let Some(path) = &retained {
-        assert!(path.is_absolute(), "FADDEN_SETUP_OUT must be absolute");
-        assert!(
-            matches!(fs::symlink_metadata(path), Err(error) if error.kind() == std::io::ErrorKind::NotFound),
-            "FADDEN_SETUP_OUT must name an absent directory with an existing parent"
-        );
-    }
-    let builder = std::env::var_os("FADDEN_SETUP_BINARY")
-        .expect("set the exact fake-http fadden binary path");
-    let builder = PathBuf::from(builder).canonicalize().unwrap();
-    assert!(builder.is_file());
     let directory = Directory::new();
     let (binary, empty) = installed_server(&directory.0);
-    let copied_builder = binary.with_file_name(format!("fadden{}", std::env::consts::EXE_SUFFIX));
-    fs::copy(builder, &copied_builder).unwrap();
-    // Require an observed scripted 404 before supplying the fabricated HTML.
-    assert_eq!(
-        builder_run(
-            &copied_builder,
-            &directory.0.join("probe"),
-            json!({"status":404}),
-            &directory.0.join("probe-run")
-        ),
-        1
-    );
-    let corpus = retained.unwrap_or_else(|| directory.0.join("corpus"));
-    fs::create_dir(&corpus).unwrap();
-    let corpus = corpus.canonicalize().unwrap();
-    let run = corpus.join("run-synthetic");
     let html = include_str!("fixtures/native/setup-ruling.html");
-    assert_eq!(
-        builder_run(
-            &copied_builder,
-            &directory.0.join("build"),
-            json!({"status":200,"type":"text/html; charset=utf-8","body":html}),
-            &run
-        ),
-        0,
-        "{}",
-        fs::read_to_string(directory.0.join("build/stderr.log")).unwrap()
-    );
+    let corpus = builder::build_corpus(&directory.0, &binary, html);
     let mut server = Server::start(&binary, &empty, Some(&corpus));
-    let found = server.tool(
-        "search_ato_rulings",
-        json!({"query":"Synthetic setup evidence"}),
-    );
-    let matches = found["matches"].as_array().unwrap();
-    assert_eq!(matches.len(), 1, "{found}");
-    let matched = &matches[0];
-    assert_eq!(matched["docid"], "TXR/TR20991/NAT/ATO/00001");
-    assert_eq!(
-        matched["text"],
-        concat!(
-            "1. Synthetic setup evidence only. ",
-            "You are free to copy, adapt, modify, transmit and distribute this material as you wish ",
-            "(but not in any way that suggests the ATO or the Commonwealth endorses you or any of your services or products)."
-        )
-    );
-    assert_eq!(
-        matched["source_sha256"],
-        payday_super_checker::rates::hex(&Sha256::digest(html.as_bytes()))
-    );
-    assert_eq!(matched["fetched_on"], "2099-01-01");
-    assert_eq!(
-        matched["source_url"],
-        "https://www.ato.gov.au/law/view/document?docid=TXR/TR20991/NAT/ATO/00001"
-    );
-    assert_eq!(matched["withdrawal_status"], "UNKNOWN");
-    let read = server.tool("read_ato_ruling", json!({"row_ref":matched["row_ref"]}));
-    assert_eq!(
-        read["paragraph"], *matched,
-        "search citation must resolve to the same complete paragraph"
-    );
-    assert!(!found["notice"].as_str().unwrap().is_empty());
+    let (found, read) = builder::check_citation(&mut server, html);
     server.finish();
     assert_eq!(fs::read_dir(&empty).unwrap().count(), 0);
     // The explicitly selected evidence directory survives success or failure.
@@ -424,4 +354,63 @@ fn native_builder_fabricated_page_reaches_registered_mcp_citation_tools() {
     println!(
         "Fabricated HTML passed through the actual native builder and registered MCP search/read citation; scripted HTTP only, no live capture or current-law validation."
     );
+}
+
+fn check_note(facts: &Value, result: &Value, passage: &Value) {
+    static NUMBER: std::sync::LazyLock<regex::Regex> =
+        std::sync::LazyLock::new(|| regex::Regex::new(r"\d+(?:\.\d+)?").unwrap());
+    let mut result = result.clone();
+    let note = result
+        .as_object_mut()
+        .unwrap()
+        .shift_remove("file_note")
+        .unwrap();
+    let note = note.as_str().unwrap();
+    assert_eq!(
+        note.lines()
+            .filter(|line| line.starts_with("## "))
+            .collect::<Vec<_>>(),
+        [
+            "## Facts relied on",
+            "## Calculation",
+            "## Assumptions",
+            "## Provisions and sources",
+            "## Open issues"
+        ]
+    );
+    for (name, value) in result["amounts"].as_object().unwrap() {
+        assert!(note.contains(&format!("| `{name}` | {} |", value.as_str().unwrap())));
+    }
+    let stated = format!("{facts}{result}{passage}");
+    let numbers: std::collections::BTreeSet<_> =
+        NUMBER.find_iter(&stated).map(|m| m.as_str()).collect();
+    for number in NUMBER.find_iter(note) {
+        assert!(
+            numbers.contains(number.as_str()),
+            "unstated number {number:?} in {note}"
+        );
+    }
+}
+
+fn engine_result(kind: &str, facts: &Value) -> Result<Value, String> {
+    let mut arguments = facts.clone();
+    assert_eq!(
+        arguments
+            .as_object_mut()
+            .unwrap()
+            .shift_remove("kind")
+            .unwrap(),
+        kind
+    );
+    australian_tax_calculators::api::evaluate(&kind.replace('_', "-"), &arguments)
+}
+
+fn check_identity(kind: &str, entry: &Value, result: &Value) {
+    assert_eq!(result["calculation"], kind);
+    assert_eq!(result["source_checked"], entry["source_checked"], "{kind}");
+    assert_eq!(
+        result["engine_version"],
+        australian_tax_calculators::engine::VERSION
+    );
+    assert!(!result["warnings"].as_array().unwrap().is_empty(), "{kind}");
 }

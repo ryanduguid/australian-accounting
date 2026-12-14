@@ -1,9 +1,5 @@
 # Changes
 
-## Unreleased
-
-- Relicensed Ryan Duguid's code under AGPL-3.0-or-later with section 7(b) attribution terms.
-
 ## 1.0.0 (unreleased)
 
 Standalone Rust binary, replacing Python package 0.2.0 and its `wiptally` import
@@ -13,6 +9,10 @@ public API (`measure`, `parse_money`) becomes JSON stdin subcommands, documented
 in README.md. `examples/job_to_cash.rs` replaces `examples/job_to_cash.py` and
 writes the same files. No AASB 15 rule, rounding step, flag or message is
 intentionally changed.
+
+### Changed
+
+- Relicensed Ryan Duguid's code under AGPL-3.0-or-later with section 7(b) attribution terms.
 
 ### Documented divergences
 

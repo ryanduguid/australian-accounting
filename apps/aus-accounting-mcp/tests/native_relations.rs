@@ -83,31 +83,39 @@ fn supported_tool_registry_and_standing_refusal_agree_with_scope() {
 }
 
 #[test]
-fn advertised_worksheet_required_inputs_match_each_discovered_variant() {
-    // test_worksheet_catalogue.py: required_inputs follows the callable model.
+fn advertised_worksheet_inputs_match_the_catalogue() {
     let scope = resources::read("aus-accounting://scope").unwrap();
+    let catalogue = &scope["calculation_worksheets"];
+    assert_eq!(
+        *catalogue,
+        australian_tax_calculators::engine::worksheet_catalogue()
+    );
     let schema = &contracts::tool("calculate_tax_worksheet").unwrap()["inputSchema"];
-    for (kind, entry) in scope["calculation_worksheets"].as_object().unwrap() {
-        let variants: Vec<_> = schema["$defs"]
-            .as_object()
-            .unwrap()
-            .values()
-            .filter(|variant| variant["properties"]["kind"]["const"] == kind.as_str())
-            .collect();
-        assert_eq!(variants.len(), 1, "{kind}");
-        let advertised: BTreeSet<_> = entry["required_inputs"]
-            .as_object()
-            .unwrap()
-            .keys()
-            .map(String::as_str)
-            .collect();
-        let required: BTreeSet<_> = variants[0]["required"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|name| name.as_str().unwrap())
-            .collect();
-        assert_eq!(advertised, required, "{kind}");
+    let facts = &schema["$defs"]["TaxFacts"];
+    assert_eq!(
+        facts["required"],
+        serde_json::json!(["scope_confirmed", "kind"])
+    );
+    assert_eq!(facts["additionalProperties"], true);
+    for (kind, entry) in catalogue.as_object().unwrap() {
+        let example = &entry["example"]["facts"];
+        let call = |facts: &Value| {
+            AccountingServer.call("calculate_tax_worksheet", &json!({"facts":facts}))
+        };
+        let mut extra = example.clone();
+        extra["not_an_input"] = json!(true);
+        let refused = call(&extra);
+        assert!(
+            refused["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains(&format!("{kind} does not take not_an_input"))
+        );
+        for key in entry["required_inputs"].as_object().unwrap().keys() {
+            let mut missing = example.clone();
+            missing.as_object_mut().unwrap().shift_remove(key).unwrap();
+            assert_eq!(call(&missing)["isError"], true, "{kind}.{key}");
+        }
     }
 }
 

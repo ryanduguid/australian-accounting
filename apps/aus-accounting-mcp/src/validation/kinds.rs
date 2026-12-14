@@ -3,7 +3,6 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 use super::{compare_integer, expected, integer, issue, location, validate};
-use div7a_loan_review::raw::Raw;
 use serde_json::{Map, Value};
 
 pub(super) fn apply(
@@ -26,7 +25,6 @@ pub(super) fn apply(
         "literal" => literal(rule, value, path, errors),
         "list" => list(rule, value, path, config, errors),
         "dict" => dictionary(rule, value, path, config, errors),
-        "tagged-union" => tagged(rule, value, path, config, errors),
         _ => panic!("unsupported embedded input descriptor {kind}"),
     }
 }
@@ -69,7 +67,16 @@ fn model_fields(
             );
         }
     }
-    forbid_extra(config, fields, object, path, errors);
+    if config["extra_fields_behavior"] == "allow" {
+        // Preserve JSON types. Each worksheet's engine checks the remaining facts.
+        for (name, value) in object {
+            if !fields.contains_key(name) {
+                result.insert(name.clone(), value.clone());
+            }
+        }
+    } else {
+        forbid_extra(config, fields, object, path, errors);
+    }
     Value::Object(result)
 }
 
@@ -223,22 +230,9 @@ fn check_integer_bounds(
     }
 }
 
-fn as_number(value: &Value) -> Option<f64> {
-    if value.is_boolean() {
-        Some(if value == true { 1.0 } else { 0.0 })
-    } else {
-        value.as_f64()
-    }
-}
-
 fn literal(rule: &Value, value: &Value, path: &str, errors: &mut Vec<super::Issue>) -> Value {
     let values = rule["expected"].as_array().unwrap();
-    if let Some(found) = values.iter().find(|candidate| {
-        *candidate == value
-            || (as_number(candidate).is_some() && as_number(candidate) == as_number(value))
-    }) {
-        found.clone()
-    } else {
+    if !values.contains(value) {
         issue(
             errors,
             path,
@@ -246,8 +240,8 @@ fn literal(rule: &Value, value: &Value, path: &str, errors: &mut Vec<super::Issu
             format!("Input should be {}", expected(values)),
             value,
         );
-        value.clone()
     }
+    value.clone()
 }
 
 fn list(
@@ -399,75 +393,4 @@ fn dict_entries(
             (key.clone(), item)
         })
         .collect()
-}
-
-fn tagged(
-    rule: &Value,
-    value: &Value,
-    path: &str,
-    config: &Value,
-    errors: &mut Vec<super::Issue>,
-) -> Value {
-    if !value.is_object() {
-        issue(
-            errors,
-            path,
-            "model_attributes_type",
-            "Input should be a valid dictionary or object to extract fields from",
-            value,
-        );
-        return value.clone();
-    }
-    let key = rule["discriminator"].as_str().unwrap();
-    let choices = rule["choices"].as_object().unwrap();
-    match value.get(key) {
-        None => missing_tag(key, value, path, errors),
-        Some(tag) => match tag.as_str().and_then(|name| choices.get(name)) {
-            Some(choice) => validate(
-                choice,
-                Some(value),
-                &location(path, tag.as_str().unwrap()),
-                config,
-                errors,
-            ),
-            None => invalid_tag(key, tag, choices, value, path, errors),
-        },
-    }
-}
-
-fn missing_tag(key: &str, value: &Value, path: &str, errors: &mut Vec<super::Issue>) -> Value {
-    issue(
-        errors,
-        path,
-        "union_tag_not_found",
-        format!("Unable to extract tag using discriminator '{key}'"),
-        value,
-    );
-    value.clone()
-}
-
-fn invalid_tag(
-    key: &str,
-    tag: &Value,
-    choices: &Map<String, Value>,
-    value: &Value,
-    path: &str,
-    errors: &mut Vec<super::Issue>,
-) -> Value {
-    let names = choices
-        .keys()
-        .map(|name| format!("'{name}'"))
-        .collect::<Vec<_>>()
-        .join(", ");
-    issue(
-        errors,
-        path,
-        "union_tag_invalid",
-        format!(
-            "Input tag '{}' found using '{key}' does not match any of the expected tags: {names}",
-            Raw::from_value(tag).py_str()
-        ),
-        value,
-    );
-    value.clone()
 }

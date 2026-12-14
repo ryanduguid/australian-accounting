@@ -104,7 +104,7 @@ fn a_field_over_the_csv_limit_fails_check() {
 fn a_field_over_the_csv_limit_fails_usi_check() {
     let dir = folder("usi-field-limit");
     let csv = oversized(&dir, "usis.csv", "usi\n");
-    let extract = Path::new(env!("CARGO_MANIFEST_DIR")).join("fuzz/corpus/usi_extract");
+    let extract = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/usi-extract.txt");
     let extract = extract.to_string_lossy().into_owned();
     let args = [
         "usi-check",
@@ -122,7 +122,7 @@ fn a_field_over_the_csv_limit_fails_usi_check() {
 #[test]
 fn usi_check_names_an_input_it_cannot_read_and_a_report_it_cannot_write() {
     let dir = folder("usi-os");
-    let extract = Path::new(env!("CARGO_MANIFEST_DIR")).join("fuzz/corpus/usi_extract");
+    let extract = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/usi-extract.txt");
     let extract = extract.to_string_lossy().into_owned();
     let base = [
         "usi-check",

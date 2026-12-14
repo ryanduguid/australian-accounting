@@ -6,8 +6,17 @@ runtime. Consumer cutover, distribution and release require further qualificatio
 
 The native facade links the existing Rust accounting engines. Statutory
 calculations, data, warnings and source metadata remain owned by those engines.
-Frozen discovery and effective input descriptors preserve the original MCP
-boundary. They do not supply financial calculations or rate tables.
+Most discovery and validation descriptors retain the original MCP boundary.
+Worksheets use the Python 0.14.2 request and result schemas. The linked
+calculator supplies their catalogue and validates each kind's facts.
+
+Cargo builds the server against 6 local engine directories. When packaging
+the server, Cargo removes the paths and keeps the exact version requirements.
+The repository test `dependencies_match_the_manifests` checks each pin against
+the corresponding engine's `Cargo.toml`. To test an unpacked server before the
+engines are published, supply all 6 packaged engines through a local Cargo
+source and check their SHA-256 values against the server's packaged `Cargo.lock`.
+Server publication remains disabled.
 
 Run the fabricated proof from this directory with:
 
@@ -73,6 +82,17 @@ Python, a server or network access. Use `--reference PATH` before the command to
 evaluate a separate UTF-8 XML reference; the digest always identifies the exact
 reference bytes.
 
+The default reference keeps 43 questions for earlier recordings. To use the
+44 questions from Python 0.15.0, run these commands from the extracted
+candidate directory. In a source checkout, use `evaluation/questions.xml`
+from this component instead. Keep the reference digest with the recording.
+
+```sh
+ref=apps/aus-accounting-mcp/evaluation/questions.xml
+./aus-accounting-mcp-evaluate --reference "$ref" questions
+./aus-accounting-mcp-evaluate --reference "$ref" score run.json --reference-sha256 92f7590d5791e7cd480d92f9dbc7edb1daf433c4b14905decc2757e5c2f29ad8
+```
+
 Scoring never executes recorded calls. It preserves integer/decimal/boolean
 types, exact decimal values, call order and repetitions, complete arguments,
 surrounding answer whitespace rules and the legacy tools-only warning. Duplicate
@@ -95,27 +115,32 @@ with an empty working directory and PATH:
 cargo test --locked --test native_installation -- --nocapture
 ```
 
-The worksheet check exercises all 14 kinds and all 26 advertised periods, checks
-the catalogue against the frozen original and verifies warnings, calculation
-identities and all 6 linked engine versions. It runs in the existing all-target
-Rust CI job. This is synthetic distribution evidence, not tax validation.
+The installation test calls every worksheet example with a file note. It
+checks the headings, figures, warnings and linked engine identities. It also
+requires a successful call for every advertised period. Where changing
+the period invalidates other facts, the test checks the exact refusal and
+then applies the synthetic inputs in `tests/fixtures/native/worksheet-periods.json`.
+Each entry replaces named facts or removes them with `null`. It cannot change
+the requested period. Unused entries fail the test.
+These synthetic comparisons check the distribution and delegation. They
+cannot establish whether a tax position is correct.
 
 `tests/native_relations.rs` also checks relationships against current sources:
 served boundary paragraphs remain in `DISCLAIMER.md`, scope and guidance name the
 registered tools and resources, prompt prerequisites match discovery, shared site
-and icons match `server.json`, worksheet required inputs match discovered variants,
+and icons match `server.json`, omitting any required worksheet input fails,
 resource provenance follows linked tables and input bounds admit every shipped
 benchmark name/year and engine date format. These complement frozen payload
 comparisons; neither a captured call nor this set proves every original assertion.
 
 The source-bound [behaviour record](tests/fixtures/native/behaviour-coverage.json)
-reconciles all 593 original test functions across 43 files. It records 443 with
-native observable checks, 60 with explicit native adaptations, 74 retained
+reconciles all 593 original test functions across 43 files. It records 444 with
+native observable checks, 75 with explicit native adaptations and 74 retained
 with the supported Python distribution and its release, Registry, documentation
-or media workflow, and 16 awaiting a port. These cover the Python calculator
-catalogue beyond the original 14 worksheets and the current Python tool selection,
-question set and scores. The native evaluation CLI uses its versioned 43-question
-reference in `data/evaluation.v1.xml`. The supported Python evaluation has 44.
+or media workflow. The shared evaluation covers all 29 Python tools. The 4
+additional native tools sit outside that question set. The tests use the
+packaged Python reference for the current questions and scores and keep
+the original 43-question checks for `data/evaluation.v1.xml`.
 The record identifies proof symbols and limitations for each function; a Rust
 test refuses changed original source hashes until the reconciliation is reviewed.
 To review a changed file, reread every row the record lists for it against the
@@ -133,9 +158,9 @@ related-payday alignment, current GIC provenance, conformance cases, labour
 warning prerequisites, Division 7A response sizes, current lodgment facts and
 linked versions. Retrieval tests use valid external link targets and an invalid
 manifest to test refusal and parse ordering. The stdio tests use fabricated files
-to derive 41 of the 44 Python answers in 47 calls and check result-dependent
-arguments. They record the 2 bank format checks and `itr_label` as unavailable.
-Another session tests unknown arguments on all 30 tools, partial receipts, input
+to derive all 44 Python answers in 50 calls and check result-dependent
+arguments, including the 2 bank format checks and `itr_label`.
+Another session tests unknown arguments on all 33 tools, partial receipts, input
 errors, all 11 rejected evidence-pack argument variants and recovery. It checks
 for working-directory writes after every reply.
 
@@ -169,24 +194,94 @@ them is a separate release step.
 
 ## Scope of this candidate
 
-The contract is the Python server at the oracle base recorded in
-`data/catalogue.v1.json`: 25 tools, including `get_data_freshness`, `validate_abn`,
-`validate_acn` and `get_reviewed_rate`, 6 resources
-and 3 prompts. `aus-accounting-mcp doctor` prints the Python command's report. `get_data_freshness` reports the provenance of the linked Rust
-tables and takes its 31 frozen replies from that server.
+The native server exposes all 29 tool names in Python 0.15.0, plus 4 native
+tools. It lists the same 6 resources and offers 5 prompts. The 2 extra
+prompts prepare a BAS workpaper and a Division 7A repayment schedule for
+approval.
 
-The engines also ship the worksheet kinds `fbt_car_statutory` and
-`fbt_car_operating_cost`. The Python server does not advertise them, so there is
-no oracle for them and adding them later is additive. The frozen input schema
-refuses them, and the scope resource lists only the kinds in its discriminator
-mapping.
+Use the loan review input descriptions to distinguish the agreed term from
+the remaining statutory term. Rulings search accepts both `GST determination`
+and `Goods and Services Tax Determination` as names for the same family.
+The citation retains the name used in the captured run. The family filter
+does not add words to the text search. Keep the supported Python entry points.
+
+### Worksheet compatibility
+
+Read `calculation_worksheets` in `aus-accounting://scope` before calling.
+The catalogue lists each kind, its periods, required and optional inputs,
+scope, sources and an example. The same catalogue drives dispatch, the scope
+text, freshness and file notes. Only catalogue kinds can reach the engine.
+The hosted connector retains its narrower catalogue and also rejects boolean,
+string and decimal withholding scales.
+
+Send `kind` and an explicit boolean `scope_confirmed` with established facts.
+Send a withholding scale as a JSON integer token such as `2`. JSON Schema
+may accept `2.0` or `2e0` as integers, but both servers reject those spellings,
+strings and booleans. Local PAYG scale `4` also requires `foreign_resident`.
+Check the hosted catalogue separately for supported scales. Use plain decimal
+strings for amounts, including inside lists and objects.
+
+#### Moving from calculators 2.0.0 to 2.1.1
+
+The native server links exactly 2.1.2, whose inputs match 2.1.1. Check `engine_version` in the result
+and the engine version in `get_data_freshness`. Python 0.14.2 installations
+using the published 2.0.0 executable can keep that pairing.
+
+For `payroll_tax_group`, supply `interstate_wages` for every group member in
+`persons`. The earlier example omitted this fact. Version 2.1.1 refuses an
+omission, even if other members supplied their amounts. When you have
+confirmed a member paid no interstate wages, its record can look like this.
+
+```json
+{"id": "A", "taxable_wages": "1000000.00", "interstate_wages": "0.00"}
+```
+
+If the amount is unknown, establish it before running the worksheet.
+
+The adapter test reuses all 222 historical worksheet requests. The reference
+in `tests/fixtures/native/worksheets-0.14.2.json` comes from the released wheel
+and its verified 2.0.0 calculator. Keys index the concatenated adapter,
+validation and coverage cases from zero. Refusals store the full message.
+Successful cases store SHA-256 of the entire structured reply as compact UTF-8
+JSON with recursively sorted object keys and literal Unicode. The text channel
+must decode to the same value. The test checks the linked version in the reply
+and any file note, then substitutes the historical version in those 2 fields
+for the digest comparison. All figures and source details remain in the check.
+
+### Other tools
+
+The 26 earlier tool definitions remain in `data/catalogue.v1.json`.
+`data/return-and-format-tools.json` records the other 3 definitions from
+Python 0.14.2. Their replies are checked against that wheel. Validation errors
+link to the Pydantic 2.14 documentation used by the Python lockfile.
+
+- `itr_label` reads the same packaged destinations as Python. An unmapped
+  year, channel or item leaves the destination open. Use `get_data_freshness`
+  with `tool` set to `itr_label` for the recorded period and source dates.
+- `validate_bsb_format` and `validate_account_number_format` check written
+  formats offline. A match establishes neither ownership nor the existence
+  of an account. Keep the limits returned in `not_established`.
+
+The shared evaluation now checks all 44 reference answers through the server.
+`aus-accounting-mcp doctor` includes the recorded return period. The 31 earlier
+freshness cases still run alongside the new period and source checks.
+
+The server keeps the bundled source records in memory after the first
+freshness request. It applies each caller's date and tool filter to that
+reply alone.
+
+The adapter tests read fact descriptions from the linked calendar through
+`lodgment_calendar::fact_meanings`. The 3 synthetic BAS requests live in the
+server's own test fixtures so the tests also run outside the repository.
+Use a calendar build with that accessor when packaging the server.
 
 The lodgment rules have 2 implementations in `packages/lodgment-calendar` until
 MCP cutover: the Python source for the supported release and rollback, and the
 Rust crate bound to its results by oracle. Rust owns the rules from cutover, when
 the Python source and `NATIVE_CANDIDATES` in `tests/test_boundaries.py` and
 `tools/ci-tools/tests/rust_workflows.rs` retire.
-`to_ics` is Python only and is not exposed through MCP.
+The [calendar engine](../../packages/lodgment-calendar/NATIVE.md#export-an-icalendar-file)
+provides `to_ics` in Rust and Python. Calendar export stays outside MCP.
 
 ## Runtime qualification
 
@@ -260,7 +355,8 @@ order and pretty-print indentation are incidental; both successful output
 channels must contain the same complete JSON payload. The following exact
 identity and already-reviewed provenance differences are allowed:
 
-- Native engine versions report the linked 1.0.0 candidates.
+- Native engine versions report the linked 1.0.0 candidates, and
+  lodgment-calendar 1.0.1.
 - Division 7A's bundled rate table URI is `data/benchmark_rates.csv`, rather
   than the Python package path `div7aloan/data/benchmark_rates.csv`. Its bytes,
   hash and source remain unchanged.
@@ -276,32 +372,12 @@ identity and already-reviewed provenance differences are allowed:
   calculation. The frozen Python oracle retains the historical address.
 - Medicare levy worksheet sources retain native engine commit `afa19a4`: the moved
   ATO lump-sum payment in arrears page. No figure depends on the address.
-- The native server links the engine crates on main; the Python server runs
-  their PyPI releases (australian-tax-calculators 0.2.0, div7a-loan-review 0.3.2,
-  payday-super-checker 0.2.3, gst-review 0.1.0). `tests/engine/mod.rs` applies
-  each engine commit to the frozen Python value, as the engine's own
-  `tests/parity.rs` does: `04d493f7` (#542) applies only the unused concessional
-  cap that covers the excess, `b4a70733` (#551) adds the PAYG withholding 2024-26
-  Schedule 1 source, and `d8f34dc2` (#567) adds the FBT rates source and extends
-  the source passage. The served disclaimer lists the worksheet scopes as the
-  scope resource serves them. Payday `56afe0c` (#602) words the first-contribution
-  hint for employment that starts or recommences, including a worker rehired under
-  a new arrangement, or a fund switch; no deadline, verdict or figure changes, and an
-  evidence pack's report SHA-256 follows its changed report.
-- The input schema fixes or bounds the year of every worksheet whose periods
-  those commits opened, so the scope resource, `get_data_freshness` and `doctor`
-  list only the periods it admits. The 2026-27 periods `fd0b593e` (#543) opened for
-  gst, capital gains and depreciation, the 2024-25 and 2025-26 periods #551 opened
-  and the FBT year ending 31 March 2027 that #567 opened are refused as Python
-  refuses them. #551 and #567 also widen the PAYG and FBT scope text to name those
-  periods; the server serves the 0.2.0 words for the periods its schema admits
-  (`NARROWED_SCOPE` in `src/adapters/tax.rs`), so the scope a caller confirms is
-  the scope it gets. A unit test fails if a served scope names a year from 2024
-  on, the earliest advertised period, outside the worksheet's advertised periods;
-  earlier years name legislation or history. `tests/narrowed_scope.rs` fails if a
-  worksheet's served scope differs from the engine's without an engine period the
-  schema refuses, so a narrowing cannot outlive the schema change that opens its
-  periods.
+- The native server links the engine crates on main. The worksheet checks above
+  replace the earlier restricted 0.2.0 comparison. The other historical
+  comparisons retain their explicit adjustments in `tests/engine/mod.rs`.
+  Payday `56afe0c` (#602) clarifies the first contribution after starting or
+  recommencing employment or switching funds. The report digest follows the
+  changed wording. Deadlines, verdicts and figures stay the same.
 
 No other provenance changes are normalised. The original Python application,
 published compatibility metadata and external consumer pins are unchanged.
@@ -455,7 +531,7 @@ Changed tools:
 - The server instructions say to state a differing figure beside the tool's,
   and never substitute either silently.
 
-Worksheet engine changes:
+Historical worksheet engine changes
 
 - `carry_forward_applied` in the `contribution_caps` worksheet is now only the
   unused concessional cap needed to cover contributions over the year's general
@@ -466,5 +542,4 @@ Worksheet engine changes:
   figure differed in the 1,716-call parity replay against the Python server,
   which runs 0.7.1's engine releases.
 - The PAYG withholding and FBT worksheets cite an added ATO source and extend
-  the source passage (`b4a70733`, `d8f34dc2`). Their scope and input schema are unchanged: the
-  2026-27 PAYG year and the FBT year ending 31 March 2026.
+  the source passage (`b4a70733`, `d8f34dc2`). Read the current catalogue for supported years and inputs.

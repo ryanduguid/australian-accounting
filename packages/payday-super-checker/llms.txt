@@ -7,7 +7,7 @@
 - **MCP facade**: https://duguid.com.au/tools/australian-tax-ai-agents/
 - **Repository**: https://github.com/ryanduguid/australian-accounting/tree/main/packages/payday-super-checker
 - **Evidence evaluation**: [evaluation/payday_super_evidence/README.md](https://github.com/ryanduguid/australian-accounting/blob/main/packages/payday-super-checker/evaluation/payday_super_evidence/README.md)
-- **Cargo package**: `payday-super-checker` 1.0.0, a standalone Rust binary (unreleased; build with `cargo build --locked --release`). It replaces Python package 0.2.2 and its `paydaysuper` import API.
+- **Cargo package**: `payday-super-checker` 1.0.0, a standalone Rust binary (GitHub Releases, or build with `cargo build --locked --release`). It replaces Python package 0.2.2 and its `paydaysuper` import API.
 - **CLI command**: `payday-super-check`
 - **Domain**: Experimental evaluation of Australian superannuation contribution timelines against Payday Super 2026 deadlines and estimation of potential Superannuation Guarantee (SG) charge exposure.
 - **Primary legislation**: *Superannuation Guarantee (Administration) Act 1992 (Cth)* (*SGAA 1992*), Treasury Laws Amendment (Payday Superannuation) reforms.

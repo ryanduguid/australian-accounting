@@ -7,9 +7,12 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 mod engine;
+mod return_and_format;
 
 /// The linked calculators crate, whose version its replies report.
 const CALCULATORS: &str = australian_tax_calculators::engine::VERSION;
+/// The linked calendar crate, whose version its replies report.
+const CALENDAR: &str = lodgment_calendar::VERSION;
 
 fn difference(left: &Value, right: &Value, path: &str) -> Option<String> {
     match (left, right) {
@@ -58,6 +61,119 @@ fn difference(left: &Value, right: &Value, path: &str) -> Option<String> {
     }
 }
 
+fn check_worksheet(index: usize, actual: &Value) {
+    // Keep the released 2.0.0 reference. Check the linked version in both
+    // channels before comparing all remaining content with the original.
+    let expected = &engine::WORKSHEETS["replies"][index.to_string()];
+    let text = actual["content"][0]["text"].as_str().unwrap();
+    let content = json!([{"type":"text","text":text}]);
+    // The fixture stores either a complete refusal or a success digest.
+    let refusal = expected
+        .as_str()
+        .unwrap()
+        .starts_with("Error executing tool calculate_tax_worksheet: ");
+    assert_eq!(actual["isError"], refusal, "worksheet outcome {index}");
+    if refusal {
+        assert_eq!(
+            *actual,
+            json!({"content":content,"isError":true,"resultType":"complete"})
+        );
+        assert_eq!(expected, text, "worksheet refusal {index}");
+    } else {
+        let mut decoded: Value = serde_json::from_str(text).unwrap();
+        assert_eq!(
+            *actual,
+            json!({"content":content,"isError":false,"resultType":"complete","structuredContent":decoded})
+        );
+        assert_eq!(decoded["engine_version"], CALCULATORS);
+        decoded["engine_version"] = json!("2.0.0");
+        if let Some(note) = decoded.get_mut("file_note") {
+            let current =
+                format!("Drafted from the australian-tax-calculators {CALCULATORS} result");
+            let text = note.as_str().unwrap();
+            assert_eq!(text.matches(&current).count(), 1);
+            *note = json!(text.replacen(
+                &current,
+                "Drafted from the australian-tax-calculators 2.0.0 result",
+                1
+            ));
+        }
+        decoded.sort_all_objects();
+        let digest = payday_super_checker::rates::hex(&Sha256::digest(decoded.to_string()));
+        assert_eq!(expected, &digest, "worksheet result {index}");
+    }
+}
+
+fn adapter_result(name: &str, case: &Value) -> Value {
+    if let Some(error) = case.get("error") {
+        aus_accounting_mcp::contracts::error(error["message"].as_str().unwrap().into())
+    } else {
+        let mut expected = case["result"].clone();
+        if expected["structuredContent"]
+            .get("engine_version")
+            .is_some()
+        {
+            let version = if expected["structuredContent"]["engine"] == "lodgment-calendar" {
+                CALENDAR
+            } else {
+                "1.0.0"
+            };
+            expected["structuredContent"]["engine_version"] = json!(version);
+        }
+        if name == "build_payday_super_evidence_pack" {
+            native_pack(&mut expected["structuredContent"]["files"]);
+        }
+        if name == "calc_payday_super_deadline" {
+            expected["structuredContent"]["not_covered"] =
+                json!(aus_accounting_mcp::adapters::payday::SINGLE_NOT_COVERED);
+        }
+        if name == "review_payday_super_contributions" {
+            expected["structuredContent"]["not_covered"] =
+                json!(aus_accounting_mcp::adapters::payday::GROUP_NOT_COVERED);
+        }
+        if name.contains("payday_super") {
+            engine::payday(&mut expected);
+        }
+        if name == "get_data_freshness" {
+            native_freshness(&mut expected["structuredContent"]);
+        }
+        if name == "review_div7a_loan" {
+            engine::div7a(
+                &case["request"]["arguments"],
+                &mut expected["structuredContent"],
+            );
+        }
+        if name == "review_gst_coding" {
+            engine::gst(&mut expected["structuredContent"]);
+        }
+        if name == "get_reviewed_rate" {
+            engine::reviewed_rates(&mut expected["structuredContent"]);
+        }
+        native_provenance(&mut expected["structuredContent"]);
+        expected
+    }
+}
+
+fn check_payloads(name: &str, case: &Value, mut actual: Value) -> Option<String> {
+    let mut expected = adapter_result(name, case);
+    let compact = name == "build_payday_super_evidence_pack"
+        && case["request"]["arguments"]["response_detail"] == "compact";
+    // JSON order and indentation are incidental. Both channels retain the
+    // complete payload. The exact identity/provenance allowances above and
+    // below are documented in NATIVE.md; no figures are normalised.
+    if actual["isError"] == false && !compact {
+        let text: Value =
+            serde_json::from_str(actual["content"][0]["text"].as_str().unwrap()).unwrap();
+        assert_eq!(text, actual["structuredContent"]);
+        actual["content"] = json!([]);
+    }
+    engine::validation_links(&mut expected);
+    if expected["isError"] == false && !compact {
+        expected["content"] = json!([]);
+    }
+    difference(&actual, &expected, "")
+}
+
 #[test]
 fn frozen_effective_adapter_contracts() {
     let mut cases: Vec<Value> =
@@ -77,119 +193,21 @@ fn frozen_effective_adapter_contracts() {
     assert_eq!(dates.len(), 9);
     cases.extend(dates.iter().cloned());
     let mut failures = vec![];
+    let mut worksheets = 0;
     for (index, case) in cases.iter().enumerate() {
         let name = case["request"]["name"].as_str().unwrap();
-        let mut actual = AccountingServer.call(name, &case["request"]["arguments"]);
-        let facts = &case["request"]["arguments"]["facts"];
-        let kind = facts["kind"]
-            .as_str()
-            .filter(|_| name == "calculate_tax_worksheet");
-        let expected = if let Some(error) = case.get("error") {
-            aus_accounting_mcp::contracts::error(error["message"].as_str().unwrap().into())
-        } else {
-            let mut expected = case["result"].clone();
-            let before = expected["structuredContent"].clone();
-            if let Some(kind) = kind {
-                engine::worksheet(kind, facts, &mut expected["structuredContent"]);
-            }
-            if expected["structuredContent"]
-                .get("engine_version")
-                .is_some()
-            {
-                expected["structuredContent"]["engine_version"] = if kind.is_some() {
-                    json!(CALCULATORS)
-                } else {
-                    json!("1.0.0")
-                };
-            }
-            // Already-reviewed native engine correction, commit 4915b94.
-            if kind == Some("study_loan_repayment") {
-                expected["structuredContent"]["sources"][0] = json!(
-                    "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates"
-                );
-                expected["structuredContent"]["source_checked"] = json!("2026-11-20");
-            }
-            if let (Some(kind), Some(note)) = (kind, before["file_note"].as_str()) {
-                let engine = format!(
-                    "{} {} result",
-                    before["engine"].as_str().unwrap(),
-                    before["engine_version"].as_str().unwrap()
-                );
-                let mut note =
-                    engine::file_note(kind, note, &before, &expected["structuredContent"]).replace(
-                        &engine,
-                        &format!(
-                            "{} {CALCULATORS} result",
-                            before["engine"].as_str().unwrap()
-                        ),
-                    );
-                if kind == "study_loan_repayment" {
-                    note = note.replace(
-                        "repayment income, examples 1 to 3",
-                        "repayment income, examples 1 and 2",
-                    );
-                }
-                expected["structuredContent"]["file_note"] = json!(note);
-            }
-            if name == "build_payday_super_evidence_pack" {
-                native_pack(&mut expected["structuredContent"]["files"]);
-            }
-            if name == "calc_payday_super_deadline" {
-                expected["structuredContent"]["not_covered"] =
-                    json!(aus_accounting_mcp::adapters::payday::SINGLE_NOT_COVERED);
-            }
-            if name == "review_payday_super_contributions" {
-                expected["structuredContent"]["not_covered"] =
-                    json!(aus_accounting_mcp::adapters::payday::GROUP_NOT_COVERED);
-            }
-            if name.contains("payday_super") {
-                engine::payday(&mut expected);
-            }
-            if name == "get_data_freshness" {
-                native_freshness(&mut expected["structuredContent"]);
-            }
-            if name == "review_div7a_loan" {
-                engine::div7a(
-                    &case["request"]["arguments"],
-                    &mut expected["structuredContent"],
-                );
-            }
-            if name == "review_gst_coding" {
-                engine::gst(&mut expected["structuredContent"]);
-            }
-            if name == "get_reviewed_rate" {
-                engine::reviewed_rates(&mut expected["structuredContent"]);
-            }
-            native_provenance(&mut expected["structuredContent"]);
-            expected
-        };
-        // JSON order and indentation are incidental. Both channels retain the
-        // complete payload. The exact identity/provenance allowances above and
-        // below are documented in NATIVE.md; no figures are normalised.
-        if actual["isError"] == false
-            && !(name == "build_payday_super_evidence_pack"
-                && case["request"]["arguments"]["response_detail"] == "compact")
-        {
-            let text: Value =
-                serde_json::from_str(actual["content"][0]["text"].as_str().unwrap()).unwrap();
-            assert_eq!(text, actual["structuredContent"]);
-            actual["content"] = json!([]);
-        }
-        let mut expected = if name == "calculate_tax_worksheet" {
-            moved_lump_sum_page(&expected)
-        } else {
-            expected
-        };
-        if expected["isError"] == false
-            && !(name == "build_payday_super_evidence_pack"
-                && case["request"]["arguments"]["response_detail"] == "compact")
-        {
-            expected["content"] = json!([]);
-        }
-        if let Some(diff) = difference(&actual, &expected, "") {
+        let actual = AccountingServer.call(name, &case["request"]["arguments"]);
+        if name == "calculate_tax_worksheet" {
+            worksheets += 1;
+            check_worksheet(index, &actual);
+        } else if let Some(diff) = check_payloads(name, case, actual) {
             failures.push(format!("case {index} {name}: {diff}"));
         }
     }
+    assert_eq!(
+        worksheets,
+        engine::WORKSHEETS["replies"].as_object().unwrap().len()
+    );
     assert!(
         failures.is_empty(),
         "{} mismatches:\n{}",
@@ -200,14 +218,6 @@ fn frozen_effective_adapter_contracts() {
 
 /// Reviewed native engine correction, afa19a4 (#474): the ATO moved this page.
 /// Python 0.2.0 still cites the old address; no figure depends on it.
-fn moved_lump_sum_page(value: &Value) -> Value {
-    serde_json::from_str(&value.to_string().replace(
-        "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/tax-offsets/lump-sum-payment-in-arrears-tax-offsets",
-        "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/income-you-must-declare/lump-sum-payment-in-arrears",
-    ))
-    .unwrap()
-}
-
 fn native_provenance(value: &mut Value) {
     match value {
         Value::Object(object) => {
@@ -289,45 +299,19 @@ fn frozen_resource_contracts() {
             for engine in expected["engines"].as_array_mut().unwrap() {
                 engine["version"] = if engine["distribution"] == "australian-tax-calculators" {
                     json!(CALCULATORS)
+                } else if engine["distribution"] == "lodgment-calendar" {
+                    json!(CALENDAR)
                 } else {
                     json!("1.0.0")
                 };
             }
         }
         if uri == "aus-accounting://scope" {
-            expected["review_tools"]["get_bas_preparation_checklist"] =
-                aus_accounting_mcp::contracts::tool("get_bas_preparation_checklist").unwrap()["description"].clone();
-            expected["review_tools"]["calculate_business_days"] =
-                aus_accounting_mcp::contracts::tool("calculate_business_days").unwrap()["description"].clone();
-            expected["review_tools"]["calculate_part_ivc_objection_deadline"] =
-                aus_accounting_mcp::contracts::tool("calculate_part_ivc_objection_deadline")
-                    .unwrap()["description"]
-                    .clone();
-            expected["review_tools"]["score_pcg_2021_4_risk"] =
-                aus_accounting_mcp::contracts::tool("score_pcg_2021_4_risk").unwrap()["description"]
-                    .clone();
-            for (kind, entry) in expected["calculation_worksheets"].as_object_mut().unwrap() {
-                engine::catalogue(kind, entry);
-            }
-            let study = &mut expected["calculation_worksheets"]["study_loan_repayment"];
-            let url = "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates";
-            study["source"] = json!(url);
-            study["sources"][0] = json!(url);
-            study["source_checked"] = json!("2026-11-20");
-            study["source_passage"] = json!(
-                study["source_passage"]
-                    .as_str()
-                    .unwrap()
-                    .replace("examples 1 to 3", "examples 1 and 2")
-            );
-            study["example_evidence"]["paragraphs"] = json!("tables 1 and 2, examples 1 and 2");
-            study["example_evidence"]["reviewed"] = json!("2026-06-30");
-            study["example_evidence"]["checked"] = json!("2026-11-20");
+            engine::update_scope(&mut expected);
         }
         if uri == "aus-accounting://payday-coverage" {
             engine::payday_coverage(&mut expected);
         }
-        let expected = moved_lump_sum_page(&expected);
         let actual = aus_accounting_mcp::resources::read(uri).unwrap();
         assert_eq!(difference(&actual, &expected, ""), None, "{uri}");
     }
@@ -336,12 +320,24 @@ fn frozen_resource_contracts() {
 /// The Python report at the oracle base, with only the identities the native
 /// server replaces: its versions, table paths and the reviewed engine corrections.
 fn native_freshness(result: &mut Value) {
+    if result["tool"].is_null() {
+        let mut row = engine::label_dataset();
+        if let Some(day) = result["as_at"].as_str() {
+            row["as_at_status"] = json!(if ("2025-07-01"..="2026-06-30").contains(&day) {
+                "INSIDE_RECORDED_PERIOD"
+            } else {
+                "OUTSIDE_RECORDED_PERIOD"
+            });
+        }
+        result["datasets"].as_array_mut().unwrap().push(row);
+    }
     result["server"]["version"] = json!("1.0.0");
     for row in result["datasets"].as_array_mut().unwrap() {
-        engine::freshness(row);
         engine::rate_records(row);
         row["engine_version"] = if row["engine"] == "australian-tax-calculators" {
             json!(CALCULATORS)
+        } else if row["engine"] == "lodgment-calendar" {
+            json!(CALENDAR)
         } else {
             json!("1.0.0")
         };
@@ -354,21 +350,42 @@ fn native_freshness(result: &mut Value) {
         if let Some(table) = provenance.get_mut("table") {
             table["uri"] = json!("data/gic_rates.json");
         }
-        if row["dataset"] == "tax_worksheet:study_loan_repayment" {
-            row["sources"][0] = json!(
-                "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates"
-            );
-            row["source_checked"] = json!("2026-11-20");
-            row["provenance"]["source_passage"] = json!(
-                row["provenance"]["source_passage"]
-                    .as_str()
-                    .unwrap()
-                    .replace("examples 1 to 3", "examples 1 and 2")
-            );
-        }
     }
     engine::payday(result);
-    *result = moved_lump_sum_page(result);
+    let day = result["as_at"].as_str().map(str::to_owned);
+    let rows = result["datasets"].as_array_mut().unwrap();
+    if let Some(first) = rows
+        .iter()
+        .position(|row| row["engine"] == "australian-tax-calculators")
+    {
+        rows.retain(|row| row["engine"] != "australian-tax-calculators");
+        rows.splice(first..first, worksheet_rows(day.as_deref()));
+    }
+}
+
+// Project the public engine catalogue independently of the server. Keep the
+// frozen comparison for the other datasets, including their order and filters.
+fn worksheet_rows(day: Option<&str>) -> Vec<Value> {
+    let catalogue = australian_tax_calculators::engine::worksheet_catalogue();
+    catalogue.as_object().unwrap().iter().map(|(kind, entry)| {
+        let mut periods = entry["supported_periods"].clone();
+        for p in periods.as_array_mut().unwrap() {
+            p.as_object_mut().unwrap().retain(|k,_| matches!(k.as_str(),"id"|"basis"|"start"|"end"));
+        }
+        let mut row = json!({
+            "dataset":format!("tax_worksheet:{kind}"),
+            "description":format!("Rates and thresholds for the {kind} worksheet."),
+            "tools":["calculate_tax_worksheet"], "engine":"australian-tax-calculators",
+            "engine_version":CALCULATORS, "effective_periods":periods, "sources":entry["sources"],
+            "retrieved":"UNKNOWN", "source_checked":entry["source_checked"],
+            "provenance":{"source_passage":entry["source_passage"]}
+        });
+        if let Some(day) = day {
+            let inside = periods.as_array().unwrap().iter().any(|p| (p["start"].as_str().unwrap()..=p["end"].as_str().unwrap()).contains(&day));
+            row["as_at_status"] = json!(if inside {"INSIDE_RECORDED_PERIOD"} else {"OUTSIDE_RECORDED_PERIOD"});
+        }
+        row
+    }).collect()
 }
 
 #[test]
@@ -380,7 +397,13 @@ fn frozen_freshness_contracts() {
         let arguments = &case["request"]["arguments"];
         let actual = AccountingServer.call("get_data_freshness", arguments);
         let mut expected = case["result"].clone();
+        engine::validation_links(&mut expected);
         if expected["isError"] == true {
+            let text = expected["content"][0]["text"].as_str().unwrap();
+            expected["content"][0]["text"] = json!(text.replace(
+                "'reconcile_bas' or 'get_reviewed_rate'",
+                "'reconcile_bas', 'get_reviewed_rate' or 'itr_label'",
+            ));
             assert_eq!(actual["isError"], true, "{arguments}");
             assert_eq!(actual["content"], expected["content"], "{arguments}");
             continue;

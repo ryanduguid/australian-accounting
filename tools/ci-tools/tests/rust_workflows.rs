@@ -12,10 +12,15 @@ use common::{read, repo, workflow};
 use regex::Regex;
 
 /// Crates release-policy's release-binary.yml publishes as executables.
-const BINARY_RELEASES: [&str; 3] = [
+const BINARY_RELEASES: [&str; 8] = [
+    "ato-benchmark-compare",
     "australian-tax-calculators",
+    "div7a-loan-review",
+    "gst-review",
+    "payday-super-checker",
     "solomons-sword",
     "the-exchequer-tally",
+    "the-wip-tally",
 ];
 /// Crates beside a Python component that still ships, which keeps its own CI callers.
 const NATIVE_CANDIDATES: [&str; 2] = ["packages/lodgment-calendar", "apps/aus-accounting-mcp"];
@@ -109,7 +114,7 @@ fn cargo_ci_security_and_publisher_boundary() {
             continue;
         }
         // Only the pinned policy workflow, which holds the write scopes in its
-        // publisher job, releases a crate; nothing reaches crates.io.
+        // publisher job, releases a crate; the crates.io upload is separate.
         let text = std::fs::read_to_string(release).unwrap();
         assert!(pin.is_match(&text), "{name}");
         assert!(text.contains(&format!("tag-prefix: {name}\n")), "{name}");
@@ -117,9 +122,23 @@ fn cargo_ci_security_and_publisher_boundary() {
             text.contains(&format!("source-directory: packages/{name}\n")),
             "{name}"
         );
-        // The policy refuses a tag unless these agree with the literal
-        // Cargo.toml version and the toolchain names an exact patch.
+        // The policy refuses a tag unless crate-registry matches Cargo.toml's
+        // publish list, VERSION and the release notes agree with the literal
+        // Cargo.toml version, and the toolchain names an exact patch.
         let directory = format!("packages/{name}");
+        let manifest: toml::Table =
+            toml::from_str(&read(&format!("{directory}/Cargo.toml"))).unwrap();
+        let crates_io = manifest["package"]
+            .get("publish")
+            .and_then(toml::Value::as_array)
+            .is_some_and(|registries| {
+                registries.len() == 1 && registries[0].as_str() == Some("crates-io")
+            });
+        assert_eq!(
+            text.contains("      crate-registry: crates-io\n"),
+            crates_io,
+            "{name}"
+        );
         let version = cargo_version(&directory);
         assert_eq!(
             read(&format!("{directory}/VERSION")),

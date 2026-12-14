@@ -7,18 +7,18 @@ pub use crate::schema::validate_schema;
 use serde_json::{Value, json};
 use std::sync::LazyLock;
 
-const WORKSHEET_COUNT_PLACEHOLDER: &str = "{worksheet_count}";
 pub const BAS_GUIDANCE: &str = "\n- get_bas_preparation_checklist prepares a monthly or quarterly 2026-27 BAS checklist. Each result includes the source dates for its checks and due dates.\n";
 pub const BUSINESS_DAYS_GUIDANCE: &str = "- calculate_business_days adds or counts Australian business days or lists confirmed, provisional and unresolved public holidays over (start_date, end_date] using payday-super-checker's verified holiday table in all_australia_payday_super or single_jurisdiction mode (use calc_payday_super_deadline or review_payday_super_contributions for statutory Payday Super deadlines).\n";
 pub const PART_IVC_GUIDANCE: &str = "- calculate_part_ivc_objection_deadline calculates Part IVC objection deadlines for original and amended income tax assessments under TAA 1953 s 14ZW(1)(aa), (1B) and (1BA), refusing other decision types and distinguishing s 14ZW(2) extension-of-time requests.\n";
 pub const PCG_2021_4_GUIDANCE: &str = "- score_pcg_2021_4_risk scores an individual professional practitioner's profit allocation risk zone under PCG 2021/4 using explicit Gateways 1 and 2 and the 2-factor or 3-factor scale (never scoring omitted Factor 3 as 0; Green zone is not a safe harbour).\n";
 
+pub const RETURN_AND_FORMAT_GUIDANCE: &str = "\
+- itr_label looks up domestic employee union fees by income year and return channel. Leave an unverified destination open.\n\
+- validate_bsb_format and validate_account_number_format check the written format only. Neither confirms an institution, account or payee.\n";
+
 pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
     let mut catalogue: Value = serde_json::from_str(include_str!("../data/catalogue.v1.json"))
         .expect("reviewed embedded catalogue must be JSON");
-    let engine = australian_tax_calculators::api::evaluate("worksheet-catalogue", &json!({}))
-        .expect("embedded worksheet catalogue");
-    derive_worksheet_counts(&mut catalogue, engine.as_object().expect("catalogue map"));
     let tools = catalogue["tools"].as_array_mut().expect("tools");
     let dates = tools
         .iter()
@@ -29,9 +29,21 @@ pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
     tools.push(business_days_tool(&dates));
     tools.push(part_ivc_tool(&dates));
     tools.push(pcg_2021_4_tool(&dates));
+    let added: Vec<Value> =
+        serde_json::from_str(include_str!("../data/return-and-format-tools.json"))
+            .expect("Python 0.14.2 return and format tools");
+    tools.extend(added);
+    let freshness = tools
+        .iter_mut()
+        .find(|tool| tool["name"] == "get_data_freshness")
+        .unwrap();
+    freshness["inputSchema"]["properties"]["tool"]["anyOf"][0]["enum"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!("itr_label"));
     let instructions = &mut catalogue["initialize"]["instructions"];
     *instructions = json!(format!(
-        "{}{BAS_GUIDANCE}{BUSINESS_DAYS_GUIDANCE}{PART_IVC_GUIDANCE}{PCG_2021_4_GUIDANCE}",
+        "{}{BAS_GUIDANCE}{BUSINESS_DAYS_GUIDANCE}{PART_IVC_GUIDANCE}{PCG_2021_4_GUIDANCE}{RETURN_AND_FORMAT_GUIDANCE}",
         instructions.as_str().unwrap()
     ));
     catalogue
@@ -401,32 +413,6 @@ fn pcg_2021_4_tool(dates: &Value) -> Value {
     })
 }
 
-fn derive_worksheet_counts(catalogue: &mut Value, engine_kinds: &serde_json::Map<String, Value>) {
-    let tool = catalogue["tools"]
-        .as_array_mut()
-        .and_then(|tools| {
-            tools
-                .iter_mut()
-                .find(|t| t["name"] == "calculate_tax_worksheet")
-        })
-        .expect("calculate_tax_worksheet tool");
-    let count = tool["inputSchema"]["properties"]["facts"]["discriminator"]["mapping"]
-        .as_object()
-        .expect("calculate_tax_worksheet discriminator mapping")
-        .keys()
-        .filter(|kind| engine_kinds.contains_key(*kind))
-        .count()
-        .to_string();
-    substitute_count(&mut tool["description"], &count);
-    substitute_count(&mut catalogue["initialize"]["instructions"], &count);
-}
-
-fn substitute_count(slot: &mut Value, count: &str) {
-    let text = slot.as_str().expect("worksheet count text");
-    debug_assert!(text.contains(WORKSHEET_COUNT_PLACEHOLDER));
-    *slot = Value::String(text.replace(WORKSHEET_COUNT_PLACEHOLDER, count));
-}
-
 pub fn tool(name: &str) -> Option<&'static Value> {
     CATALOGUE["tools"]
         .as_array()?
@@ -472,66 +458,6 @@ pub fn error(message: String) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn worksheet_count_is_derived_from_advertised_catalogue() {
-        let served = crate::adapters::tax::advertised_worksheets()
-            .unwrap()
-            .as_object()
-            .unwrap()
-            .len();
-        let instructions = CATALOGUE["initialize"]["instructions"].as_str().unwrap();
-        let description = tool("calculate_tax_worksheet").unwrap()["description"]
-            .as_str()
-            .unwrap();
-        assert!(instructions.contains(&format!("covers {served} bounded worksheets")));
-        assert!(description.contains(&format!(
-            "Calculate one of {served} bounded tax and super worksheets"
-        )));
-        assert!(!instructions.contains("fourteen"));
-        assert!(!description.contains("fourteen"));
-        assert!(!instructions.contains(WORKSHEET_COUNT_PLACEHOLDER));
-        assert!(!description.contains(WORKSHEET_COUNT_PLACEHOLDER));
-    }
-
-    #[test]
-    fn derive_worksheet_counts_tracks_catalogue_changes() {
-        let mut mapping = serde_json::Map::new();
-        let mut engine_kinds = serde_json::Map::new();
-        for i in 0..70 {
-            let kind = format!("kind_{i}");
-            mapping.insert(kind.clone(), json!(format!("#/$defs/Kind{i}")));
-            engine_kinds.insert(kind, json!({}));
-        }
-        engine_kinds.insert("unadvertised_kind".into(), json!({}));
-        let mut catalogue = json!({
-            "initialize": {
-                "instructions": "covers {worksheet_count} bounded worksheets"
-            },
-            "tools": [{
-                "name": "calculate_tax_worksheet",
-                "description": "Calculate one of {worksheet_count} bounded tax and super worksheets.",
-                "inputSchema": {
-                    "properties": {
-                        "facts": {
-                            "discriminator": {
-                                "mapping": mapping
-                            }
-                        }
-                    }
-                }
-            }]
-        });
-        derive_worksheet_counts(&mut catalogue, &engine_kinds);
-        assert_eq!(
-            catalogue["initialize"]["instructions"],
-            "covers 70 bounded worksheets"
-        );
-        assert_eq!(
-            catalogue["tools"][0]["description"],
-            "Calculate one of 70 bounded tax and super worksheets."
-        );
-    }
 
     #[test]
     fn validate_output_rejects_unknown_tool_and_invalid_payload() {

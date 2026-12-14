@@ -1,10 +1,5 @@
 # Changes
 
-## Unreleased
-
-- The dataset and industry-page builders are Rust examples, `cargo run --example build_dataset` and `cargo run --example build_other_benchmarks`, replacing `tools/build_dataset.py` and `tools/build_other_benchmarks.py`. Their tests replay answers recorded from the Python scripts; see PORTING.md.
-- Relicensed Ryan Duguid's code under AGPL-3.0-or-later with section 7(b) attribution terms.
-
 ## 1.0.0 (unreleased)
 
 Standalone Rust binary, replacing Python package 0.2.2 and its `atobenchmark`
@@ -13,6 +8,11 @@ keep their flags, help, validation, text and JSON output, written files and exit
 codes. The former API functions are JSON stdin subcommands, documented in
 README.md. No benchmark figure, ratio rule, rounding, refusal or message is
 intentionally changed.
+
+### Changed
+
+- The dataset and industry-page builders are Rust examples, `cargo run --example build_dataset` and `cargo run --example build_other_benchmarks`, replacing `tools/build_dataset.py` and `tools/build_other_benchmarks.py`. Their tests replay answers recorded from the Python scripts; see PORTING.md.
+- Relicensed Ryan Duguid's code under AGPL-3.0-or-later with section 7(b) attribution terms.
 
 ### Added
 

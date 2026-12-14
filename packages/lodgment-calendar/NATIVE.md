@@ -5,16 +5,16 @@ preserves missing facts, source wording, separate payment rows, uncertain conces
 and incomplete holiday coverage. It contacts no service and performs no lodgment.
 Confirm each client's dates with the ATO and obtain human review.
 
-This is an unreleased 1.0.0 candidate. Python 0.1.0 remains available for the existing
+This is the 1.0.1 native release. Python 0.2.0 remains available for the existing
 MCP consumer until its native replacement is qualified. The native command and library
 do not start Python. Published compatibility records and Python release routing still
 describe the Python interface. The native MCP candidate links this crate. Rust owns the
 rules from MCP cutover; until then the Python source stays for the supported release and
-rollback, and the oracle below binds this crate to its results. `to_ics` is Python only.
+rollback, and the oracle below binds this crate to its results.
 
 ## Release
 
-The `lodgment-calendar/v1.0.0` tag selects the native workflow. Its version
+The `lodgment-calendar/v1.0.1` tag selects the native workflow. Its version
 must match `VERSION`, `Cargo.toml`, `Cargo.lock` and the first heading in
 `RELEASE_NOTES.md`. Check the live ATO sources before preparing the release.
 [Source checks](RELEASING.md)
@@ -75,6 +75,42 @@ and unresolved reason. It takes `day`, optional replacement `holidays` and optio
 The output retains every field documented in README.md. `engine_version` identifies
 the native crate. Rule data and the source review date of 31 October 2026 match the
 Python source; this port does not constitute a new review of ATO law or publications.
+
+## Export an iCalendar file
+
+Pass the complete `due-dates` result to `lodgment_calendar::api::to_ics(&result, "H1")`.
+The returned `CalendarExport` owns the optional calendar text in `ics` and
+borrows unresolved rows from the result in `unknown`. Use an empty string for
+the default scope. The exporter formats the dates already in the result.
+It does not recalculate them or check their source.
+
+The `to-ics` command takes an object with a `result` field and an optional text
+`uid_scope`. With `jq` installed, the following example keeps the export for review
+and writes a calendar only if at least one date is known.
+
+```sh
+(
+    set -eu
+    dir=$(mktemp -d ./calendar.XXXXXXXX)
+    echo "Review the files in $dir"
+    command=./target/release/lodgment-calendar
+    "$command" due-dates < request.json > "$dir/dates.json"
+    jq '{result: ., uid_scope: "H1"}' "$dir/dates.json" | "$command" to-ics > "$dir/export.json"
+    jq '.unknown' "$dir/export.json"
+    if jq -e '.ics != null' "$dir/export.json" >/dev/null; then
+        jq -bj '.ics' "$dir/export.json" > "$dir/due-dates.ics"
+    fi
+)
+```
+
+Each determined date gets an all-day event. Check `unknown` for every unresolved
+row, including those with a nominal date. If all rows are unresolved, `ics` is
+`null`. Save the decoded text as UTF-8 without adding or converting line endings.
+
+Choose a stable, distinct scope for each calendar owner. The scope affects the
+event identifier and stays out of the calendar text. An event keeps its identifier
+when the date moves. Check for stale or duplicate events after importing a revision
+because calendar programs handle updates differently.
 
 ## BAS preparation checklist
 
@@ -156,7 +192,7 @@ cargo build --locked --release
 The original 150 Python tests passed before capture. Native tests compare 65 targeted
 results or refusals, 13 additional refusal cases and SHA-256 digests of 17,006 complete results over the original
 seeded fact samples, targeted fact/calendar combinations and FBT returns. Only the engine version
-changes from 0.1.0 to 1.0.0. See [oracle provenance](tests/fixtures/README.md) for
+changes from 0.1.0 to 1.0.1. See [oracle provenance](tests/fixtures/README.md) for
 representation adaptations and source bindings. Additional native checks cover JSON
 types, field names, real dates, Unicode holiday names, input bounds and process output.
 

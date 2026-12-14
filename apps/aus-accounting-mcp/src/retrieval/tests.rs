@@ -26,9 +26,14 @@ pub(super) fn scratch(label: &str) -> PathBuf {
 }
 
 fn fixture() -> Value {
-    let mut fixture: Value = serde_json::from_str(include_str!(
-        "../../tests/fixtures/native/retrieval-contracts.json"
-    ))
+    // Keep the recorded validation text apart from the documentation version
+    // selected by the current Python lockfile.
+    let mut fixture: Value = serde_json::from_str(
+        &include_str!("../../tests/fixtures/native/retrieval-contracts.json").replace(
+            "https://errors.pydantic.dev/2.13/v/",
+            "https://errors.pydantic.dev/2.14/v/",
+        ),
+    )
     .unwrap();
     // The coverage edges replay in their recorded order: a later case can rely on the
     // validation an earlier one cached for the same run.

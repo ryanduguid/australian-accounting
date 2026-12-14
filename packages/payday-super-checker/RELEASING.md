@@ -1,6 +1,7 @@
 # Releasing
 
-The Rust 1.0.0 binary is unreleased. Use the
+`.github/workflows/release-payday-super-checker.yml` releases the Rust 1.0.0
+binary on GitHub Releases. Use the
 [crates.io release checks](../../docs/crates-io.md) for its source package.
 Before a native release, run
 `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and
@@ -12,7 +13,8 @@ Python releases through v0.2.2 and how to verify them.
 The monorepo's [GitHub Releases](https://github.com/ryanduguid/australian-accounting/releases) page is the canonical release history from `payday-super-checker/v0.1.3` onward. Releases through v0.1.2 were published from the standalone `payday-super-checker` repository, which was retired in September 2026; both remain on [PyPI](https://pypi.org/project/payday-super-checker/#history). A separate changelog is intentionally not maintained.
 
 The root workflow `.github/workflows/release-payday-super-checker.yml` built
-and published the Python releases; it was removed with the Python package.
+and published the Python releases until it was removed with the Python package.
+The workflow of that name now releases the Rust binary.
 
 Verify the release before installing it. `signer` is the release-policy commit
 the release workflow pinned when `tag` was cut:

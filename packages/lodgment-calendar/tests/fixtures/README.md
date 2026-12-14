@@ -22,7 +22,7 @@ compound inputs and numeric notation after independent review identified a gap.
 Representation adaptations:
 
 - Python `Facts` becomes a JSON object, dates become canonical date strings and
-  keyword arguments become request fields. The native engine version is 1.0.0;
+  keyword arguments become request fields. The native engine version is 1.0.1;
   the original result's 0.1.0 is the only output normalisation.
 - Python datetime/date-key identity failures, the rejection of a dictionary in
   place of `Facts` and an object impersonating `bool` have no direct JSON
@@ -54,3 +54,17 @@ original rule texts, sources, fact meanings and holiday table. `nonprintable.jso
 records the ranges rejected by Python's Unicode 17.0.0 `str.isprintable`; it keeps
 holiday validation and diagnostic escaping independent of the host Unicode version.
 Neither data file is generated at build time.
+
+## Calendar export
+
+The iCalendar reference comes from the PyPI `lodgment-calendar` 0.2.0 wheel,
+SHA-256 `059697cd14658d739bbe46784583e4f8e1abb6041762881ee64f343ae7b55ed5`.
+For each of the 17,006 matrix entries in file order, run `due_dates` with the
+indexed request and facts, then call `to_ics(result)`. Encode `ics` as UTF-8,
+using zero bytes for `None`. Feed the byte length as an unsigned 8-byte big-endian
+integer followed by the bytes into one SHA-256 digest. Keep the CRLF line endings.
+The matrix test also compares each unresolved row with the original result.
+
+The reference has 11,814 calendars and 54,893 events, including 94 separate
+payments. The other 5,192 results have no calendar. The 2 shorter examples in
+`tests/ics.rs` hash a single calendar without a length prefix.

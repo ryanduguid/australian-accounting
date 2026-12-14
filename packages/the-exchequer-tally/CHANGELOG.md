@@ -1,14 +1,16 @@
 # Changes
 
-## Unreleased
+## 1.0.1 (unreleased)
+
+- Enable a separate crates.io source upload.
+
+## 1.0.0
 
 - Added `company-tax-statement`: taxable income after prior-year losses (stated
   continuity outcomes), the calculation statement from gross tax to the amount
   due or refundable, and the Div 160 loss carry back tax offset for 2020-21 to
   2022-23 and 2026-27, for 2020-21 to 2026-27.
 - Relicensed Ryan Duguid's code under AGPL-3.0-or-later with section 7(b) attribution terms.
-
-## 1.0.0 (unreleased)
 
 Standalone Rust binary, replacing Python package 0.2.0 (the last Python release;
 its engine source is unchanged since 0.1.8, the parity base) and its import API.

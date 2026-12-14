@@ -1,0 +1,219 @@
+{
+  "examples": [
+    {
+      "name": "validate_bsb_format",
+      "arguments": {
+        "bsb": "0 00 - 000"
+      },
+      "expected": {
+        "ok": true,
+        "identifier": "BSB",
+        "result": "FORMAT_VALID",
+        "formatted": "000-000",
+        "reason": "The 6 digits fit AusPayNet's published BSB format, written XXX-XXX as formatted shows. No institution or branch was looked up.",
+        "institution_established": false,
+        "not_established": "A BSB in the published format shows only that it is 6 digits written XXX-XXX. It proves neither that its first 2 or 3 digits are an Institution Identifier AusPayNet issued, nor that the BSB exists, is open or accepts payments, nor anything about an account. AusPayNet's BSB Lookup (https://bsb.auspaynet.com.au) shows a BSB's institution and branch.",
+        "source_url": "https://auspaynet.com.au/sites/default/files/2026-10/BECS%20Procedures%20-%20Version%20E072%20-%20Effective%201%20October%202026%20-%20public_0.pdf",
+        "source_provision": "AusPayNet BECS Procedures version 072 (effective 1 October 2026), Annexure C.1 DE File User Item Specifications, Record Type 1, BSB Number in character positions 2 to 8: 'Must be numeric with a hyphen in character position 5'",
+        "source_checked": "2026-11-15"
+      }
+    },
+    {
+      "name": "validate_bsb_format",
+      "arguments": {
+        "bsb": "123-45"
+      },
+      "expected": {
+        "ok": true,
+        "identifier": "BSB",
+        "result": "MALFORMED",
+        "formatted": null,
+        "reason": "A BSB is 6 ASCII digits, written XXX-XXX or without the hyphen, optionally separated by spaces.",
+        "institution_established": false,
+        "not_established": "A BSB in the published format shows only that it is 6 digits written XXX-XXX. It proves neither that its first 2 or 3 digits are an Institution Identifier AusPayNet issued, nor that the BSB exists, is open or accepts payments, nor anything about an account. AusPayNet's BSB Lookup (https://bsb.auspaynet.com.au) shows a BSB's institution and branch.",
+        "source_url": "https://auspaynet.com.au/sites/default/files/2026-10/BECS%20Procedures%20-%20Version%20E072%20-%20Effective%201%20October%202026%20-%20public_0.pdf",
+        "source_provision": "AusPayNet BECS Procedures version 072 (effective 1 October 2026), Annexure C.1 DE File User Item Specifications, Record Type 1, BSB Number in character positions 2 to 8: 'Must be numeric with a hyphen in character position 5'",
+        "source_checked": "2026-11-15"
+      }
+    },
+    {
+      "name": "validate_account_number_format",
+      "arguments": {
+        "account_number": "  A0 0-z "
+      },
+      "expected": {
+        "ok": true,
+        "identifier": "account number",
+        "result": "FORMAT_VALID",
+        "formatted": "A0 0-z",
+        "reason": "The account number fits the account number field AusPayNet publishes, as formatted shows. No institution or account was looked up.",
+        "account_established": false,
+        "not_established": "An account number in the published format shows only that it fits the 9 character account number field of AusPayNet's BECS Procedures. It proves neither that the account exists, is open or belongs to the payee, nor that it matches a BSB, nor that it carries the leading zeros its institution's numbering needs. Confirm bank details with the account holder by a separate, trusted channel.",
+        "source_url": "https://auspaynet.com.au/sites/default/files/2026-10/BECS%20Procedures%20-%20Version%20E072%20-%20Effective%201%20October%202026%20-%20public_0.pdf",
+        "source_provision": "AusPayNet BECS Procedures version 072 (effective 1 October 2026), Annexure C.1 DE File User Item Specifications, Record Type 1, Account Number to be Credited/Debited in character positions 9 to 17: 'Alpha (26 letters of the alphabet), numeric, hyphens & blanks only are valid. Must not contain all blanks or all zeros. ... Edit out hyphens where account number exceeds nine characters. Right justified. Blank filled.'",
+        "source_checked": "2026-11-16"
+      }
+    },
+    {
+      "name": "validate_account_number_format",
+      "arguments": {
+        "account_number": "0-0-0"
+      },
+      "expected": {
+        "ok": true,
+        "identifier": "account number",
+        "result": "MALFORMED",
+        "formatted": null,
+        "reason": "An account number is up to 9 ASCII letters, digits, hyphens or spaces, its hyphens removed when it is longer, and not all zeros or blanks.",
+        "account_established": false,
+        "not_established": "An account number in the published format shows only that it fits the 9 character account number field of AusPayNet's BECS Procedures. It proves neither that the account exists, is open or belongs to the payee, nor that it matches a BSB, nor that it carries the leading zeros its institution's numbering needs. Confirm bank details with the account holder by a separate, trusted channel.",
+        "source_url": "https://auspaynet.com.au/sites/default/files/2026-10/BECS%20Procedures%20-%20Version%20E072%20-%20Effective%201%20October%202026%20-%20public_0.pdf",
+        "source_provision": "AusPayNet BECS Procedures version 072 (effective 1 October 2026), Annexure C.1 DE File User Item Specifications, Record Type 1, Account Number to be Credited/Debited in character positions 9 to 17: 'Alpha (26 letters of the alphabet), numeric, hyphens & blanks only are valid. Must not contain all blanks or all zeros. ... Edit out hyphens where account number exceeds nine characters. Right justified. Blank filled.'",
+        "source_checked": "2026-11-16"
+      }
+    },
+    {
+      "name": "itr_label",
+      "arguments": {
+        "year": "2025-26",
+        "channel": "paper",
+        "item": "employee_union_fees"
+      },
+      "expected": {
+        "year": "2025-26",
+        "channel": "paper",
+        "item": "employee_union_fees",
+        "status": "FOUND",
+        "destination": {
+          "heading": "Other work-related expenses",
+          "question": "D5",
+          "label": "E",
+          "source_url": "https://www.ato.gov.au/forms-and-instructions/individual-tax-return-2026-instructions/deduction-questions-d1-d10-individual-tax-return-2026/d5-other-work-related-expenses-2026",
+          "source_quote": "union fees and subscriptions to trade, business or professional associations",
+          "checked_on": "2026-11-23"
+        },
+        "review_note": "Confirm the destination against the cited instructions. Check substantiation, eligibility and any pre-filled amount separately."
+      }
+    },
+    {
+      "name": "itr_label",
+      "arguments": {
+        "year": "2025-26",
+        "channel": "mytax",
+        "item": "employee_union_fees"
+      },
+      "expected": {
+        "year": "2025-26",
+        "channel": "mytax",
+        "item": "employee_union_fees",
+        "status": "FOUND",
+        "destination": {
+          "heading": "Other work-related expenses",
+          "question": null,
+          "label": null,
+          "source_url": "https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return/mytax-instructions/2026/deductions/work-related-expenses/other-work-related-expenses",
+          "source_quote": "show your union and professional fees from the Income statements and payment summaries section",
+          "checked_on": "2026-11-23"
+        },
+        "review_note": "Confirm the destination against the cited instructions. Check substantiation, eligibility and any pre-filled amount separately."
+      }
+    },
+    {
+      "name": "itr_label",
+      "arguments": {
+        "year": "2024-25",
+        "channel": "paper",
+        "item": "employee_union_fees"
+      },
+      "expected": {
+        "year": "2024-25",
+        "channel": "paper",
+        "item": "employee_union_fees",
+        "status": "UNVERIFIED",
+        "destination": null,
+        "review_note": "Leave the destination open until the ATO instructions establish it for this year, channel and item."
+      }
+    }
+  ],
+  "dataset": {
+    "dataset": "individual_return_destinations",
+    "description": "ATO individual return instructions by year and channel.",
+    "tools": [
+      "itr_label"
+    ],
+    "engine": "aus-accounting-mcp",
+    "engine_version": "0.14.2",
+    "effective_periods": [
+      {
+        "id": "2025-26",
+        "basis": "income year",
+        "start": "2025-07-01",
+        "end": "2026-06-30"
+      }
+    ],
+    "sources": [
+      "https://www.ato.gov.au/forms-and-instructions/individual-tax-return-2026-instructions/deduction-questions-d1-d10-individual-tax-return-2026/d5-other-work-related-expenses-2026",
+      "https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return/mytax-instructions/2026/deductions/work-related-expenses/other-work-related-expenses"
+    ],
+    "retrieved": "UNKNOWN",
+    "source_checked": "2026-11-23",
+    "provenance": {
+      "entries": 2
+    }
+  },
+  "refusals": [
+    {
+      "request": {
+        "name": "validate_bsb_format",
+        "arguments": {
+          "bsb": 0
+        }
+      },
+      "result": {
+        "content": [
+          {
+            "text": "Error executing tool validate_bsb_format: 1 validation error for validate_bsb_formatArguments\nbsb\n  Input should be a valid string [type=string_type, input_value=0, input_type=int]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_type",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    {
+      "request": {
+        "name": "validate_account_number_format",
+        "arguments": {
+          "account_number": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "result": {
+        "content": [
+          {
+            "text": "Error executing tool validate_account_number_format: 1 validation error for validate_account_number_formatArguments\naccount_number\n  String should have at most 40 characters [type=string_too_long, input_value='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_too_long",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    {
+      "request": {
+        "name": "itr_label",
+        "arguments": {
+          "year": "2025-26",
+          "channel": "other",
+          "item": "employee_union_fees"
+        }
+      },
+      "result": {
+        "content": [
+          {
+            "text": "Error executing tool itr_label: 1 validation error for itr_labelArguments\nchannel\n  Input should be 'paper' or 'mytax' [type=literal_error, input_value='other', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/literal_error",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    }
+  ]
+}

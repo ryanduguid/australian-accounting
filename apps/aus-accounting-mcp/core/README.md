@@ -8,6 +8,12 @@ validates the result against the tool's declared output schema, returning the
 complete `tools/call` result. It reads no clock, file or network and has no MCP
 SDK, so it builds for `wasm32-unknown-unknown` as well as natively.
 
+The hosted connector keeps a smaller catalogue than the local native server.
+For PAYG and study loan withholding, use a JSON integer token such as `2`.
+The connector rejects `2.0` and `2e0` even if a JSON Schema validator accepts
+them. It also refuses strings and booleans. See the [worksheet migration
+notes](../NATIVE.md#moving-from-calculators-200-to-211) for group payroll inputs.
+
 `calculate_tax_worksheet` serves 157 of the 179 worksheet kinds of the released
 australian-tax-calculators 2.1.1, pinned in
 [`data/released-worksheets.txt`](data/released-worksheets.txt): 14 with typed
