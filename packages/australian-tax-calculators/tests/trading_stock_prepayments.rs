@@ -238,9 +238,7 @@ fn trading_stock_refusals() {
     for (input, expected) in cases {
         assert_eq!(code("trading-stock", &input), expected, "{input}");
     }
-    let many: Vec<Value> = (0..501)
-        .map(|_| item("1.00", "1.00", "1.00", "cost"))
-        .collect();
+    let many = vec![item("1.00", "1.00", "1.00", "cost"); 501];
     assert_eq!(
         code("trading-stock", &items(json!(many))),
         "trading_stock.items_invalid"
@@ -612,28 +610,15 @@ fn prepayment_refusals() {
 #[test]
 fn contradicted_choices_and_shelters_are_refused() {
     let chose = with(tom(), json!({"chose_82kzmd": true}));
-    let cases = [
-        (
-            json!({"individual": true, "business_expenditure": false}),
-            "prepayments.choice_unavailable",
-        ),
-        (
-            json!({"expenditure": "999.99"}),
-            "prepayments.choice_unavailable",
-        ),
-        (
-            json!({"service_end": "2026-06-30"}),
-            "prepayments.choice_unavailable",
-        ),
-        (
-            json!({"tax_shelter": true}),
-            "prepayments.choice_unavailable",
-        ),
-    ];
-    for (changes, expected) in cases {
+    for changes in [
+        json!({"individual": true, "business_expenditure": false}),
+        json!({"expenditure": "999.99"}),
+        json!({"service_end": "2026-06-30"}),
+        json!({"tax_shelter": true}),
+    ] {
         assert_eq!(
             code("prepayments", &with(chose.clone(), changes.clone())),
-            expected,
+            "prepayments.choice_unavailable",
             "{changes}"
         );
     }
