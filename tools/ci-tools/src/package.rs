@@ -109,7 +109,7 @@ fn select(root: &Path, package: &str, on_main: bool, input: &mut dyn Read) -> Re
 }
 
 /// `[a-z0-9]+(?:-[a-z0-9]+)*`.
-fn package_name(name: &str) -> bool {
+pub(crate) fn package_name(name: &str) -> bool {
     name.split('-').all(|part| {
         !part.is_empty()
             && part
