@@ -697,8 +697,7 @@ fn run_parts(v: &Value, foreign: bool) -> Result<Map<String, Value>, Refusal> {
                 .is_some_and(|a| Decimal::from_int(1).le(&a).unwrap_or(false));
             object.insert("sapto_entitled".into(), json!(entitled));
         }
-        let result = evaluate_coded(command, &input)
-            .map_err(|r| Refusal::new(r.code, format!("{command}: {}", r.message)))?;
+        let result = run_part(command, &input)?;
         results.insert(command.into(), result);
     }
     Ok(results)
