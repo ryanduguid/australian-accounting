@@ -420,14 +420,8 @@ fn drift_refuses_an_old_event_shape_behind_the_same_reference() {
     let stub = Stub::start();
     stub.respond(&Json::Array(live_from(&contract)), 200);
     let mut schemas = reviewed_schemas();
-    let Json::Object(fields) = &mut schemas else {
-        panic!("schemas is an object");
-    };
-    let (_, event) = fields
-        .iter_mut()
-        .find(|(name, _)| name.as_str() == Some("EventInput"))
-        .unwrap();
-    *event = json(r#"{"type":"object","properties":{"cost_delta":{"type":"number"}}}"#);
+    *member_mut(&mut schemas, "EventInput") =
+        json(r#"{"type":"object","properties":{"cost_delta":{"type":"number"}}}"#);
     stub.respond_openapi(&openapi_from(schemas, &contract.calculators));
     let mut args = vec!["drift"];
     args.extend(network(&stub.base_url));
