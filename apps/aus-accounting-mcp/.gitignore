@@ -22,8 +22,5 @@ Thumbs.db
 *.pem
 
 # Test & Bytecode Caches
-.pytest_cache/
-__pycache__/
-*.py[cod]
 .ruff_cache/
 .mypy_cache/
