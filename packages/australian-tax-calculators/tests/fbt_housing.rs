@@ -10,8 +10,7 @@ use australian_tax_calculators::api;
 use serde_json::{Value, json};
 
 /// `base` with `overrides`; a null override removes the input.
-fn housing(base: Value, overrides: Value) -> Result<Value, String> {
-    let mut input = base;
+fn housing(mut input: Value, overrides: Value) -> Result<Value, String> {
     input["year_ended"] = json!(2026);
     input["scope_confirmed"] = json!(true);
     let fields = input.as_object_mut().unwrap();
