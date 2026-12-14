@@ -238,38 +238,27 @@ fn each_s_123_exclusion_removes_the_notice() {
 
 #[test]
 fn dates_outside_the_text_or_the_year_are_refused() {
+    let base = facts("2026-08-01", "2020-01-01", "1990-01-01");
     let early = facts("2021-03-26", "2019-01-01", "1980-01-01");
     assert_eq!(code(&early), "notice_period.before_current_text");
     assert_eq!(weeks(&facts("2021-03-27", "2019-01-01", "1980-01-01")), "2");
-    let elsewhere = with(
-        facts("2026-08-01", "2020-01-01", "1990-01-01"),
-        json!({"year": "2025-26"}),
-    );
+    let elsewhere = with(base.clone(), json!({"year": "2025-26"}));
     assert_eq!(code(&elsewhere), "notice_period.year_mismatch");
     let later = facts("2026-08-01", "2026-08-02", "1990-01-01");
     assert_eq!(code(&later), "notice_period.start_after_notice");
     let unborn = facts("2026-08-01", "2020-01-01", "2020-01-02");
     assert_eq!(code(&unborn), "notice_period.birth_after_start");
-    let bad_date = with(
-        facts("2026-08-01", "2020-01-01", "1990-01-01"),
-        json!({"notice_date": "1/8/2026"}),
-    );
+    let bad_date = with(base.clone(), json!({"notice_date": "1/8/2026"}));
     assert_eq!(code(&bad_date), "input.date_invalid");
     for days in [json!(-1), json!(2405), json!("3"), json!(36_501)] {
-        let bad = with(
-            facts("2026-08-01", "2020-01-01", "1990-01-01"),
-            json!({"excluded_days": days}),
-        );
+        let bad = with(base.clone(), json!({"excluded_days": days}));
         assert_eq!(code(&bad), "notice_period.excluded_invalid", "{days}");
     }
     let flag = with(
-        facts("2026-08-01", "2020-01-01", "1990-01-01"),
+        base.clone(),
         json!({"exclusion": "specified_period", "to_avoid_division": "no"}),
     );
     assert_eq!(code(&flag), "input.flag_invalid");
-    let unconfirmed = with(
-        facts("2026-08-01", "2020-01-01", "1990-01-01"),
-        json!({"scope_confirmed": false}),
-    );
+    let unconfirmed = with(base.clone(), json!({"scope_confirmed": false}));
     assert_eq!(code(&unconfirmed), "scope.not_confirmed");
 }
