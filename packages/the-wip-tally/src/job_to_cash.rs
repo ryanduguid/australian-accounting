@@ -347,12 +347,11 @@ fn run_from(examples: &Path, output: &PyPath, extra: &Decimal) -> Result<String,
     ];
     let json = summary(&contract, &position, &bridge, hashes)?;
     // The folder was created empty above, so this name cannot already exist.
-    let written = write_new(
+    write_new(
         &output.join("job-to-cash.json").fs(),
         // write_text: text mode, so native line endings.
         text_mode(&format!("{json}\n")).as_bytes(),
-    );
-    written?;
+    )?;
     Ok(json)
 }
 

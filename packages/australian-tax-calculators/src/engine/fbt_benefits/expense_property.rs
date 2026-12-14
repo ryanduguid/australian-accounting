@@ -403,8 +403,13 @@ fn external_payment<'a>(
         .value
         .clone();
     let table = &EXPENSE_DEDUCTIBLE;
-    let extended = deductible_steps(table, expenditure, &share, &deduction, &value);
-    steps.extend(extended?);
+    steps.extend(deductible_steps(
+        table,
+        expenditure,
+        &share,
+        &deduction,
+        &value,
+    )?);
     let authority = "FBTAA s 24(1), TV - ND; FBT return 2026 instructions, item 23E";
     taxable_steps(steps, None, authority)
 }

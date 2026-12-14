@@ -266,7 +266,7 @@ fn calculate(args: &WetArgs) -> Result<Value> {
     } else {
         left
     };
-    let out = result(
+    let mut out = result(
         KIND,
         &year,
         vec![
@@ -281,8 +281,7 @@ fn calculate(args: &WetArgs) -> Result<Value> {
             rate("wine_tax_rate", WINE_TAX_RATE),
             rate("producer_rebate_cap", cap.to_string()),
         ],
-    );
-    let mut out = out?;
+    )?;
     out["dealings"] = Value::Array(worked);
     out["producer_rebate_cap_authority"] = json!(CAP);
     out["labels_authority"] = json!(LABELS);

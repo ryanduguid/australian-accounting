@@ -98,11 +98,13 @@ fn amount(id: &str, formula: &str, values: &[(&str, Decimal)]) -> Result<Decimal
         "non_arms_length_component" => {
             let income = v("net_non_arms_length_income")
                 .add(&v("general_expense_non_arms_length_income"))?;
-            let rest = excess(
-                values,
-                "max(0, taxable_income - assessable_contributions + contribution_deductions)",
-            );
-            py_min(income, rest?)?
+            py_min(
+                income,
+                excess(
+                    values,
+                    "max(0, taxable_income - assessable_contributions + contribution_deductions)",
+                )?,
+            )?
         }
         "tax_on_taxable_income" => v("low_tax_component")
             .mul(&v("low_tax_rate"))?

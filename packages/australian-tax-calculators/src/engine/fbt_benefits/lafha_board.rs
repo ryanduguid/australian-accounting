@@ -209,8 +209,7 @@ pub fn fbt_board(
         &BOARD_DEDUCTIBLE,
         None,
         authority,
-    );
-    let steps = steps?;
+    )?;
     let rates = vec![
         rate("adult_meal_value", &adult_value),
         rate("child_meal_value", &child_value),

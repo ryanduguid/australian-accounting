@@ -136,8 +136,7 @@ fn division_293_tax(taxable: &Decimal, contributions: &Decimal, year: &str) -> R
         &Arg::Decimal(contributions.clone()),
         &Arg::Text(year.to_string()),
         &Arg::Bool(true),
-    );
-    let out = out?;
+    )?;
     let text = out["amounts"]["division_293_tax"]
         .as_str()
         .expect("an amount");
@@ -216,11 +215,10 @@ fn largest_salary(profit: &Decimal, law: &Law) -> Result<Decimal> {
     let fits = |s: &Decimal| -> Result<bool> { Ok(s.add(&super_guarantee(s, law)?)?.le(profit)?) };
     let mut salary = down(&profit.div(&int(1).add(&law.sg_rate)?)?, 2)?;
     if salary.gt(&law.base)? {
-        let higher = py_max(
+        salary = py_max(
             law.base.clone(),
             profit.sub(&super_guarantee(&law.base, law)?)?,
-        );
-        salary = higher?;
+        )?;
     }
     // The guess fits: profit less the guess is whole cents and at least the
     // unrounded super guarantee, which `cents` rounds to whole cents; above the
@@ -366,8 +364,7 @@ pub fn owner_pay_split(args: &SalaryDividendArgs) -> Result<Value> {
             &profit,
             &other,
             &law,
-        );
-        let best = best?;
+        )?;
         let all_salary = split(&largest, &profit, &other, &law)?.kept;
         let all_dividends = split(&int(0), &profit, &other, &law)?.kept;
         let mut amounts = amounts(&chosen);

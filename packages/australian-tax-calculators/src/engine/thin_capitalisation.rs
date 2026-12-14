@@ -245,12 +245,11 @@ fn fixed_ratio(a: &ThinCapitalisationArgs, items: &[Deduction], year: &str) -> R
             limit,
         );
         steps.extend([ebitda, limit]);
-        let closed = closing(
+        closing(
             &mut steps,
             "fixed_ratio_earnings_limit",
             "net_debt_deductions",
-        );
-        closed?;
+        )?;
         let (special, rows) = carry::apply(&steps, &carried)?;
         steps.push(special);
         Ok(Worked {
@@ -287,12 +286,11 @@ fn group_ratio(a: &ThinCapitalisationArgs, items: &[Deduction]) -> Result<Worked
             g.expense.mul(&ebitda.value)?.div(&g.ebitda)?,
         );
         steps.extend([ebitda, gr, limit]);
-        let closed = closing(
+        closing(
             &mut steps,
             "group_ratio_earnings_limit",
             "net_debt_deductions",
-        );
-        closed?;
+        )?;
         Ok(Worked {
             steps,
             rates: vec![rate("group_ratio", ratio)],
@@ -326,12 +324,11 @@ fn third_party_debt(items: &[Deduction]) -> Result<Worked> {
             .filter(|x| x.third_party == Some(true))
             .map(|x| &x.amount)
             .collect();
-        let pushed = sum_step(
+        steps.push(sum_step(
             "third_party_earnings_limit",
             "s 820-427A(1) and (2): the debt deductions attributable to debt interests satisfying the third party debt conditions",
             &qualifying,
-        );
-        steps.push(pushed?);
+        )?);
         closing(&mut steps, "third_party_earnings_limit", "debt_deductions")?;
         Ok(Worked {
             steps,

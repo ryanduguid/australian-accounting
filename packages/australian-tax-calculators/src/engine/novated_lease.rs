@@ -430,8 +430,11 @@ fn contribution(
 ) -> Result<Option<Scenario>> {
     let covered = cents(&value.mul(&int(10))?.div(&int(11))?)?;
     if !covered.gt(net_costs)? {
-        let scenario = pay.scenario(net_costs.sub(&covered)?, value.clone(), int(0));
-        return Ok(Some(scenario?));
+        return Ok(Some(pay.scenario(
+            net_costs.sub(&covered)?,
+            value.clone(),
+            int(0),
+        )?));
     }
     if taxable {
         return refuse(

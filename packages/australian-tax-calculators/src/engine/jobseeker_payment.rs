@@ -283,8 +283,12 @@ fn working(
         }
     }
     let reduction = income_reduction(&mut steps, carer, &income)?;
-    let pushed = rate_step(status, &max_rate, &partner_reduction, &reduction);
-    steps.push(pushed?);
+    steps.push(rate_step(
+        status,
+        &max_rate,
+        &partner_reduction,
+        &reduction,
+    )?);
     Ok(steps)
 }
 

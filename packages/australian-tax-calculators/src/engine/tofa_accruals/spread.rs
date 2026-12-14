@@ -198,13 +198,11 @@ pub(super) fn year_rows(
             .iter()
             .map(|(_, v)| v.clone())
             .collect::<Vec<_>>(),
-    );
-    let c = c?;
+    )?;
     let s = match straight {
-        Some(s) => {
-            let r = rounded(&s.iter().map(|(_, v)| v.clone()).collect::<Vec<_>>());
-            Some(r?)
-        }
+        Some(s) => Some(rounded(
+            &s.iter().map(|(_, v)| v.clone()).collect::<Vec<_>>(),
+        )?),
         None => None,
     };
     Ok(compounding
