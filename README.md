@@ -154,11 +154,6 @@ configure your MCP client to run:
 uvx --from 'aus-accounting-mcp==0.15.0' aus-accounting-mcp
 ```
 
-The tax worksheets also need the `australian-tax-calculators` 2.1.1 executable on
-`PATH` or at the absolute path in `AUS_TAX_CALCULATORS_BIN`; the
-[MCP install notes](apps/aus-accounting-mcp/README.md#install) say where to get it.
-Without it they refuse with an install message and every other tool works.
-
 This starts a **local stdio server**; it waits for an MCP client rather than opening
 a web page. It requires no API key. Package installation downloads dependencies;
 the tools then use bundled data without network requests or record writes. The
