@@ -12,7 +12,8 @@
 
 use serde_json::{Value, json};
 
-use super::{Arg, Result, d, fbt_year, flag, money, rate, refuse, result};
+use super::trade_in::when;
+use super::{Arg, Result, condition, d, fbt_year, flag, money, rate, refuse, result};
 use crate::decimal::Decimal;
 
 const KIND: &str = "fbt_minor_benefit_check";
@@ -56,18 +57,6 @@ fn choice<'a>(arg: &'a Arg, key: &str, allowed: &[&str]) -> Result<&'a str> {
     }
 }
 
-/// An input that `needed` decides: required when needed, refused when not.
-fn when<'a>(needed: bool, given: Option<&'a Arg>, key: &str, why: &str) -> Result<Option<&'a Arg>> {
-    match (needed, given) {
-        (true, None) => refuse("input.missing_field", format!("{key} is required {why}.")),
-        (false, Some(_)) => refuse(
-            "input.field_unknown",
-            format!("{key} is an input only {why}"),
-        ),
-        (_, given) => Ok(given),
-    }
-}
-
 const IN_HOUSE: &str = "FBTAA s 58P(1)(c): an expense payment, property or residual benefit qualifies only if, were it a fringe benefit of that kind, it would not be an in-house fringe benefit";
 const TAX_EXEMPT_BODY: &str = "FBTAA s 58P(1)(d): where the provider incurs non-deductible exempt entertainment expenditure for the entertainment, it qualifies only if the entertainment is incidental to entertaining outsiders and neither consists of nor is provided in connection with a meal other than light refreshments ((d)(i)), or is provided on eligible premises of the employer (s 136(1): its premises, a related company's premises for a company, or a location at or next to a site where the employee works) solely to recognise the employee's special achievements in the employment ((d)(ii))";
 const FIFTY_FIFTY: &str = "TR 2007/12 para 14, the Commissioner's view: where the employer elects the 50/50 split method for meal entertainment (Division 9A) or for entertainment facility leasing expenses (s 152B), the minor benefits exemption cannot reduce the taxable value";
@@ -80,11 +69,6 @@ const OTHER_TOTAL: &str = "FBTAA s 58P(1)(f)(iii): the sum of the notional taxab
 const DIFFICULTY: &str = "FBTAA s 58P(1)(f)(iv): the practical difficulty for the employer in working out the notional taxable values of the benefit and any associated benefits that are not car benefits";
 const UNEXPECTED: &str = "FBTAA s 58P(1)(f)(v)(A): whether the benefit was provided to help the employee deal with an unexpected event";
 const REWARD: &str = "FBTAA s 58P(1)(f)(v)(B): whether the benefit was provided otherwise than wholly or principally as a reward for services rendered or to be rendered";
-
-/// One condition row.
-fn condition(id: &str, authority: &str, met: bool) -> Value {
-    json!({"condition": id, "authority": authority, "met": met})
-}
 
 /// One s 58P(1)(f) criterion: the fact stated and which way it weighs.
 fn criterion(id: &str, authority: &str, stated: Value, weighs: &str) -> Value {

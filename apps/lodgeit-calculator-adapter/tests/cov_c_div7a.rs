@@ -3,24 +3,16 @@
 //! `_origination_year_label` and `evaluate_outcome` under CPython 3.15.0
 //! (win32; no platform-specific code runs in these paths). The local side
 //! runs the in-tree engine, as `trials_div7a.rs` does.
+mod support;
+
 use lodgeit_calculator_adapter::client::{Outcome, Status};
 use lodgeit_calculator_adapter::decimal::Decimal;
 use lodgeit_calculator_adapter::pyjson::Json;
 use lodgeit_calculator_adapter::pyvalue::points_lossy;
 use lodgeit_calculator_adapter::trials::div7a::{self as trial, Case};
 use lodgeit_calculator_adapter::trials::{Evaluation, Money};
-
-fn pts(text: &str) -> Vec<u32> {
-    text.chars().map(u32::from).collect()
-}
-
-fn case(id: &str) -> Case {
-    trial::load_cases(None)
-        .expect("the packaged cases load")
-        .into_iter()
-        .find(|c| c.case_id == id)
-        .expect("a case")
-}
+use support::pts;
+use support::trials::case;
 
 fn made_on(date: &str) -> Case {
     Case {

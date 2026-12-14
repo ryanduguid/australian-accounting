@@ -320,26 +320,6 @@ fn out_of_scope_and_malformed_input_is_refused() {
             "input.amount_invalid",
         ),
         (
-            json!({"total_super_earnings": "100.005"}),
-            "input.signed_amount_invalid",
-        ),
-        (
-            json!({"total_super_earnings": "-1000000000000.01"}),
-            "input.signed_amount_invalid",
-        ),
-        (
-            json!({"total_super_earnings": "1000000000000.01"}),
-            "input.signed_amount_invalid",
-        ),
-        (
-            json!({"total_super_earnings": "NaN"}),
-            "input.signed_amount_invalid",
-        ),
-        (
-            json!({"total_super_earnings": 100000}),
-            "input.signed_amount_invalid",
-        ),
-        (
             json!({"structured_settlement_contribution": null}),
             "input.flag_invalid",
         ),
@@ -355,6 +335,20 @@ fn out_of_scope_and_malformed_input_is_refused() {
         ),
     ] {
         assert_eq!(refusal_code(&with(overrides.clone())), code, "{overrides}");
+    }
+    for earnings in [
+        json!("100.005"),
+        json!("-1000000000000.01"),
+        json!("1000000000000.01"),
+        json!("NaN"),
+        json!(100000),
+    ] {
+        let overrides = json!({"total_super_earnings": earnings});
+        assert_eq!(
+            refusal_code(&with(overrides)),
+            "input.signed_amount_invalid",
+            "{earnings}"
+        );
     }
     for field in [
         "total_super_balance_end_of_year",

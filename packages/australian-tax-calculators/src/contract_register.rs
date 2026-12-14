@@ -11,7 +11,7 @@
 //! the contracts expiring by a date, and totals by financier and by client.
 //! The 12-month split follows the due-date test shared by AASB 101, AASB 18
 //! and AASB 1060. The preparer determines the reporting framework.
-use crate::api::Refusal;
+use crate::api::{Refusal, signal};
 use crate::dates;
 use crate::decimal::{Decimal, Signal};
 use figures::{SetOut, expiring, groups, month_rows, totals, year_rows};
@@ -166,10 +166,6 @@ fn run(args: &[&str], input: &mut dyn Read) -> Result<String, Refusal> {
         Format::Text => render::text(&register),
         Format::Csv => render::csv(&register),
     })
-}
-
-fn signal(signal: Signal) -> Refusal {
-    Refusal::new(signal.code(), format!("decimal.{}", signal.name()))
 }
 
 fn calc(result: Result<Decimal, Signal>) -> Result<Decimal, Refusal> {

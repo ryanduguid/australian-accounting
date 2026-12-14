@@ -107,18 +107,6 @@ fn refusals() {
     let ok = interest("1980-07-01", "1000.00", NIL);
     let cases = [
         (
-            with(ok.clone(), "untaxed_source", json!(true)),
-            "super_crystallisation.untaxed_source",
-        ),
-        (
-            with(ok.clone(), "income_stream_before_july_2007", json!(true)),
-            "super_crystallisation.income_stream_before_july_2007",
-        ),
-        (
-            with(ok.clone(), "eligible_service_start", json!("2007-07-01")),
-            "super_crystallisation.dates_invalid",
-        ),
-        (
             with(ok.clone(), "undeducted_contributions", json!("1000.01")),
             "super_crystallisation.components_exceed_value",
         ),
@@ -154,17 +142,21 @@ fn refusals_cite_the_right_act() {
         (
             with(ok.clone(), "untaxed_source", json!(true)),
             "ITAA 1997 s 307-225(3)",
+            "super_crystallisation.untaxed_source",
         ),
         (
             with(ok.clone(), "eligible_service_start", json!("2007-07-01")),
             "ITAA 1997 s 307-225(1)",
+            "super_crystallisation.dates_invalid",
         ),
         (
             with(ok, "income_stream_before_july_2007", json!(true)),
             "ITTPA 1997 s 307-125",
+            "super_crystallisation.income_stream_before_july_2007",
         ),
     ];
-    for (input, cited) in cases {
+    for (input, cited, expected) in cases {
+        assert_eq!(code(&input), expected, "{input}");
         let text = message(input);
         assert!(text.contains(cited), "{text}");
         assert!(!text.contains("ITTPA 1997 s 307-225"), "{text}");

@@ -5,24 +5,17 @@
 //! expected value is what the retired Python `lodgeitadapter.cli` printed,
 //! returned or raised under CPython 3.15 on Linux; a stack figure in a
 //! `RecursionError` is the platform's, so only its wording is checked.
+mod support;
+
 use std::ffi::OsString;
-use std::io;
 use std::path::PathBuf;
 
 use lodgeit_calculator_adapter::cli::{self, Io};
 use lodgeit_calculator_adapter::pyops::Exc;
-use lodgeit_calculator_adapter::transport::{Connection, Dial};
+use support::{NoSockets, on_a_big_stack};
 
 const CALC: &str = "urn:sbrm:calculator:div7a:at";
 const PERIOD: &str = "urn:sbrm:period:div7a:fy2026";
-
-struct NoSockets;
-
-impl Dial for NoSockets {
-    fn dial(&mut self, host: &str, port: u16, _: bool, _: f64) -> io::Result<Box<dyn Connection>> {
-        panic!("a socket was opened when none should have been ({host}:{port})");
-    }
-}
 
 /// A fresh, empty folder for one test.
 fn tmp_dir(name: &str) -> PathBuf {
@@ -71,15 +64,6 @@ fn run_env(args: &[&str], vars: &[(&str, &str)]) -> (i32, String, String) {
 
 fn run(args: &[&str]) -> (i32, String, String) {
     run_env(args, &[])
-}
-
-fn on_a_big_stack(test: impl FnOnce() + Send + 'static) {
-    std::thread::Builder::new()
-        .stack_size(512 << 20)
-        .spawn(test)
-        .expect("spawn the test thread")
-        .join()
-        .expect("the test thread ran");
 }
 
 fn invoke_body(name: &str, bytes: &[u8]) -> (i32, String, String, String) {

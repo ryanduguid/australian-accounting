@@ -18,12 +18,13 @@ from aus_accounting_mcp.server import mcp
 
 APP = Path(__file__).resolve().parents[1]
 BUNDLE = APP / "mcpb"
+MANIFEST = json.loads((BUNDLE / "manifest.json").read_text(encoding="utf-8"))
 
 
 def test_bundle_pins_the_release_version_licence_and_python() -> None:
     project = tomllib.loads((APP / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     bundle = tomllib.loads((BUNDLE / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    manifest = json.loads((BUNDLE / "manifest.json").read_text(encoding="utf-8"))
+    manifest = MANIFEST
 
     assert manifest["name"] == project["name"]
     assert manifest["version"] == bundle["version"] == project["version"]
@@ -34,14 +35,14 @@ def test_bundle_pins_the_release_version_licence_and_python() -> None:
 
 
 def test_bundle_declares_exactly_the_registered_tools() -> None:
-    manifest = json.loads((BUNDLE / "manifest.json").read_text(encoding="utf-8"))
+    manifest = MANIFEST
     declared = [tool["name"] for tool in manifest["tools"]]
     registered = [tool.name for tool in asyncio.run(mcp.list_tools())]
     assert sorted(declared) == sorted(registered)
 
 
 def test_every_retrieval_folder_is_an_optional_directory_setting() -> None:
-    manifest = json.loads((BUNDLE / "manifest.json").read_text(encoding="utf-8"))
+    manifest = MANIFEST
     server = manifest["server"]
     env = server["mcp_config"]["env"]
 

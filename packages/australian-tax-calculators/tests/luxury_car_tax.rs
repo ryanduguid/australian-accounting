@@ -248,6 +248,13 @@ fn refunds_are_capped_at_10000_and_kept_off_the_bas() {
         code(&input("2026-27", json!([stranger]))),
         "luxury_car_tax.refund_invalid"
     );
+    // The eligibility flag is a stated fact: a word in its place is refused.
+    let mut worded = refund("tourism_operator", true, "4000.00");
+    worded["refund_eligible_car"] = json!("yes");
+    assert_eq!(
+        code(&input("2026-27", json!([worded]))),
+        "input.flag_invalid"
+    );
 }
 
 #[test]
@@ -302,26 +309,17 @@ fn refuses_what_it_does_not_work_out() {
         assert_eq!(code(&one(line)), "luxury_car_tax.year_invalid", "{year}");
     }
     // An adjustment's threshold is its supply's year's: never assumed.
-    for kind in ["price_adjustment", "change_of_use_increasing"] {
-        let line = json!({
-            "kind": kind, "corrected_luxury_car_tax_value": "100000.00",
-            "luxury_car_tax_value": "100000.00", "fuel_consumption_litres_per_100km": null,
-            "previously_attributed_lct": "0",
-        });
-        let mut line = line.as_object().unwrap().clone();
-        line.remove(if kind == "price_adjustment" {
-            "luxury_car_tax_value"
-        } else {
-            "corrected_luxury_car_tax_value"
-        });
-        if kind != "price_adjustment" {
-            line.remove("previously_attributed_lct");
-        }
-        assert_eq!(
-            code(&one(Value::Object(line))),
-            "input.missing_field",
-            "{kind}"
-        );
+    for line in [
+        json!({
+            "kind": "price_adjustment", "corrected_luxury_car_tax_value": "100000.00",
+            "fuel_consumption_litres_per_100km": null, "previously_attributed_lct": "0",
+        }),
+        json!({
+            "kind": "change_of_use_increasing", "luxury_car_tax_value": "100000.00",
+            "fuel_consumption_litres_per_100km": null,
+        }),
+    ] {
+        assert_eq!(code(&one(line.clone())), "input.missing_field", "{line}");
     }
     let mut unknown = input("2026-27", json!([sale("90000", Value::Null)]));
     unknown["quote"] = json!(true);

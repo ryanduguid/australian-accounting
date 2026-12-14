@@ -61,7 +61,6 @@ pub struct SuperProjectionArgs<'a> {
 }
 
 /// One year's flows in cents: they grow with wages after the first year.
-#[derive(Clone)]
 struct Flows {
     salary: i128,
     base: i128,

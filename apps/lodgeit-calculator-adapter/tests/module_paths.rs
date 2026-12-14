@@ -5,12 +5,10 @@
 //! `tests/test_module_paths.py`: refusals and edge paths in the
 //! configuration, contract, Core, wire and evidence modules. Everything here
 //! is offline; the client tests use a loopback stub this file starts.
+mod support;
+
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use num_bigint::BigInt;
 
@@ -22,27 +20,20 @@ use lodgeit_calculator_adapter::decimal::Decimal;
 use lodgeit_calculator_adapter::dial::Net;
 use lodgeit_calculator_adapter::errors::{CONFIGURATION, CONTRACT, DISALLOWED_TARGET, NOT_ENABLED};
 use lodgeit_calculator_adapter::evidence;
-use lodgeit_calculator_adapter::pyjson::{self, Json, Layout, PyStr};
+use lodgeit_calculator_adapter::pyjson::Json;
 use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::pypath::PyPath;
 use lodgeit_calculator_adapter::transport::RequestConfig;
 use lodgeit_calculator_adapter::wire;
+use support::live_from;
+use support::loopback::Stub;
+use support::record::{findings, member_mut, redigest, set};
+use support::{json, the_contract};
+use support::{pts, text};
 
 const CALC: &str = "urn:sbrm:calculator:div7a:at";
 const PERIOD: &str = "urn:sbrm:period:div7a:fy2026";
 const HOST: &str = KNOWN_HOSTS[0];
-
-fn pts(text: &str) -> Vec<u32> {
-    text.chars().map(u32::from).collect()
-}
-
-fn text(points: &[u32]) -> String {
-    points.iter().filter_map(|&cp| char::from_u32(cp)).collect()
-}
-
-fn json(text: &str) -> Json {
-    pyjson::loads_standard(text).expect("valid JSON")
-}
 
 fn good() -> Json {
     json(&format!(
@@ -53,10 +44,6 @@ fn good() -> Json {
                           "citation": "ITAA 1936 s 109E"}},
             "advisory": {{"figure_type": "div7a_myr", "notes": ["Not advice."]}}}}"#
     ))
-}
-
-fn the_contract() -> Contract {
-    contract::load("lodgeit-calculators", None).expect("the reviewed snapshot loads")
 }
 
 /// A fresh, empty folder for one test.
@@ -81,135 +68,11 @@ fn refusal<T: std::fmt::Debug>(result: Result<T, Exc>) -> (&'static str, String)
 
 // -- JSON editing helpers ---------------------------------------------------
 
-fn member_mut<'a>(value: &'a mut Json, key: &str) -> &'a mut Json {
-    let Json::Object(pairs) = value else {
-        panic!("not an object");
-    };
-    &mut pairs
-        .iter_mut()
-        .find(|(k, _)| k.as_str() == Some(key))
-        .unwrap_or_else(|| panic!("no member {key}"))
-        .1
-}
-
-fn set(value: &mut Json, key: &str, item: Json) {
-    let Json::Object(pairs) = value else {
-        panic!("not an object");
-    };
-    match pairs.iter_mut().find(|(k, _)| k.as_str() == Some(key)) {
-        Some(pair) => pair.1 = item,
-        None => pairs.push((PyStr::Text(key.to_owned()), item)),
-    }
-}
-
 fn remove(value: &mut Json, key: &str) {
     let Json::Object(pairs) = value else {
         panic!("not an object");
     };
     pairs.retain(|(k, _)| k.as_str() != Some(key));
-}
-
-// -- the loopback stub: conftest.py's `stub` and `stub_config` --------------
-
-struct StubState {
-    status: u16,
-    body: Vec<u8>,
-    requests: usize,
-}
-
-struct Stub {
-    base_url: String,
-    state: Arc<Mutex<StubState>>,
-}
-
-impl Stub {
-    fn start() -> Stub {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("bind a loopback port");
-        let port = listener.local_addr().expect("a local address").port();
-        let state = Arc::new(Mutex::new(StubState {
-            status: 200,
-            body: b"{}".to_vec(),
-            requests: 0,
-        }));
-        let shared = Arc::clone(&state);
-        std::thread::spawn(move || {
-            for stream in listener.incoming().flatten() {
-                serve(stream, &shared);
-            }
-        });
-        Stub {
-            base_url: format!("http://127.0.0.1:{port}"),
-            state,
-        }
-    }
-
-    fn respond(&self, payload: &Json, status: u16) {
-        let mut state = self.state.lock().expect("stub state");
-        state.status = status;
-        state.body = pyjson::dumps(payload, Layout::Canonical).into_bytes();
-    }
-
-    fn requests(&self) -> usize {
-        self.state.lock().expect("stub state").requests
-    }
-
-    /// `AdapterConfig(enabled=True, base_url=..., allow_loopback=True, max_attempts=1)`.
-    fn config(&self) -> AdapterConfig {
-        AdapterConfig {
-            enabled: true,
-            base_url: Some(self.base_url.clone()),
-            allow_loopback: true,
-            max_attempts: BigInt::from(1),
-            ..AdapterConfig::default()
-        }
-        .checked()
-        .expect("the stub config is valid")
-    }
-}
-
-fn serve(stream: TcpStream, state: &Mutex<StubState>) {
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
-    let Ok(mut writer) = stream.try_clone() else {
-        return;
-    };
-    let mut reader = BufReader::new(stream);
-    let mut request_line = String::new();
-    if reader.read_line(&mut request_line).is_err() {
-        return;
-    }
-    let mut length = 0;
-    loop {
-        let mut header = String::new();
-        if reader.read_line(&mut header).is_err() || header == "\r\n" || header.is_empty() {
-            break;
-        }
-        if let Some((name, value)) = header.split_once(':')
-            && name.eq_ignore_ascii_case("content-length")
-        {
-            length = value.trim().parse().unwrap_or(0);
-        }
-    }
-    let mut body = vec![0; length];
-    if reader.read_exact(&mut body).is_err() {
-        return;
-    }
-    let (status, reply) = {
-        let mut state = state.lock().expect("stub state");
-        state.requests += 1;
-        (state.status, state.body.clone())
-    };
-    let reason = match status {
-        200 => "OK",
-        400 => "Bad Request",
-        503 => "Service Unavailable",
-        _ => "Status",
-    };
-    let head = format!(
-        "HTTP/1.0 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n",
-        reply.len()
-    );
-    let _ = writer.write_all(head.as_bytes());
-    let _ = writer.write_all(&reply);
 }
 
 /// `LodgeitClient(config, contract).invoke(CALC, PERIOD, body)`.
@@ -391,30 +254,6 @@ fn a_snapshot_missing_a_section_names_it() {
         "{message}"
     );
     let _ = std::fs::remove_dir_all(&dir);
-}
-
-fn live_from(contract: &Contract) -> Vec<Json> {
-    let Json::Object(calculators) = &contract.calculators else {
-        panic!("calculators is an object");
-    };
-    calculators
-        .iter()
-        .map(|(uri, spec)| {
-            Json::obj([
-                ("calc_uri", Json::Str(uri.clone())),
-                (
-                    "supported_periods",
-                    spec.get("supported_periods")
-                        .cloned()
-                        .unwrap_or(Json::Array(Vec::new())),
-                ),
-                (
-                    "input_schema_ref",
-                    spec.get("input_schema_ref").cloned().unwrap_or(Json::Null),
-                ),
-            ])
-        })
-        .collect()
 }
 
 fn live_entry<'a>(live: &'a mut [Json], uri: &str) -> &'a mut Json {
@@ -659,11 +498,6 @@ fn computed() -> Outcome {
     }
 }
 
-fn redigest(record: &mut Json) {
-    let digest = evidence::digest_of(record).expect("a digest");
-    set(record, "calculation_sha256", Json::str(&digest));
-}
-
 fn record_with(changes: &[(&str, Json)]) -> Json {
     let mut record =
         evidence::build(&computed(), "fabricated", true, &Json::Null).expect("a record builds");
@@ -672,14 +506,6 @@ fn record_with(changes: &[(&str, Json)]) -> Json {
     }
     redigest(&mut record);
     record
-}
-
-fn findings(record: &Json) -> Vec<String> {
-    evidence::verify(record)
-        .expect("verify runs")
-        .iter()
-        .map(|f| text(f))
-        .collect()
 }
 
 #[test]

@@ -7,9 +7,12 @@
 //! release callers pin the reviewed policy. Moved from tests/test_boundaries.py;
 //! tests/select_package.rs holds the selection cases these workflows run.
 
+mod common;
+
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use common::workflow;
 use regex::Regex;
 
 /// Each Python release caller and the directory it releases.
@@ -19,13 +22,6 @@ const RELEASE_CALLERS: [(&str, &str); 2] = [
 ];
 /// The Python engine each ci-package.yml call names, and its import package.
 const PYTHON_ENGINES: [(&str, &str); 1] = [("lodgment-calendar", "lodgmentcalendar")];
-
-fn workflow(name: &str) -> String {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../.github/workflows")
-        .join(name);
-    std::fs::read_to_string(path).unwrap()
-}
 
 /// Path-filter keys in either block or flow-style `on` mappings.
 fn trigger_path_filters(workflow: &str) -> Vec<String> {

@@ -5,37 +5,28 @@
 //! `tests/test_cli_paths.py`: command-line paths the regression suites do
 //! not reach. All offline; the network commands talk to a loopback stub
 //! this file starts. The MCP tests were retired with the MCP surface.
-use std::ffi::OsString;
+mod support;
+
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use lodgeit_calculator_adapter::cli::{self, Io};
+use lodgeit_calculator_adapter::cli;
 use lodgeit_calculator_adapter::client::{self, Outcome, Status};
-use lodgeit_calculator_adapter::contract::{self, Contract};
 use lodgeit_calculator_adapter::decimal::Decimal;
 use lodgeit_calculator_adapter::dial::Net;
 use lodgeit_calculator_adapter::evidence;
 use lodgeit_calculator_adapter::pyjson::{self, Json, Layout, PyStr};
 use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::pypath::PyPath;
+use support::live_from;
+use support::text;
+use support::{json, the_contract};
 
 const CALC: &str = "urn:sbrm:calculator:div7a:at";
 const PERIOD: &str = "urn:sbrm:period:div7a:fy2026";
-
-fn text(points: &[u32]) -> String {
-    points.iter().filter_map(|&cp| char::from_u32(cp)).collect()
-}
-
-fn json(text: &str) -> Json {
-    pyjson::loads_standard(text).expect("valid JSON")
-}
-
-fn the_contract() -> Contract {
-    contract::load("lodgeit-calculators", None).expect("the reviewed snapshot loads")
-}
 
 /// A fresh, empty folder for one test.
 fn tmp_dir(name: &str) -> PathBuf {
@@ -54,50 +45,7 @@ fn path_text(path: &std::path::Path) -> String {
 /// does not sleep. Captured output reads `\n` for the `\r\n` Windows
 /// text-mode stdout writes, as `capsys` does.
 fn run(args: &[&str]) -> (i32, String, String) {
-    let args: Vec<String> = args.iter().map(|a| (*a).to_owned()).collect();
-    let env = |_: &str| -> Option<OsString> { None };
-    let mut sleep = |_: f64| -> Result<(), Exc> { Ok(()) };
-    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
-    let code = cli::run_io(
-        &args,
-        &mut stdout,
-        &mut stderr,
-        &mut Io {
-            env: &env,
-            dial: &mut Net,
-            sleep: &mut sleep,
-        },
-    );
-    let decode = |bytes: Vec<u8>| {
-        String::from_utf8(bytes)
-            .expect("UTF-8 output")
-            .replace("\r\n", "\n")
-    };
-    (code, decode(stdout), decode(stderr))
-}
-
-fn live_from(contract: &Contract) -> Vec<Json> {
-    let Json::Object(calculators) = &contract.calculators else {
-        panic!("calculators is an object");
-    };
-    calculators
-        .iter()
-        .map(|(uri, spec)| {
-            Json::obj([
-                ("calc_uri", Json::Str(uri.clone())),
-                (
-                    "supported_periods",
-                    spec.get("supported_periods")
-                        .cloned()
-                        .unwrap_or(Json::Array(Vec::new())),
-                ),
-                (
-                    "input_schema_ref",
-                    spec.get("input_schema_ref").cloned().unwrap_or(Json::Null),
-                ),
-            ])
-        })
-        .collect()
+    support::run_with(args, &mut Net, &mut |_: f64| -> Result<(), Exc> { Ok(()) })
 }
 
 fn openapi_from(schemas: Json, calculators: &Json) -> Json {
@@ -472,14 +420,8 @@ fn drift_refuses_an_old_event_shape_behind_the_same_reference() {
     let stub = Stub::start();
     stub.respond(&Json::Array(live_from(&contract)), 200);
     let mut schemas = reviewed_schemas();
-    let Json::Object(fields) = &mut schemas else {
-        panic!("schemas is an object");
-    };
-    let (_, event) = fields
-        .iter_mut()
-        .find(|(name, _)| name.as_str() == Some("EventInput"))
-        .unwrap();
-    *event = json(r#"{"type":"object","properties":{"cost_delta":{"type":"number"}}}"#);
+    *member_mut(&mut schemas, "EventInput") =
+        json(r#"{"type":"object","properties":{"cost_delta":{"type":"number"}}}"#);
     stub.respond_openapi(&openapi_from(schemas, &contract.calculators));
     let mut args = vec!["drift"];
     args.extend(network(&stub.base_url));

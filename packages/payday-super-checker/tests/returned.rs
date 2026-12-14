@@ -780,15 +780,7 @@ fn the_report_refuses_to_overwrite_the_events_file() {
 
 #[test]
 fn the_api_takes_events_and_applies_the_same_rules() {
-    use std::io::Write;
     let call = |events: Value| -> Value {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_payday-super-check"))
-            .arg("assess")
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::piped())
-            .spawn()
-            .unwrap();
         let input = serde_json::json!({
             "as_at": "2026-09-20",
             "transition_allocation_confirmed": true,
@@ -799,15 +791,7 @@ fn the_api_takes_events_and_applies_the_same_rules() {
                 "events": events,
             }],
         });
-        child
-            .stdin
-            .take()
-            .unwrap()
-            .write_all(input.to_string().as_bytes())
-            .unwrap();
-        let out = child.wait_with_output().unwrap();
-        serde_json::from_slice(&out.stdout)
-            .unwrap_or_else(|_| Value::String(String::from_utf8_lossy(&out.stderr).into_owned()))
+        api("assess", &input)
     };
     let returned = serde_json::json!({
         "event": "returned", "event_date": "2026-08-12", "amount": "120.00",

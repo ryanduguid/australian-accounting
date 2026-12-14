@@ -7,7 +7,7 @@
 //! The data is `data/acnc-register.jsonl`, built from the dataset by
 //! `examples/acnc_register.rs`; its first line records the copy it came from.
 //! A copy more than `MAX_AGE_DAYS` older than the check date is refused.
-use crate::api::Refusal;
+use crate::api::{Refusal, refusal};
 use crate::dates;
 use crate::dgr::abn_digits;
 use crate::engine;
@@ -115,10 +115,6 @@ pub(crate) fn parse_register(text: &str) -> Register {
     }
 }
 
-fn refusal<T>(code: &'static str, message: String) -> Result<T, Refusal> {
-    Err(Refusal::new(code, message))
-}
-
 /// The input's ABNs, checked, and its check date.
 fn read_input(v: &Value) -> Result<(Vec<String>, String), Refusal> {
     if let Some(key) = v
@@ -133,7 +129,7 @@ fn read_input(v: &Value) -> Result<(Vec<String>, String), Refusal> {
         );
     }
     let Some(given) = v.get("abns") else {
-        return refusal("input.missing_field", "abns is required".into());
+        return refusal("input.missing_field", "abns is required");
     };
     let list = match given.as_array() {
         Some(list) if (1..=MAX_ABNS).contains(&list.len()) => list,
@@ -159,13 +155,13 @@ fn read_input(v: &Value) -> Result<(Vec<String>, String), Refusal> {
         }
     }
     let Some(as_at) = v.get("as_at") else {
-        return refusal("input.missing_field", "as_at is required".into());
+        return refusal("input.missing_field", "as_at is required");
     };
     match as_at.as_str().filter(|d| dates::parse(d).is_some()) {
         Some(day) => Ok((abns, day.to_string())),
         None => refusal(
             "input.date_invalid",
-            "as_at must be a YYYY-MM-DD date from 1900 to 2100".into(),
+            "as_at must be a YYYY-MM-DD date from 1900 to 2100",
         ),
     }
 }

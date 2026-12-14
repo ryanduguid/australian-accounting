@@ -361,33 +361,22 @@ fn the_entitlement_lapses_after_4_years() {
 /// invoice prevents claiming in a later period unless a s 29-10(5) election moved it.
 #[test]
 fn attribution_requires_first_return_or_section_29_10_5_election() {
-    let missed = run(
-        CT,
-        &credit(json!({
-            "return_due": "2025-10-28",
-            "tax_invoice_held_from": "2025-11-10",
-            "return_given": "2026-04-28",
-            "assessment_date": "2026-04-28",
-            "earlier_attributable_return_given": true
-        })),
-    );
+    let mut facts = credit(json!({
+        "return_due": "2025-10-28",
+        "tax_invoice_held_from": "2025-11-10",
+        "return_given": "2026-04-28",
+        "assessment_date": "2026-04-28",
+        "earlier_attributable_return_given": true
+    }));
+    let missed = run(CT, &facts);
     assert_eq!(missed["claimable"], false);
     assert_eq!(
         missed["failing_conditions"],
         json!(["attributable_to_return"])
     );
 
-    let elected = run(
-        CT,
-        &credit(json!({
-            "return_due": "2025-10-28",
-            "tax_invoice_held_from": "2025-11-10",
-            "return_given": "2026-04-28",
-            "assessment_date": "2026-04-28",
-            "earlier_attributable_return_given": true,
-            "section_29_10_5_election": true
-        })),
-    );
+    facts["section_29_10_5_election"] = json!(true);
+    let elected = run(CT, &facts);
     assert_eq!(elected["claimable"], true);
 }
 

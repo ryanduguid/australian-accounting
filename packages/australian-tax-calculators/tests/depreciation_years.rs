@@ -10,7 +10,10 @@
 use australian_tax_calculators::api;
 use serde_json::{Value, json};
 
-const ADDED: [&str; 5] = ["2020-21", "2021-22", "2022-23", "2023-24", "2024-25"];
+/// The supported years; the first 5 are the added years checked against 2025-26.
+const YEARS: [&str; 7] = [
+    "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
+];
 
 fn input(overrides: Value) -> Value {
     let mut input = json!({
@@ -90,7 +93,7 @@ fn each_added_year_matches_2025_26() {
                 facts["opening_adjustable_value"] = json!(value);
             }
             let base = run(with_year(&facts, "2025-26"));
-            for year in ADDED {
+            for &year in &YEARS[..5] {
                 let r = run(with_year(&facts, year));
                 assert_eq!(r["period"], year);
                 assert_eq!(r["amounts"], base["amounts"], "{year} {facts}");
@@ -109,9 +112,7 @@ fn with_year(facts: &Value, year: &str) -> Value {
 /// Only 2023-24, 1 July 2023 to 30 June 2024, holds 29 February.
 #[test]
 fn only_2023_24_takes_366_days() {
-    for year in [
-        "2020-21", "2021-22", "2022-23", "2024-25", "2025-26", "2026-27",
-    ] {
+    for year in YEARS.into_iter().filter(|year| *year != "2023-24") {
         let refused = api::evaluate("depreciation", &input(json!({"year": year, "days": 366})));
         assert_eq!(
             refused.unwrap_err(),
@@ -139,12 +140,7 @@ fn the_supported_years_run_from_2020_21_to_2026_27() {
         .iter()
         .map(|p| p["id"].as_str().unwrap())
         .collect();
-    assert_eq!(
-        ids,
-        [
-            "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27"
-        ]
-    );
+    assert_eq!(ids, YEARS);
     for year in ["2019-20", "2027-28"] {
         let refused = api::evaluate_coded("depreciation", &input(json!({"year": year})));
         assert_eq!(refused.unwrap_err().code, "period.unsupported", "{year}");
@@ -160,9 +156,7 @@ fn the_supported_years_run_from_2020_21_to_2026_27() {
 /// 2020-21 start year only.
 #[test]
 fn the_full_expensing_and_backing_business_years_are_flagged() {
-    for year in [
-        "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
-    ] {
+    for year in YEARS {
         for opening in [None, Some("1000.00")] {
             let mut facts = json!({"year": year});
             if let Some(value) = opening {

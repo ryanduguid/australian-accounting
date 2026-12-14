@@ -4,15 +4,8 @@
 
 """Pin the code that several engines each keep a copy of.
 
-Engines are released on their own and never import a sibling, and the root may
-not hold a shared runtime library, so these helpers stay copied. A copy nobody
-checks drifts: a fix made in one engine's `atomic_io.py` and not the other's is
-invisible in review, because neither diff shows the sibling. This is where that
-drift fails instead.
-
-`IDENTICAL` names definitions that are the same bytes in every copy. `SAME_LOGIC`
-names definitions whose docstrings or comments have diverged, so only the
-executable code is compared. The first file in each group is the reference.
+Engines release independently and never import siblings, so these tests detect
+drift between their copies.
 
 `RUST_COPIES` pins the Rust workbook tooling the div7a and ato-benchmark
 builders copied from the payday builder: whole files that differ only by

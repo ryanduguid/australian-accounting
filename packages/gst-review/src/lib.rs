@@ -15,6 +15,7 @@ pub mod xero_tax_types;
 use decimal::Decimal;
 use jiff::civil::Date;
 use serde_json::{Map, Value};
+use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
 pub type Result<T> = std::result::Result<T, String>;
@@ -70,6 +71,13 @@ fn money(value: &Value) -> Option<Decimal> {
             .is_ok_and(|abs| abs.le(&Decimal::from_int(1_000_000_000_000)) == Ok(true)))
     .then_some(d)
 }
+/// A line's `id` as text, refused unless it is a non-empty string not yet in `seen`.
+fn line_id<'a>(id: &'a Value, seen: &mut BTreeSet<&'a str>) -> Result<&'a str> {
+    id.as_str()
+        .filter(|s| !s.is_empty() && seen.insert(*s))
+        .ok_or_else(|| format!("Line ids must be unique non-empty strings: {}.", repr(id)))
+}
+
 fn repr(value: &Value) -> String {
     match value {
         Value::Null => "None".into(),
@@ -101,13 +109,11 @@ fn categories(codes: &Map<String, Value>, allowed: &[&str], label: &str) -> Resu
     if codes.values().any(|v| !v.is_string()) {
         return Err("code table categories must be strings".into());
     }
-    let mut unknown: Vec<_> = codes
+    let unknown: BTreeSet<&str> = codes
         .values()
         .filter_map(Value::as_str)
         .filter(|s| !allowed.contains(s))
         .collect();
-    unknown.sort();
-    unknown.dedup();
     if unknown.is_empty() {
         Ok(())
     } else {

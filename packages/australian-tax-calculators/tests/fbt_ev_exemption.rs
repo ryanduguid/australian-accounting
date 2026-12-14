@@ -208,19 +208,17 @@ fn only_luxury_car_tax_before_the_benefit_fails_the_sale_condition() {
         let rates = r["rates"].as_object().unwrap();
         assert!(!rates.contains_key("fuel_efficient_luxury_car_tax_threshold"));
     }
-    let taxed = ["no_luxury_car_tax_at_first_retail_sale"];
-    assert_eq!(
-        failing(&run(&car("2026-07-01", "2026-07-01", "91661.01"))),
-        taxed
-    );
-    assert_eq!(
-        failing(&run(&car("2026-10-01", "2026-04-01", "91387.01"))),
-        taxed
-    );
-    assert_eq!(
-        failing(&run(&car("2025-07-01", "2026-03-31", "91387.01"))),
-        taxed
-    );
+    for (first, sale, value) in [
+        ("2026-07-01", "2026-07-01", "91661.01"),
+        ("2026-10-01", "2026-04-01", "91387.01"),
+        ("2025-07-01", "2026-03-31", "91387.01"),
+    ] {
+        assert_eq!(
+            failing(&run(&car(first, sale, value))),
+            ["no_luxury_car_tax_at_first_retail_sale"],
+            "{first} {sale}"
+        );
+    }
     assert_exempt(&run(&car("2026-07-01", "2026-10-01", "91661.00")));
     for (first, sale) in [("2026-07-01", "2026-10-01"), ("2025-07-01", "2026-04-01")] {
         assert_eq!(

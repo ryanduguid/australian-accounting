@@ -4,11 +4,14 @@
 
 //! `ci-tools rate-expiry`, with the cases of the Python check it replaced.
 
+mod common;
+
 use std::io::{self, Write};
 use std::path::Path;
 use std::process::Command;
 
 use chrono::{Days, NaiveDate};
+use common::write;
 use tempfile::TempDir;
 
 const BUSINESS_DAYS: &str = "packages/payday-super-checker/data/business_days.json";
@@ -41,12 +44,6 @@ fn checkout() -> TempDir {
         "HOLIDAYS = {date(2030, 1, 1): 'x'}\nCOVERS_TO = date(2030, 12, 31)\n",
     );
     root
-}
-
-fn write(root: &Path, path: &str, text: &str) {
-    let path = root.join(path);
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(path, text).unwrap();
 }
 
 /// Exit code, stdout and stderr of `ci-tools ARGS` on `root`, today being 2030-01-01.

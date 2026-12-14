@@ -184,18 +184,15 @@ pub(super) struct Interest<'a> {
 }
 
 pub(super) fn interests(given: &Arg) -> Result<Vec<Interest<'_>>> {
-    let Arg::Json(Value::Array(items)) = given else {
-        return refuse(
-            INVALID,
-            format!("interests must be a list of 1 to {MOST} objects."),
-        );
+    let items = match given {
+        Arg::Json(Value::Array(items)) if (1..=MOST).contains(&items.len()) => items,
+        _ => {
+            return refuse(
+                INVALID,
+                format!("interests must be a list of 1 to {MOST} objects."),
+            );
+        }
     };
-    if items.is_empty() || items.len() > MOST {
-        return refuse(
-            INVALID,
-            format!("interests must be a list of 1 to {MOST} objects."),
-        );
-    }
     items
         .iter()
         .enumerate()

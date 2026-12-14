@@ -12,8 +12,8 @@ use std::sync::Arc;
 pub type Failure = String;
 
 /// `http.client`'s limits: line length and header lines.
-const MAXLINE: usize = 65536;
-const MAXHEADERS: usize = 100;
+pub(crate) const MAXLINE: usize = 65536;
+pub(crate) const MAXHEADERS: usize = 100;
 
 pub(crate) fn tls_config() -> Result<Arc<rustls::ClientConfig>, Failure> {
     use rustls_platform_verifier::BuilderVerifierExt;

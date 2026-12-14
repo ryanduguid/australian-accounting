@@ -12,9 +12,10 @@
 use serde_json::{Value, json};
 
 use super::business_capital::year_first;
+use super::trade_in::when;
 use super::{
-    Arg, Result, Step, date_arg, derived_result, flag, int, money, precise, py_max, rate, refuse,
-    scope, step,
+    Arg, Result, Step, condition, date_arg, derived_result, flag, int, money, precise, py_max,
+    rate, refuse, scope, step,
 };
 use crate::dates;
 use crate::decimal::Decimal;
@@ -115,18 +116,6 @@ fn acquisition(arg: &Arg) -> Result<&str> {
     ];
     allowed.extend(UNSUPPORTED.iter().map(|(k, _)| *k));
     choice(arg, "acquisition", &allowed)
-}
-
-/// An input that `needed` decides: required when needed, refused when not.
-fn when<'a>(needed: bool, given: Option<&'a Arg>, key: &str, why: &str) -> Result<Option<&'a Arg>> {
-    match (needed, given) {
-        (true, None) => refuse("input.missing_field", format!("{key} is required {why}.")),
-        (false, Some(_)) => refuse(
-            "input.field_unknown",
-            format!("{key} is an input only {why}"),
-        ),
-        (_, given) => Ok(given),
-    }
 }
 
 fn conflict<T>(message: &str) -> Result<T> {
@@ -452,11 +441,6 @@ fn gst_steps(consideration: &Decimal, base: &Step, eligible: bool) -> Result<[St
         )
     };
     Ok([margin, with, without, gst])
-}
-
-/// One condition row.
-fn condition(id: &str, authority: &str, met: bool) -> Value {
-    json!({"condition": id, "authority": authority, "met": met})
 }
 
 const APPLIES: [&str; 2] = [

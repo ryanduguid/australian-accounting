@@ -322,17 +322,7 @@ fn the_turnover_tests_follow_section_328_110_at_2_million() {
 
 fn short(changes: Value) -> Value {
     // Owned 1,000 days, from 2023-08-20 to 2026-05-15, both counted.
-    with(neil(), json!({"acquired": "2023-08-20"})).pipe(changes)
-}
-
-trait Pipe {
-    fn pipe(self, changes: Value) -> Value;
-}
-
-impl Pipe for Value {
-    fn pipe(self, changes: Value) -> Value {
-        with(self, changes)
-    }
+    with(with(neil(), json!({"acquired": "2023-08-20"})), changes)
 }
 
 #[test]
@@ -367,7 +357,7 @@ fn the_active_asset_test_counts_half_or_7_and_a_half_years() {
         "2026-05-15"
     );
     assert!(!met(&run(&early), "active_asset_test"));
-    let allowed = run(&early.pipe(json!({"longer_period_allowed": true})));
+    let allowed = run(&with(early, json!({"longer_period_allowed": true})));
     assert_eq!(allowed["active_asset_test"]["test_period_to"], "2025-05-14");
     assert_eq!(
         code(&short(json!({"longer_period_allowed": false}))),

@@ -61,11 +61,11 @@ fn matches_the_employer_guide_examples() {
 
 #[test]
 fn each_quarter_takes_its_relevant_fraction() {
-    for (quarter, expected) in [
-        (1, "2500.00"),
-        (2, "5000.00"),
-        (3, "7500.00"),
-        (4, "10000.00"),
+    for (quarter, expected, fraction) in [
+        (1, "2500.00", "0.25"),
+        (2, "5000.00", "0.50"),
+        (3, "7500.00", "0.75"),
+        (4, "10000.00", "1.00"),
     ] {
         let result = api::evaluate_coded(
             "fbt-instalment",
@@ -74,10 +74,7 @@ fn each_quarter_takes_its_relevant_fraction() {
         )
         .unwrap();
         assert_eq!(result["activity_statement_labels"]["F3"], expected);
-        assert_eq!(
-            result["rates"]["relevant_fraction"],
-            ["0.25", "0.50", "0.75", "1.00"][usize::try_from(quarter - 1).unwrap()]
-        );
+        assert_eq!(result["rates"]["relevant_fraction"], fraction);
     }
 }
 

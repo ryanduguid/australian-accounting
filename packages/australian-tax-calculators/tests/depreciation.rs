@@ -92,8 +92,7 @@ fn prime_cost_applies_its_rate_to_cost_in_a_later_year() {
 /// $16,000, which s 40-75(7)(b) limits to that $9,600.
 #[test]
 fn prime_cost_is_limited_to_the_opening_value_in_the_final_year() {
-    let prime = |overrides: Value| {
-        let mut overrides = overrides;
+    let prime = |mut overrides: Value| {
         overrides["method"] = json!("prime_cost");
         run(overrides)
     };
@@ -188,12 +187,11 @@ fn the_catalogue_lists_the_opening_value_as_optional() {
 /// $30.02. Dividing before applying the use gave $30.01499… and $30.01.
 #[test]
 fn an_exact_half_cent_deduction_rounds_up() {
-    for overrides in [
+    for mut overrides in [
         json!({"cost": "1000.50", "effective_life": "14"}),
         json!({"cost": "1000.50", "effective_life": "7", "method": "prime_cost"}),
         json!({"cost": "2000.00", "effective_life": "14", "opening_adjustable_value": "1000.50"}),
     ] {
-        let mut overrides = overrides;
         overrides["taxable_use"] = json!("0.21");
         let year = run(overrides.clone());
         assert_eq!(amounts(&year), ["142.93", "30.02", "857.57"], "{overrides}");

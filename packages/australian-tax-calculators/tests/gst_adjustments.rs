@@ -636,7 +636,6 @@ fn the_supported_years() {
     }
 }
 
-/// The catalogue's example of each command runs.
 #[test]
 fn the_catalogue_examples_run() {
     let catalogue = api::evaluate("worksheet-catalogue", &json!({})).unwrap();

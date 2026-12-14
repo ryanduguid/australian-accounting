@@ -5,7 +5,7 @@
 //! BAS label attribution and whole-dollar comparison of supplied ledger facts.
 use crate::decimal::{Decimal, Rounding};
 use crate::{
-    Result, VERSION, arithmetic, array, categories, codes, constants, date, field, money,
+    Result, VERSION, arithmetic, array, categories, codes, constants, date, field, line_id, money,
     optional_date, pytext, repr,
 };
 use jiff::civil::Date;
@@ -155,12 +155,7 @@ fn reconcile_inner(input: &Value) -> Result<Value> {
     let mut lines = Vec::new();
     for raw in array(input, "lines")? {
         let id = field(raw, "id");
-        let Some(id_text) = id.as_str().filter(|s| !s.is_empty() && seen.insert(*s)) else {
-            return Err(format!(
-                "Line ids must be unique non-empty strings: {}.",
-                repr(id)
-            ));
-        };
+        let id_text = line_id(id, &mut seen)?;
         let side = field(raw, "side").as_str();
         let code = field(raw, "gst_code").as_str();
         let (Some(side), Some(code)) = (side.filter(|s| ["sale", "purchase"].contains(s)), code)

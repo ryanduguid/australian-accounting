@@ -159,18 +159,17 @@ fn month_end_notices() {
 /// February; a start on 1 March ends on the day before 1 March.
 #[test]
 fn leap_days_count_as_months_do() {
-    assert_eq!(
-        run("assessment", "2026-02-28", json!({"s170_item": "1"}))["period_ends"],
-        "2028-02-29"
-    );
-    assert_eq!(
-        run("assessment", "2028-02-28", json!({"s170_item": "1"}))["period_ends"],
-        "2030-02-28"
-    );
-    assert_eq!(
-        run("assessment", "2028-02-29", json!({"s170_item": "1"}))["period_ends"],
-        "2030-02-28"
-    );
+    for (notice, end) in [
+        ("2026-02-28", "2028-02-29"),
+        ("2028-02-28", "2030-02-28"),
+        ("2028-02-29", "2030-02-28"),
+    ] {
+        assert_eq!(
+            run("assessment", notice, json!({"s170_item": "1"}))["period_ends"],
+            end,
+            "{notice}"
+        );
+    }
 }
 
 #[test]

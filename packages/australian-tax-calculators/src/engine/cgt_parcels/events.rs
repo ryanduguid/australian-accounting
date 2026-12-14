@@ -65,21 +65,14 @@ impl Change {
     }
 }
 
-fn invalid<T>(what: &str, key: &str, expected: &str) -> Result<T> {
-    refuse(
-        "cgt_parcels.fact_invalid",
-        format!("{what}: {key} must be {expected}."),
-    )
-}
-
 /// When a year's E4 or AMIT amount happens, and the year's first day: just
 /// before the end of the income year given as `2025-26`, or just before
 /// `before_cgt_event`, another CGT event to the units in that year
 /// (ss 104-70(3)(b) and 104-107B(4)(b)).
-fn timing(f: &mut Fields, what: &str) -> Result<(i64, Option<i64>)> {
+fn timing(f: &mut Fields) -> Result<(i64, Option<i64>)> {
     let text = f.text("income_year")?;
     let Some(first) = year_first(&text) else {
-        return invalid(what, "income_year", "an income year such as 2025-26");
+        return f.invalid("income_year", "an income year such as 2025-26");
     };
     let start = dates::parse(&format!("{first}-07-01")).expect("a date");
     let end = dates::parse(&format!("{}-06-30", first + 1)).expect("a date");
@@ -88,12 +81,12 @@ fn timing(f: &mut Fields, what: &str) -> Result<(i64, Option<i64>)> {
     }
     let day = f.date("before_cgt_event")?;
     if day < start || day > end {
-        return invalid(what, "before_cgt_event", "a date in income_year");
+        return f.invalid("before_cgt_event", "a date in income_year");
     }
     Ok((day, Some(start)))
 }
 
-fn parcel_names(f: &mut Fields, what: &str) -> Result<Option<Vec<String>>> {
+fn parcel_names(f: &mut Fields) -> Result<Option<Vec<String>>> {
     let Some(value) = f.get("parcels") else {
         return Ok(None);
     };
@@ -108,7 +101,7 @@ fn parcel_names(f: &mut Fields, what: &str) -> Result<Option<Vec<String>>> {
     });
     match names {
         Some(names) if !names.is_empty() => Ok(Some(names)),
-        _ => invalid(what, "parcels", "a non-empty list of parcel names"),
+        _ => f.invalid("parcels", "a non-empty list of parcel names"),
     }
 }
 
@@ -127,7 +120,7 @@ fn demerger(f: &mut Fields, what: &str) -> Result<((i64, Option<i64>), Change)> 
     let new_security = f.text("new_security")?;
     let rollover = match f.required("rollover")? {
         Value::Bool(chosen) => *chosen,
-        _ => return invalid(what, "rollover", "a JSON boolean"),
+        _ => return f.invalid("rollover", "a JSON boolean"),
     };
     let day = dates::parse(demerger.implemented).expect("a date");
     let change = Change::Demerger {
@@ -150,7 +143,7 @@ fn scrip(f: &mut Fields, what: &str) -> Result<((i64, Option<i64>), Change)> {
     };
     let chosen = match f.required("rollover")? {
         Value::Bool(chosen) => *chosen,
-        _ => return invalid(what, "rollover", "a JSON boolean"),
+        _ => return f.invalid("rollover", "a JSON boolean"),
     };
     if !chosen {
         return refuse(
@@ -181,13 +174,13 @@ pub(super) fn read_event(n: usize, fields: &Map<String, Value>) -> Result<Event>
             ((day, None), Change::ReturnOfCapital { per_unit })
         }
         "tax_deferred" => {
-            let when = timing(&mut f, &what)?;
+            let when = timing(&mut f)?;
             let amount = f.amount("amount", false)?;
             let tax_free = f.amount("tax_free", true)?;
             (when, Change::TaxDeferred { amount, tax_free })
         }
         "amit_excess" | "amit_shortfall" => {
-            let when = timing(&mut f, &what)?;
+            let when = timing(&mut f)?;
             let amount = f.amount("amount", false)?;
             let excess = kind == "amit_excess";
             (when, Change::Amit { amount, excess })
@@ -195,8 +188,7 @@ pub(super) fn read_event(n: usize, fields: &Map<String, Value>) -> Result<Event>
         "demerger" => demerger(&mut f, &what)?,
         "scrip_for_scrip" => scrip(&mut f, &what)?,
         _ => {
-            return invalid(
-                &what,
+            return f.invalid(
                 "event",
                 "return_of_capital, tax_deferred, amit_excess, amit_shortfall, demerger or scrip_for_scrip",
             );
@@ -205,7 +197,7 @@ pub(super) fn read_event(n: usize, fields: &Map<String, Value>) -> Result<Event>
     let parcels = if matches!(change, Change::Demerger { .. }) {
         None
     } else {
-        parcel_names(&mut f, &what)?
+        parcel_names(&mut f)?
     };
     f.none_left()?;
     Ok(Event {

@@ -233,23 +233,8 @@ fn refund(
         required(fields, n, "refund_eligible_car")?,
         n,
         "refund_eligible_car",
-    );
-    let eligible = eligible?;
+    )?;
     Ok((found, eligible))
-}
-
-/// `value`'s fields, refusing a key outside `allowed`.
-fn only<'v>(
-    value: &'v Value,
-    n: usize,
-    what: &str,
-    allowed: &[&str],
-) -> Result<&'v Map<String, Value>> {
-    let Value::Object(fields) = value else {
-        return invalid(format!("line {n}: {what} must be an object."));
-    };
-    stated::known_keys(fields, &format!("line {n}"), what, allowed)?;
-    Ok(fields)
 }
 
 /// Line `n`'s facts, in the tax period's financial year `year`.
@@ -266,7 +251,8 @@ pub(super) fn parse_line(value: &Value, n: usize, year: &'static str) -> Result<
             ),
         );
     };
-    let fields = only(value, n, kind, allowed)?;
+    stated::known_keys(raw, &format!("line {n}"), kind, allowed)?;
+    let fields = raw;
     if matches!(
         *kind,
         "price_adjustment" | "change_of_use_increasing" | "refund"
@@ -306,15 +292,4 @@ pub(super) fn parse_line(value: &Value, n: usize, year: &'static str) -> Result<
             _ => None,
         },
     })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_refuses_a_value_that_is_not_an_object() {
-        let error = only(&Value::from(1), 2, "a line", &[]).unwrap_err();
-        assert_eq!(error.to_string(), "line 2: a line must be an object.");
-    }
 }

@@ -62,23 +62,19 @@ fn with_rate(input: &mut Value, rate: &str) {
     fields.insert("estimated_marginal_rate".into(), json!(rate));
 }
 
-fn years(r: &Value) -> Vec<(String, String, String)> {
+fn years(r: &Value) -> Vec<(&str, &str, &str)> {
     r["years"]
         .as_array()
         .unwrap()
         .iter()
         .map(|y| {
             (
-                y["financial_year"].as_str().unwrap().into(),
-                y["concessional_counted"].as_str().unwrap().into(),
-                y["non_concessional_counted"].as_str().unwrap().into(),
+                y["financial_year"].as_str().unwrap(),
+                y["concessional_counted"].as_str().unwrap(),
+                y["non_concessional_counted"].as_str().unwrap(),
             )
         })
         .collect()
-}
-
-fn year(fy: &str, cc: &str, ncc: &str) -> (String, String, String) {
-    (fy.into(), cc.into(), ncc.into())
 }
 
 /// GN 2024/1 example 6 (Jill): $1,500 a month salary sacrifice from July 2020
@@ -99,11 +95,11 @@ fn jill_reaches_the_limits_and_labels_earnings_an_estimate() {
     assert_eq!(
         years(&r),
         vec![
-            year("2020-21", "15000", "0"),
-            year("2021-22", "15000", "0"),
-            year("2022-23", "15000", "0"),
-            year("2023-24", "5000", "0"),
-            year("2024-25", "0", "0"),
+            ("2020-21", "15000", "0"),
+            ("2021-22", "15000", "0"),
+            ("2022-23", "15000", "0"),
+            ("2023-24", "5000", "0"),
+            ("2024-25", "0", "0"),
         ]
     );
     assert_eq!(r["counted_concessional_in_full"], "50000");
@@ -149,7 +145,7 @@ fn fhss_counts_the_endpoint_and_floors_each_contribution() {
 fn mary_counts_15000_of_25000() {
     let one = vec![json!({"date": "2024-06-01", "amount": "25000", "kind": "employer_voluntary"})];
     let r = run(&estimate(one, "2024-08-01", "2024-08-01"));
-    assert_eq!(years(&r), vec![year("2023-24", "15000", "0")]);
+    assert_eq!(years(&r), vec![("2023-24", "15000", "0")]);
     assert_eq!(r["amounts"]["concessional_component"], "12750.00");
 }
 
@@ -167,9 +163,9 @@ fn hasan_counts_the_earlier_contributions_first() {
     assert_eq!(
         years(&r),
         vec![
-            year("2022-23", "6000", "5000"),
-            year("2023-24", "12000", "3000"),
-            year("2024-25", "12000", "0"),
+            ("2022-23", "6000", "5000"),
+            ("2023-24", "12000", "3000"),
+            ("2024-25", "12000", "0"),
         ]
     );
     assert_eq!(r["amounts"]["non_concessional_component"], "8000.00");
@@ -185,7 +181,7 @@ fn a_simultaneous_non_concessional_contribution_counts_first() {
         json!({"date": "2024-03-01", "amount": "10000", "kind": "personal"}),
     ];
     let r = run(&estimate(list, "2024-08-01", "2024-08-01"));
-    assert_eq!(years(&r), vec![year("2023-24", "5000", "10000")]);
+    assert_eq!(years(&r), vec![("2023-24", "5000", "10000")]);
 }
 
 /// The s 138-30 example: $1,000 a fortnight to $25,000 in 2018-19, $15,000
@@ -203,7 +199,7 @@ fn the_section_example_takes_the_first_10_as_non_concessional() {
     let mut input = estimate(list, "2019-07-15", "2019-07-15");
     input["personal_deductions"] = json!([{"financial_year": "2018-19", "amount": "15000"}]);
     let r = run(&input);
-    assert_eq!(years(&r), vec![year("2018-19", "5000", "10000")]);
+    assert_eq!(years(&r), vec![("2018-19", "5000", "10000")]);
     let rows = r["contributions"].as_array().unwrap();
     let treated: Vec<&str> = rows
         .iter()
@@ -218,7 +214,7 @@ fn the_section_example_takes_the_first_10_as_non_concessional() {
     let mut reversed = input.clone();
     reversed["contributions"].as_array_mut().unwrap().reverse();
     let again = run(&reversed);
-    assert_eq!(years(&again), vec![year("2018-19", "5000", "10000")]);
+    assert_eq!(years(&again), vec![("2018-19", "5000", "10000")]);
     let by_date = |r: &Value| -> Vec<(String, String)> {
         let rows = r["contributions"].as_array().unwrap();
         rows.iter()
@@ -353,20 +349,23 @@ fn a_partial_release_reduces_the_assessable_amount() {
     assert_eq!(r["amounts"]["tax_withheld"], "0.00");
 }
 
+/// The valid estimate that the refusal tests change one field of.
+fn ok() -> Value {
+    estimate(
+        monthly((2023, 7), 3, "1000", "employer_voluntary"),
+        "2024-08-01",
+        "2024-08-01",
+    )
+}
+
+fn with(key: &str, value: Value) -> Value {
+    let mut input = ok();
+    input[key] = value;
+    input
+}
+
 #[test]
 fn refusals() {
-    let ok = || {
-        estimate(
-            monthly((2023, 7), 3, "1000", "employer_voluntary"),
-            "2024-08-01",
-            "2024-08-01",
-        )
-    };
-    let with = |key: &str, value: Value| {
-        let mut input = ok();
-        input[key] = value;
-        input
-    };
     let one = |c: Value| with("contributions", json!([c]));
     assert_eq!(
         code(&with("determination", json!({}))),
@@ -451,7 +450,7 @@ fn a_deduction_reaching_part_of_a_contribution_splits_it() {
     let mut input = estimate(list, "2019-07-15", "2019-07-15");
     input["personal_deductions"] = json!([{"financial_year": "2018-19", "amount": "14500"}]);
     let r = run(&input);
-    assert_eq!(years(&r), vec![year("2018-19", "4500", "10500")]);
+    assert_eq!(years(&r), vec![("2018-19", "4500", "10500")]);
     assert_eq!(r["amounts"]["concessional_component"], "3825.00");
     let rows = r["contributions"].as_array().unwrap();
     assert_eq!(rows.len(), 26);
@@ -476,18 +475,6 @@ fn a_2017_18_contribution_earns_from_1_july_2017() {
 
 #[test]
 fn malformed_contributions_deductions_and_determinations_are_refused() {
-    let ok = || {
-        estimate(
-            monthly((2023, 7), 3, "1000", "employer_voluntary"),
-            "2024-08-01",
-            "2024-08-01",
-        )
-    };
-    let with = |key: &str, value: Value| {
-        let mut input = ok();
-        input[key] = value;
-        input
-    };
     let mut not_object = stated("1", "1", "1");
     not_object["determination"] = json!("42500");
     let twice = json!([{"financial_year": "2023-24", "amount": "0"},

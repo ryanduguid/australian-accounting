@@ -204,16 +204,18 @@ fn the_formula_not_the_rounded_upper_threshold_ends_the_reduction() {
     }
 }
 
+/// A spouse with `spouse` taxable income, not SAPTO entitled, and 3 children.
+fn family(spouse: &str) -> Value {
+    json!({"spouse_taxable_income": spouse, "spouse_sapto_entitled": false,
+           "dependent_children": 3})
+}
+
 /// s 8(3): when the spouse's taxable income exceeds the spouse's threshold
 /// amount, each spouse takes the reduction in proportion to taxable income.
 /// 2025-26, 3 children: threshold 47,238 + 3 x 4,338 = 60,252, family income
 /// 70,000, reduction 1,205.04 - 0.08 x 9,748 = 425.20.
 #[test]
 fn a_liable_spouse_shares_the_reduction() {
-    let family = |spouse: &str| {
-        json!({"spouse_taxable_income": spouse, "spouse_sapto_entitled": false,
-               "dependent_children": 3})
-    };
     // 425.20 x 40/70 = 242.97; 800.00 - 242.97 = 557.03.
     let higher = evaluate("40000", "2025-26", family("30000"));
     assert_eq!(higher["amounts"]["family_reduction"], "242.97");
@@ -246,10 +248,6 @@ fn a_liable_spouse_shares_the_reduction() {
 /// $0.10 levy comes back under s 8(4): 800.00 + 0.10 - 584.24.
 #[test]
 fn the_spouse_threshold_decides_sharing() {
-    let family = |spouse: &str| {
-        json!({"spouse_taxable_income": spouse, "spouse_sapto_entitled": false,
-               "dependent_children": 3})
-    };
     assert_eq!(levy("40000", "2025-26", family("28011")), "215.68");
     let shared = evaluate("40000", "2025-26", family("28012"));
     assert_eq!(shared["amounts"]["medicare_levy"], "215.86");
@@ -264,10 +262,6 @@ fn the_spouse_threshold_decides_sharing() {
 /// and the spouse pays nil.
 #[test]
 fn the_spouse_excess_reduces_this_levy() {
-    let family = |spouse: &str| {
-        json!({"spouse_taxable_income": spouse, "spouse_sapto_entitled": false,
-               "dependent_children": 3})
-    };
     let result = evaluate("40000", "2025-26", family("29000"));
     assert_eq!(result["amounts"]["family_reduction"], "292.87");
     assert_eq!(result["amounts"]["spouse_excess_reduction"], "113.43");

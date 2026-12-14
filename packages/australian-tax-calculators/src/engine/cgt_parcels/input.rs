@@ -143,11 +143,7 @@ pub(super) fn objects<'a>(value: &'a Arg, name: &str) -> Result<Vec<&'a Map<Stri
 }
 
 pub(super) fn read_parcel(n: usize, fields: &Map<String, Value>) -> Result<Parcel> {
-    let mut f = Fields {
-        what: format!("parcel {n}"),
-        fields,
-        taken: Vec::new(),
-    };
+    let mut f = Fields::new(format!("parcel {n}"), fields);
     let id = f.text("parcel")?;
     let security = f.text("security")?;
     let acquired = f.date("acquired")?;
@@ -189,11 +185,7 @@ pub(super) fn read_picks(f: &mut Fields) -> Result<Vec<Pick>> {
         let Some(fields) = value.as_object() else {
             return bad();
         };
-        let mut pick = Fields {
-            what: format!("{what}, selected parcel {}", i + 1),
-            fields,
-            taken: Vec::new(),
-        };
+        let mut pick = Fields::new(format!("{what}, selected parcel {}", i + 1), fields);
         let parcel = pick.text("parcel")?;
         let units = pick.units("units")?;
         pick.none_left()?;
@@ -210,11 +202,7 @@ pub(super) fn read_disposal(
     fields: &Map<String, Value>,
     selected: bool,
 ) -> Result<Disposal> {
-    let mut f = Fields {
-        what: format!("disposal {n}"),
-        fields,
-        taken: Vec::new(),
-    };
+    let mut f = Fields::new(format!("disposal {n}"), fields);
     let security = f.text("security")?;
     let date = f.date("date")?;
     let units = f.units("units")?;

@@ -117,24 +117,7 @@ fn optional_facts<'a>(
     args: &NonCommercialLossesArgs<'a>,
     wanted: [bool; 2],
 ) -> Result<[Option<&'a Arg>; 2]> {
-    for ((key, given), want) in NCL_OPTIONAL.iter().zip(args.optional).zip(wanted) {
-        match (want, given) {
-            (true, None) => {
-                return refuse(
-                    "input.missing_field",
-                    format!("{key} is required for these facts."),
-                );
-            }
-            (false, Some(_)) => {
-                return refuse(
-                    "input.field_unknown",
-                    format!("{key} is not an input for these facts"),
-                );
-            }
-            _ => {}
-        }
-    }
-    Ok(args.optional)
+    stated::optional_facts(&NCL_OPTIONAL, args.optional, wanted)
 }
 
 pub fn non_commercial_losses(args: &NonCommercialLossesArgs) -> Result<Value> {

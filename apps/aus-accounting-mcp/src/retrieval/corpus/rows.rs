@@ -159,13 +159,10 @@ pub(super) fn provenance(root: &Path) -> Value {
     if !path.is_file() || linked(&path).unwrap_or(true) {
         return result;
     }
-    let Ok(raw) = fs::read(&path) else {
+    let Ok(text) = fs::read_to_string(&path) else {
         return result;
     };
-    let Ok(text) = std::str::from_utf8(&raw) else {
-        return result;
-    };
-    let Ok(record) = parse_json(text) else {
+    let Ok(record) = parse_json(&text) else {
         return result;
     };
     for field in [

@@ -574,22 +574,24 @@ fn a_stated_deferral_right_valued_at_the_taxing_point() {
     );
 }
 
+/// A salary sacrificed share with no real risk, restrictions lifted on 1 August 2027.
+fn sacrificed(value: &str) -> Value {
+    let mut s = with_conditions(
+        share("2025-08-01", "0.00", value),
+        json!({"salary_sacrifice": true}),
+    );
+    s["restrictions_lifted"] = json!("2027-08-01");
+    s["disposed"] = Value::Null;
+    s["cost_base"] = json!("0.00");
+    s["taxing_point_value"] = Value::Null;
+    s
+}
+
 /// Salary sacrificed shares with no real risk: deferred under s 83A-105(4)
 /// up to $5,000 of market value in the year (s 83A-105(4)(c)), taxed upfront
 /// above it.
 #[test]
 fn salary_sacrifice_up_to_5000() {
-    let sacrificed = |value: &str| {
-        let mut s = with_conditions(
-            share("2025-08-01", "0.00", value),
-            json!({"salary_sacrifice": true}),
-        );
-        s["restrictions_lifted"] = json!("2027-08-01");
-        s["disposed"] = Value::Null;
-        s["cost_base"] = json!("0.00");
-        s["taxing_point_value"] = Value::Null;
-        s
-    };
     let r = run(&call(
         "2025-26",
         json!([sacrificed("2500.00"), sacrificed("2500.00")]),
@@ -598,14 +600,6 @@ fn salary_sacrifice_up_to_5000() {
     assert_eq!(row(&r, 0)["rule"], "s 83A-105(4)");
     assert_eq!(amount(&r, "assessable_discount"), "0.00");
     let mut upfront = sacrificed("2500.01");
-    for key in [
-        "restrictions_lifted",
-        "disposed",
-        "cost_base",
-        "taxing_point_value",
-    ] {
-        upfront.as_object_mut().unwrap().remove(key);
-    }
     let mut first = sacrificed("2500.00");
     for key in [
         "restrictions_lifted",
@@ -613,6 +607,7 @@ fn salary_sacrifice_up_to_5000() {
         "cost_base",
         "taxing_point_value",
     ] {
+        upfront.as_object_mut().unwrap().remove(key);
         first.as_object_mut().unwrap().remove(key);
     }
     let r = run(&call("2025-26", json!([first, upfront]), income("1.00")));
@@ -1080,17 +1075,6 @@ fn impossible_right_dates_are_refused() {
 /// not one that could count.
 #[test]
 fn salary_sacrificed_rights_and_the_5000() {
-    let sacrificed = || {
-        let mut s = with_conditions(
-            share("2025-08-01", "0.00", "3000.00"),
-            json!({"salary_sacrifice": true}),
-        );
-        s["restrictions_lifted"] = json!("2027-08-01");
-        s["disposed"] = Value::Null;
-        s["cost_base"] = json!("0.00");
-        s["taxing_point_value"] = Value::Null;
-        s
-    };
     let mut right = early_right(Value::Null, "2027-08-01");
     right["acquired"] = json!("2025-08-01");
     right["market_value"] = json!("3000.00");
@@ -1098,11 +1082,22 @@ fn salary_sacrificed_rights_and_the_5000() {
     right["restrictions_lifted"] = json!("2027-08-01");
     right["taxing_point_value"] = Value::Null;
     right.as_object_mut().unwrap().remove("employment_ended");
-    let mixed = call("2025-26", json!([sacrificed(), right]), Value::Null);
+    let mixed = call(
+        "2025-26",
+        json!([sacrificed("3000.00"), right]),
+        Value::Null,
+    );
     assert_eq!(code(&mixed), "ess_discount.salary_sacrifice_unclear");
-    let mut paid = with_conditions(sacrificed(), json!({"real_risk_of_forfeiture": true}));
+    let mut paid = with_conditions(
+        sacrificed("3000.00"),
+        json!({"real_risk_of_forfeiture": true}),
+    );
     paid["consideration"] = json!("1.00");
-    let r = run(&call("2025-26", json!([sacrificed(), paid]), Value::Null));
+    let r = run(&call(
+        "2025-26",
+        json!([sacrificed("3000.00"), paid]),
+        Value::Null,
+    ));
     assert_eq!(row(&r, 0)["rule"], "s 83A-105(4)");
     assert_eq!(row(&r, 1)["rule"], "s 83A-105(3)");
 }
@@ -1170,14 +1165,7 @@ fn a_forfeited_interest_beside_a_salary_sacrificed_share() {
 /// the same year, not salary sacrificed and at no real risk, is taxed upfront.
 #[test]
 fn only_the_salary_sacrificed_share_relies_on_section_83a_105_4() {
-    let mut sacrificed = with_conditions(
-        share("2025-08-01", "0.00", "3000.00"),
-        json!({"salary_sacrifice": true}),
-    );
-    sacrificed["restrictions_lifted"] = json!("2027-08-01");
-    sacrificed["disposed"] = Value::Null;
-    sacrificed["cost_base"] = json!("0.00");
-    sacrificed["taxing_point_value"] = Value::Null;
+    let sacrificed = sacrificed("3000.00");
     let plain = share("2025-09-01", "500.00", "1500.00");
     let r = run(&call("2025-26", json!([sacrificed, plain]), income("1.00")));
     assert_eq!(row(&r, 0)["rule"], "s 83A-105(4)");

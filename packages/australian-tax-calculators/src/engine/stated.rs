@@ -22,6 +22,17 @@ pub(super) fn required<'v>(
     }
 }
 
+/// A boolean fact.
+pub(super) fn boolean(fields: &Map<String, Value>, item: &str, key: &str) -> Result<bool> {
+    match required(fields, item, key)? {
+        Value::Bool(b) => Ok(*b),
+        _ => refuse(
+            "input.flag_invalid",
+            format!("{item}: {key} must be a boolean."),
+        ),
+    }
+}
+
 /// An amount in AUD, a decimal string as every money input is.
 pub(super) fn amount(fields: &Map<String, Value>, item: &str, key: &str) -> Result<Decimal> {
     let parsed = match required(fields, item, key)? {
@@ -79,4 +90,31 @@ pub(super) fn known_keys(
         ),
         None => Ok(()),
     }
+}
+
+/// The optional facts named by `names`: each required where `wanted` says so
+/// and refused otherwise.
+pub(super) fn optional_facts<'a, const N: usize>(
+    names: &[&str; N],
+    given: [Option<&'a Arg>; N],
+    wanted: [bool; N],
+) -> Result<[Option<&'a Arg>; N]> {
+    for ((key, value), want) in names.iter().zip(given).zip(wanted) {
+        match (want, value) {
+            (true, None) => {
+                return refuse(
+                    "input.missing_field",
+                    format!("{key} is required for these facts."),
+                );
+            }
+            (false, Some(_)) => {
+                return refuse(
+                    "input.field_unknown",
+                    format!("{key} is not an input for these facts"),
+                );
+            }
+            _ => {}
+        }
+    }
+    Ok(given)
 }

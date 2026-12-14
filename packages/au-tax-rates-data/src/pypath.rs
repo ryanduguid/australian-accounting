@@ -589,6 +589,17 @@ fn link_step(
         .ok_or(stay)
 }
 
+/// A new, empty folder under the crate's `target/` for one test.
+#[cfg(test)]
+pub(crate) fn test_folder(name: &str) -> std::path::PathBuf {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("target")
+        .join(format!("{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&path);
+    std::fs::create_dir_all(&path).expect("test folder");
+    path
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -731,10 +742,7 @@ mod tests {
     #[test]
     fn realpath_follows_links_as_posixpath_does() {
         use std::os::unix::fs::symlink;
-        let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("target")
-            .join(format!("pypath-realpath-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&base);
+        let base = crate::pypath::test_folder("pypath-realpath");
         std::fs::create_dir_all(base.join("d")).unwrap();
         let t = std::fs::canonicalize(&base)
             .unwrap()

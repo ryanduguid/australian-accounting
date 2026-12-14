@@ -9,6 +9,8 @@
 //! loopback `TcpListener` the test starts itself, reached through the real
 //! dialler (`dial::Net`) with `allow_loopback` set.
 
+mod support;
+
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
@@ -24,17 +26,10 @@ use lodgeit_calculator_adapter::errors::{DISALLOWED_TARGET, TRANSPORT};
 use lodgeit_calculator_adapter::pyjson::{self, Json, Layout, PyStr};
 use lodgeit_calculator_adapter::transport::{self, Call};
 use num_bigint::BigInt;
+use support::{pts, text};
 
 const CALC: &str = "urn:sbrm:calculator:div7a:at";
 const PERIOD: &str = "urn:sbrm:period:div7a:fy2026";
-
-fn pts(text: &str) -> Vec<u32> {
-    text.chars().map(u32::from).collect()
-}
-
-fn text(points: &[u32]) -> String {
-    points.iter().filter_map(|&cp| char::from_u32(cp)).collect()
-}
 
 fn good() -> Json {
     Json::obj([

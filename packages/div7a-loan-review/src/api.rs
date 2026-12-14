@@ -186,14 +186,7 @@ fn iterable(v: &Value, key: &str, none_is_empty: bool) -> Result<Vec<String>> {
         Some(Value::Null) if none_is_empty => Ok(vec![]),
         Some(Value::String(s)) => Ok(s.chars().map(String::from).collect()),
         Some(Value::Object(items)) => Ok(items.keys().cloned().collect()),
-        Some(Value::Array(items)) => items
-            .iter()
-            .map(|i| {
-                i.as_str()
-                    .map(str::to_string)
-                    .ok_or(format!("{key} must hold strings"))
-            })
-            .collect(),
+        Some(Value::Array(_)) => strings(v, key),
         Some(other) => Err(format!(
             "TypeError: '{}' object is not iterable",
             Raw::from_value(other).type_name()

@@ -306,15 +306,7 @@ pub fn write(record: &Json, path: &PyPath) -> R<()> {
     };
     let mut file =
         std::fs::File::create(path.fs()).map_err(|e| os_error(&e, Some(&path.display())))?;
-    let mut translated = Vec::with_capacity(text.len());
-    for cp in text {
-        // Compiled for Windows only, where its CI leg tests it.
-        #[cfg(windows)]
-        if cp == u32::from('\n') {
-            translated.push(u32::from('\r'));
-        }
-        translated.push(cp);
-    }
+    let translated = crate::cli::line_ends(&text);
     if let Some(message) = utf8_strict_error(&translated) {
         return Err(Exc::msg("UnicodeEncodeError", &message));
     }

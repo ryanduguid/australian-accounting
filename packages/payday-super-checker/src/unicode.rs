@@ -2,7 +2,6 @@
 //! computes them, for matching business type names.
 
 use crate::compose::COMPOSE;
-use crate::py;
 use crate::pytext;
 use crate::unitables::{CCC, NFKD};
 
@@ -51,9 +50,7 @@ pub fn nfkd(text: &str) -> String {
 }
 
 /// `str.casefold()`.
-pub fn casefold(text: &str) -> String {
-    py::casefold(text)
-}
+pub use crate::py::casefold;
 
 fn compose_pair(a: u32, b: u32) -> Option<u32> {
     // Hangul syllables compose algorithmically.

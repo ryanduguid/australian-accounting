@@ -103,15 +103,9 @@ fn nguyen_passes_the_profits_test() {
     assert_eq!(result["profit_years"], 3);
     assert_eq!(result["rule_applies"], false);
     // A break-even year is not a profit.
-    let even = run(&with(
-        nguyen,
-        json!({"earlier_years": [
-            {"assessable_income": "40000.00", "deductions": "22500.00"},
-            {"assessable_income": "35000.00", "deductions": "35000.00"},
-            {"assessable_income": "20000.00", "deductions": "24000.00"},
-            {"assessable_income": "36000.00", "deductions": "20000.00"},
-        ]}),
-    ));
+    let mut nguyen = nguyen;
+    nguyen["earlier_years"][1]["deductions"] = json!("35000.00");
+    let even = run(&nguyen);
     assert_eq!(even["profit_years"], 2);
     assert!(!met(&even, "profits_test"));
 }

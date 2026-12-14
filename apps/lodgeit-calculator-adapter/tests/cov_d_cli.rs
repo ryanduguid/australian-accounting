@@ -7,11 +7,11 @@
 //! raised under CPython 3.15.0 on Linux, with the transport replaced by a
 //! 200 reply of `[]`.
 
-use std::ffi::OsString;
+mod support;
+
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
-use lodgeit_calculator_adapter::cli::{self, Io};
 use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::transport::{Connection, Dial};
 
@@ -68,26 +68,9 @@ fn snapshot(dir: &Path, name: &str, text: &str) -> String {
 /// `cli.main(argv)` with captured streams, no environment and every dial
 /// answered by [`EmptyList`]. Output reads `\n` for Windows' `\r\n`.
 fn run(args: &[&str]) -> (i32, String, String) {
-    let args: Vec<String> = args.iter().map(|a| (*a).to_owned()).collect();
-    let env = |_: &str| -> Option<OsString> { None };
-    let mut sleep = |_: f64| -> Result<(), Exc> { panic!("no request should be retried") };
-    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
-    let code = cli::run_io(
-        &args,
-        &mut stdout,
-        &mut stderr,
-        &mut Io {
-            env: &env,
-            dial: &mut EmptyList,
-            sleep: &mut sleep,
-        },
-    );
-    let decode = |bytes: Vec<u8>| {
-        String::from_utf8(bytes)
-            .expect("UTF-8 output")
-            .replace("\r\n", "\n")
-    };
-    (code, decode(stdout), decode(stderr))
+    support::run_with(args, &mut EmptyList, &mut |_: f64| -> Result<(), Exc> {
+        panic!("no request should be retried")
+    })
 }
 
 /// The last line of a traceback on stderr.

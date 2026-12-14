@@ -726,11 +726,12 @@ fn parse(prog: &str, args: &[String]) -> Result<Parsed, Exit> {
 }
 
 /// One token's place in argparse's pattern string.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 enum Pattern {
     /// A known option, with any explicit argument.
-    Option(usize),
-    Ambiguous(usize),
+    Option(&'static str, Option<(String, bool)>),
+    /// An ambiguous abbreviation, with its refusal.
+    Ambiguous(String),
     Unknown,
     Arg,
     /// The first `--`.
@@ -747,11 +748,8 @@ fn parse_command(
     let sub_error = |message: String| sub_exit(prog, command, message);
     let flags = flags(command);
     let mut patterns = Vec::with_capacity(args.len());
-    let mut explicit: Vec<Option<(String, bool)>> = vec![None; args.len()];
-    let mut chosen: Vec<&'static str> = vec![""; args.len()];
-    let mut refusals: Vec<String> = vec![String::new(); args.len()];
     let mut marked = false;
-    for (i, token) in args.iter().enumerate() {
+    for token in args {
         if marked {
             patterns.push(Pattern::Arg);
         } else if token == "--" {
@@ -759,27 +757,20 @@ fn parse_command(
             patterns.push(Pattern::Marker);
         } else {
             patterns.push(match classify(token, &flags) {
-                Class::Flag(flag, value) => {
-                    chosen[i] = flag;
-                    explicit[i] = value;
-                    Pattern::Option(i)
-                }
+                Class::Flag(flag, value) => Pattern::Option(flag, value),
                 Class::UnknownOption => Pattern::Unknown,
-                Class::Ambiguous(message) => {
-                    refusals[i] = message;
-                    Pattern::Ambiguous(i)
-                }
+                Class::Ambiguous(message) => Pattern::Ambiguous(message),
                 Class::Positional => Pattern::Arg,
             });
         }
     }
-    let is_option = |p: Pattern| {
+    let is_option = |p: &Pattern| {
         matches!(
             p,
-            Pattern::Option(_) | Pattern::Ambiguous(_) | Pattern::Unknown
+            Pattern::Option(..) | Pattern::Ambiguous(_) | Pattern::Unknown
         )
     };
-    let last_option = patterns.iter().rposition(|p| is_option(*p));
+    let last_option = patterns.iter().rposition(&is_option);
     let mut parsed = Parsed {
         command,
         values: BTreeMap::new(),
@@ -810,7 +801,7 @@ fn parse_command(
     let mut start = 0;
     while last_option.is_some_and(|last| start <= last) {
         let next_option = (start..patterns.len())
-            .find(|&i| is_option(patterns[i]))
+            .find(|&i| is_option(&patterns[i]))
             .unwrap_or(patterns.len());
         if start != next_option {
             let end = consume_positional(start, &mut parsed);
@@ -821,12 +812,12 @@ fn parse_command(
             extras.extend(args[start..next_option].iter().cloned());
             start = next_option;
         }
-        match patterns[start] {
-            Pattern::Ambiguous(i) => return Err(sub_error(refusals[i].clone())),
-            Pattern::Option(i) => {
-                let flag = chosen[i];
+        match &patterns[start] {
+            Pattern::Ambiguous(refusal) => return Err(sub_error(refusal.clone())),
+            Pattern::Option(flag, explicit) => {
+                let flag = *flag;
                 if flag == "-h" || flag == "--help" {
-                    ignored_argument(flag, explicit[i].clone()).map_err(sub_error)?;
+                    ignored_argument(flag, explicit.clone()).map_err(sub_error)?;
                     return Err(Exit::Help(
                         command_help(prog, command, argtheme::theme(Stream::Stdout)),
                         0,
@@ -837,7 +828,7 @@ fn parse_command(
                     .iter()
                     .find(|o| o.flags.contains(&flag))
                     .expect("known flag");
-                let value = match explicit[i].clone() {
+                let value = match explicit.clone() {
                     Some((value, _)) => {
                         start += 1;
                         value

@@ -51,9 +51,9 @@ fn check(a: &Value, expected: &[(&str, &str)]) {
 /// 730 = 851.506...; total 8,977.44 - 100 + 851.51 = 9,728.95.
 #[test]
 fn a_part_year_resident_gets_the_pro_rated_threshold_and_the_reduced_levy() {
-    let a = amounts(&input("2025-26", "60000", json!({})));
+    let out = api::evaluate(COMMAND, &input("2025-26", "60000", json!({}))).unwrap();
     check(
-        &a,
+        &out["amounts"],
         &[
             ("basic_income_tax", "8977.44"),
             ("low_income_tax_offset_applied", "100.00"),
@@ -63,7 +63,6 @@ fn a_part_year_resident_gets_the_pro_rated_threshold_and_the_reduced_levy() {
             ("total_before_credits", "9728.95"),
         ],
     );
-    let out = api::evaluate(COMMAND, &input("2025-26", "60000", json!({}))).unwrap();
     assert!(
         out["working"]["medicare_levy_surcharge"]
             .as_str()
@@ -170,15 +169,11 @@ fn parts_not_composed_for_a_part_year_resident_are_refused() {
 
 #[test]
 fn part_year_inputs_are_refused_where_they_do_not_fit() {
-    let mut facts = input("2025-26", "60000", json!({}));
-    facts
-        .as_object_mut()
-        .unwrap()
-        .remove("part_year_residency_months");
-    assert_eq!(refusal(&facts).code, "input.missing_field");
-    let mut facts = input("2025-26", "60000", json!({}));
-    facts.as_object_mut().unwrap().remove("eligible_pensioner");
-    assert_eq!(refusal(&facts).code, "input.missing_field");
+    for key in ["part_year_residency_months", "eligible_pensioner"] {
+        let mut facts = input("2025-26", "60000", json!({}));
+        facts.as_object_mut().unwrap().remove(key);
+        assert_eq!(refusal(&facts).code, "input.missing_field", "{key}");
+    }
     for residency in ["full_year_resident", "foreign_resident"] {
         for key in ["part_year_residency_months", "eligible_pensioner"] {
             let mut facts = input(
@@ -288,11 +283,10 @@ fn twelve_residency_months_keep_the_full_threshold() {
 
 /// The sentences of a scope that start 'Excludes', which must not name a case
 /// the command takes.
-fn exclusions(scope: &str) -> Vec<&str> {
+fn exclusions(scope: &str) -> impl Iterator<Item = &str> {
     scope
         .split(". ")
         .filter(|sentence| sentence.starts_with("Excludes"))
-        .collect()
 }
 
 /// Every worksheet that takes a part-year resident's input, and the estimate

@@ -4,8 +4,8 @@
 
 use crate::decimal::Decimal;
 use crate::{
-    Result, VERSION, array, categories, codes, constants, date, field, money, optional_date,
-    pytext, repr, truth,
+    Result, VERSION, array, categories, codes, constants, date, field, line_id, money,
+    optional_date, pytext, repr, truth,
 };
 use jiff::civil::Date;
 use serde_json::{Map, Value, json};
@@ -85,12 +85,7 @@ fn review_inner(input: &Value) -> Result<Value> {
     let mut seen = BTreeSet::new();
     for raw in array(input, "lines")? {
         let id = field(raw, "id");
-        let Some(id_text) = id.as_str().filter(|s| !s.is_empty() && seen.insert(*s)) else {
-            return Err(format!(
-                "Line ids must be unique non-empty strings: {}.",
-                repr(id)
-            ));
-        };
+        let id_text = line_id(id, &mut seen)?;
         let entity = field(raw, "entity");
         let entity_text = entity
             .as_str()

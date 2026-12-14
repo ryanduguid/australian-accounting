@@ -395,37 +395,16 @@ fn reports_only_above_2000_as_s_135p_1_examples_1_and_2_do() {
     // s 135P(1) example 1: a $2,545 debt waiver gives a reportable amount
     // ($2,545 x 1.8868 = $4,801.906, so $4,801); example 2: $1,900 does not.
     // Exactly $2,000 is not more than $2,000.
-    let result = compose(vec![
-        benefit(
-            "Angela",
-            "fbt-debt-waiver",
-            waiver("2545.00"),
-            "type_2",
-            false,
-        ),
-        benefit(
-            "Neil's employee",
-            "fbt-debt-waiver",
-            waiver("1900.00"),
-            "type_2",
-            false,
-        ),
-        benefit(
-            "At 2000",
-            "fbt-debt-waiver",
-            waiver("2000.00"),
-            "type_2",
-            false,
-        ),
-        benefit(
-            "Above",
-            "fbt-debt-waiver",
-            waiver("2000.01"),
-            "type_2",
-            false,
-        ),
-    ])
-    .unwrap();
+    let benefits = [
+        ("Angela", "2545.00"),
+        ("Neil's employee", "1900.00"),
+        ("At 2000", "2000.00"),
+        ("Above", "2000.01"),
+    ]
+    .map(|(employee, amount)| {
+        benefit(employee, "fbt-debt-waiver", waiver(amount), "type_2", false)
+    });
+    let result = compose(benefits.to_vec()).unwrap();
     let reported = |e: &str| result["employees"][e]["reportable_fringe_benefits_amount"].clone();
     assert_eq!(reported("Angela"), "4801.00");
     assert_eq!(reported("Neil's employee"), "0.00");

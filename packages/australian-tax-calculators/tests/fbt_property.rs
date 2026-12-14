@@ -101,15 +101,13 @@ fn matches_the_library_in_house_example() {
     // A $1,200 sound bar bought for $600: $900 - $600 = $300, which the
     // employee's $1,000 reduction takes to nil (Joshua).
     let bar = |available: &str| {
-        property(
+        taxable(property(
             json!({"lowest_price": "1200.00", "employee_contribution": "600.00",
                         "in_house_reduction_available": available}),
-        )
-        .unwrap()["amounts"]
-            .clone()
+        ))
     };
-    assert_eq!(bar("0.00")["taxable_value"], "300.00");
-    assert_eq!(bar("1000.00")["taxable_value"], "0.00");
+    assert_eq!(bar("0.00"), "300.00");
+    assert_eq!(bar("1000.00"), "0.00");
     // Jenny's $4,000 desktop, 75% = $3,000, no contribution and no once-only
     // deduction, with the $700 of her reduction the sound bar left: $2,300.
     let desktop = json!({"lowest_price": "4000.00", "employee_contribution": "0.00",

@@ -36,10 +36,7 @@ fn path_parts_follow_ntpath() {
 #[test]
 fn realpath_keeps_what_it_cannot_resolve_as_ntpath_does() {
     use std::os::windows::fs::symlink_file;
-    let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("target")
-        .join(format!("cov-a7-pypath-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&base);
+    let base = crate::pypath::test_folder("cov-a7-pypath");
     std::fs::create_dir_all(base.join("d")).unwrap();
     let tmp = base.to_string_lossy().into_owned();
     let top = realpath(&tmp).unwrap();
@@ -132,11 +129,7 @@ fn restore_verbatim_prefix_covers_drive_and_unc_targets() {
     ] {
         assert_eq!(restore_verbatim_prefix(input.into()), want, "{input}");
     }
-    let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("target")
-        .join(format!("cov-a7-unc-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&base);
-    std::fs::create_dir_all(&base).unwrap();
+    let base = crate::pypath::test_folder("cov-a7-unc");
     let link = base.join("to-unc");
     symlink_file("\\\\server\\share\\target", &link).unwrap();
     let raw = std::fs::read_link(&link)
@@ -186,11 +179,7 @@ fn unc_readlink_loop_and_non_symlink_reparse_match_cpython() {
 #[test]
 fn windows_symlink_loops_makedirs_and_json_call_depth_match_cpython() {
     use std::os::windows::fs::symlink_file;
-    let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("target")
-        .join(format!("cov-a7-extra-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&base);
-    std::fs::create_dir_all(&base).unwrap();
+    let base = crate::pypath::test_folder("cov-a7-extra");
     let tmp = base.to_string_lossy().into_owned();
     let top = realpath(&tmp).unwrap();
     for (target, link) in [

@@ -26,7 +26,8 @@ fn the_finance_worksheets_extend_only_the_two_contract_schedules() {
     assert_eq!(supported_periods("trade_in"), ["2025-26", "2026-27"]);
 }
 
-fn run(overrides: Value) -> Result<Value, String> {
+/// The agreement with `overrides`.
+fn input(overrides: Value) -> Value {
     let mut input = json!({
         "amount_financed": "45000.00", "instalment": "850.00", "instalments": 60,
         "balloon": "5000.00", "timing": "in_arrears", "start_date": "2026-07-15",
@@ -35,6 +36,11 @@ fn run(overrides: Value) -> Result<Value, String> {
     for (k, v) in overrides.as_object().unwrap() {
         input[k] = v.clone();
     }
+    input
+}
+
+fn run(overrides: Value) -> Result<Value, String> {
+    let input = input(overrides);
     let result = api::evaluate("hire-purchase-schedule", &input);
     // derive gives the same result, or the same refusal.
     let envelope = json!({"command": "hire-purchase-schedule", "input": input});
@@ -418,15 +424,7 @@ fn months_from_the_31st_end_on_each_month_s_last_day() {
 
 /// The refusal code for the agreement with `overrides`.
 fn code(overrides: Value) -> &'static str {
-    let mut input = json!({
-        "amount_financed": "45000.00", "instalment": "850.00", "instalments": 60,
-        "balloon": "5000.00", "timing": "in_arrears", "start_date": "2026-07-15",
-        "year": "2026-27", "scope_confirmed": true,
-    });
-    for (k, v) in overrides.as_object().unwrap() {
-        input[k] = v.clone();
-    }
-    api::evaluate_coded("hire-purchase-schedule", &input)
+    api::evaluate_coded("hire-purchase-schedule", &input(overrides))
         .unwrap_err()
         .code
 }

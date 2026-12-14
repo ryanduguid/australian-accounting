@@ -265,11 +265,8 @@ fn staff_cost_works_the_super_guarantee_and_stated_on_costs() {
     }
     // Stated rates on wages plus super: $89,600 at 5.45% and 1.5%.
     let mut input = with(staff("80000", "1000", "2026-27"), "super_base", "80000");
-    input = with(
-        with(input, "payroll_tax_rate", "5.45"),
-        "workers_compensation_rate",
-        "1.5",
-    );
+    input["payroll_tax_rate"] = json!("5.45");
+    input["workers_compensation_rate"] = json!("1.5");
     let out = run("staff-cost", &input);
     assert_eq!(amount(&out, "superannuation"), "9600.00");
     assert_eq!(amount(&out, "payroll_tax"), "4883.20");
@@ -306,9 +303,7 @@ fn staff_cost_refuses_an_unclear_super_basis_and_bad_rates() {
 }
 
 fn weeks(receipts: &[(usize, &str)], payments: &str, fill: &str) -> Value {
-    let mut rows: Vec<Value> = (0..13)
-        .map(|_| json!({"receipts": fill, "payments": payments}))
-        .collect();
+    let mut rows = vec![json!({"receipts": fill, "payments": payments}); 13];
     for (week, amount) in receipts {
         rows[*week]["receipts"] = json!(amount);
     }
@@ -375,10 +370,8 @@ fn cash_forecast_matches_the_site() {
         "cash-forecast",
         &cash("0", twelve, "0", Some((12, "700", 1))),
     );
-    assert_eq!(
-        [totals(&into_13)[0], totals(&into_13)[3]],
-        ["1700.00", "0.00"]
-    );
+    let [closing, _, _, deferred] = totals(&into_13);
+    assert_eq!([closing, deferred], ["1700.00", "0.00"]);
     // calculator_cases.json row 2: delayed into week 13, so not deferred.
     let row2 = run(
         "cash-forecast",

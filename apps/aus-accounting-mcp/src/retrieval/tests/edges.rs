@@ -26,13 +26,7 @@ fn doctor_reports_a_row_nested_past_the_limit_as_broken() {
         r#"{"rate_id":"r1","content":"A cap of $6."}"#.to_owned() + "\n",
     )
     .unwrap();
-    let context = Context {
-        root: Some(tree.0.clone()),
-        limits: Default::default(),
-        denied: false,
-        principal_acts: None,
-        fault: None,
-    };
+    let context = edge_context(tree.0.clone());
     let (ok, _) = crate::doctor::judged("AUS_ACCOUNTING_CORPUS_ROOT", corpus::census(&context));
     assert!(!ok);
 }
@@ -127,13 +121,7 @@ fn rulings_link_refusal_with_a_valid_searchable_external_run() {
     let outside = tree.0.join("outside");
     copy_ruling_files(valid.root.as_ref().unwrap().join("run-b"), &outside);
     rewrite_linked_wording(&outside);
-    let direct = Context {
-        root: Some(outside),
-        limits: Default::default(),
-        denied: false,
-        principal_acts: None,
-        fault: None,
-    };
+    let direct = edge_context(outside);
     let args = json!({"query":"linked outside wording","limit":5,"offset":0,"family":null});
     assert!(!ruling_matches(&direct, &args).is_empty());
     assert!(ruling_matches(&linked, &args).is_empty());
@@ -278,13 +266,7 @@ fn a_dated_call_checks_only_the_rows_it_uses() {
     let index = tree.0.join("markdown/C9999A10001/sections.jsonl");
     fs::create_dir_all(index.parent().unwrap()).unwrap();
     fs::write(&index, dated_rows().join("\n") + "\n").unwrap();
-    let context = Context {
-        root: Some(tree.0.clone()),
-        limits: Default::default(),
-        denied: false,
-        principal_acts: None,
-        fault: None,
-    };
+    let context = edge_context(tree.0.clone());
     let search = |query: &str, on: &str| dated_search(&context, query, on);
     let read = |row_id: &str, neighbours: u64| dated_read(&context, row_id, neighbours);
     let broken = "Rows of C9999A10001 disagree about their compilation window; the title's index is broken: tell the user, and do not retry.";
@@ -318,13 +300,7 @@ fn invalid_filename_bytes_cannot_alias_a_unicode_citation() {
     let tree = Tree(scratch("native-mcp-filename"));
     assert!(!tree.0.exists());
     fs::create_dir(&tree.0).unwrap();
-    let context = Context {
-        root: Some(tree.0.clone()),
-        limits: Default::default(),
-        denied: false,
-        principal_acts: None,
-        fault: None,
-    };
+    let context = edge_context(tree.0.clone());
     fs::write(tree.0.join("safe.md"), "GST safe").unwrap();
     fs::write(
         tree.0
@@ -435,7 +411,7 @@ fn broken_utf8() -> Vec<(&'static [u8], &'static str)> {
     ]
 }
 
-fn edge_context(root: PathBuf) -> Context {
+pub(super) fn edge_context(root: PathBuf) -> Context {
     Context {
         root: Some(root),
         limits: Default::default(),
@@ -647,14 +623,12 @@ impl Drop for RestoreMode {
 #[cfg(unix)]
 #[test]
 fn corpus_provenance_ignores_unreadable_sources_json() {
-    use std::os::unix::fs::PermissionsExt;
     let tree = relation_tree("corpus-sources-unreadable");
     let dir = tree.0.join("markdown");
     write_def_act(&dir, "C9999A00001", "Synthetic Act 2099", "Synthetic levy.");
     let sources = tree.0.join("sources.json");
     fs::write(&sources, r#"{"corpus":"Synthetic"}"#).unwrap();
-    fs::set_permissions(&sources, fs::Permissions::from_mode(0o000)).unwrap();
-    let _guard = RestoreMode(sources, 0o644);
+    let _guard = locked(&sources);
     let res = corpus::evaluate(
         &edge_context(tree.0.clone()),
         "search_tax_legislation",
@@ -667,14 +641,12 @@ fn corpus_provenance_ignores_unreadable_sources_json() {
 #[cfg(unix)]
 #[test]
 fn library_search_skips_unreadable_subdirectory() {
-    use std::os::unix::fs::PermissionsExt;
     let tree = relation_tree("library-unreadable-dir");
     fs::write(tree.0.join("ok.md"), "GST guidance").unwrap();
-    let locked = tree.0.join("locked");
-    fs::create_dir(&locked).unwrap();
-    fs::write(locked.join("hidden.md"), "GST hidden").unwrap();
-    fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
-    let _guard = RestoreMode(locked, 0o755);
+    let hidden = tree.0.join("locked");
+    fs::create_dir(&hidden).unwrap();
+    fs::write(hidden.join("hidden.md"), "GST hidden").unwrap();
+    let _guard = locked(&hidden);
     let found = library::search(&edge_context(tree.0.clone()), "GST", 5, 0).unwrap();
     let matches = found["matches"].as_array().unwrap();
     assert_eq!(matches.len(), 1);

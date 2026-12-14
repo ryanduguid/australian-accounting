@@ -262,6 +262,16 @@ QualifiedVerdict = Annotated[
 ]
 
 
+def _without_response_detail() -> ConfigDict:
+    return ConfigDict(
+        extra="allow",
+        strict=True,
+        json_schema_extra={
+            "not": {"required": ["response_detail"]},
+        },
+    )
+
+
 def _required_when(*conditions: dict[str, Any]) -> ConfigDict:
     """Publish a conditional requirement so a validating client refuses a bare result."""
     return ConfigDict(
@@ -1155,15 +1165,7 @@ class RateSummary(RateFields, SummaryDetails):
     """Concise rate result with source link."""
 
 
-@with_config(
-    ConfigDict(
-        extra="allow",
-        strict=True,
-        json_schema_extra={
-            "not": {"required": ["response_detail"]},
-        },
-    )
-)
+@with_config(_without_response_detail())
 class RateFull(RateFields):
     provenance: Provenance
     manifest: Manifest
@@ -1251,15 +1253,7 @@ class ReviewSummary(Div7aResult, SummaryDetails):
     ]
 
 
-@with_config(
-    ConfigDict(
-        extra="allow",
-        strict=True,
-        json_schema_extra={
-            "not": {"required": ["response_detail"]},
-        },
-    )
-)
+@with_config(_without_response_detail())
 class ReviewFull(Div7aResult):
     gate: Annotated[GateFull, Field(description="s 109N gate with full audit fields.")]
     minimum_yearly_repayment: Annotated[

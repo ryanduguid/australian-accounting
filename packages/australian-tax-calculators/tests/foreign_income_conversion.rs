@@ -128,13 +128,15 @@ fn ordinary_income_at_the_earlier_of_receipt_and_derivation() {
     assert_eq!(result["items"][0]["translated_on"], "2025-07-28");
 }
 
-/// `kind` with `dates` translates on `day` under `item`, at 2 to the dollar.
-fn translates(kind: &str, dates: Value, day: &str, item_rule: &str) {
+/// `kind` with `dates` translates on `day` under `item`, at 2 to the dollar;
+/// returns the result.
+fn translates(kind: &str, dates: Value, day: &str, item_rule: &str) -> Value {
     let result = run(json!([item(kind, "100", "2", day, dates)]));
     let row = &result["items"][0];
     assert_eq!(row["translated_on"], day, "{kind}");
     assert!(rule(&result, 0).contains(item_rule), "{kind} {item_rule}");
     assert_eq!(row["aud"], "50.00");
+    result
 }
 
 /// Statutory income and deductions at the earlier time.
@@ -163,14 +165,7 @@ fn assets_cgt_and_foreign_tax() {
         "item 5",
     );
     let tax = json!({"paid": "2026-03-31"});
-    translates("foreign_tax_paid", tax.clone(), "2026-03-31", "item 11");
-    let result = run(json!([item(
-        "foreign_tax_paid",
-        "100",
-        "2",
-        "2026-03-31",
-        tax
-    )]));
+    let result = translates("foreign_tax_paid", tax, "2026-03-31", "item 11");
     assert_eq!(result["amounts"]["foreign_tax_paid"], "50.00");
 }
 

@@ -34,12 +34,10 @@ fn invalid<T>(why: String) -> Result<T> {
 }
 
 pub(super) fn read(given: &Arg) -> Result<Vec<Item>> {
-    let Arg::Json(Value::Array(list)) = given else {
-        return invalid(format!("items must be a list of 1 to {MOST} objects."));
+    let list = match given {
+        Arg::Json(Value::Array(list)) if (1..=MOST).contains(&list.len()) => list,
+        _ => return invalid(format!("items must be a list of 1 to {MOST} objects.")),
     };
-    if list.is_empty() || list.len() > MOST {
-        return invalid(format!("items must be a list of 1 to {MOST} objects."));
-    }
     list.iter()
         .enumerate()
         .map(|(i, v)| item(i + 1, v))

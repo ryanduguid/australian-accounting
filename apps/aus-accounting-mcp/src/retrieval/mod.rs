@@ -225,7 +225,6 @@ impl Iterator for Lines {
                     continue;
                 }
             }
-            let buffer = self.reader.fill_buf().unwrap();
             if let Some(end) = buffer.iter().position(|b| matches!(b, b'\r' | b'\n')) {
                 raw.extend_from_slice(&buffer[..end]);
                 self.after_cr = buffer[end] == b'\r';

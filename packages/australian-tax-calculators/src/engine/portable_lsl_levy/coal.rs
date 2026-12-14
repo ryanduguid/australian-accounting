@@ -13,7 +13,7 @@
 //!   Service Leave) Payroll Levy Regulations 2018 (Compilation No 1,
 //!   F2023C00557, effective from 1 July 2023; checked on 24 November 2026).
 
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use super::super::{
     Arg, Result, Step, cents, d, derived_result, flag, int, precise, rate, refuse, step,
@@ -255,22 +255,18 @@ fn build_coal_output(
     excluded: Vec<Value>,
 ) -> Result<Value> {
     let mut out = derived_result(KIND, meta.year, worked.steps, worked.rates)?;
-    let mut details = Map::new();
-    details.insert("jurisdiction".into(), json!("cth"));
-    details.insert("scheme".into(), json!("coal"));
-    details.insert("basis".into(), json!("eligible_wages"));
-    details.insert("authority_board".into(), json!("Coal LSL"));
-    details.insert("reporting_month".into(), json!(meta.reporting_month));
-    details.insert("coal_branch".into(), json!(worked.coal_branch));
+    out["jurisdiction"] = json!("cth");
+    out["scheme"] = json!("coal");
+    out["basis"] = json!("eligible_wages");
+    out["authority_board"] = json!("Coal LSL");
+    out["reporting_month"] = json!(meta.reporting_month);
+    out["coal_branch"] = json!(worked.coal_branch);
     if let Some(winner) = worked.winner {
-        details.insert("winner".into(), json!(winner));
+        out["winner"] = json!(winner);
     }
-    details.insert("eligible_wages_exact".into(), json!(meta.eligible_exact));
-    details.insert("levy_before_rounding".into(), json!(meta.levy_before));
-    details.insert("excluded_bonuses".into(), Value::Array(excluded));
-    for (k, v) in details {
-        out[k] = v;
-    }
+    out["eligible_wages_exact"] = json!(meta.eligible_exact);
+    out["levy_before_rounding"] = json!(meta.levy_before);
+    out["excluded_bonuses"] = Value::Array(excluded);
     Ok(out)
 }
 

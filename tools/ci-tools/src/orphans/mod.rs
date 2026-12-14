@@ -113,8 +113,6 @@ use python::*;
 use yaml::*;
 
 pub(crate) use python::fnmatch;
-pub use python::repr;
-pub use yaml::load_yaml;
 
 /// The allow list, from the repository root.
 pub const ALLOWED: &str = ".github/ci/orphan_tests_allowed.txt";
@@ -188,10 +186,6 @@ impl From<crates::Stop> for Stop {
     fn from(stop: crates::Stop) -> Self {
         Stop::Other(stop)
     }
-}
-
-fn unreadable(why: String) -> Stop {
-    Stop::Unreadable(why)
 }
 
 fn failed(why: String) -> Stop {
@@ -359,9 +353,9 @@ fn workflows(root: &Path) -> Result<Vec<Flow>, Stop> {
         }
         let label = format!("{WORKFLOWS}/{name}");
         let flow = load_yaml(&read_text(&path, &label)?)
-            .map_err(|why| unreadable(format!("{label}: {why}")))?;
+            .map_err(|why| Stop::Unreadable(format!("{label}: {why}")))?;
         let Some(Node::Map(jobs)) = at(Some(&flow), &["jobs"]).cloned() else {
-            return Err(unreadable(format!("{label}: no jobs mapping")));
+            return Err(Stop::Unreadable(format!("{label}: no jobs mapping")));
         };
         found.push(Flow {
             name,

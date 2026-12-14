@@ -116,17 +116,8 @@ CI also checks that the engine's own `uv.lock` still resolves on its own. Inside
 workspace `uv lock --check` validates the root lock, so run it from a copy of the engine
 outside the checkout, the same way the lockfile is regenerated below.
 
-| Component | Directory | Import package |
-|---|---|---|
-| the-exchequer-tally (Rust) | `packages/the-exchequer-tally/` | none |
-| solomons-sword (Rust) | `packages/solomons-sword/` | none |
-| the-wip-tally (Rust) | `packages/the-wip-tally/` | none |
-| australian-tax-calculators (Rust) | `packages/australian-tax-calculators/` | none |
-| div7a-loan-review (Rust) | `packages/div7a-loan-review/` | none |
-| ato-benchmark-compare (Rust) | `packages/ato-benchmark-compare/` | none |
-| payday-super-checker (Rust) | `packages/payday-super-checker/` | none |
-| gst-review (Rust) | `packages/gst-review/` | none |
-| lodgment-calendar | `packages/lodgment-calendar/` | `lodgmentcalendar` |
+The [README's Components table](README.md#components) gives each engine's directory and
+import package.
 
 The 2 applications, the rates dataset and the repository boundary checks use their own
 commands:
@@ -325,8 +316,8 @@ or a `pay_date` argument is added.
   only. The root is a virtual uv workspace: no root distribution, no root version, no
   root runtime dependency, nothing published from the root. Never add a root package,
   a shared runtime library, a unified version or a code generator.
-- The workspace redirects the MCP application's 4 engine dependencies to the
-  checked-out sources for development. It does not change the dependency direction.
+- The workspace redirects the MCP application's lodgment-calendar dependency to the
+  checked-out source for development. It does not change the dependency direction.
   The exact pins in `apps/aus-accounting-mcp/pyproject.toml` stay authoritative, uv
   sources are development metadata and are never written into a built distribution,
   and engines still depend on nothing in this repository.
@@ -390,8 +381,7 @@ before the last tag's run is under way stops the remaining releases. Once a run 
 job, a merge stops it only if it changes that component's source directory or its release
 workflow. A stopped version cannot be reused, because a pushed tag cannot be deleted.
 
-`IMPORTS.md` records which components still lack a Release Policy prerequisite; their
-workflows fail closed until a reviewed component change adds it. Nothing publishes from a
+Nothing publishes from a
 contribution branch, and no tag or release is created without explicit approval.
 
 ## Release checks

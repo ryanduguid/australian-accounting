@@ -180,19 +180,12 @@ fn heather_and_dean_follow_schedule_12() {
     // super-benefit-tax; without a TFN the input is not taken.
     heather["other_lump_sums_this_year"] = json!(true);
     assert_eq!(
-        api::evaluate_coded("super-withholding", &heather)
-            .unwrap_err()
-            .code,
+        code(&heather),
         "super_benefit_tax.other_lump_sums_this_year"
     );
     heather["tfn_provided"] = json!(false);
     heather.as_object_mut().unwrap().remove("low_rate_cap_used");
-    assert_eq!(
-        api::evaluate_coded("super-withholding", &heather)
-            .unwrap_err()
-            .code,
-        "input.field_unknown"
-    );
+    assert_eq!(code(&heather), "input.field_unknown");
     let dean = member(
         "2020-21",
         "2020-12-01",

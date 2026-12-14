@@ -7,8 +7,9 @@
 //! release's pin checks and the registry readback. Moved from
 //! tests/test_release_checks.py; tests/release.rs holds each caller's checks.
 
-use std::path::{Path, PathBuf};
+mod common;
 
+use common::{read, repo, workflow};
 use regex::Regex;
 
 const CALENDAR: &str = "release-lodgment-calendar.yml";
@@ -195,18 +196,6 @@ jobs:
 "#;
 /// The only form Dependabot rewrites: a full commit SHA and its version comment.
 const ACTION_PIN: &str = r"(?m)^( *(?:- )?uses: [^\s@]+)@[0-9a-f]{40} # v[0-9]+(?:\.[0-9]+)*$";
-
-fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-fn read(path: &str) -> String {
-    std::fs::read_to_string(repo().join(path)).unwrap()
-}
-
-fn workflow(name: &str) -> String {
-    read(&format!(".github/workflows/{name}"))
-}
 
 fn toml_at(path: &str) -> toml::Table {
     toml::from_str(&read(path)).unwrap()

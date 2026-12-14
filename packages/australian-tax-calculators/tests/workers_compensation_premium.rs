@@ -512,27 +512,19 @@ fn invalid_inputs_are_refused() {
             json!({"jurisdiction": "au"}),
             "workers_compensation_premium.jurisdiction_invalid",
         ),
-        (
-            json!({"rate": "0"}),
-            "workers_compensation_premium.rate_invalid",
-        ),
-        (
-            json!({"rate": "100.0001"}),
-            "workers_compensation_premium.rate_invalid",
-        ),
-        (
-            json!({"rate": "1.23456"}),
-            "workers_compensation_premium.rate_invalid",
-        ),
-        (
-            json!({"rate": 3.5}),
-            "workers_compensation_premium.rate_invalid",
-        ),
         (json!({"wages": "1.234"}), "input.amount_invalid"),
         (json!({"year": "2025-26"}), "period.unsupported"),
         (json!({"group_member": "no"}), "input.flag_invalid"),
     ] {
         assert_eq!(code(&with(nt.clone(), change.clone())), want, "{change}");
+    }
+    for rate in [json!("0"), json!("100.0001"), json!("1.23456"), json!(3.5)] {
+        let change = json!({"rate": rate});
+        assert_eq!(
+            code(&with(nt.clone(), change)),
+            "workers_compensation_premium.rate_invalid",
+            "{rate}"
+        );
     }
 }
 

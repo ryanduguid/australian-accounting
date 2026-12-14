@@ -90,23 +90,18 @@ fn each_vector_alone() {
         (v4(), "11884.62", "current"),
         (v6(), "2040.00", "current"),
     ];
-    for (l, want, class) in cases {
+    let [r1, r2, r3, ..] = cases.map(|(l, want, class)| {
         let r = run(&input(json!([l])));
         assert_eq!(line(&r, 0, "provision"), want);
         assert_eq!(line(&r, 0, "classification"), class);
         assert_eq!(amount(&r, "total_provision"), want);
-    }
-    let r = run(&input(json!([v2()])));
-    assert_eq!(line(&r, 0, "value_at_current_rate"), "20800.00");
-    assert_eq!(line(&r, 0, "projected_value"), "22066.72");
-    assert_eq!(line(&r, 0, "category"), "other_long_term");
-    let r = run(&input(json!([v3()])));
-    assert_eq!(line(&r, 0, "projected_value"), "5415.85");
-    assert!(
-        run(&input(json!([v1()])))["lines"][0]
-            .get("projected_value")
-            .is_none()
-    );
+        r
+    });
+    assert_eq!(line(&r2, 0, "value_at_current_rate"), "20800.00");
+    assert_eq!(line(&r2, 0, "projected_value"), "22066.72");
+    assert_eq!(line(&r2, 0, "category"), "other_long_term");
+    assert_eq!(line(&r3, 0, "projected_value"), "5415.85");
+    assert!(r1["lines"][0].get("projected_value").is_none());
 }
 
 /// All five together: the totals by kind and the current split.

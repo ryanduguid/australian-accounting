@@ -230,12 +230,14 @@ impl Record {
             }
         }
         self.dgr.sort();
-        let dgr: Vec<Value> = self
-            .dgr
-            .iter()
-            .map(|(from, fund)| json!([from, fund]))
-            .collect();
-        let line = json!([self.abn, self.status, self.status_from, name, dgr, others]);
+        let line = json!([
+            self.abn,
+            self.status,
+            self.status_from,
+            name,
+            self.dgr,
+            others
+        ]);
         (self.abn, line)
     }
 }

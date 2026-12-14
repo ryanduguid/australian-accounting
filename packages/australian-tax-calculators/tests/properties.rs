@@ -1475,26 +1475,22 @@ fn main_residence_shares_reconcile_and_stay_within_the_gain() {
         let start = 10_000 + rng.int(0, 3000); // days from 1970: 1997 to 2005
         let mut day = start;
         let (mut lived, mut income, mut chosen) = (vec![], vec![], vec![]);
-        let date = |d: i64| {
-            let (y, m, dd) = civil(d);
-            format!("{y:04}-{m:02}-{dd:02}")
-        };
         let mut was_lived = false;
         for _ in 0..rng.int(1, 6) {
             let len = rng.int(1, 3000);
             let (a, b) = (day, day + len - 1);
             let is_lived = !was_lived && rng.bool();
             if is_lived {
-                lived.push(json!({"start": date(a), "end": date(b)}));
+                lived.push(json!({"start": civil(a), "end": civil(b)}));
                 if rng.int(0, 3) == 0 {
-                    income.push(json!({"start": date(a), "end": date(b), "floor_area": "0.25"}));
+                    income.push(json!({"start": civil(a), "end": civil(b), "floor_area": "0.25"}));
                 }
             } else {
                 if was_lived && rng.bool() {
-                    chosen.push(json!({"start": date(a), "end": date(b)}));
+                    chosen.push(json!({"start": civil(a), "end": civil(b)}));
                 }
                 if rng.bool() {
-                    income.push(json!({"start": date(a), "end": date(b), "floor_area": "1"}));
+                    income.push(json!({"start": civil(a), "end": civil(b), "floor_area": "1"}));
                 }
             }
             was_lived = is_lived;
@@ -1504,9 +1500,9 @@ fn main_residence_shares_reconcile_and_stay_within_the_gain() {
         let gain = rng.money();
         let mut input = json!({
             "capital_gain": gain, "capital_loss": "0.00", "market_value_basis": false,
-            "ownership_start": date(start), "ownership_end": date(end),
+            "ownership_start": civil(start), "ownership_end": civil(end),
             "lived_periods": lived, "income_use_periods": income, "absence_choice_periods": chosen,
-            "new_home_acquired": if rng.bool() { json!(date(end - rng.int(0, 400))) } else { json!(null) },
+            "new_home_acquired": if rng.bool() { json!(civil(end - rng.int(0, 400))) } else { json!(null) },
             "year": "2025-26", "scope_confirmed": true,
         });
         let mut outcome = api::evaluate("main-residence", &input);
@@ -1541,10 +1537,6 @@ fn borrowing_expense_maximums_carry_forward_and_add_up() {
     let mut rng = Rng(20_261_104);
     let years = ["2024-25", "2025-26", "2026-27"];
     let year_of = |day: i64| (day >= 20_270) as usize + (day >= 20_635) as usize;
-    let date = |d: i64| {
-        let (y, m, dd) = civil(d);
-        format!("{y:04}-{m:02}-{dd:02}")
-    };
     for _ in 0..300 {
         let start = rng.int(19_905, 20_999); // 2024-07-01 to 2027-06-30
         let end = rng.int(start, 20_999);
@@ -1555,9 +1547,9 @@ fn borrowing_expense_maximums_carry_forward_and_add_up() {
             json!({
                 "borrowing_expenses": expenditure, "other_borrowing_expenses_in_year": "0.00",
                 "income_use": share,
-                "loan_start": date(start),
-                "loan_term_end": if repaid { json!(null) } else { json!(date(end)) },
-                "repaid_on": if repaid { json!(date(end)) } else { json!(null) },
+                "loan_start": civil(start),
+                "loan_term_end": if repaid { json!(null) } else { json!(civil(end)) },
+                "repaid_on": if repaid { json!(civil(end)) } else { json!(null) },
                 "section_26_50_applies": false, "year": year, "scope_confirmed": true,
             })
         };
@@ -2187,8 +2179,8 @@ fn seniors_pensioners_tax_offset_never_rises_with_rebate_income() {
     }
 }
 
-/// Howard Hinnant's civil_from_days, for generating dates.
-fn civil(day: i64) -> (i64, i64, i64) {
+/// Howard Hinnant's civil_from_days, for generating dates (`YYYY-MM-DD`).
+fn civil(day: i64) -> String {
     let z = day + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z - era * 146_097;
@@ -2197,7 +2189,8 @@ fn civil(day: i64) -> (i64, i64, i64) {
     let mp = (5 * doy + 2) / 153;
     let d = doy - (153 * mp + 2) / 5 + 1;
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    (yoe + era * 400 + i64::from(m <= 2), m, d)
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}-{m:02}-{d:02}")
 }
 
 /// One generated person's `personal-tax-estimate` input, with SAPTO, a study
@@ -2389,15 +2382,7 @@ fn add_days(date: &str, days: i64) -> String {
     let yoe = y0 - era * 400;
     let doy = (153 * m0 + 2) / 5 + d - 1;
     let n = era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy + days;
-    let era = n.div_euclid(146_097);
-    let doe = n - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let y = yoe + era * 400 + i64::from(m <= 2);
-    format!("{y:04}-{m:02}-{d:02}")
+    civil(n - 719_468)
 }
 
 /// Each line of a journal entry as (account, debit, credit).

@@ -8,11 +8,9 @@
 //! lowercasing a sigma that is not final, the `re` port's duplicate class
 //! members, nested lookbehinds and cased ranges, and drift comparison of
 //! repeated or duplicated listings.
-use std::sync::Once;
+mod support;
 
-use lodgeit_calculator_adapter::argparse::{
-    Action, Exit, Get, Kind, Namespace, Parser, Value, format_help,
-};
+use lodgeit_calculator_adapter::argparse::{Action, Exit, Get, Kind, Parser, Value, format_help};
 use lodgeit_calculator_adapter::argtheme::PLAIN;
 use lodgeit_calculator_adapter::contract::{self, Contract};
 use lodgeit_calculator_adapter::pydatetime::datetime_fromisoformat;
@@ -21,37 +19,8 @@ use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::pypath::PyPath;
 use lodgeit_calculator_adapter::pytext;
 use lodgeit_calculator_adapter::pyurl;
-
-fn setup() {
-    static ONCE: Once = Once::new();
-    // SAFETY: every test in this file sets the same values before reading any,
-    // and std's environment functions hold a lock.
-    ONCE.call_once(|| unsafe {
-        std::env::set_var("PYTHON_COLORS", "0");
-        std::env::set_var("COLUMNS", "80");
-        std::env::set_var("LINES", "24");
-    });
-}
-
-fn args(items: &[&str]) -> Vec<String> {
-    items.iter().map(|s| s.to_string()).collect()
-}
-
-fn parse(p: &Parser, items: &[&str]) -> Namespace {
-    setup();
-    match p.parse(&args(items)) {
-        Ok(ns) => ns,
-        Err(exit) => panic!("{items:?} was refused: {exit:?}"),
-    }
-}
-
-fn pts(text: &str) -> Vec<u32> {
-    text.chars().map(u32::from).collect()
-}
-
-fn text(points: &[u32]) -> String {
-    points.iter().filter_map(|&cp| char::from_u32(cp)).collect()
-}
+use support::{args, parse, setup};
+use support::{pts, text};
 
 #[test]
 fn a_sub_command_added_to_a_parser_without_the_slot_is_kept_but_offers_no_choice() {

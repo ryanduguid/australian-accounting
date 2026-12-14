@@ -188,18 +188,6 @@ fn refuses_what_it_does_not_compute() {
 /// $130,000 of after-tax contributions are within them.
 #[test]
 fn contributions_at_the_caps_are_projected() {
-    assert!(
-        api::evaluate(
-            "super-projection",
-            &with(json!({"salary_sacrifice": "22900"}))
-        )
-        .is_ok()
-    );
-    assert!(
-        api::evaluate(
-            "super-projection",
-            &with(json!({"after_tax_contributions": "130000"}))
-        )
-        .is_ok()
-    );
+    run(json!({"salary_sacrifice": "22900"}));
+    run(json!({"after_tax_contributions": "130000"}));
 }

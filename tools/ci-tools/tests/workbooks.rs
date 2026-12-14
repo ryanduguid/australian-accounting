@@ -7,6 +7,8 @@
 //! workbooks. Moved from tests/test_ato_workbook.py, tests/test_div7a_workbook.py
 //! and tests/test_payday_workbook.py.
 
+mod common;
+
 #[path = "workbooks/xlsx.rs"]
 mod xlsx;
 

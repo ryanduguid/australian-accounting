@@ -21,32 +21,16 @@ pub fn lower(cp: u32) -> u32 {
         .map_or(cp, |i| SIMPLE_LOWER[i].1)
 }
 
-fn in_ranges(table: &[(u32, u32)], cp: u32) -> bool {
-    table
-        .binary_search_by(|&(low, high)| {
-            if high < cp {
-                std::cmp::Ordering::Less
-            } else if low > cp {
-                std::cmp::Ordering::Greater
-            } else {
-                std::cmp::Ordering::Equal
-            }
-        })
-        .is_ok()
-}
-
 /// `\w` for a `str` pattern: alphanumeric or underscore.
 pub fn is_word(cp: u32) -> bool {
-    in_ranges(WORD, cp)
+    pytext::in_ranges(WORD, cp)
 }
 
 pub fn is_digit(cp: u32) -> bool {
     pytext::decimal_value(cp).is_some()
 }
 
-pub fn is_space(cp: u32) -> bool {
-    pytext::is_space(cp)
-}
+pub use crate::pytext::is_space;
 
 /// `sre_compile._ignorecase_fixes`: characters equal under IGNORECASE that
 /// simple lowercasing does not unite.

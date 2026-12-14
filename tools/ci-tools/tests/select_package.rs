@@ -5,39 +5,16 @@
 //! `ci-tools select-package`, with the cases of the engine selection tests
 //! that exercised `.github/ci/select_package.py`.
 
+mod common;
+
 use std::path::Path;
 use std::process::{Command, Stdio};
 
 use ci_tools::app_ci::PACKAGES;
 use ci_tools::crates::Stop;
 use ci_tools::package::{self, parse_changed_paths, project_version, release_pending, should_run};
+use common::{Closed, git, write};
 use tempfile::TempDir;
-
-fn git(cwd: &Path, args: &[&str]) -> Vec<u8> {
-    let done = Command::new("git")
-        .args(args)
-        .current_dir(cwd)
-        .envs([
-            ("GIT_AUTHOR_NAME", "t"),
-            ("GIT_AUTHOR_EMAIL", "t@example.invalid"),
-            ("GIT_COMMITTER_NAME", "t"),
-            ("GIT_COMMITTER_EMAIL", "t@example.invalid"),
-        ])
-        .output()
-        .unwrap();
-    assert!(
-        done.status.success(),
-        "{}",
-        String::from_utf8_lossy(&done.stderr)
-    );
-    done.stdout
-}
-
-fn write(root: &Path, path: &str, text: &str) {
-    let path = root.join(path);
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(path, text).unwrap();
-}
 
 const OWN: &str = "packages/solomons-sword/module.py";
 const OTHER: &str = "packages/the-wip-tally/module.py";
@@ -359,25 +336,6 @@ fn what_it_cannot_read_stops_it() {
             "ci-tools: solomons-sword: no static package version\n"
         };
         assert_eq!((code, err.starts_with(expected)), (1, true), "{err}");
-    }
-}
-
-/// A stream that refuses every read and write.
-struct Closed;
-
-impl std::io::Read for Closed {
-    fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
-        Err(std::io::Error::other("closed"))
-    }
-}
-
-impl std::io::Write for Closed {
-    fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
-        Err(std::io::Error::other("closed"))
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
     }
 }
 

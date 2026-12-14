@@ -1209,6 +1209,12 @@ const YEARS_2020_TO_2027: &[&str] = &[
 ];
 
 #[cfg(feature = "full")]
+const YEARS_2017_TO_2027: &[&str] = &[
+    "2017-18", "2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25",
+    "2025-26", "2026-27",
+];
+
+#[cfg(feature = "full")]
 fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
     Some(match kind {
         // The GST rate (GST Act s 9-70) has no year; the years are those read.
@@ -1496,10 +1502,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // Tax periods from 28 September 2017, when the 2017 food retailer
         // determination (F2017L01274) commenced; the supermarket (F2025L01055)
         // and restaurant (F2026L01275) methods from their own commencement.
-        "gst_food_retailer_sam" => vec![
-            "2017-18", "2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25",
-            "2025-26", "2026-27",
-        ],
+        "gst_food_retailer_sam" => YEARS_2017_TO_2027.to_vec(),
         // Returns lodged from 1 July 2024, under F2023L01284 and the GST Act
         // compilation read on 24 November 2026.
         "gst_error_correction" | "gst_credit_time_limit" => vec!["2024-25", "2025-26", "2026-27"],
@@ -1624,10 +1627,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         ],
         // The financial year of `to`: accounts start from 1 July 2017, and
         // the general cap for 2027-28 is not yet known.
-        "transfer_balance" => vec![
-            "2017-18", "2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25",
-            "2025-26", "2026-27",
-        ],
+        "transfer_balance" => YEARS_2017_TO_2027.to_vec(),
         // The charge's or contributions' year: the charge runs from 2013-14 to
         // 2020-21, and the release needs every base rate of the year, published
         // to 31 March 2027.
@@ -1648,10 +1648,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // doubled fees for vacancy years starting on or after 9 April 2024
         // (Act No. 17 of 2024 Sch 2, Regs s 67(2)).
         "residential_vacancy_fee" => YEARS_2020_TO_2027.to_vec(),
-        "foreign_resident_withholding" => vec![
-            "2017-18", "2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25",
-            "2025-26", "2026-27",
-        ],
+        "foreign_resident_withholding" => YEARS_2017_TO_2027.to_vec(),
         // TAA Sch 1 Subdivs 12-F, 12-H and 12-FB, IT(DIRWHT)A 1974 s 7,
         // IT(MITWHT)A 2008 s 4, TAR 2017 ss 26, 31 to 34, 39 to 45 and 48 to 51
         // (sunsets 1 October 2027) and ITRA 1986 s 23(2) and Sch 7 Pt II cl 1
@@ -1676,10 +1673,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         ],
         // Subdivision 303-A applies from 1 July 2017 (LCR 2017/1); the
         // general transfer balance caps run to 2026-27.
-        "defined_benefit_income_cap" => vec![
-            "2017-18", "2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25",
-            "2025-26", "2026-27",
-        ],
+        "defined_benefit_income_cap" => YEARS_2017_TO_2027.to_vec(),
         // ITAA 1936 s 27H reads the same in the compilation of 11 May 2007, as
         // amended for 1 July 2007, and on 24 November 2026.
         "foreign_pension_upp" => vec![
@@ -1689,10 +1683,7 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         ],
         // s 51-10 item 2.1A and s 51-35 read the same in compilations 170
         // (1 July 2017) and 268 (1 October 2026).
-        "scholarship_exemption" => vec![
-            "2017-18", "2018-19", "2019-20", "2020-21", "2021-22", "2022-23", "2023-24", "2024-25",
-            "2025-26", "2026-27",
-        ],
+        "scholarship_exemption" => YEARS_2017_TO_2027.to_vec(),
         // The crystallised segment is worked out just before 1 July 2007.
         "super_crystallisation" => vec!["2006-07"],
         // The provisions as read on 24 November 2026.

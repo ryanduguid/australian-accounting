@@ -8,12 +8,9 @@
 
 use super::*;
 
-/// A new folder under the crate's `target/` for one test.
+/// A new folder under the crate's `target/` for one test, holding `data`.
 fn folder(name: &str) -> PathBuf {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("target")
-        .join(format!("cov-a6-{}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&path);
+    let path = crate::pypath::test_folder(&format!("cov-a6-{name}"));
     std::fs::create_dir_all(path.join("data")).expect("test folder");
     path
 }
@@ -105,10 +102,6 @@ fn snapshot_saves_each_page_and_reports_each_failure_as_rates_py_does() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-fn text_of(points: &[u32]) -> String {
-    points.iter().filter_map(|&c| char::from_u32(c)).collect()
-}
-
 // The expected values below are what CPython 3.15.0 printed for
 // `"a\r\nb\rc\n".splitlines()`, `Decimal(1) / Decimal(0)` and
 // `int(Decimal("NaN"))` (also `int(Decimal("-sNaN"))`).
@@ -116,7 +109,10 @@ fn text_of(points: &[u32]) -> String {
 #[test]
 fn splitlines_takes_a_crlf_pair_as_one_break() {
     let text = pts("a\r\nb\rc\n");
-    let lines: Vec<String> = splitlines(&text).into_iter().map(text_of).collect();
+    let lines: Vec<String> = splitlines(&text)
+        .into_iter()
+        .map(pyvalue::points_lossy)
+        .collect();
     assert_eq!(lines, ["a", "b", "c"]);
 }
 
@@ -124,7 +120,10 @@ fn splitlines_takes_a_crlf_pair_as_one_break() {
 fn division_by_zero_is_worded_as_decimal_words_it() {
     let e = decimal_signal(Signal::DivisionByZero);
     assert_eq!(e.class, "decimal.DivisionByZero");
-    assert_eq!(text_of(&e.text), "[<class 'decimal.DivisionByZero'>]");
+    assert_eq!(
+        pyvalue::points_lossy(&e.text),
+        "[<class 'decimal.DivisionByZero'>]"
+    );
 }
 
 #[test]
@@ -133,7 +132,10 @@ fn int_of_a_nan_decimal_is_a_value_error() {
         let value = Decimal::parse_exact(nan).map_err(|_| ()).expect("a NaN");
         let e = decimal_int(&value).map(|_| ()).expect_err("int(NaN) fails");
         assert_eq!(e.class, "ValueError");
-        assert_eq!(text_of(&e.text), "cannot convert NaN to integer");
+        assert_eq!(
+            pyvalue::points_lossy(&e.text),
+            "cannot convert NaN to integer"
+        );
     }
 }
 

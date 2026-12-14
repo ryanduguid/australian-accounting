@@ -14,7 +14,7 @@
 //! worksheet 2 (item 6 label T to item 7 label T, last updated 29 May 2025),
 //! were read the same day.
 
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use super::{
     Arg, Result, Step, derived_result, flag, money, precise, refuse, scope, signed_money, step,
@@ -312,20 +312,12 @@ fn shown_lines(all: &[Line]) -> Value {
     Value::Array(
         all.iter()
             .map(|l| {
-                let mut row = Map::new();
-                row.insert("label".into(), json!(l.label));
-                let kind = if l.temporary {
-                    "temporary"
-                } else {
-                    "permanent"
-                };
-                row.insert("difference".into(), json!(kind));
-                row.insert(
-                    "effect".into(),
-                    json!(if l.add { "add" } else { "subtract" }),
-                );
-                row.insert("amount".into(), json!(l.amount.to_string()));
-                Value::Object(row)
+                json!({
+                    "label": l.label,
+                    "difference": if l.temporary { "temporary" } else { "permanent" },
+                    "effect": if l.add { "add" } else { "subtract" },
+                    "amount": l.amount.to_string(),
+                })
             })
             .collect(),
     )

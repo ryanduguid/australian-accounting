@@ -10,8 +10,8 @@ use std::io::{BufRead, Write};
 use crate::config::{AdapterConfig, from_environment};
 use crate::contract;
 use crate::decimal::Decimal;
-use crate::pyjson::{self, DecodeError, Json, Numbers};
-use crate::pyops::{Exc, R, json_str, pts};
+use crate::pyjson::{self, Json, Numbers};
+use crate::pyops::{Exc, LoadsError, R, json_str, loads_error, pts};
 use crate::pypath::PyPath;
 use crate::pyvalue::{dumps_line, repr};
 use crate::wire;
@@ -44,16 +44,9 @@ fn text(value: &Json) -> String {
 }
 
 fn decoded(text: &str, numbers: Numbers) -> R<Json> {
-    pyjson::loads_numbers(text, numbers).map_err(|error| match error {
-        DecodeError::Invalid(m) if m.starts_with("Exceeds the limit") => {
-            Exc::new("ValueError", pts(&m))
-        }
-        DecodeError::Invalid(m) => Exc::new("json.decoder.JSONDecodeError", pts(&m)),
-        DecodeError::Recursion(kind) => {
-            Exc::new("RecursionError", pts(&pyjson::recursion_message(kind)))
-        }
-        DecodeError::Hook(m) => Exc::new("ValueError", pts(&m)),
-        DecodeError::Duplicate => unreachable!("no duplicate hook"),
+    pyjson::loads_numbers(text, numbers).map_err(|error| match loads_error(error) {
+        LoadsError::Decode(m) => Exc::msg("json.decoder.JSONDecodeError", &m),
+        LoadsError::Other(exc) => exc,
     })
 }
 
@@ -66,28 +59,27 @@ fn wire_error(error: wire::WireError) -> Exc {
 }
 
 fn run_case(case: &Json) -> R<Json> {
-    let field = |name: &str| case.get(name).unwrap_or(&Json::Null);
     let loaded = || {
         contract::load(
-            &text(field("name")),
-            Some(&PyPath::new(&text(field("dir")))),
+            &text(case.at("name")),
+            Some(&PyPath::new(&text(case.at("dir")))),
         )
     };
-    Ok(match text(field("op")).as_str() {
+    Ok(match text(case.at("op")).as_str() {
         "check_url" => {
             let mut config = AdapterConfig {
-                allow_loopback: field("loopback").truthy(),
+                allow_loopback: case.at("loopback").truthy(),
                 ..AdapterConfig::default()
             };
-            if let Json::Array(hosts) = field("hosts") {
+            if let Json::Array(hosts) = case.at("hosts") {
                 config.allowed_hosts = hosts.iter().map(text).collect();
             }
-            config.check_url(&text(field("url")), field("route").truthy())?;
+            config.check_url(&text(case.at("url")), case.at("route").truthy())?;
             Json::Null
         }
-        "segments" => strs(crate::config::segments(&text(field("path")))),
+        "segments" => strs(crate::config::segments(&text(case.at("path")))),
         "env" => {
-            let Json::Object(pairs) = field("env") else {
+            let Json::Object(pairs) = case.at("env") else {
                 unreachable!("env is an object")
             };
             let env = |name: &str| {
@@ -108,22 +100,22 @@ fn run_case(case: &Json) -> R<Json> {
             ])
         }
         "parse_decimal" => {
-            let value = decoded(&text(field("json")), Numbers::Native)?;
+            let value = decoded(&text(case.at("json")), Numbers::Native)?;
             let parsed =
-                wire::parse_decimal(&value, &pts(&text(field("field")))).map_err(wire_error)?;
+                wire::parse_decimal(&value, &pts(&text(case.at("field")))).map_err(wire_error)?;
             Json::str(&parsed.to_sci_string())
         }
         "wire" => {
-            let body = decoded(&text(field("json")), Numbers::DecimalFloats)?;
-            json_str(wire::dumps(&body, &pts(&text(field("field")))).map_err(wire_error)?)
+            let body = decoded(&text(case.at("json")), Numbers::DecimalFloats)?;
+            json_str(wire::dumps(&body, &pts(&text(case.at("field")))).map_err(wire_error)?)
         }
         "body" => Json::str(&repr(&decoded(
-            &text(field("json")),
+            &text(case.at("json")),
             Numbers::DecimalFloats,
         )?)),
-        "response" => Json::str(&repr(&decoded(&text(field("json")), Numbers::Text)?)),
+        "response" => Json::str(&repr(&decoded(&text(case.at("json")), Numbers::Text)?)),
         "writable" => {
-            let value = Decimal::parse_exact(&text(field("decimal"))).expect("a decimal literal");
+            let value = Decimal::parse_exact(&text(case.at("decimal"))).expect("a decimal literal");
             wire::check_writable(&value, &pts("f")).map_err(wire_error)?;
             Json::str(&wire::format_number(&value))
         }
@@ -143,7 +135,7 @@ fn run_case(case: &Json) -> R<Json> {
         }
         "compare" => {
             let c = loaded()?;
-            let Json::Array(live) = decoded(&text(field("live")), Numbers::Native)? else {
+            let Json::Array(live) = decoded(&text(case.at("live")), Numbers::Native)? else {
                 unreachable!("live listings are arrays")
             };
             Json::Array(
@@ -155,17 +147,17 @@ fn run_case(case: &Json) -> R<Json> {
         }
         "check_period" => {
             let c = loaded()?;
-            c.check_period(&pts(&text(field("calc"))), &pts(&text(field("period"))))?;
+            c.check_period(&pts(&text(case.at("calc"))), &pts(&text(case.at("period"))))?;
             Json::Null
         }
         "calculator" => {
             let c = loaded()?;
-            Json::str(&repr(c.calculator(&pts(&text(field("calc"))))?))
+            Json::str(&repr(c.calculator(&pts(&text(case.at("calc"))))?))
         }
         "remote" => {
             // The CLI over real sockets to the harness's loopback server,
             // with the case's environment and each backoff recorded, not slept.
-            let env: Vec<(String, String)> = match field("env") {
+            let env: Vec<(String, String)> = match case.at("env") {
                 Json::Object(pairs) => pairs
                     .iter()
                     .map(|(k, v)| (k.as_str().unwrap_or_default().to_owned(), text(v)))
@@ -177,7 +169,7 @@ fn run_case(case: &Json) -> R<Json> {
                     .find(|(k, _)| k == name)
                     .map(|(_, v)| std::ffi::OsString::from(v))
             };
-            let argv: Vec<String> = match field("argv") {
+            let argv: Vec<String> = match case.at("argv") {
                 Json::Array(items) => items.iter().map(text).collect(),
                 _ => Vec::new(),
             };
@@ -207,7 +199,7 @@ fn run_case(case: &Json) -> R<Json> {
         "cli" => {
             // Each file is hex bytes, or null for a directory; all are
             // relative to the working directory and removed afterwards.
-            let files = match field("files") {
+            let files = match case.at("files") {
                 Json::Object(pairs) => pairs.clone(),
                 _ => Vec::new(),
             };
@@ -220,7 +212,7 @@ fn run_case(case: &Json) -> R<Json> {
                 }
                 .expect("write a case file");
             }
-            let argv: Vec<String> = match field("argv") {
+            let argv: Vec<String> = match case.at("argv") {
                 Json::Array(items) => items.iter().map(text).collect(),
                 _ => Vec::new(),
             };
@@ -258,7 +250,7 @@ fn run_case(case: &Json) -> R<Json> {
         "fano" => fano_case(case),
         "settimeout" => {
             // `s.settimeout(t); s.gettimeout()`, with t given by its bits.
-            let bits = text(field("bits")).parse().expect("u64 bits");
+            let bits = text(case.at("bits")).parse().expect("u64 bits");
             match crate::dial::socket_timeout(f64::from_bits(bits)) {
                 Ok(timeout) => {
                     let ns = timeout.as_nanos();
@@ -376,23 +368,22 @@ impl crate::transport::Dial for Script {
         let Some(step) = self.steps.get(self.dials.len() - 1) else {
             return Err(Error::from(ErrorKind::ConnectionRefused));
         };
-        let step_field = |name: &str| step.get(name).unwrap_or(&Json::Null);
-        match text(step_field("connect")).as_str() {
+        match text(step.at("connect")).as_str() {
             "refused" => return Err(Error::from(ErrorKind::ConnectionRefused)),
             "timeout" => return Err(Error::from(ErrorKind::TimedOut)),
             _ => {}
         }
-        let reply = match step_field("reply") {
+        let reply = match step.at("reply") {
             Json::Array(parts) => parts.iter().map(|p| unhex(&text(p))).collect(),
             _ => Default::default(),
         };
-        let send_fail = match step_field("send_fail") {
+        let send_fail = match step.at("send_fail") {
             Json::Int(n) => Some(n.to_string().parse().expect("a small int")),
             _ => None,
         };
         Ok(Box::new(Scripted {
             reply,
-            end: text(step_field("end")),
+            end: text(step.at("end")),
             send_fail,
             sent,
         }))
@@ -403,9 +394,7 @@ impl crate::transport::Dial for Script {
 /// connection was sent, the backoff sleeps and the result.
 fn transport_case(case: &Json) -> R<Json> {
     use crate::transport::{Call, request};
-    let field = |name: &str| case.get(name).unwrap_or(&Json::Null);
-    let c = field("config");
-    let cf = |name: &str| c.get(name).unwrap_or(&Json::Null);
+    let c = case.at("config");
     let pairs = |value: &Json| -> Vec<(String, String)> {
         match value {
             Json::Array(items) => items
@@ -419,34 +408,34 @@ fn transport_case(case: &Json) -> R<Json> {
         }
     };
     let config = AdapterConfig {
-        enabled: cf("enabled").truthy(),
-        base_url: cf("base_url").as_str().map(str::to_owned),
-        allowed_hosts: match cf("allowed_hosts") {
+        enabled: c.at("enabled").truthy(),
+        base_url: c.at("base_url").as_str().map(str::to_owned),
+        allowed_hosts: match c.at("allowed_hosts") {
             Json::Array(hosts) => hosts.iter().map(text).collect(),
             _ => Vec::new(),
         },
-        allow_loopback: cf("allow_loopback").truthy(),
-        read_timeout: float(cf("read_timeout")),
-        max_response_bytes: int(cf("max_response_bytes")),
-        max_attempts: int(cf("max_attempts")),
-        retry_backoff_seconds: float(cf("retry_backoff_seconds")),
-        user_agent: text(cf("user_agent")),
-        extra_headers: pairs(cf("extra_headers")),
+        allow_loopback: c.at("allow_loopback").truthy(),
+        read_timeout: float(c.at("read_timeout")),
+        max_response_bytes: int(c.at("max_response_bytes")),
+        max_attempts: int(c.at("max_attempts")),
+        retry_backoff_seconds: float(c.at("retry_backoff_seconds")),
+        user_agent: text(c.at("user_agent")),
+        extra_headers: pairs(c.at("extra_headers")),
     }
     .checked()?;
-    let body = field("body").as_str().map(unhex);
-    let method = text(field("method"));
-    let url = text(field("url"));
+    let body = case.at("body").as_str().map(unhex);
+    let method = text(case.at("method"));
+    let url = text(case.at("url"));
     let call = Call {
         method: &method,
         url: &url,
         body: body.as_deref(),
-        content_type: field("content_type").as_str(),
-        retry_safe: field("retry_safe").truthy(),
-        bearer_token: field("bearer").as_str(),
+        content_type: case.at("content_type").as_str(),
+        retry_safe: case.at("retry_safe").truthy(),
+        bearer_token: case.at("bearer").as_str(),
     };
     let mut script = Script {
-        steps: match field("script") {
+        steps: match case.at("script") {
             Json::Array(steps) => steps.clone(),
             _ => Vec::new(),
         },
@@ -455,7 +444,7 @@ fn transport_case(case: &Json) -> R<Json> {
     };
     let mut sleeps = Vec::new();
     // `real_sleep` cases (non-finite backoff only) reach `time.sleep`'s errors.
-    let real = field("real_sleep").truthy();
+    let real = case.at("real_sleep").truthy();
     let result = request(&config, &mut script, &call, &mut |seconds| {
         sleeps.push(Json::str(&crate::py::float_repr(seconds)));
         if real {
@@ -506,8 +495,7 @@ fn transport_case(case: &Json) -> R<Json> {
 /// each connection was sent and the page or the `CoreError`.
 fn core_case(case: &Json) -> R<Json> {
     use crate::core::{CoreClient, CoreConfig, CoreContinuation};
-    let field = |name: &str| case.get(name).unwrap_or(&Json::Null);
-    let c = field("config");
+    let c = case.at("config");
     let config = CoreConfig::new(
         c.at("enabled").truthy(),
         float(c.at("read_timeout")),
@@ -516,13 +504,14 @@ fn core_case(case: &Json) -> R<Json> {
             .parse()
             .expect("a small int"),
     )?;
-    let continuation = field("continuation")
+    let continuation = case
+        .at("continuation")
         .as_str()
         .map(|value| CoreContinuation {
             value: value.to_owned(),
         });
     let mut script = Script {
-        steps: match field("script") {
+        steps: match case.at("script") {
             Json::Array(steps) => steps.clone(),
             _ => Vec::new(),
         },
@@ -530,13 +519,13 @@ fn core_case(case: &Json) -> R<Json> {
         sent: Vec::new(),
     };
     // Past i64 is out of range either way.
-    let size = int(field("page_size"))
+    let size = int(case.at("page_size"))
         .to_string()
         .parse()
         .unwrap_or(i64::MAX);
     let result = match (CoreClient { config }).list_clients_via(
         &mut script,
-        &text(field("bearer")),
+        &text(case.at("bearer")),
         size,
         continuation.as_ref(),
     ) {
@@ -652,8 +641,7 @@ fn outcome_json(result: R<crate::trials::Comparison>) -> Json {
 /// outcome, and `prepare_aggregate_input` on its own.
 fn fbt_case(case: &Json) -> R<Json> {
     use crate::trials::fbt;
-    let field = |name: &str| case.get(name).unwrap_or(&Json::Null);
-    let b = field("benefit");
+    let b = case.at("benefit");
     let dec = |value: &Json| Decimal::parse_exact(&text(value)).expect("a decimal");
     let benefit = fbt::CarBenefit {
         case_id: text(b.at("case_id")),
@@ -664,7 +652,7 @@ fn fbt_case(case: &Json) -> R<Json> {
         fbt_type: text(b.at("fbt_type")),
         period_uri: text(b.at("period_uri")),
     };
-    let given = field("outcome");
+    let given = case.at("outcome");
     let compared = if given == &Json::Null {
         fbt::evaluate(&benefit, None)
     } else {
@@ -674,7 +662,7 @@ fn fbt_case(case: &Json) -> R<Json> {
         Ok(body) => Json::str(&repr(&body)),
         Err(error) => Json::Array(vec![Json::str(error.class), json_str(error.text)]),
     };
-    let p = field("prepare");
+    let p = case.at("prepare");
     let prepared = match fbt::prepare_aggregate_input(
         &dec(p.at("value")),
         &text(p.at("fbt_type")),
@@ -703,9 +691,8 @@ fn fbt_case(case: &Json) -> R<Json> {
 /// fabricated outcome.
 fn depreciation_case(case: &Json) -> Json {
     use crate::trials::depreciation;
-    let field = |name: &str| case.get(name).unwrap_or(&Json::Null);
     let refused = |error: Exc| Json::Array(vec![Json::str(error.class), json_str(error.text)]);
-    let a = field("asset");
+    let a = case.at("asset");
     let asset = depreciation::Asset {
         case_id: text(a.at("case_id")),
         cost: Decimal::parse_exact(&text(a.at("cost"))).expect("a decimal"),
@@ -714,11 +701,11 @@ fn depreciation_case(case: &Json) -> Json {
         method: text(a.at("method")),
     };
     let (from, to, day_count) = (
-        text(field("from_date")),
-        text(field("to_date")),
-        text(field("day_count")),
+        text(case.at("from_date")),
+        text(case.at("to_date")),
+        text(case.at("day_count")),
     );
-    let supplied = match field("supplied") {
+    let supplied = match case.at("supplied") {
         Json::Null => None,
         value => Some(Decimal::parse_exact(&text(value)).expect("a decimal")),
     };
@@ -726,7 +713,7 @@ fn depreciation_case(case: &Json) -> Json {
         Ok(body) => Json::str(&repr(&body)),
         Err(error) => refused(error),
     };
-    let w = field("windows");
+    let w = case.at("windows");
     let boundaries: Vec<String> = match w.at("boundaries") {
         Json::Array(items) => items.iter().map(text).collect(),
         _ => Vec::new(),
@@ -744,9 +731,9 @@ fn depreciation_case(case: &Json) -> Json {
         ),
         Err(error) => refused(error),
     };
-    let given = field("outcome");
+    let given = case.at("outcome");
     let compared = if given == &Json::Null {
-        let case_id = match field("case_id") {
+        let case_id = match case.at("case_id") {
             Json::Null => None,
             value => Some(text(value)),
         };
@@ -764,7 +751,7 @@ fn depreciation_case(case: &Json) -> Json {
             &asset,
             &from,
             &to,
-            pts(&text(field("label"))),
+            pts(&text(case.at("label"))),
             &fabricated_outcome(given),
             supplied.as_ref(),
         )
@@ -784,13 +771,12 @@ fn depreciation_case(case: &Json) -> Json {
 /// provider or a fabricated outcome, and one crosswalk lookup.
 fn fano_case(case: &Json) -> Json {
     use crate::trials::fano;
-    let field = |name: &str| case.get(name).unwrap_or(&Json::Null);
     let refused = |error: Exc| Json::Array(vec![Json::str(error.class), json_str(error.text)]);
     let or = |value: &Json, default: &str| match value {
         Json::Null => default.to_owned(),
         value => text(value),
     };
-    let lines: Vec<fano::Line> = match field("lines") {
+    let lines: Vec<fano::Line> = match case.at("lines") {
         Json::Array(items) => items
             .iter()
             .map(|line| fano::Line {
@@ -804,7 +790,7 @@ fn fano_case(case: &Json) -> Json {
             .collect(),
         _ => Vec::new(),
     };
-    let entity = text(field("entity"));
+    let entity = text(case.at("entity"));
     let payload = match fano::build_payload(&entity, &lines) {
         Ok(body) => Json::str(&repr(&body)),
         Err(error) => refused(error),
@@ -819,7 +805,7 @@ fn fano_case(case: &Json) -> Json {
             ]),
         )])
     };
-    let given = field("outcome");
+    let given = case.at("outcome");
     let result = if given == &Json::Null {
         match fano::classify(&entity, &lines, None) {
             Ok(interpreted) => shown(interpreted),
@@ -828,7 +814,7 @@ fn fano_case(case: &Json) -> Json {
     } else {
         shown(fano::interpret(&lines, &fabricated_outcome(given)))
     };
-    let crosswalk: Option<Vec<(String, String)>> = match field("crosswalk") {
+    let crosswalk: Option<Vec<(String, String)>> = match case.at("crosswalk") {
         Json::Array(pairs) => Some(
             pairs
                 .iter()
@@ -840,7 +826,7 @@ fn fano_case(case: &Json) -> Json {
         ),
         _ => None,
     };
-    let mapped = match fano::require_crosswalk(crosswalk.as_deref(), &text(field("code"))) {
+    let mapped = match fano::require_crosswalk(crosswalk.as_deref(), &text(case.at("code"))) {
         Ok(local) => Json::str(&local),
         Err(error) => refused(error),
     };
@@ -855,9 +841,8 @@ fn fano_case(case: &Json) -> Json {
 /// `repr` and the comparison, against no provider or a fabricated outcome.
 fn div7a_case(case: &Json) -> R<Json> {
     use crate::trials::div7a;
-    let field = |name: &str| case.get(name).unwrap_or(&Json::Null);
-    let cases = div7a::load_cases(Some(&text(field("file"))))?;
-    let given = field("outcome");
+    let cases = div7a::load_cases(Some(&text(case.at("file"))))?;
+    let given = case.at("outcome");
     let outcome = (given != &Json::Null).then(|| fabricated_outcome(given));
     let entries = cases.iter().map(|one| {
         let compared = match &outcome {

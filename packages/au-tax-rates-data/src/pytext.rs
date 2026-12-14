@@ -87,12 +87,6 @@ pub fn repr(text: &str) -> String {
     repr_code_points(&cps)
 }
 
-/// `repr(text)` for a command-line argument: the same as `repr`, as arguments
-/// carry no lone surrogate (see `code_points`).
-pub fn repr_os(text: &str) -> String {
-    repr(text)
-}
-
 fn mapped(cp: u32, table: &[(u32, u32)]) -> u32 {
     match table.binary_search_by_key(&cp, |&(k, _)| k) {
         Ok(i) => table[i].1,
@@ -208,7 +202,6 @@ mod tests {
         // Plane 16 private-use code points print as escapes, from a file or an argument.
         let pair = "\u{10F7FF}\u{10F800}";
         assert_eq!(repr(pair), r"'\U0010f7ff\U0010f800'");
-        assert_eq!(repr_os(pair), r"'\U0010f7ff\U0010f800'");
         assert_eq!(repr("200"), "'200'");
         assert_eq!(repr("it's"), "\"it's\"");
         assert_eq!(repr("a'b\"c"), "'a\\'b\"c'");

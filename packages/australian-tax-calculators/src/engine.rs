@@ -983,6 +983,21 @@ fn flag(value: &Arg, name: &str) -> Result<bool> {
     }
 }
 
+/// One condition row.
+#[cfg(feature = "full")]
+fn condition(id: &str, authority: &str, met: bool) -> Value {
+    json!({"condition": id, "authority": authority, "met": met})
+}
+
+/// The ids of the rows not met.
+#[cfg(feature = "full")]
+fn failing(rows: &[Value]) -> Vec<Value> {
+    rows.iter()
+        .filter(|row| row["met"] == json!(false))
+        .map(|row| row["condition"].clone())
+        .collect()
+}
+
 fn cents(value: Decimal) -> Calc<Decimal> {
     value.quantize(-2, Rounding::HalfUp)
 }
@@ -2809,13 +2824,10 @@ fn family_reductions(
 /// s 9A: the worksheet does not adjust for lump sums in arrears.
 #[cfg(feature = "full")]
 fn refuse_section_9a(section_9a_adjustment_applies: &Arg) -> Result<()> {
-    let Arg::Bool(adjusted) = section_9a_adjustment_applies else {
-        return refuse(
-            "input.flag_invalid",
-            "section_9a_adjustment_applies must be a boolean.",
-        );
-    };
-    if *adjusted {
+    if flag(
+        section_9a_adjustment_applies,
+        "section_9a_adjustment_applies",
+    )? {
         let extra = texts::EXTRA_SOURCES
             .iter()
             .find(|(k, _)| *k == "medicare_levy")

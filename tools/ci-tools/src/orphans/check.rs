@@ -49,7 +49,7 @@ impl Check<'_> {
             _ => None,
         };
         rows.ok_or_else(|| {
-            unreadable(format!(
+            Stop::Unreadable(format!(
                 "{where_}: the matrix is outside the matrix grammar"
             ))
         })
@@ -73,7 +73,7 @@ impl Check<'_> {
         let jobs = self.jobs(name);
         let job = lookup(jobs, job_id).expect("context() checked each need is a job");
         if at(Some(job), &["continue-on-error"]).is_some() {
-            return Err(unreadable(format!(
+            return Err(Stop::Unreadable(format!(
                 "{where_}: continue-on-error is outside the grammar"
             )));
         }
@@ -109,7 +109,7 @@ impl Check<'_> {
                 }
                 let where_ = format!("{WORKFLOWS}/{caller} job {job_id}");
                 if reusable(flow) {
-                    return Err(unreadable(format!(
+                    return Err(Stop::Unreadable(format!(
                         "{where_}: a reusable workflow's call of another is outside the grammar"
                     )));
                 }
@@ -240,13 +240,13 @@ impl Check<'_> {
         script: &str,
     ) -> Result<Step<'a>, Stop> {
         if at(Some(step), &["continue-on-error"]).is_some() {
-            return Err(unreadable(format!(
+            return Err(Stop::Unreadable(format!(
                 "{here}: continue-on-error is outside the step grammar"
             )));
         }
         let shell = setting(flow, job, step, "shell");
         if shell.is_some_and(|shell| *shell != Node::Str("bash".into())) {
-            return Err(unreadable(format!(
+            return Err(Stop::Unreadable(format!(
                 "{here}: shell {} is outside the step grammar",
                 repr_node(shell.expect("checked"))
             )));

@@ -32,7 +32,6 @@ struct Prepared<'a> {
     input: &'a Value,
     on: Option<String>,
     filter: Vec<String>,
-    year: Option<String>,
     root: PathBuf,
     offset: usize,
     limit: usize,
@@ -48,11 +47,6 @@ fn prepare<'a>(
     let on = as_at::checked(&input["as_at"])?;
     let terms = query_terms(input["query"].as_str().unwrap(), "query")?;
     let filter = optional_words(input, field)?;
-    let year = input["year"]
-        .as_str()
-        .map(|s| s.trim_matches(py::is_space))
-        .filter(|s| !s.is_empty())
-        .map(py::casefold);
     let root = root(context)?;
     let (offset, limit) = (
         input["offset"].as_u64().unwrap() as usize,
@@ -65,7 +59,6 @@ fn prepare<'a>(
         input,
         on,
         filter,
-        year,
         root,
         offset,
         limit,
@@ -82,7 +75,12 @@ fn search_rates(prepared: Prepared<'_>) -> Result<Value, String> {
     {
         return Err("The configured corpus has no rates/rates.jsonl index.".into());
     }
-    let scope = |row: &Value| rate_scope(prepared.input, row, &prepared.filter, &prepared.year);
+    let year = prepared.input["year"]
+        .as_str()
+        .map(|s| s.trim_matches(py::is_space))
+        .filter(|s| !s.is_empty())
+        .map(py::casefold);
+    let scope = |row: &Value| rate_scope(prepared.input, row, &prepared.filter, &year);
     let build = |_: &Path, row: &Value| Ok(rate(row, prepared.cap));
     search_rows(Search {
         context: prepared.context,

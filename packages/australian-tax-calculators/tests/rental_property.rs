@@ -628,8 +628,7 @@ fn asset_first_used_in_the_year() {
     let mut private_half = all.clone();
     private_half["days_available"] = json!(181);
     assert_eq!(code(&private_half), "rental_property.days_unclear");
-    let mut late = asset("2026-07-01", true, false);
-    late["first_used"] = json!("2026-07-01");
+    let late = asset("2026-07-01", true, false);
     assert_eq!(
         code(&with(json!({"depreciating_assets": [late]}))),
         "rental_property.fact_conflict"

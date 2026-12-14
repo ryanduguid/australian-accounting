@@ -15,6 +15,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value, json};
 
+use super::business_capital::year_first as year_of;
 use super::{
     Arg, BORROWING_EXPENSES, Error, Loan, LoanDates, Result, SpreadYear, Step, cents,
     derived_result, finite_between, income_year, int, money, precise, rate, refuse, scope, step,
@@ -84,12 +85,6 @@ fn loans_invalid<T>() -> Result<T> {
         "borrowing.loans_invalid",
         "loans must be a non-empty list of objects, one for each loan.",
     )
-}
-
-/// An income year such as `2026-27`, by the calendar year it starts in.
-fn year_of(text: &str) -> Option<i64> {
-    let first: i64 = text.get(..4)?.parse().ok()?;
-    (income_year(first) == text).then_some(first)
 }
 
 /// A decimal fraction from 0 to 1 given as a string.

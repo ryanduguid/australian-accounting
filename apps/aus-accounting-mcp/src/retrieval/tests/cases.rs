@@ -3,6 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 use super::super::*;
+use super::edges::edge_context;
 use super::{Tree, scratch};
 
 /// A variable no test sets: the folder is unconfigured and the doctor's census
@@ -47,13 +48,7 @@ fn library_search_skips_files_that_are_not_markdown() {
     fs::create_dir(&tree.0).unwrap();
     fs::write(tree.0.join("gst.md"), "GST registration").unwrap();
     fs::write(tree.0.join("gst.txt"), "GST registration").unwrap();
-    let context = Context {
-        root: Some(tree.0.clone()),
-        limits: Default::default(),
-        denied: false,
-        principal_acts: None,
-        fault: None,
-    };
+    let context = edge_context(tree.0.clone());
     let found = library::search(&context, "GST", 5, 0).unwrap();
     let matches = found["matches"].as_array().unwrap();
     assert_eq!(matches.len(), 1, "{found}");

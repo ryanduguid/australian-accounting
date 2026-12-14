@@ -377,12 +377,7 @@ fn loan_transactions_refuse_malformed_entries() {
     ];
     assert_eq!(
         codes("loan-transactions", &cases),
-        [
-            "loan_transactions.entry_invalid",
-            "loan_transactions.entry_invalid",
-            "loan_transactions.entry_invalid",
-            "loan_transactions.entry_invalid",
-        ]
+        ["loan_transactions.entry_invalid"; 4]
     );
 }
 

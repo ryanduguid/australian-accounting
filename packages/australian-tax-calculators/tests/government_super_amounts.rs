@@ -270,21 +270,15 @@ fn ten_percent_eligible_income_test() {
         let expected = if ok { "416.28" } else { "0.00" };
         assert_eq!(amount(&result, "co_contribution"), expected);
     }
-    let result = evaluate(
-        "2025-26",
-        json!({"taxable_income": "40000", "assessable_income": "60000",
-               "business_deductions": "20000", "eligible_income": "6000",
-               "personal_contributions": "1000"}),
-    );
+    let mut business = json!({"taxable_income": "40000", "assessable_income": "60000",
+           "business_deductions": "20000", "eligible_income": "6000",
+           "personal_contributions": "1000"});
+    let result = evaluate("2025-26", business.clone());
     assert_eq!(amount(&result, "co_contribution_total_income"), "40000.00");
     assert_eq!(amount(&result, "eligible_income_test_total"), "60000.00");
     assert_eq!(amount(&result, "co_contribution"), "500.00");
-    let mut short = input("2025-26", json!({}));
-    short["taxable_income"] = json!("40000");
-    short["assessable_income"] = json!("60000");
-    short["business_deductions"] = json!("20000");
-    short["eligible_income"] = json!("5999");
-    short["personal_contributions"] = json!("1000");
+    business["eligible_income"] = json!("5999");
+    let short = input("2025-26", business);
     let result = api::evaluate(COMMAND, &short).unwrap();
     assert_eq!(
         met(&result, "co_contribution", "eligible_income_10_percent"),

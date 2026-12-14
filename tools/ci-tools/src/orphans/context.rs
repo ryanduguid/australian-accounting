@@ -65,7 +65,7 @@ pub(super) fn needed(job: &Node, where_: &str) -> Result<Vec<String>, Stop> {
         None => Ok(Vec::new()),
         Some(Node::Str(need)) if !need.starts_with('[') => Ok(vec![need.clone()]),
         Some(needs) => items(Some(needs)).ok_or_else(|| {
-            unreadable(format!(
+            Stop::Unreadable(format!(
                 "{where_}: needs {} is outside the grammar",
                 repr_node(needs)
             ))
@@ -96,7 +96,7 @@ pub(super) fn context(
         .collect();
     for need in needed(job, where_)? {
         let Some(needed_job) = lookup(jobs, &need) else {
-            return Err(unreadable(format!(
+            return Err(Stop::Unreadable(format!(
                 "{where_}: needs {}, which is not a job",
                 repr(&need)
             )));
@@ -134,21 +134,21 @@ pub(super) fn holds(
     for term in text.split(" && ") {
         if let Some(output) = OUTPUT.captures(term) {
             if !names.contains_key(&format!("needs.{}.result", &output["job"])) {
-                return Err(unreadable(format!(
+                return Err(Stop::Unreadable(format!(
                     "{where_}: {} names a job it does not need",
                     repr(term)
                 )));
             }
             if !names.contains_key(&output["name"]) {
-                return Err(unreadable(format!(
+                return Err(Stop::Unreadable(format!(
                     "{where_}: {} names an output its job does not declare",
                     repr(term)
                 )));
             }
             let key = (flow.to_owned(), output["name"].to_owned());
-            let value = casefold(&output["value"]);
+            let value = output["value"].to_lowercase();
             if step && known && !free.contains_key(&key) {
-                return Err(unreadable(format!(
+                return Err(Stop::Unreadable(format!(
                     "{where_}: {} tests an output its job's condition leaves open",
                     repr(term)
                 )));
@@ -177,7 +177,7 @@ pub(super) fn decides(term: &str, where_: &str, names: &Names) -> Result<bool, S
         .filter_map(|part| BOUND.captures(part))
         .collect();
     if tests.len() < parts.len() {
-        return Err(unreadable(format!(
+        return Err(Stop::Unreadable(format!(
             "{where_}: {} is outside the condition grammar",
             repr(term)
         )));
@@ -187,7 +187,7 @@ pub(super) fn decides(term: &str, where_: &str, names: &Names) -> Result<bool, S
             .get(&test["name"])
             .is_none_or(|value| value.contains("${{"))
         {
-            return Err(unreadable(format!(
+            return Err(Stop::Unreadable(format!(
                 "{where_}: cannot decide {} without a known {}",
                 repr(term),
                 &test["name"]
@@ -195,7 +195,8 @@ pub(super) fn decides(term: &str, where_: &str, names: &Names) -> Result<bool, S
         }
     }
     Ok(tests.iter().any(|test| {
-        (casefold(&names[&test["name"]]) == casefold(&test["value"])) == (&test["op"] == "==")
+        (names[&test["name"]].to_lowercase() == test["value"].to_lowercase())
+            == (&test["op"] == "==")
     }))
 }
 
@@ -317,7 +318,7 @@ pub(super) fn step_names(
     // Unset off Linux and macOS, the shell is PowerShell, where a failing
     // native command fails the step only if it is the last.
     if step.several && !matches!(os, Some("Linux" | "macOS")) {
-        return Err(unreadable(format!(
+        return Err(Stop::Unreadable(format!(
             "{}: several lines on {} need shell: bash",
             step.here,
             repr(&label)
@@ -348,7 +349,7 @@ pub(super) fn step_env(flow: &Node, job: &Node, step: &Node, here: &str) -> Resu
             other => other.filter(|other| truthy(Some(other))).cloned(),
         };
         if let Some(unknown) = unknown {
-            return Err(unreadable(format!(
+            return Err(Stop::Unreadable(format!(
                 "{here}: env {} is outside the step grammar",
                 repr_node(&unknown)
             )));

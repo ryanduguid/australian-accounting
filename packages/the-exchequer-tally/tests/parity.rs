@@ -379,15 +379,7 @@ fn json_boundary_rejects_wrong_types_and_excessive_numbers() {
         api::evaluate("max-franking-rate", &extreme).unwrap_err(),
         "prior_year_test must be for FY-9223372036854775809, got FY2026"
     );
-    let mut child = Command::new(env!("CARGO_BIN_EXE_the-exchequer-tally"))
-        .arg("statement")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    child.stdin.take().unwrap().write_all(b"{}").unwrap();
-    let result = child.wait_with_output().unwrap();
+    let result = api_process("statement", &serde_json::json!({}));
     assert_eq!(result.status.code(), Some(2));
     assert!(result.stdout.is_empty());
     assert!(

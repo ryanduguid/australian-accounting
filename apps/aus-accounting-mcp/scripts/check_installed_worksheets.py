@@ -90,7 +90,6 @@ async def check() -> None:
     if not catalogue or catalogue.keys() != worksheets:
         raise ValueError("candidate does not expose every worksheet the executable offers")
     check_counts(stated_counts(REPOSITORY), len(catalogue))
-    calls = 0
     for kind, entry in catalogue.items():
         # Each example is dated in one of the kind's periods.
         facts = entry["example"]["facts"]
@@ -102,7 +101,6 @@ async def check() -> None:
             raise ValueError(f"{kind} lost its calculation identity or warnings")
         if data["engine_version"] != tax.CALCULATORS_VERSION:
             raise ValueError(f"{kind} reported another engine's version")
-        calls += 1
     records = check_records(reviewed_rates.RECORDS, REVIEWED_RECORDS)
     rate = (await server.mcp.call_tool(
         "get_reviewed_rate", {"record_id": "concessional-cap-2026-27", "as_at": "2027-03-01"}
@@ -113,7 +111,7 @@ async def check() -> None:
         "facade": importlib.metadata.version("aus-accounting-mcp"),
         "engines": {**versions, tax.CALCULATORS: tax.CALCULATORS_VERSION},
         "worksheet_kinds": len(catalogue),
-        "example_calls": calls,
+        "example_calls": len(catalogue),
         "reviewed_rate": rate["record"]["id"],
         "rate_records_equal_to_the_dataset": records,
         "scope": "Installed wheels and executable; declared exact pins; synthetic examples, "

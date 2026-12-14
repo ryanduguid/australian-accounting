@@ -94,22 +94,11 @@ fn whole(n: i64) -> String {
 
 /// 1 July 2025 as the page writes it.
 fn long_date(iso: &str) -> String {
-    const MONTHS: [&str; 12] = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-    ];
     let (y, m, d) = dates::to_civil(dates::parse(iso).unwrap_or_default());
-    format!("{d} {} {y}", MONTHS[usize::try_from(m - 1).unwrap_or(0)])
+    format!(
+        "{d} {} {y}",
+        dates::MONTHS[usize::try_from(m - 1).unwrap_or(0)]
+    )
 }
 
 fn scheme(given: &Arg) -> Result<&'static Scheme> {

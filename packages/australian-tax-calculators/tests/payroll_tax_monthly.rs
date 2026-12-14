@@ -129,19 +129,14 @@ fn queensland_rate_and_levy_in_a_large_month() {
 /// x 50% = $33,333, then 4.85% (or 1.2125% for a regional employer).
 #[test]
 fn victoria_phases_out_the_monthly_deduction_on_the_estimate() {
-    let r = tax(
+    let mut v = input(
         "vic",
         "2026-07",
         ["350000.00", "0.00", "4200000.00", "0.00"],
     );
     assert_eq!(
-        amounts(&r, MAIN),
+        amounts(&run(&v), MAIN),
         ["33333.00", "316667.00", "15358.35", "15358.35"]
-    );
-    let mut v = input(
-        "vic",
-        "2026-07",
-        ["350000.00", "0.00", "4200000.00", "0.00"],
     );
     v["regional_employer"] = json!(true);
     assert_eq!(run(&v)["amounts"]["payroll_tax"], "3839.59");

@@ -40,16 +40,6 @@ fn invalid<T>(message: String) -> Result<T> {
     refuse("tourist_refund.item_invalid", message)
 }
 
-fn boolean(fields: &Map<String, Value>, item: &str, key: &str) -> Result<bool> {
-    match stated::required(fields, item, key)? {
-        Value::Bool(b) => Ok(*b),
-        _ => refuse(
-            "input.flag_invalid",
-            format!("{item}: {key} must be a boolean."),
-        ),
-    }
-}
-
 fn goods(fields: &Map<String, Value>, item: &str) -> Result<&'static str> {
     let given = stated::required(fields, item, "goods")?.as_str();
     match GOODS.iter().find(|g| given == Some(**g)) {
@@ -101,7 +91,7 @@ fn wine_tax_borne(fields: &Map<String, Value>, item: &str, goods: &str) -> Resul
         }
         return Ok(false);
     }
-    if boolean(fields, item, "wine_tax_refunded_or_credited")? {
+    if stated::boolean(fields, item, "wine_tax_refunded_or_credited")? {
         return refuse(
             "tourist_refund.wine_tax_reduced",
             format!(
@@ -109,7 +99,7 @@ fn wine_tax_borne(fields: &Map<String, Value>, item: &str, goods: &str) -> Resul
             ),
         );
     }
-    boolean(fields, item, "wine_tax_borne")
+    stated::boolean(fields, item, "wine_tax_borne")
 }
 
 fn item(value: &Value, n: usize, departure: i64) -> Result<Item> {
@@ -123,11 +113,11 @@ fn item(value: &Value, n: usize, departure: i64) -> Result<Item> {
         date: date(fields, &name)?,
         price: stated::amount(fields, &name, "price")?,
         gst: stated::amount(fields, &name, "gst")?,
-        taxable_supply: boolean(fields, &name, "taxable_supply")?,
+        taxable_supply: stated::boolean(fields, &name, "taxable_supply")?,
         goods,
         wine_tax_borne: wine_tax_borne(fields, &name, goods)?,
-        tax_invoice: boolean(fields, &name, "tax_invoice")?,
-        partly_consumed: boolean(fields, &name, "partly_consumed")?,
+        tax_invoice: stated::boolean(fields, &name, "tax_invoice")?,
+        partly_consumed: stated::boolean(fields, &name, "partly_consumed")?,
     };
     if item.date > departure {
         return refuse(

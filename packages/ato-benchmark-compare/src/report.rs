@@ -579,37 +579,8 @@ pub fn render_text(
     }
     let (rendered_notes, checks) = match supplied {
         Some(supplied) => {
-            let known: Vec<String> = supplied.to_vec();
-            let names: Vec<String> = known.iter().filter(|f| *f != "w1").cloned().collect();
-            let mut notes: Vec<String> = comparison
-                .note_details
-                .iter()
-                .filter(|d| d.stated_by(&known))
-                .map(|d| d.text.clone())
-                .collect();
-            let checks: Vec<String> = figures
-                .warning_details
-                .iter()
-                .filter(|d| d.stated_by(&known))
-                .map(|d| d.text.clone())
-                .collect();
-            let withheld = figures.warning_details.len() - checks.len();
-            let omitted: Vec<&str> = calculation_fields()
-                .into_iter()
-                .filter(|f| !has(&names, f))
-                .collect();
-            if !omitted.is_empty() {
-                notes.push(omitted_buckets_note(&omitted));
-            }
-            if !has(&names, "other_income") {
-                notes.push(OTHER_INCOME_NOTE.into());
-            }
-            if withheld > 0 {
-                notes.push(format!(
-                    "{withheld} check(s) to make were withheld because one or more figures \
-                     needed to state them were omitted rather than evidenced as zero."
-                ));
-            }
+            let names: Vec<String> = supplied.iter().filter(|f| *f != "w1").cloned().collect();
+            let (notes, checks, _) = supplied_notes(comparison, supplied, &names);
             (notes, checks)
         }
         None => (comparison.notes.clone(), figures.warnings.clone()),
@@ -805,6 +776,51 @@ pub fn gaps(comparison: &Comparison) -> Result<Value, Failure> {
     Ok(json!({"gaps": rows, "note": GAP_NOTE, "disclaimer": DISCLAIMER}))
 }
 
+/// The notes and checks to make that the supplied fields state, then the
+/// omitted-bucket, other-income and withheld-check notes, and the omitted
+/// calculation buckets. `names` is `known` without `w1`.
+fn supplied_notes(
+    comparison: &Comparison,
+    known: &[String],
+    names: &[String],
+) -> (Vec<String>, Vec<String>, Vec<String>) {
+    let figures = &comparison.figures;
+    let mut notes: Vec<String> = comparison
+        .note_details
+        .iter()
+        .filter(|d| d.stated_by(known))
+        .map(|d| d.text.clone())
+        .collect();
+    let checks: Vec<String> = figures
+        .warning_details
+        .iter()
+        .filter(|d| d.stated_by(known))
+        .map(|d| d.text.clone())
+        .collect();
+    let withheld = figures.warning_details.len() - checks.len();
+    let omitted: Vec<&str> = calculation_fields()
+        .into_iter()
+        .filter(|f| !has(names, f))
+        .collect();
+    if !omitted.is_empty() {
+        notes.push(omitted_buckets_note(&omitted));
+    }
+    if !has(names, "other_income") {
+        notes.push(OTHER_INCOME_NOTE.into());
+    }
+    if withheld > 0 {
+        notes.push(format!(
+            "{withheld} check(s) to make were withheld because one or more figures \
+             needed to state them were omitted rather than evidenced as zero."
+        ));
+    }
+    (
+        notes,
+        checks,
+        omitted.into_iter().map(String::from).collect(),
+    )
+}
+
 /// Serialise a comparison without presenting unsupplied amounts as zero.
 pub fn to_evidenced_dict(
     comparison: &Comparison,
@@ -812,15 +828,7 @@ pub fn to_evidenced_dict(
     unreviewed: Value,
 ) -> Result<Map<String, Value>, Failure> {
     let presence = presence(comparison, supplied_fields)?;
-    // `to_dict(comparison, unreviewed=unreviewed or 0)`, then the value as given.
-    let counted = if Raw::from_value(&unreviewed).truthy() {
-        unreviewed.clone()
-    } else {
-        json!(0)
-    };
-    let mut payload = to_dict(comparison, counted)?;
-    payload.insert("unreviewed_accounts".into(), unreviewed);
-    let figures = &comparison.figures;
+    let mut payload = to_dict(comparison, unreviewed)?;
     let supplied: Vec<String> = supplied_fields
         .iter()
         .filter(|f| *f != "w1")
@@ -891,41 +899,9 @@ pub fn to_evidenced_dict(
         }
     }
     payload.insert("key_ratio".into(), json!(key_ratio));
-    let known: Vec<String> = supplied_fields.to_vec();
-    let mut notes: Vec<String> = comparison
-        .note_details
-        .iter()
-        .filter(|d| d.stated_by(&known))
-        .map(|d| d.text.clone())
-        .collect();
-    let checks: Vec<String> = figures
-        .warning_details
-        .iter()
-        .filter(|d| d.stated_by(&known))
-        .map(|d| d.text.clone())
-        .collect();
-    let withheld = figures.warning_details.len() - checks.len();
-    let mut omitted: Vec<String> = calculation_fields()
-        .into_iter()
-        .filter(|f| !has(&supplied, f))
-        .map(String::from)
-        .collect();
-    if !omitted.is_empty() {
-        notes.push(omitted_buckets_note(
-            &omitted.iter().map(String::as_str).collect::<Vec<_>>(),
-        ));
-    }
-    if !has(&known, "w1") {
+    let (notes, checks, mut omitted) = supplied_notes(comparison, supplied_fields, &supplied);
+    if !has(supplied_fields, "w1") {
         omitted.push("w1".into());
-    }
-    if !has(&supplied, "other_income") {
-        notes.push(OTHER_INCOME_NOTE.into());
-    }
-    if withheld > 0 {
-        notes.push(format!(
-            "{withheld} check(s) to make were withheld because one or more figures needed to \
-             state them were omitted rather than evidenced as zero."
-        ));
     }
     let mut sorted_supplied = supplied.clone();
     sorted_supplied.sort();

@@ -11,10 +11,8 @@ The Rust source packages install the same commands built by this repository.
 | `payday-super-checker` | `payday-super-check` |
 | `the-wip-tally` | `wip-tally` |
 
-The first native `lodgment-calendar` release needs its own authorised workflow
-and a fresh review of the ATO sources. The existing tag workflow publishes the
-Python distribution. See the [calendar release requirements](../packages/lodgment-calendar/RELEASING.md)
-before creating a native release tag.
+See the [calendar release requirements](../packages/lodgment-calendar/RELEASING.md)
+before creating a native `lodgment-calendar` release tag.
 
 1. On the approved release commit, run the component's documented checks and
    confirm its `<package>/vX.Y.Z` tag points to that commit.

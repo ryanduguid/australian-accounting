@@ -276,11 +276,7 @@ pub fn interpret(lines: &[Line], outcome: &Outcome) -> Interpreted {
             outcome.findings.clone(),
         );
     }
-    let empty = Json::Object(Vec::new());
-    let body = match &outcome.result {
-        result @ Json::Object(_) => result,
-        _ => &empty,
-    };
+    let body = &outcome.result;
     let Some(Json::Array(results)) = body.get("results") else {
         return failure("the response carries no results array".to_owned());
     };

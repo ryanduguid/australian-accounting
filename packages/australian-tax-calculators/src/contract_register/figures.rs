@@ -343,12 +343,10 @@ pub(super) fn expiring(contracts: &[Value], options: &Options) -> Vec<Value> {
                 "financier",
                 "kind",
                 "final_payment_date",
+                "remaining_payments",
+                "outstanding",
             ];
-            let mut out: Map<String, Value> =
-                keys.iter().map(|k| (k.to_string(), c[k].clone())).collect();
-            out.insert("remaining_payments".into(), c["remaining_payments"].clone());
-            out.insert("outstanding".into(), c["outstanding"].clone());
-            Value::Object(out)
+            Value::Object(keys.iter().map(|k| (k.to_string(), c[k].clone())).collect())
         })
         .collect();
     fn order(c: &Value) -> [Option<&str>; 2] {

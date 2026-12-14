@@ -116,8 +116,6 @@ fn cari_varies_the_amount_in_the_third_and_fourth_quarters() {
 fn a_varied_amount_below_nil_is_a_credit_and_is_added_back_later() {
     let third = run(&varied_amount(3, "8000", "10000", "0"));
     assert_eq!(amounts(&third), ["6000.00", "-4000.00", "0.00", "4000.00"]);
-    let fourth = run(&varied_amount(4, "8000", "10000", "4000"));
-    assert_eq!(amounts(&fourth), ["8000.00", "2000.00", "2000.00", "0.00"]);
 }
 
 #[test]

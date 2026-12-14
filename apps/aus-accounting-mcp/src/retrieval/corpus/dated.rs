@@ -106,16 +106,14 @@ fn titles_for(
 }
 
 fn captured(titles: &[(PathBuf, First)]) -> (HashMap<&Path, &First>, Vec<PathBuf>) {
-    let firsts: HashMap<&Path, &First> = titles
-        .iter()
-        .filter(|(_, (_, found))| found["status"] == as_at::CAPTURED)
-        .map(|(path, first)| (path.as_path(), first))
-        .collect();
-    let held: Vec<PathBuf> = titles
-        .iter()
-        .filter(|(_, (_, found))| found["status"] == as_at::CAPTURED)
-        .map(|(path, _)| path.clone())
-        .collect();
+    let mut firsts: HashMap<&Path, &First> = HashMap::new();
+    let mut held: Vec<PathBuf> = Vec::new();
+    for (path, first) in titles {
+        if first.1["status"] == as_at::CAPTURED {
+            firsts.insert(path.as_path(), first);
+            held.push(path.clone());
+        }
+    }
     (firsts, held)
 }
 
@@ -342,30 +340,8 @@ fn dated_page(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::retrieval::tests::{Tree, scratch};
     use std::fs;
-    use std::sync::atomic::{AtomicU64, Ordering};
-
-    struct TempDir(PathBuf);
-    impl TempDir {
-        fn new(label: &str) -> Self {
-            static NEXT: AtomicU64 = AtomicU64::new(0);
-            let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("target")
-                .join("scratch")
-                .join(format!(
-                    "aus-accounting-mcp-dated-{label}-{}-{}",
-                    std::process::id(),
-                    NEXT.fetch_add(1, Ordering::Relaxed)
-                ));
-            fs::create_dir_all(&dir).unwrap();
-            Self(dir)
-        }
-    }
-    impl Drop for TempDir {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
 
     fn test_context() -> Context {
         Context {
@@ -379,7 +355,8 @@ mod tests {
 
     #[test]
     fn withheld_counts_distinguishes_full_and_partial_rows() {
-        let dir = TempDir::new("withheld");
+        let dir = Tree(scratch("aus-accounting-mcp-dated-withheld"));
+        fs::create_dir_all(&dir.0).unwrap();
         let index = dir.0.join("sections.jsonl");
         let base = |n: u32, text: &str| {
             json!({
@@ -419,7 +396,7 @@ mod tests {
             in_act: &|_| true,
             on: "2098-08-01",
         };
-        let gone = TempDir::new("missing").0.join("missing.jsonl");
+        let gone = scratch("aus-accounting-mcp-dated-missing").join("missing.jsonl");
         let empty = json!({"matches": [], "partial_hits": []});
         let err = no_eligible_rows(&scope, &[gone], &empty, 1).unwrap_err();
         assert_eq!(err, READ_ERROR);

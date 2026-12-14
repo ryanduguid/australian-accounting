@@ -6,8 +6,9 @@
 //! audits, the binary release callers and ci.yml's crate matrix. Moved from
 //! tests/test_rust_engine.py, which keeps the manifest checks.
 
-use std::path::{Path, PathBuf};
+mod common;
 
+use common::{read, repo, workflow};
 use regex::Regex;
 
 /// Crates release-policy's release-binary.yml publishes as executables.
@@ -23,18 +24,6 @@ const DATASET: &str = "packages/au-tax-rates-data";
 /// The line each audit step ends with: cargo-audit 0.22.2 prints one of these and
 /// exits 0 when it cannot fetch, open or read the crates.io index.
 const UNCHECKED_YANKED: &str = r#"! grep -qE "couldn't (check if the package is yanked|update crates.io index|open crates.io index)" "$RUNNER_TEMP/audit.log""#;
-
-fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-fn read(path: &str) -> String {
-    std::fs::read_to_string(repo().join(path)).unwrap()
-}
-
-fn workflow(name: &str) -> String {
-    read(&format!(".github/workflows/{name}"))
-}
 
 /// Every `packages/*` and `apps/*` directory with a Cargo.toml, in name order.
 fn crate_directories() -> Vec<String> {
