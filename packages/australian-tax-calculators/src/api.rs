@@ -2711,18 +2711,14 @@ pub fn evaluate_payg_withholding(v: &Value) -> Result<Value> {
 }
 
 fn takes_payg_withholding(key: &str) -> bool {
-    matches!(
-        key,
-        "earnings"
-            | "pay_period"
-            | "scale"
-            | "year"
-            | "scope_confirmed"
-            | "foreign_resident"
-            | "tax_offsets"
-            | "medicare_adjustment_children"
-            | "extra_pay_withholding"
-    )
+    PAY_ARGS.iter().any(|(p, _)| *p == key)
+        || matches!(
+            key,
+            "foreign_resident"
+                | "tax_offsets"
+                | "medicare_adjustment_children"
+                | "extra_pay_withholding"
+        )
 }
 
 /// Run one JSON stdin command: the result value, or the refusal message.
