@@ -345,8 +345,8 @@ fn balances(r: &Value) -> Vec<[String; 3]> {
         .map(|p| {
             [
                 s(p, "receivable"),
-                s("contract_liability"),
-                s("contract_asset"),
+                s(p, "contract_liability"),
+                s(p, "contract_asset"),
             ]
         })
         .collect()
