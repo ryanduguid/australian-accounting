@@ -7,11 +7,13 @@
 #![allow(dead_code)]
 
 use std::cell::RefCell;
+use std::ffi::OsString;
 use std::io::{self, Read, Write};
 use std::rc::Rc;
 use std::sync::Once;
 
 use lodgeit_calculator_adapter::argparse::{Namespace, Parser};
+use lodgeit_calculator_adapter::cli::{self, Io};
 use lodgeit_calculator_adapter::contract::{self, Contract};
 use lodgeit_calculator_adapter::pyjson::{self, Json};
 use lodgeit_calculator_adapter::pyops::Exc;
@@ -69,6 +71,35 @@ pub fn live_from(contract: &Contract) -> Vec<Json> {
             ])
         })
         .collect()
+}
+
+/// `cli.main(argv)` with captured streams and no environment, over the given
+/// dialler and sleep. Output reads `\n` for the `\r\n` Windows text-mode
+/// stdout writes.
+pub fn run_with(
+    args: &[&str],
+    dial: &mut dyn Dial,
+    sleep: &mut dyn FnMut(f64) -> Result<(), Exc>,
+) -> (i32, String, String) {
+    let args: Vec<String> = args.iter().map(|a| (*a).to_owned()).collect();
+    let env = |_: &str| -> Option<OsString> { None };
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    let code = cli::run_io(
+        &args,
+        &mut stdout,
+        &mut stderr,
+        &mut Io {
+            env: &env,
+            dial,
+            sleep,
+        },
+    );
+    let decode = |bytes: Vec<u8>| {
+        String::from_utf8(bytes)
+            .expect("UTF-8 output")
+            .replace("\r\n", "\n")
+    };
+    (code, decode(stdout), decode(stderr))
 }
 
 pub fn setup() {

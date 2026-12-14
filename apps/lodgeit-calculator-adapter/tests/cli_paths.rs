@@ -7,14 +7,13 @@
 //! this file starts. The MCP tests were retired with the MCP surface.
 mod support;
 
-use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use lodgeit_calculator_adapter::cli::{self, Io};
+use lodgeit_calculator_adapter::cli;
 use lodgeit_calculator_adapter::client::{self, Outcome, Status};
 use lodgeit_calculator_adapter::decimal::Decimal;
 use lodgeit_calculator_adapter::dial::Net;
@@ -46,26 +45,7 @@ fn path_text(path: &std::path::Path) -> String {
 /// does not sleep. Captured output reads `\n` for the `\r\n` Windows
 /// text-mode stdout writes, as `capsys` does.
 fn run(args: &[&str]) -> (i32, String, String) {
-    let args: Vec<String> = args.iter().map(|a| (*a).to_owned()).collect();
-    let env = |_: &str| -> Option<OsString> { None };
-    let mut sleep = |_: f64| -> Result<(), Exc> { Ok(()) };
-    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
-    let code = cli::run_io(
-        &args,
-        &mut stdout,
-        &mut stderr,
-        &mut Io {
-            env: &env,
-            dial: &mut Net,
-            sleep: &mut sleep,
-        },
-    );
-    let decode = |bytes: Vec<u8>| {
-        String::from_utf8(bytes)
-            .expect("UTF-8 output")
-            .replace("\r\n", "\n")
-    };
-    (code, decode(stdout), decode(stderr))
+    support::run_with(args, &mut Net, &mut |_: f64| -> Result<(), Exc> { Ok(()) })
 }
 
 fn openapi_from(schemas: Json, calculators: &Json) -> Json {
