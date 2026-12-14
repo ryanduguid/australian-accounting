@@ -233,7 +233,7 @@ fn marginal_steps(pay: &AdditionalPay, marginal: &Decimal) -> Result<(Vec<Step>,
         &PER_PERIOD,
         [(&[marginal, &per_year][..], share.clone())],
     ));
-    steps.push(pay.table_step(
+    let pushed = pay.table_step(
         "withholding_on_earnings_and_share",
         "Schedule 7, 'Marginal rate calculation' steps 4 and 5; Schedule 1, 'Using a formula'",
         (
@@ -242,7 +242,8 @@ fn marginal_steps(pay: &AdditionalPay, marginal: &Decimal) -> Result<(Vec<Step>,
             &[&pay.earnings, &share],
         ),
         with_share.clone(),
-    )?);
+    );
+    steps.push(pushed?);
     steps.extend(steps_from(
         &BEFORE_LIMIT,
         [(

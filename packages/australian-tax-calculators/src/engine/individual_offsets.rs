@@ -327,7 +327,7 @@ pub fn disability_expenses_offset(a: &MedicalArgs) -> Result<Value> {
         };
         let excess = at_least_nil(net.sub(&limit)?)?;
         let offset = pct.mul(&excess)?;
-        let mut out = result(
+        let out = result(
             MEDICAL,
             &year,
             vec![
@@ -342,7 +342,8 @@ pub fn disability_expenses_offset(a: &MedicalArgs) -> Result<Value> {
                 rate("threshold", &threshold),
                 rate("percentage", if higher_applies { "0.10" } else { "0.20" }),
             ],
-        )?;
+        );
+        let mut out = out?;
         out["thresholds"] = json!(if family { "family" } else { "singles" });
         out["higher_limit_applies"] = json!(higher_applies);
         out["authorities"] = json!({
