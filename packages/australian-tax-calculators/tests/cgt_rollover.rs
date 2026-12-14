@@ -212,34 +212,25 @@ fn s1_the_act_s_example_and_the_period() {
 
 #[test]
 fn s2_j5_j6_or_neither_at_the_period_s_end() {
-    let j6 = with(
-        rolled(),
-        "replacement_assets",
-        json!([
-            asset("Shop", "2026-03-01", "15000.00", true),
-            asset("Van", "2026-04-01", "9000.00", false)
-        ]),
-    );
-    let r = run("small_business", j6);
+    let replaced = |assets: Value| {
+        run(
+            "small_business",
+            with(rolled(), "replacement_assets", assets),
+        )
+    };
+    let r = replaced(json!([
+        asset("Shop", "2026-03-01", "15000.00", true),
+        asset("Van", "2026-04-01", "9000.00", false)
+    ]));
     assert_eq!(r["cgt_event"], "J6");
     assert_eq!(r["cgt_event_date"], "2027-09-30");
     assert_eq!(amount(&r, "amount_incurred"), "16000.00");
     assert_eq!(amount(&r, "capital_gain_at_period_end"), "4000.00");
     assert!(warned(&r, "115-25(3)"));
-    let j5 = with(
-        rolled(),
-        "replacement_assets",
-        json!([asset("Van", "2026-04-01", "30000.00", false)]),
-    );
-    let r = run("small_business", j5);
+    let r = replaced(json!([asset("Van", "2026-04-01", "30000.00", false)]));
     assert_eq!(r["cgt_event"], "J5");
     assert_eq!(amount(&r, "capital_gain_at_period_end"), "20000.00");
-    let covered = with(
-        rolled(),
-        "replacement_assets",
-        json!([asset("Shop", "2024-09-30", "19000.00", true)]),
-    );
-    let r = run("small_business", covered);
+    let r = replaced(json!([asset("Shop", "2024-09-30", "19000.00", true)]));
     assert_eq!(r["cgt_event"], Value::Null);
     assert_eq!(amount(&r, "amount_incurred"), "20000.00");
     assert_eq!(amount(&r, "capital_gain_at_period_end"), "0.00");
