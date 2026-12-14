@@ -174,15 +174,13 @@ fn each_small_business_limit_by_date_of_first_use() {
             "20000.00",
         ),
     ] {
-        let facts = json!({"year": year, "acquired": acquired, "first_used": used,
+        let mut facts = json!({"year": year, "acquired": acquired, "first_used": used,
             "taxable_use": "1"});
-        let mut facts_below = facts.clone();
-        facts_below["cost"] = json!(below);
-        let r = run(facts_below);
+        facts["cost"] = json!(below);
+        let r = run(facts.clone());
         assert_eq!(outcome(&r), (below, limit, "true"), "{year}");
-        let mut facts_at = facts;
-        facts_at["cost"] = json!(at);
-        assert!(!written_off(facts_at), "{year}");
+        facts["cost"] = json!(at);
+        assert!(!written_off(facts), "{year}");
     }
 }
 
