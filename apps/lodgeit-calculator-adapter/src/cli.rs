@@ -324,12 +324,8 @@ fn remote(
     let config = AdapterConfig {
         enabled: flag(ns, "enable_network") || base.enabled,
         base_url,
-        allowed_hosts: base.allowed_hosts,
         allow_loopback: flag(ns, "allow_loopback") || base.allow_loopback,
-        read_timeout: base.read_timeout,
-        max_response_bytes: base.max_response_bytes,
-        max_attempts: base.max_attempts,
-        ..AdapterConfig::default()
+        ..base
     }
     .checked()?;
     let mut client = Client {
