@@ -31,7 +31,7 @@ impl Check<'_> {
         let table = match table {
             Some(Value::Table(table)) if !first && !table.is_empty() => table,
             _ => {
-                return Err(unreadable(format!(
+                return Err(Stop::Unreadable(format!(
                     "{where_}: pytest in {base} must read its pyproject.toml's pytest table"
                 )));
             }
@@ -50,7 +50,7 @@ impl Check<'_> {
             .filter(|key| !PYTEST_SETTINGS.contains(&key.as_str()))
             .min()
         {
-            return Err(unreadable(format!(
+            return Err(Stop::Unreadable(format!(
                 "{where_}: pytest setting {} is outside the step grammar",
                 repr(unknown)
             )));
@@ -81,7 +81,7 @@ impl Check<'_> {
             .iter()
             .find(|pattern| pattern.contains(['/', '\\']))
         {
-            return Err(unreadable(format!(
+            return Err(Stop::Unreadable(format!(
                 "{where_}: python_files pattern {} is outside the step grammar",
                 repr(pattern)
             )));
@@ -115,7 +115,7 @@ impl Check<'_> {
         depth: usize,
     ) -> Result<BTreeSet<String>, Stop> {
         if directory.contains("${{") {
-            return Err(unreadable(format!(
+            return Err(Stop::Unreadable(format!(
                 "{where_}: cannot resolve the working directory {}",
                 repr(directory)
             )));
@@ -182,7 +182,7 @@ impl Check<'_> {
         // npm runs preNAME before NAME and postNAME after it.
         for hook in [format!("pre{name}"), format!("post{name}")] {
             if scripts.contains_key(&hook) {
-                return Err(unreadable(format!(
+                return Err(Stop::Unreadable(format!(
                     "{where_}: npm script {} is outside the step grammar",
                     repr(&hook)
                 )));
@@ -202,7 +202,7 @@ impl Check<'_> {
             as_command(&py_split(script).join(" "))
         };
         let Some(single) = single else {
-            return Err(unreadable(format!(
+            return Err(Stop::Unreadable(format!(
                 "{where_}: npm script {} {} is outside the step grammar (one command)",
                 repr(name),
                 repr(script)
@@ -262,10 +262,10 @@ pub(super) fn collected(path: &str, base: &str, tracked: &BTreeSet<&str>) -> boo
     let parts: Vec<&str> = relative.split('/').collect();
     for index in 1..parts.len() {
         let directory = join(base, &parts[..index].join("/"));
-        let part = casefold(parts[index - 1]);
+        let part = parts[index - 1].to_lowercase();
         if PYTEST_SKIPPED
             .iter()
-            .any(|name| fnmatch(&part, &casefold(name)))
+            .any(|name| fnmatch(&part, &name.to_lowercase()))
         {
             return false;
         }

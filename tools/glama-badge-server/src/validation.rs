@@ -143,13 +143,10 @@ pub(super) fn path_data(node: Node<'_, '_>) -> Result<()> {
         "Unsupported path data",
     )?;
     let mut drawing = false;
-    let mut count = 0;
-    for result in PathParser::from(data) {
+    for (index, result) in PathParser::from(data).enumerate() {
         let segment = result.map_err(|_| InvalidBadge("Malformed SVG path"))?;
-        count += 1;
-        require(count <= 2048, "Path exceeds segment limit")?;
-        let valid = segment_bounded(segment);
-        require(valid, "Path coordinates exceed bounds")?;
+        require(index < 2048, "Path exceeds segment limit")?;
+        require(segment_bounded(segment), "Path coordinates exceed bounds")?;
         drawing |= !matches!(
             segment,
             PathSegment::MoveTo { .. } | PathSegment::ClosePath { .. }
@@ -310,12 +307,11 @@ fn ownership(body: &[Node<'_, '_>]) -> Result<bool> {
     leaf(body[1], "path", &["d", "fill", "fill-rule"])?;
     attribute_is(body[1], "d", FRAME)?;
     attribute_is(body[1], "fill-rule", "evenodd")?;
-    let verified = match (body[0].attribute("fill"), body[1].attribute("fill")) {
-        (Some("#0e1618"), Some("#1b2326")) => false,
-        (Some("#131d2e"), Some("#21365a")) => true,
-        _ => return Err(InvalidBadge("Unknown ownership palette")),
-    };
-    Ok(verified)
+    match (body[0].attribute("fill"), body[1].attribute("fill")) {
+        (Some("#0e1618"), Some("#1b2326")) => Ok(false),
+        (Some("#131d2e"), Some("#21365a")) => Ok(true),
+        _ => Err(InvalidBadge("Unknown ownership palette")),
+    }
 }
 
 fn unlisted_brand<'a, 'i>(
@@ -425,10 +421,7 @@ pub(super) fn validate<'a, 'i>(root: Node<'a, 'i>) -> Result<Badge<'a, 'i>> {
     let body = &children[metadata_count..];
     require(body.len() >= 4, "Incomplete badge body")?;
     let verified = ownership(body)?;
-    let defs = *body
-        .last()
-        .ok_or(InvalidBadge("Missing glyph definitions"))?;
-    definitions(defs, root)?;
+    definitions(body[body.len() - 1], root)?;
     let (grades, health, brand, inline_logo) = if metadata_count == 1 {
         let brand = unlisted_brand(body, children[0], verified)?;
         (Vec::new(), Vec::new(), brand, None)

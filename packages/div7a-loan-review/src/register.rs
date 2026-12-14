@@ -317,12 +317,8 @@ pub fn review_register(
                 None,
             )?)
         };
-        if !mode.myr_only {
-            match gate.verdict {
-                "COMPLYING" => bump(&mut summary, "COMPLYING"),
-                "NOT_COMPLYING" => bump(&mut summary, "NOT_COMPLYING"),
-                _ => {}
-            }
+        if !mode.myr_only && ["COMPLYING", "NOT_COMPLYING"].contains(&gate.verdict) {
+            bump(&mut summary, gate.verdict);
         }
         let mut undecided = gate.verdict == "UNKNOWN" && !mode.myr_only;
         if let Some(myr) = &myr {

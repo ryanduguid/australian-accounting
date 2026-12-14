@@ -11,9 +11,7 @@ pub(super) fn child<'a, 'i>(
     node: roxmltree::Node<'a, 'i>,
     tag: &str,
 ) -> Option<roxmltree::Node<'a, 'i>> {
-    node.children().find(|n| {
-        n.is_element() && n.tag_name().namespace().is_none() && n.tag_name().name() == tag
-    })
+    node.children().find(|n| tagged(*n, tag))
 }
 pub(super) fn tagged(node: roxmltree::Node<'_, '_>, tag: &str) -> bool {
     node.is_element() && node.tag_name().namespace().is_none() && node.tag_name().name() == tag

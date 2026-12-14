@@ -6,13 +6,13 @@ use super::*;
 use sha2::{Digest, Sha256};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-struct Tree(PathBuf);
+pub(super) struct Tree(pub(super) PathBuf);
 impl Drop for Tree {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
     }
 }
-fn scratch(label: &str) -> PathBuf {
+pub(super) fn scratch(label: &str) -> PathBuf {
     static NEXT: AtomicU64 = AtomicU64::new(0);
     let parent = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("target")
@@ -91,10 +91,7 @@ fn write_file(path: &Path, entry: &Value, blobs: &Value) {
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     let raw = bytes(&blobs[entry["blob"].as_str().unwrap()]);
     assert_eq!(
-        Sha256::digest(&raw)
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect::<String>(),
+        payday_super_checker::rates::hex(&Sha256::digest(&raw)),
         entry["blob"].as_str().unwrap()
     );
     fs::write(path, raw).unwrap();

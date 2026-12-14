@@ -103,7 +103,7 @@ impl Releaser<'_> {
     }
 
     pub(super) fn check(&mut self, component: &str, sha: &str) -> Result<Plan, String> {
-        if !is_component(component) {
+        if !crate::package::package_name(component) {
             return Err(format!("{} is not a component name", repr(component)));
         }
         let Some(workflow) =
@@ -270,16 +270,6 @@ fn trusted_runs<'v>(listing: &'v Value, sha: &str) -> Result<Vec<&'v Value>, Str
         }
     }
     Ok(runs)
-}
-
-/// `[a-z0-9]+(?:-[a-z0-9]+)*`.
-fn is_component(name: &str) -> bool {
-    name.split('-').all(|part| {
-        !part.is_empty()
-            && part
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
-    })
 }
 
 /// `(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}`.

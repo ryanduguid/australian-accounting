@@ -181,13 +181,13 @@ impl Extract {
         let Some(rows) = self.products.get(usi) else {
             return Some("not_listed");
         };
-        let in_date: Vec<&Product> = rows
-            .iter()
-            .filter(|p| p.from <= as_at && as_at <= p.to)
-            .collect();
-        if in_date.iter().any(|p| p.restricted) {
+        let in_date = || {
+            rows.iter()
+                .filter(move |p| p.from <= as_at && as_at <= p.to)
+        };
+        if in_date().any(|p| p.restricted) {
             Some("restricted")
-        } else if !in_date.is_empty() {
+        } else if in_date().next().is_some() {
             None
         } else if rows.iter().any(|p| p.to < as_at) {
             Some("end_dated")

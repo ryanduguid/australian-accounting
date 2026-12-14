@@ -34,14 +34,7 @@ fn value(text: &str) -> Json {
 fn shown(got: R<String>) -> String {
     match got {
         Ok(text) => text,
-        Err(e) => {
-            let text: String = e
-                .text
-                .iter()
-                .map(|&c| char::from_u32(c).unwrap_or(char::REPLACEMENT_CHARACTER))
-                .collect();
-            format!("!{}: {text}", e.name())
-        }
+        Err(e) => format!("!{}: {}", e.name(), pyvalue::points_lossy(&e.text)),
     }
 }
 

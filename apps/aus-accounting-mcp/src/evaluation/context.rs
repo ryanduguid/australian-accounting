@@ -13,8 +13,7 @@ use tokio::process::{Child, Command};
 
 const SCOPE: &str = "aus-accounting://scope";
 
-fn schema(value: serde_json::Value) -> Result<String, String> {
-    let mut value = value;
+fn schema(mut value: serde_json::Value) -> Result<String, String> {
     value.sort_all_objects();
     let pretty = serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?;
     // Python's json.dumps uses ensure_ascii=True, including UTF-16 surrogate pairs.
@@ -85,8 +84,7 @@ where
         result
     })
     .await
-    .map_err(|_| "native server context timed out".to_owned())
-    .and_then(|r| r)
+    .map_err(|_| "native server context timed out".to_owned())?
 }
 async fn reap(child: &mut Child) -> Result<(), String> {
     // Always reap the owned child, including failed handshakes and request timeouts.

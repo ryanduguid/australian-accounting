@@ -6,7 +6,7 @@
 //! strings, files are paths, and a dataset is a year (with an optional data
 //! directory) or JSON text. Results mirror the Python objects' fields.
 
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use crate::Failure;
 use crate::csvsafe::guard;
@@ -275,10 +275,6 @@ fn comparison_json(c: &Comparison) -> Value {
     })
 }
 
-fn map_value(m: Map<String, Value>) -> Value {
-    Value::Object(m)
-}
-
 /// Run one JSON stdin command: the result value, or the refusal message.
 /// `json.loads` refuses an integer token of more than 4,300 digits, as
 /// `int(text)` does under Python's default limit.
@@ -474,14 +470,14 @@ pub fn evaluate(command: &str, v: &Value) -> Result<Value> {
             match optional_text(v, "output")?.unwrap_or("comparison") {
                 "comparison" => Ok(comparison_json(&comparison)),
                 "to_dict" => report::to_dict(&comparison, unreviewed_json.unwrap_or(json!(0)))
-                    .map(map_value)
+                    .map(Value::Object)
                     .map_err(failure),
                 "evidenced" => report::to_evidenced_dict(
                     &comparison,
                     &output_supplied.unwrap_or_default(),
                     unreviewed_json.unwrap_or(Value::Null),
                 )
-                .map(map_value)
+                .map(Value::Object)
                 .map_err(failure),
                 "text" => report::render_text(
                     &comparison,

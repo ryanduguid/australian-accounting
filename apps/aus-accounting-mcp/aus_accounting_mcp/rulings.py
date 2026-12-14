@@ -42,11 +42,11 @@ from typing import Any, Iterator
 
 from .corpus import (
     MAX_CORPUS_BYTES,
+    MAX_OFFSET,
     _holds,
     _joined,
     _linked,
     _matcher,
-    _page,
     _parts,
     _query_words,
     _row,
@@ -56,6 +56,7 @@ from .corpus import (
     _tier,
 )
 from .errors import NOT_CONFIGURED, InputError
+from .paging import page
 
 ROOT_VARIABLE = "AUS_ACCOUNTING_RULINGS_ROOT"
 SEARCH_TEXT_CHARS = 1200
@@ -541,13 +542,13 @@ def search_rulings(
 
     best = heapq.nsmallest(offset + limit + 1, ranked(), key=lambda item: item[:2])
     matches = [entry for _, _, entry in best[offset:offset + limit]]
-    page = _page(
-        matches, offset + limit, _provenance(catalogue),
-        has_more=len(best) > offset + limit, notice=NOTICE,
+    result = page(
+        matches, offset + limit, has_more=len(best) > offset + limit, notice=NOTICE,
+        max_offset=MAX_OFFSET, corpus=_provenance(catalogue),
     )
-    if not page["matches"] and not offset:
-        page["notice"] += " " + NO_MATCH_HINT
-    return page
+    if not result["matches"] and not offset:
+        result["notice"] += " " + NO_MATCH_HINT
+    return result
 
 
 def census() -> dict[str, Any]:

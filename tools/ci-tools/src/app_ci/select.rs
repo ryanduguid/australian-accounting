@@ -214,7 +214,7 @@ pub fn select_crates(paths: &[String], root: &Path) -> Result<CrateSelection, St
     let deps = if paths.is_empty() {
         None
     } else {
-        crate_dependencies(root, true)?
+        crate_dependencies(root)?
     };
     let direct = deps
         .as_ref()
@@ -340,11 +340,8 @@ fn parity_scope(
 /// Each crate's local crates, linked by path or named in candidate-files; None
 /// when a path dependency or candidate file escapes the listed crates, so
 /// callers fail closed and run every crate.
-pub fn crate_dependencies(
-    root: &Path,
-    ci_yml: bool,
-) -> Result<Option<BTreeMap<String, BTreeSet<String>>>, Stop> {
-    let listed = crates(root, ci_yml)?;
+pub fn crate_dependencies(root: &Path) -> Result<Option<BTreeMap<String, BTreeSet<String>>>, Stop> {
+    let listed = crates(root, true)?;
     let mut dirs = Vec::new();
     let mut prefixes = Vec::new();
     for row in &listed {

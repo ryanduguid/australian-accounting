@@ -140,7 +140,7 @@ fn citing_entry(row: &Value, hits: &[(usize, usize)], cap: usize) -> Value {
 fn scan_index(
     path: &Path,
     target: &Target<'_>,
-    found: &mut Vec<(usize, usize, Value)>,
+    found: &mut Vec<(usize, Value)>,
 ) -> Result<(), String> {
     for row in Rows::open_some(path, target.variants, Some(1)).map_err(|_| READ_ERROR)? {
         let citing = row.map_err(|_| READ_ERROR)?;
@@ -160,8 +160,7 @@ fn scan_index(
         );
         if !hits.is_empty() {
             let key = priority(target.context, &citing);
-            let order = found.len();
-            found.push((key, order, citing_entry(&citing, &hits, target.cap)));
+            found.push((key, citing_entry(&citing, &hits, target.cap)));
         }
     }
     Ok(())
@@ -210,10 +209,10 @@ pub(super) fn cited_by(context: &Context, input: &Value) -> Result<Value, String
         bounded_size(context, &path, &mut size)?;
         scan_index(&path, &target, &mut found)?;
     }
-    found.sort_by_key(|(p, order, _)| (*p, *order));
+    found.sort_by_key(|(p, _)| *p);
     let limit = input["limit"].as_u64().unwrap() as usize;
     let has_more = found.len() > limit;
-    let cited_by: Vec<_> = found.into_iter().take(limit).map(|(_, _, e)| e).collect();
+    let cited_by: Vec<_> = found.into_iter().take(limit).map(|(_, e)| e).collect();
     Ok(json!({
         "provision": {
             "row_id": string(&row, "row_id"),

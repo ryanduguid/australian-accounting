@@ -32,12 +32,6 @@ const EXIT_OK: i32 = 0;
 const EXIT_ERROR: i32 = 1;
 const EXIT_OUTSIDE: i32 = 2;
 const EXIT_UNREVIEWED: i32 = 3;
-/// The ratios only the ATO's industry pages publish ranges for, in report order.
-const OTHER_RATIO_KEYS: [&str; 3] = [
-    "labour_to_turnover",
-    "rent_to_turnover",
-    "motor_vehicle_to_turnover",
-];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Takes {
@@ -1060,7 +1054,7 @@ fn cmd_show(parsed: &Parsed, s: &mut Streams) -> Result<i32, Failure> {
     s.out("");
     for band in &bt.bands {
         s.out(&format!("  {}", band.label));
-        for name in RATIO_KEYS.iter().chain(&OTHER_RATIO_KEYS) {
+        for name in &report::RATIO_ORDER {
             let label = ratio_label(name);
             match band.ratio(name) {
                 None => {

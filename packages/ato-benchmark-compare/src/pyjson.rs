@@ -20,8 +20,6 @@ pub enum Json {
     Object(Vec<(String, Json)>),
 }
 
-impl Json {}
-
 /// Why a JSON text could not be read, rendered as Python's exception.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DecodeError(pub String);

@@ -151,11 +151,7 @@ def _dataset(
         "tools": tools,
         "engine": engine,
         "engine_version": _installed(engine) or UNKNOWN,
-        "effective_periods": facts["effective_periods"],
-        "sources": facts["sources"],
-        "retrieved": facts["retrieved"],
-        "source_checked": facts["source_checked"],
-        "provenance": facts["provenance"],
+        **facts,
     }
 
 

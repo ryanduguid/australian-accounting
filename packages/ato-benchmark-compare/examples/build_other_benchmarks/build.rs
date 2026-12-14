@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::Path;
 
-use ato_benchmark_compare::dataset::{canonical_digest, normalise};
+use ato_benchmark_compare::dataset::{PAGE_RATIO_KEYS, canonical_digest, normalise};
 use ato_benchmark_compare::py::{is_space, repr_str};
 use serde_json::{Map, Value, json};
 
@@ -17,12 +17,6 @@ use crate::page::{ParsedPage, parse_page};
 use crate::shared::sha256_hex;
 use crate::text::{Error, decimal_eq, label_key, py_repr_list, py_repr_obj, py_repr_pair, slug};
 
-const OTHER_KEYS: [&str; 4] = [
-    "cost_of_sales_to_turnover",
-    "labour_to_turnover",
-    "rent_to_turnover",
-    "motor_vehicle_to_turnover",
-];
 const TITLE_SUFFIX: &str = " | Australian Taxation Office";
 const MAX_EXCLUDED: usize = 5;
 const ADDRESS_ALIASES: [(&str, &str); 2] = [
@@ -152,7 +146,7 @@ fn other_bands(page: &ParsedPage, bands: &[Value]) -> Vec<Value> {
     for (position, band) in bands.iter().enumerate() {
         let mut entry = Map::new();
         entry.insert("band".into(), band["band"].clone());
-        for key in OTHER_KEYS {
+        for key in PAGE_RATIO_KEYS {
             let cell = other
                 .get(key)
                 .and_then(|vals| vals.get(position))
@@ -471,7 +465,7 @@ pub fn count_filled_ranges(built: &Value) -> usize {
         .into_iter()
         .flatten()
         .flat_map(|e| e["turnover_bands"].as_array().into_iter().flatten())
-        .flat_map(|band| OTHER_KEYS.iter().map(move |k| &band[*k]))
+        .flat_map(|band| PAGE_RATIO_KEYS.iter().map(move |k| &band[*k]))
         .filter(|v| !v.is_null())
         .count()
 }

@@ -26,10 +26,7 @@ fn original_behaviour_record_is_complete_and_bound_to_its_reviewed_sources() {
         let bytes =
             std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path)).unwrap();
         assert_eq!(
-            Sha256::digest(bytes)
-                .iter()
-                .map(|byte| format!("{byte:02x}"))
-                .collect::<String>(),
+            payday_super_checker::rates::hex(&Sha256::digest(bytes)),
             expected.as_str().unwrap(),
             "{relative}: re-review changed original assertions"
         );

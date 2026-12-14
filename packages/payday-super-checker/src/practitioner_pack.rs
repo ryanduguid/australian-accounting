@@ -299,14 +299,16 @@ fn checked_days_late(source_row: &str, days_text: &str, exposed: bool) -> Result
     Ok(days_late)
 }
 
+/// The position of a column in the expected report header.
+fn column(name: &str) -> usize {
+    EXPECTED_REPORT_HEADER
+        .iter()
+        .position(|h| *h == name)
+        .expect("a column")
+}
+
 fn parse_data_row(values: &[String], seen: &mut BTreeSet<String>) -> Result<ReportRow> {
-    let get = |field: &str| -> &str {
-        let i = EXPECTED_REPORT_HEADER
-            .iter()
-            .position(|h| *h == field)
-            .expect("a column");
-        &values[i]
-    };
+    let get = |field: &str| values[column(field)].as_str();
     let row_text = get("row");
     let source_row = checked_source_row(row_text, seen)?;
     let verdict = get("verdict");
@@ -488,16 +490,9 @@ fn check_note_rows(note_rows: &[usize], body_len: usize, source: &str) -> Result
 
 /// The producer's provenance text from the one terminal NOTE row.
 fn terminal_notes<'a>(body: &'a [Vec<String>], source: &str) -> Result<&'a String> {
-    let field = |values: &[String], name: &str| -> usize {
-        let _ = values;
-        EXPECTED_REPORT_HEADER
-            .iter()
-            .position(|h| *h == name)
-            .expect("a column")
-    };
     let is_terminal_note = |values: &Vec<String>| {
-        values[field(values, "row")].is_empty()
-            && values[field(values, "employee_id")] == "NOTE"
+        values[column("row")].is_empty()
+            && values[column("employee_id")] == "NOTE"
             && EXPECTED_REPORT_HEADER
                 .iter()
                 .zip(values)
@@ -511,12 +506,8 @@ fn terminal_notes<'a>(body: &'a [Vec<String>], source: &str) -> Result<&'a Strin
         .collect();
     check_note_rows(&note_rows, body.len(), source)?;
     let note = &body[body.len() - 1];
-    let notes = &note[field(note, "notes")];
-    let unexpected = EXPECTED_REPORT_HEADER
-        .iter()
-        .zip(note)
-        .any(|(h, v)| *h != "employee_id" && *h != "notes" && !v.is_empty());
-    if unexpected || pytext::strip(notes).is_empty() {
+    let notes = &note[column("notes")];
+    if pytext::strip(notes).is_empty() {
         return Err(pack_error(format!(
             "{source} has a malformed terminal NOTE row"
         )));

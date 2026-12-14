@@ -139,10 +139,7 @@ pub(super) fn questions(bytes: &[u8]) -> Result<String, String> {
         .collect())
 }
 fn digest_hex(bytes: &[u8]) -> String {
-    Sha256::digest(bytes)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
+    payday_super_checker::rates::hex(&Sha256::digest(bytes))
 }
 fn unknown_questions(recorded: &IndexMap<String, Json>, references: &[Reference]) -> Vec<String> {
     let ids: BTreeSet<_> = references.iter().map(|r| r.id.as_str()).collect();

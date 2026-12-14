@@ -606,7 +606,7 @@ impl Parser {
             Some(action_name(action)),
             format!(
                 "invalid choice: {}{suggestion} (choose from {})",
-                pytext::repr_os(value),
+                pytext::repr(value),
                 quoted.join(", ")
             ),
         ))
@@ -807,7 +807,7 @@ impl Parser {
                     if sep.as_deref().is_some_and(|s| !s.is_empty()) || arg.starts_with('-') {
                         return Err(Fail::Arg(ArgError(
                             Some(action_name(act)),
-                            format!("ignored explicit argument {}", pytext::repr_os(&arg)),
+                            format!("ignored explicit argument {}", pytext::repr(&arg)),
                         )));
                     }
                     action_tuples.push((index, vec![], option_string.clone()));
@@ -841,7 +841,7 @@ impl Parser {
                 } else {
                     return Err(Fail::Arg(ArgError(
                         Some(action_name(act)),
-                        format!("ignored explicit argument {}", pytext::repr_os(&arg)),
+                        format!("ignored explicit argument {}", pytext::repr(&arg)),
                     )));
                 }
             } else {

@@ -150,18 +150,20 @@ def _format_context(instructions: str, tools: list[Any], scope_text: str) -> str
         # ceiling, that an omitted bucket is not an established zero, how the
         # pages of a listing continue. A run scored against a trimmed
         # definition would measure a server that is not this one.
-        lines.append(f"## {tool.name}" + (f" ({tool.title})" if tool.title else ""))
-        lines.append("")
-        lines.append((tool.description or "").strip())
-        lines.append("")
-        lines.append("Input schema:")
-        lines.append("")
-        lines.append(json.dumps(tool.input_schema, indent=2, sort_keys=True))
-        lines.append("")
-        lines.append("Output schema:")
-        lines.append("")
-        lines.append(json.dumps(tool.output_schema, indent=2, sort_keys=True))
-        lines.append("")
+        lines.extend([
+            f"## {tool.name}" + (f" ({tool.title})" if tool.title else ""),
+            "",
+            (tool.description or "").strip(),
+            "",
+            "Input schema:",
+            "",
+            json.dumps(tool.input_schema, indent=2, sort_keys=True),
+            "",
+            "Output schema:",
+            "",
+            json.dumps(tool.output_schema, indent=2, sort_keys=True),
+            "",
+        ])
     lines.extend([
         "# Preloaded scope resource", "", "aus-accounting://scope", "",
         scope_text, "",

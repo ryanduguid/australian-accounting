@@ -5,20 +5,17 @@
 //! The crate listing behind `app-ci select crates`, with the crate lister's cases from
 //! tests/test_rust_engine.py and the refusals of manifests CI cannot read.
 
+mod common;
+
 use std::path::Path;
 use std::process::Command;
 
 use ci_tools::app_ci::PACKAGES;
 use ci_tools::crates::{self, Stop};
+use common::{Closed, repo, write};
 use tempfile::TempDir;
 
 const ENGINE: &str = "[package]\nname = \"engine\"\n";
-
-fn write(root: &Path, path: &str, text: &str) {
-    let path = root.join(path);
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(path, text).unwrap();
-}
 
 /// A checkout holding packages/engine with this manifest and these sources.
 fn engine(manifest: &str, sources: &[&str]) -> TempDir {
@@ -332,19 +329,6 @@ fn the_umbrella_manifest_must_be_readable() {
     );
 }
 
-/// A stream that refuses every write.
-struct Closed;
-
-impl std::io::Write for Closed {
-    fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
-        Err(std::io::Error::other("closed"))
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
 #[test]
 fn a_closed_stdout_fails() {
     let checkout = engine(ENGINE, &["src/main.rs"]);
@@ -413,10 +397,6 @@ fn a_linked_name_holding_a_control_character_is_refused() {
             )))
         );
     }
-}
-
-fn repo() -> std::path::PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
 /// One input of a listed crate's row.

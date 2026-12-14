@@ -30,12 +30,11 @@ fn directories(context: &Context) -> Result<Vec<PathBuf>, String> {
         if entry.file_name().to_string_lossy().starts_with('.')
             || linked(&path).unwrap_or(true)
             || !path.is_dir()
+            || !is_run(&path)
         {
             continue;
         }
-        if is_run(&path) {
-            runs.push(path);
-        }
+        runs.push(path);
         let maximum = context.limit("MAX_RUNS", 500);
         if runs.len() > maximum {
             return Err(format!(

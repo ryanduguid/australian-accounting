@@ -8,12 +8,9 @@
 # Requires just and uv:
 #     uv tool install rust-just
 #
-# Component directory : the import package it owns. Adding a component means
-# adding it here and to tests/test_boundaries.py.
-components := trim(replace('''
-packages/lodgment-calendar:lodgmentcalendar
-apps/aus-accounting-mcp:aus_accounting_mcp
-''', "\n", " "))
+# Component directories. Adding a component means adding it here and to
+# tests/test_boundaries.py.
+components := "packages/lodgment-calendar apps/aus-accounting-mcp"
 
 # List the available recipes.
 default:
@@ -34,8 +31,7 @@ python-test: setup
     set -euo pipefail
     echo "==> repository boundaries"
     uv run --no-sync python -m unittest -v tests/test_boundaries.py tests/test_shared_blocks.py
-    for entry in {{ components }}; do
-        directory="${entry%%:*}"
+    for directory in {{ components }}; do
         echo "==> ${directory}"
         (cd "${directory}" && uv run --no-sync pytest -q)
     done
@@ -44,8 +40,7 @@ python-test: setup
 lint: setup rust-lint
     #!/usr/bin/env bash
     set -euo pipefail
-    for entry in {{ components }}; do
-        directory="${entry%%:*}"
+    for directory in {{ components }}; do
         echo "==> ${directory}"
         (cd "${directory}" && uv run --no-sync ruff check .)
     done
@@ -54,8 +49,7 @@ lint: setup rust-lint
 typecheck: setup
     #!/usr/bin/env bash
     set -euo pipefail
-    for entry in {{ components }}; do
-        directory="${entry%%:*}"
+    for directory in {{ components }}; do
         echo "==> ${directory}"
         (cd "${directory}" && uv run --no-sync pyright)
     done

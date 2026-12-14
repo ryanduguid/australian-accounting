@@ -8,7 +8,7 @@
 
 use std::collections::BTreeMap;
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use chrono::{Days, NaiveDate};
 use flate2::Crc;
@@ -373,9 +373,7 @@ impl Workbook {
     }
 }
 
-pub fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
+pub use crate::common::repo;
 
 pub fn assert_clean_workbook(book: &Workbook, expected_sheets: &[&str], table_cols: &[&str]) {
     let bad: Vec<&String> = book

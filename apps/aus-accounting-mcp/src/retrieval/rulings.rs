@@ -77,17 +77,10 @@ fn count(value: &Value) -> Option<BigInt> {
     }
 }
 fn withdrawal(row: &Value) -> Result<(String, String), String> {
-    let status = row.get("withdrawal_status").unwrap_or(&Value::Null);
-    let status = if row.get("withdrawal_status").is_none() {
-        Some("UNKNOWN")
-    } else {
-        status.as_str()
-    };
-    let notice = if row.get("withdrawal_notice").is_none() {
-        Some("")
-    } else {
-        row["withdrawal_notice"].as_str()
-    };
+    let status = row
+        .get("withdrawal_status")
+        .map_or(Some("UNKNOWN"), Value::as_str);
+    let notice = row.get("withdrawal_notice").map_or(Some(""), Value::as_str);
     match (status, notice) {
         (Some(status @ ("UNKNOWN" | "NOTICE_PRESENT")), Some(notice))
             if (status == "NOTICE_PRESENT") == !notice.trim_matches(py::is_space).is_empty() =>

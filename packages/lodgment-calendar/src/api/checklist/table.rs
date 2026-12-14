@@ -12,37 +12,33 @@ pub(super) struct Source {
     pub(super) updated: &'static str,
 }
 
-const ATO: &str = "https://www.ato.gov.au/businesses-and-organisations/";
-const BAS: &str = "preparing-lodging-and-paying/business-activity-statements-bas/";
-const GST_BAS: &str = "gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/";
-
 pub(super) const METHODS: Source = Source {
-    url: "goods-and-services-tax-gst/gst-reporting-methods",
+    url: "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/goods-and-services-tax-gst/gst-reporting-methods",
     section: "Simpler BAS; Full reporting method ($10 million or more)",
     updated: "15 April 2021",
 };
 pub(super) const FULL: Source = Source {
-    url: "choose-a-method-to-complete-your-bas",
+    url: "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/choose-a-method-to-complete-your-bas",
     section: "Calculation worksheet method; Accounts method",
     updated: "14 September 2026",
 };
 pub(super) const BASIS: Source = Source {
-    url: "identify-your-accounting-basis",
+    url: "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/identify-your-accounting-basis",
     section: "Accounting on a cash basis; Accounting on a non-cash basis (accruals)",
     updated: "14 September 2026",
 };
 pub(super) const SUMMARY: Source = Source {
-    url: "complete-your-bas/step-5-summary",
+    url: "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-5-summary",
     section: "1A GST on sales or GST instalment; 1B GST on purchases",
     updated: "9 September 2026",
 };
 pub(super) const CHECK: Source = Source {
-    url: "complete-your-bas/step-6-check",
+    url: "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/complete-your-bas/step-6-check",
     section: "Check your BAS before lodging; Record keeping",
     updated: "9 September 2026",
 };
 pub(super) const PAYGW: Source = Source {
-    url: "pay-as-you-go-payg-withholding",
+    url: "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/pay-as-you-go-payg-withholding",
     section: "How to complete your activity statement labels",
     updated: "1 May 2025",
 };
@@ -52,22 +48,22 @@ pub(super) const PAYGI: Source = Source {
     updated: "9 January 2023",
 };
 pub(super) const FBT: Source = Source {
-    url: "fringe-benefits-tax-fbt-instalment",
+    url: "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/fringe-benefits-tax-fbt-instalment",
     section: "F1 – ATO instalment amount; F2, F3, F4 – Varying your instalment amount; 6A; 6B",
     updated: "1 May 2025",
 };
 pub(super) const FUEL: Source = Source {
-    url: "fuel-tax-credits/how-to-complete-your-activity-statement-labels",
+    url: "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/fuel-tax-credits/how-to-complete-your-activity-statement-labels",
     section: "7D – Fuel tax credit",
     updated: "1 May 2025",
 };
 pub(super) const LCT: Source = Source {
-    url: "luxury-car-tax-lct",
+    url: "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/luxury-car-tax-lct",
     section: "How to complete your activity statement labels",
     updated: "1 May 2025",
 };
 pub(super) const WET: Source = Source {
-    url: "wine-equalisation-tax-wet",
+    url: "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/wine-equalisation-tax-wet",
     section: "How to complete your activity statement labels",
     updated: "1 May 2025",
 };
@@ -99,20 +95,8 @@ pub(super) const BUSINESS_DAY: Source = Source {
     updated: LAW_UNDATED,
 };
 
-/// The ATO pages a `Source` names by a short path sit under one of 3 roots.
-fn url(source: &Source) -> String {
-    let path = source.url;
-    if path.starts_with("https://") {
-        path.into()
-    } else if [FULL.url, BASIS.url, SUMMARY.url, CHECK.url].contains(&path) {
-        format!("{ATO}{GST_BAS}{path}")
-    } else {
-        format!("{ATO}{BAS}{path}")
-    }
-}
-
 pub(super) fn cite(source: &Source) -> Value {
-    json!({"url":url(source),"section":source.section,"page_updated":source.updated,"read":READ})
+    json!({"url":source.url,"section":source.section,"page_updated":source.updated,"read":READ})
 }
 
 /// One checklist row: id, obligation, step, labels, text and source.

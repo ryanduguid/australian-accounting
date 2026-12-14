@@ -34,11 +34,7 @@ impl std::error::Error for InvalidBadge {}
 type Result<T> = std::result::Result<T, InvalidBadge>;
 
 fn require(condition: bool, message: &'static str) -> Result<()> {
-    if condition {
-        Ok(())
-    } else {
-        Err(InvalidBadge(message))
-    }
+    condition.then_some(()).ok_or(InvalidBadge(message))
 }
 
 fn write_body_node(output: &mut String, node: &Node<'_, '_>, badge: &Badge<'_, '_>) -> Result<()> {

@@ -7,8 +7,9 @@
 //! release's pin checks and the registry readback. Moved from
 //! tests/test_release_checks.py; tests/release.rs holds each caller's checks.
 
-use std::path::{Path, PathBuf};
+mod common;
 
+use common::{read, repo, workflow};
 use regex::Regex;
 
 const CALENDAR: &str = "release-lodgment-calendar.yml";
@@ -30,13 +31,10 @@ const MCP_RELEASE: &str = "release-aus-accounting-mcp.yml";
 // that each pin Dependabot maintains reads @<sha> # v<version>.
 const CALCULATORS_RELEASE: &str = r#"name: Release australian-tax-calculators
 
-# Binary release for packages/australian-tax-calculators. The namespaced tag
-# australian-tax-calculators/vX.Y.Z selects exactly this crate: the reusable
-# release-policy workflow binds the tag, the crate directory, VERSION, the
-# literal Cargo.toml version, the RELEASE_NOTES.md header, Cargo.lock and the
-# main commit before it builds the Linux and Windows executables, attests them
-# and publishes the immutable GitHub release. The wheels job then wraps those 2
-# attested executables, byte for byte, in wheels of the PyPI distribution
+# Binary release for packages/australian-tax-calculators on
+# australian-tax-calculators/vX.Y.Z tags. CONTRIBUTING.md's Releases section
+# lists what release-policy checks. The wheels job then wraps the 2 attested
+# Linux and Windows executables, byte for byte, in wheels of the PyPI distribution
 # australian-tax-calculators, and the pypi job publishes those wheels through
 # its trusted publisher without checking out or building anything. Nothing
 # goes to crates.io.
@@ -195,18 +193,6 @@ jobs:
 "#;
 /// The only form Dependabot rewrites: a full commit SHA and its version comment.
 const ACTION_PIN: &str = r"(?m)^( *(?:- )?uses: [^\s@]+)@[0-9a-f]{40} # v[0-9]+(?:\.[0-9]+)*$";
-
-fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-fn read(path: &str) -> String {
-    std::fs::read_to_string(repo().join(path)).unwrap()
-}
-
-fn workflow(name: &str) -> String {
-    read(&format!(".github/workflows/{name}"))
-}
 
 fn toml_at(path: &str) -> toml::Table {
     toml::from_str(&read(path)).unwrap()

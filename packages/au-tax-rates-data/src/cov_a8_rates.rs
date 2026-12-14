@@ -8,14 +8,8 @@
 
 use super::*;
 
-/// A new, empty folder under the crate's `target/` for one test.
 fn folder(name: &str) -> PathBuf {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("target")
-        .join(format!("cov-a8-{}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&path);
-    std::fs::create_dir_all(&path).expect("test folder");
-    path
+    crate::pypath::test_folder(&format!("cov-a8-{name}"))
 }
 
 fn exc_pair(e: Exc) -> (&'static str, String) {

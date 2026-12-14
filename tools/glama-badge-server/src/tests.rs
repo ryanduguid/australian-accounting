@@ -48,14 +48,18 @@ async fn mock(status: StatusCode, mime: &'static str, body: Vec<u8>) -> Mock {
     let task = tokio::spawn(async move {
         axum::serve(listener, router).await.unwrap();
     });
-    let mut service = Service::new().unwrap();
-    service.client = client(false).unwrap();
-    service.upstream = Box::leak(format!("http://{address}/mcp/").into_boxed_str());
     Mock {
-        service: Arc::new(service),
+        service: local_service(address),
         hits,
         task,
     }
+}
+
+fn local_service(address: std::net::SocketAddr) -> Arc<Service> {
+    let mut service = Service::new().unwrap();
+    service.client = client(false).unwrap();
+    service.upstream = Box::leak(format!("http://{address}/mcp/").into_boxed_str());
+    Arc::new(service)
 }
 
 async fn request(service: &Arc<Service>, route: &str, method: Method) -> Response {
@@ -183,10 +187,7 @@ async fn stalled_provider_hits_total_deadline_without_caching() {
         let (_socket, _) = listener.accept().await.unwrap();
         std::future::pending::<()>().await;
     });
-    let mut service = Service::new().unwrap();
-    service.client = client(false).unwrap();
-    service.upstream = Box::leak(format!("http://{address}/mcp/").into_boxed_str());
-    let service = Arc::new(service);
+    let service = local_service(address);
     let result = tokio::time::timeout(
         Duration::from_secs(10),
         request(&service, ROUTE, Method::GET),
@@ -213,10 +214,7 @@ async fn chunked_oversized_provider_body_is_rejected_without_content_length() {
         );
         let _ = socket.write_all(response.as_bytes()).await;
     });
-    let mut service = Service::new().unwrap();
-    service.client = client(false).unwrap();
-    service.upstream = Box::leak(format!("http://{address}/mcp/").into_boxed_str());
-    let service = Arc::new(service);
+    let service = local_service(address);
     let result = request(&service, ROUTE, Method::GET).await;
     task.abort();
     assert_eq!(result.status(), StatusCode::BAD_GATEWAY);
@@ -366,11 +364,8 @@ async fn gated_provider() -> (Mock, Arc<Semaphore>) {
     let task = tokio::spawn(async move {
         axum::serve(listener, router).await.unwrap();
     });
-    let mut service = Service::new().unwrap();
-    service.client = client(false).unwrap();
-    service.upstream = Box::leak(format!("http://{address}/mcp/").into_boxed_str());
     let m = Mock {
-        service: Arc::new(service),
+        service: local_service(address),
         hits,
         task,
     };

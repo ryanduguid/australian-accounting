@@ -614,10 +614,7 @@ fn current_evaluation_answers_follow_actual_reference_calls_and_dependent_facts(
         ),
     ] {
         assert_eq!(
-            Sha256::digest(source)
-                .iter()
-                .map(|byte| format!("{byte:02x}"))
-                .collect::<String>(),
+            payday_super_checker::rates::hex(&Sha256::digest(source)),
             files["sources"][name]
         );
     }

@@ -10,7 +10,7 @@ use crate::pyjson::loads_standard;
 
 /// The code points of an expected answer; U+FFFE stands for the lone surrogate
 /// U+D800, which a Rust string cannot hold.
-fn points(want: &str) -> Vec<u32> {
+pub(crate) fn points(want: &str) -> Vec<u32> {
     want.chars()
         .map(|c| {
             if c == '\u{fffe}' {

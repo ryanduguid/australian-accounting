@@ -141,15 +141,6 @@ pub(crate) fn read_for_compare(
     amount_column: Option<&str>,
 ) -> Result<(PnlFile, Vec<String>), Failure> {
     let mut skipped_accounts = Vec::new();
-    let file = read_with_skipped_accounts(path, amount_column, &mut skipped_accounts)?;
-    Ok((file, skipped_accounts))
-}
-
-fn read_with_skipped_accounts(
-    path: &PyPath,
-    amount_column: Option<&str>,
-    skipped_accounts: &mut Vec<String>,
-) -> Result<PnlFile, Failure> {
     let shown = path.display();
     if !path.fs().is_file() {
         return fail(format!("profit and loss file not found: {shown}"));
@@ -181,9 +172,10 @@ fn read_with_skipped_accounts(
                 repeated.join(", ")
             ));
         }
-        return read_neutral(&shown, &rows, &header);
+        return read_neutral(&shown, &rows, &header).map(|file| (file, skipped_accounts));
     }
-    read_report(&shown, &rows, amount_column, skipped_accounts)
+    let file = read_report(&shown, &rows, amount_column, &mut skipped_accounts)?;
+    Ok((file, skipped_accounts))
 }
 
 fn read_neutral(shown: &str, rows: &[Vec<String>], header: &[String]) -> Result<PnlFile, Failure> {

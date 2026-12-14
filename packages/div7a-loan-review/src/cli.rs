@@ -1234,30 +1234,17 @@ fn run_api(command: &str) -> (i32, String, String) {
     }
 }
 
-/// `derive` writes the derivation; `verify` exits 1 when a step differs.
-fn run_derivation(command: &str, path: Option<&str>) -> (i32, String, String) {
-    let result = read_json(path).and_then(|v| {
-        if command == "derive" {
-            derivation::derive(&v)
-        } else {
-            derivation::verify(&v)
-        }
+/// `derive` writes the derivation; `verify` exits 1 when a step differs;
+/// `rollforward` writes one year's interest and closing balance.
+fn run_own(command: &str, path: Option<&str>) -> (i32, String, String) {
+    let result = read_json(path).and_then(|v| match command {
+        "derive" => derivation::derive(&v),
+        "verify" => derivation::verify(&v),
+        _ => rollforward::rollforward(&v),
     });
     match result {
         Ok(v) => (
-            i32::from(v["verified"] == false),
-            format!("{}\n", serde_json::to_string_pretty(&v).expect("JSON")),
-            String::new(),
-        ),
-        Err(m) => (2, String::new(), format!("error: {m}\n")),
-    }
-}
-
-/// `rollforward` writes one year's interest and closing balance.
-fn run_rollforward() -> (i32, String, String) {
-    match read_json(None).and_then(|v| rollforward::rollforward(&v)) {
-        Ok(v) => (
-            0,
+            i32::from(command != "rollforward" && v["verified"] == false),
             format!("{}\n", serde_json::to_string_pretty(&v).expect("JSON")),
             String::new(),
         ),
@@ -1272,9 +1259,8 @@ const OWN_COMMANDS: [&str; 3] = ["derive", "verify", "rollforward"];
 pub fn dispatch(args: &[String]) -> (i32, String, String) {
     match args {
         [command] if api::COMMANDS.contains(&command.as_str()) => run_api(command),
-        [command] if command == "derive" || command == "verify" => run_derivation(command, None),
-        [command] if command == "rollforward" => run_rollforward(),
-        [command, path] if command == "verify" => run_derivation(command, Some(path)),
+        [command] if OWN_COMMANDS.contains(&command.as_str()) => run_own(command, None),
+        [command, path] if command == "verify" => run_own(command, Some(path)),
         [flag] if flag == "--api-help" => (
             0,
             format!(

@@ -5,6 +5,8 @@
 //! `ci-tools app-ci`, with the application selection, merge and gate cases
 //! that exercised `.github/ci/app_ci.py`.
 
+mod common;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -16,41 +18,12 @@ use ci_tools::app_ci::{
 };
 use ci_tools::crates::{Stop, crates, linked};
 use ci_tools::package::SHARED_PATHS;
+use common::{git, repo, write};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
 fn strings(items: &[&str]) -> Vec<String> {
     items.iter().map(|item| (*item).to_owned()).collect()
-}
-
-fn git(cwd: &Path, args: &[&str]) -> Vec<u8> {
-    let done = Command::new("git")
-        .args(args)
-        .current_dir(cwd)
-        .envs([
-            ("GIT_AUTHOR_NAME", "t"),
-            ("GIT_AUTHOR_EMAIL", "t@example.invalid"),
-            ("GIT_COMMITTER_NAME", "t"),
-            ("GIT_COMMITTER_EMAIL", "t@example.invalid"),
-        ])
-        .output()
-        .unwrap();
-    assert!(
-        done.status.success(),
-        "{}",
-        String::from_utf8_lossy(&done.stderr)
-    );
-    done.stdout
-}
-
-fn write(root: &Path, path: &str, text: &str) {
-    let path = root.join(path);
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(path, text).unwrap();
 }
 
 /// Exit code, stdout and stderr of `app-ci <args>` on `root` with `env`.
@@ -376,7 +349,7 @@ fn per_crate_selection_handles_multi_hop_and_escaping_path_deps() {
         "mid",
         "leaf = { path = \"../leaf\" }\nshared = { path = \"../../tools/shared\" }\n",
     );
-    assert_eq!(crate_dependencies(root, true), Ok(None));
+    assert_eq!(crate_dependencies(root), Ok(None));
     let fallback = select_crates(&leaf, root).unwrap();
     assert_eq!(
         packages(&fallback),
@@ -412,7 +385,7 @@ fn dependencies_follow_every_table_and_candidate_file() {
         "apps/au-accounting/target/Cargo.toml",
         "[dependencies]\nz = { path = \"/nowhere\" }\n",
     );
-    let deps = crate_dependencies(root, true).unwrap().unwrap();
+    let deps = crate_dependencies(root).unwrap().unwrap();
     let names = |items: &[&str]| {
         items
             .iter()
@@ -427,12 +400,12 @@ fn dependencies_follow_every_table_and_candidate_file() {
         "packages/a/Cargo.toml",
         "[package]\nname = \"a\"\n[package.metadata.ci]\ncandidate-files = \"docs/x\"\n",
     );
-    assert_eq!(crate_dependencies(root, true), Ok(None));
+    assert_eq!(crate_dependencies(root), Ok(None));
     // A manifest it cannot read stops it.
     write(root, "packages/a/Cargo.toml", "[package]\nname = \"a\"\n");
     write(root, "packages/a/nested/Cargo.toml", "[dependencies\n");
     // The path is the checkout's, also from a root that is not canonical, as the binary's.
-    let stop = crate_dependencies(&root.join("packages").join(".."), true).unwrap_err();
+    let stop = crate_dependencies(&root.join("packages").join("..")).unwrap_err();
     assert!(
         matches!(&stop, Stop::Failed(why) if why.starts_with("packages/a/nested/Cargo.toml: ")),
         "{stop:?}"

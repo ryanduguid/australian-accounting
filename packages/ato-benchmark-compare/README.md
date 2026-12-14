@@ -25,7 +25,6 @@
 </div>
 
 ATO Benchmark Compare 1.0.0 is a standalone Rust binary, command `ato-benchmark-compare`.
-It replaces the Python `ato-benchmark-compare` 0.2.2 package and its `atobenchmark` import API.
 
 Compare a set of profit and loss figures against the ATO small business benchmarks,
 on your own machine, with the working shown.

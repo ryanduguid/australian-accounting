@@ -16,6 +16,8 @@ use std::borrow::Cow;
 fn server_info() -> ServerConfig {
     let mut info = CATALOGUE["initialize"].clone();
     info["serverInfo"]["version"] = json!(VERSION);
+    // The original Python SDK publishes its modern subscription capability
+    // shape separately from the legacy initialize flags.
     info["capabilities"] = json!({"prompts":{"listChanged":true},"resources":{"listChanged":true,"subscribe":true},"tools":{"listChanged":true}});
     serde_json::from_value(info).expect("embedded initialize metadata")
 }
@@ -152,13 +154,9 @@ impl ServerHandler for SessionServer {
         ])
     }
     async fn discover(&self, _: RequestContext<RoleServer>) -> Result<DiscoverResult, ErrorData> {
-        let mut info = ServerHandler::get_info(self);
-        // The original Python SDK publishes its modern subscription capability
-        // shape separately from the legacy initialize flags.
-        info.capabilities=serde_json::from_value(json!({"prompts":{"listChanged":true},"resources":{"listChanged":true,"subscribe":true},"tools":{"listChanged":true}})).unwrap();
         Ok(DiscoverResult::from_server_info(
             vec![ProtocolVersion::V_2026_07_28],
-            info,
+            ServerHandler::get_info(self),
         ))
     }
     async fn list_tools(

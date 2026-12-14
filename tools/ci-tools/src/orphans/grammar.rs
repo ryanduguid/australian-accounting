@@ -147,7 +147,7 @@ pub(super) fn commands(where_: &str, script: &str) -> Result<Vec<Command>, Stop>
             continue;
         }
         let command = as_command(&line).ok_or_else(|| {
-            unreadable(format!(
+            Stop::Unreadable(format!(
                 "{where_}: {} is outside the step grammar",
                 repr(&line)
             ))
@@ -183,7 +183,7 @@ pub(super) fn env_options(where_: &str, addopts: &str) -> Result<Vec<String>, St
     if addopts.contains("${{") {
         let joined = py_split(&addopts).join(" ");
         let expression = ADDOPTS.captures(&joined).ok_or_else(|| {
-            unreadable(format!(
+            Stop::Unreadable(format!(
                 "{where_}: PYTEST_ADDOPTS {} is outside the step grammar",
                 repr(&addopts)
             ))
@@ -200,7 +200,7 @@ pub(super) fn check_options(where_: &str, options: &[String]) -> Result<(), Stop
         .iter()
         .find(|argument| !PYTEST_OPTION.is_match(argument))
     {
-        return Err(unreadable(format!(
+        return Err(Stop::Unreadable(format!(
             "{where_}: pytest argument {} is outside the step grammar",
             repr(argument)
         )));
