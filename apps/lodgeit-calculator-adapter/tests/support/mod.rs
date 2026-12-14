@@ -6,8 +6,20 @@
 //! declares `mod support;` and uses only some, hence `dead_code` is allowed.
 #![allow(dead_code)]
 
+use lodgeit_calculator_adapter::contract::{self, Contract};
+use lodgeit_calculator_adapter::pyjson::{self, Json};
+
 pub mod loopback;
+pub mod record;
 pub mod trials;
+
+pub fn json(text: &str) -> Json {
+    pyjson::loads_standard(text).expect("valid JSON")
+}
+
+pub fn the_contract() -> Contract {
+    contract::load("lodgeit-calculators", None).expect("the reviewed snapshot loads")
+}
 
 pub fn pts(text: &str) -> Vec<u32> {
     text.chars().map(u32::from).collect()

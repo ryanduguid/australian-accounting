@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use lodgeit_calculator_adapter::cli::{self, Io};
 use lodgeit_calculator_adapter::client::{self, Outcome, Status};
-use lodgeit_calculator_adapter::contract::{self, Contract};
+use lodgeit_calculator_adapter::contract::Contract;
 use lodgeit_calculator_adapter::decimal::Decimal;
 use lodgeit_calculator_adapter::dial::Net;
 use lodgeit_calculator_adapter::evidence;
@@ -24,17 +24,10 @@ use lodgeit_calculator_adapter::pyjson::{self, Json, Layout, PyStr};
 use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::pypath::PyPath;
 use support::text;
+use support::{json, the_contract};
 
 const CALC: &str = "urn:sbrm:calculator:div7a:at";
 const PERIOD: &str = "urn:sbrm:period:div7a:fy2026";
-
-fn json(text: &str) -> Json {
-    pyjson::loads_standard(text).expect("valid JSON")
-}
-
-fn the_contract() -> Contract {
-    contract::load("lodgeit-calculators", None).expect("the reviewed snapshot loads")
-}
 
 /// A fresh, empty folder for one test.
 fn tmp_dir(name: &str) -> PathBuf {

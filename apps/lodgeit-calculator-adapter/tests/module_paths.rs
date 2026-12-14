@@ -20,21 +20,19 @@ use lodgeit_calculator_adapter::decimal::Decimal;
 use lodgeit_calculator_adapter::dial::Net;
 use lodgeit_calculator_adapter::errors::{CONFIGURATION, CONTRACT, DISALLOWED_TARGET, NOT_ENABLED};
 use lodgeit_calculator_adapter::evidence;
-use lodgeit_calculator_adapter::pyjson::{self, Json, Layout, PyStr};
+use lodgeit_calculator_adapter::pyjson::Json;
 use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::pypath::PyPath;
 use lodgeit_calculator_adapter::transport::RequestConfig;
 use lodgeit_calculator_adapter::wire;
 use support::loopback::Stub;
+use support::record::{findings, member_mut, redigest, set};
+use support::{json, the_contract};
 use support::{pts, text};
 
 const CALC: &str = "urn:sbrm:calculator:div7a:at";
 const PERIOD: &str = "urn:sbrm:period:div7a:fy2026";
 const HOST: &str = KNOWN_HOSTS[0];
-
-fn json(text: &str) -> Json {
-    pyjson::loads_standard(text).expect("valid JSON")
-}
 
 fn good() -> Json {
     json(&format!(
@@ -45,10 +43,6 @@ fn good() -> Json {
                           "citation": "ITAA 1936 s 109E"}},
             "advisory": {{"figure_type": "div7a_myr", "notes": ["Not advice."]}}}}"#
     ))
-}
-
-fn the_contract() -> Contract {
-    contract::load("lodgeit-calculators", None).expect("the reviewed snapshot loads")
 }
 
 /// A fresh, empty folder for one test.
@@ -72,27 +66,6 @@ fn refusal<T: std::fmt::Debug>(result: Result<T, Exc>) -> (&'static str, String)
 }
 
 // -- JSON editing helpers ---------------------------------------------------
-
-fn member_mut<'a>(value: &'a mut Json, key: &str) -> &'a mut Json {
-    let Json::Object(pairs) = value else {
-        panic!("not an object");
-    };
-    &mut pairs
-        .iter_mut()
-        .find(|(k, _)| k.as_str() == Some(key))
-        .unwrap_or_else(|| panic!("no member {key}"))
-        .1
-}
-
-fn set(value: &mut Json, key: &str, item: Json) {
-    let Json::Object(pairs) = value else {
-        panic!("not an object");
-    };
-    match pairs.iter_mut().find(|(k, _)| k.as_str() == Some(key)) {
-        Some(pair) => pair.1 = item,
-        None => pairs.push((PyStr::Text(key.to_owned()), item)),
-    }
-}
 
 fn remove(value: &mut Json, key: &str) {
     let Json::Object(pairs) = value else {
@@ -548,11 +521,6 @@ fn computed() -> Outcome {
     }
 }
 
-fn redigest(record: &mut Json) {
-    let digest = evidence::digest_of(record).expect("a digest");
-    set(record, "calculation_sha256", Json::str(&digest));
-}
-
 fn record_with(changes: &[(&str, Json)]) -> Json {
     let mut record =
         evidence::build(&computed(), "fabricated", true, &Json::Null).expect("a record builds");
@@ -561,14 +529,6 @@ fn record_with(changes: &[(&str, Json)]) -> Json {
     }
     redigest(&mut record);
     record
-}
-
-fn findings(record: &Json) -> Vec<String> {
-    evidence::verify(record)
-        .expect("verify runs")
-        .iter()
-        .map(|f| text(f))
-        .collect()
 }
 
 #[test]

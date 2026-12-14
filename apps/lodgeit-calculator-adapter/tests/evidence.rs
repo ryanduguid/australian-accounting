@@ -11,22 +11,20 @@ use std::path::PathBuf;
 use num_bigint::BigInt;
 
 use lodgeit_calculator_adapter::client::{Client, Status};
-use lodgeit_calculator_adapter::contract::{self, Contract};
+use lodgeit_calculator_adapter::contract::Contract;
 use lodgeit_calculator_adapter::decimal::Decimal;
 use lodgeit_calculator_adapter::dial::Net;
 use lodgeit_calculator_adapter::evidence;
-use lodgeit_calculator_adapter::pyjson::{self, Json, Layout, PyStr};
+use lodgeit_calculator_adapter::pyjson::{self, Json, Layout};
 use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::pypath::PyPath;
 use support::loopback::Stub;
-use support::{pts, text};
+use support::pts;
+use support::record::{findings, member_mut, redigest, set};
+use support::{json, the_contract};
 
 const CALC: &str = "urn:sbrm:calculator:div7a:at";
 const PERIOD: &str = "urn:sbrm:period:div7a:fy2026";
-
-fn json(text: &str) -> Json {
-    pyjson::loads_standard(text).expect("valid JSON")
-}
 
 fn good() -> Json {
     json(&format!(
@@ -51,10 +49,6 @@ fn body() -> Json {
     ])
 }
 
-fn the_contract() -> Contract {
-    contract::load("lodgeit-calculators", None).expect("the reviewed snapshot loads")
-}
-
 fn tmp_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("lodgeit-evidence-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -66,40 +60,6 @@ fn tmp_dir(name: &str) -> PathBuf {
 
 fn member<'a>(value: &'a Json, key: &str) -> &'a Json {
     value.get(key).unwrap_or_else(|| panic!("no member {key}"))
-}
-
-fn member_mut<'a>(value: &'a mut Json, key: &str) -> &'a mut Json {
-    let Json::Object(pairs) = value else {
-        panic!("not an object");
-    };
-    &mut pairs
-        .iter_mut()
-        .find(|(k, _)| k.as_str() == Some(key))
-        .unwrap_or_else(|| panic!("no member {key}"))
-        .1
-}
-
-fn set(value: &mut Json, key: &str, item: Json) {
-    let Json::Object(pairs) = value else {
-        panic!("not an object");
-    };
-    match pairs.iter_mut().find(|(k, _)| k.as_str() == Some(key)) {
-        Some(pair) => pair.1 = item,
-        None => pairs.push((PyStr::Text(key.to_owned()), item)),
-    }
-}
-
-fn redigest(record: &mut Json) {
-    let digest = evidence::digest_of(record).expect("a digest");
-    set(record, "calculation_sha256", Json::str(&digest));
-}
-
-fn findings(record: &Json) -> Vec<String> {
-    evidence::verify(record)
-        .expect("verify runs")
-        .iter()
-        .map(|f| text(f))
-        .collect()
 }
 
 /// `LodgeitClient(stub_config, contract).invoke(CALC, PERIOD, BODY)`, its

@@ -13,9 +13,10 @@ use num_bigint::BigInt;
 use lodgeit_calculator_adapter::cli;
 use lodgeit_calculator_adapter::client::{self, Outcome, Status};
 use lodgeit_calculator_adapter::evidence;
-use lodgeit_calculator_adapter::pyjson::{Json, PyStr};
+use lodgeit_calculator_adapter::pyjson::Json;
 use lodgeit_calculator_adapter::pypath::PyPath;
-use support::{pts, text};
+use support::pts;
+use support::record::{findings, member_mut, redigest, set};
 
 /// `INVALID_FLAGS`: `"false", "true", 0, 1, 0.0, 1.0, None, [], {}`.
 fn invalid_flags() -> Vec<Json> {
@@ -82,27 +83,6 @@ fn tmp_dir(name: &str) -> PathBuf {
     dir
 }
 
-fn member_mut<'a>(value: &'a mut Json, key: &str) -> &'a mut Json {
-    let Json::Object(pairs) = value else {
-        panic!("not an object");
-    };
-    &mut pairs
-        .iter_mut()
-        .find(|(k, _)| k.as_str() == Some(key))
-        .unwrap_or_else(|| panic!("no member {key}"))
-        .1
-}
-
-fn set(value: &mut Json, key: &str, item: Json) {
-    let Json::Object(pairs) = value else {
-        panic!("not an object");
-    };
-    match pairs.iter_mut().find(|(k, _)| k.as_str() == Some(key)) {
-        Some(pair) => pair.1 = item,
-        None => pairs.push((PyStr::Text(key.to_owned()), item)),
-    }
-}
-
 fn remove(value: &mut Json, key: &str) {
     let Json::Object(pairs) = value else {
         panic!("not an object");
@@ -119,19 +99,6 @@ fn target<'a, 'f>(record: &'a mut Json, field: &'f str) -> (&'a mut Json, &'f st
         node = member_mut(node, part);
     }
     (node, parts[parts.len() - 1])
-}
-
-fn redigest(record: &mut Json) {
-    let digest = evidence::digest_of(record).expect("a digest");
-    set(record, "calculation_sha256", Json::str(&digest));
-}
-
-fn findings(record: &Json) -> Vec<String> {
-    evidence::verify(record)
-        .expect("verify runs")
-        .iter()
-        .map(|f| text(f))
-        .collect()
 }
 
 #[test]
