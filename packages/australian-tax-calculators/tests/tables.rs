@@ -70,10 +70,7 @@ fn every_supported_resident_period_has_its_own_contiguous_scale() {
 /// 45% above, for each year the resident scale covers.
 #[test]
 fn the_foreign_resident_scale_takes_the_years_resident_rates() {
-    let years: Vec<&str> = FOREIGN_RESIDENT_TAX_SCALES
-        .iter()
-        .map(|(y, _)| *y)
-        .collect();
+    let years = keys(FOREIGN_RESIDENT_TAX_SCALES);
     assert_eq!(supported_periods("foreign_resident_tax"), years);
     assert!(supported_periods("resident_tax").ends_with(&years));
     for (year, scale) in FOREIGN_RESIDENT_TAX_SCALES {
@@ -408,10 +405,7 @@ fn every_component_year_has_schedule_1_coefficients() {
 
 #[test]
 fn every_component_year_has_its_first_pay_date() {
-    let first_pay_years: Vec<&str> = STUDY_LOAN_WITHHOLDING_FROM
-        .iter()
-        .map(|(y, _)| *y)
-        .collect();
+    let first_pay_years = keys(STUDY_LOAN_WITHHOLDING_FROM);
     let coefficient_years: Vec<&str> = STUDY_LOAN_WITHHOLDING_COEFFICIENTS
         .iter()
         .map(|(y, _)| *y)
