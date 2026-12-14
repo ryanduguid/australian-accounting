@@ -258,6 +258,9 @@ const PART_YEAR_INPUTS: [&str; 2] = ["part_year_residency_months", "eligible_pen
 /// person (ITAA 1936 s 251U(1)(d) and (2)).
 const NON_RESIDENT_DAYS: &str = "non_resident_days";
 
+/// Why a part-year resident's PAYG withholding is not composed.
+const ONE_SCALE: &str = "the tax withheld is worked out from one regular pay at one scale for the whole year, and a part-year resident's pays can fall under resident and foreign resident scales; give tax_withheld";
+
 /// The parts not composed for a part-year resident, and why.
 const NOT_FOR_PART_YEAR: [(&str, &str); 8] = [
     (
@@ -284,14 +287,8 @@ const NOT_FOR_PART_YEAR: [(&str, &str); 8] = [
         "seniors-pensioners-withholding",
         "Schedule 9 is for payees who declare that they are Australian residents for tax purposes, and a part-year resident's pays can fall on both sides of the change; give tax_withheld",
     ),
-    (
-        "payg-withholding",
-        "the tax withheld is worked out from one regular pay at one scale for the whole year, and a part-year resident's pays can fall under resident and foreign resident scales; give tax_withheld",
-    ),
-    (
-        BONUS,
-        "the tax withheld is worked out from one regular pay at one scale for the whole year, and a part-year resident's pays can fall under resident and foreign resident scales; give tax_withheld",
-    ),
+    ("payg-withholding", ONE_SCALE),
+    (BONUS, ONE_SCALE),
 ];
 
 /// A part-year resident's line that differs from [`WORKING`].
