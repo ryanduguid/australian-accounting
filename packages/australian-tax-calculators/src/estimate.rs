@@ -9,7 +9,7 @@
 //! income tax and adds the parts up. It can work out taxable income from
 //! labour income and deductions first, and compare the total with the tax
 //! withheld, given or worked out from one employer's regular pay.
-use crate::api::{Refusal, evaluate_coded, optional_decimal, takes};
+use crate::api::{Refusal, evaluate_coded, optional_decimal, signal, takes};
 use crate::decimal::{Decimal, Rounding, Signal};
 use crate::engine;
 use crate::metadata::STUDY_LOAN_WITHHOLDING_FROM;
@@ -456,10 +456,6 @@ const FOREIGN_WORKING: [(&str, &str); 4] = [
         "nil: the surcharge increases the Medicare levy, which a foreign resident does not pay",
     ),
 ];
-
-fn signal(signal: Signal) -> Refusal {
-    Refusal::new(signal.code(), format!("decimal.{}", signal.name()))
-}
 
 /// `residency`: whether the person is a foreign resident, who gives no input
 /// for a part not composed for one; a part-year resident's inputs are checked

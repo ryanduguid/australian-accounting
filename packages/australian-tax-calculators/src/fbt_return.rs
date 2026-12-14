@@ -10,7 +10,7 @@
 //! the return's labels. It cites the FBTAA as compiled on 1 July 2026
 //! (compilation 97, C2026C00332) and the ATO pages in [`SOURCES`], all read
 //! on 16 November 2026.
-use crate::api::{Refusal, evaluate_coded};
+use crate::api::{Refusal, evaluate_coded, signal};
 use crate::decimal::{Decimal, Rounding, Signal};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -170,10 +170,6 @@ const LEFT_TO_PREPARER: [(&str, &str); 6] = [
 /// The FBT return 2026 instructions are the latest the ATO had published when
 /// read; a later year's labels follow them until its own are read.
 const LABELS_YEAR: i64 = 2026;
-
-fn signal(signal: Signal) -> Refusal {
-    Refusal::new(signal.code(), format!("decimal.{}", signal.name()))
-}
 
 fn calc(result: Result<Decimal, Signal>) -> Result<Decimal, Refusal> {
     result.map_err(signal)
