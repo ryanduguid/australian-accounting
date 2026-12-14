@@ -457,12 +457,7 @@ impl Regex {
             let mut pos = at;
             let mut n = 0;
             while max.is_none_or(|m| n < m) {
-                let mut found = None;
-                self.m(node, text, pos, &mut |end| {
-                    found = Some(end);
-                    true
-                });
-                match found {
+                match self.match_from(node, text, pos) {
                     Some(end) if end != pos => {
                         pos = end;
                         n += 1;
@@ -479,12 +474,7 @@ impl Regex {
             let mut ends = vec![at];
             while max.is_none_or(|m| ends.len() <= m) {
                 let pos = *ends.last().unwrap();
-                let mut found = None;
-                self.m(node, text, pos, &mut |end| {
-                    found = Some(end);
-                    true
-                });
-                match found {
+                match self.match_from(node, text, pos) {
                     Some(end) if end != pos => ends.push(end),
                     _ => break,
                 }
@@ -552,10 +542,10 @@ impl Regex {
         pytext::code_points(text).collect()
     }
 
-    /// The end of a match starting exactly at `at`, if any.
-    fn match_from(&self, text: &[u32], at: usize) -> Option<usize> {
+    /// The end of the first match of `node` starting exactly at `at`, if any.
+    fn match_from(&self, node: &Node, text: &[u32], at: usize) -> Option<usize> {
         let mut end = None;
-        self.m(&self.node, text, at, &mut |e| {
+        self.m(node, text, at, &mut |e| {
             end = Some(e);
             true
         });
@@ -564,7 +554,8 @@ impl Regex {
 
     /// `pattern.match(text) is not None`.
     pub fn matches_start(&self, text: &str) -> bool {
-        self.match_from(&Self::code_points(text), 0).is_some()
+        self.match_from(&self.node, &Self::code_points(text), 0)
+            .is_some()
     }
 
     /// `pattern.fullmatch(text) is not None`.
@@ -576,7 +567,7 @@ impl Regex {
     /// `pattern.search(text) is not None`.
     pub fn search(&self, text: &str) -> bool {
         let cps = Self::code_points(text);
-        (0..=cps.len()).any(|at| self.match_from(&cps, at).is_some())
+        (0..=cps.len()).any(|at| self.match_from(&self.node, &cps, at).is_some())
     }
 
     /// `pattern.sub(replacement, text)` for a literal replacement.
@@ -586,7 +577,7 @@ impl Regex {
         let mut at = 0;
         let mut copied = 0;
         while at <= cps.len() {
-            match self.match_from(&cps, at) {
+            match self.match_from(&self.node, &cps, at) {
                 Some(end) => {
                     for &cp in &cps[copied..at] {
                         pytext::push_code_point(&mut out, cp);
