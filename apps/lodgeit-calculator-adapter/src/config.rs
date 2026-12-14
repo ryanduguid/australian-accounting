@@ -51,8 +51,7 @@ pub fn segments(path: &str) -> Vec<String> {
     path.split('/')
         .flat_map(|segment| {
             pyurl::unquote(segment)
-                .replace('\\', "/")
-                .split('/')
+                .split(['/', '\\'])
                 .map(str::to_owned)
                 .collect::<Vec<_>>()
         })
