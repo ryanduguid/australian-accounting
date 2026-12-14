@@ -98,11 +98,7 @@ fn nane_tax_raises_the_limit() {
 /// Example 16, 2025-26: Anna's $3,400 limited to $2,459.60 - $260.80.
 #[test]
 fn anna_2025_26() {
-    let result = evaluate(&worked(
-        "2025-26",
-        "3400.00",
-        ["31130", "12000.00", "700.00", "390.80", "0.00"],
-    ));
+    let result = evaluate(&anna());
     let keys = [
         "tax_free_threshold",
         "basic_income_tax",
