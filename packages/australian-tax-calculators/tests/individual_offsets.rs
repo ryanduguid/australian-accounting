@@ -344,30 +344,16 @@ fn zone_residence_needs_more_than_half_the_year() {
 /// 2024-25 and 124 in 2025-26: 224 days, more than 182, under s 79A(3B)(d).
 #[test]
 fn narendra_carries_his_2024_25_days() {
-    let facts = zone(
-        "2025-26",
-        "special_area",
-        124,
-        json!({"prior_year": "2024-25", "prior_days": 100}),
-    );
-    let r = run(ZONE, &facts);
+    let carried = |days| {
+        let prior = json!({"prior_year": "2024-25", "prior_days": 100});
+        zone("2025-26", "special_area", days, prior)
+    };
+    let r = run(ZONE, &carried(124));
     assert_eq!(r["resident"], true);
     assert!(r["residence"].as_str().unwrap().starts_with("s 79A(3B)(d)"));
     assert_eq!(amount(&r, "tax_offset"), "1173.00");
-    let short = zone(
-        "2025-26",
-        "special_area",
-        82,
-        json!({"prior_year": "2024-25", "prior_days": 100}),
-    );
-    assert_eq!(offset(&short), "0.00");
-    let just = zone(
-        "2025-26",
-        "special_area",
-        83,
-        json!({"prior_year": "2024-25", "prior_days": 100}),
-    );
-    assert_eq!(offset(&just), "1173.00");
+    assert_eq!(offset(&carried(82)), "0.00");
+    assert_eq!(offset(&carried(83)), "1173.00");
 }
 
 /// The ATO's Garry example (T4 2026): 122 days in 2020-21 carried into 92 in
