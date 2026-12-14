@@ -192,18 +192,15 @@ fn read_segment(n: usize, value: &Value) -> Result<(i64, Segment)> {
 /// Dated segments, the first starting on `start`, each where the one before
 /// it ends, all counted in months or all in weeks.
 pub(super) fn segments(list: &Arg, start: i64) -> Result<Plan> {
-    let Arg::Json(Value::Array(items)) = list else {
-        return refuse(
-            "hire_purchase.segments_invalid",
-            "segments must be a non-empty list of objects, each with start, count, amount and frequency.",
-        );
+    let items = match list {
+        Arg::Json(Value::Array(items)) if !items.is_empty() => items,
+        _ => {
+            return refuse(
+                "hire_purchase.segments_invalid",
+                "segments must be a non-empty list of objects, each with start, count, amount and frequency.",
+            );
+        }
     };
-    if items.is_empty() {
-        return refuse(
-            "hire_purchase.segments_invalid",
-            "segments must be a non-empty list of objects, each with start, count, amount and frequency.",
-        );
-    }
     let read: Vec<(i64, Segment)> = items
         .iter()
         .enumerate()

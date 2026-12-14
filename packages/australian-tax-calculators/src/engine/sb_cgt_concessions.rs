@@ -17,7 +17,10 @@
 use serde_json::{Value, json};
 
 use super::business_capital::year_first;
-use super::{Arg, Result, date_arg, flag, int, money, rate, refuse, result, scope, signed_money};
+use super::stated;
+use super::{
+    Arg, Result, condition, date_arg, flag, int, money, rate, refuse, result, scope, signed_money,
+};
 
 mod business;
 use crate::dates;
@@ -115,28 +118,7 @@ fn optional_facts<'a>(
     args: &SbCgtConcessionsArgs<'a>,
     wanted: [bool; 7],
 ) -> Result<[Option<&'a Arg>; 7]> {
-    for ((key, given), want) in SB_CGT_OPTIONAL.iter().zip(args.optional).zip(wanted) {
-        match (want, given) {
-            (true, None) => {
-                return refuse(
-                    "input.missing_field",
-                    format!("{key} is required for these facts."),
-                );
-            }
-            (false, Some(_)) => {
-                return refuse(
-                    "input.field_unknown",
-                    format!("{key} is not an input for these facts"),
-                );
-            }
-            _ => {}
-        }
-    }
-    Ok(args.optional)
-}
-
-fn condition(id: &str, authority: &str, met: bool) -> Value {
-    json!({"condition": id, "authority": authority, "met": met})
+    stated::optional_facts(&SB_CGT_OPTIONAL, args.optional, wanted)
 }
 
 /// The facts every test reads, checked against each other and the year.

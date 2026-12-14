@@ -9,30 +9,22 @@ use serde_json::{Map, Value};
 use crate::decimal::Decimal;
 use crate::engine::{Result, refuse, stated};
 
+/// The fields a retail sale and own use take.
+const RETAIL: &[&str] = &[
+    "kind",
+    "retail_price_including_wet_and_gst",
+    "average_wholesale",
+    "rebate_conditions",
+];
+
 /// The dealings the command values, each with the fields it takes.
 const KINDS: [(&str, &[&str]); 5] = [
     (
         "wholesale_sale",
         &["kind", "price_excluding_wet_and_gst", "rebate_conditions"],
     ),
-    (
-        "retail_sale",
-        &[
-            "kind",
-            "retail_price_including_wet_and_gst",
-            "average_wholesale",
-            "rebate_conditions",
-        ],
-    ),
-    (
-        "own_use",
-        &[
-            "kind",
-            "retail_price_including_wet_and_gst",
-            "average_wholesale",
-            "rebate_conditions",
-        ],
-    ),
+    ("retail_sale", RETAIL),
+    ("own_use", RETAIL),
     (
         "quoted_sale",
         &[

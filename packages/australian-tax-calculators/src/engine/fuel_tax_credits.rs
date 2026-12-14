@@ -18,12 +18,12 @@ mod rates;
 use input::{Basic, Line, Work, parse_line};
 use rates::{Period, period_json, period_on, rates};
 
+use super::stated;
 use super::{Arg, Result, date_arg, flag, rate, refuse, result, scope};
 use crate::dates;
 use crate::decimal::{Decimal, Rounding};
 
 const KIND: &str = "fuel_tax_credits";
-const MAX_LINES: usize = 1000;
 
 const CREDIT: &str = "Fuel Tax Act 2006 ss 41-5 and 43-5(1), (2) and (2A) item 1: the credit is the effective fuel tax at the rate in force on the day the fuel was acquired; quantity x rate in cents / 100, rounded to the cent (the ATO's 'Working out your fuel tax credits', QC44511, step 3)";
 const HEAVY: &str = "Fuel Tax Act 2006 s 43-10(3) and (6): for fuel used in a vehicle of more than 4.5 tonnes GVM travelling on a public road the credit is reduced by the road user charge, which the ATO's 'heavy vehicles for travelling on public roads' rate takes off; that rate includes fuel to power a bus's or coach's passenger air-conditioning (QC107638 note 1)";
@@ -306,23 +306,7 @@ pub fn fuel_tax_credits(args: &FuelArgs) -> Result<Value> {
 /// The checked lines, each acquired inside the income year and on or
 /// before the last day a rate is held for.
 fn read_lines(given: &Arg, bounds: (i64, i64), year: &str) -> Result<Vec<Line>> {
-    let Arg::Json(Value::Array(items)) = given else {
-        return refuse(
-            "fuel_tax_credits.lines_invalid",
-            "lines must be a list of line objects.",
-        );
-    };
-    if items.is_empty() || items.len() > MAX_LINES {
-        return refuse(
-            "fuel_tax_credits.lines_invalid",
-            format!("lines must hold from 1 to {MAX_LINES} lines."),
-        );
-    }
-    let lines: Vec<Line> = items
-        .iter()
-        .enumerate()
-        .map(|(i, v)| parse_line(v, i + 1))
-        .collect::<Result<_>>()?;
+    let lines: Vec<Line> = stated::read_lines(given, "fuel_tax_credits.lines_invalid", parse_line)?;
     let last = rates().periods.last().expect("a period").to;
     for (i, line) in lines.iter().enumerate() {
         if line.acquired < bounds.0 || line.acquired > bounds.1 {

@@ -738,19 +738,53 @@ pub const SCOPES: &[(&str, &str)] = &[
 ];
 
 #[cfg(feature = "full")]
+const VIC_PAYROLL_TAX_26AA041: &str =
+    "https://content.legislation.vic.gov.au/sites/default/files/2026-05/07-26aa041-authorised.pdf";
+#[cfg(feature = "full")]
+const FBT_GUIDE_00008: &str = "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00008";
+#[cfg(feature = "full")]
+const FBT_GUIDE_00009: &str = "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00009";
+#[cfg(feature = "full")]
+const SUPER_CONTRIBUTIONS_CAPS: &str = "https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/contributions-caps";
+#[cfg(feature = "full")]
+const SUPER_GUARANTEE_RATES: &str = "https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/super-guarantee";
+#[cfg(feature = "full")]
+const ITAA_1936_VOLUME_1: &str = "https://www.legislation.gov.au/C1936A00027/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html";
+#[cfg(feature = "full")]
+const TAA_1953: &str = "https://www.legislation.gov.au/C1953A00001/latest/text";
+#[cfg(feature = "full")]
+const GST_ACT_VOLUME_1: &str = "https://www.legislation.gov.au/C2004A00446/2026-01-01/2026-01-01/text/original/epub/OEBPS/document_1/document_1.html";
+#[cfg(feature = "full")]
+const GST_ACT_VOLUME_2: &str = "https://www.legislation.gov.au/C2004A00446/2026-01-01/2026-01-01/text/original/epub/OEBPS/document_2/document_2.html";
+#[cfg(feature = "full")]
+const FAMILY_ASSISTANCE_ACT: &str = "https://www.legislation.gov.au/C2004A00490/latest/text";
+#[cfg(feature = "full")]
+const INCOME_TAX_RATES_ACT: &str = "https://www.legislation.gov.au/C2004A03348/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html";
+#[cfg(feature = "full")]
+const SOCIAL_SECURITY_ACT: &str = "https://www.legislation.gov.au/C2004A04121/latest/text";
+#[cfg(feature = "full")]
+const ITAA_1997_VOLUME_1: &str = "https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html";
+#[cfg(feature = "full")]
+const ITAA_1997_VOLUME_2: &str = "https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_2/document_2.html";
+#[cfg(feature = "full")]
+const ITAA_1997_VOLUME_3: &str = "https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_3/document_3.html";
+#[cfg(feature = "full")]
+const ITAA_1997_VOLUME_6: &str = "https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_6/document_6.html";
+#[cfg(feature = "full")]
+const ITAA_1997: &str = "https://www.legislation.gov.au/C2004A05138/latest/text";
+#[cfg(feature = "full")]
+const HELP_TO_BUY_INSTRUMENT: &str = "https://www.legislation.gov.au/F2025L00682/latest/text";
+#[cfg(feature = "full")]
+const QLD_DUTIES_ACT: &str =
+    "https://www.legislation.qld.gov.au/view/whole/html/inforce/current/act-2001-071";
+#[cfg(feature = "full")]
 pub const SOURCES: &[(&str, &str)] = &[
     (
         "vic_property_taxes",
         "https://www.legislation.vic.gov.au/in-force/acts/windfall-gains-tax-act-2021/010",
     ),
-    (
-        "motor_vehicle_duty",
-        "https://www.legislation.qld.gov.au/view/whole/html/inforce/current/act-2001-071",
-    ),
-    (
-        "insurance_duty",
-        "https://www.legislation.qld.gov.au/view/whole/html/inforce/current/act-2001-071",
-    ),
+    ("motor_vehicle_duty", QLD_DUTIES_ACT),
+    ("insurance_duty", QLD_DUTIES_ACT),
     (
         "alcohol_excise",
         "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/excise-on-alcohol/excise-duty-rates-for-alcohol",
@@ -767,14 +801,8 @@ pub const SOURCES: &[(&str, &str)] = &[
         "gst",
         "https://smallbusiness.taxsuperandyou.gov.au/goods-and-services-tax/fast-facts",
     ),
-    (
-        "resident_tax",
-        "https://www.legislation.gov.au/C2004A03348/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html",
-    ),
-    (
-        "foreign_resident_tax",
-        "https://www.legislation.gov.au/C2004A03348/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html",
-    ),
+    ("resident_tax", INCOME_TAX_RATES_ACT),
+    ("foreign_resident_tax", INCOME_TAX_RATES_ACT),
     (
         "capital_gains",
         "https://www.ato.gov.au/forms-and-instructions/capital-gains-tax-guide-2014/part-b-completing-the-capital-gains-section-of-your-tax-return/step-6-applying-current-year-capital-losses",
@@ -795,10 +823,7 @@ pub const SOURCES: &[(&str, &str)] = &[
         "main_residence",
         "https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/property-and-capital-gains-tax/your-main-residence-home/treating-former-home-as-main-residence",
     ),
-    (
-        "borrowing_expenses",
-        "https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html",
-    ),
+    ("borrowing_expenses", ITAA_1997_VOLUME_1),
     (
         "borrowing_expenses_schedule",
         "https://www.ato.gov.au/law/view/document?docid=PAC/19970038/25-25",
@@ -815,18 +840,12 @@ pub const SOURCES: &[(&str, &str)] = &[
         "chattel_mortgage_schedule",
         "https://www.ato.gov.au/law/view/print?DocID=GIR%2FFinancial-services-ch1&PiT=99991231235958",
     ),
-    (
-        "loan_transactions",
-        "https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html",
-    ),
+    ("loan_transactions", ITAA_1997_VOLUME_1),
     (
         "wine_equalisation_tax",
         "https://www.ato.gov.au/law/view/document?docid=PAC/19990062/5-5",
     ),
-    (
-        "balancing_adjustment",
-        "https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_2/document_2.html",
-    ),
+    ("balancing_adjustment", ITAA_1997_VOLUME_2),
     (
         "foreign_purchaser_surcharge",
         "https://www.revenue.nsw.gov.au/taxes-duties-levies-royalties/transfer-duty/surcharge-purchaser-duty/what-is-surcharge-purchaser-duty",
@@ -859,14 +878,8 @@ pub const SOURCES: &[(&str, &str)] = &[
         "payroll_tax",
         "https://www.revenue.nsw.gov.au/taxes-duties-levies-royalties/payroll-tax/lodge-and-pay-returns/thresholds-and-rates",
     ),
-    (
-        "payroll_tax_group",
-        "https://content.legislation.vic.gov.au/sites/default/files/2026-05/07-26aa041-authorised.pdf",
-    ),
-    (
-        "payroll_tax_monthly",
-        "https://content.legislation.vic.gov.au/sites/default/files/2026-05/07-26aa041-authorised.pdf",
-    ),
+    ("payroll_tax_group", VIC_PAYROLL_TAX_26AA041),
+    ("payroll_tax_monthly", VIC_PAYROLL_TAX_26AA041),
     (
         "transfer_duty",
         "https://www.revenue.nsw.gov.au/taxes-duties-levies-royalties/transfer-duty/understanding-transfer-duty/calculate-transfer-duty",
@@ -879,32 +892,17 @@ pub const SOURCES: &[(&str, &str)] = &[
         "franking_account",
         "https://www.ato.gov.au/law/view/document?docid=PAC/19970038/205-70",
     ),
-    (
-        "trade_in",
-        "https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_2/document_2.html",
-    ),
-    (
-        "business_capital_expenditure",
-        "https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_2/document_2.html",
-    ),
+    ("trade_in", ITAA_1997_VOLUME_2),
+    ("business_capital_expenditure", ITAA_1997_VOLUME_2),
     (
         "fbt",
         "https://www.ato.gov.au/businesses-and-organisations/hiring-and-paying-your-workers/fringe-benefits-tax/calculating-your-fbt",
     ),
-    (
-        "fbt_car_statutory",
-        "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00008",
-    ),
-    (
-        "fbt_car_operating_cost",
-        "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00008",
-    ),
+    ("fbt_car_statutory", FBT_GUIDE_00008),
+    ("fbt_car_operating_cost", FBT_GUIDE_00008),
     ("fbt_ev_exemption_check", FBTAA_PART_1),
     ("fbt_instalment", FBTAA_PART_2),
-    (
-        "fbt_loan",
-        "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00009",
-    ),
+    ("fbt_loan", FBT_GUIDE_00009),
     (
         "fbt_meal_entertainment",
         "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00015",
@@ -917,10 +915,7 @@ pub const SOURCES: &[(&str, &str)] = &[
         "fbt_car_parking",
         "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00017",
     ),
-    (
-        "fbt_debt_waiver",
-        "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00009",
-    ),
+    ("fbt_debt_waiver", FBT_GUIDE_00009),
     (
         "fbt_expense_payment",
         "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00010",
@@ -933,19 +928,13 @@ pub const SOURCES: &[(&str, &str)] = &[
         "depreciation",
         "https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/depreciation-and-capital-expenses-and-allowances/general-depreciation-rules-capital-allowances/prime-cost-straight-line-and-diminishing-value-methods",
     ),
-    (
-        "quarterly_sg",
-        "https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/super-guarantee",
-    ),
+    ("quarterly_sg", SUPER_GUARANTEE_RATES),
     ("payg_withholding", PAYG_WITHHOLDING_SOURCE),
     (
         "payg_gross_up",
         "https://www.ato.gov.au/tax-rates-and-codes/payg-withholding-schedule-1-statement-of-formulas-for-calculating-amounts-to-be-withheld",
     ),
-    (
-        "contribution_caps",
-        "https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/contributions-caps",
-    ),
+    ("contribution_caps", SUPER_CONTRIBUTIONS_CAPS),
     (
         "pension_minimum",
         "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/self-managed-super-funds-smsf/paying-smsf-benefits/income-stream-pension-rules-and-payments",
@@ -974,10 +963,7 @@ pub const SOURCES: &[(&str, &str)] = &[
         "division_293",
         "https://www.legislation.gov.au/C2004A05138/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_6/document_6.html",
     ),
-    (
-        "division_296",
-        "https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_6/document_6.html",
-    ),
+    ("division_296", ITAA_1997_VOLUME_6),
     (
         "termination_payment",
         "https://www.ato.gov.au/tax-rates-and-codes/payg-withholding-schedule-11-tax-table-for-employment-termination-payments",
@@ -1061,10 +1047,7 @@ pub const SOURCES: &[(&str, &str)] = &[
         "ppsr_timing",
         "https://www.legislation.gov.au/C2009A00130/2024-10-14/2024-10-14/text/original/epub/OEBPS/document_1/document_1.html",
     ),
-    (
-        "fbt_entertainment_classifier",
-        "https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html",
-    ),
+    ("fbt_entertainment_classifier", ITAA_1997_VOLUME_1),
     (
         "income_tests",
         "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/income-tests",
@@ -1081,10 +1064,7 @@ pub const SOURCES: &[(&str, &str)] = &[
         "transfer_balance",
         "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/withdrawing-and-using-your-super/retirement-withdrawal-lump-sum-or-income-stream/calculating-your-personal-transfer-balance-cap",
     ),
-    (
-        "excess_contributions",
-        "https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/contributions-caps",
-    ),
+    ("excess_contributions", SUPER_CONTRIBUTIONS_CAPS),
     (
         "sb_cgt_concessions",
         "https://www.legislation.gov.au/C2004A05138/2026-05-21/2026-05-21/text/original/epub/OEBPS/document_4/document_4.html",
@@ -1121,26 +1101,14 @@ pub const SOURCES: &[(&str, &str)] = &[
         "small_business_income_offset",
         "https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_7/document_7.html",
     ),
-    (
-        "trading_stock",
-        "https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_3/document_3.html",
-    ),
-    (
-        "prepayments",
-        "https://www.legislation.gov.au/C1936A00027/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html",
-    ),
-    (
-        "non_commercial_losses",
-        "https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html",
-    ),
+    ("trading_stock", ITAA_1997_VOLUME_3),
+    ("prepayments", ITAA_1936_VOLUME_1),
+    ("non_commercial_losses", ITAA_1997_VOLUME_1),
     (
         "minors_income",
         "https://www.legislation.gov.au/C1936A00027/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_2/document_2.html",
     ),
-    (
-        "ess_discount",
-        "https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_3/document_3.html",
-    ),
+    ("ess_discount", ITAA_1997_VOLUME_3),
     (
         "first_home_owner_grant",
         "https://www.revenue.nsw.gov.au/grants-schemes/first-home-owner-new-homes-grant",
@@ -1161,10 +1129,7 @@ pub const SOURCES: &[(&str, &str)] = &[
         "novated_lease",
         "https://www.ato.gov.au/law/view/document?DocID=PAC/19860039/8A",
     ),
-    (
-        "psi_test",
-        "https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_3/document_3.html",
-    ),
+    ("psi_test", ITAA_1997_VOLUME_3),
     (
         "payg_instalment",
         "https://www.legislation.gov.au/C1953A00001/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_2/document_2.html",
@@ -1177,18 +1142,12 @@ pub const SOURCES: &[(&str, &str)] = &[
         "rental_property",
         "https://www.ato.gov.au/forms-and-instructions/rental-properties-2026",
     ),
-    (
-        "non_resident_withholding",
-        "https://www.legislation.gov.au/C1953A00001/latest/text",
-    ),
+    ("non_resident_withholding", TAA_1953),
     (
         "residential_vacancy_fee",
         "https://www.legislation.gov.au/C2004A01402/latest/text",
     ),
-    (
-        "foreign_resident_withholding",
-        "https://www.legislation.gov.au/C1953A00001/latest/text",
-    ),
+    ("foreign_resident_withholding", TAA_1953),
     (
         "horticulture_shearing_withholding",
         "https://www.ato.gov.au/tax-rates-and-codes/payg-withholding-schedule-2-tax-table-for-the-horticultural-or-shearing-industry",
@@ -1221,10 +1180,7 @@ pub const SOURCES: &[(&str, &str)] = &[
         "voluntary_agreement_withholding",
         "https://www.ato.gov.au/tax-rates-and-codes/payg-withholding-schedule-10-tax-table-for-payments-made-under-voluntary-agreements",
     ),
-    (
-        "residency_tests",
-        "https://www.legislation.gov.au/C1936A00027/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html",
-    ),
+    ("residency_tests", ITAA_1936_VOLUME_1),
     (
         "lodgment_required",
         "https://www.legislation.gov.au/F2026L00618/asmade/text",
@@ -1237,30 +1193,15 @@ pub const SOURCES: &[(&str, &str)] = &[
         "rd_tax_offset",
         "https://www.ato.gov.au/law/view/document?docid=PAC/19970038/355-100",
     ),
-    (
-        "gst_creditable_purpose_change",
-        "https://www.legislation.gov.au/C2004A00446/2026-01-01/2026-01-01/text/original/epub/OEBPS/document_2/document_2.html",
-    ),
-    (
-        "gst_annual_apportionment",
-        "https://www.legislation.gov.au/C2004A00446/2026-01-01/2026-01-01/text/original/epub/OEBPS/document_2/document_2.html",
-    ),
-    (
-        "gst_financial_acquisitions_threshold",
-        "https://www.legislation.gov.au/C2004A00446/2026-01-01/2026-01-01/text/original/epub/OEBPS/document_2/document_2.html",
-    ),
+    ("gst_creditable_purpose_change", GST_ACT_VOLUME_2),
+    ("gst_annual_apportionment", GST_ACT_VOLUME_2),
+    ("gst_financial_acquisitions_threshold", GST_ACT_VOLUME_2),
     (
         "gst_food_retailer_sam",
         "https://www.legislation.gov.au/F2017L01274/asmade/text",
     ),
-    (
-        "gst_going_concern",
-        "https://www.legislation.gov.au/C2004A00446/2026-01-01/2026-01-01/text/original/epub/OEBPS/document_1/document_1.html",
-    ),
-    (
-        "gst_second_hand_goods",
-        "https://www.legislation.gov.au/C2004A00446/2026-01-01/2026-01-01/text/original/epub/OEBPS/document_1/document_1.html",
-    ),
+    ("gst_going_concern", GST_ACT_VOLUME_1),
+    ("gst_second_hand_goods", GST_ACT_VOLUME_1),
     (
         "gst_error_correction",
         "https://www.legislation.gov.au/F2023L01284/latest/text",
@@ -1273,10 +1214,7 @@ pub const SOURCES: &[(&str, &str)] = &[
         "tourist_refund",
         "https://www.legislation.gov.au/F2019L00417/latest/text",
     ),
-    (
-        "gst_bad_debt",
-        "https://www.legislation.gov.au/C2004A00446/2026-01-01/2026-01-01/text/original/epub/OEBPS/document_1/document_1.html",
-    ),
+    ("gst_bad_debt", GST_ACT_VOLUME_1),
     (
         "book_to_tax",
         "https://www.ato.gov.au/law/view/document?docid=PAC/19970038/36-17",
@@ -1313,10 +1251,7 @@ pub const SOURCES: &[(&str, &str)] = &[
         "fixed_fee",
         "https://duguid.com.au/tools/business-calculators/fixed-fee/",
     ),
-    (
-        "staff_cost",
-        "https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/super-guarantee",
-    ),
+    ("staff_cost", SUPER_GUARANTEE_RATES),
     (
         "consolidation_eliminations",
         "https://standards.aasb.gov.au/sites/default/files/2026-03/AASB10_07-15_ACOMPnov24_01-26.pdf",
@@ -1329,22 +1264,13 @@ pub const SOURCES: &[(&str, &str)] = &[
         "super_projection",
         "https://www.legislation.gov.au/F2022L00895/latest/text",
     ),
-    (
-        "objection_deadline",
-        "https://www.legislation.gov.au/C1953A00001/latest/text",
-    ),
+    ("objection_deadline", TAA_1953),
     (
         "lessee_lease",
         "https://www.aasb.gov.au/admin/file/content105/c9/AASB16_02-16_COMPnov22_01-24.pdf",
     ),
-    (
-        "thin_capitalisation",
-        "https://www.legislation.gov.au/C2004A05138/latest/text",
-    ),
-    (
-        "debt_forgiveness",
-        "https://www.legislation.gov.au/C2004A05138/latest/text",
-    ),
+    ("thin_capitalisation", ITAA_1997),
+    ("debt_forgiveness", ITAA_1997),
     (
         "impairment_test",
         "https://standards.aasb.gov.au/sites/default/files/2026-10/AASB136_08-15_COMPjan26_07-26.pdf",
@@ -1369,10 +1295,7 @@ pub const SOURCES: &[(&str, &str)] = &[
         "smsf_member_allocation",
         "https://www.legislation.gov.au/F1996B00580/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_2/document_2.html",
     ),
-    (
-        "smsf_tax",
-        "https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_6/document_6.html",
-    ),
+    ("smsf_tax", ITAA_1997_VOLUME_6),
     (
         "help_indexation",
         "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-indexation-rates",
@@ -1397,46 +1320,19 @@ pub const SOURCES: &[(&str, &str)] = &[
         "endorsement_review",
         "https://www.ato.gov.au/law/view/document?DocID=PAC/19970038/30-125",
     ),
-    (
-        "help_to_buy",
-        "https://www.legislation.gov.au/F2025L00682/latest/text",
-    ),
-    (
-        "help_to_buy_review",
-        "https://www.legislation.gov.au/F2025L00682/latest/text",
-    ),
+    ("help_to_buy", HELP_TO_BUY_INSTRUMENT),
+    ("help_to_buy_review", HELP_TO_BUY_INSTRUMENT),
     (
         "home_guarantee",
         "https://www.legislation.gov.au/F2018L00994/latest/text",
     ),
-    (
-        "age_pension",
-        "https://www.legislation.gov.au/C2004A04121/latest/text",
-    ),
-    (
-        "ftb_part_a",
-        "https://www.legislation.gov.au/C2004A00490/latest/text",
-    ),
-    (
-        "ftb_part_b",
-        "https://www.legislation.gov.au/C2004A00490/latest/text",
-    ),
-    (
-        "rent_assistance",
-        "https://www.legislation.gov.au/C2004A04121/latest/text",
-    ),
-    (
-        "jobseeker_payment",
-        "https://www.legislation.gov.au/C2004A04121/latest/text",
-    ),
-    (
-        "disability_support_pension",
-        "https://www.legislation.gov.au/C2004A04121/latest/text",
-    ),
-    (
-        "carer_payment",
-        "https://www.legislation.gov.au/C2004A04121/latest/text",
-    ),
+    ("age_pension", SOCIAL_SECURITY_ACT),
+    ("ftb_part_a", FAMILY_ASSISTANCE_ACT),
+    ("ftb_part_b", FAMILY_ASSISTANCE_ACT),
+    ("rent_assistance", SOCIAL_SECURITY_ACT),
+    ("jobseeker_payment", SOCIAL_SECURITY_ACT),
+    ("disability_support_pension", SOCIAL_SECURITY_ACT),
+    ("carer_payment", SOCIAL_SECURITY_ACT),
 ];
 
 /// Schedule 5 (NAT 3348) for payments from 1 July 2026: its methods, and the
@@ -1469,6 +1365,25 @@ const FBTAA_PART_2: &str = "https://www.legislation.gov.au/C2004A03280/2026-07-0
 const FBT_GUIDE_REDUCTIONS: &str =
     "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00020";
 
+#[cfg(feature = "full")]
+const FBT_SHARED_SOURCES: &[&str] = &[FBTAA_PART_1, FBTAA_PART_2, FBT_RETURN_ITEM_23];
+#[cfg(feature = "full")]
+const WITHHOLDING_VARIATION_SOURCES: &[&str] = &[
+    "https://www.legislation.gov.au/F2026L00716/asmade/text",
+    "https://www.legislation.gov.au/F2025L01016/asmade/text",
+    "https://www.legislation.gov.au/F2025L00647/asmade/text",
+    "https://www.legislation.gov.au/F2024L00664/asmade/text",
+];
+#[cfg(feature = "full")]
+const HELP_TO_BUY_SOURCES: &[&str] = &[
+    "https://www.legislation.gov.au/C2024A00124/latest/text",
+    "https://firsthomebuyers.gov.au/HTB-thresholds",
+];
+#[cfg(feature = "full")]
+const FTB_SOURCES: &[&str] = &[
+    "https://www.dss.gov.au/system/files/documents/2026-05/rates-list-1-july-2026.pdf",
+    "https://www.servicesaustralia.gov.au/sites/default/files/2026-09/co029-2609.pdf",
+];
 #[cfg(feature = "full")]
 pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
     (
@@ -2348,26 +2263,14 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://www.legislation.gov.au/C2014A00045/asmade/text",
         ],
     ),
-    (
-        "fbt_residual",
-        &[FBTAA_PART_1, FBTAA_PART_2, FBT_RETURN_ITEM_23],
-    ),
+    ("fbt_residual", FBT_SHARED_SOURCES),
     (
         "fbt_housing",
         &[FBTAA_PART_1, FBTAA_PART_2, FBT_RETURN_ITEM_23, FBT_RATES],
     ),
-    (
-        "fbt_lafha",
-        &[FBTAA_PART_1, FBTAA_PART_2, FBT_RETURN_ITEM_23],
-    ),
-    (
-        "fbt_board",
-        &[FBTAA_PART_1, FBTAA_PART_2, FBT_RETURN_ITEM_23],
-    ),
-    (
-        "fbt_tax_exempt_body_entertainment",
-        &[FBTAA_PART_1, FBTAA_PART_2, FBT_RETURN_ITEM_23],
-    ),
+    ("fbt_lafha", FBT_SHARED_SOURCES),
+    ("fbt_board", FBT_SHARED_SOURCES),
+    ("fbt_tax_exempt_body_entertainment", FBT_SHARED_SOURCES),
     (
         "aml_cdd_review",
         &[
@@ -2613,12 +2516,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
     ),
     (
         "horticulture_shearing_withholding",
-        &[
-            "https://www.legislation.gov.au/F2026L00716/asmade/text",
-            "https://www.legislation.gov.au/F2025L01016/asmade/text",
-            "https://www.legislation.gov.au/F2025L00647/asmade/text",
-            "https://www.legislation.gov.au/F2024L00664/asmade/text",
-        ],
+        WITHHOLDING_VARIATION_SOURCES,
     ),
     (
         "upward_variation_withholding",
@@ -2663,15 +2561,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://www.ato.gov.au/forms-and-instructions/rental-properties-2025/rental-expenses",
         ],
     ),
-    (
-        "entertainer_withholding",
-        &[
-            "https://www.legislation.gov.au/F2026L00716/asmade/text",
-            "https://www.legislation.gov.au/F2025L01016/asmade/text",
-            "https://www.legislation.gov.au/F2025L00647/asmade/text",
-            "https://www.legislation.gov.au/F2024L00664/asmade/text",
-        ],
-    ),
+    ("entertainer_withholding", WITHHOLDING_VARIATION_SOURCES),
     (
         "return_to_work_withholding",
         &[
@@ -3201,20 +3091,8 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://www.ato.gov.au/calculators-and-tools/charities-review-of-a-dgr-endorsed-as-a-part-of-an-organisation-worksheet-2",
         ],
     ),
-    (
-        "help_to_buy",
-        &[
-            "https://www.legislation.gov.au/C2024A00124/latest/text",
-            "https://firsthomebuyers.gov.au/HTB-thresholds",
-        ],
-    ),
-    (
-        "help_to_buy_review",
-        &[
-            "https://www.legislation.gov.au/C2024A00124/latest/text",
-            "https://firsthomebuyers.gov.au/HTB-thresholds",
-        ],
-    ),
+    ("help_to_buy", HELP_TO_BUY_SOURCES),
+    ("help_to_buy_review", HELP_TO_BUY_SOURCES),
     (
         "home_guarantee",
         &[
@@ -3234,20 +3112,8 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://www.servicesaustralia.gov.au/assets-test-for-age-pension",
         ],
     ),
-    (
-        "ftb_part_a",
-        &[
-            "https://www.dss.gov.au/system/files/documents/2026-05/rates-list-1-july-2026.pdf",
-            "https://www.servicesaustralia.gov.au/sites/default/files/2026-09/co029-2609.pdf",
-        ],
-    ),
-    (
-        "ftb_part_b",
-        &[
-            "https://www.dss.gov.au/system/files/documents/2026-05/rates-list-1-july-2026.pdf",
-            "https://www.servicesaustralia.gov.au/sites/default/files/2026-09/co029-2609.pdf",
-        ],
-    ),
+    ("ftb_part_a", FTB_SOURCES),
+    ("ftb_part_b", FTB_SOURCES),
     (
         "rent_assistance",
         &[
@@ -3301,6 +3167,10 @@ const CAR_REPORTABLE_NOTE: &str = "reportable_taxable_value is this car benefit'
 #[cfg(feature = "full")]
 const GST_CREDITABLE_NOTE: &str = "Give taxable_value to fbt as part of type_one_value when the provider, or a member of its GST group, is entitled to a GST credit for providing the benefit (a GST-creditable benefit), and as part of type_two_value otherwise.";
 
+#[cfg(feature = "full")]
+const PENSION_ASSESSMENT_WARNINGS: &[&str] = &[
+    "Services Australia assesses income, assets and deeming from its own records; the rate here is one fortnight's on the stated facts and rates change each 20 March, 1 July and 20 September.",
+];
 #[cfg(feature = "full")]
 pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[
     (
@@ -3953,12 +3823,7 @@ pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[
             "Housing Australia and the lender decide each guarantee; the price cap tests the property's value, and Housing Australia's pages say the purchase price must not exceed it either.",
         ],
     ),
-    (
-        "age_pension",
-        &[
-            "Services Australia assesses income, assets and deeming from its own records; the rate here is one fortnight's on the stated facts and rates change each 20 March, 1 July and 20 September.",
-        ],
-    ),
+    ("age_pension", PENSION_ASSESSMENT_WARNINGS),
     (
         "ftb_part_a",
         &[
@@ -3983,12 +3848,7 @@ pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[
             "Services Australia assesses income from its own records each fortnight; the working credit, which can reduce employment income, is left out, and the rates change each 20 March and 20 September.",
         ],
     ),
-    (
-        "disability_support_pension",
-        &[
-            "Services Australia assesses income, assets and deeming from its own records; the rate here is one fortnight's on the stated facts and rates change each 20 March, 1 July and 20 September.",
-        ],
-    ),
+    ("disability_support_pension", PENSION_ASSESSMENT_WARNINGS),
     (
         "carer_payment",
         &[
@@ -4235,35 +4095,64 @@ pub const TTR_MAXIMUM_SCOPE: &[(&str, &str)] = &[
 pub const TTR_MAXIMUM_WARNING: &str = "maximum_payment is 10% of the account balance on 1 July, or on the commencement day in the first year, under SISR reg 6.01(2) 'transition to retirement income stream'; it is not reduced for a part year, it is shown down to the cent so a payment of it stays within the limit, it excludes commutations and includes payment splits, and it ends once the pensioner satisfies a condition of release with a nil cashing restriction.";
 
 #[cfg(feature = "full")]
+const FINANCIAL_ASSETS_ABOVE_ASSETS: &str =
+    "financial_assets is more than assets, which include them.";
+#[cfg(feature = "full")]
+const DATE_NOT_IN_YEAR: &str = "date is not a YYYY-MM-DD day in the year.";
+#[cfg(feature = "full")]
+const DATE_OUTSIDE_SEPTEMBER_2025_RATES: &str =
+    "date is outside 20 September 2025 to 19 March 2027, the days whose indexed rates were read.";
+#[cfg(feature = "full")]
+const FACTS_NOT_BOOLEANS: &str = "facts is not an object of booleans.";
+#[cfg(feature = "full")]
+const RELATIONSHIP_INVALID: &str = "relationship is not single or couple.";
+#[cfg(feature = "full")]
+const LINE_NOT_OBJECT: &str = "A line is not an object.";
+#[cfg(feature = "full")]
+const LINES_INVALID: &str = "lines is not a list of 1 to 1,000 line objects.";
+#[cfg(feature = "full")]
+const DATE_ORDER: &str = "A date is out of the order the question's period needs.";
+#[cfg(feature = "full")]
+const FACT_INVALID: &str = "A fact is not of the form the question takes.";
+#[cfg(feature = "full")]
+const DUTIABLE_VALUE_NIL: &str = "The dutiable value is nil.";
+#[cfg(feature = "full")]
+const JURISDICTION_INVALID: &str = "jurisdiction is not nsw, vic, qld, wa, sa, tas, act or nt.";
+#[cfg(feature = "full")]
+const APPLICANTS_INVALID: &str = "applicants is not single, single_parent or joint.";
+#[cfg(feature = "full")]
+const PROPERTY_VALUE_ZERO: &str = "property_value is 0.";
+#[cfg(feature = "full")]
+const DATE_OUTSIDE_JULY_2026_RATES: &str =
+    "date is outside 1 July 2026 to 19 March 2027, the days whose indexed rates were read.";
+#[cfg(feature = "full")]
+const EXCLUDED_DAYS_INVALID: &str =
+    "excluded_days is not a whole number from 0 to 36,500 fewer than the days of service.";
+#[cfg(feature = "full")]
+const RESIDENCY_INVALID: &str = "residency is not resident or foreign_resident.";
+#[cfg(feature = "full")]
+const GST_ABOVE_PAYMENT: &str = "The GST included is more than the payment.";
+#[cfg(feature = "full")]
 pub const REFUSAL_CODES: &[(&str, &str)] = &[
     (
         "age_pension.assets_inconsistent",
-        "financial_assets is more than assets, which include them.",
+        FINANCIAL_ASSETS_ABOVE_ASSETS,
     ),
     (
         "age_pension.case_not_built",
         "A stated circumstance needs a provision the command does not work: s 1064(4), s 1064(5)(c), an advance deduction under step 12, the remote area allowance for a child, or an s 1061VA election before 20 September 2026 or beside the s 1064(5) to (7) limit.",
     ),
-    (
-        "age_pension.date_invalid",
-        "date is not a YYYY-MM-DD day in the year.",
-    ),
+    ("age_pension.date_invalid", DATE_NOT_IN_YEAR),
     (
         "age_pension.date_uncovered",
-        "date is outside 20 September 2025 to 19 March 2027, the days whose indexed rates were read.",
+        DATE_OUTSIDE_SEPTEMBER_2025_RATES,
     ),
-    (
-        "age_pension.facts_invalid",
-        "facts is not an object of booleans.",
-    ),
+    ("age_pension.facts_invalid", FACTS_NOT_BOOLEANS),
     (
         "age_pension.facts_not_stated",
         "A fact the worksheet needs was not stated true (in Australia, not blind, not transitional, no rent assistance or, for a couple, both pensioners living together), or a circumstance was not stated true or false.",
     ),
-    (
-        "age_pension.relationship_invalid",
-        "relationship is not single or couple.",
-    ),
+    ("age_pension.relationship_invalid", RELATIONSHIP_INVALID),
     (
         "alcohol_excise.classification_unsettled",
         "A line's labelled strength is above its actual strength and would put the goods in another subitem, which Excise Act 1901 s 77FA does not settle.",
@@ -4276,11 +4165,8 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "alcohol_excise.fact_conflict",
         "manufacturer_from is after a line marked remission.",
     ),
-    ("alcohol_excise.line_invalid", "A line is not an object."),
-    (
-        "alcohol_excise.lines_invalid",
-        "lines is not a list of 1 to 1,000 line objects.",
-    ),
+    ("alcohol_excise.line_invalid", LINE_NOT_OBJECT),
+    ("alcohol_excise.lines_invalid", LINES_INVALID),
     (
         "alcohol_excise.not_excisable",
         "The goods are wine, non-commercial liquor made with non-commercial equipment, or beer or another beverage of 1.15% alcohol by volume or less, none of which is in Excise Tariff Act 1921 Schedule items 1 to 3.",
@@ -4385,14 +4271,8 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "asic_fees.weekend_undecided",
         "A move of the due date, or of the end of the month after it, past a weekend could change the late fee tier, which the worksheet does not decide.",
     ),
-    (
-        "ato_interest_penalties.date_order",
-        "A date is out of the order the question's period needs.",
-    ),
-    (
-        "ato_interest_penalties.fact_invalid",
-        "A fact is not of the form the question takes.",
-    ),
+    ("ato_interest_penalties.date_order", DATE_ORDER),
+    ("ato_interest_penalties.fact_invalid", FACT_INVALID),
     (
         "ato_interest_penalties.increase_with_nil",
         "A statement penalty part has an increase and a voluntary disclosure that reduces its base penalty amount to nil, which the law does not settle.",
@@ -4623,28 +4503,19 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "carer_payment.assets_inconsistent",
-        "financial_assets is more than assets, which include them.",
+        FINANCIAL_ASSETS_ABOVE_ASSETS,
     ),
-    (
-        "carer_payment.date_invalid",
-        "date is not a YYYY-MM-DD day in the year.",
-    ),
+    ("carer_payment.date_invalid", DATE_NOT_IN_YEAR),
     (
         "carer_payment.date_uncovered",
-        "date is outside 20 September 2025 to 19 March 2027, the days whose indexed rates were read.",
+        DATE_OUTSIDE_SEPTEMBER_2025_RATES,
     ),
-    (
-        "carer_payment.facts_invalid",
-        "facts is not an object of booleans.",
-    ),
+    ("carer_payment.facts_invalid", FACTS_NOT_BOOLEANS),
     (
         "carer_payment.facts_not_stated",
         "A fact the carer payment worksheet needs is not stated true, such as the amount asked for being carer payment, not carer allowance or carer supplement.",
     ),
-    (
-        "carer_payment.relationship_invalid",
-        "relationship is not single or couple.",
-    ),
+    ("carer_payment.relationship_invalid", RELATIONSHIP_INVALID),
     (
         "cash_forecast.delay_above_receipts",
         "The delayed receipt is more than its week's receipts.",
@@ -5065,19 +4936,16 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "disability_support_pension.assets_inconsistent",
-        "financial_assets is more than assets, which include them.",
+        FINANCIAL_ASSETS_ABOVE_ASSETS,
     ),
-    (
-        "disability_support_pension.date_invalid",
-        "date is not a YYYY-MM-DD day in the year.",
-    ),
+    ("disability_support_pension.date_invalid", DATE_NOT_IN_YEAR),
     (
         "disability_support_pension.date_uncovered",
-        "date is outside 20 September 2025 to 19 March 2027, the days whose indexed rates were read.",
+        DATE_OUTSIDE_SEPTEMBER_2025_RATES,
     ),
     (
         "disability_support_pension.facts_invalid",
-        "facts is not an object of booleans.",
+        FACTS_NOT_BOOLEANS,
     ),
     (
         "disability_support_pension.facts_not_stated",
@@ -5085,7 +4953,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "disability_support_pension.relationship_invalid",
-        "relationship is not single or couple.",
+        RELATIONSHIP_INVALID,
     ),
     (
         "downsizer.contribution_before_settlement",
@@ -5227,14 +5095,8 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "excess_contributions.charge_abolished",
         "An excess concessional contributions charge was asked for a year from 2021-22, when the charge no longer applies.",
     ),
-    (
-        "excess_contributions.date_order",
-        "A date is out of the order the question's period needs.",
-    ),
-    (
-        "excess_contributions.fact_invalid",
-        "A fact is not of the form the question takes.",
-    ),
+    ("excess_contributions.date_order", DATE_ORDER),
+    ("excess_contributions.fact_invalid", FACT_INVALID),
     (
         "excess_contributions.question_invalid",
         "The question is not one the command answers.",
@@ -5605,11 +5467,11 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "foreign_purchaser_surcharge.dutiable_value_nil",
-        "The dutiable value is nil.",
+        DUTIABLE_VALUE_NIL,
     ),
     (
         "foreign_purchaser_surcharge.jurisdiction_invalid",
-        "jurisdiction is not nsw, vic, qld, wa, sa, tas, act or nt.",
+        JURISDICTION_INVALID,
     ),
     (
         "foreign_purchaser_surcharge.owner_invalid",
@@ -5683,10 +5545,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "ftb_part_a.children_invalid",
         "A child count is not a whole number from 0 to 20, or there is no FTB child.",
     ),
-    (
-        "ftb_part_a.facts_invalid",
-        "facts is not an object of booleans.",
-    ),
+    ("ftb_part_a.facts_invalid", FACTS_NOT_BOOLEANS),
     (
         "ftb_part_a.facts_not_stated",
         "A fact the worksheet needs was not stated true: children all year in full care, no maintenance, no rent assistance, no newborn supplement or multiple birth allowance, requirements met.",
@@ -5695,10 +5554,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "ftb_part_b.age_invalid",
         "youngest_child_age is not a whole number from 0 to 18.",
     ),
-    (
-        "ftb_part_b.facts_invalid",
-        "facts is not an object of booleans.",
-    ),
+    ("ftb_part_b.facts_invalid", FACTS_NOT_BOOLEANS),
     (
         "ftb_part_b.facts_not_stated",
         "A fact the worksheet needs was not stated true: children all year in full care, no parental leave pay, the general method or, for a youngest child of 16 or over, senior secondary school.",
@@ -5707,10 +5563,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "ftb_part_b.partner_income_single",
         "partner_adjusted_taxable_income is not 0.00 for a single individual.",
     ),
-    (
-        "ftb_part_b.relationship_invalid",
-        "relationship is not single or couple.",
-    ),
+    ("ftb_part_b.relationship_invalid", RELATIONSHIP_INVALID),
     (
         "fuel_tax_credits.date_outside_year",
         "A line's acquisition day is outside the income year given.",
@@ -5723,10 +5576,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "fuel_tax_credits.fuel_invalid",
         "A line's fuel is not one of the fuels the ATO's rate table lists.",
     ),
-    (
-        "fuel_tax_credits.lines_invalid",
-        "lines is not a list of 1 to 1,000 line objects.",
-    ),
+    ("fuel_tax_credits.lines_invalid", LINES_INVALID),
     (
         "fuel_tax_credits.method_invalid",
         "A line's method is not basic_heavy_vehicle or litres_from_cost.",
@@ -6003,10 +5853,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "help_indexation.repayments_exceed_debt",
         "The repayments exceed the debts they reduce under HESA s 140-5(1) or s 140-25(1).",
     ),
-    (
-        "help_to_buy.applicants_invalid",
-        "applicants is not single, single_parent or joint.",
-    ),
+    ("help_to_buy.applicants_invalid", APPLICANTS_INVALID),
     (
         "help_to_buy.area_invalid",
         "area is not one of the Program Directions s 7 areas.",
@@ -6023,10 +5870,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "help_to_buy.deposit_exceeds_price",
         "The deposit and the Commonwealth contribution together exceed the purchase price.",
     ),
-    (
-        "help_to_buy.facts_invalid",
-        "facts is not an object of booleans.",
-    ),
+    ("help_to_buy.facts_invalid", FACTS_NOT_BOOLEANS),
     (
         "help_to_buy.facts_not_stated",
         "An eligibility fact (Program Directions ss 17 and 20, Act s 10) was not stated true.",
@@ -6043,10 +5887,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "help_to_buy.value_invalid",
         "An amount is not whole dollars within its range.",
     ),
-    (
-        "help_to_buy_review.applicants_invalid",
-        "applicants is not single, single_parent or joint.",
-    ),
+    ("help_to_buy_review.applicants_invalid", APPLICANTS_INVALID),
     (
         "help_to_buy_review.rounding_midway",
         "5% of the property value is exactly midway between 2 multiples of $1,000, which the Program Directions do not settle.",
@@ -6055,7 +5896,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "help_to_buy_review.share_invalid",
         "share_percentage is not a percentage above 0 and at most 100 with at most 2 decimal places.",
     ),
-    ("help_to_buy_review.value_invalid", "property_value is 0."),
+    ("help_to_buy_review.value_invalid", PROPERTY_VALUE_ZERO),
     (
         "hire_purchase.amount_nil",
         "A hire purchase agreement's or chattel mortgage's amount financed or instalment is nil.",
@@ -6160,10 +6001,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "home_guarantee.date_uncovered",
         "issue_date is outside 1 October 2025 to 26 November 2026.",
     ),
-    (
-        "home_guarantee.facts_invalid",
-        "facts is not an object of booleans.",
-    ),
+    ("home_guarantee.facts_invalid", FACTS_NOT_BOOLEANS),
     (
         "home_guarantee.facts_not_stated",
         "An eligibility fact (ss 29C and 29D) was not stated true.",
@@ -6176,7 +6014,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "home_guarantee.stream_invalid",
         "stream is not first_home or family_home.",
     ),
-    ("home_guarantee.value_invalid", "property_value is 0."),
+    ("home_guarantee.value_invalid", PROPERTY_VALUE_ZERO),
     (
         "horticulture_shearing_withholding.labour_mobility_scheme",
         "The worker is employed under the Seasonal Worker Programme, Pacific Labour Scheme or Pacific Australia Labour Mobility scheme, to which Schedule 2 does not apply.",
@@ -6386,10 +6224,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "insurance_duty.date_outside_year",
         "effected_date is not in the year asked for.",
     ),
-    (
-        "insurance_duty.jurisdiction_invalid",
-        "jurisdiction is not nsw, vic, qld, wa, sa, tas, act or nt.",
-    ),
+    ("insurance_duty.jurisdiction_invalid", JURISDICTION_INVALID),
     (
         "insurance_duty.term_unsettled",
         "A Northern Territory policy issued or renewed for more than one year, whose duty under Sch 1 cl 6(3)(b)(ii) is unsettled for a premium for the whole term.",
@@ -6416,12 +6251,9 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "jobseeker_payment.date_uncovered",
-        "date is outside 1 July 2026 to 19 March 2027, the days whose indexed rates were read.",
+        DATE_OUTSIDE_JULY_2026_RATES,
     ),
-    (
-        "jobseeker_payment.facts_invalid",
-        "facts is not an object of booleans.",
-    ),
+    ("jobseeker_payment.facts_invalid", FACTS_NOT_BOOLEANS),
     (
         "jobseeker_payment.facts_not_stated",
         "A fact the worksheet needs was not stated true: qualified at Calculator B, no working credit, no rent assistance, assets and waiting periods clear, no adjustments, energy supplement paid fortnightly.",
@@ -6578,17 +6410,14 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "long_service_leave.end_before_start",
         "The last day is before the first day of service.",
     ),
-    (
-        "long_service_leave.excluded_invalid",
-        "excluded_days is not a whole number from 0 to 36,500 fewer than the days of service.",
-    ),
+    ("long_service_leave.excluded_invalid", EXCLUDED_DAYS_INVALID),
     (
         "long_service_leave.hours_invalid",
         "hours_per_week is not above 0 to 168 to at most 2 decimal places.",
     ),
     (
         "long_service_leave.jurisdiction_invalid",
-        "jurisdiction is not nsw, vic, qld, wa, sa, tas, act or nt.",
+        JURISDICTION_INVALID,
     ),
     (
         "long_service_leave.pay_invalid",
@@ -6638,11 +6467,8 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "luxury_car_tax.kind_invalid",
         "A line's kind is not sale, importation, price_adjustment, change_of_use_increasing, change_of_use_decreasing or refund.",
     ),
-    ("luxury_car_tax.line_invalid", "A line is not an object."),
-    (
-        "luxury_car_tax.lines_invalid",
-        "lines is not a list of 1 to 1,000 line objects.",
-    ),
+    ("luxury_car_tax.line_invalid", LINE_NOT_OBJECT),
+    ("luxury_car_tax.lines_invalid", LINES_INVALID),
     (
         "luxury_car_tax.refund_invalid",
         "A refund's claimant is not primary_producer or tourism_operator, or the car was supplied or imported before 1 July 2019.",
@@ -6747,10 +6573,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "minors_income.facts_inconsistent",
         "Taxable income exceeds the assessable income given, or eligible taxable income exceeds taxable income (a loss or deduction against excepted income, which the worksheet does not take).",
     ),
-    (
-        "minors_income.residency_invalid",
-        "residency is not resident or foreign_resident.",
-    ),
+    ("minors_income.residency_invalid", RESIDENCY_INVALID),
     (
         "minors_income.special_income_component",
         "Taxable income includes a special income component, which Income Tax Rates Act 1986 Schedule 11 clause 3 taxes by a formula the worksheet does not take.",
@@ -6773,16 +6596,13 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "motor_vehicle_duty.jurisdiction_invalid",
-        "jurisdiction is not nsw, vic, qld, wa, sa, tas, act or nt.",
+        JURISDICTION_INVALID,
     ),
     (
         "motor_vehicle_duty.vehicle_class_unsupported",
         "vehicle_class is not passenger; other classes' rates are not worked.",
     ),
-    (
-        "no_abn_withholding.gst_above_payment",
-        "The GST included is more than the payment.",
-    ),
+    ("no_abn_withholding.gst_above_payment", GST_ABOVE_PAYMENT),
     (
         "no_abn_withholding.total_below_payment",
         "The total of the payments for the supply, disregarding GST, is less than this payment without its GST.",
@@ -6843,10 +6663,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "notice_period.birth_after_start",
         "The date of birth is not before the first day of service.",
     ),
-    (
-        "notice_period.excluded_invalid",
-        "excluded_days is not a whole number from 0 to 36,500 fewer than the days of service.",
-    ),
+    ("notice_period.excluded_invalid", EXCLUDED_DAYS_INVALID),
     (
         "notice_period.exclusion_invalid",
         "exclusion is not none or one of the s 123 exclusions the worksheet takes.",
@@ -6891,10 +6708,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "novated_lease.lct_timing_invalid",
         "The luxury car tax timing is missing, unknown where the year needs one treatment, or contradicts the year of first retail sale.",
     ),
-    (
-        "novated_lease.residency_invalid",
-        "residency is not resident or foreign_resident.",
-    ),
+    ("novated_lease.residency_invalid", RESIDENCY_INVALID),
     (
         "novated_lease.sale_year_invalid",
         "first_sale_year is not an income year from 2021-22 to 2026-27.",
@@ -6975,10 +6789,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "payroll_tax.grouped",
         "The employer is a member of a group, whose threshold, rate and deduction are not worked.",
     ),
-    (
-        "payroll_tax.jurisdiction_invalid",
-        "jurisdiction is not nsw, vic, qld, wa, sa, tas, act or nt.",
-    ),
+    ("payroll_tax.jurisdiction_invalid", JURISDICTION_INVALID),
     (
         "payroll_tax.part_year",
         "The employer did not pay wages for the whole year, and the threshold reduced by days is not worked.",
@@ -7025,7 +6836,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "payroll_tax_group.jurisdiction_invalid",
-        "jurisdiction is not nsw, vic, qld, wa, sa, tas, act or nt.",
+        JURISDICTION_INVALID,
     ),
     (
         "payroll_tax_group.no_dge_unsettled",
@@ -7077,7 +6888,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "payroll_tax_monthly.jurisdiction_invalid",
-        "jurisdiction is not nsw, vic, qld, wa, sa, tas, act or nt.",
+        JURISDICTION_INVALID,
     ),
     (
         "payroll_tax_monthly.last_period",
@@ -7330,12 +7141,9 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "rent_assistance.date_uncovered",
-        "date is outside 1 July 2026 to 19 March 2027, the days whose indexed rates were read.",
+        DATE_OUTSIDE_JULY_2026_RATES,
     ),
-    (
-        "rent_assistance.facts_invalid",
-        "facts is not an object of booleans.",
-    ),
+    ("rent_assistance.facts_invalid", FACTS_NOT_BOOLEANS),
     (
         "rent_assistance.facts_not_stated",
         "A fact the worksheet needs was not stated true: Rate Calculator A or B, private rent, no dependent children, no veteran partner.",
@@ -7472,10 +7280,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "salary_packaging.packaged_exceeds_salary",
         "The benefits packaged are more than the salary.",
     ),
-    (
-        "salary_packaging.residency_invalid",
-        "residency is not resident or foreign_resident.",
-    ),
+    ("salary_packaging.residency_invalid", RESIDENCY_INVALID),
     (
         "sb_cgt_concessions.active_period_unclear",
         "The asset was owned for more than 15 years and its active days, 2,737 to 2,740, may or may not be 7.5 years.",
@@ -7912,18 +7717,12 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "transfer_duty.buyer_invalid",
         "buyer is not general, first_home_established or first_home_new.",
     ),
-    (
-        "transfer_duty.dutiable_value_nil",
-        "The dutiable value is nil.",
-    ),
+    ("transfer_duty.dutiable_value_nil", DUTIABLE_VALUE_NIL),
     (
         "transfer_duty.first_home_not_residential",
         "A first home buyer was given for land that is not wholly residential; the concessions apply to a home.",
     ),
-    (
-        "transfer_duty.jurisdiction_invalid",
-        "jurisdiction is not nsw, vic, qld, wa, sa, tas, act or nt.",
-    ),
+    ("transfer_duty.jurisdiction_invalid", JURISDICTION_INVALID),
     (
         "transfer_duty.non_residential_unsupported",
         "Land that is not wholly residential was given in sa or act, whose rates for it this worksheet does not hold, or in nsw above $3,870,000, where s 32B or s 32C may charge premium duty.",
@@ -7966,7 +7765,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "voluntary_agreement_withholding.gst_above_payment",
-        "The GST included is more than the payment.",
+        GST_ABOVE_PAYMENT,
     ),
     (
         "voluntary_agreement_withholding.instalment_rate_missing",
@@ -8114,7 +7913,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "workers_compensation_premium.jurisdiction_invalid",
-        "jurisdiction is not nsw, vic, qld, wa, sa, tas, act or nt.",
+        JURISDICTION_INVALID,
     ),
     (
         "workers_compensation_premium.policy_after_year",

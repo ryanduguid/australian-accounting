@@ -87,7 +87,13 @@ pub fn refusal_codes() -> &'static [(&'static str, &'static str)] {
     crate::texts::REFUSAL_CODES
 }
 
-fn refusal<T>(code: &'static str, message: impl Into<String>) -> Result<T> {
+/// The refusal for a decimal signal.
+#[cfg(feature = "full")]
+pub(crate) fn signal(signal: crate::decimal::Signal) -> Refusal {
+    Refusal::new(signal.code(), format!("decimal.{}", signal.name()))
+}
+
+pub(crate) fn refusal<T>(code: &'static str, message: impl Into<String>) -> Result<T> {
     Err(Refusal::new(code, message))
 }
 
@@ -2705,18 +2711,14 @@ pub fn evaluate_payg_withholding(v: &Value) -> Result<Value> {
 }
 
 fn takes_payg_withholding(key: &str) -> bool {
-    matches!(
-        key,
-        "earnings"
-            | "pay_period"
-            | "scale"
-            | "year"
-            | "scope_confirmed"
-            | "foreign_resident"
-            | "tax_offsets"
-            | "medicare_adjustment_children"
-            | "extra_pay_withholding"
-    )
+    PAY_ARGS.iter().any(|(p, _)| *p == key)
+        || matches!(
+            key,
+            "foreign_resident"
+                | "tax_offsets"
+                | "medicare_adjustment_children"
+                | "extra_pay_withholding"
+        )
 }
 
 /// Run one JSON stdin command: the result value, or the refusal message.
@@ -3296,53 +3298,41 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
                 commissioner_determination: determination.as_ref(),
             })
         }
-        "super-benefit-tax" => {
-            // Optional: the facts only a member benefit, or only some, call for.
+        "super-benefit-tax" | "super-withholding" => {
+            // Optional: the facts only a member benefit, or only some, call
+            // for; super-withholding takes the same.
             let given = engine::SUPER_BENEFIT_OPTIONAL.map(|key| {
                 let kind = if key.ends_with("_used") { Dec } else { Raw };
                 optional(v, key, kind)
             });
             let [a0, a1, a2, a3, a4, a5, a6] = given;
             let given = [a0?, a1?, a2?, a3?, a4?, a5?, a6?];
-            engine::super_benefit_tax(&engine::SuperBenefitTaxArgs {
+            let withholding = command == "super-withholding";
+            let (year, scope) = if withholding { (8, 9) } else { (6, 7) };
+            let base = engine::SuperBenefitTaxArgs {
                 benefit: &a[0],
                 interest_value: &a[1],
                 interest_tax_free_component: &a[2],
                 untaxed_element: &a[3],
                 recipient: &a[4],
                 payment_date: &a[5],
-                year: &a[6],
-                scope_confirmed: &a[7],
+                year: &a[year],
+                scope_confirmed: &a[scope],
                 optional: given.each_ref().map(Option::as_ref),
-            })
-        }
-        "super-withholding" => {
-            // Optional: the same facts as super-benefit-tax.
-            let given = engine::SUPER_BENEFIT_OPTIONAL.map(|key| {
-                let kind = if key.ends_with("_used") { Dec } else { Raw };
-                optional(v, key, kind)
-            });
-            let [a0, a1, a2, a3, a4, a5, a6] = given;
-            let given = [a0?, a1?, a2?, a3?, a4?, a5?, a6?];
-            // Optional: the facts only an income stream payment takes.
-            let [s0, s1, s2, s3] = engine::STREAM_OPTIONAL.map(|key| optional(v, key, Raw));
-            let stream = [s0?, s1?, s2?, s3?];
-            engine::super_withholding(&engine::SuperWithholdingArgs {
-                base: engine::SuperBenefitTaxArgs {
-                    benefit: &a[0],
-                    interest_value: &a[1],
-                    interest_tax_free_component: &a[2],
-                    untaxed_element: &a[3],
-                    recipient: &a[4],
-                    payment_date: &a[5],
-                    year: &a[8],
-                    scope_confirmed: &a[9],
-                    optional: given.each_ref().map(Option::as_ref),
-                },
-                tfn_provided: &a[6],
-                foreign_resident: &a[7],
-                stream: stream.each_ref().map(Option::as_ref),
-            })
+            };
+            if withholding {
+                // Optional: the facts only an income stream payment takes.
+                let [s0, s1, s2, s3] = engine::STREAM_OPTIONAL.map(|key| optional(v, key, Raw));
+                let stream = [s0?, s1?, s2?, s3?];
+                engine::super_withholding(&engine::SuperWithholdingArgs {
+                    base,
+                    tfn_provided: &a[6],
+                    foreign_resident: &a[7],
+                    stream: stream.each_ref().map(Option::as_ref),
+                })
+            } else {
+                engine::super_benefit_tax(&base)
+            }
         }
         "foreign-purchaser-surcharge" => {
             engine::foreign_purchaser_surcharge(&engine::ForeignPurchaserSurchargeArgs {

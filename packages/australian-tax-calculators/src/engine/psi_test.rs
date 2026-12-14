@@ -21,6 +21,7 @@ use std::collections::BTreeSet;
 use serde_json::{Map, Value, json};
 
 use super::stated;
+use super::trade_in::when;
 use super::{Arg, Result, flag, int, money, precise, refuse, result, scope};
 use crate::decimal::{Decimal, Rounding};
 
@@ -86,16 +87,6 @@ struct Payer {
     defects: bool,
 }
 
-fn boolean(fields: &Map<String, Value>, item: &str, key: &str) -> Result<bool> {
-    match stated::required(fields, item, key)? {
-        Value::Bool(b) => Ok(*b),
-        _ => refuse(
-            "input.flag_invalid",
-            format!("{item}: {key} must be a boolean."),
-        ),
-    }
-}
-
 fn bad_payers<T>() -> Result<T> {
     refuse(
         "psi_test.payers_invalid",
@@ -139,11 +130,11 @@ fn payers(given: &Arg) -> Result<Vec<Payer>> {
                 source,
                 client,
                 amount: stated::amount(fields, &name, "amount")?,
-                associate: boolean(fields, &name, "associate")?,
-                offer: boolean(fields, &name, "offer")?,
-                result: boolean(fields, &name, "result")?,
-                tools: boolean(fields, &name, "tools")?,
-                defects: boolean(fields, &name, "defects")?,
+                associate: stated::boolean(fields, &name, "associate")?,
+                offer: stated::boolean(fields, &name, "offer")?,
+                result: stated::boolean(fields, &name, "result")?,
+                tools: stated::boolean(fields, &name, "tools")?,
+                defects: stated::boolean(fields, &name, "defects")?,
             })
         })
         .collect()
@@ -160,7 +151,7 @@ fn premises(given: &Arg) -> Result<bool> {
     stated::known_keys(fields, "premises", "premises", &PREMISES_KEYS)?;
     let mut all = true;
     for key in PREMISES_KEYS {
-        all &= boolean(fields, "premises", key)?;
+        all &= stated::boolean(fields, "premises", key)?;
     }
     Ok(all)
 }
@@ -192,21 +183,7 @@ fn step(label: &str, finding: impl Into<String>) -> Value {
 /// The optional facts: required for an agent and refused otherwise.
 fn optional_facts<'a>(args: &PsiTestArgs<'a>, agent: bool) -> Result<[Option<&'a Arg>; 2]> {
     for (key, given) in PSI_OPTIONAL.iter().zip(args.optional) {
-        match (agent, given) {
-            (true, None) => {
-                return refuse(
-                    "input.missing_field",
-                    format!("{key} is required for an agent."),
-                );
-            }
-            (false, Some(_)) => {
-                return refuse(
-                    "input.field_unknown",
-                    format!("{key} is an input only for an agent"),
-                );
-            }
-            _ => {}
-        }
+        when(agent, given, key, "for an agent")?;
     }
     Ok(args.optional)
 }

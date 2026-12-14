@@ -13,9 +13,7 @@
 //! GSTR 2000/24, GSTR 2003/9, GSTR 2002/5, GSTD 2012/6 and GSTR 2000/2, all
 //! read on 22 November 2026.
 
-use serde_json::{Value, json};
-
-use super::{Arg, Result, finite_between, refuse};
+use super::{Arg, Result, condition, failing, finite_between, refuse};
 use crate::decimal::Decimal;
 
 mod annual_apportionment;
@@ -41,19 +39,6 @@ fn fraction(value: &Arg, name: &str) -> Result<Decimal> {
             format!("{name} must be a finite Decimal fraction from 0 to 1."),
         ),
     }
-}
-
-/// One condition row.
-pub(super) fn condition(id: &str, authority: &str, met: bool) -> Value {
-    json!({"condition": id, "authority": authority, "met": met})
-}
-
-/// The ids of the rows not met.
-pub(super) fn failing(rows: &[Value]) -> Vec<Value> {
-    rows.iter()
-        .filter(|row| row["met"] == json!(false))
-        .map(|row| row["condition"].clone())
-        .collect()
 }
 
 /// `first` times each factor given: the formula naming them, its operands and

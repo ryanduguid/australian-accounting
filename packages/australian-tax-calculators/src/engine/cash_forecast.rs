@@ -39,10 +39,7 @@ fn amount(o: &Map<String, Value>, key: &str) -> Option<Decimal> {
 fn weeks(given: &Arg) -> Result<Vec<(Decimal, Decimal)>> {
     let read = |v: &Value| {
         let o = v.as_object()?;
-        let known = o
-            .keys()
-            .all(|k| matches!(k.as_str(), "receipts" | "payments"));
-        known.then(|| Some((amount(o, "receipts")?, amount(o, "payments")?)))?
+        (o.len() == 2).then(|| Some((amount(o, "receipts")?, amount(o, "payments")?)))?
     };
     let rows: Option<Vec<_>> = match given {
         Arg::Json(Value::Array(items)) if items.len() == WEEKS => items.iter().map(read).collect(),

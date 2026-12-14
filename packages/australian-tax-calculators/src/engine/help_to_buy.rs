@@ -217,21 +217,14 @@ fn application_date(given: &Arg, year: &str) -> Result<String> {
 }
 
 fn facts(given: &Arg) -> Result<()> {
-    let Arg::Json(Value::Object(fields)) = given else {
-        return refuse(
-            "help_to_buy.facts_invalid",
-            "facts must be an object of booleans.",
-        );
-    };
-    match stated::unstated(fields, &FACTS, FACTS.len())? {
-        None => Ok(()),
-        Some(missing) => refuse(
-            "help_to_buy.facts_not_stated",
-            format!(
-                "Not computed: the arrangement needs every eligibility fact stated; not stated: {missing}."
-            ),
-        ),
-    }
+    stated::check_facts(
+        given,
+        &FACTS,
+        FACTS.len(),
+        "help_to_buy.facts_invalid",
+        "help_to_buy.facts_not_stated",
+        "the arrangement needs every eligibility fact stated",
+    )
 }
 
 /// A percentage of `of`, in cents.

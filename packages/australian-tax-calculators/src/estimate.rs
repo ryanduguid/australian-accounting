@@ -9,7 +9,7 @@
 //! income tax and adds the parts up. It can work out taxable income from
 //! labour income and deductions first, and compare the total with the tax
 //! withheld, given or worked out from one employer's regular pay.
-use crate::api::{Refusal, evaluate_coded, optional_decimal, takes};
+use crate::api::{Refusal, evaluate_coded, optional_decimal, signal, takes};
 use crate::decimal::{Decimal, Rounding, Signal};
 use crate::engine;
 use crate::metadata::STUDY_LOAN_WITHHOLDING_FROM;
@@ -258,6 +258,9 @@ const PART_YEAR_INPUTS: [&str; 2] = ["part_year_residency_months", "eligible_pen
 /// person (ITAA 1936 s 251U(1)(d) and (2)).
 const NON_RESIDENT_DAYS: &str = "non_resident_days";
 
+/// Why a part-year resident's PAYG withholding is not composed.
+const ONE_SCALE: &str = "the tax withheld is worked out from one regular pay at one scale for the whole year, and a part-year resident's pays can fall under resident and foreign resident scales; give tax_withheld";
+
 /// The parts not composed for a part-year resident, and why.
 const NOT_FOR_PART_YEAR: [(&str, &str); 8] = [
     (
@@ -284,14 +287,8 @@ const NOT_FOR_PART_YEAR: [(&str, &str); 8] = [
         "seniors-pensioners-withholding",
         "Schedule 9 is for payees who declare that they are Australian residents for tax purposes, and a part-year resident's pays can fall on both sides of the change; give tax_withheld",
     ),
-    (
-        "payg-withholding",
-        "the tax withheld is worked out from one regular pay at one scale for the whole year, and a part-year resident's pays can fall under resident and foreign resident scales; give tax_withheld",
-    ),
-    (
-        BONUS,
-        "the tax withheld is worked out from one regular pay at one scale for the whole year, and a part-year resident's pays can fall under resident and foreign resident scales; give tax_withheld",
-    ),
+    ("payg-withholding", ONE_SCALE),
+    (BONUS, ONE_SCALE),
 ];
 
 /// A part-year resident's line that differs from [`WORKING`].
@@ -457,10 +454,6 @@ const FOREIGN_WORKING: [(&str, &str); 4] = [
     ),
 ];
 
-fn signal(signal: Signal) -> Refusal {
-    Refusal::new(signal.code(), format!("decimal.{}", signal.name()))
-}
-
 /// `residency`: whether the person is a foreign resident, who gives no input
 /// for a part not composed for one; a part-year resident's inputs are checked
 /// ([`check_part_year`]) and working holiday makers are refused.
@@ -520,15 +513,11 @@ fn check_fields(v: &Value) -> Result<(), Refusal> {
         ));
     }
     for (command, input) in object {
+        let keys = || input.as_object().into_iter().flat_map(|o| o.keys());
         let given_once = |k: &String| {
             SHARED.contains(&k.as_str()) || (command == "medicare-levy" && k == "sapto_entitled")
         };
-        if let Some(key) = input
-            .as_object()
-            .into_iter()
-            .flat_map(|o| o.keys())
-            .find(|k| given_once(k))
-        {
+        if let Some(key) = keys().find(|k| given_once(k)) {
             return Err(Refusal::new(
                 "input.field_unknown",
                 format!(
@@ -537,11 +526,7 @@ fn check_fields(v: &Value) -> Result<(), Refusal> {
             ));
         }
         if command == PHI
-            && let Some(key) = input
-                .as_object()
-                .into_iter()
-                .flat_map(|o| o.keys())
-                .find(|k| PHI_FROM_SURCHARGE.contains(&k.as_str()))
+            && let Some(key) = keys().find(|k| PHI_FROM_SURCHARGE.contains(&k.as_str()))
         {
             return Err(Refusal::new(
                 "input.field_unknown",
@@ -551,11 +536,7 @@ fn check_fields(v: &Value) -> Result<(), Refusal> {
             ));
         }
         if command == BONUS
-            && let Some(key) = input
-                .as_object()
-                .into_iter()
-                .flat_map(|o| o.keys())
-                .find(|k| BONUS_FROM_PAY.contains(&k.as_str()))
+            && let Some(key) = keys().find(|k| BONUS_FROM_PAY.contains(&k.as_str()))
         {
             return Err(Refusal::new(
                 "input.field_unknown",
@@ -564,12 +545,7 @@ fn check_fields(v: &Value) -> Result<(), Refusal> {
                 ),
             ));
         }
-        if let Some(key) = input
-            .as_object()
-            .into_iter()
-            .flat_map(|o| o.keys())
-            .find(|k| !takes(command, k))
-        {
+        if let Some(key) = keys().find(|k| !takes(command, k)) {
             return Err(Refusal::new(
                 "input.field_unknown",
                 format!("{key} is not an input of {command}"),
@@ -714,8 +690,7 @@ fn run_parts(v: &Value, foreign: bool) -> Result<Map<String, Value>, Refusal> {
                 .is_some_and(|a| Decimal::from_int(1).le(&a).unwrap_or(false));
             object.insert("sapto_entitled".into(), json!(entitled));
         }
-        let result = evaluate_coded(command, &input)
-            .map_err(|r| Refusal::new(r.code, format!("{command}: {}", r.message)))?;
+        let result = run_part(command, &input)?;
         results.insert(command.into(), result);
     }
     Ok(results)

@@ -21,17 +21,16 @@ use serde_json::{Value, json};
 
 use super::accounting_period::AccountingPeriod;
 use super::charges::{self, Charges};
+use super::loan_transactions::annual_rate;
 use super::regime::{self, Unit};
 use super::upfront::{self, Upfront};
 use super::{
-    Agreement, Period, by_income_year, date_arg, gst, income_year, rates, start_in_year, statement,
-    timing,
+    Agreement, Amounts, by_income_year, date_arg, gst, income_year, rates, start_in_year,
+    statement, timing,
 };
 use crate::dates;
 use crate::decimal::{Decimal, Rounding};
-use crate::engine::{
-    Arg, Result, Step, derived_result, finite_between, int, money, precise, refuse, scope, step,
-};
+use crate::engine::{Arg, Result, Step, derived_result, int, money, precise, refuse, scope, step};
 
 const KIND: &str = "chattel_mortgage_schedule";
 
@@ -80,13 +79,7 @@ enum Terms {
 fn terms(args: &ChattelMortgageArgs) -> Result<Terms> {
     match (args.instalment, args.annual_rate) {
         (Some(instalment), None) => Ok(Terms::Instalment(money(instalment)?)),
-        (None, Some(rate)) => match finite_between(rate, "0", "1")? {
-            Some(rate) => Ok(Terms::AnnualRate(rate)),
-            None => refuse(
-                "input.fraction_invalid",
-                "annual_rate must be a finite decimal fraction from 0 to 1.",
-            ),
-        },
+        (None, Some(rate)) => Ok(Terms::AnnualRate(annual_rate(rate, "annual_rate")?)),
         _ => refuse(
             "chattel_mortgage.terms_conflict",
             "Give instalment, and the rate is found from the payments, or annual_rate, and the instalment is worked out at it: one of them, not both or neither.",
@@ -351,16 +344,6 @@ fn printable(rows: &[Value]) -> String {
     statement::markdown(&headers, &right, &cells)
 }
 
-/// The rate a period it is scheduled at, the schedule rows and periods, and
-/// the steps.
-type Worked = (
-    Decimal,
-    Vec<Value>,
-    Vec<Period>,
-    Vec<Step>,
-    Option<gst::Worked>,
-);
-
 fn worked(
     args: &ChattelMortgageArgs,
     terms: &Terms,
@@ -368,7 +351,7 @@ fn worked(
     upfront: &[Upfront; 2],
     gst_facts: &gst::Facts,
     extra: &Charges,
-) -> Result<(Agreement, Worked)> {
+) -> Result<(Agreement, Amounts)> {
     let (agreement, rate, mut steps) = agreement(args, terms)?;
     let financed = &agreement.financed;
     let financed_charges = extra.financed()?;

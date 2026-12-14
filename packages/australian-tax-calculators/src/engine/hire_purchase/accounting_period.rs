@@ -75,22 +75,8 @@ fn same_year(end: i64, income_year: &str, year: &str) -> Result<()> {
 
 /// `day` as '31 December'.
 fn day_and_month(day: i64) -> String {
-    const MONTHS: [&str; 12] = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-    ];
     let (_, m, d) = dates::to_civil(day);
-    format!("{d} {}", MONTHS[(m - 1) as usize])
+    format!("{d} {}", dates::MONTHS[(m - 1) as usize])
 }
 
 /// The income year, as `2026-27`, that the accounting period ending on `end`

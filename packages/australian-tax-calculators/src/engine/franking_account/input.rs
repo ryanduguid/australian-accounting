@@ -13,18 +13,15 @@ pub(super) fn objects<'a>(
     fields: &[&str],
     code: &'static str,
 ) -> Result<Vec<&'a Map<String, Value>>> {
-    let Arg::Json(Value::Array(items)) = value else {
-        return refuse(
-            code,
-            format!("{name} must be a list of at most 10000 objects."),
-        );
+    let items = match value {
+        Arg::Json(Value::Array(items)) if items.len() <= 10_000 => items,
+        _ => {
+            return refuse(
+                code,
+                format!("{name} must be a list of at most 10000 objects."),
+            );
+        }
     };
-    if items.len() > 10_000 {
-        return refuse(
-            code,
-            format!("{name} must be a list of at most 10000 objects."),
-        );
-    }
     items
         .iter()
         .enumerate()

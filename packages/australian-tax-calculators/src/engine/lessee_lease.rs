@@ -28,6 +28,7 @@ use std::collections::BTreeMap;
 use num_bigint::BigInt;
 use serde_json::{Value, json};
 
+use super::income_year as label;
 use super::{Arg, Result, d, date_arg, flag, money, refuse, result, scope};
 use crate::dates;
 use crate::decimal::{Decimal, Rounding};
@@ -131,10 +132,6 @@ fn year_starting(day: i64) -> i64 {
 
 fn july(first: i64) -> i64 {
     dates::parse(&format!("{first}-07-01")).expect("1 July")
-}
-
-fn label(first: i64) -> String {
-    format!("{first}-{:02}", (first + 1) % 100)
 }
 
 /// A checked amount in cents; absent is nil.

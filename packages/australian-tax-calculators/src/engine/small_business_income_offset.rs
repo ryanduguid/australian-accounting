@@ -15,7 +15,9 @@
 use serde_json::{Map, Value, json};
 
 use super::stated;
-use super::{Arg, Result, flag, int, money, precise, py_min, rate, refuse, result, scope};
+use super::{
+    Arg, Result, condition, flag, int, money, precise, py_min, rate, refuse, result, scope,
+};
 use crate::decimal::Decimal;
 
 const KIND: &str = "small_business_income_offset";
@@ -206,10 +208,6 @@ const STEPS: [(&str, &str); 4] = [
         "ITAA 1997 s 63-10(1) item 20: applied against the basic income tax liability left after offsets_applied_first; the rest cannot be refunded, transferred or carried forward",
     ),
 ];
-
-fn condition(id: &str, authority: &str, met: bool) -> Value {
-    json!({"condition": id, "authority": authority, "met": met})
-}
 
 pub fn small_business_income_offset(args: &SmallBusinessIncomeOffsetArgs) -> Result<Value> {
     let year = scope(args.scope_confirmed, args.year, KIND)?;

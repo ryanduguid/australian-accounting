@@ -191,21 +191,14 @@ fn needed(family: bool) -> Vec<(&'static str, &'static str)> {
 }
 
 fn facts(given: &Arg, family: bool) -> Result<()> {
-    let Arg::Json(Value::Object(fields)) = given else {
-        return refuse(
-            "home_guarantee.facts_invalid",
-            "facts must be an object of booleans.",
-        );
-    };
-    match stated::unstated(fields, &needed(family), needed(family).len())? {
-        None => Ok(()),
-        Some(missing) => refuse(
-            "home_guarantee.facts_not_stated",
-            format!(
-                "Not computed: the guarantee needs every eligibility fact stated; not stated: {missing}."
-            ),
-        ),
-    }
+    stated::check_facts(
+        given,
+        &needed(family),
+        needed(family).len(),
+        "home_guarantee.facts_invalid",
+        "home_guarantee.facts_not_stated",
+        "the guarantee needs every eligibility fact stated",
+    )
 }
 
 /// The loan-to-value ratio as a percentage, unrounded, and whether it is in

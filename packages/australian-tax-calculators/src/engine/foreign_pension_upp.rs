@@ -16,7 +16,6 @@
 
 use serde_json::Value;
 
-use super::stated;
 use super::{
     Arg, Result, Step, derived_result, flag, int, money, precise, rate, refuse, scope, step,
 };
@@ -90,14 +89,7 @@ fn relevant_number(value: &Arg) -> Result<(&'static str, Decimal)> {
     let Arg::Json(Value::Object(fields)) = value else {
         return bad();
     };
-    if stated::known_keys(
-        fields,
-        "relevant_number",
-        "relevant_number",
-        &["basis", "years"],
-    )
-    .is_err()
-    {
+    if fields.len() != 2 {
         return bad();
     }
     let basis = match fields.get("basis").and_then(Value::as_str) {

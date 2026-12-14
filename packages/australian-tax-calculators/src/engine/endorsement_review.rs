@@ -195,15 +195,13 @@ pub fn endorsement_review(
     let year = scope(scope_confirmed, year, KIND)?;
     let (form, questions, not_asked) = worksheet(worksheet_arg)?;
     let given = answers(answers_arg, questions)?;
-    let failed: Vec<&Question> = questions
-        .iter()
-        .zip(&given)
-        .filter(|(_, yes)| !**yes)
-        .map(|(q, _)| q)
-        .collect();
-    let status = if failed.iter().any(|q| q.2 == NOT_ENTITLED) {
+    let mut answered = questions.iter().zip(&given);
+    let status = if answered
+        .clone()
+        .any(|(q, yes)| !*yes && q.2 == NOT_ENTITLED)
+    {
         NOT_ENTITLED
-    } else if failed.is_empty() {
+    } else if answered.all(|(_, yes)| *yes) {
         "continues"
     } else {
         ACTION_NEEDED

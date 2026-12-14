@@ -13,7 +13,9 @@
 use serde_json::{Value, json};
 
 use super::luxury_car_tax::thresholds;
-use super::{Arg, Result, date_arg, fbt_year, flag, money, rate, refuse, result};
+use super::{
+    Arg, Result, condition, date_arg, failing, fbt_year, flag, money, rate, refuse, result,
+};
 use crate::dates;
 use crate::decimal::Decimal;
 
@@ -100,11 +102,6 @@ fn hybrid_facts(args: &EvExemptionArgs, hybrid: bool) -> Result<Option<[bool; 3]
     Ok(hybrid.then_some(facts))
 }
 
-/// One condition row.
-fn condition(id: &str, authority: &str, met: bool) -> Value {
-    json!({"condition": id, "authority": authority, "met": met})
-}
-
 /// The vehicle's row, or a plug-in hybrid's 3 Schedule 2 item 5(2) rows.
 fn vehicle_rows(vehicle: &str, hybrid: Option<[bool; 3]>) -> Vec<Value> {
     let Some([before, new, exempt]) = hybrid else {
@@ -175,11 +172,7 @@ fn refuse_conflicts(ended: i64, first_used: i64, hybrid: Option<[bool; 3]>) -> R
 
 /// Adds the verdict, the conditions and their consequences to `out`.
 fn add_outcome(out: &mut Value, rows: Vec<Value>, car: bool) {
-    let failing: Vec<Value> = rows
-        .iter()
-        .filter(|row| row["met"] == json!(false))
-        .map(|row| row["condition"].clone())
-        .collect();
+    let failing = failing(&rows);
     let exempt = failing.is_empty();
     out["exempt"] = json!(exempt);
     out["failing_conditions"] = Value::Array(failing);

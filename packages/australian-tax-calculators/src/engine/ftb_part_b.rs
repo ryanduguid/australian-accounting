@@ -113,22 +113,15 @@ fn age(given: &Arg) -> Result<i64> {
 }
 
 fn facts(given: &Arg, senior: bool) -> Result<()> {
-    let Arg::Json(Value::Object(fields)) = given else {
-        return refuse(
-            "ftb_part_b.facts_invalid",
-            "facts must be an object of booleans.",
-        );
-    };
     let all: Vec<_> = FACTS.iter().chain(&SENIOR_FACT).copied().collect();
-    match stated::unstated(fields, &all, FACTS.len() + usize::from(senior))? {
-        None => Ok(()),
-        Some(missing) => refuse(
-            "ftb_part_b.facts_not_stated",
-            format!(
-                "Not computed: the worksheet covers only the stated case; not stated: {missing}."
-            ),
-        ),
-    }
+    stated::check_facts(
+        given,
+        &all,
+        FACTS.len() + usize::from(senior),
+        "ftb_part_b.facts_invalid",
+        "ftb_part_b.facts_not_stated",
+        "the worksheet covers only the stated case",
+    )
 }
 
 struct Rates {

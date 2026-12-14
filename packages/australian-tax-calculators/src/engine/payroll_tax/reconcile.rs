@@ -30,18 +30,12 @@ const REDUCED: [&str; 6] = ["nsw", "vic", "sa", "tas", "act", "nt"];
 /// The stated periodic amounts.
 pub(super) fn periodic(args: &PayrollTaxArgs, place: &str) -> Result<Option<Periodic>> {
     let Some(tax) = args.periodic_tax else {
-        when(
-            false,
-            args.periodic_levy,
-            "periodic_levy",
-            "beside periodic_tax",
-        )?;
-        when(
-            false,
-            args.other_refunds,
-            "other_refunds",
-            "beside periodic_tax",
-        )?;
+        for (given, name) in [
+            (args.periodic_levy, "periodic_levy"),
+            (args.other_refunds, "other_refunds"),
+        ] {
+            when(false, given, name, "beside periodic_tax")?;
+        }
         return Ok(None);
     };
     let levy = when(

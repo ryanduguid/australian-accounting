@@ -24,7 +24,8 @@ into an employer's FBT return.
 
 Each worksheet is a subcommand that reads one JSON object on stdin and writes
 one JSON result on stdout. Results include amounts, scope exclusions, official
-source URLs, the source-check date and engine version. The binary makes no
+source URLs, the source-check date, engine version and the warnings that travel
+with every worksheet. The binary makes no
 network calls and writes no files. Amounts must be non-negative, finite, at most
 2 decimal places and no more than AUD 1 trillion. Rounding uses half-up to cents
 at output; individual worksheets state additional conventions.
@@ -112,9 +113,7 @@ echo '{"amount": "1100.00", "gst_inclusive": true, "scope_confirmed": true, "yea
 ```
 
 Amounts come back as quoted decimal strings rather than numbers, so an amount
-that leaves a worksheet cannot arrive at a JSON reader as a float. The result
-also carries `scope`, the official `sources` the figures came from, the engine
-version and the warnings that travel with every worksheet. A refusal writes one
+that leaves a worksheet cannot arrive at a JSON reader as a float. A refusal writes one
 `error:` line to stderr and exits 2, with the original worksheet's message.
 
 Add `--refusal-json` after the command to read the refusal as data as well: stdout
@@ -670,9 +669,6 @@ withholding, study and training support loans and the other schedules are
 outside it. The tests reproduce every amount and Medicare levy adjustment in
 the ATO's published sample data for both schedules, and each schedule's worked
 examples; see [calculation evidence](docs/calculation-evidence.md#payg-withholding).
-This worksheet was first published in the 0.1.5 wheel. The 0.2.0 wheel, which
-the MCP server uses, covers weekly, fortnightly and monthly 2026-27 pays on
-scales 1, 2, 3, 5 and 6 only; no release publishes the rest yet.
 
 ## Other withholding schedules
 
@@ -824,7 +820,6 @@ rounding up. With `transition_to_retirement` true it adds `maximum_payment`,
 reg 6.01(2)), not reduced for a part year and shown down to the cent. The tests check every
 band boundary against the ATO's published tables; see
 [calculation evidence](docs/calculation-evidence.md#contribution-caps).
-These worksheets are published in the 0.1.6 wheel.
 
 ## Transfer balance and excess contributions
 
@@ -936,8 +931,6 @@ weekly equivalent, and 13 times each weekly amount is withheld. Neither
 schedule works a quarterly example, so the tests check hand-worked figures and
 the quarterly starting earnings. See
 [calculation evidence](docs/calculation-evidence.md#study-loan-withholding).
-The 0.2.0 wheel, which the MCP server uses, covers 2026-27 only; no release
-publishes 2025-26 yet.
 
 ## Medicare levy and low income tax offset
 
@@ -1220,9 +1213,6 @@ and reruns the guide's earlier-year loan examples at the supported rates; see
 [calculation evidence](docs/calculation-evidence.md#fbt-loan).
 
 ## FBT debt waivers, expense payments and property
-
-These worksheets also give one category's taxable value before gross-up, for
-`fbt` to gross up, take their inputs by name and derive each amount.
 
 `fbt_debt_waiver` gives the amount waived, principal and interest together
 (FBTAA s 15). The Act sets no contribution or otherwise deductible rule
@@ -2345,11 +2335,7 @@ consideration less any deposit or trade-in, s 240-25(3)), the instalments,
 any balloon, whether instalments fall at each period's end (`in_arrears`) or
 start (`in_advance`), and the start date, which must fall in the income year
 given (2022-23 to 2026-27). The schedule calculates the credit for the
-acquisition. For an ordinary hire purchase supply, the first consideration or
-an earlier invoice determines the attribution period, including for a cash
-basis hirer under GST Act s 158-5. If an invoice separately identifies goods
-and finance supplies, the preparer determines attribution for each supply.
-For a later BAS, the four-year limit runs from the GST return due date for the
+acquisition. For a later BAS, the four-year limit runs from the GST return due date for the
 original attribution period, disregarding the requirement to hold a tax
 invoice. Use `gst-credit-time-limit` for the ordinary s 93-5 limit. Assess
 any applicable s 93-10 exceptions separately.
@@ -6964,8 +6950,7 @@ To refresh it:
 2. Run the loop in `examples/dgr_register.rs`'s comment from this directory. It
    streams the 20 XML files into `data/dgr-register.jsonl`, keeps only records
    with DGR entries and stops on anything listed there, including a file whose
-   record count differs from its `RecordCount` or files from 2 extracts. Its
-   own tests run with `cargo test`.
+   record count differs from its `RecordCount` or files from 2 extracts.
 3. Run `cargo test`. `tests/dgr_check.rs` pins the extract time and the
    readings of named ABNs, so it fails until updated: recheck those ABNs at ABN
    Lookup, then update the tests, this section, `NOTICE`, the changelog and

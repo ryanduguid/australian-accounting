@@ -14,15 +14,12 @@ the Library documents or require access to them at runtime.
 The Python 0.2.0 suite's `test_library_evidence.py` froze the expected amounts
 below. It did not call another engine to generate its expectations.
 `test_calculations.py` covered the smaller examples, rounding, boundaries and
-refusals. Their calls are frozen in `tests/data/python-api.json` and replayed by
-`tests/parity.rs`; [tests/BEHAVIOURS.md](../tests/BEHAVIOURS.md) maps every
-original test, including those named below, to its Rust coverage. Neither test
-set establishes eligibility, classification or a complete tax liability.
-
-The Python tests named in this file were removed when the engine moved to Rust
-in 1.0.0. Every call they made replays from `tests/data/python-api.json` in
-`tests/parity.rs`, the table and ATO sample checks are in `tests/tables.rs`,
-and `tests/BEHAVIOURS.md` maps each original test to its Rust coverage.
+refusals. Both were removed when the engine moved to Rust in 1.0.0. Their calls
+are frozen in `tests/data/python-api.json` and replayed by `tests/parity.rs`,
+the table and ATO sample checks are in `tests/tables.rs`, and
+[tests/BEHAVIOURS.md](../tests/BEHAVIOURS.md) maps every original test,
+including those named below, to its Rust coverage. Neither test set
+establishes eligibility, classification or a complete tax liability.
 
 ## Dates and coverage
 
@@ -2014,11 +2011,11 @@ periods add up to the total interest.
   which is the deposit, trade-in and arrangement payments. Luxury car tax is
   left out of the value (s 9-75(2)), and s 9-90(1) rounds GST to the nearest
   cent, 0.5 up (s 9-90(2) gives the same where the price and the credit
-  component are 2 supplies on one invoice), so Albert's credit is $3,654.55
-  where the ATO's page prints $3,654.54, a cent less than one-eleventh of
-  $40,200 rounded. The full input tax credit is that rounded GST (s 11-25),
-  and s 11-30(3) multiplies it by the extent of creditable purpose: $1,827.28
-  for Albert at 50%. A hirer accounting on a cash basis is treated as not doing so for
+  component are 2 supplies on one invoice), so Albert's credit, in the table
+  below, is one-eleventh of $40,200 rounded, a cent more than the ATO's page
+  prints. The full input tax credit is that rounded GST (s 11-25), and
+  s 11-30(3) multiplies it by the extent of creditable purpose. A hirer
+  accounting on a cash basis is treated as not doing so for
   a hire purchase acquisition (s 158-5), so the whole credit is attributable
   to the tax period in which consideration is first provided or, before
   that, an invoice is issued (s 29-10(1)). Section 69-10(1) caps a car's
@@ -2362,10 +2359,7 @@ omitted, and a date equal to it gives the same result byte for byte.
   agreement 'involves both the supply and acquisition of goods and the supply
   and acquisition of credit'. On separate invoices each is rounded alone (GST
   Act s 9-90(1): 'the only taxable supply recorded on a particular invoice')
-  and each credit is attributable, under s 29-10(1), to 'the tax period in
-  which you provide any of the consideration for the acquisition' or, 'if,
-  before you provide any of the consideration, an invoice is issued relating
-  to the acquisition—the tax period in which the invoice is issued'. The
+  and each credit is attributable under s 29-10(1), quoted above. The
   command is not told when each invoice was issued or when the instalments
   first provide consideration for the credit, so a hire purchase on separate
   invoices is refused unless `registered` is `false`.
@@ -2556,9 +2550,8 @@ element of cost to the car limit for the year the car was first held, and
 s 40-325 uses the limit for the year it was first used, so the cost must be
 that limit plus the second element; a car whose 2 years' limits differ is
 refused.
-The car limit is an input: the Guide states only 2025-26's, and s 40-325 uses
-the limit for the financial year the car was first used, which can be years
-before the event.
+The car limit is an input: the Guide states only 2025-26's, and the year of
+first use can be years before the event.
 
 `tests/balancing_adjustment.rs` holds these cases. The examples state an
 adjustable value, not each year's decline; the facts they leave out are
@@ -3353,8 +3346,7 @@ wages; the estimated monthly payroll tax an eligible taxpayer may opt to pay
 (Sch 2 cll 3B to 3D, formulas published as images) is not worked. Worked by
 the Act, a 31-day month's threshold is $1,200,000 x 31 / 365 =
 $101,917.81; Revenue NSW's table gives $101,918 to the dollar, so its tax can
-be a cent lower. NSW s 83 reads as Victoria's: the reconciliation settles the
-year the same way, reducing a refund by `other_refunds` (s 83(4)).
+be a cent lower. NSW s 83 reads as Victoria's.
 
 Several Acts work the month on the year's estimated wages: Victoria's
 deduction phases out on them (Sch 2 cl 5) and is shared by them with
@@ -6776,8 +6768,7 @@ Choices the sources leave to the reader:
   share, and the percentage shown is rounded to 2 places.
 - A tie between methods names the fixed rate, which needs fewer records.
 - Return amounts disregard cents, as PCG 2023/1's footnotes (TAA 1953 Sch 1
-  s 388-85) and the ATO's examples do; the ATO's Johan example shows
-  $2,212.32 as $2,212.
+  s 388-85) and the ATO's examples do; see Johan's case below.
 
 `tests/work_expenses.rs` holds these cases.
 
@@ -7094,9 +7085,7 @@ cent at each end. Paras 105 to 108 present the receivable (an unconditional
 right, billed and unpaid) apart from the contract liability (consideration
 paid or due before performance) and the contract asset (performance before
 payment or billing). Receipts settle billings first, so consideration paid or
-due is the larger of billings and receipts to date; with $100 recognised, $150
-billed and nothing received, the receivable is $150 and the contract liability
-$50 (D6).
+due is the larger of billings and receipts to date (vector D6 below).
 
 AASB 15 has no numeric straight-line or milestone example. D1 to D5 are
 made-up figures worked independently in Python's `decimal`.
@@ -7898,9 +7887,7 @@ year; the others refuse it and say what is missing.
 | Borrowing expenses | Worked out and flagged: s 25-25 sets no figure by year, and s 26-155 applies after it | ITAA 1997 ss 25-25 and 26-155 on the ATO's legal database, read 19 November 2026 |
 | CGT and rental deductions | Changed from 1 July 2027 by Act No. 49 of 2026 Schedules 1 and 2 (s 26-155) | ITAA 1997 s 26-155 (https://www.ato.gov.au/law/view/document?docid=PAC/19970038/26-155), 16:13 |
 | Balancing adjustment | Refused: CGT event K7 is a capital gain, which Schedule 1 to Act No. 49 of 2026 changes from 1 July 2027 | Act No. 49 of 2026 as made (https://www.legislation.gov.au/C2026A00049/asmade/text), read 18 November 2026 at 07:06; see [Balancing adjustment](#balancing-adjustment) |
-| CGT parcels | Refused: Schedule 1 to Act No. 49 of 2026 changes how capital gains are worked out from the income year that includes 1 July 2027 | Act No. 49 of 2026 as made (https://www.legislation.gov.au/C2026A00049/asmade/text), items 82 to 84, read 19 November 2026 at 14:40; see [CGT parcels](#cgt-parcels) |
-| CGT crypto | Refused: Schedule 1 to Act No. 49 of 2026 changes how capital gains are worked out from the income year that includes 1 July 2027 | As for CGT parcels, 29 November 2026 |
-| CGT cost base adjustments | Refused: Schedule 1 to Act No. 49 of 2026 changes how capital gains are worked out from the income year that includes 1 July 2027 | Act No. 49 of 2026 as made (https://www.legislation.gov.au/C2026A00049/asmade/text), Schedule 1 items 82 to 84, read 22 November 2026 at 14:16; see [CGT cost base adjustments](#cgt-cost-base-adjustments) |
+| CGT parcels, CGT crypto and CGT cost base adjustments | Refused: Schedule 1 to Act No. 49 of 2026 changes how capital gains are worked out from the income year that includes 1 July 2027 | Act No. 49 of 2026 as made (https://www.legislation.gov.au/C2026A00049/asmade/text), Schedule 1 items 82 to 84, read 19 November 2026 at 14:40 (CGT parcels), 29 November 2026 (CGT crypto) and 22 November 2026 at 14:16 (CGT cost base adjustments); see [CGT parcels](#cgt-parcels) and [CGT cost base adjustments](#cgt-cost-base-adjustments) |
 | Trade-in | Refused: the car limit for 2027-28 was not published, and CGT event K7 changes with Act No. 49 of 2026 | ATO 'Purchasing a motor vehicle' (last updated 3 June 2026, the 2026-27 limit only), read 18 November 2026 at 07:10; see [Trade-in](#trade-in) |
 | Rental property | Refused: s 26-155 (Act No. 49 of 2026) can quarantine residential rental deductions from 2027-28 | ITAA 1997 s 26-155 as the borrowing expenses worksheets read it, 19 November 2026; see [Rental property](#rental-property) |
 | Small business CGT concessions | Refused: Schedule 1 to Act No. 49 of 2026 changes Division 152 from the income year that includes 1 July 2027 | Act No. 49 of 2026 as made (https://www.legislation.gov.au/C2026A00049/asmade/text), item 82, read 19 November 2026 at 14:40; see [Small business CGT concessions](#small-business-cgt-concessions) |

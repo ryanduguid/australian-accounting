@@ -91,6 +91,11 @@ fn decimal(fields: &Map<String, Value>, key: &str) -> Option<Arg> {
     )
 }
 
+/// The amount at `key` checked as money, `None` when it is absent.
+fn optional_money(fields: &Map<String, Value>, key: &str) -> Result<Option<Decimal>> {
+    decimal(fields, key).map(|a| money(&a)).transpose()
+}
+
 /// A passenger car's facts, `None` when one is missing.
 /// The first use year is the hirer's, which may come before the agreement,
 /// under an earlier hire of the same car (s 69-10(1)(c)).
@@ -110,12 +115,8 @@ fn car(fields: &Map<String, Value>) -> Result<Option<Car>> {
         },
         Some(_) => return invalid("first_used_year must be an income year such as 2026-27"),
     };
-    let market_value = decimal(fields, "gst_inclusive_market_value")
-        .map(|a| money(&a))
-        .transpose()?;
-    let luxury_car_tax = decimal(fields, "luxury_car_tax")
-        .map(|a| money(&a))
-        .transpose()?;
+    let market_value = optional_money(fields, "gst_inclusive_market_value")?;
+    let luxury_car_tax = optional_money(fields, "luxury_car_tax")?;
     let quotes_abn = flag(fields, "quotes_abn_for_luxury_car_tax")?;
     let (Some((used, limit)), Some(market_value), Some(luxury_car_tax), Some(quotes_abn)) =
         (first_used_year, market_value, luxury_car_tax, quotes_abn)
@@ -291,11 +292,7 @@ fn read_split_invoice(value: &Value) -> Result<Option<SplitInvoice>> {
         return invalid(&format!("separate_tax_invoice does not take {key}"));
     }
     let held = flag(fields, "tax_invoice_held")?;
-    let [goods, finance, goods_gst, finance_gst] = keys.map(|key| {
-        decimal(fields, key)
-            .map(|amount| money(&amount))
-            .transpose()
-    });
+    let [goods, finance, goods_gst, finance_gst] = keys.map(|key| optional_money(fields, key));
     let (
         Some(goods_consideration),
         Some(finance_consideration),
