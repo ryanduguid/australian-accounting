@@ -172,19 +172,24 @@ fn salomon_example_5_over_franking_tax() {
     assert_eq!(amount(&r, "franking_tax_payable"), "128.57");
 }
 
-/// s 203-50(1)(b): a distribution franked below the period's benchmark gives
-/// an item 3 debit of the distribution times the differential over the
-/// gross-up rate, here $700 x 50% / (70/30) = $150, beside its item 1 debit.
-#[test]
-fn under_franking_debits_the_account() {
-    let r = run(json!({
+/// The opening balance and 3 distributions the benchmark tests share.
+fn three_distributions() -> Value {
+    json!({
         "opening_balance": "1000.00",
         "distributions": [
             dist("2025-08-01", "700.00", "300.00"),
             dist("2025-11-01", "700.00", "150.00"),
             dist("2026-02-01", "700.00", "0.00"),
         ],
-    }));
+    })
+}
+
+/// s 203-50(1)(b): a distribution franked below the period's benchmark gives
+/// an item 3 debit of the distribution times the differential over the
+/// gross-up rate, here $700 x 50% / (70/30) = $150, beside its item 1 debit.
+#[test]
+fn under_franking_debits_the_account() {
+    let r = run(three_distributions());
     assert_eq!(r["distributions"][1]["under_franking_debit"], "150.00");
     // The third is the first of the second franking period: its benchmark.
     assert_eq!(r["distributions"][2]["under_franking_debit"], "0.00");
@@ -205,15 +210,9 @@ fn under_franking_debits_the_account() {
 /// significant variation, though its benchmarks are still shown.
 #[test]
 fn exempt_entity_has_no_benchmark_consequences() {
-    let r = run(json!({
-        "benchmark_rule_exempt": true,
-        "opening_balance": "1000.00",
-        "distributions": [
-            dist("2025-08-01", "700.00", "300.00"),
-            dist("2025-11-01", "700.00", "150.00"),
-            dist("2026-02-01", "700.00", "0.00"),
-        ],
-    }));
+    let mut facts = three_distributions();
+    facts["benchmark_rule_exempt"] = json!(true);
+    let r = run(facts);
     assert_eq!(amount(&r, "over_franking_tax"), "0.00");
     assert_eq!(r["distributions"][1]["under_franking_debit"], "0.00");
     assert_eq!(r["rates"]["significant_variation"], "false");
