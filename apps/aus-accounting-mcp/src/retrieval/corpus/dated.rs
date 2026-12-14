@@ -106,16 +106,14 @@ fn titles_for(
 }
 
 fn captured(titles: &[(PathBuf, First)]) -> (HashMap<&Path, &First>, Vec<PathBuf>) {
-    let firsts: HashMap<&Path, &First> = titles
-        .iter()
-        .filter(|(_, (_, found))| found["status"] == as_at::CAPTURED)
-        .map(|(path, first)| (path.as_path(), first))
-        .collect();
-    let held: Vec<PathBuf> = titles
-        .iter()
-        .filter(|(_, (_, found))| found["status"] == as_at::CAPTURED)
-        .map(|(path, _)| path.clone())
-        .collect();
+    let mut firsts: HashMap<&Path, &First> = HashMap::new();
+    let mut held: Vec<PathBuf> = Vec::new();
+    for (path, first) in titles {
+        if first.1["status"] == as_at::CAPTURED {
+            firsts.insert(path.as_path(), first);
+            held.push(path.clone());
+        }
+    }
     (firsts, held)
 }
 
