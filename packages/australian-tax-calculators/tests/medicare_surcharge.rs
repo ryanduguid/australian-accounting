@@ -101,22 +101,19 @@ fn reportable_super_contributions_change_the_tier_not_the_base() {
 /// the whole $109,000, the surcharge is 109,000 x 1% x 199 / 365 = 594.27.
 #[test]
 fn ato_jacinta_example_apportions_by_the_days_without_cover() {
-    let result = evaluate(
-        "2025-26",
-        "109000",
-        "0",
-        "109000",
-        json!({"days_without_cover": 199}),
-    );
+    let jacinta = |days: i64| {
+        evaluate(
+            "2025-26",
+            "109000",
+            "0",
+            "109000",
+            json!({"days_without_cover": days}),
+        )
+    };
+    let result = jacinta(199);
     assert_eq!(result["amounts"]["medicare_levy_surcharge"], "594.27");
     assert_eq!(result["rates"]["days_without_cover"], "199");
-    let none = evaluate(
-        "2025-26",
-        "109000",
-        "0",
-        "109000",
-        json!({"days_without_cover": 0}),
-    );
+    let none = jacinta(0);
     assert_eq!(none["amounts"]["medicare_levy_surcharge"], "0.00");
 }
 
