@@ -52,7 +52,7 @@ struct Movement {
     amount: Decimal,
 }
 
-fn annual_rate(value: &Arg, what: &str) -> Result<Decimal> {
+pub(super) fn annual_rate(value: &Arg, what: &str) -> Result<Decimal> {
     match finite_between(value, "0", "1")? {
         Some(rate) => Ok(rate),
         None => refuse(
