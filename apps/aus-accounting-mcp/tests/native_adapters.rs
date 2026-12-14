@@ -479,8 +479,8 @@ fn the_adapter_entry_point_checks_what_validation_would_have() {
     };
     // Without a loan_id the review names the loan itself.
     let review = evaluate("review_div7a_loan", &loan).unwrap();
-    assert_eq!(review["ok"], true, "{review}");
-    assert!(review.to_string().contains("mcp-div7a-1"), "{review}");
+    assert_eq!(review["ok"], true);
+    assert!(review.to_string().contains("mcp-div7a-1"));
     assert_eq!(
         with("response_detail", json!("brief")).unwrap_err(),
         "response_detail must be 'summary' or 'full'"
