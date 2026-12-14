@@ -467,19 +467,11 @@ fn refusals() {
             "input.missing_field",
         ),
         (json!({"scope_confirmed": false}), "scope.not_confirmed"),
+        (json!({"apprentice": "remove"}), "input.missing_field"),
     ];
     for (change, want) in cases {
         assert_eq!(code(&with(base(&one), change.clone())), want, "{change}");
     }
-    assert_eq!(
-        api::evaluate_coded(
-            "psi-test",
-            &with(base(&one), json!({"apprentice": "remove"}))
-        )
-        .unwrap_err()
-        .code,
-        "input.missing_field"
-    );
 }
 
 /// One payer whose contracts differ is entered as one row per contract with

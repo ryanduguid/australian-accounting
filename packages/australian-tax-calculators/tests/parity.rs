@@ -826,6 +826,8 @@ const OPENED_2027_28: [(&str, &str); 6] = [
     ("pension-minimum", "pension_minimum"),
 ];
 
+const NO_SCHEDULES_2027_28: &str = "The ATO had not published withholding schedules for payments from 1 July 2027 when this was checked on 16 November 2026.";
+
 /// The frozen commands that still refuse 2027-28 now say what is missing.
 const REFUSED_2027_28: [(&str, &str); 6] = [
     (
@@ -840,18 +842,12 @@ const REFUSED_2027_28: [(&str, &str); 6] = [
         "depreciation",
         "2027-28 has 366 days, and this worksheet has been checked for a year of 366 days only in 2023-24.",
     ),
-    (
-        "payg-withholding",
-        "The ATO had not published withholding schedules for payments from 1 July 2027 when this was checked on 16 November 2026.",
-    ),
+    ("payg-withholding", NO_SCHEDULES_2027_28),
     (
         "study-loan-repayment",
         "The 2027-28 study and training loan repayment thresholds had not been published when this was checked on 16 November 2026.",
     ),
-    (
-        "study-loan-withholding",
-        "The ATO had not published withholding schedules for payments from 1 July 2027 when this was checked on 16 November 2026.",
-    ),
+    ("study-loan-withholding", NO_SCHEDULES_2027_28),
 ];
 
 /// 2027-28 joins the supported periods of the opened commands, and the other

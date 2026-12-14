@@ -307,7 +307,7 @@ fn isabella_and_y_have_increases() {
 /// earlier adjustment.
 #[test]
 fn recoveries_reverse_the_adjustment() {
-    let supplier = marcus(
+    let mut supplier = marcus(
         json!({"event": "recovered", "amount": "110.00", "overdue_from": null,
                                  "as_at": null, "attributed": null, "prior_adjustment": true}),
     );
@@ -315,7 +315,7 @@ fn recoveries_reverse_the_adjustment() {
         amount(&run(BD, &supplier), "increasing_adjustment"),
         "10.00"
     );
-    let paid = recipient(
+    let mut paid = recipient(
         json!({"event": "recovered", "amount": "220.00", "attributed": null,
                          "prior_adjustment": true}),
     );
@@ -328,18 +328,11 @@ fn recoveries_reverse_the_adjustment() {
     );
     // ss 136-5 and 136-10(1) reduce recoveries too: $10 x 40% and
     // $20 x 60% x 50%.
-    let partly = marcus(
-        json!({"event": "recovered", "amount": "110.00", "overdue_from": null,
-                               "as_at": null, "attributed": null, "prior_adjustment": true,
-                               "taxable_proportion": "0.4"}),
-    );
-    assert_eq!(amount(&run(BD, &partly), "increasing_adjustment"), "4.00");
-    let repaid = recipient(
-        json!({"event": "recovered", "amount": "220.00", "attributed": null,
-                                  "prior_adjustment": true, "creditable_purpose": "0.6",
-                                  "consideration_extent": "0.5"}),
-    );
-    assert_eq!(amount(&run(BD, &repaid), "decreasing_adjustment"), "6.00");
+    supplier["taxable_proportion"] = json!("0.4");
+    assert_eq!(amount(&run(BD, &supplier), "increasing_adjustment"), "4.00");
+    paid["creditable_purpose"] = json!("0.6");
+    paid["consideration_extent"] = json!("0.5");
+    assert_eq!(amount(&run(BD, &paid), "decreasing_adjustment"), "6.00");
 }
 
 /// GSTR 2000/2 paras 15 and 21: no adjustment before the GST or the credit is

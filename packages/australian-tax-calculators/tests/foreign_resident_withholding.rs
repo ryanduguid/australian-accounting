@@ -156,22 +156,14 @@ fn threshold_boundaries() {
     assert_eq!(r["amounts"]["amount_payable"], "0.00");
     assert!(r["nil_reason"].as_str().unwrap().contains("s 14-215(1)(a)"));
     assert_eq!(r["vendors"][0]["amount"], "0.00");
-    assert_eq!(
-        payable(&price("2024-12-31", "2024-25", "750000.00")),
-        "93750.00"
-    );
-    assert_eq!(
-        payable(&price("2025-01-01", "2024-25", "500000.00")),
-        "75000.00"
-    );
-    assert_eq!(
-        payable(&price("2017-07-01", "2017-18", "750000.00")),
-        "93750.00"
-    );
-    assert_eq!(
-        payable(&price("2027-06-30", "2026-27", "100000.00")),
-        "15000.00"
-    );
+    for (date, year, value, withholding) in [
+        ("2024-12-31", "2024-25", "750000.00", "93750.00"),
+        ("2025-01-01", "2024-25", "500000.00", "75000.00"),
+        ("2017-07-01", "2017-18", "750000.00", "93750.00"),
+        ("2027-06-30", "2026-27", "100000.00", "15000.00"),
+    ] {
+        assert_eq!(payable(&price(date, year, value)), withholding, "{date}");
+    }
 }
 
 /// The threshold reads market value, not the price paid.
@@ -325,15 +317,7 @@ fn refuses_unconfirmed_scope() {
 /// With no vendor holding a document the class variations do not apply: the
 /// amount is one s 14-200(3)(a) figure, rounded once (15.009 to 15.01, not
 /// 2 x 7.50).
-#[test]
-fn no_documents_round_the_single_amount_once() {
-    let mut input = price("2025-03-01", "2024-25", "100.06");
-    input["vendors"] = json!([none(), none()]);
-    let r = run(&input);
-    assert_eq!(r["amounts"]["amount_payable"], "15.01");
-    assert_eq!(r["amounts"]["amount_at_full_rate"], "15.01");
-}
-
+///
 /// The vendor rows add up to the amount payable: with no document the one
 /// rounding's left-over cent goes to the row with the largest remainder, and
 /// the row says so.
@@ -342,6 +326,8 @@ fn no_document_rows_reconcile_to_the_amount_payable() {
     let mut input = price("2025-03-01", "2024-25", "100.06");
     input["vendors"] = json!([none(), none()]);
     let r = run(&input);
+    assert_eq!(r["amounts"]["amount_payable"], "15.01");
+    assert_eq!(r["amounts"]["amount_at_full_rate"], "15.01");
     assert_eq!(r["vendors"][0]["amount"], "7.51");
     assert_eq!(r["vendors"][1]["amount"], "7.50");
     assert!(

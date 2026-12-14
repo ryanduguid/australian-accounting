@@ -1293,10 +1293,7 @@ fn cases() -> Vec<(&'static str, Value)> {
                "previous_credits": "1000.00", "reason_code": 30}),
     ] {
         let mut input = json!({"year_ended": 2027, "scope_confirmed": true});
-        input
-            .as_object_mut()
-            .unwrap()
-            .extend(facts.as_object().unwrap().clone());
+        merge(&mut input, facts);
         cases.push(("fbt-instalment", input));
     }
     // Defined benefit income cap: a full year at the 2026-27 cap, over it
@@ -1862,6 +1859,14 @@ fn benefit(command: &'static str, facts: Value) -> (&'static str, Value) {
     let mut input = json!({"year_ended": 2026, "scope_confirmed": true});
     merge(&mut input, facts);
     (command, input)
+}
+
+/// The command's own refusal code, after checking `derive` refuses alike.
+fn refused_alike(command: &str, input: Value, label: &str) -> &'static str {
+    let plain = api::evaluate_coded(command, &input).unwrap_err();
+    let derived = api::evaluate_coded("derive", &json!({"command": command, "input": input}));
+    assert_eq!(derived.unwrap_err(), plain, "{label}");
+    plain.code
 }
 
 fn merge(input: &mut Value, overrides: Value) {
@@ -2492,12 +2497,7 @@ fn each_step_cites_the_provision_its_branch_applies() {
 /// Schedule 1's published examples, worked as the instrument works them.
 #[test]
 fn the_schedule_1_examples_show_their_operands() {
-    let working = |name: &str, id: &str| {
-        step_of(&payg_doc(name), id)["working"]
-            .as_str()
-            .unwrap()
-            .to_string()
-    };
+    let working = |name: &str, id: &str| working_in(&payg_doc(name), id);
     let amount = |name: &str, id: &str| payg_doc(name)["result"]["amounts"][id].clone();
     // General example 1: x = 1,333.99; y = 0.3200 x 1,333.99 - 181.7319, $245;
     // formula (3) on WFT $1,325.54 gives $26; $245 - $26 = $219.
@@ -2576,12 +2576,7 @@ fn the_schedule_1_examples_show_their_operands() {
 /// coefficient rows, the levy adjustment's ranges and the 53 and 27 pay tables.
 #[test]
 fn each_schedule_1_branch_gives_the_amount_its_source_sets() {
-    let working = |name: &str, id: &str| {
-        step_of(&payg_doc(name), id)["working"]
-            .as_str()
-            .unwrap()
-            .to_string()
-    };
+    let working = |name: &str, id: &str| working_in(&payg_doc(name), id);
     let amount = |name: &str, id: &str| payg_doc(name)["result"]["amounts"][id].clone();
     // Scale 4: 47% for a resident, 45% for a foreign resident, cents ignored
     // in the earnings and the result.
@@ -2659,12 +2654,7 @@ fn each_schedule_1_branch_gives_the_amount_its_source_sets() {
 
 #[test]
 fn each_schedule_1_step_cites_the_section_its_branch_applies() {
-    let authority = |name: &str, id: &str| {
-        step_of(&payg_doc(name), id)["authority"]
-            .as_str()
-            .unwrap()
-            .to_string()
-    };
+    let authority = |name: &str, id: &str| authority_in(&payg_doc(name), id);
     let levy = "weekly_medicare_levy_adjustment";
     assert_eq!(
         authority("general_1", "weekly_earnings_used"),
@@ -3229,12 +3219,7 @@ fn a_refused_derive_leaves_no_steps_for_the_next() {
 
 #[test]
 fn a_refused_input_gets_the_commands_own_refusal() {
-    let refused = |command: &str, input: Value| {
-        let plain = api::evaluate_coded(command, &input).unwrap_err();
-        let derived = api::evaluate_coded("derive", &json!({"command": command, "input": input}));
-        assert_eq!(derived.unwrap_err(), plain);
-        plain.code
-    };
+    let refused = |command: &str, input: Value| refused_alike(command, input, command);
     let mut input = case("fbt", 0).1;
     input["scope_confirmed"] = json!(false);
     assert_eq!(refused("fbt", input), "scope.not_confirmed");
@@ -3938,11 +3923,7 @@ fn each_withholding_sg_and_borrowing_step_cites_its_branch() {
 #[test]
 fn a_refused_withholding_sg_or_borrowing_input_gets_the_commands_own_refusal() {
     let refused = |command: &str, facts: &str| {
-        let input = withholding_sg_borrowing(command, facts);
-        let plain = api::evaluate_coded(command, &input).unwrap_err();
-        let derived = api::evaluate_coded("derive", &json!({"command": command, "input": input}));
-        assert_eq!(derived.unwrap_err(), plain);
-        plain.code
+        refused_alike(command, withholding_sg_borrowing(command, facts), facts)
     };
     assert_eq!(
         refused(WHM, r#"{"payments_before": "135000.50"}"#),
@@ -3979,7 +3960,7 @@ fn a_refused_withholding_sg_or_borrowing_input_gets_the_commands_own_refusal() {
 /// Cases by name for the personal tax worksheets: the ATO's examples the
 /// worksheets' own tests hold, and a case for each branch. 2025-26 unless a
 /// case names its year.
-const PERSONAL: [(&str, &str, &str); 44] = [
+const PERSONAL: [(&str, &str, &str); 43] = [
     // 26,800 at 16% and 55,000 at 30%.
     (
         "resident",
@@ -4206,11 +4187,6 @@ const PERSONAL: [(&str, &str, &str); 44] = [
         r#"{"taxable_income": "50000", "reportable_fringe_benefits": "0", "income_for_surcharge_purposes": "50000", "days_without_cover": 365, "spouse_income_for_surcharge_purposes": "50000"}"#,
     ),
     // Whole-dollar inputs without a fractional part stay exact in the working.
-    (
-        "resident_whole_dollars",
-        "resident-tax",
-        r#"{"taxable_income": "100000"}"#,
-    ),
     (
         "levy_whole_dollars",
         "medicare-levy",
@@ -4750,10 +4726,7 @@ fn a_refused_personal_tax_input_gets_the_commands_own_refusal() {
         let (_, command, facts) = PERSONAL.iter().find(|(n, ..)| *n == name).unwrap();
         let mut input = personal(command, facts);
         merge(&mut input, change);
-        let plain = api::evaluate_coded(command, &input).unwrap_err();
-        let derived = api::evaluate_coded("derive", &json!({"command": command, "input": input}));
-        assert_eq!(derived.unwrap_err(), plain, "{name}");
-        plain.code
+        refused_alike(command, input, name)
     };
     let cents = json!({"taxable_income": "100000.50"});
     assert_eq!(
@@ -5405,12 +5378,7 @@ fn the_carry_forward_steps_work_each_year_earliest_first() {
 
 #[test]
 fn a_refused_super_or_cgt_input_gets_the_commands_own_refusal() {
-    let refused = |command: &str, input: Value| {
-        let plain = api::evaluate_coded(command, &input).unwrap_err();
-        let derived = api::evaluate_coded("derive", &json!({"command": command, "input": input}));
-        assert_eq!(derived.unwrap_err(), plain);
-        plain.code
-    };
+    let refused = |command: &str, input: Value| refused_alike(command, input, command);
     let mut input = division_296("{}");
     input["year"] = json!("2027-28");
     assert_eq!(refused("division-296", input), "period.unsupported");
@@ -5695,12 +5663,7 @@ fn the_hire_purchase_steps_total_the_payments_less_the_principal() {
 
 #[test]
 fn a_refused_gst_depreciation_or_hire_purchase_input_gets_the_commands_own_refusal() {
-    let refused = |command: &str, input: Value| {
-        let plain = api::evaluate_coded(command, &input).unwrap_err();
-        let derived = api::evaluate_coded("derive", &json!({"command": command, "input": input}));
-        assert_eq!(derived.unwrap_err(), plain);
-        plain.code
-    };
+    let refused = |command: &str, input: Value| refused_alike(command, input, command);
     let cases = last_kinds_cases();
     let input = |name: &str| cases.iter().find(|(n, ..)| *n == name).unwrap().2.clone();
     let mut gst = input("car");

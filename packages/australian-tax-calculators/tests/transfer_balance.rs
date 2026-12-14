@@ -185,14 +185,11 @@ fn elisabeth_goes_negative_then_into_excess() {
 /// GIC rate; at the published 8.73% the 31 days earn $2,604.41 (oracle).
 #[test]
 fn paolo_commutes_his_excess() {
-    let out = run(
-        &[
-            ("2017-07-01", "existing_income_stream", "1950000.00"),
-            ("2017-08-01", "commutation", "353000.00"),
-        ],
-        "2017-08-01",
-        "2017-18",
-    );
+    let events = [
+        ("2017-07-01", "existing_income_stream", "1950000.00"),
+        ("2017-08-01", "commutation", "353000.00"),
+    ];
+    let out = run(&events, "2017-08-01", "2017-18");
     let period = &out["excess_periods"][0];
     assert_eq!(
         (period["from"].as_str(), period["to"].as_str()),
@@ -203,14 +200,7 @@ fn paolo_commutes_his_excess() {
     assert_eq!(amount(&out, "excess_transfer_balance_tax"), "390.66");
     assert_eq!(out["in_excess_at_to"], false);
     // No indexation once the cap was exceeded (s 294-40(1)(b)).
-    let later = run(
-        &[
-            ("2017-07-01", "existing_income_stream", "1950000.00"),
-            ("2017-08-01", "commutation", "353000.00"),
-        ],
-        "2021-07-01",
-        "2021-22",
-    );
+    let later = run(&events, "2021-07-01", "2021-22");
     assert_eq!(cap_in(&later, "2021-22"), "1600000.00");
 }
 

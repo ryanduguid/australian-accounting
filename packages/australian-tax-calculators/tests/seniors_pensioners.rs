@@ -178,13 +178,14 @@ fn the_result_names_the_scale_and_its_coefficients() {
 /// a week and $2,877.32 is $663.99, each weekly amount times 13/3, rounded.
 #[test]
 fn fortnightly_and_monthly_pays_convert_through_the_weekly_amount() {
-    for (earnings, period, single) in [
+    let [_, up, down, ..] = [
         ("1325.90", "fortnightly", "4.00"),
         ("2877.33", "monthly", "13.00"),
         ("2877.32", "monthly", "9.00"),
         ("2600.00", "fortnightly", "470.00"),
         ("4500.00", "monthly", "641.00"),
-    ] {
+    ]
+    .map(|(earnings, period, single)| {
         let result = evaluate(&input(earnings, period, "single", "none", "2026-27"));
         let result = result.unwrap();
         assert_eq!(
@@ -192,13 +193,10 @@ fn fortnightly_and_monthly_pays_convert_through_the_weekly_amount() {
             "{earnings} {period}"
         );
         assert_eq!(result["period"], format!("2026-27 {period}"));
-    }
-    let used = |earnings: &str| {
-        let result = evaluate(&input(earnings, "monthly", "single", "none", "2026-27"));
-        result.unwrap()["amounts"]["weekly_earnings_used"].clone()
-    };
-    assert_eq!(used("2877.33"), "664.99");
-    assert_eq!(used("2877.32"), "663.99");
+        result
+    });
+    assert_eq!(up["amounts"]["weekly_earnings_used"], "664.99");
+    assert_eq!(down["amounts"]["weekly_earnings_used"], "663.99");
     // The couple column a fortnight and the half exemption a month, 2024-25.
     assert_eq!(
         withholding("1325.90", "fortnightly", "couple", "none", "2024-25"),

@@ -395,30 +395,31 @@ fn jobseeker_payment_refuses_what_it_cannot_work() {
             "{date}"
         );
     }
-    assert_eq!(
-        refused(json!({"situation": "single_exempt_principal_carer"})),
-        "jobseeker_payment.situation_invalid"
-    );
-    assert_eq!(
-        refused(json!({"partner": "benefit"})),
-        "jobseeker_payment.partner_invalid"
-    );
-    assert_eq!(
-        refused(json!({"partner": "not_receiving"})),
-        "jobseeker_payment.partner_inconsistent"
-    );
-    assert_eq!(
-        refused(json!({"partner_income": "5.00"})),
-        "jobseeker_payment.partner_inconsistent"
-    );
-    assert_eq!(
-        refused(json!({"situation": "partnered"})),
-        "jobseeker_payment.partner_inconsistent"
-    );
-    assert_eq!(
-        refused(json!({"facts": "yes"})),
-        "jobseeker_payment.facts_invalid"
-    );
+    for (change, expected) in [
+        (
+            json!({"situation": "single_exempt_principal_carer"}),
+            "jobseeker_payment.situation_invalid",
+        ),
+        (
+            json!({"partner": "benefit"}),
+            "jobseeker_payment.partner_invalid",
+        ),
+        (
+            json!({"partner": "not_receiving"}),
+            "jobseeker_payment.partner_inconsistent",
+        ),
+        (
+            json!({"partner_income": "5.00"}),
+            "jobseeker_payment.partner_inconsistent",
+        ),
+        (
+            json!({"situation": "partnered"}),
+            "jobseeker_payment.partner_inconsistent",
+        ),
+        (json!({"facts": "yes"}), "jobseeker_payment.facts_invalid"),
+    ] {
+        assert_eq!(refused(change.clone()), expected, "{change}");
+    }
     let mut facts = base["facts"].clone();
     facts["no_working_credit"] = json!(false);
     assert_eq!(

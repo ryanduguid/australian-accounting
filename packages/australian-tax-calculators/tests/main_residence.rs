@@ -304,16 +304,18 @@ fn never_lived_in_is_fully_taxable_and_always_lived_in_fully_exempt() {
     assert_eq!(r["amounts"]["exempt_capital_gain"], "1000.00");
 }
 
+/// The refusal for a $1,000 gain on a home owned from 2020 to 2025 with
+/// `extra` set.
+fn with(extra: Value) -> String {
+    let mut input = json!({"capital_gain": "1000.00", "ownership_start": "2020-01-01", "ownership_end": "2025-12-31"});
+    for (k, v) in extra.as_object().unwrap() {
+        input[k] = v.clone();
+    }
+    refusal(input)
+}
+
 #[test]
 fn refuses_what_it_cannot_establish() {
-    let base = json!({"capital_gain": "1000.00", "ownership_start": "2020-01-01", "ownership_end": "2025-12-31"});
-    let with = |extra: Value| {
-        let mut input = base.clone();
-        for (k, v) in extra.as_object().unwrap() {
-            input[k] = v.clone();
-        }
-        refusal(input)
-    };
     assert!(with(json!({"capital_loss": "1.00"})).contains("not both"));
     assert!(with(json!({"market_value_basis": true})).contains("does not apply"));
     assert!(with(json!({"ownership_start": "1985-09-19"})).contains("20 September 1985"));
@@ -367,14 +369,6 @@ fn refuses_what_it_cannot_establish() {
 
 #[test]
 fn refuses_malformed_periods_dates_and_the_20_august_1996_start() {
-    let base = json!({"capital_gain": "1000.00", "ownership_start": "2020-01-01", "ownership_end": "2025-12-31"});
-    let with = |extra: Value| {
-        let mut input = base.clone();
-        for (k, v) in extra.as_object().unwrap() {
-            input[k] = v.clone();
-        }
-        refusal(input)
-    };
     let many = vec![lived("2020-01-01", "2020-01-01"); 1001];
     assert!(with(json!({"lived_periods": many})).contains("lived_periods: at most 1000 periods."));
     assert!(

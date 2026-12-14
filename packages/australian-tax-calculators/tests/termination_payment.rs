@@ -344,27 +344,15 @@ fn each_refusal_has_its_code() {
             json!({"other_taxable_payments": "10000000000000"}),
             "input.amount_invalid",
         ),
-        (
-            json!({"completed_years_of_service": -1}),
-            "input.years_of_service_invalid",
-        ),
-        (
-            json!({"completed_years_of_service": 151}),
-            "input.years_of_service_invalid",
-        ),
-        (
-            json!({"completed_years_of_service": "5"}),
-            "input.years_of_service_invalid",
-        ),
-        (
-            json!({"completed_years_of_service": true}),
-            "input.years_of_service_invalid",
-        ),
         (json!({"date_of_birth": "1990-02-30"}), "input.date_invalid"),
         (json!({"date_of_birth": null}), "input.date_invalid"),
         (json!({"death_benefit": true}), "input.field_unknown"),
     ] {
         assert_eq!(code(overrides.clone()), expected, "{overrides}");
+    }
+    for years in [json!(-1), json!(151), json!("5"), json!(true)] {
+        let overrides = json!({"completed_years_of_service": years});
+        assert_eq!(code(overrides), "input.years_of_service_invalid", "{years}");
     }
     let mut missing = input(json!({}));
     missing.as_object_mut().unwrap().remove("date_of_birth");

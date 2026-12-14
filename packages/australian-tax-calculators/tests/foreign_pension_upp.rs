@@ -330,11 +330,7 @@ fn only_a_term_of_years_or_one_life_is_a_relevant_number() {
         );
     }
     // s 27H(4)(a) sets no longest term: 151 years certain is a relevant number.
-    let long = with(
-        formula("100.00", "15100.00", "0.00", "term_years", "151"),
-        "relevant_number",
-        json!({"basis": "term_years", "years": "151"}),
-    );
+    let long = formula("100.00", "15100.00", "0.00", "term_years", "151");
     assert_eq!(amount(&run(&long), "deductible_amount"), "100.00");
 }
 

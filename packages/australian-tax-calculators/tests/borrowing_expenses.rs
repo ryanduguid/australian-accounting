@@ -127,13 +127,6 @@ fn fiona_and_max_deduct_the_rental_share_of_each_maximum() {
 /// - 2026-27: $2,853.39 × 365 ÷ 1,158 = $899.3846, so $899.38
 #[test]
 fn ben_spreads_over_the_shorter_contract_period() {
-    let ben = |year: &str| {
-        run(
-            json!({"borrowing_expenses": "3600.00", "loan_start": "2025-09-01",
-                   "loan_term_end": "2029-08-31", "year": year}),
-        )
-        .unwrap()
-    };
     let first = ben("2025-26");
     assert_eq!(amounts(&first), ["3600.00", "746.61", "746.61", "2853.39"]);
     assert_eq!(days(&first), ("303", "1461"));
@@ -144,6 +137,15 @@ fn ben_spreads_over_the_shorter_contract_period() {
     let second = ben("2026-27");
     assert_eq!(amounts(&second), ["2853.39", "899.38", "899.38", "1954.01"]);
     assert_eq!(days(&second), ("365", "1158"));
+}
+
+/// Ben's $3,600 on a loan from 1 September 2025 to 31 August 2029, in `year`.
+fn ben(year: &str) -> Value {
+    run(
+        json!({"borrowing_expenses": "3600.00", "loan_start": "2025-09-01",
+               "loan_term_end": "2029-08-31", "year": year}),
+    )
+    .unwrap()
 }
 
 /// The s 25-25(4) example's shape: $1,500 on a 4-year loan from 1 September
@@ -160,12 +162,11 @@ fn the_year_of_repayment_takes_what_remains() {
             json!({"borrowing_expenses": "1500.00", "loan_start": "2024-09-01",
                    "loan_term_end": "2028-08-31", "repaid_on": "2025-12-31", "year": year}),
         )
-        .unwrap()
     };
-    let first = loan("2024-25");
+    let first = loan("2024-25").unwrap();
     assert_eq!(amounts(&first), ["1500.00", "311.09", "311.09", "1188.91"]);
     assert_eq!(first["rates"]["period_of_the_loan_to"], "2028-08-31");
-    let repaid = loan("2025-26");
+    let repaid = loan("2025-26").unwrap();
     assert_eq!(amounts(&repaid), ["1188.91", "1188.91", "1188.91", "0.00"]);
     assert_eq!(days(&repaid), ("184", "184"));
     assert_eq!(
@@ -173,11 +174,7 @@ fn the_year_of_repayment_takes_what_remains() {
         "s 25-25(5)(b): to the day the loan was repaid"
     );
     assert_eq!(
-        run(
-            json!({"borrowing_expenses": "1500.00", "loan_start": "2024-09-01",
-                   "loan_term_end": "2028-08-31", "repaid_on": "2025-12-31", "year": "2026-27"})
-        )
-        .unwrap_err(),
+        loan("2026-27").unwrap_err(),
         "The period of the loan ended on 2025-12-31, before the 2026-27 income year began: nothing remains to deduct."
     );
 }
@@ -249,20 +246,12 @@ fn a_loan_drawn_on_29_february_runs_to_28_february_5_years_on() {
 /// so $901.85 (the Library's $902).
 #[test]
 fn from_2027_28_the_amount_is_worked_out_and_flagged_for_s_26_155() {
-    let ben = run(
-        json!({"borrowing_expenses": "3600.00", "loan_start": "2025-09-01",
-                         "loan_term_end": "2029-08-31", "year": "2027-28"}),
-    )
-    .unwrap();
-    assert_eq!(amounts(&ben), ["1954.01", "901.85", "901.85", "1052.16"]);
-    assert_eq!(days(&ben), ("366", "793"));
-    let warnings = ben["warnings"].to_string();
+    let later = ben("2027-28");
+    assert_eq!(amounts(&later), ["1954.01", "901.85", "901.85", "1052.16"]);
+    assert_eq!(days(&later), ("366", "793"));
+    let warnings = later["warnings"].to_string();
     assert!(warnings.contains("s 26-155(1) quarantines"), "{warnings}");
-    let earlier = run(
-        json!({"borrowing_expenses": "3600.00", "loan_start": "2025-09-01",
-                             "loan_term_end": "2029-08-31", "year": "2026-27"}),
-    )
-    .unwrap();
+    let earlier = ben("2026-27");
     assert!(!earlier["warnings"].to_string().contains("26-155"));
     assert!(earlier["warnings"].to_string().contains("s 26-102"));
     assert!(

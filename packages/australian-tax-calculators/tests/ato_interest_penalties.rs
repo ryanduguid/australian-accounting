@@ -614,20 +614,15 @@ fn statement_penalty_refusals() {
         false,
         json!([{"shortfall_amount": "50000.00", "behaviour": "reasonable_care", "not_reasonably_arguable": true}]),
     );
+    assert_eq!(
+        code("statement_penalty", "2025-26", trust.clone()),
+        "input.missing_field"
+    );
     trust["income_tax_payable"] = json!("100000.00");
     trust["trust_or_partnership"] = json!(true);
     assert_eq!(
         code("statement_penalty", "2025-26", trust),
         "ato_interest_penalties.item_not_worked"
-    );
-    let no_tax = statement(
-        "2026-03-15",
-        false,
-        json!([{"shortfall_amount": "50000.00", "behaviour": "reasonable_care", "not_reasonably_arguable": true}]),
-    );
-    assert_eq!(
-        code("statement_penalty", "2025-26", no_tax),
-        "input.missing_field"
     );
     let too_much = json!([{"shortfall_amount": "10.00", "behaviour": "recklessness", "accepted_way_amount": "10.01"}]);
     assert_eq!(

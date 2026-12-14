@@ -229,14 +229,13 @@ fn with_the_carry_forward_inputs() {
 #[test]
 fn each_downsizer_refusal() {
     let refused = |overrides: Value| code("contribution-caps", &downsizer(overrides));
-    assert_eq!(
-        refused(json!({"downsizer_contribution_date": "2025-06-30"})),
-        "downsizer.date_outside_year"
-    );
-    assert_eq!(
-        refused(json!({"downsizer_contribution_date": "2026-07-01"})),
-        "downsizer.date_outside_year"
-    );
+    for date in ["2025-06-30", "2026-07-01"] {
+        assert_eq!(
+            refused(json!({"downsizer_contribution_date": date})),
+            "downsizer.date_outside_year",
+            "{date}"
+        );
+    }
     assert_eq!(
         refused(json!({"downsizer_settlement_date": "2025-07-31"})),
         "downsizer.settlement_before_contract"

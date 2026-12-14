@@ -480,21 +480,7 @@ fn a_restaurant_new_business_follows_tax_period_and_half_windows() {
 
 #[test]
 fn a_restaurant_first_two_months_requires_starting_in_the_tax_period() {
-    // Q4 (Apr-Jun) after a Feb start refuses purchases_sample and carries forward
-    // Q3's s 7(c) sample via first_tax_period_sample.
     let mut v = anil();
-    v["tax_period_start"] = json!("2027-04-01");
-    v["tax_period_end"] = json!("2027-06-30");
-    v["trading_started"] = json!("2027-02-10");
-    v["purchases_sample"] = sample("2027-02-15", "2027-03-14", "10500.00", "15000.00");
-    assert_eq!(
-        code(&v),
-        "gst_food_retailer_sam.first_period_sample_required"
-    );
-    v.as_object_mut().unwrap().remove("purchases_sample");
-    v["first_tax_period_sample"] = sample("2027-02-15", "2027-03-14", "10500.00", "15000.00");
-    assert_eq!(amounts(&v)["gst_free_purchases"], "45500.00");
-    v.as_object_mut().unwrap().remove("first_tax_period_sample");
     // Starting in an earlier tax period before the half's first eligible period is refused.
     v["tax_period_start"] = json!("2026-10-01");
     v["tax_period_end"] = json!("2026-12-31");

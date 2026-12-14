@@ -109,24 +109,16 @@ fn example_41_a_fifth_a_year_with_no_part_year_apportionment() {
             ("2024-25", "2000.00"),
         ]
     );
-    assert!(
-        row["business"]
-            .as_str()
-            .unwrap()
-            .starts_with("ITAA 1997 s 40-880(2)(a)")
-    );
-    assert!(
-        row["limit"]
-            .as_str()
-            .unwrap()
-            .starts_with("ITAA 1997 s 40-880(3)")
-    );
-    assert!(
-        row["method"]
-            .as_str()
-            .unwrap()
-            .starts_with("ITAA 1997 s 40-880(2): in equal proportions over 5 income years")
-    );
+    for (field, prefix) in [
+        ("business", "ITAA 1997 s 40-880(2)(a)"),
+        ("limit", "ITAA 1997 s 40-880(3)"),
+        (
+            "method",
+            "ITAA 1997 s 40-880(2): in equal proportions over 5 income years",
+        ),
+    ] {
+        assert!(row[field].as_str().unwrap().starts_with(prefix), "{field}");
+    }
     // The fifth year takes the last fifth and the sixth nothing.
     let r = run(json!([item(json!({}))]), "2024-25").unwrap();
     assert_eq!(amounts(&r)[2..], ["2000.00", "0.00"]);

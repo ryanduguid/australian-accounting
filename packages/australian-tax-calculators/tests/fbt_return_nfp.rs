@@ -155,7 +155,6 @@ fn the_rebate_takes_the_rebatable_days() {
     // s 65J(2A): 0.47 x ($88,473.27 - $13,322.21) x 182 / 365.
     let mut input = top("rebatable", example_1());
     input["rebatable_days"] = json!(182);
-    input["employer_days"] = json!(365);
     let result = compose(&input);
     labels(&result, &[("18", "17612.11"), ("19", "70861.16")]);
 }
@@ -558,6 +557,5 @@ fn refuses_rebatable_days_that_do_not_fit_the_year() {
     }
     let mut zero = top("rebatable", example_1());
     zero["rebatable_days"] = json!(0);
-    zero["employer_days"] = json!(365);
     labels(&compose(&zero), &[("18", "0.00"), ("19", "88473.27")]);
 }

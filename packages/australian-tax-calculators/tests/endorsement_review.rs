@@ -75,11 +75,10 @@ fn all_yes_continues() {
 fn each_no_gives_its_outcome() {
     // A missing winding up clause ends entitlement (s 30-125(1)(c)), though
     // the worksheet only says to amend the documents.
-    let action_needed = ["receipts_correct"];
     for (worksheet, keys) in WORKSHEETS {
         for key in keys {
             let out = run(&review(worksheet, keys, Some(key)));
-            let expected = if action_needed.contains(key) {
+            let expected = if *key == "receipts_correct" {
                 "action_needed"
             } else {
                 "not_entitled"

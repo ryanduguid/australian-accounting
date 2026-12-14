@@ -346,34 +346,21 @@ fn the_rental_guides_no_abn_example() {
 /// is withheld from each (Ana's $150 sign in two payments of $75).
 #[test]
 fn the_75_dollar_threshold() {
-    let r = run(
-        NO_ABN,
-        &supply(json!({"payment": "75.00", "supply_total_excluding_gst": "75.00"})),
-    );
-    assert_eq!(amount(&r, "withholding"), "0.00");
-    let r = run(
-        NO_ABN,
-        &supply(json!({"payment": "75.01", "supply_total_excluding_gst": "75.01"})),
-    );
-    assert_eq!(amount(&r, "withholding"), "35.00");
-    let r = run(
-        NO_ABN,
-        &supply(json!({"payment": "75.00", "supply_total_excluding_gst": "150.00"})),
-    );
-    assert_eq!(amount(&r, "withholding"), "35.00");
     // GST is disregarded for the threshold, not for the amount withheld.
-    let r = run(
-        NO_ABN,
-        &supply(json!({"payment": "82.50", "gst_included": "7.50",
-                       "supply_total_excluding_gst": "75.00"})),
-    );
-    assert_eq!(amount(&r, "withholding"), "0.00");
-    let r = run(
-        NO_ABN,
-        &supply(json!({"payment": "1100.00", "gst_included": "100.00",
-                       "supply_total_excluding_gst": "1000.00"})),
-    );
-    assert_eq!(amount(&r, "withholding"), "517.00");
+    for (payment, gst, total, withholding) in [
+        ("75.00", None, "75.00", "0.00"),
+        ("75.01", None, "75.01", "35.00"),
+        ("75.00", None, "150.00", "35.00"),
+        ("82.50", Some("7.50"), "75.00", "0.00"),
+        ("1100.00", Some("100.00"), "1000.00", "517.00"),
+    ] {
+        let mut facts = json!({"payment": payment, "supply_total_excluding_gst": total});
+        if let Some(gst) = gst {
+            facts["gst_included"] = json!(gst);
+        }
+        let r = run(NO_ABN, &supply(facts));
+        assert_eq!(amount(&r, "withholding"), withholding, "{payment} {total}");
+    }
 }
 
 /// Regulations s 26: cents in the payment and in the result are disregarded.

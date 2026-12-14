@@ -30,12 +30,10 @@ fn signals_name_their_python_exception_and_refusal_code() {
 
 #[test]
 fn parse_rejects_interior_unicode_space_and_malformed_exponents() {
-    // A non-ASCII space inside the text becomes a space, which the grammar refuses.
-    assert_eq!(
-        Decimal::parse("1\u{a0}2").unwrap_err(),
-        Signal::InvalidOperation
-    );
-    for text in ["1E", "1E+", "1E-", "1Ex"] {
+    for text in [
+        // A non-ASCII space inside the text becomes a space, which the grammar refuses.
+        "1\u{a0}2", "1E", "1E+", "1E-", "1Ex",
+    ] {
         assert_eq!(
             Decimal::parse(text).unwrap_err(),
             Signal::InvalidOperation,

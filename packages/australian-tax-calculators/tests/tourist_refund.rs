@@ -375,9 +375,7 @@ fn the_refusals() {
         code(&claim(json!([no_wine_flag]), json!({}))),
         "input.missing_field"
     );
-    let many: Vec<Value> = (0..1001)
-        .map(|_| item("2026-03-10", "1.00", "0.09", "general"))
-        .collect();
+    let many = vec![item("2026-03-10", "1.00", "0.09", "general"); 1001];
     assert_eq!(
         code(&claim(json!(many), json!({}))),
         "tourist_refund.item_invalid"

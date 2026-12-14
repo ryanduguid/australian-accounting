@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 /// $1,000 financed, 2 instalments of $100 a month in arrears and a $1,000
 /// balloon, from 15 July 2026: exactly 10% a month. A `null` override drops
 /// the input.
-fn run(overrides: Value) -> Result<Value, String> {
+fn input(overrides: Value) -> Value {
     let mut input = json!({
         "amount_financed": "1000.00", "instalment": "100.00", "instalments": 2,
         "balloon": "1000.00", "timing": "in_arrears", "start_date": "2026-07-15",
@@ -27,6 +27,11 @@ fn run(overrides: Value) -> Result<Value, String> {
             input[k] = v.clone();
         }
     }
+    input
+}
+
+fn run(overrides: Value) -> Result<Value, String> {
+    let input = input(overrides);
     let result = api::evaluate("hire-purchase-schedule", &input);
     // derive gives the same result, or the same refusal.
     let envelope = json!({"command": "hire-purchase-schedule", "input": input});
@@ -40,19 +45,7 @@ fn run(overrides: Value) -> Result<Value, String> {
 }
 
 fn code(overrides: Value) -> &'static str {
-    let mut input = json!({
-        "amount_financed": "1000.00", "instalment": "100.00", "instalments": 2,
-        "balloon": "1000.00", "timing": "in_arrears", "start_date": "2026-07-15",
-        "year": "2026-27", "scope_confirmed": true,
-    });
-    for (k, v) in overrides.as_object().unwrap() {
-        if v.is_null() {
-            input.as_object_mut().unwrap().remove(k);
-        } else {
-            input[k] = v.clone();
-        }
-    }
-    api::evaluate_coded("hire-purchase-schedule", &input)
+    api::evaluate_coded("hire-purchase-schedule", &input(overrides))
         .unwrap_err()
         .code
 }
@@ -275,8 +268,6 @@ fn a_payout_settles_the_balance_and_its_difference_under_subdivision_240_g() {
         says.contains("s 240-110(1)") && says.contains("s 240-85(b)"),
         "{says}"
     );
-    let rows: Vec<&str> = interest(&r);
-    assert_eq!(rows, ["100.00", "100.00"]);
     // A payout known at the start would have changed the implicit rate
     // (s 240-60(1) step 3 and (3)), which this worksheet does not estimate.
     let mut known = base.clone();

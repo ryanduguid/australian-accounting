@@ -118,16 +118,11 @@ fn t2_iron_co_zero_coupon_bond_splits_straddling_intervals_by_days() {
 
 #[test]
 fn t3_a_borrower_accrues_the_mirror_loss() {
-    let v = input(
-        "2021-22",
-        "2021-07-01",
-        "2025-06-30",
-        12,
-        json!([
-            flow("2021-07-01", "10000.00"),
-            flow("2025-06-30", "-20736.00")
-        ]),
-    );
+    let mut v = chris();
+    v["financial_benefits"] = json!([
+        flow("2021-07-01", "10000.00"),
+        flow("2025-06-30", "-20736.00")
+    ]);
     let r = run(&v);
     assert_eq!(
         column(&r, "intervals", "accrual"),

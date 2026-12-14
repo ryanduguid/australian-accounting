@@ -96,7 +96,7 @@ fn from_page(call: &Value) -> Value {
 fn the_page_cases_agree() {
     let page: Value = serde_json::from_str(PAGE).unwrap();
     let rows = page["rows"].as_array().unwrap();
-    let mut agreed = 0;
+    assert_eq!(rows.len(), 26);
     for row in rows {
         let input = from_page(&row["call"][0]);
         let name = row["case"].as_str().unwrap();
@@ -111,9 +111,7 @@ fn the_page_cases_agree() {
             assert_eq!(amount, format!("{}.00", want["grant"]), "{name}");
             assert_eq!(reason, want["reason"].as_str().unwrap_or(""), "{name}");
         }
-        agreed += 1;
     }
-    assert_eq!(agreed, 26);
 }
 
 #[test]
@@ -196,6 +194,8 @@ fn the_messages_follow_the_page() {
 /// Each jurisdiction's amount and cap at its edges, with the cap shown.
 #[test]
 fn caps_and_amounts() {
+    let built =
+        |place: &str, value| case(place, "2026-08-01", "built", value, &["building_contract"]);
     let wa_south = |date: &str, value| {
         with(
             case("wa", date, "bought", value, &[]),
@@ -203,61 +203,11 @@ fn caps_and_amounts() {
         )
     };
     for (input, want, cap) in [
-        (
-            case(
-                "nsw",
-                "2026-08-01",
-                "built",
-                750_000,
-                &["building_contract"],
-            ),
-            "10000.00",
-            "up to $750,000",
-        ),
-        (
-            case(
-                "nsw",
-                "2026-08-01",
-                "built",
-                750_001,
-                &["building_contract"],
-            ),
-            "0.00",
-            "up to $750,000",
-        ),
-        (
-            case(
-                "vic",
-                "2026-08-01",
-                "built",
-                750_000,
-                &["building_contract"],
-            ),
-            "10000.00",
-            "up to $750,000",
-        ),
-        (
-            case(
-                "qld",
-                "2026-08-01",
-                "built",
-                749_999,
-                &["building_contract"],
-            ),
-            "30000.00",
-            "under $750,000",
-        ),
-        (
-            case(
-                "qld",
-                "2026-08-01",
-                "built",
-                750_000,
-                &["building_contract"],
-            ),
-            "0.00",
-            "under $750,000",
-        ),
+        (built("nsw", 750_000), "10000.00", "up to $750,000"),
+        (built("nsw", 750_001), "0.00", "up to $750,000"),
+        (built("vic", 750_000), "10000.00", "up to $750,000"),
+        (built("qld", 749_999), "30000.00", "under $750,000"),
+        (built("qld", 750_000), "0.00", "under $750,000"),
         (
             wa_south("2026-05-06", 750_000),
             "10000.00",
@@ -278,17 +228,7 @@ fn caps_and_amounts() {
             "0.00",
             "up to $1,000,000",
         ),
-        (
-            case(
-                "sa",
-                "2026-08-01",
-                "built",
-                3_000_000,
-                &["building_contract"],
-            ),
-            "15000.00",
-            "none",
-        ),
+        (built("sa", 3_000_000), "15000.00", "none"),
         (
             case(
                 "nt",

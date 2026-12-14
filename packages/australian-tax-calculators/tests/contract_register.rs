@@ -506,9 +506,7 @@ fn expiring_financier_and_client_reports_add_the_contracts() {
     for (report, key) in [("by_financier", "financier"), ("by_client", "client")] {
         let groups = list(&register, report);
         let names: Vec<&str> = groups.iter().map(|g| g[key].as_str().unwrap()).collect();
-        let mut sorted = names.clone();
-        sorted.sort_unstable();
-        assert_eq!(names, sorted);
+        assert!(names.is_sorted(), "{names:?}");
         assert_eq!(
             groups
                 .iter()

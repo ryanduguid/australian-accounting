@@ -54,15 +54,9 @@ fn interest(payment: &str, treaty: Option<&str>, exempt: bool, already: &str) ->
 }
 
 fn royalty(payment: &str, treaty: Option<&str>, exempt: bool, already: &str) -> Value {
-    json!({
-        "payment_type": "royalty",
-        "payment": payment,
-        "treaty_rate": treaty,
-        "exempt": exempt,
-        "already_withheld": already,
-        "year": "2025-26",
-        "scope_confirmed": true,
-    })
+    let mut input = interest(payment, treaty, exempt, already);
+    input["payment_type"] = json!("royalty");
+    input
 }
 
 fn mit(

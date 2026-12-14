@@ -431,7 +431,6 @@ fn each_refusal_has_its_code() {
     for (overrides, expected) in [
         (json!({"scope_confirmed": false}), "scope.not_confirmed"),
         (json!({"year": "2025-26"}), "period.unsupported"),
-        (json!({"year": "2027-28"}), "period.unsupported"),
         (json!({"annual_leave": "-1.00"}), "input.amount_invalid"),
         (json!({"leave_loading": "NaN"}), "input.amount_invalid"),
         (

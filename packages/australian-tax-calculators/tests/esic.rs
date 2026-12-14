@@ -229,59 +229,37 @@ fn the_cap_with_affiliates_and_carry_forward() {
     assert_eq!(offset(&call("0.03", "0.00", "0.00"))[2], "0.01");
 }
 
+fn incorporation(inc: &str, abr: &str, spent: &str) -> Value {
+    input(json!({"incorporated_year": inc, "abr_registered_year": abr,
+        "expenses_three_prior_years": spent}))
+}
+
 /// s 360-40(1)(a): the 3-year, 6-year and ABR routes and their boundaries.
 #[test]
 fn the_incorporation_routes() {
-    let call = |inc: &str, abr: &str, spent: &str| {
-        input(json!({"incorporated_year": inc, "abr_registered_year": abr,
-            "expenses_three_prior_years": spent}))
-    };
-    assert_eq!(
-        met(&run(&call("2023-24", "none", "0.00")), "incorporation"),
-        Some(true)
-    );
-    assert_eq!(
-        met(&run(&call("none", "2023-24", "0.00")), "incorporation"),
-        Some(true)
-    );
-    assert_eq!(
-        met(
-            &run(&call("2022-23", "none", "1000000.00")),
-            "incorporation"
-        ),
-        Some(true)
-    );
-    assert_eq!(
-        met(
-            &run(&call("2022-23", "none", "1000000.01")),
-            "incorporation"
-        ),
-        Some(false)
-    );
-    assert_eq!(
-        met(&run(&call("2020-21", "none", "0.00")), "incorporation"),
-        Some(true)
-    );
-    let old = run(&call("2019-20", "2019-20", "0.00"));
+    for (inc, abr, spent, want) in [
+        ("2023-24", "none", "0.00", true),
+        ("none", "2023-24", "0.00", true),
+        ("2022-23", "none", "1000000.00", true),
+        ("2022-23", "none", "1000000.01", false),
+        ("2020-21", "none", "0.00", true),
+        ("2010-11", "2023-24", "5000000.00", true),
+    ] {
+        assert_eq!(
+            met(&run(&incorporation(inc, abr, spent)), "incorporation"),
+            Some(want),
+            "{inc} {abr} {spent}"
+        );
+    }
+    let old = run(&incorporation("2019-20", "2019-20", "0.00"));
     assert_eq!(met(&old, "incorporation"), Some(false));
     assert_eq!(old["esic"], false);
     assert_eq!(offset(&old)[2], "0.00");
-    assert_eq!(
-        met(
-            &run(&call("2010-11", "2023-24", "5000000.00")),
-            "incorporation"
-        ),
-        Some(true)
-    );
 }
 
 /// s 360-40(1)(a): the years given, and the 6-year route before 2018-19.
 #[test]
 fn the_incorporation_refusals() {
-    let call = |inc: &str, abr: &str, spent: &str| {
-        input(json!({"incorporated_year": inc, "abr_registered_year": abr,
-            "expenses_three_prior_years": spent}))
-    };
     // Neither incorporated in Australia nor registered: no route is met.
     let result = run(&input(
         json!({"year": "2017-18", "incorporated_year": "none",
@@ -292,11 +270,14 @@ fn the_incorporation_refusals() {
     assert!(!entitled(&result));
     assert_eq!(offset(&result), ["0.00", "200000.00", "0.00"]);
     assert_eq!(
-        code(&call("2026-27", "none", "0.00")),
+        code(&incorporation("2026-27", "none", "0.00")),
         "esic.incorporation_after_year"
     );
-    assert_eq!(code(&call("2024-26", "none", "0.00")), "esic.year_invalid");
-    let mut not_text = call("none", "none", "0.00");
+    assert_eq!(
+        code(&incorporation("2024-26", "none", "0.00")),
+        "esic.year_invalid"
+    );
+    let mut not_text = incorporation("none", "none", "0.00");
     not_text["incorporated_year"] = json!(2024);
     assert_eq!(code(&not_text), "esic.year_invalid");
     // Before 2018-19 the 6-year route is refused where it decides.
@@ -315,34 +296,19 @@ fn the_incorporation_refusals() {
 #[test]
 fn the_company_tests() {
     let check = |overrides: Value, id: &str| met(&run(&input(overrides)), id);
-    assert_eq!(
-        check(
-            json!({"total_expenses_previous_year": "1000000.00"}),
-            "total_expenses"
-        ),
-        Some(true)
-    );
-    assert_eq!(
-        check(
-            json!({"total_expenses_previous_year": "1000000.01"}),
-            "total_expenses"
-        ),
-        Some(false)
-    );
-    assert_eq!(
-        check(
-            json!({"assessable_income_previous_year": "200000.00"}),
-            "assessable_income"
-        ),
-        Some(true)
-    );
-    assert_eq!(
-        check(
-            json!({"assessable_income_previous_year": "200000.01"}),
-            "assessable_income"
-        ),
-        Some(false)
-    );
+    for (test, amount, want) in [
+        ("total_expenses", "1000000.00", true),
+        ("total_expenses", "1000000.01", false),
+        ("assessable_income", "200000.00", true),
+        ("assessable_income", "200000.01", false),
+    ] {
+        let field = format!("{test}_previous_year");
+        assert_eq!(
+            check(json!({field: amount}), test),
+            Some(want),
+            "{test} {amount}"
+        );
+    }
     assert_eq!(check(json!({"listed": true}), "not_listed"), Some(false));
     assert_eq!(
         check(json!({"foreign_company": true}), "not_foreign_company"),

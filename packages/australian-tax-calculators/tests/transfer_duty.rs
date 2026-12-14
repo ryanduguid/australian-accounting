@@ -138,14 +138,13 @@ fn the_site_cases_agree() {
     assert_eq!(rows.len(), 925);
     assert!(moved.is_empty(), "{moved:?}");
     // The page's 21 cases and the oracle's 44 worked figures all agree.
-    let named = |rows: &[&Value], prefix: &str| {
+    let named = |prefix: &str| {
         rows.iter()
             .filter(|row| row["case"].as_str().unwrap().contains(prefix))
             .count()
     };
-    let all: Vec<&Value> = rows.iter().collect();
-    assert_eq!(named(&all, "cases: "), 21);
-    assert_eq!(named(&all, "oracle: "), 44);
+    assert_eq!(named("cases: "), 21);
+    assert_eq!(named("oracle: "), 44);
 }
 
 /// Revenue NSW's 2026-27 examples, s 273's minimum, s 32A's premium rate on

@@ -15,8 +15,7 @@ const YEARS: [&str; 7] = [
     "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
 ];
 
-fn with(base: Value, overrides: Value) -> Value {
-    let mut input = base;
+fn with(mut input: Value, overrides: Value) -> Value {
     for (k, v) in overrides.as_object().unwrap() {
         input[k] = v.clone();
     }

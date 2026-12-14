@@ -697,41 +697,23 @@ fn refusals_name_what_is_out_of_scope_or_wrong() {
             },
             "input.field_unknown",
         ),
-        // The return's day.
-        (
-            {
-                let mut i = one("2026-27", diesel("2026-09-01"));
-                i["return_date"] = json!("2026-08-31");
-                i
-            },
-            "fuel_tax_credits.fact_conflict",
-        ),
-        (
-            {
-                let mut i = one("2026-27", diesel("2026-09-01"));
-                i["return_date"] = json!(20261028);
-                i
-            },
-            "input.date_invalid",
-        ),
-        (
-            {
-                let mut i = one("2026-27", diesel("2026-09-01"));
-                i["scope_confirmed"] = json!(false);
-                i
-            },
-            "scope.not_confirmed",
-        ),
-        (
-            {
-                let mut i = one("2026-27", diesel("2026-09-01"));
-                i["vehicle"] = json!("truck");
-                i
-            },
-            "input.field_unknown",
-        ),
     ];
     for (input, expected) in cases {
+        assert_eq!(code(&input), expected, "{input}");
+    }
+    // The return's day, scope and an unknown field.
+    for (field, value, expected) in [
+        (
+            "return_date",
+            json!("2026-08-31"),
+            "fuel_tax_credits.fact_conflict",
+        ),
+        ("return_date", json!(20261028), "input.date_invalid"),
+        ("scope_confirmed", json!(false), "scope.not_confirmed"),
+        ("vehicle", json!("truck"), "input.field_unknown"),
+    ] {
+        let mut input = one("2026-27", diesel("2026-09-01"));
+        input[field] = value;
         assert_eq!(code(&input), expected, "{input}");
     }
     // The Method 2 refusal names the change day and why.

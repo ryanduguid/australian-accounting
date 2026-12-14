@@ -82,17 +82,12 @@ fn the_2025_26_examples_use_the_coefficients_from_24_september_2025() {
             let tax = schedule_1(earnings, period, scale, "2025-26");
             assert_eq!(dollars(&result, "schedule_1_withholding"), tax);
             assert_eq!(dollars(&result, "withholding"), tax + component);
+            if (earnings, pay_date) == ("2608.36", "2025-09-24") {
+                assert_eq!(result["rates"]["component_a"], json!("0.17"));
+                assert_eq!(result["rates"]["component_b"], json!("241.3462"));
+            }
         }
     }
-    let result = run(
-        "2608.36",
-        "weekly",
-        2,
-        "2025-26",
-        json!({"pay_date": "2025-09-24"}),
-    );
-    assert_eq!(result["rates"]["component_a"], json!("0.17"));
-    assert_eq!(result["rates"]["component_b"], json!("241.3462"));
 }
 
 #[test]
