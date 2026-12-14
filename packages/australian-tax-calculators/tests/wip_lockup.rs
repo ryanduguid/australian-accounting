@@ -106,13 +106,7 @@ fn stated_buckets() {
     let mut i = w1();
     i["bucket_days"] = json!([7, 100]);
     let r = run(&i);
-    let amounts: Vec<_> = r["ageing"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|b| b["amount"].as_str().unwrap().to_string())
-        .collect();
-    assert_eq!(amounts, ["5000.00", "17000.00", "1250.50"]);
+    assert_eq!(bucket_amounts(&r), ["5000.00", "17000.00", "1250.50"]);
     assert_eq!(r["ageing"][1]["from_days"], 8);
     for bad in [
         json!([]),
@@ -151,12 +145,11 @@ fn days_and_flows() {
             assert_eq!(code(&i), "wip_lockup.days_invalid", "{days}");
         }
     }
-    let mut i = w1();
-    i["fee_revenue"] = json!("0.00");
-    assert_eq!(code(&i), "wip_lockup.flow_nil");
-    let mut i = w1();
-    i["billings"] = json!("0");
-    assert_eq!(code(&i), "wip_lockup.flow_nil");
+    for (field, nil) in [("fee_revenue", "0.00"), ("billings", "0")] {
+        let mut i = w1();
+        i[field] = json!(nil);
+        assert_eq!(code(&i), "wip_lockup.flow_nil", "{field}");
+    }
     let mut i = w1();
     i["receivables"] = json!("0.00");
     assert_eq!(run(&i)["amounts"]["receivable_days"], "0.00");
@@ -196,22 +189,26 @@ fn years_and_scope() {
         i["entries"] = json!([entry(as_at, "1.00")]);
         assert!(api::evaluate(CMD, &i).is_ok(), "{year}");
     }
-    let mut i = w1();
-    i["as_at"] = json!("2026-07-01");
-    assert_eq!(code(&i), "wip_lockup.as_at_outside_year");
-    i["as_at"] = json!("2025-06-30");
-    assert_eq!(code(&i), "wip_lockup.as_at_outside_year");
-    let mut i = w1();
-    i["year"] = json!("2019-20");
-    assert_eq!(code(&i), "period.unsupported");
-    i["year"] = json!("2027-28");
-    assert_eq!(code(&i), "period.unsupported");
-    let mut i = w1();
-    i["scope_confirmed"] = json!(false);
-    assert_eq!(code(&i), "scope.not_confirmed");
-    let mut i = w1();
-    i["not_an_input"] = json!(1);
-    assert_eq!(code(&i), "input.field_unknown");
+    for (field, value, expected) in [
+        (
+            "as_at",
+            json!("2026-07-01"),
+            "wip_lockup.as_at_outside_year",
+        ),
+        (
+            "as_at",
+            json!("2025-06-30"),
+            "wip_lockup.as_at_outside_year",
+        ),
+        ("year", json!("2019-20"), "period.unsupported"),
+        ("year", json!("2027-28"), "period.unsupported"),
+        ("scope_confirmed", json!(false), "scope.not_confirmed"),
+        ("not_an_input", json!(1), "input.field_unknown"),
+    ] {
+        let mut i = w1();
+        i[field] = value.clone();
+        assert_eq!(code(&i), expected, "{field} {value}");
+    }
 }
 
 /// Each bucket's amount, in order.
