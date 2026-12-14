@@ -43,27 +43,23 @@ fn d1() -> Value {
 
 /// Each period's (revenue to date, contract liability, contract asset), where
 /// billings and receipts match, so there is no receivable.
-fn rows(r: &Value) -> Vec<(String, String, String)> {
-    let s = |p: &Value, k: &str| p[k].as_str().unwrap().to_string();
+fn rows(r: &Value) -> Vec<(&str, &str, &str)> {
     r["periods"]
         .as_array()
         .unwrap()
         .iter()
         .map(|p| {
+            let s = |k: &str| p[k].as_str().unwrap();
             (
-                s(p, "revenue_to_date"),
-                s(p, "contract_liability"),
-                s(p, "contract_asset"),
+                s("revenue_to_date"),
+                s("contract_liability"),
+                s("contract_asset"),
             )
         })
         .collect()
 }
 
 fn expect(r: &Value, want: &[(&str, &str, &str)]) {
-    let want: Vec<_> = want
-        .iter()
-        .map(|(a, b, c)| (a.to_string(), b.to_string(), c.to_string()))
-        .collect();
     assert_eq!(rows(r), want);
 }
 
@@ -349,8 +345,8 @@ fn balances(r: &Value) -> Vec<[String; 3]> {
         .map(|p| {
             [
                 s(p, "receivable"),
-                s(p, "contract_liability"),
-                s(p, "contract_asset"),
+                s("contract_liability"),
+                s("contract_asset"),
             ]
         })
         .collect()
@@ -433,7 +429,6 @@ fn a_changed_estimate_is_refused_rather_than_rewriting_earlier_periods() {
         json!([]),
     );
     initial["billed"] = json!([paid("2025-07-01", "12000.00")]);
-    initial["received"] = json!([]);
     let initial_out = run(&initial);
     assert_eq!(initial_out["periods"][0]["revenue_in_period"], "3000.00");
     assert_eq!(initial_out["periods"][0]["revenue_to_date"], "3000.00");
@@ -443,16 +438,9 @@ fn a_changed_estimate_is_refused_rather_than_rewriting_earlier_periods() {
     // cumulative less $3,000 already recognised = $1,000 for the December
     // quarter; rerunning from the start with unchanged estimates reports
     // $2,000 for September and $2,000 for December instead.
-    let mut revised = input(
-        "12000.00",
-        "2025-07-01",
-        "2026-12-31",
-        "monthly",
-        json!(["2025-09-30", "2025-12-31"]),
-        json!([]),
-    );
-    revised["billed"] = json!([paid("2025-07-01", "12000.00")]);
-    revised["received"] = json!([]);
+    let mut revised = initial;
+    revised["end"] = json!("2026-12-31");
+    revised["period_ends"] = json!(["2025-09-30", "2025-12-31"]);
     let revised_out = run(&revised);
     assert_eq!(revised_out["periods"][1]["revenue_in_period"], "2000.00");
     assert_eq!(revised_out["periods"][1]["revenue_to_date"], "4000.00");
