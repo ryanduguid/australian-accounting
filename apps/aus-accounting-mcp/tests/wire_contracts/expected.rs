@@ -100,11 +100,14 @@ fn update_resources(request: &Value, expected: &mut Value) {
     if let Some(engines) = expected
         .pointer_mut("/result/contents/0/text/engines")
         .and_then(Value::as_array_mut)
-        && let Some(calculator) = engines
-            .iter_mut()
-            .find(|engine| engine["distribution"] == "australian-tax-calculators")
     {
-        calculator["version"] = json!(CALCULATORS);
+        for engine in engines {
+            match engine["distribution"].as_str() {
+                Some("australian-tax-calculators") => engine["version"] = json!(CALCULATORS),
+                Some("lodgment-calendar") => engine["version"] = json!(lodgment_calendar::VERSION),
+                _ => {}
+            }
+        }
     }
 }
 
