@@ -941,7 +941,7 @@ fn grammar_cases() -> Vec<(&'static str, Files, String)> {
 
 #[test]
 fn stops_outside_the_grammar() {
-    for (case, files, message) in grammar_cases() {
+    for (case, files, message) in grammar_cases().into_iter().chain(more_grammar_cases()) {
         match check(&files, &[]) {
             Err(Stop::Unreadable(why)) => {
                 assert!(
@@ -1178,21 +1178,6 @@ fn more_grammar_cases() -> Vec<(&'static str, Files, String)> {
         .into_iter()
         .map(|(case, changes, message)| (case, with(&changes), message.to_owned()))
         .collect()
-}
-
-#[test]
-fn stops_on_more_input_outside_the_grammar() {
-    for (case, files, message) in more_grammar_cases() {
-        match check(&files, &[]) {
-            Err(Stop::Unreadable(why)) => {
-                assert!(
-                    Regex::new(&message).unwrap().is_match(&why),
-                    "{case}: {why}"
-                );
-            }
-            other => panic!("{case}: {other:?}"),
-        }
-    }
 }
 
 /// Input the Python check failed on with a traceback (or its recursion
