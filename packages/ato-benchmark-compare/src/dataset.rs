@@ -275,16 +275,12 @@ fn iterate(value: &Raw) -> Result<Vec<Raw>, Failure> {
     }
 }
 
+/// A JSON object of the supported schema version.
 fn parse_json(text: &str, source_name: &str) -> Result<Raw, Failure> {
-    match pyjson::loads(text) {
-        Ok(value) => Ok(Raw::from_json(&value)),
-        Err(e) => fail(format!("{source_name}: not valid JSON: {e}")),
-    }
-}
-
-/// `loads(text, source_name)`: one benchmark year.
-pub fn loads(text: &str, source_name: &str) -> Result<Dataset, Failure> {
-    let raw = parse_json(text, source_name)?;
+    let raw = match pyjson::loads(text) {
+        Ok(value) => Raw::from_json(&value),
+        Err(e) => return fail(format!("{source_name}: not valid JSON: {e}")),
+    };
     if !matches!(raw, Raw::Dict(_)) {
         return fail(format!("{source_name}: expected a JSON object"));
     }
@@ -295,6 +291,12 @@ pub fn loads(text: &str, source_name: &str) -> Result<Dataset, Failure> {
             repr_of(version)
         ));
     }
+    Ok(raw)
+}
+
+/// `loads(text, source_name)`: one benchmark year.
+pub fn loads(text: &str, source_name: &str) -> Result<Dataset, Failure> {
+    let raw = parse_json(text, source_name)?;
     let year = match raw.get("benchmark_year") {
         Some(Raw::Str(y)) if !y.is_empty() => y.clone(),
         _ => return fail(format!("{source_name}: benchmark_year is missing")),
@@ -484,15 +486,6 @@ pub fn merge_page_ranges(
     dataset_digest: Option<&Raw>,
 ) -> Result<Dataset, Failure> {
     let raw = parse_json(text, source_name)?;
-    if !matches!(raw, Raw::Dict(_)) {
-        return fail(format!("{source_name}: expected a JSON object"));
-    }
-    if !equals_int(raw.get("schema_version"), SUPPORTED_SCHEMA_VERSION) {
-        return fail(format!(
-            "{source_name}: schema version {} is not supported by this release (expected {SUPPORTED_SCHEMA_VERSION})",
-            repr_of(raw.get("schema_version"))
-        ));
-    }
     if raw.get("benchmark_year") != Some(&Raw::Str(dataset.year.clone())) {
         return fail(format!(
             "{source_name}: benchmark year {} does not match the dataset's {}",
