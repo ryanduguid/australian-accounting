@@ -12,9 +12,10 @@
 
 use serde_json::{Value, json};
 
+use super::inputs::text_amount;
 use super::{max0, total, value_of};
 use crate::decimal::{Calc, Decimal, Rounding};
-use crate::engine::{Arg, Result, Step, d, money, refuse, step};
+use crate::engine::{Arg, Result, Step, d, refuse, step};
 
 const MOST: usize = 15;
 /// The first income year the fixed ratio test applies to (2023-24).
@@ -50,10 +51,7 @@ fn entry(v: &Value, n: usize) -> Result<Carried> {
     });
     let field = |key| o.and_then(|o| o.get(key));
     let year = field("year").and_then(Value::as_str);
-    let amount = field("amount")
-        .and_then(Value::as_str)
-        .and_then(|s| Decimal::parse_input(s).ok())
-        .and_then(|v| money(&Arg::Decimal(v)).ok());
+    let amount = text_amount(field("amount"));
     let available = field("available").and_then(Value::as_bool);
     match (year, year.and_then(start_of), amount, available) {
         (Some(y), Some(start), Some(amount), Some(available)) if known => Ok(Carried {
