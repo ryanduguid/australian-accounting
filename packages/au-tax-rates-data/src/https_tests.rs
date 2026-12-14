@@ -1,7 +1,3 @@
-//! `HTTPSConnection(host, timeout=60)`, `request("GET", path)`,
-//! `getresponse()` and `read()`, as CPython 3.15's `http.client` runs them for
-//! `rates ato-tables`: the request it writes, and `HTTPResponse`'s status
-
 use super::*;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
