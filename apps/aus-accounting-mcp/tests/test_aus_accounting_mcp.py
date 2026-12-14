@@ -32,14 +32,14 @@ from repository_root import repository_root
 CANONICAL_REPOSITORY = "https://github.com/ryanduguid/australian-accounting"
 # The release candidate is the version in pyproject.toml. The tests below hold
 # every other release surface to it, so a version bump edits no test.
-PROJECT = tomllib.loads(
+VERSION = tomllib.loads(
     (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
-)["project"]
-VERSION = PROJECT["version"]
+)["project"]["version"]
 
 
 def test_proof_package_surface_is_versioned_and_keeps_stdio_separate() -> None:
-    project = PROJECT
+    root = Path(__file__).resolve().parents[1]
+    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert project["name"] == "aus-accounting-mcp"
     assert re.fullmatch(r"\d+\.\d+\.\d+", project["version"])
     assert project["scripts"] == {
@@ -52,7 +52,7 @@ def test_proof_package_surface_is_versioned_and_keeps_stdio_separate() -> None:
 
 def test_pypi_facets_are_declared_without_contradicting_the_licence_field() -> None:
     root = Path(__file__).resolve().parents[1]
-    project = PROJECT
+    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     classifiers = project["classifiers"]
 
     # Every Python this package declares support for is a facet a searcher can
@@ -1040,7 +1040,7 @@ def test_client_snippets_use_uvx_from_pypi() -> None:
 
 def test_release_metadata_matches_the_candidate_version() -> None:
     root = Path(__file__).resolve().parents[1]
-    project = PROJECT
+    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     citation = (root / "CITATION.cff").read_text(encoding="utf-8")
     release_notes = (root / "RELEASE_NOTES.md").read_text(encoding="utf-8")
     server = json.loads((root / "server.json").read_text(encoding="utf-8"))
@@ -1062,7 +1062,7 @@ def test_release_metadata_matches_the_candidate_version() -> None:
 
 def test_active_repository_metadata_uses_canonical_identity() -> None:
     root = Path(__file__).resolve().parents[1]
-    project = PROJECT
+    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     server = json.loads((root / "server.json").read_text(encoding="utf-8"))
     citation = (root / "CITATION.cff").read_text(encoding="utf-8")
     readme = (root / "README.md").read_text(encoding="utf-8")
@@ -1082,7 +1082,7 @@ def test_readme_links_resolve_on_pypi() -> None:
     # The README is the PyPI description, where a relative link resolves against
     # pypi.org rather than this repository, so every link must be absolute.
     root = Path(__file__).resolve().parents[1]
-    project = PROJECT
+    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert project["readme"] == "README.md"
     readme = (root / "README.md").read_text(encoding="utf-8")
     targets = re.findall(r"\]\(([^)\s]+)\)", readme)
