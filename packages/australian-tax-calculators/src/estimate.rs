@@ -520,15 +520,11 @@ fn check_fields(v: &Value) -> Result<(), Refusal> {
         ));
     }
     for (command, input) in object {
+        let keys = || input.as_object().into_iter().flat_map(|o| o.keys());
         let given_once = |k: &String| {
             SHARED.contains(&k.as_str()) || (command == "medicare-levy" && k == "sapto_entitled")
         };
-        if let Some(key) = input
-            .as_object()
-            .into_iter()
-            .flat_map(|o| o.keys())
-            .find(|k| given_once(k))
-        {
+        if let Some(key) = keys().find(|k| given_once(k)) {
             return Err(Refusal::new(
                 "input.field_unknown",
                 format!(
@@ -537,11 +533,7 @@ fn check_fields(v: &Value) -> Result<(), Refusal> {
             ));
         }
         if command == PHI
-            && let Some(key) = input
-                .as_object()
-                .into_iter()
-                .flat_map(|o| o.keys())
-                .find(|k| PHI_FROM_SURCHARGE.contains(&k.as_str()))
+            && let Some(key) = keys().find(|k| PHI_FROM_SURCHARGE.contains(&k.as_str()))
         {
             return Err(Refusal::new(
                 "input.field_unknown",
@@ -551,11 +543,7 @@ fn check_fields(v: &Value) -> Result<(), Refusal> {
             ));
         }
         if command == BONUS
-            && let Some(key) = input
-                .as_object()
-                .into_iter()
-                .flat_map(|o| o.keys())
-                .find(|k| BONUS_FROM_PAY.contains(&k.as_str()))
+            && let Some(key) = keys().find(|k| BONUS_FROM_PAY.contains(&k.as_str()))
         {
             return Err(Refusal::new(
                 "input.field_unknown",
@@ -564,12 +552,7 @@ fn check_fields(v: &Value) -> Result<(), Refusal> {
                 ),
             ));
         }
-        if let Some(key) = input
-            .as_object()
-            .into_iter()
-            .flat_map(|o| o.keys())
-            .find(|k| !takes(command, k))
-        {
+        if let Some(key) = keys().find(|k| !takes(command, k)) {
             return Err(Refusal::new(
                 "input.field_unknown",
                 format!("{key} is not an input of {command}"),
