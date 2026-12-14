@@ -495,40 +495,24 @@ const SETTLED: [&str; 4] = [
 /// against $180,000 and $190,000 paid on the returns.
 #[test]
 fn victoria_reconciles_the_year_against_the_returns() {
-    let short = reconciled(
-        "vic",
-        "4200000.00",
-        "4200000.00",
-        &[("periodic_tax", "180000.00"), ("other_refunds", "0.00")],
-    );
+    let settle = |tax: &str, refunds: &str| {
+        let paid = [("periodic_tax", tax), ("other_refunds", refunds)];
+        reconciled("vic", "4200000.00", "4200000.00", &paid)
+    };
+    let short = settle("180000.00", "0.00");
     assert_eq!(
         amounts(&short, SETTLED),
         ["184300.00", "180000.00", "4300.00", "0.00"]
     );
-    let over = reconciled(
-        "vic",
-        "4200000.00",
-        "4200000.00",
-        &[("periodic_tax", "190000.00"), ("other_refunds", "0.00")],
-    );
+    let over = settle("190000.00", "0.00");
     assert_eq!(
         amounts(&over, SETTLED),
         ["184300.00", "190000.00", "0.00", "5700.00"]
     );
     // s 83(4): a refund already made for the year reduces this one.
-    let refunded = reconciled(
-        "vic",
-        "4200000.00",
-        "4200000.00",
-        &[("periodic_tax", "190000.00"), ("other_refunds", "5000.00")],
-    );
+    let refunded = settle("190000.00", "5000.00");
     assert_eq!(refunded["amounts"]["adjustment_refund"], "700.00");
-    let spent = reconciled(
-        "vic",
-        "4200000.00",
-        "4200000.00",
-        &[("periodic_tax", "190000.00"), ("other_refunds", "6000.00")],
-    );
+    let spent = settle("190000.00", "6000.00");
     assert_eq!(spent["amounts"]["adjustment_refund"], "0.00");
 }
 
@@ -536,27 +520,16 @@ fn victoria_reconciles_the_year_against_the_returns() {
 /// $20 is determined to be $0; $20 or more is payable.
 #[test]
 fn act_reconciliation_drops_a_shortfall_under_20_dollars() {
-    let small = reconciled(
-        "act",
-        "3000000.00",
-        "3000000.00",
-        &[("periodic_tax", "84355.01"), ("other_refunds", "0.00")],
-    );
+    let settle = |tax: &str, refunds: &str| {
+        let paid = [("periodic_tax", tax), ("other_refunds", refunds)];
+        reconciled("act", "3000000.00", "3000000.00", &paid)
+    };
+    let small = settle("84355.01", "0.00");
     assert_eq!(small["amounts"]["adjustment_payable"], "0.00");
-    let due = reconciled(
-        "act",
-        "3000000.00",
-        "3000000.00",
-        &[("periodic_tax", "84355.00"), ("other_refunds", "0.00")],
-    );
+    let due = settle("84355.00", "0.00");
     assert_eq!(due["amounts"]["adjustment_payable"], "20.00");
     // s 83(5): $100 over, less $40 already refunded.
-    let back = reconciled(
-        "act",
-        "3000000.00",
-        "3000000.00",
-        &[("periodic_tax", "84475.00"), ("other_refunds", "40.00")],
-    );
+    let back = settle("84475.00", "40.00");
     assert_eq!(back["amounts"]["adjustment_refund"], "60.00");
 }
 
