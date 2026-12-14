@@ -6,11 +6,12 @@
 
 mod common;
 
+use std::io::{self, Write};
 use std::path::Path;
 use std::process::Command;
 
 use chrono::{Days, NaiveDate};
-use common::{Closed, write};
+use common::write;
 use tempfile::TempDir;
 
 const BUSINESS_DAYS: &str = "packages/payday-super-checker/data/business_days.json";
@@ -476,6 +477,17 @@ fn help_exits_0() {
             out.starts_with("usage: ci-tools rate-expiry [--today YYYY-MM-DD]"),
             "{out}"
         );
+    }
+}
+
+struct Closed;
+
+impl Write for Closed {
+    fn write(&mut self, _: &[u8]) -> io::Result<usize> {
+        Err(io::Error::from(io::ErrorKind::BrokenPipe))
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
     }
 }
 
