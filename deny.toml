@@ -26,6 +26,8 @@ exceptions = [
     { crate = "gst-review", allow = ["AGPL-3.0-or-later"] },
     { crate = "lodgment-calendar", allow = ["AGPL-3.0-or-later"] },
     { crate = "payday-super-checker", allow = ["AGPL-3.0-or-later"] },
+    { crate = "solomons-sword", allow = ["AGPL-3.0-or-later"] },
+    { crate = "the-exchequer-tally", allow = ["AGPL-3.0-or-later"] },
     { crate = "the-wip-tally", allow = ["AGPL-3.0-or-later"] },
 ]
 

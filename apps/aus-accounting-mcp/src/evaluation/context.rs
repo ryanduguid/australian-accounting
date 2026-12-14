@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
+#[path = "../ascii_json.rs"]
+mod ascii_json;
+
 use super::xml::strip;
 use rmcp::{
     RoleClient, ServiceExt,
@@ -16,18 +19,7 @@ const SCOPE: &str = "aus-accounting://scope";
 fn schema(mut value: serde_json::Value) -> Result<String, String> {
     value.sort_all_objects();
     let pretty = serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?;
-    // Python's json.dumps uses ensure_ascii=True, including UTF-16 surrogate pairs.
-    let mut ascii = String::new();
-    for c in pretty.chars() {
-        if c.is_ascii() {
-            ascii.push(c);
-        } else {
-            for unit in c.encode_utf16(&mut [0; 2]) {
-                ascii.push_str(&format!("\\u{unit:04x}"));
-            }
-        }
-    }
-    Ok(ascii)
+    Ok(ascii_json::encode(&pretty))
 }
 fn format_context(instructions: &str, tools: Vec<Tool>, scope: &str) -> Result<String, String> {
     let mut output = format!("# Server instructions\n\n{instructions}\n\n# Tools\n\n");

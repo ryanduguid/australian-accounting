@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - apps/aus-accounting-mcp/core/**
+      - apps/aus-accounting-mcp/src/schema/**
       - apps/aus-accounting-mcp/conformance/**
       - packages/australian-tax-calculators/**
       - packages/div7a-loan-review/**
@@ -51,6 +52,7 @@ jobs:
           # The push trigger's paths.
           CI_PATHS: |
             apps/aus-accounting-mcp/core/**
+            apps/aus-accounting-mcp/src/schema/**
             apps/aus-accounting-mcp/conformance/**
             packages/australian-tax-calculators/**
             packages/div7a-loan-review/**

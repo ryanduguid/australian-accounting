@@ -1,3 +1,15 @@
+# v2.1.2
+
+Worksheet guidance now matches the published GIC and SIC rates through
+31 March 2027. The `fhss` scope, `determination_date` description and refusal,
+and the `ato-interest-penalties` `assumed_annual_rate` description said
+31 December 2026; the calculations already used the March 2027 quarter. The
+`charity-check` note on the ACNC registration date now says it can differ from
+the date the charity was founded.
+
+GitHub Releases provides attested x86-64 Linux and Windows executables, and
+PyPI wheels wrap those same executables.
+
 # v2.1.1
 
 `v2.1.0` was not published after GitHub's `windows-latest` runner image removed

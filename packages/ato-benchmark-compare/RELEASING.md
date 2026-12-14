@@ -1,6 +1,7 @@
 # Releasing
 
-The Rust 1.0.0 binary is unreleased. Use the
+`.github/workflows/release-ato-benchmark-compare.yml` releases the Rust 1.0.0
+binary on GitHub Releases. Use the
 [crates.io release checks](../../docs/crates-io.md) for its source package.
 Before a native release, run
 `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and

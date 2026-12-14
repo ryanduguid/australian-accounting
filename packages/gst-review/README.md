@@ -2,7 +2,7 @@
 
 GST coding and BAS reconciliation review aids for bookkeepers and accountants.
 The Rust `gst-review` command reads supplied facts, contacts no service, writes
-no files and lodges nothing. Version 1.0.0 is unreleased. The former Python import
+no files and lodges nothing. Version 1.0.0 is the first native release. The former Python import
 package `gstreview` is removed from this checkout. Aus Accounting MCP still uses
 the published `gst-review==0.1.0` until its separate migration.
 
@@ -16,8 +16,9 @@ target/release/gst-review reconcile-bas < bas.json
 ```
 
 The root command also accepts `au-accounting gst-review review-coding` and
-`au-accounting gst-review reconcile-bas`. Prebuilt binaries and a native publisher
-are pending; the Cargo binstall metadata reserves the repository's archive layout.
+`au-accounting gst-review reconcile-bas`. `.github/workflows/release-gst-review.yml`
+publishes attested prebuilt binaries on GitHub Releases, in the layout the Cargo
+binstall metadata names.
 
 ## JSON boundary
 

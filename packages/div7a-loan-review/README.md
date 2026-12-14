@@ -49,7 +49,7 @@ No install, just the rates and the reasoning:
 
 Citation: [`CITATION.cff`](CITATION.cff); last Python release:
 [`v0.3.2`](https://github.com/ryanduguid/australian-accounting/releases/tag/div7a-loan-review/v0.3.2).
-The Rust 1.0.0 binary is unreleased.
+The Rust 1.0.0 binary ships on GitHub Releases.
 
 ---
 
@@ -281,7 +281,7 @@ cargo test --locked
 The toolchain is pinned in `rust-toolchain.toml`. The executable is
 `target/release/div7a-loan-review` (`.exe` on Windows); add that directory to
 PATH or copy the executable to a directory on PATH. No Python runtime is needed.
-The native version is unreleased. PyPI still provides the historical Python
+`--version` prints `div7a-loan-review 1.0.0`. PyPI still provides the historical Python
 release; `pip install` does not install this binary.
 
 ## Use

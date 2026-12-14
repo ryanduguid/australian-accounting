@@ -1,13 +1,13 @@
 [package]
 name = "the-exchequer-tally"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 rust-version = "1.99"
 description = "Corporate tax, franking ledger and Division 203 benchmark review aids"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/ryanduguid/australian-accounting"
 homepage = "https://duguid.com.au/tools/company-tax-franking/"
-publish = false
+publish = ["crates-io"]
 
 [dependencies]
 num-bigint = "0.5"

@@ -79,6 +79,35 @@ impl Drop for Scratch {
     }
 }
 
+fn terminate_tree(child: &mut std::process::Child) -> std::process::ExitStatus {
+    #[cfg(windows)]
+    let mut terminate = {
+        let mut command = Command::new(
+            PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32/taskkill.exe"),
+        );
+        command.args(["/T", "/F", "/PID", &child.id().to_string()]);
+        command
+    };
+    #[cfg(unix)]
+    let mut terminate = {
+        let mut command = Command::new("/bin/kill");
+        command.args(["-KILL", "--", &format!("-{}", child.id())]);
+        command
+    };
+    let killed = terminate
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+    let _ = child.kill();
+    let status = child.wait().unwrap();
+    assert!(
+        killed.unwrap().success(),
+        "could not terminate owned process tree"
+    );
+    status
+}
+
 fn run(binary: &Path, arguments: &[&str], cwd: &Path) -> Output {
     let mut command = Command::new(binary);
     command.args(arguments).current_dir(cwd).env("PATH", "");
@@ -108,33 +137,7 @@ fn run(binary: &Path, arguments: &[&str], cwd: &Path) -> Output {
         }
         if Instant::now() >= deadline {
             timed_out = true;
-            #[cfg(windows)]
-            let mut terminate = {
-                let mut command = Command::new(
-                    PathBuf::from(std::env::var_os("SystemRoot").unwrap())
-                        .join("System32/taskkill.exe"),
-                );
-                command.args(["/T", "/F", "/PID", &child.id().to_string()]);
-                command
-            };
-            #[cfg(unix)]
-            let mut terminate = {
-                let mut command = Command::new("/bin/kill");
-                command.args(["-KILL", "--", &format!("-{}", child.id())]);
-                command
-            };
-            let killed = terminate
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
-            let _ = child.kill();
-            let status = child.wait().unwrap();
-            assert!(
-                killed.unwrap().success(),
-                "could not terminate owned process tree"
-            );
-            break status;
+            break terminate_tree(&mut child);
         }
         thread::sleep(Duration::from_millis(10));
     };
@@ -170,20 +173,8 @@ fn unhex(text: &str) -> Vec<u8> {
         .collect()
 }
 
-#[test]
-#[ignore = "requires NATIVE_CANDIDATE_ROOT and NATIVE_CANDIDATE_COMMIT after archive extraction"]
-fn extracted_archive_is_complete_and_runs_without_python_or_checkout_assets() {
-    let root =
-        PathBuf::from(std::env::var_os("NATIVE_CANDIDATE_ROOT").expect("extracted candidate root"))
-            .canonicalize()
-            .unwrap();
-    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .unwrap();
-    assert!(!root.starts_with(&source), "extract outside the checkout");
+fn archive_files(root: &Path, source: &Path) -> BTreeSet<String> {
     let suffix = std::env::consts::EXE_SUFFIX;
-    let binary = |name: &str| root.join(format!("{name}{suffix}"));
     let mut expected = BTreeSet::from([
         format!("aus-accounting-mcp{suffix}"),
         format!("aus-accounting-mcp-demo{suffix}"),
@@ -196,6 +187,7 @@ fn extracted_archive_is_complete_and_runs_without_python_or_checkout_assets() {
         "apps/aus-accounting-mcp/DISCLAIMER.md".to_owned(),
         "apps/aus-accounting-mcp/SECURITY.md".to_owned(),
         "apps/aus-accounting-mcp/NATIVE.md".to_owned(),
+        "apps/aus-accounting-mcp/evaluation/questions.xml".to_owned(),
         "apps/aus-accounting-mcp/examples/GROUP-REVIEW.md".to_owned(),
     ];
     for engine in ENGINES {
@@ -211,6 +203,10 @@ fn extracted_archive_is_complete_and_runs_without_python_or_checkout_assets() {
         );
         expected.insert(file);
     }
+    expected
+}
+
+fn check_build_info(root: &Path) -> Value {
     let info: Value =
         serde_json::from_slice(&fs::read(root.join("BUILD-INFO.json")).unwrap()).unwrap();
     assert_eq!(info["schema"], "native-ci-candidate.v1");
@@ -235,6 +231,10 @@ fn extracted_archive_is_complete_and_runs_without_python_or_checkout_assets() {
             .unwrap()
     );
     assert_eq!(info["rustc"], rustc.lines().next().unwrap());
+    info
+}
+
+fn check_hashes(root: &Path, info: &Value, expected: &BTreeSet<String>) {
     let mut recorded = BTreeMap::new();
     for entry in info["files"].as_array().unwrap() {
         let path = entry["path"].as_str().unwrap();
@@ -248,7 +248,7 @@ fn extracted_archive_is_complete_and_runs_without_python_or_checkout_assets() {
                 .is_none()
         );
     }
-    assert_eq!(recorded.keys().cloned().collect::<BTreeSet<_>>(), expected);
+    assert_eq!(recorded.keys().cloned().collect::<BTreeSet<_>>(), *expected);
     for (path, digest) in recorded {
         assert_eq!(
             payday_super_checker::rates::hex(&Sha256::digest(fs::read(root.join(&path)).unwrap())),
@@ -256,17 +256,10 @@ fn extracted_archive_is_complete_and_runs_without_python_or_checkout_assets() {
             "{path}"
         );
     }
-    expected.insert("BUILD-INFO.json".to_owned());
-    assert_eq!(files(&root), expected);
+}
 
-    let scratch = Scratch::new();
-    let cwd = scratch.0.join("empty");
-    fs::create_dir(&cwd).unwrap();
-    assert_eq!(
-        success(&binary("aus-accounting-mcp"), &["--version"], &cwd),
-        format!("aus-accounting-mcp {}\n", aus_accounting_mcp::VERSION)
-    );
-    let demo = success(&binary("aus-accounting-mcp-demo"), &[], &cwd);
+fn check_demo(binary: &Path, cwd: &Path) {
+    let demo = success(binary, &[], cwd);
     let demo: Value = serde_json::from_str(demo.split_once('\n').unwrap().1).unwrap();
     let mut proof: Value = serde_json::from_str(
         include_str!("../docs/quick-proof.txt")
@@ -279,25 +272,19 @@ fn extracted_archive_is_complete_and_runs_without_python_or_checkout_assets() {
     proof["calls"][1]["result"]["source"]["rate_table_uris"][0]["uri"] =
         json!("data/benchmark_rates.csv");
     assert_eq!(demo, proof, "complete packaged proof");
+}
 
-    let fixture: Value =
-        serde_json::from_str(include_str!("fixtures/native/evaluation.json")).unwrap();
-    let evaluator = binary("aus-accounting-mcp-evaluate");
-    assert_eq!(
-        success(&evaluator, &["questions"], &cwd),
-        fixture["questions"].as_str().unwrap()
-    );
-    let context = success(&evaluator, &["context"], &cwd);
+fn check_context(evaluator: &Path, cwd: &Path, fixture: &Value) {
+    let context = success(evaluator, &["context"], cwd);
     let marker = "# Preloaded scope resource\n\naus-accounting://scope\n\n";
     let (definitions, scope) = context.split_once(marker).unwrap();
-    let expected_definitions = engine::expected_definitions(
-        fixture["context"]
-            .as_str()
-            .unwrap()
-            .split_once(marker)
-            .unwrap()
-            .0,
-    );
+    let expected_definitions = fixture["context"]
+        .as_str()
+        .unwrap()
+        .split_once(marker)
+        .unwrap()
+        .0;
+    let expected_definitions = engine::current_definitions(expected_definitions);
     assert_eq!(
         engine::original_definitions(definitions),
         expected_definitions
@@ -308,30 +295,48 @@ fn extracted_archive_is_complete_and_runs_without_python_or_checkout_assets() {
         expected_scope["retrieval_folders_configured"][name] = json!(false);
     }
     assert_eq!(scope, expected_scope, "real sibling MCP scope");
+}
+
+fn check_evaluator(root: &Path, evaluator: &Path, cwd: &Path, recording: &Path) {
+    let fixture: Value =
+        serde_json::from_str(include_str!("fixtures/native/evaluation.json")).unwrap();
+    let reference = root.join("apps/aus-accounting-mcp/evaluation/questions.xml");
+    let current = success(
+        evaluator,
+        &["--reference", reference.to_str().unwrap(), "questions"],
+        cwd,
+    );
+    assert_eq!(current.lines().count(), 44);
+    assert!(current.contains("union-fees-paper-question: "));
+    assert_eq!(
+        success(evaluator, &["questions"], cwd),
+        fixture["questions"].as_str().unwrap()
+    );
+    check_context(evaluator, cwd, &fixture);
     let case = &fixture["cases"][0];
     assert_eq!(case["label"], "all-40-complete");
-    let recording = scratch.0.join("recording.json");
-    fs::write(&recording, case["recording"].as_str().unwrap()).unwrap();
+    fs::write(recording, case["recording"].as_str().unwrap()).unwrap();
     assert_eq!(
         success(
-            &evaluator,
+            evaluator,
             &[
                 "score",
                 recording.to_str().unwrap(),
                 "--reference-sha256",
                 fixture["reference_sha256"].as_str().unwrap()
             ],
-            &cwd
+            cwd
         ),
         case["stdout"].as_str().unwrap()
     );
+}
 
+fn check_group_review(example: &Path, cwd: &Path, reports: &Path) {
     let fixture: Value =
         serde_json::from_str(include_str!("fixtures/native/group-review.json")).unwrap();
     let case = &fixture["cases"][0];
     assert_eq!(case["label"], "complete-independent-reports");
-    let reports = scratch.0.join("reports");
-    fs::create_dir(&reports).unwrap();
+    fs::create_dir(reports).unwrap();
     for file in case["files"].as_array().unwrap() {
         fs::write(
             reports.join(file["path"].as_str().unwrap()),
@@ -341,17 +346,57 @@ fn extracted_archive_is_complete_and_runs_without_python_or_checkout_assets() {
     }
     let manifest = reports.join("manifest.json");
     fs::write(&manifest, unhex(case["manifest_hex"].as_str().unwrap())).unwrap();
-    let example = binary("examples/group_review");
-    let index = success(&example, &[manifest.to_str().unwrap()], &cwd);
+    let index = success(example, &[manifest.to_str().unwrap()], cwd);
     assert_eq!(
         serde_json::from_str::<Value>(&index).unwrap(),
         case["expected"]
     );
     fs::write(reports.join("report-0.txt"), "Changed synthetic report").unwrap();
-    let refused = run(&example, &[manifest.to_str().unwrap()], &cwd);
+    let refused = run(example, &[manifest.to_str().unwrap()], cwd);
     assert_eq!(refused.status.code(), Some(1));
     assert!(refused.stdout.is_empty());
     assert!(!refused.stderr.is_empty());
+}
+
+#[test]
+#[ignore = "requires NATIVE_CANDIDATE_ROOT and NATIVE_CANDIDATE_COMMIT after archive extraction"]
+fn extracted_archive_is_complete_and_runs_without_python_or_checkout_assets() {
+    let root =
+        PathBuf::from(std::env::var_os("NATIVE_CANDIDATE_ROOT").expect("extracted candidate root"))
+            .canonicalize()
+            .unwrap();
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap();
+    assert!(!root.starts_with(&source), "extract outside the checkout");
+    let suffix = std::env::consts::EXE_SUFFIX;
+    let binary = |name: &str| root.join(format!("{name}{suffix}"));
+    let mut expected = archive_files(&root, &source);
+    let info = check_build_info(&root);
+    check_hashes(&root, &info, &expected);
+    expected.insert("BUILD-INFO.json".to_owned());
+    assert_eq!(files(&root), expected);
+
+    let scratch = Scratch::new();
+    let cwd = scratch.0.join("empty");
+    fs::create_dir(&cwd).unwrap();
+    assert_eq!(
+        success(&binary("aus-accounting-mcp"), &["--version"], &cwd),
+        format!("aus-accounting-mcp {}\n", aus_accounting_mcp::VERSION)
+    );
+    check_demo(&binary("aus-accounting-mcp-demo"), &cwd);
+    check_evaluator(
+        &root,
+        &binary("aus-accounting-mcp-evaluate"),
+        &cwd,
+        &scratch.0.join("recording.json"),
+    );
+    check_group_review(
+        &binary("examples/group_review"),
+        &cwd,
+        &scratch.0.join("reports"),
+    );
     assert_eq!(
         files(&root),
         expected,

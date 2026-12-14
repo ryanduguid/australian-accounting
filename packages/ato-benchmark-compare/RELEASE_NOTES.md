@@ -1,12 +1,13 @@
 # v1.0.0
 
-Unreleased standalone Rust major version. Python imports are removed; the
+Standalone Rust major release. Python imports are removed; the
 former API functions are JSON stdin subcommands. See [CHANGELOG.md](CHANGELOG.md)
 for migration, verification and documented divergences, and
 [README.md](README.md) to build it.
 
-Relicensed from Apache-2.0 to FSL-1.1-ALv2 (Functional Source License, with
-Apache-2.0 as the future licence). Released versions keep their licence.
+Licensed under `AGPL-3.0-or-later` with section 7(b) attribution terms (see
+`LICENSE` and `NOTICE`). Historical Python releases (`<=0.2.2`) keep their own
+licences.
 
 # v0.2.2
 

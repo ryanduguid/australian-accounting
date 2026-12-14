@@ -1,0 +1,45 @@
+name: Release gst-review
+
+# Binary release for packages/gst-review. The namespaced tag
+# gst-review/vX.Y.Z selects exactly this crate: the reusable
+# release-policy workflow binds the tag, the crate directory, VERSION, the
+# literal Cargo.toml version, the RELEASE_NOTES.md header, Cargo.lock and the
+# main commit before it builds the Linux, macOS and Windows executables,
+# attests them and publishes the immutable GitHub release. crate-registry
+# requires Cargo.toml's publish = ["crates-io"]; the crates.io upload is a
+# separate step (docs/crates-io.md).
+
+on:
+  push:
+    tags: ["gst-review/v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-gst-review-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    permissions:
+      actions: read # Read main's runs for the release commit's required checks.
+      attestations: write # Record provenance and SBOM attestations for release assets.
+      contents: write # Create the draft release, upload assets and publish it.
+      id-token: write # Obtain the OIDC identity required to sign attestations.
+    uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@c86cd15102fbf27987a4559ba0128053d2483f8e
+    with:
+      artifact-stem: gst-review
+      crate-registry: crates-io
+      required-checks: |
+        .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
+        .github/workflows/ci.yml: rust gst-review / check (ubuntu-latest)
+        .github/workflows/ci.yml: rust gst-review / check (windows-latest)
+        .github/workflows/ci.yml: rust gst-review / check (macos-latest)
+        .github/workflows/ci.yml: rust gst-review / dependency-audit
+        .github/workflows/boundaries.yml: boundaries
+        .github/workflows/boundaries.yml: ci-tools
+        .github/workflows/codeql.yml: Analyze Rust
+        .github/workflows/codeql.yml: codeql-gates
+      source-directory: packages/gst-review
+      tag-prefix: gst-review

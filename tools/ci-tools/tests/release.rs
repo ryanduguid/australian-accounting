@@ -775,7 +775,21 @@ fn reads_the_required_checks_block_as_python_did() {
 /// main-branch runs, plus aggregates that require every job in their
 /// workflow to succeed; never a skip-tolerant aggregate gate. Review the list
 /// when a component's CI contract changes.
-const REQUIRED: [(&str, &[&str]); 5] = [
+const REQUIRED: [(&str, &[&str]); 10] = [
+    (
+        "release-ato-benchmark-compare.yml",
+        &[
+            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
+            ".github/workflows/ci.yml: rust ato-benchmark-compare / check (ubuntu-latest)",
+            ".github/workflows/ci.yml: rust ato-benchmark-compare / check (windows-latest)",
+            ".github/workflows/ci.yml: rust ato-benchmark-compare / check (macos-latest)",
+            ".github/workflows/ci.yml: rust ato-benchmark-compare / dependency-audit",
+            ".github/workflows/boundaries.yml: boundaries",
+            ".github/workflows/boundaries.yml: ci-tools",
+            ".github/workflows/codeql.yml: Analyze Rust",
+            ".github/workflows/codeql.yml: codeql-gates",
+        ],
+    ),
     (
         "release-aus-accounting-mcp.yml",
         &[
@@ -805,6 +819,34 @@ const REQUIRED: [(&str, &[&str]); 5] = [
         ],
     ),
     (
+        "release-div7a-loan-review.yml",
+        &[
+            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
+            ".github/workflows/ci.yml: rust div7a-loan-review / check (ubuntu-latest)",
+            ".github/workflows/ci.yml: rust div7a-loan-review / check (windows-latest)",
+            ".github/workflows/ci.yml: rust div7a-loan-review / check (macos-latest)",
+            ".github/workflows/ci.yml: rust div7a-loan-review / dependency-audit",
+            ".github/workflows/boundaries.yml: boundaries",
+            ".github/workflows/boundaries.yml: ci-tools",
+            ".github/workflows/codeql.yml: Analyze Rust",
+            ".github/workflows/codeql.yml: codeql-gates",
+        ],
+    ),
+    (
+        "release-gst-review.yml",
+        &[
+            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
+            ".github/workflows/ci.yml: rust gst-review / check (ubuntu-latest)",
+            ".github/workflows/ci.yml: rust gst-review / check (windows-latest)",
+            ".github/workflows/ci.yml: rust gst-review / check (macos-latest)",
+            ".github/workflows/ci.yml: rust gst-review / dependency-audit",
+            ".github/workflows/boundaries.yml: boundaries",
+            ".github/workflows/boundaries.yml: ci-tools",
+            ".github/workflows/codeql.yml: Analyze Rust",
+            ".github/workflows/codeql.yml: codeql-gates",
+        ],
+    ),
+    (
         "release-lodgment-calendar.yml",
         &[
             ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
@@ -815,6 +857,20 @@ const REQUIRED: [(&str, &[&str]); 5] = [
             ".github/workflows/boundaries.yml: boundaries",
             ".github/workflows/boundaries.yml: ci-tools",
             ".github/workflows/codeql.yml: Analyze Python",
+            ".github/workflows/codeql.yml: codeql-gates",
+        ],
+    ),
+    (
+        "release-payday-super-checker.yml",
+        &[
+            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
+            ".github/workflows/ci.yml: rust payday-super-checker / check (ubuntu-latest)",
+            ".github/workflows/ci.yml: rust payday-super-checker / check (windows-latest)",
+            ".github/workflows/ci.yml: rust payday-super-checker / check (macos-latest)",
+            ".github/workflows/ci.yml: rust payday-super-checker / dependency-audit",
+            ".github/workflows/boundaries.yml: boundaries",
+            ".github/workflows/boundaries.yml: ci-tools",
+            ".github/workflows/codeql.yml: Analyze Rust",
             ".github/workflows/codeql.yml: codeql-gates",
         ],
     ),
@@ -840,6 +896,20 @@ const REQUIRED: [(&str, &[&str]); 5] = [
             ".github/workflows/ci.yml: rust the-exchequer-tally / check (windows-latest)",
             ".github/workflows/ci.yml: rust the-exchequer-tally / check (macos-latest)",
             ".github/workflows/ci.yml: rust the-exchequer-tally / dependency-audit",
+            ".github/workflows/boundaries.yml: boundaries",
+            ".github/workflows/boundaries.yml: ci-tools",
+            ".github/workflows/codeql.yml: Analyze Rust",
+            ".github/workflows/codeql.yml: codeql-gates",
+        ],
+    ),
+    (
+        "release-the-wip-tally.yml",
+        &[
+            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
+            ".github/workflows/ci.yml: rust the-wip-tally / check (ubuntu-latest)",
+            ".github/workflows/ci.yml: rust the-wip-tally / check (windows-latest)",
+            ".github/workflows/ci.yml: rust the-wip-tally / check (macos-latest)",
+            ".github/workflows/ci.yml: rust the-wip-tally / dependency-audit",
             ".github/workflows/boundaries.yml: boundaries",
             ".github/workflows/boundaries.yml: ci-tools",
             ".github/workflows/codeql.yml: Analyze Rust",

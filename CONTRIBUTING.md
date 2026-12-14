@@ -347,14 +347,14 @@ Registry through `publish-mcp.yml`.
 | aus-accounting-mcp | `aus-accounting-mcp/vX.Y.Z` | `release-aus-accounting-mcp.yml` | `pyproject.toml` | `pypi-aus-accounting-mcp` |
 | lodgment-calendar (Python) | `lodgment-calendar/v0.Y.Z` | `release-lodgment-calendar.yml` | `pyproject.toml` | `pypi-lodgment-calendar` |
 | lodgment-calendar (Rust) | `lodgment-calendar/vX.Y.Z`, from v1 | `release-lodgment-calendar.yml` | `Cargo.toml` and `VERSION` | none |
-| the-exchequer-tally (Rust) | reserved `the-exchequer-tally/vX.Y.Z` | native publisher pending | `Cargo.toml` | none |
-| solomons-sword (Rust) | reserved `solomons-sword/vX.Y.Z` | native publisher pending | `Cargo.toml` | none |
-| the-wip-tally (Rust) | reserved `the-wip-tally/vX.Y.Z` | native publisher pending | `Cargo.toml` | none |
+| the-exchequer-tally (Rust) | `the-exchequer-tally/vX.Y.Z` | `release-the-exchequer-tally.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
+| solomons-sword (Rust) | `solomons-sword/vX.Y.Z` | `release-solomons-sword.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
+| the-wip-tally (Rust) | `the-wip-tally/vX.Y.Z` | `release-the-wip-tally.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
 | australian-tax-calculators (Rust) | `australian-tax-calculators/vX.Y.Z` | `release-australian-tax-calculators.yml`, GitHub Releases, then the release's own executables as PyPI wheels | `Cargo.toml` and `VERSION` | `pypi-australian-tax-calculators` |
-| div7a-loan-review (Rust) | reserved `div7a-loan-review/vX.Y.Z` | native publisher pending | `Cargo.toml` | none |
-| ato-benchmark-compare (Rust) | reserved `ato-benchmark-compare/vX.Y.Z` | native publisher pending | `Cargo.toml` | none |
-| payday-super-checker (Rust) | reserved `payday-super-checker/vX.Y.Z` | native publisher pending | `Cargo.toml` | none |
-| gst-review (Rust) | reserved `gst-review/vX.Y.Z` | native publisher pending | `Cargo.toml` | none |
+| div7a-loan-review (Rust) | `div7a-loan-review/vX.Y.Z` | `release-div7a-loan-review.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
+| ato-benchmark-compare (Rust) | `ato-benchmark-compare/vX.Y.Z` | `release-ato-benchmark-compare.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
+| payday-super-checker (Rust) | `payday-super-checker/vX.Y.Z` | `release-payday-super-checker.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
+| gst-review (Rust) | `gst-review/vX.Y.Z` | `release-gst-review.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
 
 Use the [native release procedure](packages/lodgment-calendar/NATIVE.md#release)
 for the Rust calendar. Tag and push Python releases with `just release <component>...`

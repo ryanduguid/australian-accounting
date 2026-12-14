@@ -8,16 +8,15 @@
     "not-yet-ported": "The supported Python server has since changed this behaviour: the function's current assertions, or its replacement's, describe Python behaviour the native build does not yet have. The proofs show only the original behaviour the native build keeps. Kept active; not covered, and a port is needed before any cutover."
   },
   "counts": {
-    "adapted": 60,
-    "covered": 443,
-    "not-yet-ported": 16,
+    "adapted": 75,
+    "covered": 444,
     "retained-python-distribution": 74
   },
   "original_sources": {
     "tests/test_as_at.py": "d7562daf82bd1af17259e162da9ecea9363ae0f484dc4039df832abe72df67a8",
     "tests/test_aus_accounting_mcp.py": "eba78ee38690a9e6bd5beef5945f37f09961bfc2f7502a32c9a3e9748a2a095d",
     "tests/test_cli.py": "279cd82e9a2fd72cba8612970676f3c9c49a90ee286476cfac1a263960f1d8fb",
-    "tests/test_compatibility.py": "acf0541dfb1d353498555d7bad50113ab2830ad207d35fb65436a343d39e55d9",
+    "tests/test_compatibility.py": "40cdcdfb78d4c70d763a10ca32e4075fb21236f36fff8ba5d4a01c2fb2fd337a",
     "tests/test_conformance_cases.py": "1fd1be33180132aa5e2dbf9a0d176beed1700eb0c643b0bd807c5b054b7985d4",
     "tests/test_corpus.py": "ca93fb12c9a01550ca05bafd0eb62e2ee95af245fa12cc5f9a43222716d7da2c",
     "tests/test_data_freshness.py": "aad872ff82b6153181553bbedf9084d1c614df8b1377db550028879b21c584b2",
@@ -93,7 +92,7 @@
     },
     "I": {
       "test": "tests/native_installation.rs::installed_binary_exercises_every_advertised_worksheet_period",
-      "evidence": "Copied native server, 14 kinds/26 periods, real examples and 6 linked engine identities."
+      "evidence": "Copied native server, every catalogue example and period, and 6 linked engine identities."
     },
     "V": {
       "test": "tests/boundary_contracts.rs::variants_require_audit_sections_and_preserve_engine_extensions",
@@ -125,7 +124,7 @@
     },
     "ANSWER": {
       "test": "tests/wire_contracts.rs::current_evaluation_answers_follow_actual_reference_calls_and_dependent_facts",
-      "evidence": "One native process derives 41 answers from the current 44 Python questions in 47 calls. The replay covers the 26 shared tools and records the 3 unavailable cases. Fabricated files are bound to the original builder hashes."
+      "evidence": "One native process derives all 44 Python answers in 50 calls. It checks the declared tool sets, dependent arguments and all 29 shared tools. The 4 native additions are checked separately. Fabricated files are bound to the original builder hashes."
     },
     "WIRE": {
       "test": "tests/wire_contracts.rs::unknown_arguments_and_expected_input_errors_leave_the_session_usable",
@@ -136,7 +135,7 @@
       "evidence": "wire-coverage.json; full/compact equality, <0.55 size, pagination session and no cwd writes."
     },
     "MONEY": {
-      "test": "tests/original_behaviours.rs::exactly_the_original_46_money_paths_publish_the_runtime_grammar",
+      "test": "tests/original_behaviours.rs::published_money_paths_and_delegated_worksheet_bounds",
       "evidence": "Actual current inputs and related outputs, rather than fixture counts."
     },
     "DRAFT": {
@@ -212,7 +211,7 @@
       "evidence": "Actual current inputs and related outputs, rather than fixture counts."
     },
     "REQUIRED": {
-      "test": "tests/native_relations.rs::advertised_worksheet_required_inputs_match_each_discovered_variant",
+      "test": "tests/native_relations.rs::advertised_worksheet_inputs_match_the_catalogue",
       "evidence": "Actual current inputs and related outputs, rather than fixture counts."
     },
     "IDENTITY": {
@@ -270,6 +269,14 @@
     "AGREE": {
       "test": "src/retrieval/tests.rs::a_dated_call_checks_only_the_rows_it_uses",
       "evidence": "A fabricated title whose third row's window disagrees with its first: a dated search and read answer from the rows that agree, a read reports a missing row before checking the rows around it, and a row a page returns, a refusal counts or a read returns beside its row is refused."
+    },
+    "WS_PERIOD": {
+      "test": "tests/worksheet_contract.rs::current_periods_require_established_facts",
+      "evidence": "Current GST and Medicare levy periods, invalid facts and refused years."
+    },
+    "CURRENT": {
+      "test": "tests/native_evaluation.rs::current_reference_keeps_questions_separate_from_the_answer_key",
+      "evidence": "The explicit Python 0.15.0 reference selects 44 questions. Check the exact prompt lines, all published selections, full answers, missed and extra tools, missing answers, altered calls and digest refusal."
     }
   },
   "functions": [
@@ -780,7 +787,7 @@
     {
       "original": "tests/test_compatibility.py:27",
       "function": "test_compatibility_record_matches_published_server_and_engine_owned_fields",
-      "source_sha256": "acf0541dfb1d353498555d7bad50113ab2830ad207d35fb65436a343d39e55d9",
+      "source_sha256": "40cdcdfb78d4c70d763a10ca32e4075fb21236f36fff8ba5d4a01c2fb2fd337a",
       "status": "retained-python-distribution",
       "proofs": [
         "PY",
@@ -1798,11 +1805,11 @@
       "original": "tests/test_expansion.py:111",
       "function": "test_calculators_refuse_unestablished_or_malformed_facts",
       "source_sha256": "49ba4789bf4695ba2e3f8f4684c4da4ce1681f9eb55c90c932666a1579160d16",
-      "status": "not-yet-ported",
+      "status": "adapted",
       "proofs": [
-        "F"
+        "WS_PERIOD"
       ],
-      "adaptation_or_limit": "The Python server now calculates GST for 2027-28, so the refused year became 2028-29. The Python server now serves every worksheet in the calculators executable's catalogue (48 kinds in 1.0.0) with its own periods, inputs and scopes, and its worksheet facts publish only kind and scope_confirmed; the native build keeps the original 14 kinds, narrowed periods and per-kind schemas, which these proofs show."
+      "adaptation_or_limit": "Use 2028-29 for the refused GST year. The linked engine accepts 2027-28."
     },
     {
       "original": "tests/test_expansion.py:119",
@@ -2218,42 +2225,40 @@
       "original": "tests/test_mcp_evaluation.py:260",
       "function": "test_evaluation_answer_is_reproducible",
       "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
-      "status": "not-yet-ported",
+      "status": "covered",
       "proofs": [
         "ANSWER"
-      ],
-      "adaptation_or_limit": "The native wire replay derives 41 of the 44 current Python answers in 47 calls. It identifies the 3 unavailable cases separately."
+      ]
     },
     {
       "original": "tests/test_mcp_evaluation.py:275",
       "function": "test_every_published_tool_selection_names_a_registered_tool",
       "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
-      "status": "not-yet-ported",
+      "status": "adapted",
       "proofs": [
         "ANSWER"
       ],
-      "adaptation_or_limit": "The wire replay covers the 26 shared tools. Four tools are native only. Python also has 2 bank format checks and itr_label."
+      "adaptation_or_limit": "Every published tool is registered. All 29 shared tools are exercised. Four additional native tools sit outside the Python evaluation."
     },
     {
       "original": "tests/test_mcp_evaluation.py:285",
       "function": "test_the_selection_harness_publishes_questions_without_their_answers",
       "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
-      "status": "not-yet-ported",
+      "status": "adapted",
       "proofs": [
-        "CONTEXT",
-        "ANSWER"
+        "CURRENT"
       ],
-      "adaptation_or_limit": "The native CLI publishes its frozen 43-question set. Python publishes 44 questions."
+      "adaptation_or_limit": "Use the packaged reference explicitly to print the 44 Python questions. The native default preserves 43 earlier questions."
     },
     {
       "original": "tests/test_mcp_evaluation.py:306",
       "function": "test_the_selection_harness_scores_a_recorded_run",
       "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
-      "status": "not-yet-ported",
+      "status": "adapted",
       "proofs": [
-        "SCORE"
+        "CURRENT"
       ],
-      "adaptation_or_limit": "Native scoring checks the original result against its 43-question reference. Python scores this assertion against the current 44 questions."
+      "adaptation_or_limit": "Check perfect and partial tool selections with the explicit 44-question reference. The native default retains the older scores."
     },
     {
       "original": "tests/test_mcp_evaluation.py:333",
@@ -2268,42 +2273,42 @@
       "original": "tests/test_mcp_evaluation.py:340",
       "function": "test_the_selection_harness_context_is_the_whole_tool_definition",
       "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
-      "status": "not-yet-ported",
+      "status": "adapted",
       "proofs": [
         "CONTEXT",
         "ANSWER"
       ],
-      "adaptation_or_limit": "The native context includes its own tool definitions and scope. Its catalogue differs from Python on the 2 bank format checks, itr_label and 4 native tools."
+      "adaptation_or_limit": "The native context includes the complete definitions and scope of all 33 native tools, including 4 additions to the Python catalogue."
     },
     {
       "original": "tests/test_mcp_evaluation.py:382",
       "function": "test_recorded_calls_and_answer_are_scored_together",
       "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
-      "status": "not-yet-ported",
+      "status": "adapted",
       "proofs": [
-        "SCORE"
+        "CURRENT"
       ],
-      "adaptation_or_limit": "Native scoring checks the original result against its 43-question reference. Python scores this assertion against the current 44 questions."
+      "adaptation_or_limit": "The 44-question scores use the explicit reference. The frozen native default is also tested."
     },
     {
       "original": "tests/test_mcp_evaluation.py:391",
       "function": "test_correct_tool_names_cannot_hide_wrong_calls_or_answer",
       "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
-      "status": "not-yet-ported",
+      "status": "adapted",
       "proofs": [
-        "SCORE"
+        "CURRENT"
       ],
-      "adaptation_or_limit": "Native scoring checks the original result against its 43-question reference. Python scores this assertion against the current 44 questions."
+      "adaptation_or_limit": "Use the explicit reference to test wrong answers, arguments, repeated calls and order against the 44 Python questions."
     },
     {
       "original": "tests/test_mcp_evaluation.py:411",
       "function": "test_invented_zero_fails_even_when_the_answer_and_tools_are_right",
       "source_sha256": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
-      "status": "not-yet-ported",
+      "status": "adapted",
       "proofs": [
-        "SCORE"
+        "CURRENT"
       ],
-      "adaptation_or_limit": "Native scoring checks the original result against its 43-question reference. Python scores this assertion against the current 44 questions."
+      "adaptation_or_limit": "The explicit 44-question reference distinguishes omitted income from a recorded zero."
     },
     {
       "original": "tests/test_mcp_evaluation.py:432",
@@ -3288,11 +3293,11 @@
       "original": "tests/test_selection_record_integrity.py:61",
       "function": "test_a_recording_can_bind_the_reference_snapshot",
       "source_sha256": "f59dfad94088cc609bfbe43885ec00dd725cbf2d2e82f7b37be8564e1728df9a",
-      "status": "not-yet-ported",
+      "status": "adapted",
       "proofs": [
-        "SCORE"
+        "CURRENT"
       ],
-      "adaptation_or_limit": "The native CLI binds its 43-question reference by digest. The supported Python default now contains 44."
+      "adaptation_or_limit": "Bind the explicit 44-question reference by digest. The native default retains the digest of the earlier 43 questions."
     },
     {
       "original": "tests/test_selection_record_integrity.py:78",
@@ -3410,11 +3415,11 @@
       "original": "tests/test_server_money.py:337",
       "function": "test_every_money_argument_and_only_money_publishes_the_plain_pattern",
       "source_sha256": "c0803bd54e1b21f03ac4273e89123e4b755db200c9ae04e2b6108f5b3023c6a0",
-      "status": "not-yet-ported",
+      "status": "adapted",
       "proofs": [
         "MONEY"
       ],
-      "adaptation_or_limit": "Python now publishes 26 money paths, not 46: worksheet facts no longer publish theirs. The Python server now serves every worksheet in the calculators executable's catalogue (48 kinds in 1.0.0) with its own periods, inputs and scopes, and its worksheet facts publish only kind and scope_confirmed; the native build keeps the original 14 kinds, narrowed periods and per-kind schemas, which these proofs show."
+      "adaptation_or_limit": "The public schema retains the non-worksheet money paths. The calculator checks worksheet amounts."
     },
     {
       "original": "tests/test_server_money.py:362",
@@ -3520,11 +3525,11 @@
       "original": "tests/test_server_money.py:510",
       "function": "test_a_draft_2020_12_validator_reads_the_published_schemas_as_intended",
       "source_sha256": "c0803bd54e1b21f03ac4273e89123e4b755db200c9ae04e2b6108f5b3023c6a0",
-      "status": "not-yet-ported",
+      "status": "adapted",
       "proofs": [
         "DRAFT"
       ],
-      "adaptation_or_limit": "Python's worksheet facts schema no longer refuses a non-plain amount; the server refuses it when called. The Python server now serves every worksheet in the calculators executable's catalogue (48 kinds in 1.0.0) with its own periods, inputs and scopes, and its worksheet facts publish only kind and scope_confirmed; the native build keeps the original 14 kinds, narrowed periods and per-kind schemas, which these proofs show."
+      "adaptation_or_limit": "Discovery requires kind and confirmation. The call checks worksheet amounts including the leading plus refusal."
     },
     {
       "original": "tests/test_server_paths.py:25",
@@ -3728,22 +3733,21 @@
       "original": "tests/test_worksheet_catalogue.py:25",
       "function": "test_scope_serves_engine_metadata_and_every_example_is_callable",
       "source_sha256": "7ef6f22e78afb61858794fb46a0fe6417a172ab07e70911a93e0a35acb39feb2",
-      "status": "not-yet-ported",
+      "status": "adapted",
       "proofs": [
         "I"
       ],
-      "adaptation_or_limit": "Replaced in Python by test_scope_serves_the_executables_catalogue_and_every_example_is_callable, which expects the unnarrowed catalogue. The Python server now serves every worksheet in the calculators executable's catalogue (48 kinds in 1.0.0) with its own periods, inputs and scopes, and its worksheet facts publish only kind and scope_confirmed; the native build keeps the original 14 kinds, narrowed periods and per-kind schemas, which these proofs show."
+      "adaptation_or_limit": "The installed server checks the entire linked catalogue and runs every example."
     },
     {
       "original": "tests/test_worksheet_catalogue.py:70",
       "function": "test_advertised_required_fields_match_the_mcp_discriminator",
       "source_sha256": "7ef6f22e78afb61858794fb46a0fe6417a172ab07e70911a93e0a35acb39feb2",
-      "status": "not-yet-ported",
+      "status": "adapted",
       "proofs": [
-        "REQUIRED",
-        "I"
+        "REQUIRED"
       ],
-      "adaptation_or_limit": "Removed from Python with the per-kind models it compared. The Python server now serves every worksheet in the calculators executable's catalogue (48 kinds in 1.0.0) with its own periods, inputs and scopes, and its worksheet facts publish only kind and scope_confirmed; the native build keeps the original 14 kinds, narrowed periods and per-kind schemas, which these proofs show."
+      "adaptation_or_limit": "Every advertised required field is removed and the call must fail. This replaces the original per-kind discriminator."
     },
     {
       "original": "tests/test_worksheet_catalogue.py:80",
@@ -3778,11 +3782,11 @@
       "original": "tests/test_worksheet_catalogue.py:133",
       "function": "test_medicare_levy_refuses_a_year_without_published_thresholds",
       "source_sha256": "7ef6f22e78afb61858794fb46a0fe6417a172ab07e70911a93e0a35acb39feb2",
-      "status": "not-yet-ported",
+      "status": "adapted",
       "proofs": [
-        "E"
+        "WS_PERIOD"
       ],
-      "adaptation_or_limit": "Removed from Python, which now calculates the 2026-27 levy from the Medicare Levy Act s 3(1) figures. The Python server now serves every worksheet in the calculators executable's catalogue (48 kinds in 1.0.0) with its own periods, inputs and scopes, and its worksheet facts publish only kind and scope_confirmed; the native build keeps the original 14 kinds, narrowed periods and per-kind schemas, which these proofs show. Native adaptation: Original Python TypeAdapter-only refusal is exercised through the registered native boundary."
+      "adaptation_or_limit": "The calculator now accepts 2026-27. Check both supported periods and an unsupported future year."
     },
     {
       "original": "tests/test_worksheet_catalogue.py:140",
@@ -5021,11 +5025,11 @@
       "original": "tests/test_file_note.py:60",
       "function": "test_every_kind_yields_a_note_whose_every_number_comes_from_the_result",
       "source_sha256": "0e10a9455d0f2cdf8b95c7a128f9cbf351025dee283edbf6c9e2aa0b81550046",
-      "status": "not-yet-ported",
+      "status": "adapted",
       "proofs": [
-        "F"
+        "I"
       ],
-      "adaptation_or_limit": "The Python test now covers every catalogue kind at its example's period. The Python server now serves every worksheet in the calculators executable's catalogue (48 kinds in 1.0.0) with its own periods, inputs and scopes, and its worksheet facts publish only kind and scope_confirmed; the native build keeps the original 14 kinds, narrowed periods and per-kind schemas, which these proofs show."
+      "adaptation_or_limit": "Check headings, stated figures and every amount for all catalogue examples."
     },
     {
       "original": "tests/test_file_note.py:74",

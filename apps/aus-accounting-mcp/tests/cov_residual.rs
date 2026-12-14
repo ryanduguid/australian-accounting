@@ -15,7 +15,7 @@ fn a_depreciation_ratio_that_is_not_a_decimal_is_refused_with_the_decimal_error(
         assert_eq!(reply["isError"], true, "{field}");
         assert_eq!(
             reply["content"][0]["text"],
-            "Error executing tool calculate_tax_worksheet: [<class 'decimal.ConversionSyntax'>]",
+            "Error executing tool calculate_tax_worksheet: decimal.InvalidOperation",
             "{field}"
         );
     }

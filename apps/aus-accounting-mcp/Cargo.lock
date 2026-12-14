@@ -57,7 +57,7 @@ dependencies = [
 
 [[package]]
 name = "australian-tax-calculators"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "num-bigint",
  "num-integer",
@@ -403,11 +403,12 @@ checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
 name = "lodgment-calendar"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "jiff",
  "serde",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]

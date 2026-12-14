@@ -1,0 +1,379 @@
+[
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Look up an ATO destination for a year, channel and item without client data.\n\nCovers domestic employee union fees for 2025-26. Compare the proposed destination\nagainst the source for that channel. Leave an unmapped destination open. The\nlookup neither calculates the amount nor establishes substantiation or eligibility.\n",
+    "inputSchema": {
+      "properties": {
+        "year": {
+          "description": "Australian income year, for example 2025-26.",
+          "maxLength": 7,
+          "pattern": "^[0-9]{4}-[0-9]{2}$",
+          "title": "Year",
+          "type": "string"
+        },
+        "channel": {
+          "description": "Use paper for the printed individual return or mytax for the online form.",
+          "enum": [
+            "paper",
+            "mytax"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "item": {
+          "description": "Workpaper item key. The first mapped item is employee_union_fees for Australian employment income.",
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Item",
+          "type": "string"
+        }
+      },
+      "required": [
+        "year",
+        "channel",
+        "item"
+      ],
+      "type": "object",
+      "title": "itr_labelArguments",
+      "additionalProperties": false
+    },
+    "name": "itr_label",
+    "outputSchema": {
+      "properties": {
+        "year": {
+          "description": "Income or dataset year in YYYY-YY form.",
+          "pattern": "^[0-9]{4}-[0-9]{2}$",
+          "title": "Year",
+          "type": "string"
+        },
+        "channel": {
+          "title": "Channel",
+          "type": "string"
+        },
+        "item": {
+          "title": "Item",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "FOUND",
+            "UNVERIFIED"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "destination": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReturnDestination"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "review_note": {
+          "title": "Review Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "year",
+        "channel",
+        "item",
+        "status",
+        "destination",
+        "review_note"
+      ],
+      "type": "object",
+      "$defs": {
+        "ReturnDestination": {
+          "additionalProperties": true,
+          "properties": {
+            "heading": {
+              "description": "Heading used in this channel's instructions.",
+              "title": "Heading",
+              "type": "string"
+            },
+            "question": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Paper question, or null for myTax.",
+              "title": "Question"
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Paper amount label, or null for myTax.",
+              "title": "Label"
+            },
+            "source_url": {
+              "description": "ATO instructions for this year and channel.",
+              "title": "Source Url",
+              "type": "string"
+            },
+            "source_quote": {
+              "description": "Short passage identifying the expense.",
+              "title": "Source Quote",
+              "type": "string"
+            },
+            "checked_on": {
+              "description": "Date the ATO instructions were checked.",
+              "format": "date",
+              "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$",
+              "title": "Checked On",
+              "type": "string"
+            }
+          },
+          "required": [
+            "heading",
+            "question",
+            "label",
+            "source_url",
+            "source_quote",
+            "checked_on"
+          ],
+          "title": "ReturnDestination",
+          "type": "object"
+        }
+      },
+      "additionalProperties": true,
+      "title": "ReturnLabelLookup"
+    },
+    "title": "Look up an individual return destination"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Test a BSB against the format AusPayNet's BECS Procedures publish: 6 digits, XXX-XXX.\n\nresult is FORMAT_VALID or MALFORMED. Spaces and one hyphen after the third digit are\nremoved; any other character is MALFORMED, never cleaned up. A BSB has no check digit\nand this server holds no BSB directory, so a valid format proves neither that\nAusPayNet issued the BSB nor that it exists or accepts payments: retain\nnot_established and use AusPayNet's BSB Lookup for those. Reads no network.\n",
+    "inputSchema": {
+      "properties": {
+        "bsb": {
+          "description": "The BSB as written: 6 digits as XXX-XXX or without the hyphen, optionally separated by spaces.",
+          "maxLength": 40,
+          "title": "Bsb",
+          "type": "string"
+        }
+      },
+      "required": [
+        "bsb"
+      ],
+      "type": "object",
+      "title": "validate_bsb_formatArguments",
+      "additionalProperties": false
+    },
+    "name": "validate_bsb_format",
+    "outputSchema": {
+      "properties": {
+        "ok": {
+          "const": true,
+          "description": "The check ran; not that the BSB exists.",
+          "title": "Ok",
+          "type": "boolean"
+        },
+        "identifier": {
+          "const": "BSB",
+          "title": "Identifier",
+          "type": "string"
+        },
+        "result": {
+          "description": "Outcome of the format test; never a directory lookup.",
+          "enum": [
+            "FORMAT_VALID",
+            "MALFORMED"
+          ],
+          "title": "Result",
+          "type": "string"
+        },
+        "formatted": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The BSB as XXX-XXX; null when malformed.",
+          "title": "Formatted"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "institution_established": {
+          "const": false,
+          "description": "A format test never establishes that AusPayNet issued the BSB.",
+          "title": "Institution Established",
+          "type": "boolean"
+        },
+        "not_established": {
+          "description": "Retain when presenting the result.",
+          "title": "Not Established",
+          "type": "string"
+        },
+        "source_url": {
+          "title": "Source Url",
+          "type": "string"
+        },
+        "source_provision": {
+          "title": "Source Provision",
+          "type": "string"
+        },
+        "source_checked": {
+          "description": "Date in YYYY-MM-DD form.",
+          "format": "date",
+          "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$",
+          "title": "Source Checked",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ok",
+        "identifier",
+        "result",
+        "formatted",
+        "reason",
+        "institution_established",
+        "not_established",
+        "source_url",
+        "source_provision",
+        "source_checked"
+      ],
+      "type": "object",
+      "additionalProperties": true,
+      "title": "BsbFormatCheck"
+    },
+    "title": "Test a BSB's format"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Test an account number against the account number field in AusPayNet's BECS Procedures.\n\nresult is FORMAT_VALID or MALFORMED. The field takes up to 9 ASCII letters, digits,\nhyphens or spaces, not all zeros or blanks; hyphens are removed from a longer number, as\nthe procedures direct, and spaces at either end are removed. Any other character is\nMALFORMED, never cleaned up. The procedures set no check digit and this server holds no\naccount data, so a valid format proves neither that the account exists or belongs to the\npayee nor that it matches a BSB: retain not_established. Reads no network.\n",
+    "inputSchema": {
+      "properties": {
+        "account_number": {
+          "description": "The Australian bank account number as written, without the BSB.",
+          "maxLength": 40,
+          "title": "Account Number",
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_number"
+      ],
+      "type": "object",
+      "title": "validate_account_number_formatArguments",
+      "additionalProperties": false
+    },
+    "name": "validate_account_number_format",
+    "outputSchema": {
+      "properties": {
+        "ok": {
+          "const": true,
+          "description": "The check ran; not that the account exists.",
+          "title": "Ok",
+          "type": "boolean"
+        },
+        "identifier": {
+          "const": "account number",
+          "title": "Identifier",
+          "type": "string"
+        },
+        "result": {
+          "description": "Outcome of the format test; never an account lookup.",
+          "enum": [
+            "FORMAT_VALID",
+            "MALFORMED"
+          ],
+          "title": "Result",
+          "type": "string"
+        },
+        "formatted": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The account number as the BECS field carries it, without its blank fill; null when malformed.",
+          "title": "Formatted"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "account_established": {
+          "const": false,
+          "description": "A format test never establishes that the account exists.",
+          "title": "Account Established",
+          "type": "boolean"
+        },
+        "not_established": {
+          "description": "Retain when presenting the result.",
+          "title": "Not Established",
+          "type": "string"
+        },
+        "source_url": {
+          "title": "Source Url",
+          "type": "string"
+        },
+        "source_provision": {
+          "title": "Source Provision",
+          "type": "string"
+        },
+        "source_checked": {
+          "description": "Date in YYYY-MM-DD form.",
+          "format": "date",
+          "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$",
+          "title": "Source Checked",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ok",
+        "identifier",
+        "result",
+        "formatted",
+        "reason",
+        "account_established",
+        "not_established",
+        "source_url",
+        "source_provision",
+        "source_checked"
+      ],
+      "type": "object",
+      "additionalProperties": true,
+      "title": "AccountNumberFormatCheck"
+    },
+    "title": "Test a bank account number's format"
+  }
+]

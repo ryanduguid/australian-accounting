@@ -12,8 +12,6 @@
 //! The derivation and USI readers have no Python counterpart: their
 //! expectations are this crate's documented refusals.
 
-use std::path::Path;
-
 use payday_super_checker::api::evaluate;
 use payday_super_checker::deadlines::{ITEM4_ALIGNED, SKIP_DB, pathway_words};
 use payday_super_checker::decimal::Decimal;
@@ -88,8 +86,7 @@ fn a_derivation_of_input_that_is_not_an_object_is_refused() {
 
 #[test]
 fn an_extract_whose_last_line_is_not_its_run_date_is_unreadable() {
-    let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("fuzz/corpus/usi_extract");
-    let data = String::from_utf8(std::fs::read(corpus).unwrap()).unwrap();
+    let data = include_str!("data/usi-extract.txt");
     assert!(usi::parse_extract(data.as_bytes()).is_ok());
     let renamed = data.replace("This Report Run at:", "This report ran at:");
     assert_ne!(renamed, data);

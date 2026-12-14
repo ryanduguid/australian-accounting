@@ -1,3 +1,9 @@
+# v1.0.1
+
+`v1.0.0` was not published: its release run stopped before building, because
+the workflow did not declare the crate's crates.io registry. `v1.0.1` declares
+it and ships all `v1.0.0` changes below.
+
 # v1.0.0
 
 - The standalone Rust command reads JSON on standard input. `due-dates` returns
@@ -5,6 +11,10 @@
   unknown dates. `bas-checklist` prepares a checklist for the selected period.
   See [the native interface](NATIVE.md).
 - The `v0.x` releases retain the Python API used by the existing MCP server.
+
+Licensed under `AGPL-3.0-or-later` with section 7(b) attribution terms (see
+`LICENSE` and `NOTICE`). Historical Python releases (`<=0.2.0`) keep their own
+licences.
 
 # v0.2.0
 

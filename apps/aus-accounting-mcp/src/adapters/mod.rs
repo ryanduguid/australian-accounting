@@ -12,38 +12,45 @@ mod money;
 mod part_ivc;
 pub mod payday;
 mod pcg_2021_4;
+mod return_labels;
 mod reviewed_rates;
 mod synthetic;
 pub(crate) mod tax;
 
 use serde_json::{Value, json};
 
-const PAYDAY_TOOLS: &[&str] = &[
-    "calc_payday_super_deadline",
-    "review_payday_super_contributions",
-    "build_payday_super_evidence_pack",
-];
-
-const RETRIEVAL_TOOLS: &[&str] = &[
-    "read_accounting_library",
-    "search_accounting_library",
-    "search_tax_legislation",
-    "read_tax_legislation_section",
-    "define_tax_term",
-    "find_citing_provisions",
-    "search_tax_rates",
-    "search_ato_rulings",
-    "read_ato_ruling",
-];
-
 pub fn evaluate(name: &str, input: &Value) -> Result<Value, String> {
-    if PAYDAY_TOOLS.contains(&name) {
-        return payday::evaluate(name, input);
+    match name {
+        "calc_payday_super_deadline"
+        | "review_payday_super_contributions"
+        | "build_payday_super_evidence_pack" => payday::evaluate(name, input),
+        "read_accounting_library"
+        | "search_accounting_library"
+        | "search_tax_legislation"
+        | "read_tax_legislation_section"
+        | "define_tax_term"
+        | "find_citing_provisions"
+        | "search_tax_rates"
+        | "search_ato_rulings"
+        | "read_ato_ruling" => crate::retrieval::evaluate(name, input),
+        "get_data_freshness" => freshness::report(input),
+        "get_reviewed_rate" => reviewed_rates::lookup(input),
+        "itr_label" => Ok(return_labels::lookup(input)),
+        "validate_bsb_format" => Ok(crate::identifiers::check_bsb(
+            input["bsb"].as_str().unwrap(),
+        )),
+        "validate_account_number_format" => Ok(crate::identifiers::check_account_number(
+            input["account_number"].as_str().unwrap(),
+        )),
+        "validate_abn" => Ok(crate::identifiers::check_abn(
+            input["abn"].as_str().unwrap(),
+        )),
+        "validate_acn" => Ok(crate::identifiers::check_acn(
+            input["acn"].as_str().unwrap(),
+        )),
+        "generate_synthetic_sbr_fixture" => synthetic::generate(input),
+        _ => evaluate_domain(name, input),
     }
-    if RETRIEVAL_TOOLS.contains(&name) {
-        return crate::retrieval::evaluate(name, input);
-    }
-    evaluate_domain(name, input)
 }
 
 fn evaluate_domain(name: &str, input: &Value) -> Result<Value, String> {
@@ -61,17 +68,8 @@ fn evaluate_domain(name: &str, input: &Value) -> Result<Value, String> {
         "list_ato_benchmark_industries" => benchmarks::list(input),
         "get_ato_benchmarks" => benchmarks::compare(input),
         "calculate_tax_worksheet" => tax::calculate(input),
-        "get_data_freshness" => freshness::report(input),
-        "get_reviewed_rate" => reviewed_rates::lookup(input),
-        "validate_abn" => Ok(crate::identifiers::check_abn(
-            input["abn"].as_str().unwrap(),
-        )),
-        "validate_acn" => Ok(crate::identifiers::check_acn(
-            input["acn"].as_str().unwrap(),
-        )),
         "review_gst_coding" => gst::coding(input),
         "reconcile_bas" => gst::bas(input),
-        "generate_synthetic_sbr_fixture" => synthetic::generate(input),
         _ => Err(format!(
             "{name}: native migration is incomplete; use the existing Python server"
         )),

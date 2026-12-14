@@ -277,7 +277,7 @@ fn sg_parameters() -> Result<Value, String> {
 }
 
 fn worksheets() -> Result<Vec<Value>, String> {
-    let catalogue = super::tax::advertised_worksheets()?;
+    let catalogue = &super::tax::WORKSHEETS;
     let kinds = catalogue.as_object().ok_or("worksheet catalogue")?;
     Ok(kinds
         .iter()
@@ -391,6 +391,36 @@ fn reviewed_rates() -> Result<Value, String> {
     })
 }
 
+fn return_labels() -> Result<Value, String> {
+    let labels = &*super::return_labels::LABELS;
+    let years: std::collections::BTreeSet<_> = labels
+        .iter()
+        .map(|entry| entry["year"].as_str().unwrap())
+        .collect();
+    let destinations = labels.iter().map(|entry| &entry["destination"]);
+    let checked = destinations
+        .clone()
+        .filter_map(|entry| entry["checked_on"].as_str())
+        .min()
+        .unwrap_or(UNKNOWN);
+    Ok(row(
+        "individual_return_destinations".into(),
+        "ATO individual return instructions by year and channel.".into(),
+        &["itr_label"],
+        Engine {
+            name: "aus-accounting-mcp",
+            version: crate::VERSION,
+        },
+        Facts {
+            periods: financial_years(years, "income year")?,
+            sources: urls(destinations.map(|entry| &entry["source_url"])),
+            retrieved: json!(UNKNOWN),
+            checked: json!(checked),
+            provenance: json!({"entries":labels.len()}),
+        },
+    ))
+}
+
 fn as_at_status(periods: &Value, day: &str) -> &'static str {
     let Some(periods) = periods.as_array() else {
         return UNKNOWN;
@@ -407,6 +437,16 @@ fn as_at_status(periods: &Value, day: &str) -> &'static str {
     }
 }
 
+// These records come entirely from data embedded in this build. Keep request
+// filters and dates out of the shared copy.
+static DATASETS: std::sync::LazyLock<Result<Vec<Value>, String>> = std::sync::LazyLock::new(|| {
+    let mut datasets = benchmarks()?;
+    datasets.extend([div7a()?, gic()?, calendar()?, sg_parameters()?]);
+    datasets.extend(worksheets()?);
+    datasets.extend([lodgment(), gst(), reviewed_rates()?, return_labels()?]);
+    Ok(datasets)
+});
+
 pub fn report(input: &Value) -> Result<Value, String> {
     let (as_at, tool) = (input["as_at"].as_str(), input["tool"].as_str());
     if let Some(day) = as_at {
@@ -417,27 +457,24 @@ pub fn report(input: &Value) -> Result<Value, String> {
             )
         })?;
     }
-    let mut datasets = benchmarks()?;
-    datasets.extend([div7a()?, gic()?, calendar()?, sg_parameters()?]);
-    datasets.extend(worksheets()?);
-    datasets.extend([lodgment(), gst(), reviewed_rates()?]);
-    if let Some(tool) = tool {
-        datasets.retain(|dataset| {
-            dataset["tools"]
-                .as_array()
-                .is_some_and(|tools| tools.iter().any(|t| t == tool))
-        });
-    }
-    if let Some(day) = as_at {
-        for dataset in &mut datasets {
+    let mut datasets = Vec::new();
+    for row in DATASETS.as_ref().map_err(Clone::clone)? {
+        if let Some(tool) = tool
+            && !row["tools"].as_array().unwrap().iter().any(|t| t == tool)
+        {
+            continue;
+        }
+        let mut dataset = row.clone();
+        if let Some(day) = as_at {
             dataset["as_at_status"] = json!(as_at_status(&dataset["effective_periods"], day));
         }
+        datasets.push(dataset);
     }
-    Ok(
-        json!({"ok":true,"server":{"distribution":"aus-accounting-mcp","version":crate::VERSION},
+    let mut result = json!({"ok":true,"server":{"distribution":"aus-accounting-mcp","version":crate::VERSION},
         "bundled_data":true,"live_lookup":false,"currency":"NOT_ESTABLISHED","statement":STATEMENT,
-        "as_at":as_at,"tool":tool,"datasets":datasets,"not_listed":NOT_LISTED}),
-    )
+        "as_at":as_at,"tool":tool,"datasets":null,"not_listed":NOT_LISTED});
+    result["datasets"] = Value::Array(datasets);
+    Ok(result)
 }
 
 #[cfg(test)]

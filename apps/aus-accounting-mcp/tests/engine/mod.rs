@@ -4,467 +4,208 @@
 
 //! Named divergences between the Python oracle and the engine crates this server links.
 //!
-//! The frozen fixtures hold the Python server's replies, which come from the published
-//! engine releases (australian-tax-calculators 0.2.0 and the other PyPI pins). The
-//! native server links the engine crates as they are on main. Each function below
-//! applies one engine commit on main to a frozen Python value, mirroring the engine's
-//! own `tests/parity.rs` adaptation, so every other byte must still match. The figures changed here
-//! follow the carry-forward cap in s 291-20(4) and the FBTAA gross-up formulas.
+//! The frozen inputs remain useful when a tool changes. For worksheets use the
+//! released Python 0.14.2 contract and the linked engine's catalogue. Other
+//! tools retain the original fixtures with the explicit adjustments below.
 #![allow(dead_code)]
 
-use australian_tax_calculators::decimal::{Decimal, Rounding};
 use serde_json::{Value, json};
 
-/// Keep every original tool and reject any additional tool beyond the native additions.
+pub const ADDED_TOOLS: [&str; 7] = [
+    "get_bas_preparation_checklist",
+    "calculate_business_days",
+    "calculate_part_ivc_objection_deadline",
+    "score_pcg_2021_4_risk",
+    "itr_label",
+    "validate_bsb_format",
+    "validate_account_number_format",
+];
+
+pub fn extend_scope(reviews: &mut Value) {
+    for name in &ADDED_TOOLS[..4] {
+        reviews[*name] = aus_accounting_mcp::contracts::tool(name).unwrap()["description"].clone();
+    }
+    reviews["itr_label"] = json!(
+        "Find a sourced individual return destination by income year, channel and item. Keep unmapped destinations open."
+    );
+    reviews["validate_bsb_format"] = json!(
+        "Test a BSB's 6 digit format; proves no institution, branch or account, and holds no BSB directory."
+    );
+    reviews["validate_account_number_format"] = json!(
+        "Test a bank account number against the 9 character BECS field; proves no account, payee or BSB match."
+    );
+}
+
+/// Older Python fixtures point to the documentation for their pinned validator.
+pub fn validation_links(result: &mut Value) {
+    if result["isError"] == true {
+        for block in result["content"].as_array_mut().unwrap() {
+            let text = block["text"].as_str().unwrap();
+            block["text"] = json!(text.replace(
+                "https://errors.pydantic.dev/2.13/v/",
+                "https://errors.pydantic.dev/2.14/v/"
+            ));
+        }
+    }
+}
+
+pub fn label_dataset() -> Value {
+    let fixture: Value =
+        serde_json::from_str(include_str!("../fixtures/native/return-and-format.json")).unwrap();
+    let mut row = fixture["dataset"].clone();
+    row["engine_version"] = json!(aus_accounting_mcp::VERSION);
+    row
+}
+
+fn assert_added_definition(name: &str, block: &str) {
+    let tool = aus_accounting_mcp::contracts::CATALOGUE["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|tool| tool["name"] == name)
+        .unwrap();
+    let (title, body) = block.split_once(")\n\n").unwrap();
+    let (description, schemas) = body.split_once("\n\nInput schema:\n\n").unwrap();
+    let (input, output) = schemas.split_once("\n\nOutput schema:\n\n").unwrap();
+    assert_eq!(title, tool["title"].as_str().unwrap());
+    assert_eq!(description, tool["description"].as_str().unwrap().trim());
+    for (actual, key) in [(input, "inputSchema"), (output, "outputSchema")] {
+        assert_eq!(serde_json::from_str::<Value>(actual).unwrap(), tool[key]);
+    }
+}
+
+/// Compare every original definition and verify every appended block in order.
 pub fn original_definitions(definitions: &str) -> String {
-    let (original, added) = definitions
+    let (original, mut added) = definitions
         .split_once("## get_bas_preparation_checklist (")
         .unwrap();
-    let (bas_block, rest) = added
-        .split_once("\n\n## calculate_business_days (")
-        .unwrap();
-    let (bd_block, rest) = rest
-        .split_once("\n\n## calculate_part_ivc_objection_deadline (")
-        .unwrap();
-    let (ivc_block, pcg_block) = rest.split_once("\n\n## score_pcg_2021_4_risk (").unwrap();
-    for (name, block) in [
-        ("get_bas_preparation_checklist", bas_block),
-        ("calculate_business_days", bd_block),
-        ("calculate_part_ivc_objection_deadline", ivc_block),
-        ("score_pcg_2021_4_risk", pcg_block),
-    ] {
-        let tool = aus_accounting_mcp::contracts::CATALOGUE["tools"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|tool| tool["name"] == name)
-            .unwrap();
-        let (title, body) = block.split_once(")\n\n").unwrap();
-        let (description, schemas) = body.split_once("\n\nInput schema:\n\n").unwrap();
-        let (input, output) = schemas.split_once("\n\nOutput schema:\n\n").unwrap();
-        assert_eq!(title, tool["title"].as_str().unwrap());
-        assert_eq!(description, tool["description"].as_str().unwrap());
-        for (actual, key) in [(input, "inputSchema"), (output, "outputSchema")] {
-            assert_eq!(serde_json::from_str::<Value>(actual).unwrap(), tool[key]);
-        }
+    for (i, name) in ADDED_TOOLS.iter().copied().enumerate() {
+        let block = if let Some(next) = ADDED_TOOLS.get(i + 1) {
+            let (block, rest) = added.split_once(&format!("\n\n## {next} (")).unwrap();
+            added = rest;
+            block
+        } else {
+            added
+        };
+        assert_added_definition(name, block);
     }
     let tools = "\n\n# Tools\n\n";
     let guidance = format!(
-        "{}{}{}{}{tools}",
+        "{}{}{}{}{}{tools}",
         aus_accounting_mcp::contracts::BAS_GUIDANCE,
         aus_accounting_mcp::contracts::BUSINESS_DAYS_GUIDANCE,
         aus_accounting_mcp::contracts::PART_IVC_GUIDANCE,
-        aus_accounting_mcp::contracts::PCG_2021_4_GUIDANCE
+        aus_accounting_mcp::contracts::PCG_2021_4_GUIDANCE,
+        aus_accounting_mcp::contracts::RETURN_AND_FORMAT_GUIDANCE
     );
     assert!(original.contains(&guidance));
-    original.replacen(&guidance, tools, 1)
+    let original = original.replacen(&guidance, tools, 1);
+    // The freshness filter gained exactly one choice in Python 0.14.2.
+    let mut schema =
+        aus_accounting_mcp::contracts::tool("get_data_freshness").unwrap()["inputSchema"].clone();
+    schema.sort_all_objects();
+    let current = serde_json::to_string_pretty(&schema).unwrap();
+    assert_eq!(
+        schema["properties"]["tool"]["anyOf"][0]["enum"]
+            .as_array_mut()
+            .unwrap()
+            .pop(),
+        Some(json!("itr_label"))
+    );
+    assert!(original.contains(&current));
+    original.replacen(&current, &serde_json::to_string_pretty(&schema).unwrap(), 1)
 }
 
-fn sort_json_keys(value: &Value) -> Value {
-    match value {
-        Value::Object(map) => {
-            let sorted: std::collections::BTreeMap<_, _> = map
-                .iter()
-                .map(|(k, v)| (k.clone(), sort_json_keys(v)))
-                .collect();
-            Value::Object(sorted.into_iter().collect())
-        }
-        Value::Array(items) => Value::Array(items.iter().map(sort_json_keys).collect()),
-        other => other.clone(),
+pub static WORKSHEETS: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| {
+    serde_json::from_str(include_str!("../fixtures/native/worksheets-0.14.2.json")).unwrap()
+});
+
+// These four pre-existing tools gained output schemas or updated descriptions.
+pub const UPDATED_TOOLS: [&str; 4] = [
+    "calc_payday_super_deadline",
+    "review_payday_super_contributions",
+    "get_reviewed_rate",
+    "search_tax_rates",
+];
+
+// Tool, field, previous description and replacement from Python 0.15.0 tools/list.
+pub fn updated_descriptions() -> [[String; 4]; 4] {
+    serde_json::from_str(include_str!(
+        "../fixtures/native/input-descriptions-0.15.0.json"
+    ))
+    .unwrap()
+}
+
+pub fn worksheet_tool() -> Value {
+    let mut tool = WORKSHEETS["tool"].clone();
+    tool["description"] = json!(tool["description"].as_str().unwrap().replace(
+        "installed australian-tax-calculators executable",
+        "linked australian-tax-calculators engine"
+    ).replace("Every number\nis a string in plain decimal notation, such as 1234.56; money_format in the\ncatalogue states each kind's money bounds.","Send decimal\namounts as plain strings such as 1234.56. Send a PAYG scale as a JSON\ninteger such as 2. The server refuses 2.0, 2e0, strings and booleans.\nRead each kind's inputs and money_format in the catalogue.\nCheck the engine version, periods, sources and warnings before using a result."));
+    tool
+}
+
+pub fn guidance(text: &str) -> String {
+    text.replace("  covers fourteen bounded worksheets, each with required scope confirmation and periods.\n  Establish every scope condition before calling. Do not invent confirmation.\n  Broader classifications, exemptions, BAS/returns, trusts, partnerships, SMSF fund\n  tax and audit, the transfer balance cap and payroll tax remain unsupported.", "  covers every bounded worksheet of the linked calculators engine. Check its scope, exclusions, periods and inputs.\n  Establish every scope condition before calling. Do not invent confirmation.\n  These worksheets do not prepare a BAS or return.")
+}
+
+pub fn current_definitions(original: &str) -> String {
+    let mut text = guidance(original);
+    for [_, _, before, after] in updated_descriptions() {
+        let old = serde_json::to_string(&before).unwrap();
+        assert_eq!(text.matches(&old).count(), 1);
+        text = text.replacen(&old, &serde_json::to_string(&after).unwrap(), 1);
     }
-}
-
-/// Apply the current native catalogue's updated tool descriptions and output schemas
-/// to the frozen evaluation context definitions block.
-pub fn expected_definitions(raw: &str) -> String {
-    let mut text = raw
-        .replace(
-            "covers fourteen bounded worksheets",
-            "covers 14 bounded worksheets",
-        )
-        .replace(
-            "Calculate one of fourteen bounded tax and super worksheets",
-            "Calculate one of 14 bounded tax and super worksheets",
+    let refreshed =
+        UPDATED_TOOLS.map(|name| aus_accounting_mcp::contracts::tool(name).unwrap().clone());
+    for mut tool in refreshed.into_iter().chain([worksheet_tool()]) {
+        tool.sort_all_objects();
+        let heading = format!(
+            "## {} ({})\n\n",
+            tool["name"].as_str().unwrap(),
+            tool["title"].as_str().unwrap()
         );
-    for updated in [
-        "calc_payday_super_deadline",
-        "review_payday_super_contributions",
-        "calculate_tax_worksheet",
-        "get_reviewed_rate",
-        "search_tax_rates",
-    ] {
-        let tool = aus_accounting_mcp::contracts::tool(updated).unwrap();
-        let heading = format!("## {updated} ({})\n\n", tool["title"].as_str().unwrap());
-        let start = text.find(&heading).unwrap();
-        let body_start = start + heading.len();
-        let end = text[body_start..]
+        let start = text.find(&heading).unwrap() + heading.len();
+        let end = text[start..]
             .find("\n\n## ")
-            .map(|i| body_start + i)
-            .unwrap_or(text.len());
+            .map_or(text.len(), |i| start + i);
         let replacement = format!(
             "{}\n\nInput schema:\n\n{}\n\nOutput schema:\n\n{}",
             tool["description"].as_str().unwrap().trim(),
-            serde_json::to_string_pretty(&sort_json_keys(&tool["inputSchema"])).unwrap(),
-            serde_json::to_string_pretty(&sort_json_keys(&tool["outputSchema"])).unwrap(),
+            serde_json::to_string_pretty(&tool["inputSchema"]).unwrap(),
+            serde_json::to_string_pretty(&tool["outputSchema"]).unwrap(),
         );
-        text.replace_range(body_start..end, &replacement);
+        text.replace_range(start..end, &replacement);
     }
     text
 }
 
-// fd0b593e (#543) opens 2026-27 for gst, capital gains and depreciation, b4a70733 (#551)
-// opens 2024-25 and 2025-26 for payg_withholding and d8f34dc2 (#567) opens the FBT year
-// ending 31 March 2027. Later commits widen study loan withholding, the Medicare levy,
-// depreciation and contribution caps. The input schema fixes or bounds the new periods
-// and omits the new inputs, so the server advertises and reaches none of them and serves
-// the 0.2.0 scope words. The sources, check dates and passages below are what still
-// reaches a reply.
-/// b4a70733 (#551), re-read on 14 November 2026: the PAYG source page and passage.
-const PAYG_PAGE: &str =
-    "https://www.ato.gov.au/tax-rates-and-codes/schedule-1-tax-table-01-july-2024-to-30-june-2026";
-const PAYG_PASSAGE: &str = "Schedule 1 (NAT 1004) for payments from 1 July 2026, and for payments from 1 July 2024 to 30 June 2026: weekly coefficients and scale 4, using a formula (rounding and the 53 and 27 pay tables), working out the weekly earnings (quarterly pays and tax offsets), Medicare levy adjustment, examples of calculating the withholding amounts, sample data";
-/// d8f34dc2 (#567): the FBT source page and passage.
-const FBT_PAGE: &str =
-    "https://www.ato.gov.au/tax-rates-and-codes/fringe-benefits-tax-rates-and-thresholds";
-const FBT_PASSAGE: &str = "; FBT rates and thresholds, the FBT rate and gross-up rates for years ending 31 March 2023 to 2027";
-const PAYG_PAGES: [&str; 1] = [PAYG_PAGE];
-const FBT_PAGES: [&str; 1] = [FBT_PAGE];
-const STUDY_PAGES: [&str; 2] = [
-    "https://www.legislation.gov.au/F2025L01016/asmade/text",
-    "https://www.ato.gov.au/tax-rates-and-codes/schedule-1-tax-table-01-july-2024-to-30-june-2026",
-];
-const STUDY_PASSAGE: &str = "Schedule 8 (NAT 3539) for payments from 1 July 2026, and Schedule 8 of the Taxation Administration (Withholding Schedules) Instrument (No. 2) 2025 (F2025L01016) for payments from 24 September 2025: study and training support loans component rates, calculating fortnightly, monthly and quarterly amounts, examples 1 to 3, rounding";
-const MEDICARE_PAGES: [&str; 8] = [
-    "https://www.legislation.gov.au/C2026A00058/asmade/text",
-    "https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy/medicare-levy-reduction/medicare-levy-reduction-family-income",
-    "https://www.legislation.gov.au/C2004A03351/2025-03-28/2025-03-28/text/original/epub/OEBPS/document_1/document_1.html",
-    "https://www.legislation.gov.au/C2025A00028/asmade/text",
-    "https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy/medicare-levy-exemption/medical-exemption-from-medicare-levy",
-    "https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy/medicare-levy-exemption/not-entitled-to-medicare-benefits",
-    "https://www.ato.gov.au/law/view/document?docid=PAC/19360027/251U",
-    "https://www.ato.gov.au/forms-and-instructions/individual-tax-return-2026-instructions/medicare-levy-questions-m1-m2-individual-tax-return-2026/m1-medicare-levy-reduction-or-exemption-2026",
-];
-const MEDICARE_PASSAGE: &str = "Medicare Levy Act 1986 ss 3(1) and (3), 6(1), 7(1) and (2) and 8, compilations 52 (2024-25) and 53; Treasury Laws Amendment (More Cost of Living Relief) Act 2025 Sch 2 item 14 (2024-25 and later years); Treasury Laws Amendment (Delivering an Efficient and Trusted Tax System) Act 2026 Sch 5 item 14 (2025-26 and later years); ATO Medicare levy reduction for low-income earners and Medicare levy reduction - family income, with the Ashton example (2025-26); myTax 2025 tables 2 and 3 and worksheet 2 (2024-25); exemptions: Medicare Levy Act 1986 s 9(1), ITAA 1936 ss 251T and 251U(1) to (3), ATO Medical exemption from Medicare levy (the Paul example), Not entitled to Medicare benefits (the Priya example) and M1 Medicare levy reduction or exemption 2026, part B; non-resident days (read 24 November 2026): ITAA 1936 ss 251S(1)(a) and 251U(1)(d), (2) and (3), and M1 2026, category 2";
-const DEPRECIATION_PAGES: [&str; 3] = [
-    "https://www.ato.gov.au/law/view/document?docid=PAC/19970038/40-70",
-    "https://www.ato.gov.au/law/view/document?docid=PAC/19970038/40-72",
-    "https://www.ato.gov.au/law/view/document?docid=PAC/19970038/40-75",
-];
-const DEPRECIATION_PASSAGE: &str = "Decline in value: diminishing value and prime cost methods, with the later-year diminishing value example; taxable use; ITAA 1997 ss 40-70(1), 40-72 and 40-75(1) and (7), base value and the limit on decline in a later year; Guides to depreciating assets 2021 to 2026, the methods and days held in a leap year, with Laura's photocopier in the 2021 and 2024 guides and Paul's refrigerator in the 2023 guide; IT(TP)A 1997 Subdivisions 40-BA and 40-BB, flagged";
-const CAPS_PAGES: [&str; 2] = [
-    "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap",
-    "https://www.ato.gov.au/law/view/document?docid=PAC/19970038/291-20",
-];
-const CAPS_PASSAGE: &str = "Contributions caps, tables 1.1, 2 and 4 and unused concessional cap carry forward; Concessional contributions cap, carry forward unused contribution cap amounts and the Sam example; ITAA 1997 s 291-20(1) to (7), compilation 268; Non-concessional contributions cap, bring-forward arrangement";
-
-struct Review {
-    pages: &'static [&'static str],
-    checked: &'static str,
-    passage: &'static str,
-}
-
-fn review(kind: &str) -> Option<Review> {
-    Some(match kind {
-        "payg_withholding" => Review {
-            pages: &PAYG_PAGES,
-            checked: "2026-11-14",
-            passage: PAYG_PASSAGE,
-        },
-        "fbt" => Review {
-            pages: &FBT_PAGES,
-            checked: "2026-11-04",
-            passage: "",
-        },
-        "study_loan_withholding" => Review {
-            pages: &STUDY_PAGES,
-            checked: "2026-11-14",
-            passage: STUDY_PASSAGE,
-        },
-        "medicare_levy" => Review {
-            pages: &MEDICARE_PAGES,
-            checked: "2026-11-24",
-            passage: MEDICARE_PASSAGE,
-        },
-        "depreciation" => Review {
-            pages: &DEPRECIATION_PAGES,
-            checked: "2026-11-23",
-            passage: DEPRECIATION_PASSAGE,
-        },
-        "contribution_caps" => Review {
-            pages: &CAPS_PAGES,
-            checked: "2026-11-16",
-            passage: CAPS_PASSAGE,
-        },
-        _ => return None,
-    })
-}
-
-/// 04d493f7 (#542): only the unused cap that covers the excess is applied. The frozen
-/// value is all the eligible unused cap, so it is the upper bound.
-fn carry_forward(facts: &Value, result: &mut Value) {
-    let dec = |v: &Value| Decimal::parse(v.as_str().unwrap().trim()).unwrap();
-    let zero = Decimal::from_int(0);
-    let carried = dec(&result["amounts"]["carry_forward_applied"]);
-    let excess = dec(&facts["concessional_contributions"])
-        .sub(&dec(&result["rates"]["concessional_cap"]))
-        .unwrap();
-    let needed = if excess.gt(&zero).unwrap() {
-        excess
-    } else {
-        zero
-    };
-    let applied = if needed.lt(&carried).unwrap() {
-        needed
-    } else {
-        carried
-    };
-    let cents = applied.quantize(-2, Rounding::HalfUp).unwrap();
-    result["amounts"]["carry_forward_applied"] = json!(cents.to_string());
-}
-
-/// Exact results for the three successful FBT inputs in the frozen MCP corpus,
-/// computed separately with the s 5B(1B) and (1C) ratios 57,000/27,401 and 100/53.
-fn statutory_fbt(facts: &Value, amounts: &mut Value) {
-    let values = match (
-        facts["type_one_value"].as_str(),
-        facts["type_two_value"].as_str(),
-    ) {
-        (Some("16500"), Some("6000")) => [
-            "34323.56", "11320.75", "21452.83", "34324.00", "11321.00", "45645.00", "21453.15",
-        ],
-        (Some("1000.00"), Some("2000.00")) => [
-            "2080.22", "3773.58", "2751.29", "2080.00", "3774.00", "5854.00", "2751.38",
-        ],
-        (Some("1000.00"), Some("1000.00")) => [
-            "2080.22", "1886.79", "1864.49", "2080.00", "1887.00", "3967.00", "1864.49",
-        ],
-        _ => panic!("independently verify the statutory FBT amounts for {facts}"),
-    };
-    let fields = [
-        "type_one_grossed_up",
-        "type_two_grossed_up",
-        "fbt_estimate",
-        "return_item_14a",
-        "return_item_14b",
-        "return_item_15",
-        "return_item_16",
-    ];
-    for (field, value) in fields.into_iter().zip(values) {
-        amounts[field] = json!(value);
-    }
-}
-
-/// A frozen disclaimer, with the worksheet scopes the linked engine states: the
-/// statutory FBT wording and #837's resident_tax scope.
-pub fn disclaimer(text: &str) -> String {
-    let mut text = statutory_fbt_text(text);
-    let label = "\nresident_tax: ";
-    if let Some(start) = text.find(label) {
-        let from = start + label.len();
-        let end = from + text[from..].find('\n').unwrap();
-        let mut scope = json!({});
-        resident_tax(&mut scope, &["scope"]);
-        text.replace_range(from..end, scope["scope"].as_str().unwrap());
-    }
-    text
-}
-
-pub fn statutory_fbt_text(text: &str) -> String {
-    text.replace(
-        "for the year ended 31 March 2026. Excludes",
-        "for the year ended 31 March 2026 at the 47% FBT rate. Uses the formulas in FBTAA s 5B(1B) and (1C) for gross-up. Excludes",
-    )
-}
-
-/// #837: resident_tax also pro-rates a part-year resident's tax-free threshold, so its
-/// scope, check date and source passage are the linked engine's, as the engine's own
-/// `adapt_resident_tax` in tests/parity.rs applies them. Without the new inputs every
-/// amount is the frozen one.
-fn resident_tax(value: &mut Value, fields: &[&str]) {
-    let now = &australian_tax_calculators::engine::worksheet_catalogue()["resident_tax"];
-    for field in fields {
-        value[*field] = now[*field].clone();
-    }
-}
-
-/// A frozen successful calculate_tax_worksheet result, as the linked engine gives it.
-pub fn worksheet(kind: &str, facts: &Value, result: &mut Value) {
-    if kind == "resident_tax" {
-        resident_tax(result, &["scope", "source_checked"]);
-    }
-    if kind == "contribution_caps" && result["amounts"].get("carry_forward_applied").is_some() {
-        carry_forward(facts, result);
-    }
-    if kind == "fbt" {
-        statutory_fbt(facts, &mut result["amounts"]);
-        result["scope"] = json!(statutory_fbt_text(result["scope"].as_str().unwrap()));
-    }
-    let Some(review) = review(kind) else {
-        return;
-    };
-    let sources = result["sources"].as_array_mut().unwrap();
-    sources.extend(review.pages.iter().map(|page| json!(page)));
-    result["source_checked"] = json!(review.checked);
-}
-
-/// A frozen worksheet catalogue entry (the scope resource), as the linked engine gives it.
-pub fn catalogue(kind: &str, entry: &mut Value) {
-    if kind == "resident_tax" {
-        resident_tax(entry, &["scope", "source_checked", "source_passage"]);
-    }
-    let Some(review) = review(kind) else {
-        return;
-    };
-    entry["sources"]
-        .as_array_mut()
+pub fn update_scope(scope: &mut Value) {
+    extend_scope(&mut scope["review_tools"]);
+    scope["calculation_worksheets"] = australian_tax_calculators::engine::worksheet_catalogue();
+    for value in scope["unsupported_calculations"]
+        .as_object_mut()
         .unwrap()
-        .extend(review.pages.iter().map(|page| json!(page)));
-    entry["source_checked"] = json!(review.checked);
-    let passage = entry["source_passage"].as_str().unwrap();
-    entry["source_passage"] = json!(if kind == "fbt" {
-        format!("{passage}{FBT_PASSAGE}")
-    } else {
-        review.passage.to_owned()
-    });
-    if kind == "fbt" {
-        entry["scope"] = json!(statutory_fbt_text(entry["scope"].as_str().unwrap()));
-    }
-    let evidence = &mut entry["example_evidence"];
-    match kind {
-        "payg_withholding" => {
-            evidence["document"] = json!("ATO Schedule 1 sample data");
-            evidence["paragraphs"] = json!(
-                "withholding amounts, Medicare levy adjustment scale 2 and Medicare half-levy adjustment scale 6: weekly, fortnightly and monthly tables"
-            );
-            evidence["checked"] = json!(review.checked);
-            entry["required_inputs"]["pay_period"] =
-                json!("weekly, fortnightly, monthly or quarterly");
-            entry["required_inputs"]["scale"] =
-                json!("integer 1 to 6; scale 4 also needs foreign_resident");
-        }
-        "study_loan_withholding" => {
-            evidence["document"] = json!(
-                "ATO Schedule 8 statement of formulas for STSL components, and F2025L01016 Schedule 8 for 2025-26"
-            );
-            evidence["paragraphs"] = json!("component rates, examples 1 to 3 in each");
-            evidence["checked"] = json!(review.checked);
-            entry["required_inputs"]["pay_period"] =
-                json!("weekly, fortnightly, monthly or quarterly");
-        }
-        "medicare_levy" => {
-            evidence["document"] = json!(
-                "ATO Medicare levy reduction for low-income earners; Medicare levy reduction - family income; Not entitled to Medicare benefits"
-            );
-            evidence["paragraphs"] = json!(
-                "table of single thresholds, example (Angie); family taxable income thresholds, example (Ashton); claiming an exemption, example (Priya)"
-            );
-            // The examples were last read on 14 November 2026; the passage on 24 November.
-            evidence["checked"] = json!("2026-11-14");
-        }
-        "depreciation" => {
-            entry["required_inputs"]["days"] = json!("integer from 0 to 365, or to 366 in 2023-24");
-        }
-        _ => {}
-    }
-}
-
-/// A frozen tax_worksheet freshness dataset, as the linked engine's catalogue gives it.
-pub fn freshness(row: &mut Value) {
-    let Some(kind) = row["dataset"]
-        .as_str()
-        .and_then(|d| d.strip_prefix("tax_worksheet:"))
-    else {
-        return;
-    };
-    let kind = kind.to_owned();
-    if kind == "resident_tax" {
-        resident_tax(row, &["source_checked"]);
-        resident_tax(&mut row["provenance"], &["source_passage"]);
-    }
-    let Some(review) = review(&kind) else {
-        return;
-    };
-    row["sources"]
-        .as_array_mut()
-        .unwrap()
-        .extend(review.pages.iter().map(|page| json!(page)));
-    row["source_checked"] = json!(review.checked);
-    let passage = row["provenance"]["source_passage"].as_str().unwrap();
-    row["provenance"]["source_passage"] = json!(if kind == "fbt" {
-        format!("{passage}{FBT_PASSAGE}")
-    } else {
-        review.passage.to_owned()
-    });
-}
-
-/// A frozen Python file note, restating the adapted result `after` where `before` held
-/// Python's: each source line and its check date, changed table rows and the catalogue
-/// passage. The note's layout is Python's.
-pub fn file_note(kind: &str, note: &str, before: &Value, after: &Value) -> String {
-    let mut note = if kind == "fbt" {
-        statutory_fbt_text(note)
-    } else {
-        note.to_owned()
-    };
-    let lines = |result: &Value| -> String {
-        result["sources"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|url| {
-                format!(
-                    "- {} (checked {})",
-                    url.as_str().unwrap(),
-                    result["source_checked"].as_str().unwrap()
-                )
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
-    };
-    note = note.replace(&lines(before), &lines(after));
-    for section in ["amounts", "rates"] {
-        if let Some(rows) = before[section].as_object() {
-            for (key, old) in rows {
-                let new = &after[section][key];
-                if old != new {
-                    note = note.replace(
-                        &format!("| `{key}` | {} |", old.as_str().unwrap()),
-                        &format!("| `{key}` | {} |", new.as_str().unwrap()),
-                    );
-                }
-            }
-        }
-    }
-    let covered = "The engine's source check covered: ";
-    if kind == "resident_tax" {
-        let now = &australian_tax_calculators::engine::worksheet_catalogue()["resident_tax"];
-        for (old, new) in [
-            (
-                before["scope"].as_str().unwrap(),
-                now["scope"].as_str().unwrap(),
-            ),
-            (
-                "Income Tax Rates Act 1986, Schedule 7 Part I clause 1.",
-                &format!("{}.", now["source_passage"].as_str().unwrap()),
-            ),
-        ] {
-            note = note.replace(old, new);
-        }
-    }
-    if let Some(review) = review(kind)
-        && let Some(start) = note.find(covered)
+        .values_mut()
     {
-        let from = start + covered.len();
-        let end = from + note[from..].find(".\n").unwrap();
-        let passage = &note[from..end];
-        let replacement = if kind == "fbt" {
-            format!("{passage}{FBT_PASSAGE}")
-        } else {
-            review.passage.to_owned()
-        };
-        note.replace_range(from..end, &replacement);
+        *value = json!(format!(
+            "{} outside the listed worksheet scopes.",
+            value.as_str().unwrap().trim_end_matches('.')
+        ));
     }
-    note
+}
+
+pub fn disclaimer(text: &str) -> String {
+    let (head, rest) = text.split_once("# australian-tax-calculators\n\n").unwrap();
+    let (_, tail) = rest.split_once("\n\n# gst-review").unwrap();
+    let mut result = format!("{head}# australian-tax-calculators\n");
+    for (kind, entry) in australian_tax_calculators::engine::worksheet_catalogue()
+        .as_object()
+        .unwrap()
+    {
+        result.push_str(&format!("\n{kind}: {}", entry["scope"].as_str().unwrap()));
+    }
+    format!("{result}\n\n# gst-review{tail}")
 }
 
 /// 56afe0c (#602): the payday first-contribution hint names recommenced employment, as

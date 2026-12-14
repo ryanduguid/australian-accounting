@@ -43,7 +43,7 @@ For a potential security vulnerability, follow [SECURITY.md](SECURITY.md) rather
 
 ## Releases
 
-The Rust 1.0.0 binary is unreleased and has no publisher yet. [RELEASING.md](RELEASING.md)
+`.github/workflows/release-payday-super-checker.yml` releases the Rust 1.0.0 binary. [RELEASING.md](RELEASING.md)
 records how the Python releases through v0.2.2 were published and how to verify
 them. The product remains an experimental review aid, not a compliance
 determination.

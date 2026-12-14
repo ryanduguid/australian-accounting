@@ -33,6 +33,18 @@ fn sorted(value: &Value) -> Value {
     }
 }
 
+/// python-contracts.json holds outputs frozen at this engine version. A release
+/// changes only `engine_version`, which `frozen` checks against the crate.
+const FROZEN: &str = "1.0.0";
+
+fn frozen(mut output: Value) -> Value {
+    if let Some(version) = output.get_mut("engine_version") {
+        assert_eq!(*version, lodgment_calendar::VERSION);
+        *version = json!(FROZEN);
+    }
+    output
+}
+
 #[test]
 fn original_targeted_contracts() {
     let fixtures: Value =
@@ -46,7 +58,7 @@ fn original_targeted_contracts() {
         if let Some(error) = case["error"].as_str() {
             assert_eq!(actual.unwrap_err(), error, "case {index}");
         } else {
-            assert_eq!(actual.unwrap(), case["output"], "case {index}");
+            assert_eq!(frozen(actual.unwrap()), case["output"], "case {index}");
         }
     }
 }
@@ -56,10 +68,11 @@ fn original_seeded_and_targeted_fact_calendar_matrix() {
     let fixtures: Value =
         serde_json::from_str(include_str!("fixtures/python-contracts.json")).unwrap();
     assert_eq!(fixtures["matrix"].as_array().unwrap().len(), 17006);
+    let mut calendars = Sha256::new();
     for (index, case) in fixtures["matrix"].as_array().unwrap().iter().enumerate() {
         let mut request = fixtures["requests"][case[0].as_u64().unwrap() as usize].clone();
         request["facts"] = fixtures["fact_sets"][case[1].as_u64().unwrap() as usize].clone();
-        let actual = api::evaluate("due-dates", &request).unwrap();
+        let actual = frozen(api::evaluate("due-dates", &request).unwrap());
         let digest: String = Sha256::digest(serde_json::to_vec(&sorted(&actual)).unwrap())
             .iter()
             .map(|b| format!("{b:02x}"))
@@ -69,7 +82,29 @@ fn original_seeded_and_targeted_fact_calendar_matrix() {
             case[2].as_str().unwrap(),
             "matrix {index}: {request}\nactual: {actual}"
         );
+        let export = api::to_ics(&actual, "").unwrap();
+        let unknown: Vec<_> = actual["obligations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|row| row["status"] == "UNKNOWN")
+            .collect();
+        assert_eq!(export.unknown, unknown, "matrix {index}");
+        assert_eq!(export.ics.is_none(), actual["counts"]["DETERMINED"] == 0);
+        let bytes = export.ics.as_deref().unwrap_or_default().as_bytes();
+        calendars.update((bytes.len() as u64).to_be_bytes());
+        calendars.update(bytes);
     }
+    // From Python 0.2.0. See tests/fixtures/README.md for the framing.
+    let digest: String = calendars
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    assert_eq!(
+        digest,
+        "1c9e5a5fd43c68dbb3727d45ee9f6f4721be9fb3c8a10a4883501ba5f0a5b8af"
+    );
 }
 
 fn request() -> Value {
@@ -214,6 +249,18 @@ fn malformed_roll_requests_are_refused() {
     ] {
         assert_eq!(holidays::roll(&request).unwrap_err(), error);
     }
+}
+
+#[test]
+fn fact_descriptions_cover_every_fact_returned_by_the_calendar() {
+    let dates = api::evaluate("due-dates", &request()).unwrap();
+    let facts = dates["facts_used"].as_object().unwrap();
+    let meanings: BTreeMap<_, _> = lodgment_calendar::fact_meanings().collect();
+    assert_eq!(meanings.len(), facts.len());
+    for name in facts.keys() {
+        assert!(!meanings[name.as_str()].trim().is_empty(), "{name}");
+    }
+    assert!(meanings["on_fbt_client_list_by_21_may"].contains("21 May"));
 }
 
 #[test]

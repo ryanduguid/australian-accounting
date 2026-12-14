@@ -32,7 +32,7 @@ dependencies = [
 
 [[package]]
 name = "australian-tax-calculators"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "num-bigint",
  "num-integer",
@@ -363,7 +363,7 @@ dependencies = [
 
 [[package]]
 name = "solomons-sword"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "libc",
  "num-bigint",
@@ -385,7 +385,7 @@ dependencies = [
 
 [[package]]
 name = "the-exchequer-tally"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "libc",
  "num-bigint",

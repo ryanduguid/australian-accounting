@@ -8,6 +8,8 @@ license = "AGPL-3.0-or-later"
 repository = "https://github.com/ryanduguid/australian-accounting"
 homepage = "https://duguid.com.au/tools/wip-schedule/"
 publish = ["crates-io"]
+# This integration test reads fixtures outside the crate. Run it in the checkout.
+exclude = ["/tests/fuzz_corpus.rs"]
 
 [[bin]]
 name = "wip-tally"
@@ -28,11 +30,11 @@ libc = "0.2"
 lto = true
 codegen-units = 1
 
-# Asset names the release workflow will publish once release-policy has a Rust
-# binary family; see the root README.
+# The assets release-the-wip-tally.yml publishes through release-policy's
+# release-binary.yml: the executable sits at each archive's top level.
 [package.metadata.binstall]
 pkg-url = "{ repo }/releases/download/{ name }/v{ version }/{ name }-{ version }-{ target }{ archive-suffix }"
-bin-dir = "{ name }-{ version }-{ target }/{ bin }{ binary-ext }"
+bin-dir = "{ bin }{ binary-ext }"
 pkg-fmt = "tgz"
 
 [package.metadata.binstall.overrides.x86_64-pc-windows-msvc]

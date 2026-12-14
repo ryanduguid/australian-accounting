@@ -1,6 +1,6 @@
 # Company tax and franking checks
 
-The Exchequer Tally 1.0.0 is a standalone Rust binary. It replaces the Python
+The Exchequer Tally 1.0.1 is a standalone Rust binary. It replaces the Python
 `the-exchequer-tally` 0.2.0 package and its `edwinnixon` import API.
 
 ## Build and check
@@ -17,7 +17,7 @@ cargo test --locked
 The toolchain is pinned in `rust-toolchain.toml`. The executable is
 `target/release/the-exchequer-tally` (`.exe` on Windows). Add that directory to
 PATH or copy the executable to a directory on PATH. No Python runtime is needed.
-`--version` prints `the-exchequer-tally 1.0.0`. PyPI still provides the
+`--version` prints `the-exchequer-tally 1.0.1`. PyPI still provides the
 historical Python release; `pip install` does not install this binary.
 
 ## Original commands
@@ -177,6 +177,9 @@ and is exempt from the accounting decimal-field ceilings. The 8 MiB JSON limit
 still applies. JSON nesting follows serde_json's recursion limit.
 
 ## Integration and releases
+
+Install this source with `cargo install --locked --path .`. See the
+[crates.io release checks](https://github.com/ryanduguid/australian-accounting/blob/main/docs/crates-io.md) before publishing.
 
 The MCP application consumes 6 other Python engines and has never imported
 this engine. Its current tools and pins remain unchanged. When a Rust MCP server

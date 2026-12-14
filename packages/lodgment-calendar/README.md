@@ -11,7 +11,7 @@ The native Rust candidate provides standalone `lodgment-calendar due-dates` and
 
 The published Python distribution `lodgment-calendar`, import package `lodgmentcalendar`,
 remains the supported library whilst the MCP consumer is being ported. The examples below
-describe that library. The Rust candidate runs independently of Python and is not released.
+describe that library. The Rust release, from 1.0.1, runs independently of Python.
 
 **Package lifecycle:** published. Install `lodgment-calendar` from PyPI with
 `pip install lodgment-calendar`; see [release notes](RELEASE_NOTES.md).
