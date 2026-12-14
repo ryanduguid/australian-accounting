@@ -5,6 +5,7 @@
 //! The rate of return, the accruals and their allocation to income years.
 
 use super::*;
+use crate::engine::income_year as label;
 
 pub(super) fn sign(v: &Decimal) -> Calc<i8> {
     Ok(if v.is_zero() {
@@ -97,10 +98,6 @@ pub(super) fn rounded(parts: &[Decimal]) -> Calc<Vec<Decimal>> {
 pub(super) fn income_year(day: i64) -> i64 {
     let (y, m, _) = dates::to_civil(day);
     if m >= 7 { y } else { y - 1 }
-}
-
-pub(super) fn label(first: i64) -> String {
-    format!("{first}-{:02}", (first + 1) % 100)
 }
 
 /// Days of `from..=to` in each income year, from the first.
