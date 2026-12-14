@@ -153,7 +153,7 @@ pub(crate) fn dict_get<'a>(mapping: &'a Json, key: &Json) -> R<Option<&'a Json>>
 }
 
 /// `', '.join(value)`.
-fn join(value: &Json) -> R<S> {
+pub(crate) fn join(value: &Json) -> R<S> {
     let items = iterate(value).map_err(|_| type_error("can only join an iterable"))?;
     let mut out = Vec::new();
     for (i, item) in items.iter().enumerate() {

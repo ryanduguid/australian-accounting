@@ -6,35 +6,13 @@
 //! parts of argparse the adapter's own command line does not use. Every test
 //! fixes an 80-column terminal and plain output, so the expected text is the
 //! text Python 3.15's argparse writes under the same settings.
-use std::sync::Once;
+mod support;
 
 use lodgeit_calculator_adapter::argparse::{
     Action, Exit, Get, Namespace, Nargs, Parser, Value, format_help,
 };
 use lodgeit_calculator_adapter::argtheme::PLAIN;
-
-fn setup() {
-    static ONCE: Once = Once::new();
-    // SAFETY: every test in this file sets the same values before reading any,
-    // and std's environment functions hold a lock.
-    ONCE.call_once(|| unsafe {
-        std::env::set_var("PYTHON_COLORS", "0");
-        std::env::set_var("COLUMNS", "80");
-        std::env::set_var("LINES", "24");
-    });
-}
-
-fn args(items: &[&str]) -> Vec<String> {
-    items.iter().map(|s| s.to_string()).collect()
-}
-
-fn parse(p: &Parser, items: &[&str]) -> Namespace {
-    setup();
-    match p.parse(&args(items)) {
-        Ok(ns) => ns,
-        Err(exit) => panic!("{items:?} was refused: {exit:?}"),
-    }
-}
+use support::{args, parse, setup};
 
 /// The message after "prog: error: " for a refused command line.
 fn refusal(p: &Parser, items: &[&str]) -> String {

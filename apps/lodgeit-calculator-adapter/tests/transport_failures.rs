@@ -17,6 +17,8 @@
 //! `SystemExit`, `TypeError`, `RuntimeError`) raised by a read or a close (a
 //! Rust read can only return `io::Error`).
 
+mod support;
+
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::io::{self, Read, Write};
@@ -29,6 +31,7 @@ use lodgeit_calculator_adapter::errors::{DISALLOWED_TARGET, TRANSPORT};
 use lodgeit_calculator_adapter::pyjson::Json;
 use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::transport::{Call, Connection, Dial, Raised, RawResponse, request};
+use support::text;
 
 const URL: &str = "http://127.0.0.1:9/v1/calculators";
 const CANARY: &str = "fabricated-private-canary";
@@ -283,10 +286,6 @@ fn assert_unavailable(outcome: &Outcome) {
 
 fn pauses(attempts: usize) -> Vec<f64> {
     (1..attempts).map(|attempt| 0.01 * attempt as f64).collect()
-}
-
-fn text(points: &[u32]) -> String {
-    points.iter().filter_map(|&cp| char::from_u32(cp)).collect()
 }
 
 fn error_of(run: Run) -> (Exc, Rc<Log>, Vec<f64>) {

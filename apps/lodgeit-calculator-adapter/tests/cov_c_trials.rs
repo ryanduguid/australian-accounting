@@ -2,16 +2,15 @@
 //! one in a single field. Where the port reads a field as Python's
 //! `Decimal(value)` or `json.loads(text)` does, the expected value or error is
 //! CPython 3.15's for the same input.
+mod support;
+
 use lodgeit_calculator_adapter::pyjson::{self, Json};
 use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::pyvalue::dumps_line;
 use lodgeit_calculator_adapter::trials::div7a::{Case, load_cases};
+use support::text;
 
 const CASES: &str = include_str!("../fixtures/div7a-cases.json");
-
-fn text(points: &[u32]) -> String {
-    points.iter().filter_map(|&cp| char::from_u32(cp)).collect()
-}
 
 /// The packaged file with the first case's `name` set to `value`.
 fn with_field(name: &str, value: Json) -> Result<Vec<Case>, Exc> {

@@ -4,6 +4,8 @@
 //! `contract.check_period` and `contract.load` on unusual snapshots. Each
 //! expected value is what the retired Python `lodgeitadapter.contract`
 //! returned or raised under CPython 3.15.
+mod support;
+
 use std::path::PathBuf;
 
 use lodgeit_calculator_adapter::contract::{self, Contract};
@@ -11,21 +13,8 @@ use lodgeit_calculator_adapter::errors::CONTRACT;
 use lodgeit_calculator_adapter::pyjson::{self, Json};
 use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::pypath::PyPath;
-
-fn pts(text: &str) -> Vec<u32> {
-    text.chars().map(u32::from).collect()
-}
-
-fn text(points: &[u32]) -> String {
-    points.iter().filter_map(|&cp| char::from_u32(cp)).collect()
-}
-
-fn refusal<T>(result: Result<T, Exc>) -> (&'static str, String) {
-    match result {
-        Ok(_) => panic!("expected a refusal"),
-        Err(error) => (error.class, text(&error.text)),
-    }
-}
+use support::pts;
+use support::refusal;
 
 fn with_periods(supported: &str) -> Contract {
     let calculators = format!(r#"{{"c": {{"supported_periods": {supported}}}}}"#);

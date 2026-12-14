@@ -7,6 +7,8 @@
 //! pins. Everything here runs offline against a loopback stub this file
 //! starts itself.
 
+mod support;
+
 use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -27,6 +29,7 @@ use lodgeit_calculator_adapter::evidence;
 use lodgeit_calculator_adapter::pyjson::{self, Json, Layout, Numbers, PyStr};
 use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::trials::{Evaluation, Money, compare_values, div7a, fano, fbt};
+use support::{pts, text};
 
 const HOST: &str = "https://fbt-calculator-api-qkp3j5bjnq-ts.a.run.app";
 const DIV7A: &str = "urn:sbrm:calculator:div7a:at";
@@ -177,14 +180,6 @@ fn serve(stream: TcpStream, shared: &Mutex<Shared>) {
 }
 
 // -- helpers ----------------------------------------------------------------
-
-fn pts(text: &str) -> Vec<u32> {
-    text.chars().map(u32::from).collect()
-}
-
-fn text(points: &[u32]) -> String {
-    points.iter().filter_map(|&cp| char::from_u32(cp)).collect()
-}
 
 fn texts(points: &[Vec<u32>]) -> Vec<String> {
     points.iter().map(|p| text(p)).collect()

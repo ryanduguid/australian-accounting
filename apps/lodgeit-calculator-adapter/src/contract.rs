@@ -186,19 +186,7 @@ impl Contract {
         if accepted {
             return Ok(());
         }
-        let mut joined: S = Vec::new();
-        for (i, member) in iterate(supported)?.iter().enumerate() {
-            let Json::Str(text) = member else {
-                return Err(type_error(&format!(
-                    "sequence item {i}: expected str instance, {} found",
-                    type_name(member)
-                )));
-            };
-            if i > 0 {
-                joined.extend(pts(", "));
-            }
-            joined.extend(text.code_points());
-        }
+        let mut joined = crate::client::join(supported)?;
         if joined.is_empty() {
             joined = pts("nothing recorded");
         }
@@ -569,7 +557,6 @@ pub fn compare(contract: &Contract, live_listing: &[Json]) -> R<Vec<S>> {
             " does not record"
         ));
     }
-    let recorded_set = py_set(&contract.calculators)?;
     for uri in sorted_difference(&recorded_set, &live_set)? {
         findings.push(p!(
             "snapshot ",
@@ -579,10 +566,7 @@ pub fn compare(contract: &Contract, live_listing: &[Json]) -> R<Vec<S>> {
             ", which live no longer lists"
         ));
     }
-    let recorded_keys: HashSet<Key> = py_set(&contract.calculators)?
-        .into_iter()
-        .map(|(k, _)| k)
-        .collect();
+    let recorded_keys: HashSet<Key> = recorded_set.into_iter().map(|(k, _)| k).collect();
     let mut shared: Vec<&(S, &Json)> = live
         .iter()
         .filter(|(u, _)| recorded_keys.contains(&Key::Str(u.clone())))

@@ -8,8 +8,10 @@
 //! CPython 3.15.0 on Linux with the transport replaced by the same 200
 //! reply; the OpenAPI and depreciation-range checks are the port's own.
 
+mod support;
+
 use std::cell::RefCell;
-use std::io::{self, Read, Write};
+use std::io;
 use std::rc::Rc;
 
 use lodgeit_calculator_adapter::client::{Client, Outcome, Status};
@@ -19,45 +21,18 @@ use lodgeit_calculator_adapter::errors::CONTRACT;
 use lodgeit_calculator_adapter::pyjson::{Json, PyStr};
 use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::transport::{Connection, Dial};
+use support::Canned;
+use support::{pts, text};
 
 const RANGE: &str = "urn:sbrm:calculator:depreciation:range";
 const UNSCOPED: &str = "urn:sbrm:period:depreciation:unscoped";
 const GOOD: &str = r#"{"manifest": {"m": 1}, "advisory": {"notes": ["n"]}, "a": "1.5"}"#;
-
-fn pts(text: &str) -> Vec<u32> {
-    text.chars().map(u32::from).collect()
-}
-
-fn text(points: &[u32]) -> String {
-    points.iter().filter_map(|&cp| char::from_u32(cp)).collect()
-}
 
 /// One 200 reply with this body for each dial, in order; each request line
 /// is recorded.
 struct Replies {
     bodies: Vec<Vec<u8>>,
     sent: Vec<Rc<RefCell<Vec<u8>>>>,
-}
-
-struct Scripted {
-    input: io::Cursor<Vec<u8>>,
-    sent: Rc<RefCell<Vec<u8>>>,
-}
-
-impl Read for Scripted {
-    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        self.input.read(buf)
-    }
-}
-
-impl Write for Scripted {
-    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-        self.sent.borrow_mut().extend_from_slice(buf);
-        Ok(buf.len())
-    }
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
 }
 
 impl Dial for Replies {
@@ -71,8 +46,8 @@ impl Dial for Replies {
         input.extend_from_slice(&body);
         let sent = Rc::default();
         self.sent.push(Rc::clone(&sent));
-        Ok(Box::new(Scripted {
-            input: io::Cursor::new(input),
+        Ok(Box::new(Canned {
+            reply: io::Cursor::new(input),
             sent,
         }))
     }

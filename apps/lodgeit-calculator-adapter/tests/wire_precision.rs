@@ -8,6 +8,8 @@
 //! value that has been decoded again, because a round trip through floats
 //! would hide exactly the defect these tests exist to catch.
 
+mod support;
+
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -22,6 +24,7 @@ use lodgeit_calculator_adapter::decimal::Decimal;
 use lodgeit_calculator_adapter::dial::{self, Net};
 use lodgeit_calculator_adapter::pyjson::{self, Json, Layout};
 use lodgeit_calculator_adapter::wire::{dumps, format_number, parse_decimal};
+use support::{pts, text};
 
 // -- the loopback stub (conftest.py's `stub` and `stub_config`) -------------
 
@@ -160,14 +163,6 @@ fn serve(stream: TcpStream, shared: &Mutex<Shared>) {
 }
 
 // -- helpers ----------------------------------------------------------------
-
-fn pts(text: &str) -> Vec<u32> {
-    text.chars().map(u32::from).collect()
-}
-
-fn text(points: &[u32]) -> String {
-    points.iter().filter_map(|&cp| char::from_u32(cp)).collect()
-}
 
 fn dec(literal: &str) -> Decimal {
     Decimal::parse_exact(literal).expect("a decimal literal")

@@ -149,15 +149,7 @@ fn answer() -> Json {
 
 /// The pass against `stub`, with how many requests it had seen at each pause.
 fn pass(stub: &Stub) -> (live::Pass, Vec<usize>) {
-    let config = AdapterConfig {
-        enabled: true,
-        base_url: Some(stub.base_url.clone()),
-        allow_loopback: true,
-        max_attempts: BigInt::from(1),
-        ..AdapterConfig::default()
-    }
-    .checked()
-    .expect("a loopback config");
+    let config = to_stub(stub).checked().expect("a loopback config");
     let contract = contract::load("lodgeit-calculators", None).expect("the snapshot loads");
     let mut net = Net;
     let mut sleep = dial::sleep;
