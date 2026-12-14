@@ -258,7 +258,13 @@ fn a_study_loan_outside_schedule_8_is_refused() {
 #[test]
 fn the_largest_net_searched_with_a_study_loan_stays_within_the_amount_limit() {
     let net = "333333333300.00";
-    match api::evaluate_coded(COMMAND, &with_loan(net, "quarterly", 2, "2026-27")) {
+    assert_gross_within_limit(&with_loan(net, "quarterly", 2, "2026-27"));
+}
+
+/// The gross for `facts` is at most the amount limit, or the net is refused
+/// as having no unique gross.
+fn assert_gross_within_limit(facts: &Value) {
+    match api::evaluate_coded(COMMAND, facts) {
         Ok(result) => {
             let gross = d(result["amounts"]["gross_pay"].as_str().unwrap());
             assert!(gross.le(&d("1000000000000")).unwrap());
@@ -345,19 +351,7 @@ fn inputs_outside_the_search_are_refused() {
 #[test]
 fn the_largest_net_searched_still_grosses_up_within_the_amount_limit() {
     let net = "499999999974.00";
-    let result = api::evaluate_coded(COMMAND, &input(net, "quarterly", 2, "2026-27"));
-    let gross = match result {
-        Ok(result) => d(result["amounts"]["gross_pay"].as_str().unwrap()),
-        Err(refusal) => {
-            assert_eq!(
-                refusal.code, "payg.gross_up_not_unique",
-                "{}",
-                refusal.message
-            );
-            return;
-        }
-    };
-    assert!(gross.le(&d("1000000000000")).unwrap());
+    assert_gross_within_limit(&input(net, "quarterly", 2, "2026-27"));
 }
 
 #[test]
