@@ -17,7 +17,9 @@
 use serde_json::{Value, json};
 
 use super::business_capital::year_first;
-use super::{Arg, Result, date_arg, flag, int, money, rate, refuse, result, scope, signed_money};
+use super::{
+    Arg, Result, condition, date_arg, flag, int, money, rate, refuse, result, scope, signed_money,
+};
 
 mod business;
 use crate::dates;
@@ -133,10 +135,6 @@ fn optional_facts<'a>(
         }
     }
     Ok(args.optional)
-}
-
-fn condition(id: &str, authority: &str, met: bool) -> Value {
-    json!({"condition": id, "authority": authority, "met": met})
 }
 
 /// The facts every test reads, checked against each other and the year.

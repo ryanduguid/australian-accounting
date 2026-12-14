@@ -983,6 +983,21 @@ fn flag(value: &Arg, name: &str) -> Result<bool> {
     }
 }
 
+/// One condition row.
+#[cfg(feature = "full")]
+fn condition(id: &str, authority: &str, met: bool) -> Value {
+    json!({"condition": id, "authority": authority, "met": met})
+}
+
+/// The ids of the rows not met.
+#[cfg(feature = "full")]
+fn failing(rows: &[Value]) -> Vec<Value> {
+    rows.iter()
+        .filter(|row| row["met"] == json!(false))
+        .map(|row| row["condition"].clone())
+        .collect()
+}
+
 fn cents(value: Decimal) -> Calc<Decimal> {
     value.quantize(-2, Rounding::HalfUp)
 }

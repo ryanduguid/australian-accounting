@@ -13,8 +13,8 @@ use serde_json::{Value, json};
 
 use super::business_capital::year_first;
 use super::{
-    Arg, Result, Step, date_arg, derived_result, flag, int, money, precise, py_max, rate, refuse,
-    scope, step,
+    Arg, Result, Step, condition, date_arg, derived_result, failing, flag, int, money, precise,
+    py_max, rate, refuse, scope, step,
 };
 use crate::dates;
 use crate::decimal::Decimal;
@@ -454,11 +454,6 @@ fn gst_steps(consideration: &Decimal, base: &Step, eligible: bool) -> Result<[St
     Ok([margin, with, without, gst])
 }
 
-/// One condition row.
-fn condition(id: &str, authority: &str, met: bool) -> Value {
-    json!({"condition": id, "authority": authority, "met": met})
-}
-
 const APPLIES: [&str; 2] = [
     "The margin scheme applies: the recipient's acquisition is not a creditable acquisition, so it cannot claim an input tax credit for it (GST Act s 75-20).",
     "The recipient can apply the margin scheme to its own later taxable supply of the interest: an acquisition through a taxable supply under the margin scheme is not ineligible (s 75-5(3)(a)).",
@@ -510,11 +505,7 @@ pub fn gst_margin_scheme(args: &MarginSchemeArgs) -> Result<Value> {
     let year = scope(args.scope_confirmed, args.year, KIND)?;
     let (rows, acquisition) = conditions(args)?;
     let consideration = money(args.consideration)?;
-    let failing: Vec<Value> = rows
-        .iter()
-        .filter(|row| row["met"] == json!(false))
-        .map(|row| row["condition"].clone())
-        .collect();
+    let failing = failing(&rows);
     let eligible = failing.is_empty();
     let (steps, rule) = precise(|| {
         let (base, rule) = base_step(args, acquisition, &year)?;

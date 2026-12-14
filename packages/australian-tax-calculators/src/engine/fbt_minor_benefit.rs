@@ -12,7 +12,7 @@
 
 use serde_json::{Value, json};
 
-use super::{Arg, Result, d, fbt_year, flag, money, rate, refuse, result};
+use super::{Arg, Result, condition, d, failing, fbt_year, flag, money, rate, refuse, result};
 use crate::decimal::Decimal;
 
 const KIND: &str = "fbt_minor_benefit_check";
@@ -80,11 +80,6 @@ const OTHER_TOTAL: &str = "FBTAA s 58P(1)(f)(iii): the sum of the notional taxab
 const DIFFICULTY: &str = "FBTAA s 58P(1)(f)(iv): the practical difficulty for the employer in working out the notional taxable values of the benefit and any associated benefits that are not car benefits";
 const UNEXPECTED: &str = "FBTAA s 58P(1)(f)(v)(A): whether the benefit was provided to help the employee deal with an unexpected event";
 const REWARD: &str = "FBTAA s 58P(1)(f)(v)(B): whether the benefit was provided otherwise than wholly or principally as a reward for services rendered or to be rendered";
-
-/// One condition row.
-fn condition(id: &str, authority: &str, met: bool) -> Value {
-    json!({"condition": id, "authority": authority, "met": met})
-}
 
 /// One s 58P(1)(f) criterion: the fact stated and which way it weighs.
 fn criterion(id: &str, authority: &str, stated: Value, weighs: &str) -> Value {
@@ -251,11 +246,7 @@ pub fn fbt_minor_benefit_check(args: &MinorBenefitArgs) -> Result<Value> {
     let value = money(args.notional_taxable_value)?;
     let rows = conditions(args, category, &value)?;
     let criteria = criteria(args)?;
-    let failing: Vec<Value> = rows
-        .iter()
-        .filter(|row| row["met"] == json!(false))
-        .map(|row| row["condition"].clone())
-        .collect();
+    let failing = failing(&rows);
     let (exempt, reason) = screen(!failing.is_empty(), &criteria);
     let rates = vec![rate("minor_benefit_threshold", "300")];
     let out = result(

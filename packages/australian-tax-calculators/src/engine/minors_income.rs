@@ -17,7 +17,9 @@ use serde_json::{Map, Value, json};
 
 use super::lump_sum_arrears::scale_tax;
 use super::stated;
-use super::{Arg, Result, d, flag, int, lookup, money, precise, py_max, py_min, rate, refuse};
+use super::{
+    Arg, Result, condition, d, flag, int, lookup, money, precise, py_max, py_min, rate, refuse,
+};
 use super::{result, scope, whole_dollars};
 use crate::decimal::{Decimal, Rounding};
 use crate::metadata as meta;
@@ -508,10 +510,6 @@ const STEPS: [(&str, &str); 6] = [
         "tax_on_other_income + tax_on_eligible_income, before tax offsets and levies (ITAA 1997 s 4-10(3) step 2)",
     ),
 ];
-
-fn condition(id: &str, authority: &str, met: bool) -> Value {
-    json!({"condition": id, "authority": authority, "met": met})
-}
 
 /// The conditions for a prescribed person, the rule and the authorities.
 fn explain(
