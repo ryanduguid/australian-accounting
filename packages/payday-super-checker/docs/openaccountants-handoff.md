@@ -78,5 +78,5 @@ estimate. The outdated Agent Skills export would have marked the quarter as paid
 - What to do about the late contributions, including any voluntary disclosure. The
   estimate range depends on facts the checker does not have.
 
-`tests/test_openaccountants_handoff.py` reruns this case against the engine in this
+`the_openaccountants_handoff_matches_the_engine_run` in `tests/docs.rs` reruns this case against the engine in this
 directory and checks the figures above.
