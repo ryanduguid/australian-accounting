@@ -144,26 +144,3 @@ pub(super) fn read_lines<T>(
         .map(|(i, v)| parse(v, i + 1))
         .collect()
 }
-
-/// `given`, an object of booleans whose first `needed` facts are all stated
-/// true; refused with `invalid` when it is not an object, or with `missing`
-/// naming the facts not stated, after `Not computed: {basis}`.
-pub(super) fn check_facts(
-    given: &Arg,
-    facts: &[(&str, &'static str)],
-    needed: usize,
-    invalid: &'static str,
-    missing: &'static str,
-    basis: &str,
-) -> Result<()> {
-    let Arg::Json(Value::Object(fields)) = given else {
-        return refuse(invalid, "facts must be an object of booleans.");
-    };
-    match unstated(fields, facts, needed)? {
-        None => Ok(()),
-        Some(text) => refuse(
-            missing,
-            format!("Not computed: {basis}; not stated: {text}."),
-        ),
-    }
-}

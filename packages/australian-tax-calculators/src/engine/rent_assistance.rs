@@ -133,14 +133,21 @@ pub struct RentAssistanceArgs<'a> {
 }
 
 fn facts(given: &Arg) -> Result<()> {
-    stated::check_facts(
-        given,
-        &FACTS,
-        FACTS.len(),
-        "rent_assistance.facts_invalid",
-        "rent_assistance.facts_not_stated",
-        "the worksheet covers only the stated case",
-    )
+    let Arg::Json(Value::Object(fields)) = given else {
+        return refuse(
+            "rent_assistance.facts_invalid",
+            "facts must be an object of booleans.",
+        );
+    };
+    match stated::unstated(fields, &FACTS, FACTS.len())? {
+        None => Ok(()),
+        Some(missing) => refuse(
+            "rent_assistance.facts_not_stated",
+            format!(
+                "Not computed: the worksheet covers only the stated case; not stated: {missing}."
+            ),
+        ),
+    }
 }
 
 fn period(given: &Arg) -> Result<&'static Indexed> {

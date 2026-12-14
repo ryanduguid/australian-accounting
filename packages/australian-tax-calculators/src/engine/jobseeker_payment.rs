@@ -104,14 +104,21 @@ fn period(given: &Arg) -> Result<&'static [&'static str; 3]> {
 }
 
 fn facts(given: &Arg) -> Result<()> {
-    stated::check_facts(
-        given,
-        &FACTS,
-        FACTS.len(),
-        "jobseeker_payment.facts_invalid",
-        "jobseeker_payment.facts_not_stated",
-        "the worksheet covers only the stated case",
-    )
+    let Arg::Json(Value::Object(fields)) = given else {
+        return refuse(
+            "jobseeker_payment.facts_invalid",
+            "facts must be an object of booleans.",
+        );
+    };
+    match stated::unstated(fields, &FACTS, FACTS.len())? {
+        None => Ok(()),
+        Some(missing) => refuse(
+            "jobseeker_payment.facts_not_stated",
+            format!(
+                "Not computed: the worksheet covers only the stated case; not stated: {missing}."
+            ),
+        ),
+    }
 }
 
 /// How the partner's income counts: none (single), over a partner income

@@ -99,14 +99,24 @@ fn count(given: &Arg, name: &str) -> Result<i64> {
 }
 
 fn facts(given: &Arg) -> Result<()> {
-    stated::check_facts(
-        given,
-        &FACTS,
-        FACTS.len(),
-        "ftb_part_a.facts_invalid",
-        "ftb_part_a.facts_not_stated",
-        "the worksheet covers only the stated case",
-    )
+    let missing = match given {
+        Arg::Json(Value::Object(fields)) => stated::unstated(fields, &FACTS, FACTS.len())?,
+        _ => {
+            return refuse(
+                "ftb_part_a.facts_invalid",
+                "facts must be an object of booleans.",
+            );
+        }
+    };
+    if let Some(missing) = missing {
+        return refuse(
+            "ftb_part_a.facts_not_stated",
+            format!(
+                "Not computed: the worksheet covers only the stated case; not stated: {missing}."
+            ),
+        );
+    }
+    Ok(())
 }
 
 struct Rates {
