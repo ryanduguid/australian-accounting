@@ -178,10 +178,6 @@ impl Dataset {
     }
 
     pub fn get(&self, name: &str) -> Result<&BusinessType, Failure> {
-        let exact = self.search(name, true);
-        if exact.len() == 1 {
-            return Ok(exact[0]);
-        }
         let partial = self.search(name, false);
         match partial.len() {
             1 => Ok(partial[0]),
