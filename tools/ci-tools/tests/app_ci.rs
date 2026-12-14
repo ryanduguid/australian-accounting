@@ -5,6 +5,8 @@
 //! `ci-tools app-ci`, with the application selection, merge and gate cases
 //! that exercised `.github/ci/app_ci.py`.
 
+mod common;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -16,41 +18,12 @@ use ci_tools::app_ci::{
 };
 use ci_tools::crates::{Stop, crates, linked};
 use ci_tools::package::SHARED_PATHS;
+use common::{git, repo, write};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
 fn strings(items: &[&str]) -> Vec<String> {
     items.iter().map(|item| (*item).to_owned()).collect()
-}
-
-fn git(cwd: &Path, args: &[&str]) -> Vec<u8> {
-    let done = Command::new("git")
-        .args(args)
-        .current_dir(cwd)
-        .envs([
-            ("GIT_AUTHOR_NAME", "t"),
-            ("GIT_AUTHOR_EMAIL", "t@example.invalid"),
-            ("GIT_COMMITTER_NAME", "t"),
-            ("GIT_COMMITTER_EMAIL", "t@example.invalid"),
-        ])
-        .output()
-        .unwrap();
-    assert!(
-        done.status.success(),
-        "{}",
-        String::from_utf8_lossy(&done.stderr)
-    );
-    done.stdout
-}
-
-fn write(root: &Path, path: &str, text: &str) {
-    let path = root.join(path);
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(path, text).unwrap();
 }
 
 /// Exit code, stdout and stderr of `app-ci <args>` on `root` with `env`.

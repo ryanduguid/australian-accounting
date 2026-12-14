@@ -7,10 +7,13 @@
 //! the jobs `app-ci` selects keep their guards. The command's own behaviour is
 //! tested in ryanduguid/release-policy. Moved from tests/test_ci_gates.py.
 
+mod common;
+
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use ci_tools::app_ci::{PATH_JOBS, SELECTED_JOBS};
+use common::workflow;
 use regex::Regex;
 
 /// Each aggregate that branch protection requires or can require, or that a
@@ -46,10 +49,6 @@ const CONDITIONAL: &str = r"^\$\{\{\s*matrix\.\w+\s*==\s*'(?:[^']|'')*'\s*&&\s*'
 
 fn workflows() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows")
-}
-
-fn workflow(name: &str) -> String {
-    std::fs::read_to_string(workflows().join(name)).unwrap()
 }
 
 /// Every workflow file, by name, in name order.

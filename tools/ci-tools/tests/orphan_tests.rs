@@ -6,11 +6,14 @@
 //! (tests/test_orphan_tests.py): every test file and crate runs in some
 //! workflow step.
 
+mod common;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::Command;
 
 use ci_tools::orphans::{self, Stop};
+use common::{Closed, repo};
 use regex::Regex;
 use tempfile::TempDir;
 
@@ -951,14 +954,10 @@ fn stops_outside_the_grammar() {
     }
 }
 
-fn repository() -> std::path::PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
 #[test]
 fn every_change_runs_the_check() {
     let workflow =
-        std::fs::read_to_string(repository().join(".github/workflows/boundaries.yml")).unwrap();
+        std::fs::read_to_string(repo().join(".github/workflows/boundaries.yml")).unwrap();
     let job = Regex::new(r"(?ms)^  ci-tools:\n(.*?)^  \S").unwrap();
     let job = &job.captures(&workflow).unwrap()[1];
     assert!(job.contains("        working-directory: tools/ci-tools\n"));
@@ -1587,17 +1586,4 @@ fn a_path_that_is_not_utf8_fails() {
             "ci-tools: git ls-files: a path is not UTF-8\n".into()
         )
     );
-}
-
-/// A stream that refuses every write.
-struct Closed;
-
-impl std::io::Write for Closed {
-    fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
-        Err(std::io::Error::other("closed"))
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
 }
