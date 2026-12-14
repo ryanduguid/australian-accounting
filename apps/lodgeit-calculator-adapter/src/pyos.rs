@@ -94,20 +94,18 @@ fn isdir(path: &str) -> bool {
 /// `Path(path).mkdir(parents=True, exist_ok=True)`.
 pub fn makedirs(path: &crate::pypath::PyPath) -> Result<(), OsError> {
     let text = path.display();
-    match std::fs::create_dir(&text) {
+    let mut result = std::fs::create_dir(&text);
+    // A path that is its own parent is not retried; its error is raised
+    // below, as `isdir` is false for a path that is not there.
+    if let Err(error) = &result
+        && error.kind() == io::ErrorKind::NotFound
+        && path.parent().display() != text
+    {
+        makedirs(&path.parent())?;
+        result = std::fs::create_dir(&text);
+    }
+    match result {
         Ok(()) => Ok(()),
-        // A path that is its own parent is not retried; its error is raised
-        // below, as `isdir` is false for a path that is not there.
-        Err(error)
-            if error.kind() == io::ErrorKind::NotFound && path.parent().display() != text =>
-        {
-            makedirs(&path.parent())?;
-            match std::fs::create_dir(&text) {
-                Ok(()) => Ok(()),
-                Err(_) if isdir(&text) => Ok(()),
-                Err(error) => Err(OsError::new(&error, Some(&text), Style::Native)),
-            }
-        }
         Err(_) if isdir(&text) => Ok(()),
         Err(error) => Err(OsError::new(&error, Some(&text), Style::Native)),
     }
