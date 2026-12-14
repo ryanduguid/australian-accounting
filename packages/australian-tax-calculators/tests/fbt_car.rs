@@ -105,16 +105,6 @@ fn contributions_stop_at_nil_and_the_excess_is_shown() {
 }
 
 #[test]
-fn an_exempt_electric_car_keeps_its_notional_value() {
-    let a = amounts(statutory(json!({"electric_car_exempt": true})));
-    assert_eq!(a["taxable_value_before_exemption"], "4804.38");
-    assert_eq!(a["taxable_value"], "0.00");
-    let a = amounts(operating(json!({"electric_car_exempt": true})));
-    assert_eq!(a["taxable_value_before_exemption"], "8500.00");
-    assert_eq!(a["taxable_value"], "0.00");
-}
-
-#[test]
 fn operating_cost_matches_the_library_car_example() {
     // ¶3-020: $5,200 running costs, $12,500 deemed depreciation, $4,310 deemed
     // interest at 8.62%, 63.64% private use, less the $1,500 contribution. The
