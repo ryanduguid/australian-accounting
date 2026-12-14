@@ -67,22 +67,8 @@ fn spaced_abn(abn: &str) -> String {
 
 /// A YYYY-MM-DD date in words, as the ATO writes one: 1 July 2024.
 fn long_date(date: &str) -> String {
-    const MONTHS: [&str; 12] = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-    ];
     let (y, m, d) = dates::to_civil(dates::parse(date).expect("a checked date"));
-    format!("{d} {} {y}", MONTHS[(m - 1) as usize])
+    format!("{d} {} {y}", dates::MONTHS[(m - 1) as usize])
 }
 
 /// A condition the data cannot settle, or one the inputs settle.
