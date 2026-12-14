@@ -7,7 +7,7 @@
 //! The data is `data/acnc-register.jsonl`, built from the dataset by
 //! `examples/acnc_register.rs`; its first line records the copy it came from.
 //! A copy more than `MAX_AGE_DAYS` older than the check date is refused.
-use crate::api::Refusal;
+use crate::api::{Refusal, refusal};
 use crate::dates;
 use crate::dgr::abn_digits;
 use crate::engine;
@@ -113,10 +113,6 @@ pub(crate) fn parse_register(text: &str) -> Register {
         header,
         entries,
     }
-}
-
-fn refusal<T>(code: &'static str, message: String) -> Result<T, Refusal> {
-    Err(Refusal::new(code, message))
 }
 
 /// The input's ABNs, checked, and its check date.

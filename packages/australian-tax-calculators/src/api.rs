@@ -93,7 +93,7 @@ pub(crate) fn signal(signal: crate::decimal::Signal) -> Refusal {
     Refusal::new(signal.code(), format!("decimal.{}", signal.name()))
 }
 
-fn refusal<T>(code: &'static str, message: impl Into<String>) -> Result<T> {
+pub(crate) fn refusal<T>(code: &'static str, message: impl Into<String>) -> Result<T> {
     Err(Refusal::new(code, message))
 }
 
