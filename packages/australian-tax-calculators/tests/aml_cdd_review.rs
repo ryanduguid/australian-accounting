@@ -11,11 +11,25 @@ fn run(input: &Value) -> Value {
     api::evaluate("aml-cdd-review", input).unwrap()
 }
 
-fn code(input: &Value) -> String {
+fn code(input: &Value) -> &'static str {
     api::evaluate_coded("aml-cdd-review", input)
         .unwrap_err()
         .code
-        .to_string()
+}
+
+/// A non-body corporate beneficial ownership question with the exemption
+/// and both s 11(2) control limbs set.
+fn non_body(exemption: &str, control: bool) -> Value {
+    json!({
+        "question": "beneficial_ownership",
+        "entity_kind": "non_body_corporate",
+        "customer_exemption": exemption,
+        "ownership_chains": [],
+        "board_control": control,
+        "financial_operating_policy_control": control,
+        "year": "2026-27",
+        "scope_confirmed": true
+    })
 }
 
 fn country_base(score: &str) -> Value {
@@ -256,17 +270,7 @@ fn beneficial_ownership_traces_exact_scaled_chains_control_and_s6_7_exemptions()
     }
 
     // Non-body corporate control limbs under s 11(2)(a)-(b).
-    let non_body = json!({
-        "question": "beneficial_ownership",
-        "entity_kind": "non_body_corporate",
-        "customer_exemption": "none",
-        "ownership_chains": [],
-        "board_control": true,
-        "financial_operating_policy_control": true,
-        "year": "2026-27",
-        "scope_confirmed": true
-    });
-    let res = run(&non_body);
+    let res = run(&non_body("none", true));
     assert_eq!(res["controls_customer"], true);
     assert_eq!(res["control_grounds"].as_array().unwrap().len(), 2);
 
@@ -300,32 +304,14 @@ fn beneficial_ownership_refuses_malformed_and_inconsistent_inputs() {
     bad_ex["customer_exemption"] = json!("charity");
     assert_eq!(code(&bad_ex), "aml_cdd_review.exemption_invalid");
 
-    let non_body_listed = json!({
-        "question": "beneficial_ownership",
-        "entity_kind": "non_body_corporate",
-        "customer_exemption": "listed_public_company",
-        "ownership_chains": [],
-        "board_control": false,
-        "financial_operating_policy_control": false,
-        "year": "2026-27",
-        "scope_confirmed": true
-    });
+    let non_body_listed = non_body("listed_public_company", false);
     assert_eq!(
         code(&non_body_listed),
         "aml_cdd_review.exemption_inconsistent"
     );
 
-    let non_body_vote = json!({
-        "question": "beneficial_ownership",
-        "entity_kind": "non_body_corporate",
-        "customer_exemption": "none",
-        "ownership_chains": [],
-        "voting_power_over_50": true,
-        "board_control": false,
-        "financial_operating_policy_control": false,
-        "year": "2026-27",
-        "scope_confirmed": true
-    });
+    let mut non_body_vote = non_body("none", false);
+    non_body_vote["voting_power_over_50"] = json!(true);
     assert_eq!(code(&non_body_vote), "input.field_unknown");
 
     assert_eq!(
