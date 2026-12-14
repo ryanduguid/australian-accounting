@@ -143,15 +143,7 @@ fn full_time_test(given: Option<&Arg>) -> Result<bool> {
     stated::known_keys(fields, name, name, &FULL_TIME_FACTS)?;
     let mut facts = [false; 4];
     for (fact, key) in facts.iter_mut().zip(FULL_TIME_FACTS) {
-        *fact = match stated::required(fields, name, key)? {
-            Value::Bool(b) => *b,
-            _ => {
-                return refuse(
-                    "input.flag_invalid",
-                    format!("{name}: {key} must be a boolean."),
-                );
-            }
-        };
+        *fact = stated::boolean(fields, name, key)?;
     }
     let [on_last_day, three_months, occupation_next, education_next] = facts;
     Ok((on_last_day || three_months) && occupation_next && !education_next)

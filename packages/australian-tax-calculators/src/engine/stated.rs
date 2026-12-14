@@ -22,6 +22,17 @@ pub(super) fn required<'v>(
     }
 }
 
+/// A boolean fact.
+pub(super) fn boolean(fields: &Map<String, Value>, item: &str, key: &str) -> Result<bool> {
+    match required(fields, item, key)? {
+        Value::Bool(b) => Ok(*b),
+        _ => refuse(
+            "input.flag_invalid",
+            format!("{item}: {key} must be a boolean."),
+        ),
+    }
+}
+
 /// An amount in AUD, a decimal string as every money input is.
 pub(super) fn amount(fields: &Map<String, Value>, item: &str, key: &str) -> Result<Decimal> {
     let parsed = match required(fields, item, key)? {

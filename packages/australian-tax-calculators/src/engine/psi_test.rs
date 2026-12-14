@@ -86,16 +86,6 @@ struct Payer {
     defects: bool,
 }
 
-fn boolean(fields: &Map<String, Value>, item: &str, key: &str) -> Result<bool> {
-    match stated::required(fields, item, key)? {
-        Value::Bool(b) => Ok(*b),
-        _ => refuse(
-            "input.flag_invalid",
-            format!("{item}: {key} must be a boolean."),
-        ),
-    }
-}
-
 fn bad_payers<T>() -> Result<T> {
     refuse(
         "psi_test.payers_invalid",
@@ -139,11 +129,11 @@ fn payers(given: &Arg) -> Result<Vec<Payer>> {
                 source,
                 client,
                 amount: stated::amount(fields, &name, "amount")?,
-                associate: boolean(fields, &name, "associate")?,
-                offer: boolean(fields, &name, "offer")?,
-                result: boolean(fields, &name, "result")?,
-                tools: boolean(fields, &name, "tools")?,
-                defects: boolean(fields, &name, "defects")?,
+                associate: stated::boolean(fields, &name, "associate")?,
+                offer: stated::boolean(fields, &name, "offer")?,
+                result: stated::boolean(fields, &name, "result")?,
+                tools: stated::boolean(fields, &name, "tools")?,
+                defects: stated::boolean(fields, &name, "defects")?,
             })
         })
         .collect()
@@ -160,7 +150,7 @@ fn premises(given: &Arg) -> Result<bool> {
     stated::known_keys(fields, "premises", "premises", &PREMISES_KEYS)?;
     let mut all = true;
     for key in PREMISES_KEYS {
-        all &= boolean(fields, "premises", key)?;
+        all &= stated::boolean(fields, "premises", key)?;
     }
     Ok(all)
 }

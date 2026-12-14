@@ -146,16 +146,6 @@ fn group<'a>(given: &'a Arg, name: &str, keys: &[&str]) -> Result<Option<&'a Map
     }
 }
 
-fn boolean(fields: &Map<String, Value>, item: &str, key: &str) -> Result<bool> {
-    match stated::required(fields, item, key)? {
-        Value::Bool(b) => Ok(*b),
-        _ => refuse(
-            "input.flag_invalid",
-            format!("{item}: {key} must be a boolean."),
-        ),
-    }
-}
-
 /// Residency in the year: the whole year, part of it (months counted as
 /// s 6(3)(a)(ii) counts them) or none (with whether income is taxable in
 /// Australia).
@@ -191,7 +181,7 @@ fn residency(given: &Arg) -> Result<Residency> {
             Some(m) if (1..=12).contains(&m) => Ok(Residency::Part(m)),
             _ => bad_residency(),
         },
-        Some(key) => Ok(Residency::None(boolean(fields, "residency", key)?)),
+        Some(key) => Ok(Residency::None(stated::boolean(fields, "residency", key)?)),
     }
 }
 
@@ -365,7 +355,7 @@ fn holiday_maker(given: &Arg, w: &mut Work) -> Result<Option<Relief>> {
     let Some(g) = group(given, "working_holiday_maker", &keys)? else {
         return Ok(None);
     };
-    let other = boolean(g, "working_holiday_maker", keys[0])?;
+    let other = stated::boolean(g, "working_holiday_maker", keys[0])?;
     let taxable = stated::amount(g, "working_holiday_maker", keys[1])?;
     let holds = !other && taxable.lt(&int(45_001))?;
     w.push(
@@ -384,7 +374,7 @@ fn listed_payment(given: &Arg, w: &mut Work, f: &Facts, i: &Year) -> Result<Opti
     let Some(g) = group(given, "listed_payment", &["other_assessable_income"])? else {
         return Ok(None);
     };
-    let other = boolean(g, "listed_payment", "other_assessable_income")?;
+    let other = stated::boolean(g, "listed_payment", "other_assessable_income")?;
     let limit = int(i.payment_limit);
     let (under, test) = if i.payment_inclusive {
         (f.taxable.le(&limit)?, "at most")
