@@ -623,14 +623,12 @@ impl Drop for RestoreMode {
 #[cfg(unix)]
 #[test]
 fn corpus_provenance_ignores_unreadable_sources_json() {
-    use std::os::unix::fs::PermissionsExt;
     let tree = relation_tree("corpus-sources-unreadable");
     let dir = tree.0.join("markdown");
     write_def_act(&dir, "C9999A00001", "Synthetic Act 2099", "Synthetic levy.");
     let sources = tree.0.join("sources.json");
     fs::write(&sources, r#"{"corpus":"Synthetic"}"#).unwrap();
-    fs::set_permissions(&sources, fs::Permissions::from_mode(0o000)).unwrap();
-    let _guard = RestoreMode(sources, 0o644);
+    let _guard = locked(&sources);
     let res = corpus::evaluate(
         &edge_context(tree.0.clone()),
         "search_tax_legislation",
@@ -643,14 +641,12 @@ fn corpus_provenance_ignores_unreadable_sources_json() {
 #[cfg(unix)]
 #[test]
 fn library_search_skips_unreadable_subdirectory() {
-    use std::os::unix::fs::PermissionsExt;
     let tree = relation_tree("library-unreadable-dir");
     fs::write(tree.0.join("ok.md"), "GST guidance").unwrap();
-    let locked = tree.0.join("locked");
-    fs::create_dir(&locked).unwrap();
-    fs::write(locked.join("hidden.md"), "GST hidden").unwrap();
-    fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
-    let _guard = RestoreMode(locked, 0o755);
+    let hidden = tree.0.join("locked");
+    fs::create_dir(&hidden).unwrap();
+    fs::write(hidden.join("hidden.md"), "GST hidden").unwrap();
+    let _guard = locked(&hidden);
     let found = library::search(&edge_context(tree.0.clone()), "GST", 5, 0).unwrap();
     let matches = found["matches"].as_array().unwrap();
     assert_eq!(matches.len(), 1);
