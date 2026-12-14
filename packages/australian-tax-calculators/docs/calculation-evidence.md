@@ -14,15 +14,12 @@ the Library documents or require access to them at runtime.
 The Python 0.2.0 suite's `test_library_evidence.py` froze the expected amounts
 below. It did not call another engine to generate its expectations.
 `test_calculations.py` covered the smaller examples, rounding, boundaries and
-refusals. Their calls are frozen in `tests/data/python-api.json` and replayed by
-`tests/parity.rs`; [tests/BEHAVIOURS.md](../tests/BEHAVIOURS.md) maps every
-original test, including those named below, to its Rust coverage. Neither test
-set establishes eligibility, classification or a complete tax liability.
-
-The Python tests named in this file were removed when the engine moved to Rust
-in 1.0.0. Every call they made replays from `tests/data/python-api.json` in
-`tests/parity.rs`, the table and ATO sample checks are in `tests/tables.rs`,
-and `tests/BEHAVIOURS.md` maps each original test to its Rust coverage.
+refusals. Both were removed when the engine moved to Rust in 1.0.0. Their calls
+are frozen in `tests/data/python-api.json` and replayed by `tests/parity.rs`,
+the table and ATO sample checks are in `tests/tables.rs`, and
+[tests/BEHAVIOURS.md](../tests/BEHAVIOURS.md) maps every original test,
+including those named below, to its Rust coverage. Neither test set
+establishes eligibility, classification or a complete tax liability.
 
 ## Dates and coverage
 
@@ -2362,10 +2359,7 @@ omitted, and a date equal to it gives the same result byte for byte.
   agreement 'involves both the supply and acquisition of goods and the supply
   and acquisition of credit'. On separate invoices each is rounded alone (GST
   Act s 9-90(1): 'the only taxable supply recorded on a particular invoice')
-  and each credit is attributable, under s 29-10(1), to 'the tax period in
-  which you provide any of the consideration for the acquisition' or, 'if,
-  before you provide any of the consideration, an invoice is issued relating
-  to the acquisition—the tax period in which the invoice is issued'. The
+  and each credit is attributable under s 29-10(1), quoted above. The
   command is not told when each invoice was issued or when the instalments
   first provide consideration for the credit, so a hire purchase on separate
   invoices is refused unless `registered` is `false`.
@@ -6776,8 +6770,7 @@ Choices the sources leave to the reader:
   share, and the percentage shown is rounded to 2 places.
 - A tie between methods names the fixed rate, which needs fewer records.
 - Return amounts disregard cents, as PCG 2023/1's footnotes (TAA 1953 Sch 1
-  s 388-85) and the ATO's examples do; the ATO's Johan example shows
-  $2,212.32 as $2,212.
+  s 388-85) and the ATO's examples do; see Johan's case below.
 
 `tests/work_expenses.rs` holds these cases.
 
@@ -7094,9 +7087,7 @@ cent at each end. Paras 105 to 108 present the receivable (an unconditional
 right, billed and unpaid) apart from the contract liability (consideration
 paid or due before performance) and the contract asset (performance before
 payment or billing). Receipts settle billings first, so consideration paid or
-due is the larger of billings and receipts to date; with $100 recognised, $150
-billed and nothing received, the receivable is $150 and the contract liability
-$50 (D6).
+due is the larger of billings and receipts to date (vector D6 below).
 
 AASB 15 has no numeric straight-line or milestone example. D1 to D5 are
 made-up figures worked independently in Python's `decimal`.
