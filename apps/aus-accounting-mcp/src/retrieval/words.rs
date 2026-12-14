@@ -77,11 +77,7 @@ fn word_char(text: &[char], at: usize) -> bool {
 
 /// Whether `word` sits at `at` with a word boundary before it.
 fn starts(text: &[char], at: usize, word: &str) -> bool {
-    (at == 0 || !word_char(text, at - 1))
-        && word
-            .chars()
-            .enumerate()
-            .all(|(i, c)| text.get(at + i) == Some(&c))
+    (at == 0 || !word_char(text, at - 1)) && starts_unbounded(text, at, word)
 }
 
 /// `\s+not\b` at `at`: the end of the match, if any.
