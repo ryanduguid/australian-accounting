@@ -215,7 +215,6 @@ fn another_groups_designated_employer_is_passed_over() {
     assert_eq!(result["designated_group_employer"], "A");
 }
 
-/// An excluded member's voting shares are not traced.
 #[test]
 fn an_excluded_members_votes_are_not_traced() {
     let input = group(json!({
