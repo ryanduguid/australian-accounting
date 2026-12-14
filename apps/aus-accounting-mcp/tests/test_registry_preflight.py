@@ -45,14 +45,7 @@ def server(**overrides: object) -> dict[str, object]:
         "name": preflight.SERVER_NAME,
         "version": VERSION,
         "remotes": [{"type": "streamable-http", "url": preflight.REMOTE_URL}],
-        "packages": [
-            {
-                "registryType": "pypi",
-                "identifier": NAME,
-                "version": VERSION,
-                "transport": {"type": "stdio"},
-            }
-        ],
+        "packages": [package()],
     }
     document.update(overrides)
     return document
