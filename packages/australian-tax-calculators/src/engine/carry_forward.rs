@@ -11,6 +11,7 @@
 
 use serde_json::{Value, json};
 
+use super::income_year as label;
 use super::{
     Arg, Result, Step, caps_result, concessional_steps, d, int, lookup, money, precise, py_max,
     py_min, rate, refuse, scope, step,
@@ -91,11 +92,6 @@ impl Unused {
 
 /// A year's unapplied unused cap as a formula and the values its names stand for.
 type Source = fn(&Unused) -> Calc<(String, Vec<Decimal>)>;
-
-/// `2021-22` for 2021.
-fn label(start: i64) -> String {
-    format!("{start}-{:02}", (start + 1) % 100)
-}
 
 /// `2021_22` for 2021, as a step or rate name ends.
 fn tag(start: i64) -> String {
