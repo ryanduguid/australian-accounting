@@ -770,7 +770,7 @@ fn parse_command(
             Pattern::Option(..) | Pattern::Ambiguous(_) | Pattern::Unknown
         )
     };
-    let last_option = patterns.iter().rposition(|p| is_option(p));
+    let last_option = patterns.iter().rposition(&is_option);
     let mut parsed = Parsed {
         command,
         values: BTreeMap::new(),

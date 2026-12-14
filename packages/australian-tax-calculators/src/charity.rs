@@ -129,7 +129,7 @@ fn read_input(v: &Value) -> Result<(Vec<String>, String), Refusal> {
         );
     }
     let Some(given) = v.get("abns") else {
-        return refusal("input.missing_field", "abns is required".into());
+        return refusal("input.missing_field", "abns is required");
     };
     let list = match given.as_array() {
         Some(list) if (1..=MAX_ABNS).contains(&list.len()) => list,
