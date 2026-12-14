@@ -2550,9 +2550,8 @@ element of cost to the car limit for the year the car was first held, and
 s 40-325 uses the limit for the year it was first used, so the cost must be
 that limit plus the second element; a car whose 2 years' limits differ is
 refused.
-The car limit is an input: the Guide states only 2025-26's, and s 40-325 uses
-the limit for the financial year the car was first used, which can be years
-before the event.
+The car limit is an input: the Guide states only 2025-26's, and the year of
+first use can be years before the event.
 
 `tests/balancing_adjustment.rs` holds these cases. The examples state an
 adjustable value, not each year's decline; the facts they leave out are
@@ -3347,8 +3346,7 @@ wages; the estimated monthly payroll tax an eligible taxpayer may opt to pay
 (Sch 2 cll 3B to 3D, formulas published as images) is not worked. Worked by
 the Act, a 31-day month's threshold is $1,200,000 x 31 / 365 =
 $101,917.81; Revenue NSW's table gives $101,918 to the dollar, so its tax can
-be a cent lower. NSW s 83 reads as Victoria's: the reconciliation settles the
-year the same way, reducing a refund by `other_refunds` (s 83(4)).
+be a cent lower. NSW s 83 reads as Victoria's.
 
 Several Acts work the month on the year's estimated wages: Victoria's
 deduction phases out on them (Sch 2 cl 5) and is shared by them with
