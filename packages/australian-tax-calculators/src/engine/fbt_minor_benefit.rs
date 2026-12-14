@@ -12,6 +12,7 @@
 
 use serde_json::{Value, json};
 
+use super::trade_in::when;
 use super::{Arg, Result, condition, d, fbt_year, flag, money, rate, refuse, result};
 use crate::decimal::Decimal;
 
@@ -53,18 +54,6 @@ fn choice<'a>(arg: &'a Arg, key: &str, allowed: &[&str]) -> Result<&'a str> {
             "fbt_minor_benefit.fact_invalid",
             format!("{key} must be one of {}.", allowed.join(", ")),
         ),
-    }
-}
-
-/// An input that `needed` decides: required when needed, refused when not.
-fn when<'a>(needed: bool, given: Option<&'a Arg>, key: &str, why: &str) -> Result<Option<&'a Arg>> {
-    match (needed, given) {
-        (true, None) => refuse("input.missing_field", format!("{key} is required {why}.")),
-        (false, Some(_)) => refuse(
-            "input.field_unknown",
-            format!("{key} is an input only {why}"),
-        ),
-        (_, given) => Ok(given),
     }
 }
 

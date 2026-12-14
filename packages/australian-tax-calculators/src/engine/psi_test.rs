@@ -21,6 +21,7 @@ use std::collections::BTreeSet;
 use serde_json::{Map, Value, json};
 
 use super::stated;
+use super::trade_in::when;
 use super::{Arg, Result, flag, int, money, precise, refuse, result, scope};
 use crate::decimal::{Decimal, Rounding};
 
@@ -182,21 +183,7 @@ fn step(label: &str, finding: impl Into<String>) -> Value {
 /// The optional facts: required for an agent and refused otherwise.
 fn optional_facts<'a>(args: &PsiTestArgs<'a>, agent: bool) -> Result<[Option<&'a Arg>; 2]> {
     for (key, given) in PSI_OPTIONAL.iter().zip(args.optional) {
-        match (agent, given) {
-            (true, None) => {
-                return refuse(
-                    "input.missing_field",
-                    format!("{key} is required for an agent."),
-                );
-            }
-            (false, Some(_)) => {
-                return refuse(
-                    "input.field_unknown",
-                    format!("{key} is an input only for an agent"),
-                );
-            }
-            _ => {}
-        }
+        when(agent, given, key, "for an agent")?;
     }
     Ok(args.optional)
 }
