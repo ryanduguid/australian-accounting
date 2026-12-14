@@ -6,13 +6,13 @@ use super::*;
 use sha2::{Digest, Sha256};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-struct Tree(PathBuf);
+pub(super) struct Tree(pub(super) PathBuf);
 impl Drop for Tree {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
     }
 }
-fn scratch(label: &str) -> PathBuf {
+pub(super) fn scratch(label: &str) -> PathBuf {
     static NEXT: AtomicU64 = AtomicU64::new(0);
     let parent = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("target")

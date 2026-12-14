@@ -380,35 +380,22 @@ pub(super) fn census(context: &Context) -> Result<Value, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicU64, Ordering};
+    use crate::retrieval::tests::{Tree, scratch};
 
     #[test]
     fn path_refuses_a_file_that_cannot_be_resolved() {
-        let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("target")
-            .join("scratch")
-            .join(format!(
-                "aus-accounting-mcp-lib-gone-{}",
-                std::process::id()
-            ));
-        fs::create_dir_all(&base).unwrap();
+        let tree = Tree(scratch("aus-accounting-mcp-lib-gone"));
+        let base = &tree.0;
+        fs::create_dir_all(base).unwrap();
         fs::write(base.join("doc.md"), "# Doc\n").unwrap();
-        let err = path_with(&base, "doc.md", |_| Err(io::Error::other("gone"))).unwrap_err();
-        let _ = fs::remove_dir_all(&base);
+        let err = path_with(base, "doc.md", |_| Err(io::Error::other("gone"))).unwrap_err();
         assert_eq!(err, READ_ERROR);
     }
 
     #[test]
     fn path_refuses_file_whose_canonical_target_leaves_root() {
-        static NEXT: AtomicU64 = AtomicU64::new(0);
-        let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("target")
-            .join("scratch")
-            .join(format!(
-                "aus-accounting-mcp-lib-escape-{}-{}",
-                std::process::id(),
-                NEXT.fetch_add(1, Ordering::Relaxed)
-            ));
+        let tree = Tree(scratch("aus-accounting-mcp-lib-escape"));
+        let base = &tree.0;
         let real = base.join("real");
         let alias = base.join("alias");
         fs::create_dir_all(&real).unwrap();
@@ -418,7 +405,6 @@ mod tests {
         #[cfg(windows)]
         std::os::windows::fs::symlink_dir(&real, &alias).unwrap();
         let err = path(&alias, "doc.md").unwrap_err();
-        let _ = fs::remove_dir_all(&base);
         assert_eq!(err, "The file must remain inside the configured library.");
     }
 }
