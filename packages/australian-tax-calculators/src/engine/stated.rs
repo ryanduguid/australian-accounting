@@ -118,29 +118,3 @@ pub(super) fn optional_facts<'a, const N: usize>(
     }
     Ok(given)
 }
-
-/// The most lines a line-list command reads.
-const MAX_LINES: usize = 1000;
-
-/// A list of 1 to `MAX_LINES` line objects, each read by `parse` with its
-/// 1-based position; a list of another shape or size is refused with `code`.
-pub(super) fn read_lines<T>(
-    given: &Arg,
-    code: &'static str,
-    parse: impl Fn(&Value, usize) -> Result<T>,
-) -> Result<Vec<T>> {
-    let Arg::Json(Value::Array(items)) = given else {
-        return refuse(code, "lines must be a list of line objects.");
-    };
-    if items.is_empty() || items.len() > MAX_LINES {
-        return refuse(
-            code,
-            format!("lines must hold from 1 to {MAX_LINES} lines."),
-        );
-    }
-    items
-        .iter()
-        .enumerate()
-        .map(|(i, v)| parse(v, i + 1))
-        .collect()
-}

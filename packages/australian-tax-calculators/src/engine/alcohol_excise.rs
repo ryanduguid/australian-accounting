@@ -21,12 +21,12 @@ mod rates;
 use input::{Line, parse_line};
 use rates::{Period, SUBITEMS, period_json, period_on, rate_of, rates};
 
-use super::stated;
 use super::{Arg, Result, date_arg, flag, int, money, rate, refuse, result, scope};
 use crate::dates;
 use crate::decimal::{Decimal, Rounding};
 
 const KIND: &str = "alcohol_excise";
+const MAX_LINES: usize = 1000;
 
 const LAL_BEER: &str = "Excise Tariff Act 1921 Schedule item 1: beer's rate is per litre of alcohol 'calculated on that alcohol content by which the percentage by volume of alcohol of the goods exceeds 1.15', so litres of alcohol = volume x (strength - 1.15) / 100 (the ATO's QC63603; Excise guidelines for the alcohol industry 6.3.5)";
 const LAL_OTHER: &str = "Excise Tariff Act 1921 Schedule items 2 and 3: litres of alcohol = volume x strength / 100 (the ATO's QC63603; Excise guidelines for the alcohol industry 6.3.5)";
@@ -216,7 +216,23 @@ fn held_rates() -> Vec<(String, String)> {
 /// The checked lines, each inside the financial year and on or before the
 /// last day a rate is held for.
 fn read_lines(given: &Arg, bounds: (i64, i64), year: &str) -> Result<Vec<Line>> {
-    let lines: Vec<Line> = stated::read_lines(given, "alcohol_excise.lines_invalid", parse_line)?;
+    let Arg::Json(Value::Array(items)) = given else {
+        return refuse(
+            "alcohol_excise.lines_invalid",
+            "lines must be a list of line objects.",
+        );
+    };
+    if items.is_empty() || items.len() > MAX_LINES {
+        return refuse(
+            "alcohol_excise.lines_invalid",
+            format!("lines must hold from 1 to {MAX_LINES} lines."),
+        );
+    }
+    let lines: Vec<Line> = items
+        .iter()
+        .enumerate()
+        .map(|(i, v)| parse_line(v, i + 1))
+        .collect::<Result<_>>()?;
     let last = rates().periods.last().expect("a period").to;
     for (i, line) in lines.iter().enumerate() {
         if line.date < bounds.0 || line.date > bounds.1 {
