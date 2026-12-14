@@ -349,7 +349,7 @@ fn per_crate_selection_handles_multi_hop_and_escaping_path_deps() {
         "mid",
         "leaf = { path = \"../leaf\" }\nshared = { path = \"../../tools/shared\" }\n",
     );
-    assert_eq!(crate_dependencies(root, true), Ok(None));
+    assert_eq!(crate_dependencies(root), Ok(None));
     let fallback = select_crates(&leaf, root).unwrap();
     assert_eq!(
         packages(&fallback),
@@ -385,7 +385,7 @@ fn dependencies_follow_every_table_and_candidate_file() {
         "apps/au-accounting/target/Cargo.toml",
         "[dependencies]\nz = { path = \"/nowhere\" }\n",
     );
-    let deps = crate_dependencies(root, true).unwrap().unwrap();
+    let deps = crate_dependencies(root).unwrap().unwrap();
     let names = |items: &[&str]| {
         items
             .iter()
@@ -400,12 +400,12 @@ fn dependencies_follow_every_table_and_candidate_file() {
         "packages/a/Cargo.toml",
         "[package]\nname = \"a\"\n[package.metadata.ci]\ncandidate-files = \"docs/x\"\n",
     );
-    assert_eq!(crate_dependencies(root, true), Ok(None));
+    assert_eq!(crate_dependencies(root), Ok(None));
     // A manifest it cannot read stops it.
     write(root, "packages/a/Cargo.toml", "[package]\nname = \"a\"\n");
     write(root, "packages/a/nested/Cargo.toml", "[dependencies\n");
     // The path is the checkout's, also from a root that is not canonical, as the binary's.
-    let stop = crate_dependencies(&root.join("packages").join(".."), true).unwrap_err();
+    let stop = crate_dependencies(&root.join("packages").join("..")).unwrap_err();
     assert!(
         matches!(&stop, Stop::Failed(why) if why.starts_with("packages/a/nested/Cargo.toml: ")),
         "{stop:?}"
