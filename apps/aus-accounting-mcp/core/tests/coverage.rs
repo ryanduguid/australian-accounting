@@ -130,9 +130,8 @@ fn div7a_benchmark_rate_supports_full_detail_and_rejects_bad_detail() {
     assert_eq!(err, "response_detail must be 'summary' or 'full'");
 }
 
-#[test]
-fn div7a_loan_defaults_loan_id_and_refuses_invalid_numeric_fields() {
-    let loan_args = json!({
+fn loan() -> serde_json::Value {
+    json!({
         "year_of_income": "2026-27",
         "year_loan_made": "2025-26",
         "written_agreement": true,
@@ -143,7 +142,12 @@ fn div7a_loan_defaults_loan_id_and_refuses_invalid_numeric_fields() {
         "amalgamated_loan_unpaid_at_end_of_previous_year": "100000.00",
         "remaining_term_years": "7",
         "payments_applied_during_the_year": "19715.97"
-    });
+    })
+}
+
+#[test]
+fn div7a_loan_defaults_loan_id_and_refuses_invalid_numeric_fields() {
+    let loan_args = loan();
     let ok = call("review_div7a_loan", &loan_args);
     assert_eq!(ok["isError"], false);
     assert_eq!(ok["structuredContent"]["gate"]["loan_id"], "mcp-div7a-1");
@@ -167,18 +171,8 @@ fn div7a_loan_defaults_loan_id_and_refuses_invalid_numeric_fields() {
 
 #[test]
 fn div7a_loan_full_detail_and_missing_gate_provenance_fallback() {
-    let base = json!({
-        "year_of_income": "2026-27",
-        "year_loan_made": null,
-        "written_agreement": true,
-        "terms_in_place_before_lodgment_day": true,
-        "maximum_term_years": "7",
-        "secured_by_registered_mortgage_over_real_property": false,
-        "interest_rate_for_years_after_year_loan_made": "0.0877",
-        "amalgamated_loan_unpaid_at_end_of_previous_year": "100000.00",
-        "remaining_term_years": "7",
-        "payments_applied_during_the_year": "19715.97"
-    });
+    let mut base = loan();
+    base["year_loan_made"] = serde_json::Value::Null;
     let summary = call("review_div7a_loan", &base);
     assert_eq!(summary["isError"], false);
     assert_eq!(summary["structuredContent"]["gate"]["verdict"], "UNKNOWN");
