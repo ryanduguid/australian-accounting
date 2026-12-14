@@ -64,10 +64,7 @@ struct Report {
 }
 
 fn digest(bytes: &[u8]) -> String {
-    Sha256::digest(bytes)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
+    payday_super_checker::rates::hex(&Sha256::digest(bytes))
 }
 
 fn blank(text: &str) -> bool {

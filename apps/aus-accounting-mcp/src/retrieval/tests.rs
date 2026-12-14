@@ -91,10 +91,7 @@ fn write_file(path: &Path, entry: &Value, blobs: &Value) {
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     let raw = bytes(&blobs[entry["blob"].as_str().unwrap()]);
     assert_eq!(
-        Sha256::digest(&raw)
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect::<String>(),
+        payday_super_checker::rates::hex(&Sha256::digest(&raw)),
         entry["blob"].as_str().unwrap()
     );
     fs::write(path, raw).unwrap();

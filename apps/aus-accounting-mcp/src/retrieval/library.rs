@@ -64,10 +64,7 @@ fn decode(raw: &[u8], context: &Context) -> Result<(Vec<String>, String), String
     let text = std::str::from_utf8(raw).map_err(|_| READ_ERROR)?;
     Ok((
         splitlines(text.strip_prefix('\u{feff}').unwrap_or(text)),
-        Sha256::digest(raw)
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect(),
+        payday_super_checker::rates::hex(&Sha256::digest(raw)),
     ))
 }
 
