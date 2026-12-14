@@ -202,16 +202,9 @@ fn the_steps_show_their_working() {
     assert_eq!(sum, "base = 20 = 20");
 }
 
-fn refused(cases: &[(&str, Value, &str)]) {
-    for (place, changes, want) in cases {
-        let input = with(input(place, "30000"), changes.clone());
-        assert_eq!(code(&input), *want, "{input}");
-    }
-}
-
 #[test]
 fn what_the_acts_do_not_settle_is_refused() {
-    refused(&[
+    for (place, changes, want) in [
         (
             "nsw",
             json!({"jurisdiction": "jbt"}),
@@ -291,5 +284,8 @@ fn what_the_acts_do_not_settle_is_refused() {
             json!({"primary_producer": false}),
             "input.field_unknown",
         ),
-    ]);
+    ] {
+        let input = with(input(place, "30000"), changes);
+        assert_eq!(code(&input), want, "{input}");
+    }
 }
