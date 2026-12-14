@@ -127,8 +127,14 @@ fn worked(scale: &Scale, facts: &Facts, threshold: Threshold) -> Result<Vec<Step
     ));
     let ids = ("assumed_taxable_income", "basic_income_tax_assumed");
     let rule = TAX_PAYABLE_ASSUMED;
-    let extended = payable(scale, &assumed, &threshold, ids, levy_assumed, rule);
-    steps.extend(extended?);
+    steps.extend(payable(
+        scale,
+        &assumed,
+        &threshold,
+        ids,
+        levy_assumed,
+        rule,
+    )?);
     Ok(steps)
 }
 

@@ -116,14 +116,12 @@ fn totals(all: &[lines::Line], measured: &[Measured]) -> Calc<Vec<Step>> {
         "annual_leave_provision",
         ANNUAL,
         &pick(&|i| !all[i].long_service),
-    );
-    let annual = annual?;
+    )?;
     let long = sum(
         "long_service_leave_provision",
         LONG_SERVICE,
         &pick(&|i| all[i].long_service),
-    );
-    let long = long?;
+    )?;
     let total = annual.value.add(&long.value)?;
     let total = step(
         "total_provision",
@@ -136,8 +134,7 @@ fn totals(all: &[lines::Line], measured: &[Measured]) -> Calc<Vec<Step>> {
         "current_provision",
         CURRENT,
         &pick(&|i| measured[i].current),
-    );
-    let current = current?;
+    )?;
     let rest = total.value.sub(&current.value)?;
     let non_current = step(
         "non_current_provision",
@@ -198,4 +195,66 @@ pub fn leave_provisions(a: &LeaveProvisionsArgs) -> Result<Value> {
         .collect();
     out["lines"] = Value::Array(shown);
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engine::d;
+
+    const MOST: &str = "9E999999";
+
+    /// The refusal code of `totals` on lines given as (long service, current,
+    /// provision), or `None` when they total.
+    fn refused(given: &[(bool, bool, &str)]) -> Option<&'static str> {
+        let all: Vec<lines::Line> = given
+            .iter()
+            .map(|(long_service, _, _)| lines::Line {
+                label: "line".into(),
+                long_service: *long_service,
+                hours: d("0"),
+                rate: d("0"),
+                probability: d("1"),
+                long_term: None,
+            })
+            .collect();
+        let measured: Vec<Measured> = given
+            .iter()
+            .map(|(_, current, provision)| Measured {
+                value: d("0"),
+                projected: None,
+                provision: d(provision),
+                current: *current,
+            })
+            .collect();
+        totals(&all, &measured).err().map(|e| e.code())
+    }
+
+    #[test]
+    fn annual_leave_beyond_the_decimal_range_is_refused() {
+        assert_eq!(
+            refused(&[(false, true, MOST), (false, true, MOST)]),
+            Some("decimal.overflow")
+        );
+    }
+
+    #[test]
+    fn long_service_leave_beyond_the_decimal_range_is_refused() {
+        assert_eq!(
+            refused(&[(true, true, MOST), (true, true, MOST)]),
+            Some("decimal.overflow")
+        );
+    }
+
+    /// The annual and long service totals fit; only the current lines' sum
+    /// overflows.
+    #[test]
+    fn a_current_provision_beyond_the_decimal_range_is_refused() {
+        let lines = [
+            (false, true, MOST),
+            (false, false, "-9E999999"),
+            (true, true, MOST),
+        ];
+        assert_eq!(refused(&lines), Some("decimal.overflow"));
+    }
 }

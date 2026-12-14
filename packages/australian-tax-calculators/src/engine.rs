@@ -2025,12 +2025,11 @@ impl SchedulePay {
         if let Some(children) = self.choices.children {
             let x = weekly_earnings(&self.earnings, &self.period)?;
             let (wft, sop, weekly) = weekly_levy_adjustment(&x, self.rules, self.scale, children)?;
-            let working = for_pay_period_working(
+            let (adjustment, formula) = for_pay_period_working(
                 &weekly.value,
                 &self.period,
                 "weekly_medicare_levy_adjustment",
-            );
-            let (adjustment, formula) = working?;
+            )?;
             w.rates.push(rate("medicare_adjustment_children", children));
             w.rates.push(rate("weekly_family_threshold", wft));
             w.rates.push(rate("shading_out_point", sop));
@@ -3059,8 +3058,12 @@ pub fn medicare_levy(
     let family = medicare_family(&family)?;
     let exemption = medicare_exemption(&exemption, &year)?;
     let (steps, rates, shared) = precise(|| {
-        let working = medicare_working(&income, &year, &family, exemption.as_ref());
-        Ok(working?)
+        Ok(medicare_working(
+            &income,
+            &year,
+            &family,
+            exemption.as_ref(),
+        )?)
     })?;
     let mut out = derived_result("medicare_levy", &year, steps, rates)?;
     year_warning(&mut out, texts::MEDICARE_YEAR_WARNINGS, &year);
@@ -3696,7 +3699,7 @@ pub fn division_296(
         steps.extend(taxes?);
         Ok((steps, negative))
     })?;
-    let out = derived_result(
+    let mut out = derived_result(
         "division_296",
         &year,
         steps,
@@ -3708,8 +3711,7 @@ pub fn division_296(
             rate("taxable_percentage", &percentage),
             rate("very_large_percentage", &very_large_percentage),
         ],
-    );
-    let mut out = out?;
+    )?;
     if negative_component {
         let id = "very_large_balance_earnings_component";
         out["amounts"][id] = Value::Null;
@@ -3956,8 +3958,7 @@ pub fn termination_payment(
         &non_excluded,
         &other,
         (&concessional, reached),
-    );
-    let steps = steps?;
+    )?;
     let rates = vec![
         rate("etp_cap", figure("etp_cap")),
         rate("whole_of_income_cap_amount", figure("whole_of_income_cap")),
@@ -4112,8 +4113,12 @@ pub fn contribution_caps(
     };
     let cap = lookup(meta::CONTRIBUTION_CAPS, &year).0;
     let steps = precise(|| {
-        let steps = concessional_steps(&balance, &concessional, &unused, &d(cap));
-        Ok(steps?)
+        Ok(concessional_steps(
+            &balance,
+            &concessional,
+            &unused,
+            &d(cap),
+        )?)
     })?;
     caps_result(
         &year,
@@ -4373,7 +4378,7 @@ pub fn pension_minimum(
     let factor = pension_factor(age);
     let steps = minimum_steps(&balance, &factor, days, days_in_year)?;
     let steps = ttr_maximum(steps, &balance, ttr)?;
-    let out = derived_result(
+    let mut out = derived_result(
         "pension_minimum",
         &year,
         steps,
@@ -4382,8 +4387,7 @@ pub fn pension_minimum(
             rate("days", days),
             rate("days_in_year", days_in_year),
         ],
-    );
-    let mut out = out?;
+    )?;
     if ttr {
         texts::add_note(
             &mut out,
@@ -5838,8 +5842,7 @@ fn method_a_steps(pay: &AdditionalPay, additional: &Decimal, periods: i64) -> Re
             step2_authority,
             (&earnings, "earnings_used", &[&earnings]),
             on_earnings.clone(),
-        );
-        let withholding_on_earnings = withholding_on_earnings?;
+        )?;
         let withholding_on_earnings_and_share = pay.table_step(
             "withholding_on_earnings_and_share",
             step4_authority,
@@ -5849,8 +5852,7 @@ fn method_a_steps(pay: &AdditionalPay, additional: &Decimal, periods: i64) -> Re
                 &[&earnings, &share],
             ),
             with_share.clone(),
-        );
-        let withholding_on_earnings_and_share = withholding_on_earnings_and_share?;
+        )?;
         Ok(vec![
             step(
                 "earnings_used",
@@ -6015,8 +6017,7 @@ fn method_b_i_steps(pay: &AdditionalPay, periods: &[BackPaidPeriod]) -> Result<V
             "Schedule 5, Method B(i) step 6; Schedule 1, 'Using a formula', with Schedule 8 for a study loan",
             (&pay.earnings, "earnings", &[&pay.earnings]),
             on_earnings.clone(),
-        );
-        let withholding_on_earnings = withholding_on_earnings?;
+        )?;
         Ok(vec![
             step(
                 "back_payment",
@@ -6109,8 +6110,7 @@ fn method_b_ii_steps(
             "Schedule 5, Method B(ii) step 2; Schedule 1, 'Using a formula', with Schedule 8 for a study loan",
             (&average, "average_total_earnings", &[&average]),
             on_average.clone(),
-        );
-        let withholding_on_average_earnings = withholding_on_average_earnings?;
+        )?;
         let withholding_on_average_and_share = pay.table_step(
             "withholding_on_average_and_share",
             "Schedule 5, Method B(ii) steps 4 and 5; Schedule 1, 'Using a formula', with Schedule 8 for a study loan",
@@ -6120,15 +6120,13 @@ fn method_b_ii_steps(
                 &[&average, &share],
             ),
             with_share.clone(),
-        );
-        let withholding_on_average_and_share = withholding_on_average_and_share?;
+        )?;
         let withholding_on_earnings = pay.table_step(
             "withholding_on_earnings",
             "Schedule 5, Method B(ii) step 11; Schedule 1, 'Using a formula', with Schedule 8 for a study loan",
             (&pay.earnings, "earnings", &[&pay.earnings]),
             on_earnings.clone(),
-        );
-        let withholding_on_earnings = withholding_on_earnings?;
+        )?;
         Ok(vec![
             step(
                 "average_total_earnings",
@@ -7083,14 +7081,13 @@ pub fn seniors_pensioners_tax_offset(
     let (spouse_rebate_income, spouse_transfer) = sapto_spouse(&spouse, status)?;
     let base = d(meta::SAPTO_BASE_REBATE_AMOUNTS[status]);
     let (steps, rates) = precise(|| {
-        let working = sapto_working(
+        Ok(sapto_working(
             &income,
             &year,
             (&base, status),
             spouse_rebate_income.as_ref(),
             spouse_transfer.as_ref(),
-        );
-        Ok(working?)
+        )?)
     })?;
     let mut out = derived_result(SAPTO, &year, steps, rates)?;
     year_warning(&mut out, texts::SAPTO_YEAR_NOTES, &year);

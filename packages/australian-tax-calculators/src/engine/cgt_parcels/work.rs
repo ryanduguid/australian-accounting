@@ -278,13 +278,12 @@ impl Work {
         for ((i, share), free) in shares.into_iter().zip(free) {
             let before = bases(&self.parcels[i])?;
             let gain = self.reduce(i, [&share, &share.add(&free)?])?;
-            let recorded = self.row(
+            self.row(
                 event,
                 i,
                 change,
                 (Some(share), before, gain, authority.into()),
-            );
-            recorded?;
+            )?;
         }
         Ok(())
     }

@@ -1239,8 +1239,7 @@ fn cmd_compare(parsed: &Parsed, s: &mut Streams) -> Result<i32, Failure> {
             &comparison,
             &supplied,
             serde_json::json!(routing.unreviewed),
-        );
-        let payload = payload?;
+        )?;
         let text = serde_json::to_string_pretty(&serde_json::Value::Object(payload))
             .expect("JSON values serialise")
             + "\n";

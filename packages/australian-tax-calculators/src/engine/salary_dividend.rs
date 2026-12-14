@@ -136,8 +136,7 @@ fn division_293_tax(taxable: &Decimal, contributions: &Decimal, year: &str) -> R
         &Arg::Decimal(contributions.clone()),
         &Arg::Text(year.to_string()),
         &Arg::Bool(true),
-    );
-    let out = out?;
+    )?;
     let text = out["amounts"]["division_293_tax"]
         .as_str()
         .expect("an amount");
