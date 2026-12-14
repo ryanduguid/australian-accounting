@@ -63,8 +63,8 @@ Neither is fixed here: applying it is a repository-admin action.
 - The `division-7a` topic is absent from the live repository. The other 17 topics
   above are all set.
 
-Re-running the script restores both. It only adds topics, so it will not remove
-anything a later edit added.
+Re-running the script restores both, and removes any topic outside the declared
+set.
 
 ## Keyword map
 
