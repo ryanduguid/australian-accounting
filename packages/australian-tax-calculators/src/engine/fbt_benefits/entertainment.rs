@@ -279,8 +279,13 @@ pub fn fbt_entertainment_classifier(
     };
     let mut rendered = Vec::new();
     for (i, line) in parsed.iter().enumerate() {
-        let pushed = classify_line(i + 1, line, valuation, register.as_ref(), &mut totals);
-        rendered.push(pushed?);
+        rendered.push(classify_line(
+            i + 1,
+            line,
+            valuation,
+            register.as_ref(),
+            &mut totals,
+        )?);
     }
     summary(&period, totals, valuation, rendered)
 }

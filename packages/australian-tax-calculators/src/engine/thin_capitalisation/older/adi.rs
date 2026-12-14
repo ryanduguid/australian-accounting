@@ -98,14 +98,13 @@ pub(super) fn adi(a: &ThinCapitalisationArgs, c: Class, items: &[Deduction]) -> 
                 missing.join(" and ")
             ));
         }
-        let stepped = shortfall_steps(
+        shortfall_steps(
             &mut steps,
             outward,
             eq_id,
             [&least, &eq, &shortfall],
             &debt_capital,
-        );
-        stepped?;
+        )?;
         Ok(Worked {
             steps,
             rates: vec![rate("safe_harbour_capital_rate", "0.06")],

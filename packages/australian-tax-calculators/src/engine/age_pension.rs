@@ -626,12 +626,11 @@ fn working(
             assets_reduction.clone(),
         ),
     ];
-    let rates = rate_steps(
+    steps.extend(rate_steps(
         r,
         [&max_rate, &income_reduction, &assets_reduction],
         pension,
-    );
-    steps.extend(rates?);
+    )?);
     Ok(steps)
 }
 

@@ -601,8 +601,12 @@ fn payout_steps(payout: &Payout, financed: &Decimal, periods: &[Period]) -> Resu
             paid_total.clone(),
         ),
     ];
-    let extended = settlement_steps(&payout.amount, financed, &interest, &paid_total);
-    steps.extend(extended?);
+    steps.extend(settlement_steps(
+        &payout.amount,
+        financed,
+        &interest,
+        &paid_total,
+    )?);
     Ok(steps)
 }
 

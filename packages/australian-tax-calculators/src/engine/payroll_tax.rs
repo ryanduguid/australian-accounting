@@ -380,17 +380,19 @@ const TOTAL: &str =
 
 /// The jurisdiction's working on `w`, with `total` added as the last step.
 fn worked(place: &str, w: &Wages, regional: bool) -> Result<Worked> {
-    let worked = match place {
-        "nsw" => new_south_wales(w),
-        "vic" => victoria(w, regional),
-        "qld" => queensland(w),
-        "wa" => western_australia(w),
-        "sa" => south_australia(w),
-        "tas" => tasmania(w),
-        "act" => australian_capital_territory(w),
-        _ => northern_territory(w),
-    };
-    totalled(worked?, TOTAL)
+    totalled(
+        match place {
+            "nsw" => new_south_wales(w),
+            "vic" => victoria(w, regional),
+            "qld" => queensland(w),
+            "wa" => western_australia(w),
+            "sa" => south_australia(w),
+            "tas" => tasmania(w),
+            "act" => australian_capital_territory(w),
+            _ => northern_territory(w),
+        }?,
+        TOTAL,
+    )
 }
 
 /// `worked` with a `total` step (cited by `authority`) that adds its charges,
@@ -478,4 +480,20 @@ fn year_worked(place: &str, wages: &Wages, regional: bool) -> Result<Worked> {
         charges,
         rates,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A jurisdiction's refusal is the working's refusal.
+    #[test]
+    fn a_jurisdiction_refusal_is_passed_on() {
+        let wages = Wages {
+            taxable: d("NaN"),
+            australian: d("NaN"),
+        };
+        let refused = worked("nsw", &wages, false).err().map(|e| e.code());
+        assert_eq!(refused, Some("decimal.invalid_operation"));
+    }
 }

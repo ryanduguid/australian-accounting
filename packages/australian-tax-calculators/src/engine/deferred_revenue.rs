@@ -289,14 +289,13 @@ fn schedule(
     let mut rows = Vec::with_capacity(ends.len());
     for &day in ends {
         let revenue = to_date(p, amount, span.0, span.1, day)?.quantize(-2, Rounding::HalfUp)?;
-        let pushed = row(
+        rows.push(row(
             day,
             &revenue,
             &before,
             total(billed, day)?,
             total(received, day)?,
-        );
-        rows.push(pushed?);
+        )?);
         before = revenue;
     }
     Ok(rows)
@@ -360,4 +359,24 @@ pub fn deferred_revenue(a: &DeferredRevenueArgs) -> Result<Value> {
     let mut out = result(KIND, &year, amounts, vec![])?;
     out["periods"] = Value::Array(rows);
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A row's receivable past the decimal range overflows.
+    #[test]
+    fn a_receivable_beyond_the_decimal_range_is_refused() {
+        let day = dates::parse("2026-06-30").expect("a date");
+        let rows = schedule(
+            &Pattern::Milestones(vec![]),
+            &d("0"),
+            (day, day),
+            &[day],
+            &[(day, d("9E999999"))],
+            &[(day, d("-9E999999"))],
+        );
+        assert_eq!(rows.err().map(|e| e.code()), Some("decimal.overflow"));
+    }
 }

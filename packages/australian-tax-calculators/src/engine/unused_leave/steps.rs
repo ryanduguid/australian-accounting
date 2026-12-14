@@ -220,13 +220,12 @@ const BEFORE_LIMIT: [(&str, &str, &str); 1] = [(
 fn marginal_steps(pay: &AdditionalPay, marginal: &Decimal) -> Result<(Vec<Step>, Decimal)> {
     let mut steps = Vec::new();
     let on_earnings = pay.table(&pay.earnings)?;
-    let pushed = pay.table_step(
+    steps.push(pay.table_step(
         "withholding_on_earnings",
         "Schedule 7, 'Marginal rate calculation' step 1 and 'Normal gross earnings'; Schedule 1, 'Using a formula', without the study and training support loan component Schedule 7 excludes",
         (&pay.earnings, "earnings", &[&pay.earnings]),
         on_earnings.clone(),
-    );
-    steps.push(pushed?);
+    )?);
     let (share, with_share, before_limit) =
         spread_withholding(pay, &pay.earnings, &on_earnings, marginal, pay.per_year)?;
     let per_year = int(pay.per_year);

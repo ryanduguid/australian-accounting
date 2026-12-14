@@ -3,7 +3,9 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 use super::rates::{SUBITEMS, rates};
+use super::{RemissionFacts, with_remission};
 use crate::dates;
+use crate::engine::{d, int};
 
 #[test]
 fn the_bundled_rates_are_whole_and_contiguous() {
@@ -29,4 +31,21 @@ fn the_draught_rates_are_frozen_from_august_2025() {
             SUBITEMS[i]
         );
     }
+}
+
+/// The duty is rendered to the cent in the 40-digit context, which an amount
+/// beyond it traps rather than rounds.
+#[test]
+fn a_duty_too_large_to_render_is_refused() {
+    let facts = RemissionFacts {
+        cap: int(0),
+        part_year: None,
+        used: int(0),
+        duty_paid: false,
+    };
+    let worked = with_remission("2025-26", &d("1E50"), &int(0), &facts);
+    assert_eq!(
+        worked.err().map(|e| e.code()),
+        Some("decimal.invalid_operation")
+    );
 }
