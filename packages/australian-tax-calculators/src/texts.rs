@@ -1366,6 +1366,25 @@ const FBT_GUIDE_REDUCTIONS: &str =
     "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00020";
 
 #[cfg(feature = "full")]
+const FBT_SHARED_SOURCES: &[&str] = &[FBTAA_PART_1, FBTAA_PART_2, FBT_RETURN_ITEM_23];
+#[cfg(feature = "full")]
+const WITHHOLDING_VARIATION_SOURCES: &[&str] = &[
+    "https://www.legislation.gov.au/F2026L00716/asmade/text",
+    "https://www.legislation.gov.au/F2025L01016/asmade/text",
+    "https://www.legislation.gov.au/F2025L00647/asmade/text",
+    "https://www.legislation.gov.au/F2024L00664/asmade/text",
+];
+#[cfg(feature = "full")]
+const HELP_TO_BUY_SOURCES: &[&str] = &[
+    "https://www.legislation.gov.au/C2024A00124/latest/text",
+    "https://firsthomebuyers.gov.au/HTB-thresholds",
+];
+#[cfg(feature = "full")]
+const FTB_SOURCES: &[&str] = &[
+    "https://www.dss.gov.au/system/files/documents/2026-05/rates-list-1-july-2026.pdf",
+    "https://www.servicesaustralia.gov.au/sites/default/files/2026-09/co029-2609.pdf",
+];
+#[cfg(feature = "full")]
 pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
     (
         "break_even",
@@ -2244,26 +2263,14 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://www.legislation.gov.au/C2014A00045/asmade/text",
         ],
     ),
-    (
-        "fbt_residual",
-        &[FBTAA_PART_1, FBTAA_PART_2, FBT_RETURN_ITEM_23],
-    ),
+    ("fbt_residual", FBT_SHARED_SOURCES),
     (
         "fbt_housing",
         &[FBTAA_PART_1, FBTAA_PART_2, FBT_RETURN_ITEM_23, FBT_RATES],
     ),
-    (
-        "fbt_lafha",
-        &[FBTAA_PART_1, FBTAA_PART_2, FBT_RETURN_ITEM_23],
-    ),
-    (
-        "fbt_board",
-        &[FBTAA_PART_1, FBTAA_PART_2, FBT_RETURN_ITEM_23],
-    ),
-    (
-        "fbt_tax_exempt_body_entertainment",
-        &[FBTAA_PART_1, FBTAA_PART_2, FBT_RETURN_ITEM_23],
-    ),
+    ("fbt_lafha", FBT_SHARED_SOURCES),
+    ("fbt_board", FBT_SHARED_SOURCES),
+    ("fbt_tax_exempt_body_entertainment", FBT_SHARED_SOURCES),
     (
         "aml_cdd_review",
         &[
@@ -2509,12 +2516,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
     ),
     (
         "horticulture_shearing_withholding",
-        &[
-            "https://www.legislation.gov.au/F2026L00716/asmade/text",
-            "https://www.legislation.gov.au/F2025L01016/asmade/text",
-            "https://www.legislation.gov.au/F2025L00647/asmade/text",
-            "https://www.legislation.gov.au/F2024L00664/asmade/text",
-        ],
+        WITHHOLDING_VARIATION_SOURCES,
     ),
     (
         "upward_variation_withholding",
@@ -2559,15 +2561,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://www.ato.gov.au/forms-and-instructions/rental-properties-2025/rental-expenses",
         ],
     ),
-    (
-        "entertainer_withholding",
-        &[
-            "https://www.legislation.gov.au/F2026L00716/asmade/text",
-            "https://www.legislation.gov.au/F2025L01016/asmade/text",
-            "https://www.legislation.gov.au/F2025L00647/asmade/text",
-            "https://www.legislation.gov.au/F2024L00664/asmade/text",
-        ],
-    ),
+    ("entertainer_withholding", WITHHOLDING_VARIATION_SOURCES),
     (
         "return_to_work_withholding",
         &[
@@ -3097,20 +3091,8 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://www.ato.gov.au/calculators-and-tools/charities-review-of-a-dgr-endorsed-as-a-part-of-an-organisation-worksheet-2",
         ],
     ),
-    (
-        "help_to_buy",
-        &[
-            "https://www.legislation.gov.au/C2024A00124/latest/text",
-            "https://firsthomebuyers.gov.au/HTB-thresholds",
-        ],
-    ),
-    (
-        "help_to_buy_review",
-        &[
-            "https://www.legislation.gov.au/C2024A00124/latest/text",
-            "https://firsthomebuyers.gov.au/HTB-thresholds",
-        ],
-    ),
+    ("help_to_buy", HELP_TO_BUY_SOURCES),
+    ("help_to_buy_review", HELP_TO_BUY_SOURCES),
     (
         "home_guarantee",
         &[
@@ -3130,20 +3112,8 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://www.servicesaustralia.gov.au/assets-test-for-age-pension",
         ],
     ),
-    (
-        "ftb_part_a",
-        &[
-            "https://www.dss.gov.au/system/files/documents/2026-05/rates-list-1-july-2026.pdf",
-            "https://www.servicesaustralia.gov.au/sites/default/files/2026-09/co029-2609.pdf",
-        ],
-    ),
-    (
-        "ftb_part_b",
-        &[
-            "https://www.dss.gov.au/system/files/documents/2026-05/rates-list-1-july-2026.pdf",
-            "https://www.servicesaustralia.gov.au/sites/default/files/2026-09/co029-2609.pdf",
-        ],
-    ),
+    ("ftb_part_a", FTB_SOURCES),
+    ("ftb_part_b", FTB_SOURCES),
     (
         "rent_assistance",
         &[
@@ -3197,6 +3167,10 @@ const CAR_REPORTABLE_NOTE: &str = "reportable_taxable_value is this car benefit'
 #[cfg(feature = "full")]
 const GST_CREDITABLE_NOTE: &str = "Give taxable_value to fbt as part of type_one_value when the provider, or a member of its GST group, is entitled to a GST credit for providing the benefit (a GST-creditable benefit), and as part of type_two_value otherwise.";
 
+#[cfg(feature = "full")]
+const PENSION_ASSESSMENT_WARNINGS: &[&str] = &[
+    "Services Australia assesses income, assets and deeming from its own records; the rate here is one fortnight's on the stated facts and rates change each 20 March, 1 July and 20 September.",
+];
 #[cfg(feature = "full")]
 pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[
     (
@@ -3849,12 +3823,7 @@ pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[
             "Housing Australia and the lender decide each guarantee; the price cap tests the property's value, and Housing Australia's pages say the purchase price must not exceed it either.",
         ],
     ),
-    (
-        "age_pension",
-        &[
-            "Services Australia assesses income, assets and deeming from its own records; the rate here is one fortnight's on the stated facts and rates change each 20 March, 1 July and 20 September.",
-        ],
-    ),
+    ("age_pension", PENSION_ASSESSMENT_WARNINGS),
     (
         "ftb_part_a",
         &[
@@ -3879,12 +3848,7 @@ pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[
             "Services Australia assesses income from its own records each fortnight; the working credit, which can reduce employment income, is left out, and the rates change each 20 March and 20 September.",
         ],
     ),
-    (
-        "disability_support_pension",
-        &[
-            "Services Australia assesses income, assets and deeming from its own records; the rate here is one fortnight's on the stated facts and rates change each 20 March, 1 July and 20 September.",
-        ],
-    ),
+    ("disability_support_pension", PENSION_ASSESSMENT_WARNINGS),
     (
         "carer_payment",
         &[
