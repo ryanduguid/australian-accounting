@@ -580,17 +580,6 @@ def _provenance(root: Path) -> dict[str, Any]:
     return provenance
 
 
-def _page(
-    matches: list[dict[str, Any]],
-    seen: int,
-    corpus: dict[str, Any],
-    *,
-    has_more: bool,
-    notice: str = NOTICE,
-) -> dict[str, Any]:
-    return page(matches, seen, has_more=has_more, notice=notice, max_offset=MAX_OFFSET,
-                corpus=corpus)
-
 
 def _within_bounds(files: list[Path]) -> Iterator[Path]:
     """The indexes in order, refusing the corpus once their total size passes the bound."""
@@ -758,7 +747,8 @@ def _search(
         )
     hits = (full + partial)[offset:end]
     matches = hits[:max(len(full) - offset, 0)]
-    result = _page(matches, end, corpus, has_more=len(full) + len(partial) > end)
+    result = page(matches, end, has_more=len(full) + len(partial) > end, notice=NOTICE,
+                  max_offset=MAX_OFFSET, corpus=corpus)
     result["partial_hits"] = hits[len(matches):]
     result["dropped_words"] = [
         term for term in dict.fromkeys(query) if term in STOP_WORDS and term not in parts

@@ -207,7 +207,8 @@ def search_references(query: str, limit: int, offset: int) -> dict[str, Any]:
             matches.append(_shape(*excerpt))
         except InputError:
             continue
-    return _page(matches, offset + limit, len(skipped), has_more=len(best) > offset + limit)
+    return page(matches, offset + limit, has_more=len(best) > offset + limit, notice=NOTICE,
+                max_offset=MAX_OFFSET, skipped_files=len(skipped))
 
 
 def census() -> dict[str, Any]:
@@ -219,9 +220,3 @@ def census() -> dict[str, Any]:
         "rows": sum(len(lines) for _, lines, _ in documents),
         "skipped": skipped,
     }
-
-
-def _page(matches: list[dict[str, Any]], seen: int, skipped: int,
-          *, has_more: bool) -> dict[str, Any]:
-    return page(matches, seen, has_more=has_more, notice=NOTICE, max_offset=MAX_OFFSET,
-                skipped_files=skipped)
