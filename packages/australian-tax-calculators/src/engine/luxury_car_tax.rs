@@ -18,11 +18,11 @@ use serde_json::{Value, json};
 mod input;
 use input::{Car, Line, parse_line};
 
+use super::stated;
 use super::{Arg, Result, d, int, rate, refuse, result, scope};
 use crate::decimal::{Decimal, Rounding};
 
 const KIND: &str = "luxury_car_tax";
-const MAX_LINES: usize = 1000;
 const LCT_RATE: &str = "0.33";
 const REFUND_CAP: i64 = 10_000;
 
@@ -235,23 +235,9 @@ fn work_line(line: &Line, n: usize, totals: &mut Totals) -> Result<Value> {
 }
 
 fn read_lines(given: &Arg, year: &'static str) -> Result<Vec<Line>> {
-    let Arg::Json(Value::Array(items)) = given else {
-        return refuse(
-            "luxury_car_tax.lines_invalid",
-            "lines must be a list of line objects.",
-        );
-    };
-    if items.is_empty() || items.len() > MAX_LINES {
-        return refuse(
-            "luxury_car_tax.lines_invalid",
-            format!("lines must hold from 1 to {MAX_LINES} lines."),
-        );
-    }
-    let lines: Vec<Line> = items
-        .iter()
-        .enumerate()
-        .map(|(i, v)| parse_line(v, i + 1, year))
-        .collect::<Result<_>>()?;
+    let lines: Vec<Line> = stated::read_lines(given, "luxury_car_tax.lines_invalid", |v, n| {
+        parse_line(v, n, year)
+    })?;
     let primary = lines
         .iter()
         .filter(|l| matches!(l.refund, Some(("primary_producer", true))))
