@@ -160,12 +160,10 @@ fn accrual_year(item: &Value, receipt: i64) -> Result<AccrualYear> {
 /// s 159ZR(1) makes the 2 latest recent when there are 3 or more, and every
 /// one recent otherwise.
 fn accrual_years(value: &Arg, receipt: &str) -> Result<Vec<AccrualYear>> {
-    let Arg::Json(Value::Array(items)) = value else {
-        return invalid("give a list with an object for each accrual year");
+    let items = match value {
+        Arg::Json(Value::Array(items)) if !items.is_empty() => items,
+        _ => return invalid("give a list with an object for each accrual year"),
     };
-    if items.is_empty() {
-        return invalid("give a list with an object for each accrual year");
-    }
     let receipt = income_year(receipt).expect("a supported income year");
     let mut years = items
         .iter()
