@@ -113,8 +113,6 @@ use python::*;
 use yaml::*;
 
 pub(crate) use python::fnmatch;
-pub use python::repr;
-pub use yaml::load_yaml;
 
 /// The allow list, from the repository root.
 pub const ALLOWED: &str = ".github/ci/orphan_tests_allowed.txt";
