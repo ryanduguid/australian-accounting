@@ -10,8 +10,8 @@ use std::io::{BufRead, Write};
 use crate::config::{AdapterConfig, from_environment};
 use crate::contract;
 use crate::decimal::Decimal;
-use crate::pyjson::{self, DecodeError, Json, Numbers};
-use crate::pyops::{Exc, R, json_str, pts};
+use crate::pyjson::{self, Json, Numbers};
+use crate::pyops::{Exc, LoadsError, R, json_str, loads_error, pts};
 use crate::pypath::PyPath;
 use crate::pyvalue::{dumps_line, repr};
 use crate::wire;
@@ -44,16 +44,9 @@ fn text(value: &Json) -> String {
 }
 
 fn decoded(text: &str, numbers: Numbers) -> R<Json> {
-    pyjson::loads_numbers(text, numbers).map_err(|error| match error {
-        DecodeError::Invalid(m) if m.starts_with("Exceeds the limit") => {
-            Exc::new("ValueError", pts(&m))
-        }
-        DecodeError::Invalid(m) => Exc::new("json.decoder.JSONDecodeError", pts(&m)),
-        DecodeError::Recursion(kind) => {
-            Exc::new("RecursionError", pts(&pyjson::recursion_message(kind)))
-        }
-        DecodeError::Hook(m) => Exc::new("ValueError", pts(&m)),
-        DecodeError::Duplicate => unreachable!("no duplicate hook"),
+    pyjson::loads_numbers(text, numbers).map_err(|error| match loads_error(error) {
+        LoadsError::Decode(m) => Exc::msg("json.decoder.JSONDecodeError", &m),
+        LoadsError::Other(exc) => exc,
     })
 }
 
