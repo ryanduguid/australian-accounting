@@ -238,10 +238,10 @@ fn a_proposed_repayment_above_the_indexed_debts_goes_on_to_the_years_debts() {
     // HESA s 151-10(2): a payment without directions goes first to the
     // accumulated HELP debt, then to HELP debts in the order incurred. Found
     // by a fresh-context read; the command refused this before.
-    let mut input = base("2025-26", "100.00");
-    input["current_debts"] = json!([{"incurred": "2025-08-01", "amount": "1000.00"}]);
-    input["proposed_repayment"] = json!("500.00");
-    let out = run(&input);
+    let mut current = base("2025-26", "100.00");
+    current["current_debts"] = json!([{"incurred": "2025-08-01", "amount": "1000.00"}]);
+    current["proposed_repayment"] = json!("500.00");
+    let out = run(&current);
     assert_eq!(amount(&out, "accumulated_debt"), "1102.00");
     assert_eq!(
         amount(&out, "accumulated_debt_if_paid_before_1_june"),
@@ -266,10 +266,8 @@ fn a_proposed_repayment_above_the_indexed_debts_goes_on_to_the_years_debts() {
         "382.00"
     );
     // Above both, refused.
-    let mut input = base("2025-26", "100.00");
-    input["current_debts"] = json!([{"incurred": "2025-08-01", "amount": "1000.00"}]);
-    input["proposed_repayment"] = json!("1100.01");
-    assert_eq!(code(&input), "help_indexation.repayments_exceed_debt");
+    current["proposed_repayment"] = json!("1100.01");
+    assert_eq!(code(&current), "help_indexation.repayments_exceed_debt");
 }
 
 #[test]
