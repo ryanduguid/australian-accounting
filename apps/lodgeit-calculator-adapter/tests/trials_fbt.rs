@@ -22,7 +22,7 @@ use lodgeit_calculator_adapter::pyvalue::points_lossy;
 use lodgeit_calculator_adapter::trials::fbt::{self as trial, CarBenefit};
 use lodgeit_calculator_adapter::trials::{Comparison, Evaluation, Money};
 use support::pts;
-use support::trials::Stub;
+use support::trials::{Stub, dec, money, reasons, remove, set};
 
 const CLASSIFICATION_REQUIRED: &str = "lodgeitadapter.trials.fbt.ClassificationRequired";
 
@@ -38,21 +38,8 @@ fn with_client<T>(stub: &Stub, run: impl FnOnce(&mut Client<'_>) -> T) -> T {
 // ---------------------------------------------------------------------------
 // Helpers.
 
-fn dec(text: &str) -> Decimal {
-    Decimal::parse_exact(text).expect("a literal")
-}
-
-fn money<'a>(values: &'a Money, name: &str) -> Option<&'a Decimal> {
-    let name = pts(name);
-    values.iter().find(|(k, _)| *k == name).map(|(_, v)| v)
-}
-
 fn same(value: &Decimal, want: &str) -> bool {
     value.equals(&dec(want)).expect("comparable")
-}
-
-fn reasons(comparison: &Comparison) -> Vec<String> {
-    comparison.reasons.iter().map(|r| points_lossy(r)).collect()
 }
 
 fn mentions(comparison: &Comparison, needle: &str) -> bool {
@@ -70,28 +57,6 @@ fn benefit() -> CarBenefit {
         fbt_type: "Type 2".to_owned(),
         period_uri: trial::PERIOD_URI.to_owned(),
     }
-}
-
-fn set(body: &mut Json, key: &str, value: Json) {
-    let Json::Object(pairs) = body else {
-        panic!("an object")
-    };
-    match pairs.iter_mut().find(|(k, _)| k.as_str() == Some(key)) {
-        Some(slot) => slot.1 = value,
-        None => {
-            let Json::Str(name) = Json::str(key) else {
-                unreachable!()
-            };
-            pairs.push((name, value));
-        }
-    }
-}
-
-fn remove(body: &mut Json, key: &str) {
-    let Json::Object(pairs) = body else {
-        panic!("an object")
-    };
-    pairs.retain(|(k, _)| k.as_str() != Some(key));
 }
 
 /// `provider_body(taxable_value="8000.00", **overrides)`.

@@ -12,14 +12,7 @@ use lodgeit_calculator_adapter::pyvalue::points_lossy;
 use lodgeit_calculator_adapter::trials::div7a::{self as trial, Case};
 use lodgeit_calculator_adapter::trials::{Evaluation, Money};
 use support::pts;
-
-fn case(id: &str) -> Case {
-    trial::load_cases(None)
-        .expect("the packaged cases load")
-        .into_iter()
-        .find(|c| c.case_id == id)
-        .expect("a case")
-}
+use support::trials::case;
 
 fn made_on(date: &str) -> Case {
     Case {

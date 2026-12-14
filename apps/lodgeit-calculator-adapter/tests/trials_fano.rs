@@ -11,12 +11,11 @@
 mod support;
 
 use lodgeit_calculator_adapter::client::Client;
-use lodgeit_calculator_adapter::decimal::Decimal;
 use lodgeit_calculator_adapter::errors::CONTRACT;
 use lodgeit_calculator_adapter::pyjson::{self, Json, Layout};
 use lodgeit_calculator_adapter::pyvalue::points_lossy;
 use lodgeit_calculator_adapter::trials::fano::{self as trial, Interpreted, Line};
-use support::trials::Stub;
+use support::trials::{Stub, dec, set};
 
 // ---------------------------------------------------------------------------
 // The loopback stub: `conftest.py`'s `stub` and `stub_config` fixtures.
@@ -30,10 +29,6 @@ fn with_client<T>(stub: &Stub, run: impl FnOnce(&mut Client<'_>) -> T) -> T {
 
 // ---------------------------------------------------------------------------
 // Helpers.
-
-fn dec(text: &str) -> Decimal {
-    Decimal::parse_exact(text).expect("a literal")
-}
 
 /// `trial.Line(description, topology, amount)` with the defaults
 /// `predicted_code="sbrm_0000"` and `confidence=Decimal("0")`.
@@ -62,21 +57,6 @@ fn texts(notes: &[Vec<u32>]) -> Vec<String> {
 
 fn mentions(notes: &[Vec<u32>], needle: &str) -> bool {
     texts(notes).iter().any(|n| n.contains(needle))
-}
-
-fn set(body: &mut Json, key: &str, value: Json) {
-    let Json::Object(pairs) = body else {
-        panic!("an object")
-    };
-    match pairs.iter_mut().find(|(k, _)| k.as_str() == Some(key)) {
-        Some(slot) => slot.1 = value,
-        None => {
-            let Json::Str(name) = Json::str(key) else {
-                unreachable!()
-            };
-            pairs.push((name, value));
-        }
-    }
 }
 
 /// `body["results"][index][key] = value`.

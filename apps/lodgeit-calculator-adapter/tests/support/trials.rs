@@ -12,9 +12,15 @@ use std::thread;
 use lodgeit_calculator_adapter::client::Client;
 use lodgeit_calculator_adapter::config::AdapterConfig;
 use lodgeit_calculator_adapter::contract;
+use lodgeit_calculator_adapter::decimal::Decimal;
 use lodgeit_calculator_adapter::dial::{self, Net};
 use lodgeit_calculator_adapter::pyjson::{self, Json, Layout};
+use lodgeit_calculator_adapter::pyvalue::points_lossy;
+use lodgeit_calculator_adapter::trials::div7a::{self as trial, Case};
+use lodgeit_calculator_adapter::trials::{Comparison, Money};
 use num_bigint::BigInt;
+
+use super::pts;
 
 pub struct Seen {
     pub method: String,
@@ -155,4 +161,50 @@ pub fn with_contract<T>(
         sleep: &mut sleep,
     };
     run(&mut client)
+}
+
+// ---------------------------------------------------------------------------
+// Helpers.
+
+pub fn dec(text: &str) -> Decimal {
+    Decimal::parse_exact(text).expect("a literal")
+}
+
+pub fn money<'a>(values: &'a Money, name: &str) -> Option<&'a Decimal> {
+    let name = pts(name);
+    values.iter().find(|(k, _)| *k == name).map(|(_, v)| v)
+}
+
+pub fn reasons(comparison: &Comparison) -> Vec<String> {
+    comparison.reasons.iter().map(|r| points_lossy(r)).collect()
+}
+
+pub fn case(id: &str) -> Case {
+    trial::load_cases(None)
+        .expect("the packaged cases load")
+        .into_iter()
+        .find(|c| c.case_id == id)
+        .expect("a case")
+}
+
+pub fn set(body: &mut Json, key: &str, value: Json) {
+    let Json::Object(pairs) = body else {
+        panic!("an object")
+    };
+    match pairs.iter_mut().find(|(k, _)| k.as_str() == Some(key)) {
+        Some(slot) => slot.1 = value,
+        None => {
+            let Json::Str(name) = Json::str(key) else {
+                unreachable!()
+            };
+            pairs.push((name, value));
+        }
+    }
+}
+
+pub fn remove(body: &mut Json, key: &str) {
+    let Json::Object(pairs) = body else {
+        panic!("an object")
+    };
+    pairs.retain(|(k, _)| k.as_str() != Some(key));
 }

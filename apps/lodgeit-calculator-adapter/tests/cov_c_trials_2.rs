@@ -3,15 +3,11 @@
 //! Python adapter's rule) and the formula worksheet's period lookup.
 mod support;
 
-use lodgeit_calculator_adapter::decimal::Decimal;
 use lodgeit_calculator_adapter::trials::Evaluation;
 use lodgeit_calculator_adapter::trials::depreciation::{self, Asset};
 use lodgeit_calculator_adapter::trials::fbt::{self, CarBenefit};
 use support::text;
-
-fn dec(text: &str) -> Decimal {
-    Decimal::parse_exact(text).expect("a literal")
-}
+use support::trials::dec;
 
 fn asset() -> Asset {
     Asset {

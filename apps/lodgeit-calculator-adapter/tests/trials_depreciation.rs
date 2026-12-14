@@ -18,7 +18,7 @@ use lodgeit_calculator_adapter::pyvalue::points_lossy;
 use lodgeit_calculator_adapter::trials::depreciation::{self as trial, Asset};
 use lodgeit_calculator_adapter::trials::{Comparison, Evaluation, Money};
 use support::pts;
-use support::trials::{Stub, with_contract};
+use support::trials::{Stub, dec, money, reasons, with_contract};
 
 // ---------------------------------------------------------------------------
 // The loopback stub: `conftest.py`'s `stub` and `stub_config` fixtures.
@@ -57,21 +57,8 @@ fn legacy_contract() -> contract::Contract {
 // ---------------------------------------------------------------------------
 // Helpers.
 
-fn dec(text: &str) -> Decimal {
-    Decimal::parse_exact(text).expect("a literal")
-}
-
-fn money<'a>(values: &'a Money, name: &str) -> Option<&'a Decimal> {
-    let name = pts(name);
-    values.iter().find(|(k, _)| *k == name).map(|(_, v)| v)
-}
-
 fn same(value: &Decimal, want: &str) -> bool {
     value.equals(&dec(want)).expect("comparable")
-}
-
-fn reasons(comparison: &Comparison) -> Vec<String> {
-    comparison.reasons.iter().map(|r| points_lossy(r)).collect()
 }
 
 fn mentions(comparison: &Comparison, needle: &str) -> bool {

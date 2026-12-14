@@ -21,9 +21,9 @@ use lodgeit_calculator_adapter::decimal::Decimal;
 use lodgeit_calculator_adapter::pyjson::{self, Json, Layout};
 use lodgeit_calculator_adapter::pyvalue::points_lossy;
 use lodgeit_calculator_adapter::trials::div7a::{self as trial, Case};
-use lodgeit_calculator_adapter::trials::{Comparison, Evaluation, Money};
+use lodgeit_calculator_adapter::trials::{Evaluation, Money};
 use support::pts;
-use support::trials::Stub;
+use support::trials::{Stub, case, dec, money, reasons, remove, set};
 
 // ---------------------------------------------------------------------------
 // The loopback stub: `conftest.py`'s `stub` and `stub_config` fixtures.
@@ -37,55 +37,12 @@ fn with_client<T>(stub: &Stub, run: impl FnOnce(&mut Client<'_>) -> T) -> T {
 // ---------------------------------------------------------------------------
 // Helpers.
 
-fn dec(text: &str) -> Decimal {
-    Decimal::parse_exact(text).expect("a literal")
-}
-
-fn money<'a>(values: &'a Money, name: &str) -> Option<&'a Decimal> {
-    let name = pts(name);
-    values.iter().find(|(k, _)| *k == name).map(|(_, v)| v)
-}
-
 fn equals(value: Option<&Decimal>, want: &str) -> bool {
     value.is_some_and(|v| v.equals(&dec(want)).expect("comparable"))
 }
 
-fn reasons(comparison: &Comparison) -> Vec<String> {
-    comparison.reasons.iter().map(|r| points_lossy(r)).collect()
-}
-
 fn mentions(lines: &[Vec<u32>], needle: &str) -> bool {
     lines.iter().any(|line| points_lossy(line).contains(needle))
-}
-
-fn case(id: &str) -> Case {
-    trial::load_cases(None)
-        .expect("the packaged cases load")
-        .into_iter()
-        .find(|c| c.case_id == id)
-        .expect("a case")
-}
-
-fn set(body: &mut Json, key: &str, value: Json) {
-    let Json::Object(pairs) = body else {
-        panic!("an object")
-    };
-    match pairs.iter_mut().find(|(k, _)| k.as_str() == Some(key)) {
-        Some(slot) => slot.1 = value,
-        None => {
-            let Json::Str(name) = Json::str(key) else {
-                unreachable!()
-            };
-            pairs.push((name, value));
-        }
-    }
-}
-
-fn remove(body: &mut Json, key: &str) {
-    let Json::Object(pairs) = body else {
-        panic!("an object")
-    };
-    pairs.retain(|(k, _)| k.as_str() != Some(key));
 }
 
 /// `provider_body(case, **overrides)`: a provider response shaped like the
