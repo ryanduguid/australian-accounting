@@ -3,38 +3,19 @@
 //! short. Expected bytes and refusals are CPython 3.15.0's
 //! (`urllib.request.urlopen` against a loopback listener, and
 //! `http.client.HTTPConnection.putheader`).
+mod support;
+
 use std::cell::RefCell;
-use std::io::{self, Read, Write};
+use std::io;
 use std::rc::Rc;
 
 use lodgeit_calculator_adapter::config::AdapterConfig;
 use lodgeit_calculator_adapter::errors::TRANSPORT;
 use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::transport::{Call, Connection, Dial, RawResponse, request};
+use support::Canned;
 
 const OK: &[u8] = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok";
-
-/// Replies with fixed bytes and records what it is sent.
-struct Canned {
-    reply: io::Cursor<Vec<u8>>,
-    sent: Rc<RefCell<Vec<u8>>>,
-}
-
-impl Read for Canned {
-    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        self.reply.read(buf)
-    }
-}
-
-impl Write for Canned {
-    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-        self.sent.borrow_mut().extend_from_slice(buf);
-        Ok(buf.len())
-    }
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
-}
 
 /// Every dial gets the same reply; the count shows whether one happened.
 struct Same {

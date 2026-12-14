@@ -6,6 +6,10 @@
 //! declares `mod support;` and uses only some, hence `dead_code` is allowed.
 #![allow(dead_code)]
 
+use std::cell::RefCell;
+use std::io::{self, Read, Write};
+use std::rc::Rc;
+
 use lodgeit_calculator_adapter::contract::{self, Contract};
 use lodgeit_calculator_adapter::pyjson::{self, Json};
 
@@ -19,6 +23,29 @@ pub fn json(text: &str) -> Json {
 
 pub fn the_contract() -> Contract {
     contract::load("lodgeit-calculators", None).expect("the reviewed snapshot loads")
+}
+
+/// An in-memory connection: replies with fixed bytes and records what it is
+/// sent.
+pub struct Canned {
+    pub reply: io::Cursor<Vec<u8>>,
+    pub sent: Rc<RefCell<Vec<u8>>>,
+}
+
+impl Read for Canned {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        self.reply.read(buf)
+    }
+}
+
+impl Write for Canned {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.sent.borrow_mut().extend_from_slice(buf);
+        Ok(buf.len())
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
 }
 
 pub fn pts(text: &str) -> Vec<u32> {
