@@ -3,7 +3,7 @@
 
 use crate::tables::{DECIMAL_ZEROS, PY_NOT_PRINTABLE, PY_SPACE};
 
-fn in_ranges(table: &[(u32, u32)], cp: u32) -> bool {
+pub(crate) fn in_ranges(table: &[(u32, u32)], cp: u32) -> bool {
     table
         .binary_search_by(|&(low, high)| {
             if high < cp {
