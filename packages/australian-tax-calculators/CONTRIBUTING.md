@@ -14,5 +14,4 @@ cargo build --locked --release
 
 `tests/data/python-api.json` is the frozen Python 0.2.0 corpus. Do not edit it
 to make a change pass: a deliberate change of result is a documented divergence
-in `CHANGELOG.md`, with the corpus entries it changes. The native publisher is
-pending; nothing releases this crate yet.
+in `CHANGELOG.md`, with the corpus entries it changes.
