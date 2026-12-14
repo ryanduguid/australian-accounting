@@ -16,13 +16,13 @@ use std::time::Duration;
 
 use lodgeit_calculator_adapter::cli::{self, Io};
 use lodgeit_calculator_adapter::client::{self, Outcome, Status};
-use lodgeit_calculator_adapter::contract::Contract;
 use lodgeit_calculator_adapter::decimal::Decimal;
 use lodgeit_calculator_adapter::dial::Net;
 use lodgeit_calculator_adapter::evidence;
 use lodgeit_calculator_adapter::pyjson::{self, Json, Layout, PyStr};
 use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::pypath::PyPath;
+use support::live_from;
 use support::text;
 use support::{json, the_contract};
 
@@ -66,30 +66,6 @@ fn run(args: &[&str]) -> (i32, String, String) {
             .replace("\r\n", "\n")
     };
     (code, decode(stdout), decode(stderr))
-}
-
-fn live_from(contract: &Contract) -> Vec<Json> {
-    let Json::Object(calculators) = &contract.calculators else {
-        panic!("calculators is an object");
-    };
-    calculators
-        .iter()
-        .map(|(uri, spec)| {
-            Json::obj([
-                ("calc_uri", Json::Str(uri.clone())),
-                (
-                    "supported_periods",
-                    spec.get("supported_periods")
-                        .cloned()
-                        .unwrap_or(Json::Array(Vec::new())),
-                ),
-                (
-                    "input_schema_ref",
-                    spec.get("input_schema_ref").cloned().unwrap_or(Json::Null),
-                ),
-            ])
-        })
-        .collect()
 }
 
 fn openapi_from(schemas: Json, calculators: &Json) -> Json {

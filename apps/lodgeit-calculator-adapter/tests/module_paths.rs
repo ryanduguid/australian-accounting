@@ -25,6 +25,7 @@ use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::pypath::PyPath;
 use lodgeit_calculator_adapter::transport::RequestConfig;
 use lodgeit_calculator_adapter::wire;
+use support::live_from;
 use support::loopback::Stub;
 use support::record::{findings, member_mut, redigest, set};
 use support::{json, the_contract};
@@ -253,30 +254,6 @@ fn a_snapshot_missing_a_section_names_it() {
         "{message}"
     );
     let _ = std::fs::remove_dir_all(&dir);
-}
-
-fn live_from(contract: &Contract) -> Vec<Json> {
-    let Json::Object(calculators) = &contract.calculators else {
-        panic!("calculators is an object");
-    };
-    calculators
-        .iter()
-        .map(|(uri, spec)| {
-            Json::obj([
-                ("calc_uri", Json::Str(uri.clone())),
-                (
-                    "supported_periods",
-                    spec.get("supported_periods")
-                        .cloned()
-                        .unwrap_or(Json::Array(Vec::new())),
-                ),
-                (
-                    "input_schema_ref",
-                    spec.get("input_schema_ref").cloned().unwrap_or(Json::Null),
-                ),
-            ])
-        })
-        .collect()
 }
 
 fn live_entry<'a>(live: &'a mut [Json], uri: &str) -> &'a mut Json {

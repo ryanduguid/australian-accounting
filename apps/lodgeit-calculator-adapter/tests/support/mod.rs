@@ -9,7 +9,9 @@
 use std::cell::RefCell;
 use std::io::{self, Read, Write};
 use std::rc::Rc;
+use std::sync::Once;
 
+use lodgeit_calculator_adapter::argparse::{Namespace, Parser};
 use lodgeit_calculator_adapter::contract::{self, Contract};
 use lodgeit_calculator_adapter::pyjson::{self, Json};
 use lodgeit_calculator_adapter::pyops::Exc;
@@ -41,6 +43,55 @@ pub fn on_a_big_stack(test: impl FnOnce() + Send + 'static) {
         .expect("spawn the test thread")
         .join()
         .expect("the test thread ran");
+}
+
+/// The synthetic discovery listing: each calculator's URI, supported periods
+/// and input schema reference from a contract snapshot.
+pub fn live_from(contract: &Contract) -> Vec<Json> {
+    let Json::Object(calculators) = &contract.calculators else {
+        panic!("calculators is an object");
+    };
+    calculators
+        .iter()
+        .map(|(uri, spec)| {
+            Json::obj([
+                ("calc_uri", Json::Str(uri.clone())),
+                (
+                    "supported_periods",
+                    spec.get("supported_periods")
+                        .cloned()
+                        .unwrap_or(Json::Array(Vec::new())),
+                ),
+                (
+                    "input_schema_ref",
+                    spec.get("input_schema_ref").cloned().unwrap_or(Json::Null),
+                ),
+            ])
+        })
+        .collect()
+}
+
+pub fn setup() {
+    static ONCE: Once = Once::new();
+    // SAFETY: every test in a file that calls this sets the same values before
+    // reading any, and std's environment functions hold a lock.
+    ONCE.call_once(|| unsafe {
+        std::env::set_var("PYTHON_COLORS", "0");
+        std::env::set_var("COLUMNS", "80");
+        std::env::set_var("LINES", "24");
+    });
+}
+
+pub fn args(items: &[&str]) -> Vec<String> {
+    items.iter().map(|s| s.to_string()).collect()
+}
+
+pub fn parse(p: &Parser, items: &[&str]) -> Namespace {
+    setup();
+    match p.parse(&args(items)) {
+        Ok(ns) => ns,
+        Err(exit) => panic!("{items:?} was refused: {exit:?}"),
+    }
 }
 
 /// The `no_sockets` fixture: any dial is a failure of the test.
