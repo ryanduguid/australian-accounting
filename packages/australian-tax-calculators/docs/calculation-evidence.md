@@ -2011,11 +2011,11 @@ periods add up to the total interest.
   which is the deposit, trade-in and arrangement payments. Luxury car tax is
   left out of the value (s 9-75(2)), and s 9-90(1) rounds GST to the nearest
   cent, 0.5 up (s 9-90(2) gives the same where the price and the credit
-  component are 2 supplies on one invoice), so Albert's credit is $3,654.55
-  where the ATO's page prints $3,654.54, a cent less than one-eleventh of
-  $40,200 rounded. The full input tax credit is that rounded GST (s 11-25),
-  and s 11-30(3) multiplies it by the extent of creditable purpose: $1,827.28
-  for Albert at 50%. A hirer accounting on a cash basis is treated as not doing so for
+  component are 2 supplies on one invoice), so Albert's credit, in the table
+  below, is one-eleventh of $40,200 rounded, a cent more than the ATO's page
+  prints. The full input tax credit is that rounded GST (s 11-25), and
+  s 11-30(3) multiplies it by the extent of creditable purpose. A hirer
+  accounting on a cash basis is treated as not doing so for
   a hire purchase acquisition (s 158-5), so the whole credit is attributable
   to the tax period in which consideration is first provided or, before
   that, an invoice is issued (s 29-10(1)). Section 69-10(1) caps a car's
