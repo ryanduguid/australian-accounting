@@ -306,9 +306,7 @@ fn staff_cost_refuses_an_unclear_super_basis_and_bad_rates() {
 }
 
 fn weeks(receipts: &[(usize, &str)], payments: &str, fill: &str) -> Value {
-    let mut rows: Vec<Value> = (0..13)
-        .map(|_| json!({"receipts": fill, "payments": payments}))
-        .collect();
+    let mut rows = vec![json!({"receipts": fill, "payments": payments}); 13];
     for (week, amount) in receipts {
         rows[*week]["receipts"] = json!(amount);
     }
