@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 from typing import Any, Iterator
 
-from .corpus import _matcher, _query_words, _tier
+from .corpus import _linked, _matcher, _query_words, _tier
 from .errors import NOT_CONFIGURED, InputError
 from .paging import page
 
@@ -56,7 +56,7 @@ def _path(root: Path, name: str) -> Path:
     for part in (candidate, *candidate.parents):  # pragma: no branch
         if part == root:
             break
-        if part.is_symlink() or bool(getattr(part.lstat(), "st_file_attributes", 0) & 1024):
+        if _linked(part):
             raise InputError("Library links and junctions are not read.")
     # pragma reason: defence in depth; with no "..", no link and no junction in any
     # component, the resolved path cannot leave the root.
@@ -134,9 +134,7 @@ def _documents(root: Path, skipped: list[str]) -> Iterator[tuple[str, list[str],
     count = 0
     for directory, folders, files in os.walk(root, followlinks=False):
         folders[:] = [f for f in sorted(folders) if not f.startswith(".")
-                      and not (Path(directory) / f).is_symlink()
-                      and not bool(getattr((Path(directory) / f).lstat(),
-                                           "st_file_attributes", 0) & 1024)]
+                      and not _linked(Path(directory) / f)]
         for filename in sorted(files):
             if filename.startswith(".") or not filename.lower().endswith(".md"):
                 continue
