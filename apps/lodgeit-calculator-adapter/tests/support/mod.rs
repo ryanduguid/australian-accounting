@@ -12,6 +12,8 @@ use std::rc::Rc;
 
 use lodgeit_calculator_adapter::contract::{self, Contract};
 use lodgeit_calculator_adapter::pyjson::{self, Json};
+use lodgeit_calculator_adapter::pyops::Exc;
+use lodgeit_calculator_adapter::transport::{Connection, Dial};
 
 pub mod loopback;
 pub mod record;
@@ -23,6 +25,31 @@ pub fn json(text: &str) -> Json {
 
 pub fn the_contract() -> Contract {
     contract::load("lodgeit-calculators", None).expect("the reviewed snapshot loads")
+}
+
+pub fn refusal<T>(result: Result<T, Exc>) -> (&'static str, String) {
+    match result {
+        Ok(_) => panic!("expected a refusal"),
+        Err(error) => (error.class, text(&error.text)),
+    }
+}
+
+pub fn on_a_big_stack(test: impl FnOnce() + Send + 'static) {
+    std::thread::Builder::new()
+        .stack_size(512 << 20)
+        .spawn(test)
+        .expect("spawn the test thread")
+        .join()
+        .expect("the test thread ran");
+}
+
+/// The `no_sockets` fixture: any dial is a failure of the test.
+pub struct NoSockets;
+
+impl Dial for NoSockets {
+    fn dial(&mut self, host: &str, port: u16, _: bool, _: f64) -> io::Result<Box<dyn Connection>> {
+        panic!("a socket was opened when none should have been ({host}:{port})");
+    }
 }
 
 /// An in-memory connection: replies with fixed bytes and records what it is

@@ -13,7 +13,6 @@
 mod support;
 
 use std::ffi::OsString;
-use std::io;
 
 use lodgeit_calculator_adapter::cli::{self, Io};
 use lodgeit_calculator_adapter::client::{Client, Status};
@@ -22,20 +21,12 @@ use lodgeit_calculator_adapter::contract::{self, Contract};
 use lodgeit_calculator_adapter::errors::{DISALLOWED_TARGET, NOT_ENABLED};
 use lodgeit_calculator_adapter::pyjson::{Json, PyStr};
 use lodgeit_calculator_adapter::pyops::Exc;
-use lodgeit_calculator_adapter::transport::{self, Call, Connection, Dial};
+use lodgeit_calculator_adapter::transport::{self, Call};
 use lodgeit_calculator_adapter::trials::div7a;
+use support::NoSockets;
 use support::{pts, text};
 
 const HOST: &str = "fbt-calculator-api-qkp3j5bjnq-ts.a.run.app";
-
-/// The `no_sockets` fixture: any dial is a failure of the test.
-struct NoSockets;
-
-impl Dial for NoSockets {
-    fn dial(&mut self, host: &str, port: u16, _: bool, _: f64) -> io::Result<Box<dyn Connection>> {
-        panic!("a socket was opened when none should have been ({host}:{port})");
-    }
-}
 
 /// `time.sleep` must not be reached either: no request means no retry.
 fn no_sleep(_: f64) -> Result<(), Exc> {

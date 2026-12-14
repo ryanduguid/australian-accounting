@@ -11,16 +11,9 @@ use std::path::PathBuf;
 
 use lodgeit_calculator_adapter::evidence::{self, ReadError};
 use lodgeit_calculator_adapter::pyjson::{self, Json};
-use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::pypath::PyPath;
 use support::text;
-
-fn refusal<T>(result: Result<T, Exc>) -> (&'static str, String) {
-    match result {
-        Ok(_) => panic!("expected a refusal"),
-        Err(error) => (error.class, text(&error.text)),
-    }
-}
+use support::{on_a_big_stack, refusal};
 
 fn uncaught(path: &PyPath) -> (&'static str, String) {
     match evidence::read(path) {
@@ -40,15 +33,6 @@ fn scratch(name: &str) -> (PathBuf, PyPath) {
     let file = dir.join("record.json");
     let path = PyPath::new(file.to_str().expect("a UTF-8 temp path"));
     (dir, path)
-}
-
-fn on_a_big_stack(test: impl FnOnce() + Send + 'static) {
-    std::thread::Builder::new()
-        .stack_size(512 << 20)
-        .spawn(test)
-        .expect("spawn the test thread")
-        .join()
-        .expect("the test thread ran");
 }
 
 fn nested(levels: usize) -> Json {

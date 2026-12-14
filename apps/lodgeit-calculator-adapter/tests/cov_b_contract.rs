@@ -13,14 +13,8 @@ use lodgeit_calculator_adapter::errors::CONTRACT;
 use lodgeit_calculator_adapter::pyjson::{self, Json};
 use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::pypath::PyPath;
-use support::{pts, text};
-
-fn refusal<T>(result: Result<T, Exc>) -> (&'static str, String) {
-    match result {
-        Ok(_) => panic!("expected a refusal"),
-        Err(error) => (error.class, text(&error.text)),
-    }
-}
+use support::pts;
+use support::refusal;
 
 fn with_periods(supported: &str) -> Contract {
     let calculators = format!(r#"{{"c": {{"supported_periods": {supported}}}}}"#);
