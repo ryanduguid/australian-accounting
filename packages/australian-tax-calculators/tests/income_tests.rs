@@ -372,11 +372,9 @@ fn each_measure_cites_its_definition() {
         &json!({"command": COMMAND, "input": input("2025-26", christina())}),
     )
     .unwrap();
-    let authority = |id: &str| {
-        let steps = doc["steps"].as_array().unwrap();
-        let step = steps.iter().find(|s| s["id"] == id).unwrap();
-        step["authority"].as_str().unwrap().to_string()
-    };
+    let steps = doc["steps"].as_array().unwrap();
+    let step = |id: &str| steps.iter().find(|s| s["id"] == id).unwrap();
+    let authority = |id: &str| step(id)["authority"].as_str().unwrap().to_string();
     for (measure, provision) in [
         (
             "income_for_surcharge_purposes",
@@ -396,11 +394,7 @@ fn each_measure_cites_its_definition() {
     ] {
         assert!(authority(measure).contains(provision), "{measure}");
     }
-    let steps = doc["steps"].as_array().unwrap();
-    let repayment = steps
-        .iter()
-        .find(|s| s["id"] == "repayment_income")
-        .unwrap();
+    let repayment = step("repayment_income");
     assert_eq!(
         repayment["working"],
         "taxable_income_without_fhss + total_net_investment_loss + reportable_fringe_benefits_total + exempt_foreign_employment_income + reportable_superannuation_contributions = 50420 + 1250 + 4560 + 2580 + 15000 = 73810"
