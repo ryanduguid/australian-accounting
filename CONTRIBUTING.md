@@ -116,17 +116,8 @@ CI also checks that the engine's own `uv.lock` still resolves on its own. Inside
 workspace `uv lock --check` validates the root lock, so run it from a copy of the engine
 outside the checkout, the same way the lockfile is regenerated below.
 
-| Component | Directory | Import package |
-|---|---|---|
-| the-exchequer-tally (Rust) | `packages/the-exchequer-tally/` | none |
-| solomons-sword (Rust) | `packages/solomons-sword/` | none |
-| the-wip-tally (Rust) | `packages/the-wip-tally/` | none |
-| australian-tax-calculators (Rust) | `packages/australian-tax-calculators/` | none |
-| div7a-loan-review (Rust) | `packages/div7a-loan-review/` | none |
-| ato-benchmark-compare (Rust) | `packages/ato-benchmark-compare/` | none |
-| payday-super-checker (Rust) | `packages/payday-super-checker/` | none |
-| gst-review (Rust) | `packages/gst-review/` | none |
-| lodgment-calendar | `packages/lodgment-calendar/` | `lodgmentcalendar` |
+The [README's Components table](README.md#components) gives each engine's directory and
+import package.
 
 The 2 applications, the rates dataset and the repository boundary checks use their own
 commands:
