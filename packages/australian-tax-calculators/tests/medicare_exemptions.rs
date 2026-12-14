@@ -94,6 +94,16 @@ fn paul_facts_with_a_spouse_below_the_threshold() {
     assert_eq!(result["amounts"]["medicare_levy"], "900.00");
 }
 
+/// The derivation's first step whose id is `exemption_reduction`.
+fn exemption_step(doc: &Value) -> &Value {
+    doc["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["id"] == "exemption_reduction")
+        .unwrap()
+}
+
 /// s 9(1) for part of the year: the levy less the share of the year's days for
 /// which the person was a prescribed person, a half day counting as half.
 #[test]
@@ -202,12 +212,7 @@ fn non_resident_days_take_their_share_off_the_levy() {
     assert_eq!(result["amounts"]["medicare_levy"], "1196.71");
     let input = input("80000", "2025-26", json!({NON_RESIDENT: 92}));
     let doc = api::evaluate("derive", &json!({"command": COMMAND, "input": input})).unwrap();
-    let step = doc["steps"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|s| s["id"] == "exemption_reduction")
-        .unwrap();
+    let step = exemption_step(&doc);
     assert!(
         step["working"]
             .as_str()
@@ -334,12 +339,7 @@ fn a_non_resident_day_counts_as_a_full_day() {
 fn exemption_working_without_non_resident_days_is_unchanged() {
     let input = input("50000", "2025-26", json!({FULL: 73}));
     let doc = api::evaluate("derive", &json!({"command": COMMAND, "input": input})).unwrap();
-    let step = doc["steps"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|s| s["id"] == "exemption_reduction")
-        .unwrap();
+    let step = exemption_step(&doc);
     assert_eq!(
         step["authority"],
         "Medicare Levy Act 1986 s 9(1) and ITAA 1936 s 251U(3): the share of the levy for each full exemption day and half of each half exemption day"
