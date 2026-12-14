@@ -480,3 +480,28 @@ fn shown(s: &Scenario) -> Value {
         .collect();
     Value::Object(map)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A contribution case whose saving passes the decimal range overflows.
+    #[test]
+    fn a_saving_beyond_the_decimal_range_is_refused() {
+        let employee = Employee {
+            year: "2024-25".into(),
+            foreign: false,
+            study_loan: false,
+            hospital_cover: true,
+        };
+        let (salary, most) = (d("100000"), d("9E999999"));
+        let pay = Pay {
+            e: &employee,
+            salary: &salary,
+            costs: &most,
+            none: most.clone(),
+        };
+        let case = contribution(&pay, &int(0), &int(0), false);
+        assert_eq!(case.err().map(|e| e.code()), Some("decimal.overflow"));
+    }
+}

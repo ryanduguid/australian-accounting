@@ -481,3 +481,19 @@ fn year_worked(place: &str, wages: &Wages, regional: bool) -> Result<Worked> {
         rates,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A jurisdiction's refusal is the working's refusal.
+    #[test]
+    fn a_jurisdiction_refusal_is_passed_on() {
+        let wages = Wages {
+            taxable: d("NaN"),
+            australian: d("NaN"),
+        };
+        let refused = worked("nsw", &wages, false).err().map(|e| e.code());
+        assert_eq!(refused, Some("decimal.invalid_operation"));
+    }
+}

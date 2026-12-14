@@ -431,3 +431,31 @@ pub fn impairment_test(a: &ImpairmentTestArgs) -> Result<Value> {
     out["assets"] = precise(|| Ok(shown_assets(&all, &m.losses)?))?;
     Ok(out)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Goodwill shares that sum past the decimal range overflow.
+    #[test]
+    fn goodwill_beyond_the_decimal_range_is_refused() {
+        let goodwill = || Asset {
+            label: "goodwill".into(),
+            carrying: d("0"),
+            goodwill: true,
+            floor: d("0"),
+        };
+        let measured = Measured {
+            pv: vec![],
+            tv: d("0"),
+            viu: d("0"),
+            recoverable: d("0"),
+            carrying: d("0"),
+            loss: d("0"),
+            losses: vec![d("9E999999"), d("9E999999")],
+            unallocated: d("0"),
+        };
+        let shares = amounts(&measured, &[goodwill(), goodwill()], None);
+        assert_eq!(shares.err().map(|e| e.code()), Some("decimal.overflow"));
+    }
+}

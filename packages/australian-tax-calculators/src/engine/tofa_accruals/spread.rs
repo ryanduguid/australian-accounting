@@ -261,3 +261,26 @@ pub(super) fn spread(t: &Term, net: &[Decimal], straight: bool) -> Result<Spread
         gain,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compounding_years_too_large_for_cents_are_refused() {
+        let rows = year_rows(&[(0, d("1E50"))], None);
+        assert_eq!(
+            rows.err().map(|e| e.code()),
+            Some("decimal.invalid_operation")
+        );
+    }
+
+    #[test]
+    fn straight_line_years_too_large_for_cents_are_refused() {
+        let rows = year_rows(&[(0, d("1"))], Some(&[(0, d("1E50"))]));
+        assert_eq!(
+            rows.err().map(|e| e.code()),
+            Some("decimal.invalid_operation")
+        );
+    }
+}

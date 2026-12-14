@@ -201,3 +201,19 @@ pub(super) fn deduction(
     };
     Ok(((formula, total), rows))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A deduction with more digits than the 40-digit context cannot be taken
+    /// to the cent.
+    #[test]
+    fn a_deduction_too_large_for_cents_is_refused() {
+        let limit = limited(&d("1E50"), &int(1), 365, 0);
+        assert_eq!(
+            limit.err().map(|e| e.code()),
+            Some("decimal.invalid_operation")
+        );
+    }
+}

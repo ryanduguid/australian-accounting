@@ -191,3 +191,20 @@ fn component_steps(
         taxable_step,
     ])
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engine::d;
+
+    /// A segment with more digits than the context holds cannot be taken to
+    /// the cent.
+    #[test]
+    fn a_segment_too_large_for_cents_is_refused() {
+        let step = invalidity_step(&d("1E50"), None, &int(0), &int(1));
+        assert_eq!(
+            step.err().map(|e| e.code()),
+            Some("decimal.invalid_operation")
+        );
+    }
+}

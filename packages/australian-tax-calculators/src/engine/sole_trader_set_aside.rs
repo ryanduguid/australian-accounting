@@ -315,3 +315,25 @@ fn rates() -> Vec<(String, String)> {
         rate("gst_threshold", GST_THRESHOLD),
     ]
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An offset share with more digits than the context holds cannot be
+    /// taken to the cent.
+    #[test]
+    fn an_offset_share_too_large_for_cents_is_refused() {
+        let flags = Flags {
+            offset: true,
+            study_loan: false,
+            hospital_cover: true,
+            gst: false,
+        };
+        let assessed = assess("2024-25", d("100000"), &d("-1E50"), &flags, int(0));
+        assert_eq!(
+            assessed.err().map(|e| e.code()),
+            Some("decimal.invalid_operation")
+        );
+    }
+}

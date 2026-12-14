@@ -236,3 +236,28 @@ pub fn smsf_tax(inputs: &[(&str, &Arg)]) -> Result<Value> {
     );
     Ok(out)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The lesser of an undefined income and the excess cannot be ordered.
+    #[test]
+    fn an_undefined_non_arms_length_income_is_refused() {
+        let values: Vec<(&str, Decimal)> = [
+            ("net_non_arms_length_income", "NaN"),
+            ("general_expense_non_arms_length_income", "0"),
+            ("taxable_income", "0"),
+            ("assessable_contributions", "0"),
+            ("contribution_deductions", "0"),
+        ]
+        .into_iter()
+        .map(|(name, value)| (name, d(value)))
+        .collect();
+        let component = amount("non_arms_length_component", "", &values);
+        assert_eq!(
+            component.err().map(|e| e.code()),
+            Some("decimal.invalid_operation")
+        );
+    }
+}

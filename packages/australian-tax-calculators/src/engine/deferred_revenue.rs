@@ -360,3 +360,23 @@ pub fn deferred_revenue(a: &DeferredRevenueArgs) -> Result<Value> {
     out["periods"] = Value::Array(rows);
     Ok(out)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A row's receivable past the decimal range overflows.
+    #[test]
+    fn a_receivable_beyond_the_decimal_range_is_refused() {
+        let day = dates::parse("2026-06-30").expect("a date");
+        let rows = schedule(
+            &Pattern::Milestones(vec![]),
+            &d("0"),
+            (day, day),
+            &[day],
+            &[(day, d("9E999999"))],
+            &[(day, d("-9E999999"))],
+        );
+        assert_eq!(rows.err().map(|e| e.code()), Some("decimal.overflow"));
+    }
+}

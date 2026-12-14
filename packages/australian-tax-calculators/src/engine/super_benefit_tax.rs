@@ -414,3 +414,44 @@ pub fn super_benefit_tax(args: &SuperBenefitTaxArgs) -> Result<Value> {
     out["treatment"] = json!(t.name());
     Ok(out)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engine::d;
+
+    /// A member's benefit that cannot be ordered against the small closing
+    /// balance limit cannot be banded.
+    #[test]
+    fn an_undefined_benefit_is_refused_when_banding() {
+        let member = Arg::Text("member".into());
+        let born = Arg::Text("1960-01-01".into());
+        let (no, any) = (Arg::Bool(false), Arg::Bool(true));
+        let args = SuperBenefitTaxArgs {
+            benefit: &any,
+            interest_value: &any,
+            interest_tax_free_component: &any,
+            untaxed_element: &any,
+            recipient: &member,
+            payment_date: &any,
+            year: &any,
+            scope_confirmed: &any,
+            optional: [Some(&born), Some(&no), Some(&no), None, None, None, None],
+        };
+        let nil = || step("nil", "none", "0", &[], int(0));
+        let components = Components {
+            benefit: d("NaN"),
+            interest: int(0),
+            tax_free: nil(),
+            taxable: nil(),
+            taxed: nil(),
+            untaxed: nil(),
+        };
+        let paid = dates::parse("2026-01-01").expect("a date");
+        let banded = treatment(&args, &components, paid);
+        assert_eq!(
+            banded.err().map(|e| e.code()),
+            Some("decimal.invalid_operation")
+        );
+    }
+}
