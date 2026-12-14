@@ -74,7 +74,7 @@ fn shown(cents: i64) -> String {
 }
 
 /// How a row compares with the site.
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Outcome {
     Same,
     /// Queensland from $349,999 or Tasmania's s 7.
@@ -148,13 +148,13 @@ fn the_site_cases_agree_except_where_an_act_differs() {
     let rows = data["rows"].as_array().unwrap();
     let outcomes: Vec<(Outcome, &Value)> = rows.iter().map(|row| (compared(row), row)).collect();
     let count = |want: Outcome| outcomes.iter().filter(|(o, _)| *o == want).count();
-    let counts = [
+    let order = [
         Outcome::Same,
         Outcome::Moved,
         Outcome::Refused,
         Outcome::NotTaken,
-    ]
-    .map(count);
+    ];
+    let counts = order.map(count);
     eprintln!(
         "foreign-purchaser-surcharge site parity: {} rows, {} identical, {} moved by the Act, {} refused, {} not taken",
         rows.len(),
@@ -173,13 +173,7 @@ fn the_site_cases_agree_except_where_an_act_differs() {
         .filter(|(_, row)| row["case"].as_str().unwrap().starts_with("cases: "))
         .collect();
     assert_eq!(page.len(), 19);
-    let on_page = [
-        Outcome::Same,
-        Outcome::Moved,
-        Outcome::Refused,
-        Outcome::NotTaken,
-    ]
-    .map(|want| page.iter().filter(|(o, _)| *o == want).count());
+    let on_page = order.map(|want| page.iter().filter(|(o, _)| *o == want).count());
     // Queensland's company moves to $1,500.03; SRO Victoria's Clara, a fixed
     // trust, is refused; the exemption and the partner visa are not taken.
     assert_eq!(on_page, [15, 1, 1, 2]);
