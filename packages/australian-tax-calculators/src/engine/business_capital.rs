@@ -111,8 +111,9 @@ const NOT_REASONABLE_TIME: &str = "ITAA 1997 s 40-880(7): it is not reasonable t
 const GOODWILL: &str = "ITAA 1997 s 40-880(6): s 40-880(5)(d) and (f) do not apply, as the expenditure preserves (but does not enhance) the value of goodwill and is in relation to a right whose value is solely attributable to its effect on goodwill";
 const FIVE_YEARS: &str = "ITAA 1997 s 40-880(2): in equal proportions over 5 income years starting in the year incurred, one fifth a year, not apportioned for part of a year (TR 2011/6 para 10, the Commissioner's view)";
 
-/// s 40-880(2A)(b): the start-up expenditure that can be deducted at once.
-const START_UP: [(&str, &str); 2] = [
+/// s 40-880(2A)(b): the start-up expenditure that can be deducted at once,
+/// or neither.
+const START_UP: [(&str, &str); 3] = [
     (
         "advice_or_services",
         "advice or services relating to the proposed structure or operation of the business (s 40-880(2A)(b)(i))",
@@ -121,10 +122,12 @@ const START_UP: [(&str, &str); 2] = [
         "government_fees",
         "fees, taxes or charges paid to an Australian government agency relating to establishing the business or its operating structure (s 40-880(2A)(b)(ii))",
     ),
+    ("neither", ""),
 ];
 
-/// s 40-880(2A)(c): who can deduct it at once, for the income year incurred.
-const ENTITY_TESTS: [(&str, &str); 3] = [
+/// s 40-880(2A)(c): who can deduct it at once, for the income year incurred,
+/// or none.
+const ENTITY_TESTS: [(&str, &str); 4] = [
     (
         "small_business_entity",
         "a small business entity (s 40-880(2A)(c))",
@@ -137,6 +140,7 @@ const ENTITY_TESTS: [(&str, &str); 3] = [
         "not_in_business_and_unconnected",
         "an entity carrying on no business, not connected with or an affiliate of one that carries on a business and is neither a small business entity nor covered by s 40-880(2B) (s 40-880(2A)(c)(i) and (ii))",
     ),
+    ("none", ""),
 ];
 
 /// How an item is deducted once it is deductible.
@@ -362,22 +366,18 @@ fn exclusions(facts: &mut Facts) -> Result<(Vec<&'static str>, bool)> {
 /// s 40-880(2A): whether a proposed business's expenditure is deducted at
 /// once, with the reason either way.
 fn start_up(facts: &mut Facts) -> Result<(Method, Option<String>)> {
-    let neither = [("neither", "")];
-    let kinds = [START_UP[0], START_UP[1], neither[0]];
     let (kind, kind_text) = facts.choice(
         "start_up_expense",
-        &kinds,
+        &START_UP,
         "s 40-880(2A)(b) decides whether a proposed business's expenditure is deducted at once",
     )?;
     if kind == "neither" {
         let note = "s 40-880(2A)(b) is not met: the expenditure is neither advice or services nor a government agency's fee, tax or charge, so s 40-880(2) spreads it";
         return Ok((Method::FiveYears, Some(note.into())));
     }
-    let none = [("none", "")];
-    let tests = [ENTITY_TESTS[0], ENTITY_TESTS[1], ENTITY_TESTS[2], none[0]];
     let (test, test_text) = facts.choice(
         "entity_test",
-        &tests,
+        &ENTITY_TESTS,
         "s 40-880(2A)(c) decides who deducts start-up expenditure at once",
     )?;
     if test == "none" {
