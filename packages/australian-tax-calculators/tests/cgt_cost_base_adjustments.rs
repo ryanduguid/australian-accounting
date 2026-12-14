@@ -42,13 +42,13 @@ fn demerger(key: &str, security: &str, new_security: &str, rollover: bool) -> Va
 }
 
 /// Each output parcel's name and acquisition cost (its reduced cost base).
-fn held(result: &Value) -> Vec<(String, String)> {
+fn held(result: &Value) -> Vec<(&str, &str)> {
     result["parcels"]
         .as_array()
         .unwrap()
         .iter()
         .map(|p| {
-            let text = |k: &str| p[k].as_str().unwrap().to_string();
+            let text = |k: &str| p[k].as_str().unwrap();
             (text("parcel"), text("acquisition_cost"))
         })
         .collect()
@@ -87,7 +87,6 @@ fn tom_s_demerger_without_roll_over() {
             ("COL from T2", "4432.87"),
             ("COL from T3", "2216.43")
         ]
-        .map(|(a, b)| (a.to_string(), b.to_string()))
     );
     assert_eq!(amount(&result, "cost_base_held"), "23000.00");
     assert_eq!(amount(&result, "discount_capital_gains"), "3360.00");
@@ -130,10 +129,7 @@ fn sarah_s_cost_bases_round_each_side_on_its_own() {
     );
     let result = run(&input);
     let expected = [("S", "4585.31"), ("COL from S", "1864.70")];
-    assert_eq!(
-        held(&result),
-        expected.map(|(a, b)| (a.to_string(), b.to_string()))
-    );
+    assert_eq!(held(&result), expected);
     assert_eq!(amount(&result, "cost_base_held"), "6450.01");
 }
 
@@ -156,10 +152,7 @@ fn denise_s_parcels_share_each_side_by_units() {
         ("COL from D1", "908.60"),
         ("COL from D2", "681.45"),
     ];
-    assert_eq!(
-        held(&run(&input)),
-        expected.map(|(a, b)| (a.to_string(), b.to_string()))
-    );
+    assert_eq!(held(&run(&input)), expected);
 }
 
 /// CR 2021/50: 85.81% and 14.19%, and 71 cents of capital reduction a share.
@@ -175,10 +168,7 @@ fn endeavour_follows_its_class_ruling() {
     };
     let result = run(&input("30000.00"));
     let expected = [("W", "25743.00"), ("EDV from W", "4257.00")];
-    assert_eq!(
-        held(&result),
-        expected.map(|(a, b)| (a.to_string(), b.to_string()))
-    );
+    assert_eq!(held(&result), expected);
     assert_eq!(amount(&result, "total_capital_gains"), "0.00");
     let low = run(&input("500.00"));
     assert_eq!(amount(&low, "discount_capital_gains"), "210.00");
@@ -190,7 +180,7 @@ fn a_parcel_bought_after_the_record_date_is_left_alone() {
     let mut input = tom(true);
     input["parcels"][1]["acquired"] = json!("2018-11-23");
     let result = run(&input);
-    let names: Vec<String> = held(&result).into_iter().map(|(n, _)| n).collect();
+    let names: Vec<&str> = held(&result).into_iter().map(|(n, _)| n).collect();
     assert_eq!(names, ["T2", "T3", "COL from T2"]);
     assert_eq!(result["parcels"][1]["acquisition_cost"], "15000.00");
 }
@@ -337,16 +327,10 @@ fn a_year_s_amount_is_spread_by_units_over_the_parcels_named() {
     };
     let all = run(&input(None));
     let expected = [("P1", "466.67"), ("P2", "433.33")];
-    assert_eq!(
-        held(&all),
-        expected.map(|(a, b)| (a.to_string(), b.to_string()))
-    );
+    assert_eq!(held(&all), expected);
     let one = run(&input(Some(json!(["P2"]))));
     let expected = [("P1", "500.00"), ("P2", "400.00")];
-    assert_eq!(
-        held(&one),
-        expected.map(|(a, b)| (a.to_string(), b.to_string()))
-    );
+    assert_eq!(held(&one), expected);
 }
 
 /// A G1 on a new share counts 12 months from the head share's acquisition,
