@@ -307,12 +307,11 @@ fn ownership(body: &[Node<'_, '_>]) -> Result<bool> {
     leaf(body[1], "path", &["d", "fill", "fill-rule"])?;
     attribute_is(body[1], "d", FRAME)?;
     attribute_is(body[1], "fill-rule", "evenodd")?;
-    let verified = match (body[0].attribute("fill"), body[1].attribute("fill")) {
-        (Some("#0e1618"), Some("#1b2326")) => false,
-        (Some("#131d2e"), Some("#21365a")) => true,
-        _ => return Err(InvalidBadge("Unknown ownership palette")),
-    };
-    Ok(verified)
+    match (body[0].attribute("fill"), body[1].attribute("fill")) {
+        (Some("#0e1618"), Some("#1b2326")) => Ok(false),
+        (Some("#131d2e"), Some("#21365a")) => Ok(true),
+        _ => Err(InvalidBadge("Unknown ownership palette")),
+    }
 }
 
 fn unlisted_brand<'a, 'i>(
