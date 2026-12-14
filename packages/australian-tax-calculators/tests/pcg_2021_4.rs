@@ -249,6 +249,15 @@ fn the_2026_27_rates() {
     assert_eq!(out["recipients"][1]["tax"], "30000.00");
 }
 
+/// `refused` for overrides of the 1000, 500 and 300 scorer.
+fn refused_overrides(cases: &[(Value, &str)]) {
+    let base = scorer("1000", "500", "300");
+    for (changes, want) in cases {
+        let input = with(base.clone(), changes.clone());
+        assert_eq!(run(&input).unwrap_err(), *want, "{input}");
+    }
+}
+
 fn refused(cases: &[(Value, &str)]) {
     for (input, want) in cases {
         assert_eq!(run(input).unwrap_err(), *want, "{input}");
@@ -257,48 +266,26 @@ fn refused(cases: &[(Value, &str)]) {
 
 #[test]
 fn refuses_what_the_guideline_does_not_score() {
-    let base = scorer("1000", "500", "300");
-    refused(&[
+    refused_overrides(&[
+        (json!({"gateway_1": false}), "pcg_2021_4.gateway_failed"),
+        (json!({"gateway_2": false}), "pcg_2021_4.gateway_failed"),
+        (json!({"gateway_1": "yes"}), "input.flag_invalid"),
+        (json!({"year": "2021-22"}), "period.unsupported"),
+        (json!({"year": "2027-28"}), "period.unsupported"),
         (
-            with(base.clone(), json!({"gateway_1": false})),
-            "pcg_2021_4.gateway_failed",
-        ),
-        (
-            with(base.clone(), json!({"gateway_2": false})),
-            "pcg_2021_4.gateway_failed",
-        ),
-        (
-            with(base.clone(), json!({"gateway_1": "yes"})),
-            "input.flag_invalid",
-        ),
-        (
-            with(base.clone(), json!({"year": "2021-22"})),
-            "period.unsupported",
-        ),
-        (
-            with(base.clone(), json!({"year": "2027-28"})),
-            "period.unsupported",
-        ),
-        (
-            with(
-                base.clone(),
-                json!({"entitlement": "0", "returned": "0", "tax": "0"}),
-            ),
+            json!({"entitlement": "0", "returned": "0", "tax": "0"}),
             "pcg_2021_4.entitlement_nil",
         ),
         (
-            with(base.clone(), json!({"returned": "1000.01"})),
+            json!({"returned": "1000.01"}),
             "pcg_2021_4.returned_above_entitlement",
         ),
         (
-            with(base.clone(), json!({"tax": "1000.01"})),
+            json!({"tax": "1000.01"}),
             "pcg_2021_4.tax_above_entitlement",
         ),
         (
-            with(
-                base.clone(),
-                json!({"factor_3": true, "remuneration": "10", "benchmark": "0"}),
-            ),
+            json!({"factor_3": true, "remuneration": "10", "benchmark": "0"}),
             "pcg_2021_4.benchmark_nil",
         ),
     ]);
