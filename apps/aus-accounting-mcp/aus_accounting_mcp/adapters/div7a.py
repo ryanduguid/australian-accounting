@@ -43,6 +43,16 @@ DISCLAIMER = (
     "result against the compiled Act and obtain human review before acting."
 )
 
+# The fields every response starts with, in this order.
+_ENVELOPE: dict[str, Any] = {
+    "ok": True,
+    "engine": "div7a-loan-review",
+    "engine_version": DIV7A_VERSION,
+    "law_content_date": LAW_CONTENT_DATE,
+    "law_compilation": LAW_COMPILATION,
+    "disclaimer": DISCLAIMER,
+}
+
 
 def _validate_response_detail(response_detail: str) -> None:
     if response_detail not in {"summary", "full"}:
@@ -59,26 +69,12 @@ def get_benchmark_rate(
     except ValueError as exc:
         raise InputError(str(exc)) from exc
     payload = result.to_json_dict()
-    payload.update(
-        {
-            "ok": True,
-            "engine": "div7a-loan-review",
-            "engine_version": DIV7A_VERSION,
-            "law_content_date": LAW_CONTENT_DATE,
-            "law_compilation": LAW_COMPILATION,
-            "disclaimer": DISCLAIMER,
-        }
-    )
+    payload.update(_ENVELOPE)
     if response_detail == "full":
         return payload
     return {
+        **_ENVELOPE,
         **{key: payload[key] for key in (
-            "ok",
-            "engine",
-            "engine_version",
-            "law_content_date",
-            "law_compilation",
-            "disclaimer",
             "year_of_income",
             "verdict",
             "benchmark_rate",
@@ -284,12 +280,7 @@ def review_loan(
     gate_payload: dict[str, Any] = gate.to_json_dict()
     repayment_payload: dict[str, Any] = myr.to_json_dict()
     payload: dict[str, Any] = {
-        "ok": True,
-        "engine": "div7a-loan-review",
-        "engine_version": DIV7A_VERSION,
-        "law_content_date": LAW_CONTENT_DATE,
-        "law_compilation": LAW_COMPILATION,
-        "disclaimer": DISCLAIMER,
+        **_ENVELOPE,
         "gate": gate_payload,
         "minimum_yearly_repayment": repayment_payload,
     }
@@ -302,14 +293,7 @@ def review_loan(
         or {}
     )
     return {
-        **{key: payload[key] for key in (
-            "ok",
-            "engine",
-            "engine_version",
-            "law_content_date",
-            "law_compilation",
-            "disclaimer",
-        )},
+        **_ENVELOPE,
         "response_detail": "summary",
         "source": {
             "verify_at": provenance.get("verify_at"),
