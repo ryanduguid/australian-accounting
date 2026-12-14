@@ -126,8 +126,6 @@ The [recorded public evaluation](https://duguid.com.au/evaluate/payday-super-evi
 
 ## Choose the next example
 
-The next Australian Accounting example depends on the task:
-
 | Your task | Start here |
 | --- | --- |
 | BAS pack review | [Two synthetic packs with expected findings](https://duguid.com.au/evaluate/manager-review-gate/) |
@@ -318,10 +316,8 @@ cargo install --locked --git https://github.com/ryanduguid/australian-accounting
 see the [GST Review schemas](packages/gst-review/README.md).
 
 Release Policy's [`release-binary.yml`](https://github.com/ryanduguid/release-policy/blob/main/docs/binary-consumers.md)
-publishes x86_64 Linux and Windows executables to GitHub Releases, without
-crates.io. Only `australian-tax-calculators` uses it, under
-`australian-tax-calculators/v*` tags; install the other crates from source as
-above.
+publishes the `australian-tax-calculators` x86_64 Linux and Windows executables to
+GitHub Releases under `australian-tax-calculators/v*` tags, without crates.io.
 
 For Node.js, the calculators' `payg-withholding` worksheet builds as an npm
 package from the same Rust engine compiled to WebAssembly, with output identical
