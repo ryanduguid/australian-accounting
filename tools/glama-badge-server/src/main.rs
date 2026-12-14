@@ -5,7 +5,7 @@
 use axum::{
     Router,
     extract::State,
-    http::{Method, StatusCode, Uri},
+    http::{HeaderValue, Method, StatusCode, Uri},
     response::{IntoResponse, Response},
 };
 use std::{
@@ -119,28 +119,19 @@ fn reply(status: StatusCode, body: String, max_age: Option<u64>) -> Response {
     let headers = response.headers_mut();
     headers.insert(
         "content-type",
-        if is_svg {
+        HeaderValue::from_static(if is_svg {
             "image/svg+xml; charset=utf-8"
         } else {
             "text/plain; charset=utf-8"
-        }
-        .parse()
-        .expect("literal header"),
+        }),
     );
-    headers.insert(
-        "x-content-type-options",
-        "nosniff".parse().expect("literal header"),
-    );
-    headers.insert(
-        "content-security-policy",
-        "default-src 'none'; sandbox"
-            .parse()
-            .expect("literal header"),
-    );
-    headers.insert(
-        "referrer-policy",
-        "no-referrer".parse().expect("literal header"),
-    );
+    for (name, value) in [
+        ("x-content-type-options", "nosniff"),
+        ("content-security-policy", "default-src 'none'; sandbox"),
+        ("referrer-policy", "no-referrer"),
+    ] {
+        headers.insert(name, HeaderValue::from_static(value));
+    }
     headers.insert(
         "cache-control",
         max_age
@@ -163,7 +154,7 @@ async fn badge(State(service): State<Arc<Service>>, uri: Uri, method: Method) ->
         );
         response
             .headers_mut()
-            .insert("allow", "GET, HEAD".parse().expect("literal header"));
+            .insert("allow", HeaderValue::from_static("GET, HEAD"));
         return response;
     }
     let response = badge_response(service, uri).await;
