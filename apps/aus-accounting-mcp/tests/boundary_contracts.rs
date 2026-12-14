@@ -226,6 +226,8 @@ fn a_remaining_term_over_its_limit_refuses_in_both_response_formats() {
 
 #[test]
 fn variants_require_audit_sections_and_preserve_engine_extensions() {
+    let mut full = loan();
+    full["response_detail"] = json!("full");
     for (name, arguments, pointer) in [
         (
             "generate_synthetic_sbr_fixture",
@@ -253,22 +255,10 @@ fn variants_require_audit_sections_and_preserve_engine_extensions() {
             "/statutory_trace",
         ),
         ("review_div7a_loan", loan(), "/source"),
+        ("review_div7a_loan", full.clone(), "/gate/limbs"),
         (
             "review_div7a_loan",
-            {
-                let mut args = loan();
-                args["response_detail"] = json!("full");
-                args
-            },
-            "/gate/limbs",
-        ),
-        (
-            "review_div7a_loan",
-            {
-                let mut args = loan();
-                args["response_detail"] = json!("full");
-                args
-            },
+            full.clone(),
             "/minimum_yearly_repayment/statutory_trace",
         ),
     ] {
@@ -284,11 +274,7 @@ fn variants_require_audit_sections_and_preserve_engine_extensions() {
             "get_div7a_benchmark_rate",
             json!({"year_of_income":"2025-26","response_detail":"full"}),
         ),
-        ("review_div7a_loan", {
-            let mut args = loan();
-            args["response_detail"] = json!("full");
-            args
-        }),
+        ("review_div7a_loan", full),
         ("generate_synthetic_sbr_fixture", json!({"form_type":"CTR"})),
         ("generate_synthetic_sbr_fixture", json!({"form_type":"BAS"})),
     ] {
