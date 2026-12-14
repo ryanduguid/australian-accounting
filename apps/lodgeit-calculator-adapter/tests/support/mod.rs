@@ -6,4 +6,5 @@
 //! declares `mod support;` and uses only some, hence `dead_code` is allowed.
 #![allow(dead_code)]
 
+pub mod loopback;
 pub mod trials;
