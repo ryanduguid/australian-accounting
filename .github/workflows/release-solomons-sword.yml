@@ -1,11 +1,8 @@
 name: Release solomons-sword
 
-# Binary release for packages/solomons-sword. The namespaced tag
-# solomons-sword/vX.Y.Z selects exactly this crate: the reusable
-# release-policy workflow binds the tag, the crate directory, VERSION, the
-# literal Cargo.toml version, the RELEASE_NOTES.md header, Cargo.lock and the
-# main commit before it builds the Linux and Windows executables, attests them
-# and publishes the immutable GitHub release. Nothing goes to crates.io.
+# Binary release for packages/solomons-sword on solomons-sword/vX.Y.Z tags.
+# CONTRIBUTING.md's Releases section lists what release-policy checks.
+# Nothing goes to crates.io.
 
 on:
   push:
