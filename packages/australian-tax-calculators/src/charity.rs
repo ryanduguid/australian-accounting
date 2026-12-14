@@ -155,13 +155,13 @@ fn read_input(v: &Value) -> Result<(Vec<String>, String), Refusal> {
         }
     }
     let Some(as_at) = v.get("as_at") else {
-        return refusal("input.missing_field", "as_at is required".into());
+        return refusal("input.missing_field", "as_at is required");
     };
     match as_at.as_str().filter(|d| dates::parse(d).is_some()) {
         Some(day) => Ok((abns, day.to_string())),
         None => refusal(
             "input.date_invalid",
-            "as_at must be a YYYY-MM-DD date from 1900 to 2100".into(),
+            "as_at must be a YYYY-MM-DD date from 1900 to 2100",
         ),
     }
 }
