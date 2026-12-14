@@ -12,7 +12,7 @@
 
 use serde_json::{Value, json};
 
-use super::{Arg, Result, condition, d, failing, fbt_year, flag, money, rate, refuse, result};
+use super::{Arg, Result, condition, d, fbt_year, flag, money, rate, refuse, result};
 use crate::decimal::Decimal;
 
 const KIND: &str = "fbt_minor_benefit_check";
@@ -246,7 +246,11 @@ pub fn fbt_minor_benefit_check(args: &MinorBenefitArgs) -> Result<Value> {
     let value = money(args.notional_taxable_value)?;
     let rows = conditions(args, category, &value)?;
     let criteria = criteria(args)?;
-    let failing = failing(&rows);
+    let failing: Vec<Value> = rows
+        .iter()
+        .filter(|row| row["met"] == json!(false))
+        .map(|row| row["condition"].clone())
+        .collect();
     let (exempt, reason) = screen(!failing.is_empty(), &criteria);
     let rates = vec![rate("minor_benefit_threshold", "300")];
     let out = result(
