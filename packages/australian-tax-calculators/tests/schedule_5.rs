@@ -473,19 +473,13 @@ fn bradley_methods_b_i_and_b_ii_give_the_ato_example_4() {
         ]
     );
     // Both methods in one pay count the earnings' amount once.
-    let [earnings, on_back] =
-        ["withholding_on_earnings", "withholding_on_back_payment"].map(|key| {
-            back["amounts"][key]
-                .as_str()
-                .unwrap()
-                .parse::<f64>()
-                .unwrap()
-        });
-    let on_prior = prior["amounts"]["withholding_on_additional_payment"]
-        .as_str()
-        .unwrap()
-        .parse::<f64>()
-        .unwrap();
+    let number = |amount: &str| amount.parse::<f64>().unwrap();
+    let [earnings, on_back] = amounts(
+        &back,
+        ["withholding_on_earnings", "withholding_on_back_payment"],
+    )
+    .map(number);
+    let [on_prior] = amounts(&prior, ["withholding_on_additional_payment"]).map(number);
     assert_eq!(earnings + on_back + on_prior, 6492.0);
 }
 
