@@ -83,13 +83,13 @@ fn b1_feeds_deferred_tax_with_no_unexplained_difference() {
     let r = run(&b1());
     let catalogue = api::evaluate("worksheet-catalogue", &json!({})).unwrap();
     let mut facts = catalogue["deferred_tax"]["example"]["facts"].clone();
-    let facts = facts.as_object_mut().unwrap();
-    facts.remove("kind");
+    let object = facts.as_object_mut().unwrap();
+    object.remove("kind");
     for (k, v) in r["deferred_tax"].as_object().unwrap() {
-        facts.insert(k.clone(), v.clone());
+        object.insert(k.clone(), v.clone());
     }
-    facts.insert("scope_confirmed".into(), json!(true));
-    let dt = api::evaluate("deferred-tax", &Value::Object(facts.clone())).unwrap();
+    object.insert("scope_confirmed".into(), json!(true));
+    let dt = api::evaluate("deferred-tax", &facts).unwrap();
     assert_eq!(dt["amounts"]["taxable_income_difference"], "0.00");
     assert_eq!(dt["amounts"]["temporary_difference_movement"], "4000.00");
 }
