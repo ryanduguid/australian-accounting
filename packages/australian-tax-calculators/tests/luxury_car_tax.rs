@@ -248,6 +248,13 @@ fn refunds_are_capped_at_10000_and_kept_off_the_bas() {
         code(&input("2026-27", json!([stranger]))),
         "luxury_car_tax.refund_invalid"
     );
+    // The eligibility flag is a stated fact: a word in its place is refused.
+    let mut worded = refund("tourism_operator", true, "4000.00");
+    worded["refund_eligible_car"] = json!("yes");
+    assert_eq!(
+        code(&input("2026-27", json!([worded]))),
+        "input.flag_invalid"
+    );
 }
 
 #[test]
