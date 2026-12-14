@@ -22,6 +22,7 @@ use lodgeit_calculator_adapter::pyjson::{self, Json, Layout};
 use lodgeit_calculator_adapter::pyvalue::points_lossy;
 use lodgeit_calculator_adapter::trials::div7a::{self as trial, Case};
 use lodgeit_calculator_adapter::trials::{Comparison, Evaluation, Money};
+use support::pts;
 use support::trials::Stub;
 
 // ---------------------------------------------------------------------------
@@ -35,10 +36,6 @@ fn with_client<T>(stub: &Stub, run: impl FnOnce(&mut Client<'_>) -> T) -> T {
 
 // ---------------------------------------------------------------------------
 // Helpers.
-
-fn pts(text: &str) -> Vec<u32> {
-    text.chars().map(u32::from).collect()
-}
 
 fn dec(text: &str) -> Decimal {
     Decimal::parse_exact(text).expect("a literal")

@@ -8,6 +8,8 @@
 //! CPython 3.15.0 on Linux with the transport replaced by the same 200
 //! reply; the OpenAPI and depreciation-range checks are the port's own.
 
+mod support;
+
 use std::cell::RefCell;
 use std::io::{self, Read, Write};
 use std::rc::Rc;
@@ -19,18 +21,11 @@ use lodgeit_calculator_adapter::errors::CONTRACT;
 use lodgeit_calculator_adapter::pyjson::{Json, PyStr};
 use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::transport::{Connection, Dial};
+use support::{pts, text};
 
 const RANGE: &str = "urn:sbrm:calculator:depreciation:range";
 const UNSCOPED: &str = "urn:sbrm:period:depreciation:unscoped";
 const GOOD: &str = r#"{"manifest": {"m": 1}, "advisory": {"notes": ["n"]}, "a": "1.5"}"#;
-
-fn pts(text: &str) -> Vec<u32> {
-    text.chars().map(u32::from).collect()
-}
-
-fn text(points: &[u32]) -> String {
-    points.iter().filter_map(|&cp| char::from_u32(cp)).collect()
-}
 
 /// One 200 reply with this body for each dial, in order; each request line
 /// is recorded.

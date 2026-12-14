@@ -8,3 +8,11 @@
 
 pub mod loopback;
 pub mod trials;
+
+pub fn pts(text: &str) -> Vec<u32> {
+    text.chars().map(u32::from).collect()
+}
+
+pub fn text(points: &[u32]) -> String {
+    points.iter().filter_map(|&cp| char::from_u32(cp)).collect()
+}

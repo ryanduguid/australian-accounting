@@ -1,14 +1,13 @@
 //! The trial entry points' identifiers and refusals, without a provider:
 //! `depreciation.evaluate_range`'s `case_id or ...` identifier (the retired
 //! Python adapter's rule) and the formula worksheet's period lookup.
+mod support;
+
 use lodgeit_calculator_adapter::decimal::Decimal;
 use lodgeit_calculator_adapter::trials::Evaluation;
 use lodgeit_calculator_adapter::trials::depreciation::{self, Asset};
 use lodgeit_calculator_adapter::trials::fbt::{self, CarBenefit};
-
-fn text(points: &[u32]) -> String {
-    points.iter().filter_map(|&c| char::from_u32(c)).collect()
-}
+use support::text;
 
 fn dec(text: &str) -> Decimal {
     Decimal::parse_exact(text).expect("a literal")

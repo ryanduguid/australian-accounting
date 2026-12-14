@@ -21,6 +21,7 @@ use lodgeit_calculator_adapter::pyjson::Json;
 use lodgeit_calculator_adapter::pyvalue::points_lossy;
 use lodgeit_calculator_adapter::trials::fbt::{self as trial, CarBenefit};
 use lodgeit_calculator_adapter::trials::{Comparison, Evaluation, Money};
+use support::pts;
 use support::trials::Stub;
 
 const CLASSIFICATION_REQUIRED: &str = "lodgeitadapter.trials.fbt.ClassificationRequired";
@@ -36,10 +37,6 @@ fn with_client<T>(stub: &Stub, run: impl FnOnce(&mut Client<'_>) -> T) -> T {
 
 // ---------------------------------------------------------------------------
 // Helpers.
-
-fn pts(text: &str) -> Vec<u32> {
-    text.chars().map(u32::from).collect()
-}
 
 fn dec(text: &str) -> Decimal {
     Decimal::parse_exact(text).expect("a literal")

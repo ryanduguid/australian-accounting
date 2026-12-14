@@ -17,6 +17,7 @@ use lodgeit_calculator_adapter::pyjson::{Json, PyStr};
 use lodgeit_calculator_adapter::pyvalue::points_lossy;
 use lodgeit_calculator_adapter::trials::depreciation::{self as trial, Asset};
 use lodgeit_calculator_adapter::trials::{Comparison, Evaluation, Money};
+use support::pts;
 use support::trials::{Stub, with_contract};
 
 // ---------------------------------------------------------------------------
@@ -55,10 +56,6 @@ fn legacy_contract() -> contract::Contract {
 
 // ---------------------------------------------------------------------------
 // Helpers.
-
-fn pts(text: &str) -> Vec<u32> {
-    text.chars().map(u32::from).collect()
-}
 
 fn dec(text: &str) -> Decimal {
     Decimal::parse_exact(text).expect("a literal")

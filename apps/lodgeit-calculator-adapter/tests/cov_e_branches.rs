@@ -8,6 +8,8 @@
 //! lowercasing a sigma that is not final, the `re` port's duplicate class
 //! members, nested lookbehinds and cased ranges, and drift comparison of
 //! repeated or duplicated listings.
+mod support;
+
 use std::sync::Once;
 
 use lodgeit_calculator_adapter::argparse::{
@@ -21,6 +23,7 @@ use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::pypath::PyPath;
 use lodgeit_calculator_adapter::pytext;
 use lodgeit_calculator_adapter::pyurl;
+use support::{pts, text};
 
 fn setup() {
     static ONCE: Once = Once::new();
@@ -43,14 +46,6 @@ fn parse(p: &Parser, items: &[&str]) -> Namespace {
         Ok(ns) => ns,
         Err(exit) => panic!("{items:?} was refused: {exit:?}"),
     }
-}
-
-fn pts(text: &str) -> Vec<u32> {
-    text.chars().map(u32::from).collect()
-}
-
-fn text(points: &[u32]) -> String {
-    points.iter().filter_map(|&cp| char::from_u32(cp)).collect()
 }
 
 #[test]

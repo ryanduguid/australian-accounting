@@ -5,6 +5,8 @@
 //! `tests/test_cli_paths.py`: command-line paths the regression suites do
 //! not reach. All offline; the network commands talk to a loopback stub
 //! this file starts. The MCP tests were retired with the MCP surface.
+mod support;
+
 use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -21,13 +23,10 @@ use lodgeit_calculator_adapter::evidence;
 use lodgeit_calculator_adapter::pyjson::{self, Json, Layout, PyStr};
 use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::pypath::PyPath;
+use support::text;
 
 const CALC: &str = "urn:sbrm:calculator:div7a:at";
 const PERIOD: &str = "urn:sbrm:period:div7a:fy2026";
-
-fn text(points: &[u32]) -> String {
-    points.iter().filter_map(|&cp| char::from_u32(cp)).collect()
-}
 
 fn json(text: &str) -> Json {
     pyjson::loads_standard(text).expect("valid JSON")

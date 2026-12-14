@@ -10,6 +10,8 @@
 //! rather than reaching a service. The MCP tests were retired with the MCP
 //! surface.
 
+mod support;
+
 use std::ffi::OsString;
 use std::io;
 
@@ -22,6 +24,7 @@ use lodgeit_calculator_adapter::pyjson::{Json, PyStr};
 use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::transport::{self, Call, Connection, Dial};
 use lodgeit_calculator_adapter::trials::div7a;
+use support::{pts, text};
 
 const HOST: &str = "fbt-calculator-api-qkp3j5bjnq-ts.a.run.app";
 
@@ -37,14 +40,6 @@ impl Dial for NoSockets {
 /// `time.sleep` must not be reached either: no request means no retry.
 fn no_sleep(_: f64) -> Result<(), Exc> {
     panic!("a retry backoff was slept when no request should have been made");
-}
-
-fn pts(text: &str) -> Vec<u32> {
-    text.chars().map(u32::from).collect()
-}
-
-fn text(points: &[u32]) -> String {
-    points.iter().filter_map(|&cp| char::from_u32(cp)).collect()
 }
 
 fn contract() -> Contract {

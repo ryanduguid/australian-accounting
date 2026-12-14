@@ -5,16 +5,15 @@
 //! refuses. Each expected value is what the retired Python
 //! `lodgeitadapter.evidence` raised under CPython 3.15; a stack figure in a
 //! `RecursionError` is the platform's, so only its wording is checked.
+mod support;
+
 use std::path::PathBuf;
 
 use lodgeit_calculator_adapter::evidence::{self, ReadError};
 use lodgeit_calculator_adapter::pyjson::{self, Json};
 use lodgeit_calculator_adapter::pyops::Exc;
 use lodgeit_calculator_adapter::pypath::PyPath;
-
-fn text(points: &[u32]) -> String {
-    points.iter().filter_map(|&cp| char::from_u32(cp)).collect()
-}
+use support::text;
 
 fn refusal<T>(result: Result<T, Exc>) -> (&'static str, String) {
     match result {

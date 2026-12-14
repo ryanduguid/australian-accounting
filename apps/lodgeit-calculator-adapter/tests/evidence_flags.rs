@@ -4,6 +4,8 @@
 
 //! `tests/test_evidence_flags.py`: evidence flags keep their stated boolean
 //! meaning across writing and reading.
+mod support;
+
 use std::path::PathBuf;
 
 use num_bigint::BigInt;
@@ -13,14 +15,7 @@ use lodgeit_calculator_adapter::client::{self, Outcome, Status};
 use lodgeit_calculator_adapter::evidence;
 use lodgeit_calculator_adapter::pyjson::{Json, PyStr};
 use lodgeit_calculator_adapter::pypath::PyPath;
-
-fn pts(text: &str) -> Vec<u32> {
-    text.chars().map(u32::from).collect()
-}
-
-fn text(points: &[u32]) -> String {
-    points.iter().filter_map(|&cp| char::from_u32(cp)).collect()
-}
+use support::{pts, text};
 
 /// `INVALID_FLAGS`: `"false", "true", 0, 1, 0.0, 1.0, None, [], {}`.
 fn invalid_flags() -> Vec<Json> {
