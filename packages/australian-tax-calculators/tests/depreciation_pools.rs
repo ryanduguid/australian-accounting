@@ -346,19 +346,17 @@ fn cost_additions_take_fifteen_percent() {
 /// Only 2020-21's zero amount with additions could take the 57.5% rate.
 #[test]
 fn backing_business_investment_is_refused_where_it_could_apply() {
-    let input = small(
-        json!({"additions": "5000.00", "termination_values": "5000.00",
-        "year": "2020-21"}),
-    );
+    let pool = |year: &str| {
+        small(json!({"additions": "5000.00", "termination_values": "5000.00", "year": year}))
+    };
     assert_eq!(
-        code(SBP, &input),
+        code(SBP, &pool("2020-21")),
         "depreciation_small_business_pool.backing_business_investment"
     );
-    let later = small(
-        json!({"additions": "5000.00", "termination_values": "5000.00",
-        "year": "2021-22"}),
+    assert_eq!(
+        run(SBP, &pool("2021-22"))["amounts"]["new_asset_deduction"],
+        "750.00"
     );
-    assert_eq!(run(SBP, &later)["amounts"]["new_asset_deduction"], "750.00");
 }
 
 fn works(overrides: Value) -> Value {
