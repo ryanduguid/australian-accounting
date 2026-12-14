@@ -257,14 +257,7 @@ fn output_bytes(text: &str) -> Vec<u8> {
     if !cfg!(windows) {
         return text.as_bytes().to_vec();
     }
-    let mut out = Vec::with_capacity(text.len());
-    for &b in text.as_bytes() {
-        if b == b'\n' {
-            out.push(b'\r');
-        }
-        out.push(b);
-    }
-    out
+    text.replace('\n', "\r\n").into_bytes()
 }
 
 fn main() -> ExitCode {
