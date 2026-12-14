@@ -13,11 +13,6 @@ pub(super) fn py_split(text: &str) -> Vec<&str> {
         .collect()
 }
 
-/// Python's str.casefold(), as far as Rust's lowercase mapping goes.
-pub(super) fn casefold(text: &str) -> String {
-    text.to_lowercase()
-}
-
 /// Python's repr() of a string.
 pub fn repr(text: &str) -> String {
     let quote = if text.contains('\'') && !text.contains('"') {
