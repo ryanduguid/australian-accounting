@@ -154,24 +154,13 @@ fn ato_sara_tenants_in_common_proportionate_share() {
     // ATO 'Residential fees for a foreign person': Sara:
     // 25% tenant in common of $1.5m new dwelling on 1 August 2026:
     // whole fee $31,300 -> 25% share = $7,825 -> doubled vacancy fee = $15,650.
-    let mut input = base("2026-27", "2026-08-01");
-    input["ownership"] = json!("tenants_in_common");
-    input["consideration"] = json!("1500000.00");
-    input["dwelling_kind"] = json!("new_or_near_new");
-    input["application_date"] = json!("2026-08-01");
-    input["ownership_share"] = json!("0.25");
-    let out = eval(&input);
+    let out = eval(&sara_with(json!({})));
     assert_eq!(out["amounts"]["whole_property_application_fee"], "31300.00");
     assert_eq!(out["amounts"]["application_fee_base"], "7825.00");
     assert_eq!(out["amounts"]["vacancy_fee_payable"], "15650.00");
 
     // Fractional share rounding (1/3 of $15,600 = $5,200; 0.3333 -> $5,199.48).
-    let mut frac = base("2026-27", "2026-08-01");
-    frac["ownership"] = json!("tenants_in_common");
-    frac["consideration"] = json!("800000.00");
-    frac["dwelling_kind"] = json!("new_or_near_new");
-    frac["application_date"] = json!("2026-08-01");
-    frac["ownership_share"] = json!("0.3333");
+    let frac = sara_with(json!({"consideration": "800000.00", "ownership_share": "0.3333"}));
     let fout = eval(&frac);
     assert_eq!(fout["amounts"]["application_fee_base"], "5199.48");
     assert_eq!(fout["amounts"]["vacancy_fee_payable"], "10398.96");
@@ -291,11 +280,8 @@ fn all_2026_27_residential_tier_boundaries_match_ato_tables_1_and_2() {
             "new {cons}"
         );
 
-        let mut e = base("2026-27", "2026-07-01");
-        e["consideration"] = json!(cons);
-        e["dwelling_kind"] = json!("established");
-        e["application_date"] = json!("2026-07-01");
-        let eout = eval(&e);
+        n["dwelling_kind"] = json!("established");
+        let eout = eval(&n);
         assert_eq!(
             eout["amounts"]["application_fee_base"], est_fee,
             "est {cons}"
@@ -506,21 +492,14 @@ fn every_refusal_code_is_triggered_cleanly() {
     let mut i = base("2025-26", "2025-08-01");
     i["consideration"] = json!("800000.00");
     i["dwelling_kind"] = json!("new_or_near_new");
-    i["application_date"] = json!("2020-12-31");
-    assert_eq!(
-        refuse_code(&i),
-        "residential_vacancy_fee.application_date_unsupported"
-    );
-    i["application_date"] = json!("2027-07-01");
-    assert_eq!(
-        refuse_code(&i),
-        "residential_vacancy_fee.application_date_unsupported"
-    );
-    i["application_date"] = json!("2025-09-01");
-    assert_eq!(
-        refuse_code(&i),
-        "residential_vacancy_fee.application_date_unsupported"
-    );
+    for date in ["2020-12-31", "2027-07-01", "2025-09-01"] {
+        i["application_date"] = json!(date);
+        assert_eq!(
+            refuse_code(&i),
+            "residential_vacancy_fee.application_date_unsupported",
+            "{date}"
+        );
+    }
 
     // 4. application_fee_invalid (nil, conflicting with consideration, developer_ec, other_ec missing)
     let mut i = base("2025-26", "2025-08-01");
