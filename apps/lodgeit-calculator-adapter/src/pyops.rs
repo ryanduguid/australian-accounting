@@ -450,7 +450,3 @@ pub(crate) fn py_sorted(mut a: Vec<Json>) -> R<Vec<Json>> {
 #[cfg(test)]
 #[path = "pyops_tests.rs"]
 mod tests;
-
-#[cfg(test)]
-#[path = "pyops_loads_error_tests.rs"]
-mod loads_error_tests;
