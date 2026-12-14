@@ -150,7 +150,7 @@ fn flush_failed(stderr: &mut dyn Write, error: &std::io::Error) -> i32 {
     120
 }
 
-fn line_ends(text: &[u32]) -> S {
+pub(crate) fn line_ends(text: &[u32]) -> S {
     let mut out = Vec::with_capacity(text.len());
     for &cp in text {
         // Compiled for Windows only, where its CI leg tests it.

@@ -186,19 +186,7 @@ impl Contract {
         if accepted {
             return Ok(());
         }
-        let mut joined: S = Vec::new();
-        for (i, member) in iterate(supported)?.iter().enumerate() {
-            let Json::Str(text) = member else {
-                return Err(type_error(&format!(
-                    "sequence item {i}: expected str instance, {} found",
-                    type_name(member)
-                )));
-            };
-            if i > 0 {
-                joined.extend(pts(", "));
-            }
-            joined.extend(text.code_points());
-        }
+        let mut joined = crate::client::join(supported)?;
         if joined.is_empty() {
             joined = pts("nothing recorded");
         }
