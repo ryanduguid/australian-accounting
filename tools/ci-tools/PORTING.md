@@ -8,7 +8,6 @@ Replaces `.github/ci/check_rate_expiry.py`; `rate-expiry.yml` runs it weekly wit
 
 - Same flags (`--today YYYY-MM-DD`, `--table business-days|gic|holidays`, each also as `--today=…` and `--table=…`), same table order (business days, GIC, holidays), same stdout lines word for word, and the same exit codes: 0 when every table checked has 28 days or more left, 1 when one has fewer or a table cannot be read, 2 for a usage error.
 - The repository root is two levels above this crate's manifest, as the Python check took it from its own path.
-- The parity run compared both on the repository's tables for every third day from 1 September 2026 to 31 January 2028, each table alone and all 3 together, on edited and broken tables, on the date and `COVERS_TO` forms below and on usage errors. Every difference it found is one listed here.
 
 Intended differences, each pinned by a test in `tests/rate_expiry.rs`:
 
@@ -27,7 +26,7 @@ Replaces `.github/ci/calculators_wheel.py`. `release-australian-tax-calculators.
 
 - Same arguments, the same wheel file names, the same printed path and exit codes: 0 with the wheel's path on stdout, 1 for anything else. A name refusal prints the same `not a release platform archive: <name>` line.
 - The wheel is the Python script's byte for byte: the same entries in the same order, the same metadata, `WHEEL` file (its `Generator` still names `calculators_wheel.py`, so a rebuilt release matches what PyPI holds), `RECORD` hashes, fixed 1980-01-01 timestamps, modes, ZIP headers and deflate output. Deflate runs through the zlib bundled with `libz-sys` (feature `static`), so the bytes no longer depend on the runner: the Python script's output did, as CPython linked to zlib-ng writes other bytes (a CPython 3.14.10 build linked to zlib-ng did).
-- Shown on 30 November 2026: from the 2.0.0 release archives this command writes both wheels PyPI holds for 2.0.0 (SHA-256 `4dc7b69c…` and `deb1375c…`), as CPython 3.9.25 and 3.15.0 (zlib 1.3.1 and 1.3.2) do. `tests/calculators_wheel.rs` pins the SHA-256 that CPython 3.15.0 gave for its fixture members. A differential run of 3,000 generated cases (names, versions, tar formats, gzip and zip variants, duplicates, missing members, links, unsafe names, corrupt archives, gzip streams cut short, tars cut short inside a whole gzip stream, 416 deflate members declared smaller than, as large as or larger than their stream's output, some with an invalid or extra tail, existing and missing output directories) against CPython 3.15.0 gave 1,061 with the same exit code, output and wheel bytes, 1,474 that both refused (Python with a traceback) and 465 that Python took and this command refuses, each in a class listed below (extra fields 93, gzip stream 108, names held twice 129, unsafe names 83, links 23, bzip2 or LZMA 26, long-name or PAX headers 3). None was taken by this command and refused by Python, and no wheel differed.
+- Shown on 30 November 2026: from the 2.0.0 release archives this command writes both wheels PyPI holds for 2.0.0 (SHA-256 `4dc7b69c…` and `deb1375c…`), as CPython 3.9.25 and 3.15.0 (zlib 1.3.1 and 1.3.2) do. `tests/calculators_wheel.rs` pins the SHA-256 that CPython 3.15.0 gave for its fixture members.
 
 Intended differences, each pinned by a test in `tests/calculators_wheel.rs`. Every one refuses (exit 1) where Python went on, or changes only a message:
 
@@ -47,8 +46,6 @@ Intended differences, each pinned by a test in `tests/calculators_wheel.rs`. Eve
 Replaces `.github/ci/release.py`; `just release` runs it with `cargo run --locked --quiet -- release` from this directory. It runs the same checks in the same order, runs the same `git` and `gh` commands with the same arguments (each as an argument vector, never through a shell), reads the same PyPI page, polls and waits as often and as long, and prints the same stdout lines and `release: ` refusal lines. Exit codes are unchanged: 0 released (or, with `--dry-run`, would be), 1 a refusal, 2 a usage error. Like the script, it reads every file it checks from `main`'s head commit through `git show`, so the state of the working tree does not matter.
 
 The command line is read as Python 3.14's and 3.15's argparse read it: `--dry-run` before or after the components but not between them, its abbreviations (`--d`, `--dry`), `--` before components that start with `-`, arguments that start with `-` and a digit (or `-.` and a digit) or hold a space as components, `-h`, `--help`, their abbreviations and `-h` followed by other letters as help, and the same refusals (`--dry-run=…`, `-h=…`, `-h-…`, `--=…`, unknown options, components after `--dry-run`), each at the same point in the command line.
-
-The parity run gave both the same scenarios through fake `git` and `gh` on PATH, with PyPI's answer and the clock taken from the scenario, and compared exit code, stdout, stderr and the order of every `git`, `gh`, PyPI and sleep call. Each of 2,139 runs (about 180 scenarios on 4 command lines each, plus argument lists) was compared under Python 3.15 and again under 3.14. Under 3.15, 532 matched exactly, 160 were an exception that became one `release: ` line with the same calls and stdout, 526 were help, 509 were usage errors (both exit 2, nothing run), 401 were argument lists read the same way, and 11 differed in a way listed below (4 `NaN`, 4 TOML date, 3 arguments). Under 3.14 the counts are the same except 524 matched and 19 differed: the 11, and 8 TOML 1.1 cases that 3.14's `tomllib` refuses. Every difference those scenarios found is listed below; a separate review with 763 scenarios of its own found the further cases listed under refusals.
 
 Intended differences (a test in `tests/release.rs` pins each, except the refusal, wording and client bullets):
 
@@ -86,13 +83,9 @@ Intended differences, for both commands:
 - A dependency name in `apps/au-accounting/Cargo.toml` holding a control character, such as a line break that would start a new `$GITHUB_OUTPUT` line, is refused with exit 1; `app_ci.py` wrote it out as it was.
 - An environment value that is not UTF-8 is read with U+FFFD in place of each bad byte.
 
-The parity run gave both versions 1,536 cases: every command-line case of the scripts' tests in `tests/test_ci_gates.py`, the gate truth table and ci.yml's gate matrix through the command line, the MCP matrix for 45 environment combinations, the usage errors, and every selection and event on the current tree. It compared exit code, stdout and stderr. 1,509 matched byte for byte once the usage line's program name was set aside; the other 27 exit 1 in both with nothing on stdout and differ only in the message (3 `select-package` tracebacks and 24 invalid `RESULTS` values). The harness was a one-off and is not kept. A later run of 601 other cases found the `RESULTS`, nested `Cargo.toml` and manifest path differences above, which those 1,536 cases did not reach.
-
 ## `ci-tools orphan-tests`
 
 Replaces `.github/ci/check_orphan_tests.py` and its tests in `tests/test_orphan_tests.py`; the `ci-tools` job in `boundaries.yml` runs it on every change. It reads `orphan_tests_allowed.txt` unchanged, accepts the same workflow grammar, and prints the same problem lines, messages and exit codes. Every case of the Python tests is ported to `tests/orphan_tests.rs` under the same name.
-
-The parity run gave both every fixture of the script's tests (86) and of the crate lister's tests in `tests/test_rust_engine.py` (14, each with and without the umbrella manifest), each as a git checkout, and compared exit code, stdout and stderr byte for byte; on main's tree both also gave the same output. 93 matched exactly; the 7 others were Python tracebacks, listed below.
 
 Intended differences:
 
