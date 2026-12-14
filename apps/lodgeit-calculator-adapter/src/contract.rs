@@ -557,7 +557,6 @@ pub fn compare(contract: &Contract, live_listing: &[Json]) -> R<Vec<S>> {
             " does not record"
         ));
     }
-    let recorded_set = py_set(&contract.calculators)?;
     for uri in sorted_difference(&recorded_set, &live_set)? {
         findings.push(p!(
             "snapshot ",
@@ -567,10 +566,7 @@ pub fn compare(contract: &Contract, live_listing: &[Json]) -> R<Vec<S>> {
             ", which live no longer lists"
         ));
     }
-    let recorded_keys: HashSet<Key> = py_set(&contract.calculators)?
-        .into_iter()
-        .map(|(k, _)| k)
-        .collect();
+    let recorded_keys: HashSet<Key> = recorded_set.into_iter().map(|(k, _)| k).collect();
     let mut shared: Vec<&(S, &Json)> = live
         .iter()
         .filter(|(u, _)| recorded_keys.contains(&Key::Str(u.clone())))
