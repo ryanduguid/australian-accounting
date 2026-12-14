@@ -41,15 +41,10 @@ async fn blocking_read(path: &Path) -> Result<Vec<u8>, String> {
 /// The command words are not used, because an operator can set the program
 /// name to any text.
 fn sibling_server() -> std::io::Result<PathBuf> {
-    Ok(executable_path()?.with_file_name(format!(
+    Ok(std::env::current_exe()?.with_file_name(format!(
         "aus-accounting-mcp{}",
         std::env::consts::EXE_SUFFIX
     )))
-}
-
-fn executable_path() -> std::io::Result<PathBuf> {
-    let read: fn() -> std::io::Result<PathBuf> = std::env::current_exe;
-    read()
 }
 
 async fn blocking_read_text(path: &Path) -> Result<String, String> {
