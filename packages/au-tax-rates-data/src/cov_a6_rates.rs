@@ -8,12 +8,9 @@
 
 use super::*;
 
-/// A new folder under the crate's `target/` for one test.
+/// A new folder under the crate's `target/` for one test, holding `data`.
 fn folder(name: &str) -> PathBuf {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("target")
-        .join(format!("cov-a6-{}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&path);
+    let path = crate::pypath::test_folder(&format!("cov-a6-{name}"));
     std::fs::create_dir_all(path.join("data")).expect("test folder");
     path
 }
