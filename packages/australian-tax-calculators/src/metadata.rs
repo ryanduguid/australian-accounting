@@ -2017,8 +2017,8 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
             "FBTAA ss 38 and 39 and s 136(1), non-deductible exempt entertainment expenditure, compilation 97 (1 July 2026); Fringe benefits tax - a guide for employers, chapter 15, 15.9 and its per head example; FBT return 2026 instructions, item 23L and example 15",
         ),
         "aml_cdd_review" => (
-            "2026-11-24",
-            "Anti-Money Laundering and Counter-Terrorism Financing Act 2006 ss 5, 11, 26C, 28, 30, 31 and 32, compilation 63 (1 October 2026); Anti-Money Laundering and Counter-Terrorism Financing Rules 2025 ss 5-2, 6-7(1)-(1C), 6-8, 6-16 and 6-20 to 6-24, compilation 1 (31 March 2026); AUSTRAC Step 2: Identify and assess your risks (country risk Basel AML Index bands and FATF/sanctions overrides); AUSTRAC Accountant program starter kit: Step 2 - Use your accounting program; AUSTRAC Determining ownership and control structures; AUSTRAC Reviewing and updating customers' ML/TF risk and KYC information (29 October 2026)",
+            "2026-12-15",
+            "Anti-Money Laundering and Counter-Terrorism Financing Act 2006 ss 5, 11, 26C, 28, 30, 31 and 32, compilation 64 (C2026C00520, 27 November 2026, incorporating Act No. 106 of 2026 Sch 3 items 1 to 13); Anti-Money Laundering and Counter-Terrorism Financing Rules 2025 ss 5-2, 6-7(1)-(1C), 6-8, 6-16 and 6-20 to 6-24, compilation 1 (31 March 2026); AUSTRAC Step 2: Identify and assess your risks (country risk Basel AML Index bands and FATF/sanctions overrides); AUSTRAC Accountant program starter kit: Step 2 - Use your accounting program; AUSTRAC Determining ownership and control structures; AUSTRAC Reviewing and updating customers' ML/TF risk and KYC information (29 October 2026)",
         ),
         "ppsr_timing" => (
             "2026-11-20",
@@ -2470,10 +2470,10 @@ pub fn library_evidence(kind: &str) -> [(&'static str, &'static str); 4] {
         ),
         // No Library volume covers the PPSR; the Acts themselves were read.
         "aml_cdd_review" => (
-            "AML/CTF Act 2006 compilation 63; AML/CTF Rules 2025 compilation 1; AUSTRAC Step 2 country risk and Accountant program starter kit",
-            "AUSTRAC Country A (Basel 5.75 medium), Country B (Basel 5.25 + override high), 25% indirect ownership chain, statutory ECDD and starter-kit vs statutory cadence",
-            "2026-10-29",
-            "2026-11-24",
+            "AML/CTF Act 2006 compilation 64 (C2026C00520) and Act No. 106 of 2026 Sch 3; AML/CTF Rules 2025 compilation 1; AUSTRAC Step 2 country risk and Accountant program starter kit",
+            "AUSTRAC Country A (Basel 5.75 medium), Country B (Basel 5.25 + override high), 25% indirect ownership chain, statutory ECDD (including pre/post-27 November 2026 s 32(c) commencement) and starter-kit vs statutory cadence",
+            "2026-11-27",
+            "2026-12-15",
         ),
         "ppsr_timing" => (
             "Personal Property Securities Act 2009, compilation 22; Corporations Act 2001, compilation 149",
@@ -4945,6 +4945,10 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
                 "YYYY-MM-DD, 2024-25 and 2025-26: the day the Commissioner is assumed to make the first excess non-concessional contributions determination for the year; adds associated_earnings, total_release_amount and associated_earnings_tax_offset for excess_non_concessional (TAA 1953 Sch 1 ss 97-25 and 97-30, ITAA 1997 s 292-30); omit for none",
             ),
             (
+                "july_2026_transitional_contributions",
+                "AUD, 2026-27 only: qualifying non-sacrificed June-quarter 2026 SG or 1 to 28 July 2026 industrial instrument contributions included in concessional_contributions, disregarded up to the excess over the basic cap under IT(TP)A 1997 s 291-25 (Act No. 112 of 2026 Sch 6); omit for none",
+            ),
+            (
                 "downsizer_contribution",
                 "AUD, with the other downsizer inputs or none of them: a contribution the person chose to treat as a downsizer contribution (ITAA 1997 s 292-102(1)(h) and (8)); the result adds downsizer_covered and downsizer_not_covered and leaves the other amounts unchanged",
             ),
@@ -5449,6 +5453,10 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
                 "YYYY-MM-DD in 2026-07-01 to 2027-06-30, cdd_review only and required: date of initial CDD or the last periodic review",
             ),
             (
+                "service_commencement_date",
+                "YYYY-MM-DD, cdd_review only, optional unless acting_representative_foreign_pep is true: date the reporting entity commenced providing the designated service; Act No. 106 of 2026 Sch 3 items 5 and 6 removed persons acting on behalf of the customer from s 32(c) only for designated services commenced on or after 27 November 2026",
+            ),
+            (
                 "customer_risk",
                 "cdd_review only and required: low, medium or high (customer ML/TF risk rating under ss 28(3)(b) and 30(1))",
             ),
@@ -5462,7 +5470,7 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "acting_representative_foreign_pep",
-                "boolean, cdd_review only and required: true if a person acting on behalf of the customer is a foreign PEP (triggers ECDD under s 32(c) only, not Rules ss 6-23 or 6-24)",
+                "boolean, cdd_review only and required: true if a person acting on behalf of the customer is a foreign PEP (requires service_commencement_date when true; triggers ECDD under s 32(c) only for designated services commenced before 27 November 2026 under Act No. 106 of 2026 Sch 3 items 5 and 6, and never triggers Rules ss 6-23 or 6-24)",
             ),
             (
                 "smr_continue_relationship",
@@ -5490,7 +5498,7 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "kyc_veracity_doubt",
-                "boolean, cdd_review only and required: true if there are doubts about the adequacy or veracity of previously collected KYC information (s 30(2)(c)(i))",
+                "boolean, cdd_review only and required: true if there are reasonable grounds for the reporting entity to doubt the adequacy or veracity of previously collected KYC information (s 30(2)(c)(i), as amended by Act No. 106 of 2026 Sch 3 item 3)",
             ),
             (
                 "significant_risk_change",

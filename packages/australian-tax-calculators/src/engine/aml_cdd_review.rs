@@ -12,13 +12,15 @@
 //! and Rules ss 5-2, 6-16 and 6-20 to 6-24, cleanly separated from AUSTRAC
 //! Accountant Program Starter Kit 1/2/3-year defaults and custom firm policies).
 //!
-//! Read on 24 November 2026: Anti-Money Laundering and Counter-Terrorism
-//! Financing Act 2006 (C2006A00169, compilation 63, 1 October 2026);
-//! Anti-Money Laundering and Counter-Terrorism Financing Rules 2025
-//! (F2025L01026, compilation 1, 31 March 2026); AUSTRAC Step 2: Identify and
-//! assess your risks; AUSTRAC Accountant program starter kit: Step 2; AUSTRAC
-//! Determining ownership and control structures; AUSTRAC Reviewing and
-//! updating customers' ML/TF risk and KYC information (29 October 2026).
+//! Read on 15 December 2026: Anti-Money Laundering and Counter-Terrorism
+//! Financing Act 2006 (C2006A00169, compilation 64, C2026C00520, 27 November
+//! 2026, incorporating Anti-Money Laundering and Counter-Terrorism Financing
+//! Amendment Act 2026, C2026A00106, Sch 3 items 1 to 13); Anti-Money
+//! Laundering and Counter-Terrorism Financing Rules 2025 (F2025L01026,
+//! compilation 1, 31 March 2026); AUSTRAC Step 2: Identify and assess your
+//! risks; AUSTRAC Accountant program starter kit: Step 2; AUSTRAC Determining
+//! ownership and control structures; AUSTRAC Reviewing and updating customers'
+//! ML/TF risk and KYC information (29 October 2026).
 
 use std::collections::BTreeSet;
 

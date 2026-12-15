@@ -341,7 +341,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     (
         "aml_cdd_review",
-        "Deterministic Australian AML/CTF Tranche 2 customer due diligence (CDD) checks for 2026-27 (designated services provided at or through a permanent establishment in Australia, AML/CTF Act 2006 s 30(2)), using zero personal data. question country_risk applies AUSTRAC's Basel AML Index country-risk bands (0-5 low, 5.01-6 medium, 6.01-10.00 high) and FATF grey/blacklist and Australian country-sanctions high-risk overrides, noting that statutory enhanced CDD under s 32(d) applies only where a covered person is physically present in or formed in a FATF Call-for-Action jurisdiction. question beneficial_ownership applies AML/CTF Act 2006 ss 5, 11 and 28(2)(d) and AML/CTF Rules 2025 ss 6-7(1)-(1C) and 6-8 using exact scaled-integer arithmetic across indirect ownership chains (25% threshold) and control limbs. question cdd_review applies only to a customer in an ongoing business relationship (s 30(2)(b)-(c)), excluding occasional-only transactions: it evaluates statutory CDD tier (ss 31-32 and Rules s 6-16), unconditional vs relevance-conditioned source of wealth and source of funds (Rules ss 6-21 to 6-23), mandatory immediate review triggers (s 30(2)(b)-(c) and Rules s 6-24), and periodic review dates under either AUSTRAC's Accountant Program Starter Kit defaults (12, 24 or 36 months, non-statutory guidance), a firm's custom policy interval, or statutory_only (no fixed statutory calendar interval). Excludes occasional-only customer ongoing reviews, pre-commencement customers (s 36), delayed initial CDD (s 29), foreign permanent establishments (Rules ss 6-23(3) and 6-24(2)), third-party reliance (ss 37A to 38), individual DFAT sanctions or PEP name screening, and assigning a customer's inherent ML/TF risk rating.",
+        "Deterministic Australian AML/CTF Tranche 2 customer due diligence (CDD) checks for 2026-27 (designated services provided at or through a permanent establishment in Australia, AML/CTF Act 2006 s 30(2), compilation 64 incorporating Act No. 106 of 2026 Sch 3), using zero personal data. question country_risk applies AUSTRAC's Basel AML Index country-risk bands (0-5 low, 5.01-6 medium, 6.01-10.00 high) and FATF grey/blacklist and Australian country-sanctions high-risk overrides, noting that statutory enhanced CDD under s 32(d) applies only where a covered person is physically present in or formed in a FATF Call-for-Action jurisdiction. question beneficial_ownership applies AML/CTF Act 2006 ss 5, 11 and 28(2)(d) and AML/CTF Rules 2025 ss 6-7(1)-(1C) and 6-8 using exact scaled-integer arithmetic across indirect ownership chains (25% threshold) and control limbs. question cdd_review applies only to a customer in an ongoing business relationship (s 30(2)(b)-(c)), excluding occasional-only transactions: it evaluates statutory CDD tier (ss 31-32 and Rules s 6-16, with s 32(c) applying to an acting-representative foreign PEP only for designated services commenced before 27 November 2026 under Act No. 106 of 2026 Sch 3 items 5 and 6), unconditional vs relevance-conditioned source of wealth and source of funds (Rules ss 6-21 to 6-23), mandatory immediate review triggers (s 30(2)(b)-(c), including reasonable grounds to doubt KYC veracity under s 30(2)(c)(i) as amended by Act No. 106 of 2026 Sch 3 items 3 and 4, and Rules s 6-24), and periodic review dates under either AUSTRAC's Accountant Program Starter Kit defaults (12, 24 or 36 months, non-statutory guidance), a firm's custom policy interval, or statutory_only (no fixed statutory calendar interval). Excludes occasional-only customer ongoing reviews, pre-commencement customers (s 36), delayed initial CDD (s 29), foreign permanent establishments (Rules ss 6-23(3) and 6-24(2)), third-party reliance (ss 37A to 38), individual DFAT sanctions or PEP name screening, and assigning a customer's inherent ML/TF risk rating.",
     ),
     (
         "ppsr_timing",
@@ -1041,7 +1041,7 @@ pub const SOURCES: &[(&str, &str)] = &[
     ),
     (
         "aml_cdd_review",
-        "https://www.legislation.gov.au/C2006A00169/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html",
+        "https://www.legislation.gov.au/C2026C00520/latest/text",
     ),
     (
         "ppsr_timing",
@@ -2274,6 +2274,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
     (
         "aml_cdd_review",
         &[
+            "https://www.legislation.gov.au/C2026A00106/latest/text",
             "https://www.legislation.gov.au/F2025L01026/2026-03-31/2026-03-31/text/original/epub/OEBPS/document_1/document_1.html",
             "https://www.austrac.gov.au/industry-and-business/obligations-and-guidance/your-amlctf-program/develop-your-amlctf-programs/step-2-identify-and-assess-your-risks",
             "https://www.austrac.gov.au/industry-and-business/obligations-and-guidance/program-starter-kits/accountant-program-starter-kit/step-2-use-your-accounting-program",
@@ -3940,7 +3941,7 @@ pub const BORROWING_PROJECTED: &str = "A row marked projected is after 2027-28, 
 pub const UNPUBLISHED_2027_28: &[(&str, &str)] = &[
     (
         "aml_cdd_review",
-        "The AML/CTF Act 2006, AML/CTF Rules 2025 and AUSTRAC guidance were read for 2026-27 on 24 November 2026; 2027-28 amendments and guidance updates are not yet read.",
+        "The AML/CTF Act 2006 (compilation 64, C2026C00520), AML/CTF Rules 2025 and AUSTRAC guidance were read for 2026-27 on 15 December 2026; 2027-28 amendments and guidance updates are not yet read.",
     ),
     (
         "alcohol_excise",
@@ -4070,6 +4071,20 @@ pub const DOWNSIZER_SOURCE: &str =
     "https://www.ato.gov.au/law/view/document?DocID=PAC/19970038/292-102";
 #[cfg(feature = "full")]
 pub const DOWNSIZER_WARNING: &str = "downsizer_covered is the part of the contribution s 292-102 covers, which does not count towards the concessional or non-concessional cap; the operator states the criteria of s 292-102(1)(b) to (f), (h), (i) and (2). downsizer_not_covered is not a downsizer contribution and is not added to non_concessional_contributions: whether the fund accepts it as a personal contribution, which would count towards the non-concessional cap, is the fund's decision.";
+
+/// Added to a `contribution-caps` result given `july_2026_transitional_contributions`,
+/// whose other results are unchanged.
+#[cfg(feature = "full")]
+pub const PAYDAY_SUPER_TRANSITIONAL_SOURCE: &str =
+    "https://www.legislation.gov.au/C2026A00112/latest/text";
+#[cfg(feature = "full")]
+pub const PAYDAY_SUPER_TRANSITIONAL_WARNING: &str = "IT(TP)A 1997 s 291-25 (inserted by Treasury Laws Amendment (Tax Reform No. 3) Act 2026 Sch 6, Royal Assent 2 December 2026, commencing 1 January 2027) applies only for 2026-27 to non-sacrificed June-quarter 2026 SG contributions reducing the employer's charge percentage under item 186(2) of Sch 1 to the Treasury Laws Amendment (Payday Superannuation) Act 2025 and non-sacrificed industrial instrument contributions made between 1 July 2026 and 28 July 2026 for the quarter ended 30 June 2026 (s 291-25(3)-(4)). The operator establishes that july_2026_transitional_contributions excludes sacrificed contributions (s 291-25(3)(b)) and is included in concessional_contributions.";
+/// The rewrites of the `contribution-caps` scope given `july_2026_transitional_contributions`.
+#[cfg(feature = "full")]
+pub const PAYDAY_SUPER_TRANSITIONAL_SCOPE: &[(&str, &str)] = &[(
+    "Excludes classification, fund acceptance and work-test rules, deductibility,",
+    "Applies IT(TP)A 1997 s 291-25 (Act No. 112 of 2026 Sch 6) to disregard stated qualifying July 2026 transitional contributions up to the excess over the 2026-27 basic concessional cap. Excludes classification, fund acceptance and work-test rules, deductibility,",
+)];
 
 /// Added to a `pension-minimum` result for a transition to retirement income
 /// stream, whose other results are unchanged.
@@ -4242,6 +4257,10 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     (
         "aml_cdd_review.risk_invalid",
         "customer_risk is not low, medium or high.",
+    ),
+    (
+        "aml_cdd_review.service_commencement_date_required",
+        "service_commencement_date was omitted whilst acting_representative_foreign_pep is true (Act No. 106 of 2026 Sch 3 items 5 and 6).",
     ),
     (
         "aml_cdd_review.starter_kit_risk_inconsistent",
@@ -4769,6 +4788,14 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     (
         "contribution_caps.earlier_years_short",
         "An earlier year's cap was increased from unused cap of years before the first year given (ITAA 1997 s 291-20(4) and (5)).",
+    ),
+    (
+        "contribution_caps.transitional_exceeds_concessional",
+        "july_2026_transitional_contributions exceeds concessional_contributions for 2026-27 (IT(TP)A 1997 s 291-25(3)(a)).",
+    ),
+    (
+        "contribution_caps.transitional_relief_year_invalid",
+        "july_2026_transitional_contributions was given for an income year other than 2026-27 (IT(TP)A 1997 s 291-25(1)).",
     ),
     (
         "contribution_caps.year_before_carry_forward",

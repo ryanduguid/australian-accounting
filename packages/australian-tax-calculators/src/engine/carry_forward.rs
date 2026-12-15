@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use super::income_year as label;
 use super::{
     Arg, Result, Step, caps_result, concessional_steps, d, int, lookup, money, precise, py_max,
-    py_min, rate, refuse, scope, step,
+    py_min, rate, refuse, scope, step, transitional_relief, transitional_steps,
 };
 use crate::decimal::{Calc, Decimal};
 use crate::metadata as meta;
@@ -52,6 +52,9 @@ pub struct CarryForward<'a> {
     pub determination_date: Option<&'a Arg>,
     /// The downsizer contribution test's inputs; `None` for none.
     pub downsizer: Option<&'a super::DownsizerArgs<'a>>,
+    /// Qualifying July 2026 transitional contributions for 2026-27 under
+    /// IT(TP)A 1997 s 291-25; `None` for none.
+    pub transitional_contributions: Option<&'a Arg>,
 }
 
 /// One earlier income year as given: its first calendar year, its
@@ -338,29 +341,50 @@ fn carried_steps(window: &[Unused], steps: &mut Vec<Step>) -> Calc<Decimal> {
 }
 
 /// The year's facts: the balance before it, its contributions, a proposed
-/// contribution and its cap.
+/// contribution, any 2026-27 transitional Payday Super relief amount and its
+/// basic cap.
 struct ThisYear<'a> {
     balance: &'a Decimal,
     concessional: &'a Decimal,
     proposed: Option<&'a Decimal>,
+    transitional: Option<&'a Decimal>,
     cap: &'a Decimal,
 }
 
 /// After the contributions and any proposed one: each earlier year's unused
 /// cap applied, earliest first, what is left of each, what lapses at the end
 /// of the year and the year's own unused cap.
-fn this_year_steps(window: &mut [Unused], current: i64, year: &ThisYear) -> Calc<Vec<Step>> {
+fn this_year_steps(
+    window: &mut [Unused],
+    current: i64,
+    year: &ThisYear,
+    (counted, counted_name): (&Decimal, &str),
+) -> Calc<Vec<Step>> {
     let mut steps = Vec::new();
     let (name, total) = match year.proposed {
         Some(proposed) => {
-            let total = year.concessional.add(proposed)?;
+            let gross = year.concessional.add(proposed)?;
             let formula = "concessional_contributions + proposed_concessional_contribution";
             let operands = [year.concessional, proposed];
             let id = "contributions_with_proposal";
-            steps.push(step(id, WITH_PROPOSAL, formula, &operands, total.clone()));
-            (id, total)
+            steps.push(step(id, WITH_PROPOSAL, formula, &operands, gross.clone()));
+            match year.transitional {
+                Some(t) => {
+                    let (extra, counted_with) = transitional_steps(
+                        &gross,
+                        t,
+                        year.cap,
+                        id,
+                        "payday_super_transitional_disregarded_with_proposal",
+                        "counted_contributions_with_proposal",
+                    )?;
+                    steps.extend(extra);
+                    ("counted_contributions_with_proposal", counted_with)
+                }
+                None => (id, gross),
+            }
         }
-        None => ("concessional_contributions", year.concessional.clone()),
+        None => (counted_name, counted.clone()),
     };
     let carried: Vec<Decimal> = window.iter().map(Unused::left).collect::<Calc<_>>()?;
     if year.balance.lt(&d(meta::CARRY_FORWARD_BALANCE_LIMIT))? {
@@ -426,15 +450,36 @@ fn by_year_steps(earlier: &[Earlier], current: i64, year: &ThisYear) -> Result<V
     let (mut steps, mut pool) = earlier_steps(earlier)?;
     let window = previous_five(&mut pool, current);
     let unused = carried_steps(window, &mut steps)?;
+    let (counted, name) = match year.transitional {
+        Some(t) => {
+            let (extra, counted) = transitional_steps(
+                year.concessional,
+                t,
+                year.cap,
+                "concessional_contributions",
+                "payday_super_transitional_disregarded",
+                "counted_concessional_contributions",
+            )?;
+            steps.extend(extra);
+            (counted, "counted_concessional_contributions")
+        }
+        None => (year.concessional.clone(), "concessional_contributions"),
+    };
     steps.extend(concessional_steps(
         year.balance,
-        year.concessional,
+        &counted,
+        name,
         &unused,
         year.cap,
     )?);
-    steps.extend(this_year_steps(window, current, year)?);
+    steps.extend(this_year_steps(window, current, year, (&counted, name))?);
     if year.proposed.is_some() {
-        steps.push(excess_with_proposal(&steps)?);
+        let total_id = if year.transitional.is_some() {
+            "counted_contributions_with_proposal"
+        } else {
+            "contributions_with_proposal"
+        };
+        steps.push(excess_with_proposal(&steps, total_id)?);
     }
     Ok(steps)
 }
@@ -458,6 +503,7 @@ pub fn contribution_caps_by_year(
     let Arg::Bool(under_75) = under_75_in_year else {
         return refuse("input.flag_invalid", "under_75_in_year must be a boolean.");
     };
+    let transitional = transitional_relief(carry.transitional_contributions, &year, &concessional)?;
     let proposed = carry.proposed_contribution.map(money).transpose()?;
     let current: i64 = year[..4].parse().expect("supported period");
     let earlier = earlier_years(carry.earlier_contributions, current)?;
@@ -466,6 +512,7 @@ pub fn contribution_caps_by_year(
         balance: &balance,
         concessional: &concessional,
         proposed: proposed.as_ref(),
+        transitional: transitional.as_ref(),
         cap: &cap,
     };
     let steps = precise(|| by_year_steps(&earlier, current, &facts))?;
@@ -484,7 +531,11 @@ pub fn contribution_caps_by_year(
         steps,
         (&non_concessional, *under_75),
         rates,
-        (carry.determination_date, carry.downsizer),
+        (
+            carry.determination_date,
+            carry.downsizer,
+            transitional.is_some(),
+        ),
     )?;
     out["unused_cap_expiry"] = expiry(&out, current);
     Ok(out)
@@ -505,7 +556,7 @@ fn no_defined_benefit_interest(flag: &Arg) -> Result<()> {
 }
 
 /// The excess once the proposed contribution is added, from the steps before it.
-fn excess_with_proposal(steps: &[Step]) -> Calc<Step> {
+fn excess_with_proposal(steps: &[Step], total_id: &str) -> Calc<Step> {
     let value = |id: &str| {
         &steps
             .iter()
@@ -513,16 +564,13 @@ fn excess_with_proposal(steps: &[Step]) -> Calc<Step> {
             .expect("an earlier step")
             .value
     };
-    let (total, available) = (
-        value("contributions_with_proposal"),
-        value("concessional_available"),
-    );
-    let formula = "max(0, contributions_with_proposal - concessional_available)";
+    let (total, available) = (value(total_id), value("concessional_available"));
+    let formula = format!("max(0, {total_id} - concessional_available)");
     let excess = py_max(int(0), total.sub(available)?)?;
     Ok(step(
         "excess_with_proposal",
         EXCESS_WITH_PROPOSAL,
-        formula,
+        &formula,
         &[total, available],
         excess,
     ))

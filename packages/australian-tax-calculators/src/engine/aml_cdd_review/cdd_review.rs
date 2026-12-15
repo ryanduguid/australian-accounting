@@ -8,8 +8,9 @@ use super::{Given, KIND, choice};
 use crate::dates;
 use crate::engine::{Arg, Result, date_arg, precise, rate, refuse, result};
 
-const CDD_KEYS: [&str; 16] = [
+const CDD_KEYS: [&str; 17] = [
     "last_cdd_date",
+    "service_commencement_date",
     "customer_risk",
     "simplified_cdd_policy_in_place",
     "pep_status",
@@ -43,6 +44,7 @@ struct CddFlags {
 
 struct CddFacts {
     last_day: i64,
+    service_commencement_day: Option<i64>,
     risk: &'static str,
     pep: &'static str,
     flags: CddFlags,
@@ -133,6 +135,10 @@ fn parse_cdd_flags(given: &Given<'_>) -> Result<CddFlags> {
 fn parse_cdd_facts(given: &Given<'_>) -> Result<CddFacts> {
     given.only(&CDD_KEYS)?;
     let last_day = parse_cdd_date(given)?;
+    let service_commencement_day = given
+        .get("service_commencement_date")
+        .map(|v| date_arg(v, "service_commencement_date"))
+        .transpose()?;
     let (risk, pep, cadence_basis) = parse_cdd_enums(given)?;
     let policy_months = parse_policy_months(given, cadence_basis)?;
     let flags = parse_cdd_flags(given)?;
@@ -142,8 +148,15 @@ fn parse_cdd_facts(given: &Given<'_>) -> Result<CddFacts> {
             "new_pep_status_change cannot be true when pep_status is none.",
         );
     }
+    if flags.acting_foreign_pep && service_commencement_day.is_none() {
+        return refuse(
+            "aml_cdd_review.service_commencement_date_required",
+            "service_commencement_date is required when acting_representative_foreign_pep is true: Act No. 106 of 2026 Sch 3 items 5 and 6 removed persons acting on behalf of the customer from AML/CTF Act 2006 s 32(c) only for designated services commenced on or after 27 November 2026.",
+        );
+    }
     Ok(CddFacts {
         last_day,
+        service_commencement_day,
         risk,
         pep,
         flags,
@@ -154,14 +167,22 @@ fn parse_cdd_facts(given: &Given<'_>) -> Result<CddFacts> {
 
 fn collect_ecdd_triggers(f: &CddFacts) -> Vec<&'static str> {
     let mut out = Vec::new();
+    let act_106_commencement = dates::parse("2026-11-27").expect("valid date");
     if f.risk == "high" {
         out.push("AML/CTF Act 2006 s 32(a): customer ML/TF risk is high");
     }
     if f.flags.smr_continue {
         out.push("AML/CTF Act 2006 s 32(b): suspicious matter reporting obligation arose and designated services continue");
     }
-    if f.pep == "foreign" || f.flags.acting_foreign_pep {
-        out.push("AML/CTF Act 2006 s 32(c): foreign politically exposed person (covered customer, beneficial owner, behalf person or acting representative)");
+    let acting_triggers_s32c = f.flags.acting_foreign_pep
+        && f.service_commencement_day
+            .is_some_and(|day| day < act_106_commencement);
+    if f.pep == "foreign" && acting_triggers_s32c {
+        out.push("AML/CTF Act 2006 s 32(c): foreign politically exposed person (covered customer, beneficial owner or behalf person, and acting representative for a pre-27 November 2026 designated service under Act No. 106 of 2026 Sch 3 item 6)");
+    } else if f.pep == "foreign" {
+        out.push("AML/CTF Act 2006 s 32(c): foreign politically exposed person (covered customer, beneficial owner or person on whose behalf the service is received)");
+    } else if acting_triggers_s32c {
+        out.push("AML/CTF Act 2006 s 32(c) (pre-27 November 2026 designated service): foreign politically exposed person acting on behalf of the customer (Act No. 106 of 2026 Sch 3 item 6)");
     }
     if f.flags.fatf_call {
         out.push("AML/CTF Act 2006 s 32(d): FATF high-risk jurisdiction calling for enhanced due diligence");
@@ -217,7 +238,7 @@ fn collect_immediate_triggers(f: &CddFacts) -> Vec<&'static str> {
     }
     if f.flags.kyc_doubt {
         out.push(
-            "AML/CTF Act 2006 s 30(2)(c)(i): doubts about adequacy or veracity of KYC information",
+            "AML/CTF Act 2006 s 30(2)(c)(i): reasonable grounds to doubt the adequacy or veracity of KYC information",
         );
     }
     if f.flags.new_pep {
@@ -290,6 +311,9 @@ pub(super) fn cdd_review(given: &Given<'_>, period: &str) -> Result<Value> {
     };
     let (months, next_date, is_statutory, authority) = resolve_cadence(&f, ecdd_mandatory)?;
     let mut rates = vec![rate("last_cdd_date", dates::format(f.last_day))];
+    if let Some(day) = f.service_commencement_day {
+        rates.push(rate("service_commencement_date", dates::format(day)));
+    }
     if let Some(m) = months {
         rates.push(rate("review_interval_months", m));
     }

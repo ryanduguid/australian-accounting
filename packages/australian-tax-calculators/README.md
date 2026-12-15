@@ -318,7 +318,7 @@ booleans and counts, ages, days, quarters and scales are JSON integers.
 | `working-holiday-maker-withholding` | `payment`, `payments_before`, `employer_registered`, `tfn_quoted`, `pay_period`, `year`, `scope_confirmed` |
 | `seniors-pensioners-withholding` | `earnings`, `pay_period`, `status`, `medicare_levy_exemption`, `year`, `scope_confirmed`; optional `study_loan`; `pay_date`, with `study_loan` only and required with it for 2025-26 |
 | `study-loan-repayment` | `repayment_income`, `year`, `scope_confirmed` |
-| `contribution-caps` | `total_super_balance`, `concessional_contributions`, `non_concessional_contributions`, `under_75_in_year`, `year`, `scope_confirmed`, and either `unused_concessional_cap` or `earlier_concessional_contributions` with `defined_benefit_interest`; with the latter, optional `proposed_concessional_contribution`; optional `determination_date` (2024-25 and 2025-26) for the release figures, see [Transfer balance and excess contributions](#transfer-balance-and-excess-contributions); optional, all or none, `downsizer_contribution`, `downsizer_contribution_date`, `downsizer_age`, `downsizer_contract_date`, `downsizer_settlement_date`, `downsizer_longer_period_allowed`, `downsizer_capital_proceeds`, `downsizer_earlier_own`, `downsizer_earlier_from_proceeds` and `downsizer_conditions_met` |
+| `contribution-caps` | `total_super_balance`, `concessional_contributions`, `non_concessional_contributions`, `under_75_in_year`, `year`, `scope_confirmed`, and either `unused_concessional_cap` or `earlier_concessional_contributions` with `defined_benefit_interest`; with the latter, optional `proposed_concessional_contribution`; optional `july_2026_transitional_contributions` (2026-27 only, IT(TP)A 1997 s 291-25 Payday Super transitional relief); optional `determination_date` (2024-25 and 2025-26) for the release figures, see [Transfer balance and excess contributions](#transfer-balance-and-excess-contributions); optional, all or none, `downsizer_contribution`, `downsizer_contribution_date`, `downsizer_age`, `downsizer_contract_date`, `downsizer_settlement_date`, `downsizer_longer_period_allowed`, `downsizer_capital_proceeds`, `downsizer_earlier_own`, `downsizer_earlier_from_proceeds` and `downsizer_conditions_met` |
 | `pension-minimum` | `account_balance`, `age`, `days`, `year`, `scope_confirmed`; optional `transition_to_retirement` |
 | `worksheet-catalogue` | none: send `{}` |
 | `periods` | `kind`, the worksheet name, such as `"payg_withholding"` |
@@ -796,6 +796,14 @@ years, a gap, and a year over its cap without its balance or without the years
 its increase drew on are refused, each naming what to give. The worksheet
 reports cap arithmetic only; it does not say what anyone should contribute.
 The tests hold it to the ATO's Sam example and its carry-forward table.
+
+With optional `july_2026_transitional_contributions` in `2026-27`,
+`contribution_caps` applies IT(TP)A 1997 s 291-25 (*Treasury Laws Amendment
+(Tax Reform No. 3) Act 2026* Schedule 6, Royal Assent 2 December 2026,
+commencing 1 January 2027), disregarding stated qualifying non-sacrificed
+June-quarter 2026 SG or 1 to 28 July 2026 industrial instrument contributions
+up to the excess over the $32,500 basic concessional cap before carry-forward
+and excess cap calculations.
 
 With the 10 `downsizer_` inputs, all or none, `contribution_caps` also tests
 one downsizer contribution under ITAA 1997 s 292-102: age at least 55 at the
@@ -5439,13 +5447,18 @@ s 30(2)), using 3 questions:
   occasional-only transactions): determines the statutory CDD tier
   (`simplified_permitted` only when `customer_risk` is `low`, no `s 32` trigger
   applies and `simplified_cdd_policy_in_place` is `true` under `s 31(c)` and
-  `Rules s 6-16`; `standard`; or `enhanced_mandatory` under `s 32` including
-  `acting_representative_foreign_pep` for `s 32(c)` separately from
+  `Rules s 6-16`; `standard`; or `enhanced_mandatory` under `s 32`, with
+  `acting_representative_foreign_pep` requiring `service_commencement_date` and
+  triggering `s 32(c)` only for designated services commenced before
+  27 November 2026 under *Anti-Money Laundering and Counter-Terrorism Financing
+  Amendment Act 2026* (`C2026A00106`) Schedule 3 items 5 and 6, separately from
   `Rules ss 6-23` and `6-24`), tri-state source of wealth and funds status
   (`mandatory` under `Rules ss 6-22` or `6-23`, `conditional_on_relevance`
   under `Rules s 6-21` alone, or `not_mandated_by_rules`), immediate review
   triggers (including `unusual_smr_behaviour` under `s 30(2)(b)(ii)` separately
-  from `s 32(b)`), and the next periodic review date under `cadence_basis`:
+  from `s 32(b)`, and reasonable grounds to doubt KYC veracity under
+  `s 30(2)(c)(i)` as amended by Schedule 3 items 3 and 4), and the next periodic
+  review date under `cadence_basis`:
   `austrac_accountant_starter_kit` (12, 24 or 36 months, explicitly labelled as
   non-statutory AUSTRAC starter-kit guidance; worksheet safeguard refuses low
   or medium starter-kit cadence when statutory ECDD is triggered),
