@@ -286,3 +286,47 @@ fn discovery_date_bounds_admit_every_linked_engine_format() {
         assert!(shape.chars().count() <= bound, "{shape}");
     }
 }
+
+#[test]
+fn rate_and_worksheet_schema_resources_match_live_tool_contracts() {
+    let rate_reply = AccountingServer.call(
+        "get_reviewed_rate",
+        &json!({"record_id": "concessional-cap-2026-27", "as_at": "2026-08-01"}),
+    );
+    assert_eq!(rate_reply["isError"], false);
+    assert_eq!(rate_reply["structuredContent"]["status"], "FOUND");
+    let resource_rate = resources::read("aus-accounting://rates/concessional-cap-2026-27").unwrap();
+    assert_eq!(
+        resource_rate["record"],
+        rate_reply["structuredContent"]["record"]
+    );
+    assert_eq!(
+        resource_rate["statement"],
+        rate_reply["structuredContent"]["statement"]
+    );
+    assert_eq!(
+        resource_rate["covered_years"],
+        rate_reply["structuredContent"]["covered_years"]
+    );
+
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("fixtures/native/adapter-contracts.json")).unwrap();
+    let mut validated = 0usize;
+    for case in cases {
+        if case["request"]["name"] != "calculate_tax_worksheet" {
+            continue;
+        }
+        let reply = AccountingServer.call("calculate_tax_worksheet", &case["request"]["arguments"]);
+        if reply["isError"] == true {
+            continue;
+        }
+        let facts = &case["request"]["arguments"]["facts"];
+        let kind = facts["kind"].as_str().unwrap();
+        let schema =
+            resources::read(&format!("aus-accounting://worksheets/{kind}/schema")).unwrap();
+        contracts::validate_schema(&schema, facts)
+            .unwrap_or_else(|e| panic!("historical valid {kind} call failed schema: {e}\n{facts}"));
+        validated += 1;
+    }
+    assert!(validated > 0);
+}

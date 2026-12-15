@@ -13,7 +13,7 @@ mod part_ivc;
 pub mod payday;
 mod pcg_2021_4;
 mod return_labels;
-mod reviewed_rates;
+pub(crate) mod reviewed_rates;
 mod synthetic;
 pub(crate) mod tax;
 

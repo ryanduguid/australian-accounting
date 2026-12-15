@@ -91,12 +91,13 @@ pub fn original_definitions(definitions: &str) -> String {
     }
     let tools = "\n\n# Tools\n\n";
     let guidance = format!(
-        "{}{}{}{}{}{tools}",
+        "{}{}{}{}{}{}{tools}",
         aus_accounting_mcp::contracts::BAS_GUIDANCE,
         aus_accounting_mcp::contracts::BUSINESS_DAYS_GUIDANCE,
         aus_accounting_mcp::contracts::PART_IVC_GUIDANCE,
         aus_accounting_mcp::contracts::PCG_2021_4_GUIDANCE,
-        aus_accounting_mcp::contracts::RETURN_AND_FORMAT_GUIDANCE
+        aus_accounting_mcp::contracts::RETURN_AND_FORMAT_GUIDANCE,
+        aus_accounting_mcp::contracts::RESOURCE_CATALOGUE_GUIDANCE
     );
     assert!(original.contains(&guidance));
     let original = original.replacen(&guidance, tools, 1);
