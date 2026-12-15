@@ -11,22 +11,24 @@ use jiff::civil::Date;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, sync::LazyLock};
 
-const STATEMENT: &str = "A point-in-time copy of an ATO page, captured at retrieved_at, not a live lookup or a confirmation of current law. A record with no effective_to says only that the figure applied when it was retrieved. Retain source_url, quote and notes, and confirm the figure at the source before relying on it.";
-const FILES: &[&str] = include!(concat!(env!("OUT_DIR"), "/rate_records.rs"));
+pub(crate) const STATEMENT: &str = "A point-in-time copy of an ATO page, captured at retrieved_at, not a live lookup or a confirmation of current law. A record with no effective_to says only that the figure applied when it was retrieved. Retain source_url, quote and notes, and confirm the figure at the source before relying on it.";
+pub(crate) const ENTRIES: &[(&str, &str, &str)] =
+    include!(concat!(env!("OUT_DIR"), "/rate_records.rs"));
 
-/// Every reviewed record by id.
-pub(super) static RECORDS: LazyLock<BTreeMap<String, Value>> = LazyLock::new(|| {
-    FILES
+/// Every reviewed record by canonical id.
+pub(crate) static RECORDS: LazyLock<BTreeMap<String, Value>> = LazyLock::new(|| {
+    ENTRIES
         .iter()
-        .map(|text| {
+        .map(|(id, _, text)| {
             let record: Value = serde_json::from_str(text).expect("bundled rate record");
-            (record["id"].as_str().expect("record id").to_owned(), record)
+            assert_eq!(record["id"].as_str(), Some(*id), "canonical rate record id");
+            ((*id).to_owned(), record)
         })
         .collect()
 });
 
 /// The income years the records name, which bound every lookup.
-pub(super) fn covered_years() -> Vec<String> {
+pub(crate) fn covered_years() -> Vec<String> {
     let mut years: Vec<String> = RECORDS
         .values()
         .filter_map(|r| r["period"]["income_year"].as_str().map(str::to_owned))

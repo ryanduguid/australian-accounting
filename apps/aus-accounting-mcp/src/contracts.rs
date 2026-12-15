@@ -15,6 +15,8 @@ pub const PCG_2021_4_GUIDANCE: &str = "- score_pcg_2021_4_risk scores an individ
 pub const RETURN_AND_FORMAT_GUIDANCE: &str = "\
 - itr_label looks up domestic employee union fees by income year and return channel. Leave an unverified destination open.\n\
 - validate_bsb_format and validate_account_number_format check the written format only. Neither confirms an institution, account or payee.\n";
+pub const RESOURCE_CATALOGUE_GUIDANCE: &str = "\
+- Read aus-accounting://rates for the index of bundled reviewed ATO rate records (read one record via aus-accounting://rates/{id}; use get_reviewed_rate for date-gated applicability checks) and aus-accounting://worksheets for the index of supported calculation worksheet kinds (read each kind's facts JSON Schema via aus-accounting://worksheets/{kind}/schema).\n";
 
 pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
     let mut catalogue: Value = serde_json::from_str(include_str!("../data/catalogue.v1.json"))
@@ -41,9 +43,24 @@ pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
         .as_array_mut()
         .unwrap()
         .push(json!("itr_label"));
+    let resources = catalogue["resources"].as_array_mut().expect("resources");
+    resources.push(json!({
+        "name": "rates",
+        "title": "Reviewed ATO rate and threshold index",
+        "uri": "aus-accounting://rates",
+        "description": "Index of all bundled, reviewed ATO rate and threshold records (2025-26 and 2026-27) with title, unit, period, source URL, retrieval date and canonical aus-accounting://rates/{id} URI. Point-in-time copies, not a live lookup; use get_reviewed_rate for date-gated applicability checks.",
+        "mimeType": "application/json"
+    }));
+    resources.push(json!({
+        "name": "worksheets",
+        "title": "Tax and super worksheet index",
+        "uri": "aus-accounting://worksheets",
+        "description": "Index of all calculation worksheet kinds offered by the linked australian-tax-calculators engine, with scope summary, supported periods, source-check date and canonical aus-accounting://worksheets/{kind}/schema URI.",
+        "mimeType": "application/json"
+    }));
     let instructions = &mut catalogue["initialize"]["instructions"];
     *instructions = json!(format!(
-        "{}{BAS_GUIDANCE}{BUSINESS_DAYS_GUIDANCE}{PART_IVC_GUIDANCE}{PCG_2021_4_GUIDANCE}{RETURN_AND_FORMAT_GUIDANCE}",
+        "{}{BAS_GUIDANCE}{BUSINESS_DAYS_GUIDANCE}{PART_IVC_GUIDANCE}{PCG_2021_4_GUIDANCE}{RETURN_AND_FORMAT_GUIDANCE}{RESOURCE_CATALOGUE_GUIDANCE}",
         instructions.as_str().unwrap()
     ));
     catalogue

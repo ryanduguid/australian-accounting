@@ -18,6 +18,7 @@ fn update_instructions(expected: &mut Value) {
                     + aus_accounting_mcp::contracts::PART_IVC_GUIDANCE
                     + aus_accounting_mcp::contracts::PCG_2021_4_GUIDANCE
                     + aus_accounting_mcp::contracts::RETURN_AND_FORMAT_GUIDANCE
+                    + aus_accounting_mcp::contracts::RESOURCE_CATALOGUE_GUIDANCE
             );
         }
     }
@@ -83,6 +84,24 @@ fn update_prompts(request: &Value, expected: &mut Value) {
 }
 
 fn update_resources(request: &Value, expected: &mut Value) {
+    if let Some(resources) = expected
+        .pointer_mut("/result/resources")
+        .and_then(Value::as_array_mut)
+    {
+        *resources = aus_accounting_mcp::contracts::CATALOGUE["resources"]
+            .as_array()
+            .unwrap()
+            .clone();
+    }
+    if let Some(templates) = expected
+        .pointer_mut("/result/resourceTemplates")
+        .and_then(Value::as_array_mut)
+    {
+        *templates = aus_accounting_mcp::resources::templates()
+            .as_array()
+            .unwrap()
+            .clone();
+    }
     if request["params"]["uri"] == "aus-accounting://scope"
         && let Some(scope) = expected.pointer_mut("/result/contents/0/text")
     {

@@ -24,6 +24,8 @@ mod answers;
 mod checklist;
 #[path = "wire_contracts/expected.rs"]
 mod expected;
+#[path = "wire_contracts/resources.rs"]
+mod resources;
 #[path = "wire_contracts/session.rs"]
 mod session;
 

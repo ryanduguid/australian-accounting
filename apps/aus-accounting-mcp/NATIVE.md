@@ -195,9 +195,18 @@ them is a separate release step.
 ## Scope of this candidate
 
 The native server exposes all 29 tool names in Python 0.15.0, plus 4 native
-tools. It lists the same 6 resources and offers 5 prompts. The 2 extra
-prompts prepare a BAS workpaper and a Division 7A repayment schedule for
-approval.
+tools. It lists 8 concrete resources (the 6 policy and metadata resources plus
+`aus-accounting://rates` and `aus-accounting://worksheets`), advertises 2
+resource templates (`aus-accounting://rates/{id}` and
+`aus-accounting://worksheets/{kind}/schema`) resolved strictly against its
+build-time embedded catalogue with no runtime filesystem or network reads, and
+offers 5 prompts. The 2 extra prompts prepare a BAS workpaper and a Division 7A
+repayment schedule for approval. Both legacy handshake sessions (`2025-11-25`)
+and modern MCP (`2026-07-28`, where `rmcp` maps `RESOURCE_NOT_FOUND` to
+`INVALID_PARAMS`) return `-32602` (`INVALID_PARAMS`) for missing or malformed
+resource URIs (with `data.uri` for well-formed missing URIs and no echoed URI
+data for malformed/oversized URIs), whilst internal resource errors return
+`-32603` (`INTERNAL_ERROR`).
 
 Use the loan review input descriptions to distinguish the agreed term from
 the remaining statutory term. Rulings search accepts both `GST determination`
