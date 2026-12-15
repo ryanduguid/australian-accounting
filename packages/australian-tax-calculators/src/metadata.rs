@@ -5454,7 +5454,7 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "service_commencement_date",
-                "YYYY-MM-DD, cdd_review only, optional unless acting_representative_foreign_pep is true: date the reporting entity commenced providing the designated service; Act No. 106 of 2026 Sch 3 items 5 and 6 removed persons acting on behalf of the customer from s 32(c) only for designated services commenced on or after 27 November 2026",
+                "YYYY-MM-DD on or before 2027-06-30, cdd_review only, optional unless acting_representative_foreign_pep is true: date the reporting entity commenced providing the designated service; Act No. 106 of 2026 Sch 3 items 5 and 6 removed persons acting on behalf of the customer from s 32(c) only for designated services commenced on or after 27 November 2026",
             ),
             (
                 "customer_risk",

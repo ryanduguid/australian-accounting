@@ -427,6 +427,24 @@ fn cdd_review_evaluates_statutory_tiers_triggers_and_s1_s3_s4_s6_regressions() {
             .contains("pre-27 November 2026")
     );
 
+    // Pre-2026-07-01 ongoing service commencement is accepted and triggers pre-27 Nov 2026 s 32(c).
+    let mut pre_fy = acting_pep.clone();
+    pre_fy["service_commencement_date"] = json!("2025-06-30");
+    let res = run(&pre_fy);
+    assert_eq!(res["cdd_tier"], "enhanced_mandatory");
+    assert_eq!(res["rates"]["service_commencement_date"], "2025-06-30");
+
+    // Combined customer foreign PEP + acting foreign PEP on/after 27 Nov 2026: s 32(c) still fires
+    // for the customer without citing pre-27 Nov 2026 acting-representative savings.
+    let mut both_post = acting_pep_post.clone();
+    both_post["pep_status"] = json!("foreign");
+    let res = run(&both_post);
+    assert_eq!(res["cdd_tier"], "enhanced_mandatory");
+    assert_eq!(res["ecdd_triggers"].as_array().unwrap().len(), 1);
+    let trig = res["ecdd_triggers"][0].as_str().unwrap();
+    assert!(trig.contains("s 32(c)"));
+    assert!(!trig.contains("pre-27 November 2026"));
+
     // S4 regression: high risk alone (non-PEP, non-VA-cash) yields conditional_on_relevance under Rule 6-21,
     // not unconditional mandatory SoW + SoF.
     let mut high_only = cdd_base();
@@ -564,6 +582,13 @@ fn cdd_review_scope_and_top_level_refuse_invalid_and_inconsistent_inputs() {
     let mut bad_commence = cdd_base();
     bad_commence["service_commencement_date"] = json!("2026-02-29");
     assert_eq!(code(&bad_commence), "input.date_invalid");
+
+    let mut after_period = cdd_base();
+    after_period["service_commencement_date"] = json!("2027-07-01");
+    assert_eq!(
+        code(&after_period),
+        "aml_cdd_review.service_commencement_date_after_period"
+    );
 
     let mut bad_risk = cdd_base();
     bad_risk["customer_risk"] = json!("extreme");

@@ -4078,7 +4078,7 @@ pub const DOWNSIZER_WARNING: &str = "downsizer_covered is the part of the contri
 pub const PAYDAY_SUPER_TRANSITIONAL_SOURCE: &str =
     "https://www.legislation.gov.au/C2026A00112/latest/text";
 #[cfg(feature = "full")]
-pub const PAYDAY_SUPER_TRANSITIONAL_WARNING: &str = "IT(TP)A 1997 s 291-25 (inserted by Treasury Laws Amendment (Tax Reform No. 3) Act 2026 Sch 6, Royal Assent 2 December 2026, commencing 1 January 2027) applies only for 2026-27 to non-sacrificed June-quarter 2026 SG contributions reducing the employer's charge percentage under item 186(2) of Sch 1 to the Treasury Laws Amendment (Payday Superannuation) Act 2025 and non-sacrificed industrial instrument contributions made between 1 July 2026 and 28 July 2026 for the quarter ended 30 June 2026 (s 291-25(3)-(4)). The operator establishes that july_2026_transitional_contributions excludes sacrificed contributions (s 291-25(3)(b)) and is included in concessional_contributions.";
+pub const PAYDAY_SUPER_TRANSITIONAL_WARNING: &str = "IT(TP)A 1997 s 291-25 (inserted by Treasury Laws Amendment (Tax Reform No. 3) Act 2026 Sch 6, Royal Assent 2 December 2026, commencing 1 January 2027) applies only for 2026-27 to non-sacrificed contributions otherwise covered by ITAA 1997 s 291-25(2) that are either: (i) June-quarter 2026 eligible SG contributions reducing the employer's charge percentage under item 186(2) of Sch 1 to the Treasury Laws Amendment (Payday Superannuation) Act 2025, or (ii) industrial instrument contributions made between 1 July 2026 and 28 July 2026 to a complying superannuation plan by an employer or former employer, required by or under a Fair Work, State or workplace industrial instrument in operation or in force at any time from 1 April 2026 to 28 July 2026, relating to salary, wages or other earnings payable for the quarter ending 30 June 2026 (s 291-25(3)-(4)). The operator establishes that july_2026_transitional_contributions meets those conditions, excludes sacrificed contributions (s 291-25(3)(b)) and is included in concessional_contributions.";
 /// The rewrites of the `contribution-caps` scope given `july_2026_transitional_contributions`.
 #[cfg(feature = "full")]
 pub const PAYDAY_SUPER_TRANSITIONAL_SCOPE: &[(&str, &str)] = &[(
@@ -4257,6 +4257,10 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     (
         "aml_cdd_review.risk_invalid",
         "customer_risk is not low, medium or high.",
+    ),
+    (
+        "aml_cdd_review.service_commencement_date_after_period",
+        "service_commencement_date falls after 2027-06-30, outside the supported 2026-27 period.",
     ),
     (
         "aml_cdd_review.service_commencement_date_required",

@@ -132,13 +132,25 @@ fn parse_cdd_flags(given: &Given<'_>) -> Result<CddFlags> {
     })
 }
 
+fn parse_service_commencement_date(given: &Given<'_>) -> Result<Option<i64>> {
+    let Some(arg) = given.get("service_commencement_date") else {
+        return Ok(None);
+    };
+    let day = date_arg(arg, "service_commencement_date")?;
+    let end = dates::parse("2027-06-30").expect("valid date");
+    if day > end {
+        return refuse(
+            "aml_cdd_review.service_commencement_date_after_period",
+            "service_commencement_date cannot be after 2027-06-30 for period 2026-27.",
+        );
+    }
+    Ok(Some(day))
+}
+
 fn parse_cdd_facts(given: &Given<'_>) -> Result<CddFacts> {
     given.only(&CDD_KEYS)?;
     let last_day = parse_cdd_date(given)?;
-    let service_commencement_day = given
-        .get("service_commencement_date")
-        .map(|v| date_arg(v, "service_commencement_date"))
-        .transpose()?;
+    let service_commencement_day = parse_service_commencement_date(given)?;
     let (risk, pep, cadence_basis) = parse_cdd_enums(given)?;
     let policy_months = parse_policy_months(given, cadence_basis)?;
     let flags = parse_cdd_flags(given)?;

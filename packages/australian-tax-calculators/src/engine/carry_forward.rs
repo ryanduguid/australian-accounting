@@ -351,6 +351,35 @@ struct ThisYear<'a> {
     cap: &'a Decimal,
 }
 
+/// Combined concessional contributions with a proposed contribution, applying
+/// any 2026-27 transitional disregard to the combined total.
+fn proposed_total(
+    year: &ThisYear,
+    proposed: &Decimal,
+    steps: &mut Vec<Step>,
+) -> Calc<(&'static str, Decimal)> {
+    let gross = year.concessional.add(proposed)?;
+    let formula = "concessional_contributions + proposed_concessional_contribution";
+    let operands = [year.concessional, proposed];
+    let id = "contributions_with_proposal";
+    steps.push(step(id, WITH_PROPOSAL, formula, &operands, gross.clone()));
+    match year.transitional {
+        Some(t) => {
+            let (extra, counted_with) = transitional_steps(
+                &gross,
+                t,
+                year.cap,
+                id,
+                "payday_super_transitional_disregarded_with_proposal",
+                "counted_contributions_with_proposal",
+            )?;
+            steps.extend(extra);
+            Ok(("counted_contributions_with_proposal", counted_with))
+        }
+        None => Ok((id, gross)),
+    }
+}
+
 /// After the contributions and any proposed one: each earlier year's unused
 /// cap applied, earliest first, what is left of each, what lapses at the end
 /// of the year and the year's own unused cap.
@@ -362,28 +391,7 @@ fn this_year_steps(
 ) -> Calc<Vec<Step>> {
     let mut steps = Vec::new();
     let (name, total) = match year.proposed {
-        Some(proposed) => {
-            let gross = year.concessional.add(proposed)?;
-            let formula = "concessional_contributions + proposed_concessional_contribution";
-            let operands = [year.concessional, proposed];
-            let id = "contributions_with_proposal";
-            steps.push(step(id, WITH_PROPOSAL, formula, &operands, gross.clone()));
-            match year.transitional {
-                Some(t) => {
-                    let (extra, counted_with) = transitional_steps(
-                        &gross,
-                        t,
-                        year.cap,
-                        id,
-                        "payday_super_transitional_disregarded_with_proposal",
-                        "counted_contributions_with_proposal",
-                    )?;
-                    steps.extend(extra);
-                    ("counted_contributions_with_proposal", counted_with)
-                }
-                None => (id, gross),
-            }
-        }
+        Some(proposed) => proposed_total(year, proposed, &mut steps)?,
         None => (counted_name, counted.clone()),
     };
     let carried: Vec<Decimal> = window.iter().map(Unused::left).collect::<Calc<_>>()?;
