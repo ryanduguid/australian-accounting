@@ -11,14 +11,16 @@ import hashlib
 import importlib.metadata
 import json
 import re
+from datetime import date, timedelta
 from pathlib import Path
 
 from aus_accounting_mcp import reviewed_rates, server
-from aus_accounting_mcp.adapters import tax
+from aus_accounting_mcp.adapters import payday, tax
 
 ENGINES = ("ato-benchmark-compare", "payday-super-checker", "div7a-loan-review")
 REPOSITORY = Path(__file__).resolve().parents[3]
 REVIEWED_RECORDS = REPOSITORY / "packages" / "au-tax-rates-data" / "data"
+PAYDAY_GIC_TABLE = REPOSITORY / "packages" / "payday-super-checker" / "data" / "gic_rates.json"
 #: Each public text that says how many worksheet kinds the server serves, and how many
 #: times it says so. The server serves the pinned executable's whole catalogue, so the
 #: count follows CALCULATORS_VERSION, not the calculators source on main.
@@ -73,6 +75,23 @@ def check_records(installed: Path, reviewed: Path) -> int:
     return len(held)
 
 
+def check_payday_gic(installed: Path, canonical: Path) -> str:
+    """Verify the wheel's Payday Super GIC table matches the canonical table and return its end."""
+    if not canonical.is_file():
+        raise ValueError(f"canonical Payday Super GIC table not found: {canonical}")
+    if not installed.is_file():
+        raise ValueError(f"installed Payday Super GIC table not found: {installed}")
+    installed_text = installed.read_text(encoding="utf-8")
+    canonical_text = canonical.read_text(encoding="utf-8")
+    if (
+        hashlib.sha256(installed_text.encode("utf-8")).hexdigest()
+        != hashlib.sha256(canonical_text.encode("utf-8")).hexdigest()
+    ):
+        raise ValueError(f"the wheel's Payday Super GIC table differs from {canonical}")
+    quarters = json.loads(canonical_text)["quarters"]
+    return str(quarters[-1]["to"])
+
+
 async def check() -> None:
     if "site-packages" not in Path(server.__file__).resolve().parts:
         raise ValueError("run with non-editable installed wheels outside the source tree")
@@ -102,6 +121,39 @@ async def check() -> None:
         if data["engine_version"] != tax.CALCULATORS_VERSION:
             raise ValueError(f"{kind} reported another engine's version")
     records = check_records(reviewed_rates.RECORDS, REVIEWED_RECORDS)
+    gic_known_until = check_payday_gic(payday.GIC_RATES_FILE, PAYDAY_GIC_TABLE)
+    gic_after = (date.fromisoformat(gic_known_until) + timedelta(days=1)).isoformat()
+    coverage = json.loads(
+        list(await server.mcp.read_resource("aus-accounting://payday-coverage"))[0].content
+    )
+    if coverage["gic"]["known_until"] != gic_known_until:
+        raise ValueError(
+            f"payday-coverage known_until {coverage['gic']['known_until']} != {gic_known_until}"
+        )
+    freshness = (await server.mcp.call_tool(
+        "get_data_freshness", {"tool": "calc_payday_super_deadline", "as_at": gic_known_until}
+    )).structured_content
+    gic_dataset = next(d for d in freshness["datasets"] if d["dataset"] == "payday_gic_rates")
+    if (
+        gic_dataset["effective_periods"][-1]["end"] != gic_known_until
+        or gic_dataset["as_at_status"] != "INSIDE_RECORDED_PERIOD"
+    ):
+        raise ValueError(
+            f"get_data_freshness payday_gic_rates disagrees with {gic_known_until}: {gic_dataset}"
+        )
+    late_qe = (date.fromisoformat(gic_known_until) - timedelta(days=20)).isoformat()
+    inside = (await server.mcp.call_tool(
+        "calc_payday_super_deadline",
+        {"qe_day": late_qe, "sg_amount": "1500.00", "as_at": gic_known_until},
+    )).structured_content
+    if not inside or inside["result"]["notional_earnings"] is None:
+        raise ValueError(f"expected notional earnings on {gic_known_until}: {inside}")
+    outside = (await server.mcp.call_tool(
+        "calc_payday_super_deadline",
+        {"qe_day": late_qe, "sg_amount": "1500.00", "as_at": gic_after},
+    )).structured_content
+    if not outside or outside["result"]["notional_earnings"] is not None:
+        raise ValueError(f"expected no notional earnings past {gic_known_until}: {outside}")
     rate = (await server.mcp.call_tool(
         "get_reviewed_rate", {"record_id": "concessional-cap-2026-27", "as_at": "2027-03-01"}
     )).structured_content
@@ -114,6 +166,7 @@ async def check() -> None:
         "example_calls": len(catalogue),
         "reviewed_rate": rate["record"]["id"],
         "rate_records_equal_to_the_dataset": records,
+        "payday_gic_known_until": gic_known_until,
         "scope": "Installed wheels and executable; declared exact pins; synthetic examples, "
                  "not tax validation.",
     }, indent=2))

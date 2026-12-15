@@ -31,7 +31,6 @@ from atobenchmark.dataset import available_years, load
 from atobenchmark.report import DISCLAIMER as BENCHMARK_DISCLAIMER
 from paydaysuper import LAW_CONTENT_DATE
 from paydaysuper.calendar import load_calendar
-from paydaysuper.rates import load_gic
 
 from .adapters import tax
 from .adapters.div7a import DISCLAIMER as DIV7A_DISCLAIMER
@@ -41,6 +40,7 @@ from .adapters.payday import (
     DISCLAIMER as PAYDAY_DISCLAIMER,
     RETURNED_CONTRIBUTIONS_CAVEAT,
     SINGLE_CONTRIBUTION_CAVEAT,
+    load_gic,
 )
 
 SERVER_DISTRIBUTION = "aus-accounting-mcp"

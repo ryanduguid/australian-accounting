@@ -83,7 +83,7 @@ packages = [
 include-package-data = false
 
 [tool.setuptools.package-data]
-aus_accounting_mcp = ["rate_records/*.json", "return_labels.json"]
+aus_accounting_mcp = ["rate_records/*.json", "return_labels.json", "payday_gic_rates.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

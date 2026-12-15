@@ -148,7 +148,7 @@ def test_gic_periods_and_dates_follow_the_shipped_table(monkeypatch) -> None:
                               "verify_at": "https://example.invalid/gic",
                               "seen": "2030-01-02"}]}
     monkeypatch.setattr(freshness, "load_gic", lambda: table)
-    monkeypatch.setattr(freshness, "_engine_document", lambda directory, name: document)
+    monkeypatch.setattr(freshness, "gic_document", lambda: document)
     gic = _by_name(freshness.data_freshness(as_at="2030-03-31"))["payday_gic_rates"]
 
     assert gic["effective_periods"] == [{"id": "2030-01-01/2030-03-31", "basis": "GIC quarter",

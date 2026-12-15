@@ -247,10 +247,11 @@ policy and metadata resources (`aus-accounting://scope`, `aus-accounting://discl
 `aus-accounting://div7a-scope`, `aus-accounting://benchmark-dataset-years`,
 `aus-accounting://component-versions` and `aus-accounting://payday-coverage`).
 
-The local native stdio MCP server in this repository additionally exposes bundled,
-build-time embedded rate records and worksheet JSON Schemas (Draft 2020-12) without
+The local native Rust stdio MCP server in this repository exposes 8 fixed resources
+(those 6 plus the 2 index resources below) and 2 resource templates serving 75 bundled,
+build-time embedded rate records and 179 worksheet JSON Schemas (Draft 2020-12) without
 runtime filesystem or network reads. These additional resources and templates apply only
-to the local native stdio server, not to the published Python 0.15.0 release or the
+to the local native Rust stdio server, not to the published Python 0.15.0 release or the
 hosted `https://duguid.com.au/mcp` connector:
 
 | URI or template | MIME type | Contents |

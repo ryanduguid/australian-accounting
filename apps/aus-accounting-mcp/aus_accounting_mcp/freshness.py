@@ -37,9 +37,10 @@ from lodgmentcalendar.holidays import COVERS_FROM, COVERS_TO, HOLIDAY_PROVISION
 from lodgmentcalendar.rules import SOURCES as LODGMENT_SOURCES
 from paydaysuper import LAW_CONTENT_DATE as PAYDAY_LAW_CONTENT_DATE
 from paydaysuper.calendar import DATA_DIR as CALENDAR_DATA_DIR, load_calendar
-from paydaysuper.rates import DATA_DIR as RATES_DATA_DIR, load_gic, load_rates
+from paydaysuper.rates import load_rates
 
 from .adapters import tax
+from .adapters.payday import gic_document, load_gic
 from .errors import InputError
 from .resources import SERVER_DISTRIBUTION, _installed
 from .return_labels import DESTINATIONS
@@ -197,8 +198,8 @@ def _div7a() -> dict[str, Any]:
 
 
 def _gic() -> dict[str, Any]:
-    table = load_gic()  # the engine's own validation of the shipped table
-    quarters = _engine_document(RATES_DATA_DIR, "gic_rates.json")["quarters"]
+    table = load_gic()  # validate the bundled table through the engine's GicTable
+    quarters = gic_document()["quarters"]
     return _dataset(
         "payday_gic_rates",
         "General interest charge quarters used for Payday Super notional earnings.",

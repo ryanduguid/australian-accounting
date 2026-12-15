@@ -12,10 +12,12 @@ allocation cannot be confirmed through this facade.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
 from typing import Any
 
 # Result and assess come from the package root, whose __all__ exports them;
@@ -26,7 +28,7 @@ from paydaysuper.assess import ON_TIME
 from paydaysuper.calendar import load_calendar
 from paydaysuper.csv_io import CsvError, cents, parse_date_text
 from paydaysuper.deadlines import ContribLine, PreRegimeError
-from paydaysuper.rates import GicTable, load_gic
+from paydaysuper.rates import RATE_CEILING, GicQuarter, GicTable, RatesError, TableSource
 from paydaysuper.report import rounded_figures
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -253,6 +255,59 @@ def _line(
         db_interest=db_interest,
         row=row,
     )
+
+
+#: Bundled copy of packages/payday-super-checker/data/gic_rates.json.
+#: payday-super-checker moved to a standalone Rust crate after Python 0.2.3, so
+#: the PyPI wheel stops at 2026-12-31; tests/test_rate_records_copy.py holds
+#: this copy equal to the canonical table.
+_BUNDLED_GIC_RATES = Path(__file__).resolve().parents[1] / "payday_gic_rates.json"
+GIC_RATES_FILE = _BUNDLED_GIC_RATES
+GIC_RATES_URI = "aus_accounting_mcp/payday_gic_rates.json"
+
+
+def _gic_rate(raw: object, uri: str) -> Decimal:
+    value = Decimal(str(raw))
+    if not value.is_finite() or value < 0 or value > RATE_CEILING:
+        raise RatesError(f"{uri}: invalid GIC annual_pct {raw!r}")
+    return value
+
+
+def _read_gic_table() -> tuple[dict[str, Any], GicTable]:
+    """Load and validate the bundled Payday Super GIC table."""
+    text = GIC_RATES_FILE.read_text(encoding="utf-8")
+    uri = (
+        GIC_RATES_URI
+        if GIC_RATES_FILE.resolve() == _BUNDLED_GIC_RATES.resolve()
+        else f"file:{GIC_RATES_FILE.name}"
+    )
+    source = TableSource(uri=uri, sha256=hashlib.sha256(text.encode("utf-8")).hexdigest())
+    try:
+        doc = json.loads(text)
+        if not isinstance(doc, dict) or not isinstance(doc.get("quarters"), list):
+            raise RatesError(f"{uri} must hold a JSON object with a 'quarters' list")
+        quarters = [
+            GicQuarter(
+                start=date.fromisoformat(str(entry["from"])),
+                end=date.fromisoformat(str(entry["to"])),
+                annual_pct=_gic_rate(entry["annual_pct"], uri),
+                seen=str(entry.get("seen", "")),
+            )
+            for entry in doc["quarters"]
+        ]
+    except (InvalidOperation, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+        raise RatesError(f"{uri}: {exc}") from exc
+    return doc, GicTable(quarters, source=source)
+
+
+def load_gic() -> GicTable:
+    """Return the validated Payday Super GIC table bundled with this server."""
+    return _read_gic_table()[1]
+
+
+def gic_document() -> dict[str, Any]:
+    """Return the validated Payday Super GIC JSON document for freshness metadata."""
+    return _read_gic_table()[0]
 
 
 def _review(lines: list[ContribLine], as_at: str) -> tuple[date, list[Result], GicTable]:

@@ -25,7 +25,6 @@ from mcp.server.mcpserver.exceptions import ToolError
 from paydaysuper import assess
 from paydaysuper.calendar import load_calendar
 from paydaysuper.evidence_pack import build_evidence_pack
-from paydaysuper.rates import load_gic
 
 from aus_accounting_mcp import resources
 from aus_accounting_mcp.adapters import payday
@@ -87,7 +86,7 @@ def _engine_files(*facts: dict, as_at: str = AS_AT) -> dict[str, str]:
         payday._line(row=i, **payday.ContributionInput(**row).model_dump())
         for i, row in enumerate(arguments["contributions"], 1)
     ]
-    gic = load_gic()
+    gic = payday.load_gic()
     results = assess(
         lines, load_calendar(), gic, date.fromisoformat(as_at),
         transition_allocation_confirmed=False,
