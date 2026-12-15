@@ -18,7 +18,8 @@
 [![OpenSSF Scorecard](https://raw.githubusercontent.com/ryanduguid/.github/badges/ryanduguid/australian-accounting.svg)](https://scorecard.dev/viewer/?uri=github.com/ryanduguid/australian-accounting)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15429/badge)](https://www.bestpractices.dev/projects/15429)
 [![SLSA provenance](.github/assets/badges/slsa.svg)](https://github.com/ryanduguid/australian-accounting/attestations)
-[![VirusTotal](.github/assets/badges/virustotal.svg)](https://github.com/ryanduguid/australian-accounting/releases)<br>
+[![VirusTotal](.github/assets/badges/virustotal.svg)](https://github.com/ryanduguid/australian-accounting/releases)
+[![dependency status](https://deps.rs/repo/github/ryanduguid/australian-accounting/status.svg?path=apps/aus-accounting-mcp)](https://deps.rs/repo/github/ryanduguid/australian-accounting?path=apps/aus-accounting-mcp)<br>
 [![licence: AGPL-3.0-or-later](.github/assets/badges/licence.svg)](LICENSE)
 [![Open in GitHub Codespaces](.github/assets/badges/github.svg)](https://codespaces.new/ryanduguid/australian-accounting)
 [![Wellknown: live](https://wellknown.network/agents/aus-accounting-mcp/badge.svg)](https://wellknown.network/agents/aus-accounting-mcp)
@@ -295,8 +296,8 @@ shared runtime library or combined version.
 
 ## Install the Rust engines
 
-7 of the 8 Rust engines are unreleased standalone binaries; only
-`australian-tax-calculators` has releases (below). With
+Each of the 8 Rust engines has a GitHub binary release workflow
+(below). With
 [Rust](https://rustup.rs/) 1.99 or later, install `au-accounting`, one command
 with a subcommand per engine (`benchmarks`, `div7a`, `exchequer`, `payday-super`,
 `gst-review`, `solomons`, `tax` and `wip`):
@@ -352,11 +353,11 @@ Four structural boundaries hold across Australian Accounting:
 
 ## Releases
 
-`aus-accounting-mcp`, `lodgment-calendar` and `australian-tax-calculators` are each released
+`aus-accounting-mcp`, `lodgment-calendar` and the 8 Rust engines are each released
 on a namespaced tag `<component>/vX.Y.Z` by their own root workflow
 `.github/workflows/release-<component>.yml`, which calls the pinned Release Policy reusable
-workflow for that component directory only. The other 7 Rust engines have reserved tags and no
-publisher yet. `CONTRIBUTING.md` has the table.
+workflow for that component directory only. The crates.io upload of a Rust crate is a separate
+step ([docs/crates-io.md](docs/crates-io.md)). `CONTRIBUTING.md` has the table.
 The rates dataset in `packages/au-tax-rates-data/` is never released on its own; the next
 `aus-accounting-mcp` release bundles a copy of its records.
 To check a downloaded release's checksum and SLSA provenance, follow [Verify a release](https://github.com/ryanduguid/release-policy/blob/main/docs/verify-a-release.md).

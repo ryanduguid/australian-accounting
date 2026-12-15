@@ -26,8 +26,8 @@ Project name The WIP Tally. Cargo package `the-wip-tally`, command `wip-tally`.
 
 **Deterministic work-in-progress schedule for Australian construction, civil, mining-services and power-station packages.**
 
-**Package lifecycle:** The WIP Tally 1.0.0 is an unreleased standalone Rust
-binary. It replaces the Python `the-wip-tally` 0.2.0 package and its `wiptally`
+**Package lifecycle:** The WIP Tally 1.0.0 is a standalone Rust binary on
+GitHub Releases. It replaces the Python `the-wip-tally` 0.2.0 package and its `wiptally`
 import API. PyPI still provides the historical Python release; `pip install`
 does not install this binary.
 

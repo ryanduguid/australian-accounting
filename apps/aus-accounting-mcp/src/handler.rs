@@ -13,6 +13,31 @@ use serde_json::{Value, json};
 pub use session::{AccountingService, stdio};
 use std::borrow::Cow;
 
+/// Maps resource resolution failures to JSON-RPC errors.
+///
+/// Both legacy (`2025-11-25`) and modern (`2026-07-28`, where `rmcp` maps
+/// `RESOURCE_NOT_FOUND` to `INVALID_PARAMS`) return `-32602` for missing or
+/// malformed URIs, whilst internal rendering/payload failures stay `-32603`.
+fn resource_error(error: crate::resources::ResourceError, uri: &str) -> ErrorData {
+    match error {
+        crate::resources::ResourceError::InvalidUri(message) => {
+            ErrorData::invalid_params(message, None)
+        }
+        crate::resources::ResourceError::NotFound(message) => {
+            ErrorData::invalid_params(message, Some(json!({"uri": uri})))
+        }
+        crate::resources::ResourceError::Internal(message) => {
+            ErrorData::internal_error(message, None)
+        }
+    }
+}
+
+fn decode_response<T: serde::de::DeserializeOwned>(value: Value) -> Result<T, ErrorData> {
+    serde_json::from_value(value).map_err(|error| {
+        ErrorData::internal_error(format!("Invalid resource payload: {error}"), None)
+    })
+}
+
 fn server_info() -> ServerConfig {
     let mut info = CATALOGUE["initialize"].clone();
     info["serverInfo"]["version"] = json!(VERSION);
@@ -189,10 +214,7 @@ impl ServerHandler for SessionServer {
         _: Option<PaginatedRequestParams>,
         context: RequestContext<RoleServer>,
     ) -> Result<ListResourcesResult, ErrorData> {
-        Ok(serde_json::from_value(
-            self.envelope(json!({"resources":CATALOGUE["resources"]}), &context),
-        )
-        .unwrap())
+        decode_response(self.envelope(json!({"resources":CATALOGUE["resources"]}), &context))
     }
     async fn read_resource(
         &self,
@@ -200,22 +222,18 @@ impl ServerHandler for SessionServer {
         context: RequestContext<RoleServer>,
     ) -> Result<ReadResourceResponse, ErrorData> {
         let result = crate::resources::result(&request.uri)
-            .map_err(|e| ErrorData::invalid_params(e, Some(json!({"uri":request.uri}))))?;
-        Ok(
-            serde_json::from_value::<ReadResourceResult>(self.envelope(result, &context))
-                .unwrap()
-                .into(),
-        )
+            .map_err(|error| resource_error(error, &request.uri))?;
+        decode_response::<ReadResourceResult>(self.envelope(result, &context)).map(Into::into)
     }
     async fn list_resource_templates(
         &self,
         _: Option<PaginatedRequestParams>,
         context: RequestContext<RoleServer>,
     ) -> Result<ListResourceTemplatesResult, ErrorData> {
-        Ok(
-            serde_json::from_value(self.envelope(json!({"resourceTemplates":[]}), &context))
-                .unwrap(),
-        )
+        decode_response(self.envelope(
+            json!({"resourceTemplates": crate::resources::templates()}),
+            &context,
+        ))
     }
     async fn list_prompts(
         &self,
@@ -438,5 +456,43 @@ mod tests {
         let response = serde_json::to_value(&sent[0]).unwrap();
         assert_eq!(response["id"], 2);
         assert_eq!(response["error"]["code"], -32022);
+    }
+
+    #[test]
+    fn resource_error_maps_invalid_not_found_and_internal_distinctly() {
+        use crate::resources::ResourceError;
+
+        let invalid = super::resource_error(
+            ResourceError::InvalidUri("bad uri".into()),
+            "http://example.com",
+        );
+        assert_eq!(invalid.code, ErrorCode::INVALID_PARAMS);
+        assert_eq!(invalid.data, None);
+
+        let missing = super::resource_error(
+            ResourceError::NotFound("Unknown resource: aus-accounting://unknown".into()),
+            "aus-accounting://unknown",
+        );
+        assert_eq!(missing.code, ErrorCode::INVALID_PARAMS);
+        assert_eq!(
+            missing.data,
+            Some(json!({"uri": "aus-accounting://unknown"}))
+        );
+
+        let internal = super::resource_error(
+            ResourceError::Internal("catalogue broken".into()),
+            "aus-accounting://disclaimer",
+        );
+        assert_eq!(internal.code, ErrorCode::INTERNAL_ERROR);
+        assert_eq!(internal.data, None);
+
+        let ok = super::decode_response::<ReadResourceResult>(json!({
+            "contents": [{"uri": "aus-accounting://rates", "mimeType": "application/json", "text": "{}"}]
+        }));
+        assert!(ok.is_ok());
+
+        let bad = super::decode_response::<ReadResourceResult>(json!({"contents": "not-a-list"}))
+            .unwrap_err();
+        assert_eq!(bad.code, ErrorCode::INTERNAL_ERROR);
     }
 }

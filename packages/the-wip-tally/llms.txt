@@ -4,7 +4,7 @@
 
 ## Package overview
 - **Repository**: https://github.com/ryanduguid/australian-accounting/tree/main/packages/the-wip-tally
-- **Cargo package**: `the-wip-tally` 1.0.0, a standalone Rust binary (unreleased; build with `cargo build --locked --release`). It replaces Python package 0.2.0.
+- **Cargo package**: `the-wip-tally` 1.0.0, a standalone Rust binary (GitHub Releases, or build with `cargo build --locked --release`). It replaces Python package 0.2.0.
 - **CLI command**: `wip-tally`
 - **Domain**: Deterministic work-in-progress schedule for Australian construction, civil, mining-services and power-station packages.
 - **Primary standards**: AASB 15 (arithmetic for progress, constrained variable consideration, contract asset/liability). AASB 137 is flagged, not measured.

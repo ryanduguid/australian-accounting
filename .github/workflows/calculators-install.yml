@@ -63,6 +63,16 @@ jobs:
           version="$(sed -n 's/^CALCULATORS_VERSION = "\(.*\)"$/\1/p' "$adapter")"
           signer="$(sed -n 's/^CALCULATORS_SIGNER = "\([0-9a-f]\{40\}\)"$/\1/p' "$adapter")"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$signer" =~ ^[0-9a-f]{40}$ ]]
+          if grep -qx 'RELEASED_DIGESTS: frozenset\[str\] = frozenset()' "$adapter"; then
+            if [[ "${{ github.event_name }}" == "schedule" || "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+              echo "FAIL: pending RELEASED_DIGESTS is not permitted on scheduled or manual runs" >&2
+              exit 1
+            fi
+            pkg_version="$(tr -d '[:space:]' < packages/australian-tax-calculators/VERSION)"
+            [[ "$pkg_version" == "$version" ]]
+            echo "Pending calculators release $version: skipping published tag download until release is cut."
+            exit 0
+          fi
           tag="australian-tax-calculators/v$version"
           commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)"
           [[ "$commit" =~ ^[0-9a-f]{40}$ ]]

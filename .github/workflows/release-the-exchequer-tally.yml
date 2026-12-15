@@ -4,8 +4,10 @@ name: Release the-exchequer-tally
 # the-exchequer-tally/vX.Y.Z selects exactly this crate: the reusable
 # release-policy workflow binds the tag, the crate directory, VERSION, the
 # literal Cargo.toml version, the RELEASE_NOTES.md header, Cargo.lock and the
-# main commit before it builds the Linux and Windows executables, attests them
-# and publishes the immutable GitHub release. Nothing goes to crates.io.
+# main commit before it builds the Linux, macOS and Windows executables,
+# attests them and publishes the immutable GitHub release. crate-registry
+# requires Cargo.toml's publish = ["crates-io"]; the crates.io upload is a
+# separate step (docs/crates-io.md).
 
 on:
   push:
@@ -28,6 +30,7 @@ jobs:
     uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@c86cd15102fbf27987a4559ba0128053d2483f8e
     with:
       artifact-stem: the-exchequer-tally
+      crate-registry: crates-io
       required-checks: |
         .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
         .github/workflows/ci.yml: rust the-exchequer-tally / check (ubuntu-latest)

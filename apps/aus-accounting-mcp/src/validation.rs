@@ -107,7 +107,6 @@ fn expected(values: &[Value]) -> String {
     let labels: Vec<_> = values.iter().map(python).collect();
     match labels.len() {
         1 => labels[0].clone(),
-        2 => format!("{} or {}", labels[0], labels[1]),
         _ => format!(
             "{} or {}",
             labels[..labels.len() - 1].join(", "),
@@ -195,7 +194,7 @@ pub fn arguments(name: &str, input: &Value) -> Result<Value, String> {
     );
     for error in errors {
         message += &format!(
-            "\n{}\n  {} [type={}, input_value={}, input_type={}]\n    For further information visit https://errors.pydantic.dev/2.13/v/{}",
+            "\n{}\n  {} [type={}, input_value={}, input_type={}]\n    For further information visit https://errors.pydantic.dev/2.14/v/{}",
             error.path,
             error.message,
             error.code,
@@ -297,12 +296,6 @@ mod tests {
             ),
             // TypeAdapter(dict[str, Any]).validate_python({'a': [1]}): values kept as given.
             (json!({"type": "dict"}), json!({"a": [1]}), vec![]),
-            // A discriminated union of models given {}.
-            (
-                json!({"type": "tagged-union", "discriminator": "kind", "choices": {"a": {"type": "int"}}}),
-                json!({}),
-                vec!["|union_tag_not_found|Unable to extract tag using discriminator 'kind'|{}"],
-            ),
         ] {
             expect(rule, input, expected);
         }
@@ -312,6 +305,11 @@ mod tests {
     #[test]
     fn scalar_rules_the_tools_do_not_use_yet_still_match_pydantic() {
         for (rule, input, expected) in [
+            (
+                json!({"type":"literal","expected":["one"]}),
+                json!("other"),
+                vec![r#"|literal_error|Input should be 'one'|"other""#],
+            ),
             // Annotated[int, Field(lt=5)] given 5.
             (
                 json!({"type": "int", "lt": 5}),

@@ -1,3 +1,10 @@
+# v1.0.1
+
+The calculation code is unchanged from 1.0.0.
+
+Enable a separate crates.io source upload for `the-exchequer-tally`.
+The signed tag workflow still builds the GitHub executables.
+
 # v1.0.0
 
 Standalone Rust major release. The package moves from Python (`0.2.0`) to an

@@ -1,15 +1,5 @@
 # Changes
 
-## Unreleased
-
-- `rollforward` anchors: 4 cases of a fabricated $70,000 loan at the 2024-25
-  and 2025-26 benchmark rates, worked by hand from s 109E(7) and the ATO's
-  daily-balance day count (`tests/data/rollforward-anchors.json`). No result
-  changed.
-- A test that a substituted accounting period cannot be entered: the year of
-  income is a label, and its year runs 1 July to 30 June.
-- Relicensed Ryan Duguid's code under AGPL-3.0-or-later with section 7(b) attribution terms.
-
 ## 1.0.0 (unreleased)
 
 Standalone Rust binary, replacing Python package 0.3.2 and its `div7aloan`
@@ -19,6 +9,16 @@ functions are JSON stdin subcommands, documented in README.md. No benchmark
 rate, statutory test, formula, rounding, refusal, reason code or message is
 intentionally changed, apart from the 3 refusals added under Documented
 divergences.
+
+### Changed
+
+- `rollforward` anchors: 4 cases of a fabricated $70,000 loan at the 2024-25
+  and 2025-26 benchmark rates, worked by hand from s 109E(7) and the ATO's
+  daily-balance day count (`tests/data/rollforward-anchors.json`). No result
+  changed.
+- A test that a substituted accounting period cannot be entered: the year of
+  income is a label, and its year runs 1 July to 30 June.
+- Relicensed Ryan Duguid's code under AGPL-3.0-or-later with section 7(b) attribution terms.
 
 ### Added
 

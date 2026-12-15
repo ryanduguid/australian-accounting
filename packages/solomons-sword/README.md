@@ -1,6 +1,6 @@
 # Trust distribution checks
 
-Solomon's Sword 1.0.0 is a standalone Rust binary. It replaces the Python
+Solomon's Sword 1.1.0 is a standalone Rust binary. It replaces the Python
 `solomons-sword` 0.3.2 package and its `louisgoldberg` import API.
 
 <div align="center">
@@ -29,9 +29,8 @@ cargo test --locked
 
 The toolchain is pinned in `rust-toolchain.toml`. The executable is
 `target/release/solomons-sword` (`.exe` on Windows). Add that directory to PATH
-or copy the executable to a directory on PATH. No Python runtime is needed. The
-native version is unreleased. PyPI still provides the historical Python release;
-`pip install` does not install this binary.
+or copy the executable to a directory on PATH. No Python runtime is needed.
+PyPI retains the historical Python release.
 
 ## What it checks
 
@@ -207,13 +206,16 @@ recursion limit.
 
 ## Integration and releases
 
+Install this source with `cargo install --locked --path .`. See the
+[crates.io release checks](https://github.com/ryanduguid/australian-accounting/blob/main/docs/crates-io.md) before publishing.
+
 No other component in this repository imports this engine. Root `just test` and
 `just check` include Cargo. CI builds and tests on Ubuntu, Windows and macOS
 with read-only repository permissions; CodeQL includes Rust and Dependabot monitors
 this Cargo lock. The former Python/PyPI publisher is retired.
 `.github/workflows/release-solomons-sword.yml` builds and publishes attested
 x86-64 Linux (static musl) and Windows executables through `release-policy` on
-GitHub Releases. `--version` prints `solomons-sword 1.0.0`.
+GitHub Releases. `--version` prints `solomons-sword 1.1.0`.
 
 The frozen Python corpus in `tests/data/` is replayed by Rust on all 3 platforms.
 [tests/BEHAVIOURS.md](tests/BEHAVIOURS.md) maps the original tests to these checks.

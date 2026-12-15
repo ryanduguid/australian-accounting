@@ -8,6 +8,8 @@ license = "AGPL-3.0-or-later"
 repository = "https://github.com/ryanduguid/australian-accounting"
 homepage = "https://duguid.com.au/tools/australian-tax-ai-agents/"
 publish = ["crates-io"]
+# This integration test reads fixtures outside the crate. Run it in the checkout.
+exclude = ["/tests/fuzz_corpus.rs"]
 
 # Builds workbooks/div7a-loan-review.xlsx; dev-dependencies only, so the
 # release binary links none of it. `test = true` runs its unit tests under
@@ -36,11 +38,11 @@ roxmltree = "=0.21.2"
 rust_xlsxwriter = "=0.105.0"
 zip = { version = "=9.9.0", default-features = false, features = ["deflate"] }
 
-# Asset names the release workflow will publish once release-policy has a Rust
-# binary family; see the root README.
+# The assets release-div7a-loan-review.yml publishes through release-policy's
+# release-binary.yml: the executable sits at each archive's top level.
 [package.metadata.binstall]
 pkg-url = "{ repo }/releases/download/{ name }/v{ version }/{ name }-{ version }-{ target }{ archive-suffix }"
-bin-dir = "{ name }-{ version }-{ target }/{ bin }{ binary-ext }"
+bin-dir = "{ bin }{ binary-ext }"
 pkg-fmt = "tgz"
 
 [package.metadata.binstall.overrides.x86_64-pc-windows-msvc]

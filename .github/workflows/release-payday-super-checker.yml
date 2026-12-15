@@ -1,0 +1,46 @@
+name: Release payday-super-checker
+
+# Binary release for packages/payday-super-checker. The namespaced tag
+# payday-super-checker/vX.Y.Z selects exactly this crate: the reusable
+# release-policy workflow binds the tag, the crate directory, VERSION, the
+# literal Cargo.toml version, the RELEASE_NOTES.md header, Cargo.lock and the
+# main commit before it builds the Linux, macOS and Windows executables,
+# attests them and publishes the immutable GitHub release. crate-registry
+# requires Cargo.toml's publish = ["crates-io"]; the crates.io upload is a
+# separate step (docs/crates-io.md).
+
+on:
+  push:
+    tags: ["payday-super-checker/v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-payday-super-checker-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    permissions:
+      actions: read # Read main's runs for the release commit's required checks.
+      attestations: write # Record provenance and SBOM attestations for release assets.
+      contents: write # Create the draft release, upload assets and publish it.
+      id-token: write # Obtain the OIDC identity required to sign attestations.
+    uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@c86cd15102fbf27987a4559ba0128053d2483f8e
+    with:
+      artifact-stem: payday-super-checker
+      binary: payday-super-check
+      crate-registry: crates-io
+      required-checks: |
+        .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
+        .github/workflows/ci.yml: rust payday-super-checker / check (ubuntu-latest)
+        .github/workflows/ci.yml: rust payday-super-checker / check (windows-latest)
+        .github/workflows/ci.yml: rust payday-super-checker / check (macos-latest)
+        .github/workflows/ci.yml: rust payday-super-checker / dependency-audit
+        .github/workflows/boundaries.yml: boundaries
+        .github/workflows/boundaries.yml: ci-tools
+        .github/workflows/codeql.yml: Analyze Rust
+        .github/workflows/codeql.yml: codeql-gates
+      source-directory: packages/payday-super-checker
+      tag-prefix: payday-super-checker

@@ -26,6 +26,6 @@ The sample is supposed to exit 2.
 ## Version
 
 The version source is `[package].version` in `Cargo.toml`. Update the release-note
-heading, `CITATION.cff` and `Cargo.lock` in the same commit. Native signing and
-publication need a separate authorised release change; no publisher is
-configured for 1.0.0.
+heading, `CITATION.cff`, `VERSION` and `Cargo.lock` in the same commit.
+`.github/workflows/release-the-wip-tally.yml` builds, attests and publishes the
+executables on GitHub Releases from the `the-wip-tally/vX.Y.Z` tag.

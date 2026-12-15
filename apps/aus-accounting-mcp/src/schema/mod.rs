@@ -212,7 +212,7 @@ fn validate_number(
     Ok(())
 }
 
-fn validate_object(
+fn validate_object_keys(
     root: &Value,
     obj: &Map<String, Value>,
     map: &Map<String, Value>,
@@ -240,6 +240,16 @@ fn validate_object(
             }
         }
     }
+    Ok(())
+}
+
+fn validate_object(
+    root: &Value,
+    obj: &Map<String, Value>,
+    map: &Map<String, Value>,
+    path: &str,
+) -> Result<(), String> {
+    validate_object_keys(root, obj, map, path)?;
     let properties = obj.get("properties").and_then(Value::as_object);
     if let Some(props) = properties {
         for (key, prop_schema) in props {
@@ -248,7 +258,9 @@ fn validate_object(
             }
         }
     }
-    if let Some(additional) = obj.get("additionalProperties") {
+    if let Some(additional) = obj.get("additionalProperties")
+        && additional != true
+    {
         for (key, prop_val) in map {
             if properties.is_some_and(|props| props.contains_key(key)) {
                 continue;

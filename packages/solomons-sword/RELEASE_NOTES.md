@@ -1,3 +1,11 @@
+# v1.1.0
+
+The trustee assessment now reports the section 99A Medicare levy separately.
+The income tax total keeps its previous meaning.
+
+Enable a separate crates.io source upload for `solomons-sword`.
+The signed tag workflow still builds the GitHub executables.
+
 # v1.0.0
 
 Standalone Rust major release. The package moves from Python (`0.3.2`) to an

@@ -256,58 +256,12 @@ fn typed_inputs(object: &mut serde_json::Map<String, Value>) -> Result<(), Strin
     Ok(())
 }
 
-/// The local server's checks of a kind without typed facts (`calculate` and `_plain`
-/// in its adapters/tax.py): only the inputs its catalogue entry lists, and each
-/// decimal string, however deep, in plain notation and stripped. The engine
-/// validates and refuses each input.
+#[path = "../../../src/adapters/worksheet_input.rs"]
+mod worksheet_input;
+
 fn other_inputs(kind: &str, object: &mut serde_json::Map<String, Value>) -> Result<(), String> {
     let entry = entry(kind).ok_or("worksheet catalogue")?;
-    let listed = |name: &str| {
-        ["required_inputs", "optional_inputs"]
-            .iter()
-            .any(|inputs| entry[*inputs].get(name).is_some())
-    };
-    let mut unknown: Vec<&str> = object
-        .keys()
-        .map(String::as_str)
-        .filter(|name| !listed(name))
-        .collect();
-    if !unknown.is_empty() {
-        unknown.sort_unstable();
-        return Err(format!(
-            "{kind} does not take {}; describe_tax_worksheet lists its required_inputs and optional_inputs.",
-            unknown.join(", ")
-        ));
-    }
-    object
-        .iter_mut()
-        .try_for_each(|(name, value)| plain(value, name))
-}
-
-fn plain(value: &mut Value, path: &str) -> Result<(), String> {
-    static PLAIN: std::sync::LazyLock<regex::Regex> =
-        std::sync::LazyLock::new(|| regex::Regex::new(r"^\s*-?[0-9]+(?:\.[0-9]+)?\s*$").unwrap());
-    match value {
-        Value::Object(items) => items
-            .iter_mut()
-            .try_for_each(|(key, item)| plain(item, &format!("{path}.{key}"))),
-        Value::Array(items) => items
-            .iter_mut()
-            .enumerate()
-            .try_for_each(|(index, item)| plain(item, &format!("{path}[{index}]"))),
-        Value::String(text) => match div7a_loan_review::decimal::Decimal::parse(text) {
-            Ok(number) if number.is_finite() && !PLAIN.is_match(text) => Err(format!(
-                "{path}: {} is not a decimal amount",
-                div7a_loan_review::raw::Raw::text(text).py_repr()
-            )),
-            Ok(_) => {
-                *text = text.trim().to_owned();
-                Ok(())
-            }
-            Err(_) => Ok(()),
-        },
-        _ => Ok(()),
-    }
+    worksheet_input::check(kind, &entry, object, "describe_tax_worksheet")
 }
 
 /// A Python f-string's rendering of one supplied fact or result value.

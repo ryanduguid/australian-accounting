@@ -240,6 +240,26 @@ has further examples. For the supplier information a firm needs for its AI regis
 and answers to the questions buyers put to tax-research tools, see
 [For a firm assessing this server](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/docs/firm-assessment.md).
 
+## Resources
+
+Both the published Python server and the local native stdio MCP server expose 6 read-only
+policy and metadata resources (`aus-accounting://scope`, `aus-accounting://disclaimer`,
+`aus-accounting://div7a-scope`, `aus-accounting://benchmark-dataset-years`,
+`aus-accounting://component-versions` and `aus-accounting://payday-coverage`).
+
+The local native stdio MCP server in this repository additionally exposes bundled,
+build-time embedded rate records and worksheet JSON Schemas (Draft 2020-12) without
+runtime filesystem or network reads. These additional resources and templates apply only
+to the local native stdio server, not to the published Python 0.15.0 release or the
+hosted `https://duguid.com.au/mcp` connector:
+
+| URI or template | MIME type | Contents |
+|---|---|---|
+| `aus-accounting://rates` | `application/json` | Index of all bundled reviewed ATO rate and threshold records with title, unit, period, source URL, retrieval date and canonical `aus-accounting://rates/{id}` URI. |
+| `aus-accounting://worksheets` | `application/json` | Index of all supported calculation worksheet kinds from the linked `australian-tax-calculators` engine with scope summary, supported periods and canonical `aus-accounting://worksheets/{kind}/schema` URI. |
+| `aus-accounting://rates/{id}` | `application/json` | One bundled reviewed ATO rate or threshold record with value, unit, period, source attribution, verbatim quote and point-in-time limitations. Use `get_reviewed_rate` for date-gated applicability checks. |
+| `aus-accounting://worksheets/{kind}/schema` | `application/schema+json` | Self-contained Draft 2020-12 JSON Schema for one worksheet kind's `facts` object accepted by `calculate_tax_worksheet`. |
+
 ## 30-second demonstration
 
 From `apps/aus-accounting-mcp/` in a repository checkout, run the fabricated example. It shows the tools running on synthetic data; it is not evidence that a review passed:

@@ -10,12 +10,12 @@ publish = false
 default-run = "aus-accounting-mcp"
 
 [dependencies]
-div7a-loan-review = { path = "../../packages/div7a-loan-review" }
-ato-benchmark-compare = { path = "../../packages/ato-benchmark-compare" }
-australian-tax-calculators = { path = "../../packages/australian-tax-calculators" }
-gst-review = { path = "../../packages/gst-review" }
-lodgment-calendar = { path = "../../packages/lodgment-calendar" }
-payday-super-checker = { path = "../../packages/payday-super-checker" }
+div7a-loan-review = { version = "=1.0.0", path = "../../packages/div7a-loan-review" }
+ato-benchmark-compare = { version = "=1.0.0", path = "../../packages/ato-benchmark-compare" }
+australian-tax-calculators = { version = "=2.1.2", path = "../../packages/australian-tax-calculators" }
+gst-review = { version = "=1.0.0", path = "../../packages/gst-review" }
+lodgment-calendar = { version = "=1.0.1", path = "../../packages/lodgment-calendar" }
+payday-super-checker = { version = "=1.0.0", path = "../../packages/payday-super-checker" }
 jiff = { version = "1.0.0", default-features = false, features = ["std"] }
 regex = "=1.13.2"
 num-bigint = "0.5"
@@ -27,6 +27,9 @@ serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision
 stacker = "=0.1.25"
 sha2 = "0.11.1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std", "process", "time"] }
+
+[build-dependencies]
+serde_json = "1"
 
 [package.metadata.ci]
 binary = "aus-accounting-mcp"
@@ -40,6 +43,7 @@ candidate-files = [
     "apps/aus-accounting-mcp/DISCLAIMER.md",
     "apps/aus-accounting-mcp/SECURITY.md",
     "apps/aus-accounting-mcp/NATIVE.md",
+    "apps/aus-accounting-mcp/evaluation/questions.xml",
     "apps/aus-accounting-mcp/examples/GROUP-REVIEW.md",
     "packages/ato-benchmark-compare/LICENSE",
     "packages/ato-benchmark-compare/NOTICE",

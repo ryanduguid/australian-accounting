@@ -1,0 +1,45 @@
+name: Release ato-benchmark-compare
+
+# Binary release for packages/ato-benchmark-compare. The namespaced tag
+# ato-benchmark-compare/vX.Y.Z selects exactly this crate: the reusable
+# release-policy workflow binds the tag, the crate directory, VERSION, the
+# literal Cargo.toml version, the RELEASE_NOTES.md header, Cargo.lock and the
+# main commit before it builds the Linux, macOS and Windows executables,
+# attests them and publishes the immutable GitHub release. crate-registry
+# requires Cargo.toml's publish = ["crates-io"]; the crates.io upload is a
+# separate step (docs/crates-io.md).
+
+on:
+  push:
+    tags: ["ato-benchmark-compare/v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-ato-benchmark-compare-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    permissions:
+      actions: read # Read main's runs for the release commit's required checks.
+      attestations: write # Record provenance and SBOM attestations for release assets.
+      contents: write # Create the draft release, upload assets and publish it.
+      id-token: write # Obtain the OIDC identity required to sign attestations.
+    uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@c86cd15102fbf27987a4559ba0128053d2483f8e
+    with:
+      artifact-stem: ato-benchmark-compare
+      crate-registry: crates-io
+      required-checks: |
+        .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
+        .github/workflows/ci.yml: rust ato-benchmark-compare / check (ubuntu-latest)
+        .github/workflows/ci.yml: rust ato-benchmark-compare / check (windows-latest)
+        .github/workflows/ci.yml: rust ato-benchmark-compare / check (macos-latest)
+        .github/workflows/ci.yml: rust ato-benchmark-compare / dependency-audit
+        .github/workflows/boundaries.yml: boundaries
+        .github/workflows/boundaries.yml: ci-tools
+        .github/workflows/codeql.yml: Analyze Rust
+        .github/workflows/codeql.yml: codeql-gates
+      source-directory: packages/ato-benchmark-compare
+      tag-prefix: ato-benchmark-compare

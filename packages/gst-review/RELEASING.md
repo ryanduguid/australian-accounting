@@ -1,6 +1,7 @@
 # Releasing
 
-Native version 1.0.0 is unreleased. `Cargo.toml` owns its version. Keep the citation,
+`.github/workflows/release-gst-review.yml` releases native version 1.0.0 from the
+`gst-review/v1.0.0` tag. `Cargo.toml` and `VERSION` own its version. Keep the citation,
 release-note heading and Cargo locks aligned. CI builds and checks Windows, macOS
 and Linux archives. Follow the [crates.io release checks](../../docs/crates-io.md)
 for the source package and obtain explicit authorisation before publication.

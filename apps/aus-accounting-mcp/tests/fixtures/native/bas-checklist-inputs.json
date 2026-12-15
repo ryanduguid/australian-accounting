@@ -1,0 +1,5 @@
+[
+  {"period_end":"2026-09-30","reporting_cycle":"quarterly","accounting_basis":"cash","gst_reporting_method":"simpler_bas","obligations":["payg_withholding","payg_instalments"],"payg_instalment_method":"amount","entity_type":"company","channel":"self","facts":{"consolidated_head_company":false,"lodges_electronically":true}},
+  {"period_end":"2026-12-31","reporting_cycle":"quarterly","accounting_basis":"accruals","gst_reporting_method":"full","obligations":["payg_withholding","payg_instalments","fbt_instalments","fuel_tax_credits","luxury_car_tax"],"payg_instalment_method":"rate","entity_type":"trust","channel":"tax_agent","facts":{"lodges_electronically":true,"previous_statement_lodged_electronically":true,"includes_monthly_payg_obligation":false}},
+  {"period_end":"2026-12-31","reporting_cycle":"monthly","accounting_basis":"accruals","gst_reporting_method":"full","obligations":["payg_withholding","wine_equalisation_tax","fuel_tax_credits"],"entity_type":"company","channel":"bas_agent","facts":{"annual_turnover_up_to_10m":true,"deferred_gst_registered":false,"lodges_electronically":true,"previous_statement_lodged_electronically":true}}
+]

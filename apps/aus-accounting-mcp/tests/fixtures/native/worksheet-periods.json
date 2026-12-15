@@ -1,0 +1,372 @@
+{
+  "gst_food_retailer_sam": {
+    "2017-18": {"tax_period_start": "2017-10-01", "tax_period_end": "2017-12-31", "purchases_sample": {"start": "2017-06-01", "end": "2017-06-28", "gst_free": "29400.00", "total": "60000.00"}},
+    "2018-19": {"tax_period_start": "2018-07-01", "tax_period_end": "2018-09-30", "purchases_sample": {"start": "2018-06-01", "end": "2018-06-28", "gst_free": "29400.00", "total": "60000.00"}},
+    "2019-20": {"tax_period_start": "2019-07-01", "tax_period_end": "2019-09-30", "purchases_sample": {"start": "2019-06-01", "end": "2019-06-28", "gst_free": "29400.00", "total": "60000.00"}},
+    "2020-21": {"tax_period_start": "2020-07-01", "tax_period_end": "2020-09-30", "purchases_sample": {"start": "2020-06-01", "end": "2020-06-28", "gst_free": "29400.00", "total": "60000.00"}},
+    "2021-22": {"tax_period_start": "2021-07-01", "tax_period_end": "2021-09-30", "purchases_sample": {"start": "2021-06-01", "end": "2021-06-28", "gst_free": "29400.00", "total": "60000.00"}},
+    "2022-23": {"tax_period_start": "2022-07-01", "tax_period_end": "2022-09-30", "purchases_sample": {"start": "2022-06-01", "end": "2022-06-28", "gst_free": "29400.00", "total": "60000.00"}},
+    "2023-24": {"tax_period_start": "2023-07-01", "tax_period_end": "2023-09-30", "purchases_sample": {"start": "2023-06-01", "end": "2023-06-28", "gst_free": "29400.00", "total": "60000.00"}},
+    "2024-25": {"tax_period_start": "2024-07-01", "tax_period_end": "2024-09-30", "purchases_sample": {"start": "2024-06-01", "end": "2024-06-28", "gst_free": "29400.00", "total": "60000.00"}},
+    "2026-27": {"tax_period_start": "2026-07-01", "tax_period_end": "2026-09-30", "purchases_sample": {"start": "2026-06-01", "end": "2026-06-28", "gst_free": "29400.00", "total": "60000.00"}}
+  },
+  "fuel_tax_credits": {
+    "2022-23": {"lines": [{"fuel": "diesel", "use": "heavy_vehicle_public_road", "acquired": "2022-09-15", "quantity": "10000"}, {"fuel": "diesel", "use": "other_business", "acquired": "2022-09-15", "quantity": "2000"}]},
+    "2023-24": {"lines": [{"fuel": "diesel", "use": "heavy_vehicle_public_road", "acquired": "2023-09-15", "quantity": "10000"}, {"fuel": "diesel", "use": "other_business", "acquired": "2023-09-15", "quantity": "2000"}]},
+    "2024-25": {"lines": [{"fuel": "diesel", "use": "heavy_vehicle_public_road", "acquired": "2024-09-15", "quantity": "10000"}, {"fuel": "diesel", "use": "other_business", "acquired": "2024-09-15", "quantity": "2000"}]},
+    "2025-26": {"lines": [{"fuel": "diesel", "use": "heavy_vehicle_public_road", "acquired": "2025-09-15", "quantity": "10000"}, {"fuel": "diesel", "use": "other_business", "acquired": "2025-09-15", "quantity": "2000"}]}
+  },
+  "main_residence": {
+    "2026-27": {"ownership_start": "2015-10-01", "ownership_end": "2028-03-30", "lived_periods": [{"start": "2018-07-01", "end": "2028-03-30"}], "income_use_periods": [{"start": "2015-10-01", "end": "2018-06-30", "floor_area": "1"}]}
+  },
+  "borrowing_expenses": {
+    "2017-18": {"loan_start": "2017-07-03", "loan_term_end": "2042-07-02"},
+    "2018-19": {"loan_start": "2018-07-03", "loan_term_end": "2043-07-02"},
+    "2019-20": {"loan_start": "2019-07-03", "loan_term_end": "2044-07-02"},
+    "2020-21": {"loan_start": "2020-07-03", "loan_term_end": "2045-07-02"},
+    "2021-22": {"loan_start": "2021-07-03", "loan_term_end": "2046-07-02"},
+    "2022-23": {"loan_start": "2022-07-03", "loan_term_end": "2047-07-02"},
+    "2023-24": {"loan_start": "2023-07-03", "loan_term_end": "2048-07-02"}
+  },
+  "borrowing_expenses_schedule": {
+    "2017-18": {"loans": [{"borrowing_expenses": "1600.00", "loan_start": "2017-07-03", "loan_term_end": "2042-07-02", "repaid_on": null, "income_use": "1", "section_26_50_applies": false}]},
+    "2018-19": {"loans": [{"borrowing_expenses": "1600.00", "loan_start": "2017-07-03", "loan_term_end": "2042-07-02", "repaid_on": null, "income_use": "1", "section_26_50_applies": false}]},
+    "2019-20": {"loans": [{"borrowing_expenses": "1600.00", "loan_start": "2017-07-03", "loan_term_end": "2042-07-02", "repaid_on": "2019-03-02", "income_use": "1", "section_26_50_applies": false}, {"borrowing_expenses": "900.00", "loan_start": "2019-03-02", "loan_term_end": null, "repaid_on": null, "income_use": {"2018-19": "1", "2019-20": "0.5", "2020-21": "0.5", "2021-22": "0.5", "2022-23": "0.5", "2023-24": "0.5"}, "section_26_50_applies": false, "refinances": 1}]},
+    "2020-21": {"loans": [{"borrowing_expenses": "1600.00", "loan_start": "2018-07-03", "loan_term_end": "2043-07-02", "repaid_on": "2020-03-02", "income_use": "1", "section_26_50_applies": false}, {"borrowing_expenses": "900.00", "loan_start": "2020-03-02", "loan_term_end": null, "repaid_on": null, "income_use": {"2019-20": "1", "2020-21": "0.5", "2021-22": "0.5", "2022-23": "0.5", "2023-24": "0.5", "2024-25": "0.5"}, "section_26_50_applies": false, "refinances": 1}]},
+    "2021-22": {"loans": [{"borrowing_expenses": "1600.00", "loan_start": "2019-07-03", "loan_term_end": "2044-07-02", "repaid_on": "2021-03-02", "income_use": "1", "section_26_50_applies": false}, {"borrowing_expenses": "900.00", "loan_start": "2021-03-02", "loan_term_end": null, "repaid_on": null, "income_use": {"2020-21": "1", "2021-22": "0.5", "2022-23": "0.5", "2023-24": "0.5", "2024-25": "0.5", "2025-26": "0.5"}, "section_26_50_applies": false, "refinances": 1}]},
+    "2022-23": {"loans": [{"borrowing_expenses": "1600.00", "loan_start": "2020-07-03", "loan_term_end": "2045-07-02", "repaid_on": "2022-03-02", "income_use": "1", "section_26_50_applies": false}, {"borrowing_expenses": "900.00", "loan_start": "2022-03-02", "loan_term_end": null, "repaid_on": null, "income_use": {"2021-22": "1", "2022-23": "0.5", "2023-24": "0.5", "2024-25": "0.5", "2025-26": "0.5", "2026-27": "0.5"}, "section_26_50_applies": false, "refinances": 1}]},
+    "2023-24": {"loans": [{"borrowing_expenses": "1600.00", "loan_start": "2021-07-03", "loan_term_end": "2046-07-02", "repaid_on": "2023-03-02", "income_use": "1", "section_26_50_applies": false}, {"borrowing_expenses": "900.00", "loan_start": "2023-03-02", "loan_term_end": null, "repaid_on": null, "income_use": {"2022-23": "1", "2023-24": "0.5", "2024-25": "0.5", "2025-26": "0.5", "2026-27": "0.5", "2027-28": "0.5"}, "section_26_50_applies": false, "refinances": 1}]},
+    "2024-25": {"loans": [{"borrowing_expenses": "1600.00", "loan_start": "2022-07-03", "loan_term_end": "2047-07-02", "repaid_on": "2024-03-02", "income_use": "1", "section_26_50_applies": false}, {"borrowing_expenses": "900.00", "loan_start": "2024-03-02", "loan_term_end": null, "repaid_on": null, "income_use": {"2023-24": "1", "2024-25": "0.5", "2025-26": "0.5", "2026-27": "0.5", "2027-28": "0.5", "2028-29": "0.5"}, "section_26_50_applies": false, "refinances": 1}]}
+  },
+  "hire_purchase_schedule": {
+    "2022-23": {"start_date": "2022-07-15"},
+    "2023-24": {"start_date": "2023-07-15"},
+    "2024-25": {"start_date": "2024-07-15"},
+    "2025-26": {"start_date": "2025-07-15"}
+  },
+  "chattel_mortgage_schedule": {
+    "2022-23": {"start_date": "2022-07-15"},
+    "2023-24": {"start_date": "2023-07-15"},
+    "2024-25": {"start_date": "2024-07-15"},
+    "2025-26": {"start_date": "2025-07-15"}
+  },
+  "loan_transactions": {
+    "2024-25": {"start_date": "2024-07-01", "end_date": "2024-09-30", "transactions": [{"date": "2024-07-01", "kind": "drawing", "amount": "10000.00"}, {"date": "2024-08-31", "kind": "repayment", "amount": "1000.00"}]},
+    "2025-26": {"start_date": "2025-07-01", "end_date": "2025-09-30", "transactions": [{"date": "2025-07-01", "kind": "drawing", "amount": "10000.00"}, {"date": "2025-08-31", "kind": "repayment", "amount": "1000.00"}]}
+  },
+  "business_capital_expenditure": {
+    "2020-21": {"items": [{"amount": "1500.00", "incurred_in": "2020-21", "capital": true, "business": "current", "taxable_purpose": "1", "exclusions": []}, {"amount": "576.00", "incurred_in": "2020-21", "capital": true, "business": "proposed", "carried_on_by": "another_entity", "assessable_income_connection": true, "within_reasonable_time": true, "start_up_expense": "government_fees", "entity_test": "not_in_business_and_unconnected", "taxable_purpose": "1", "exclusions": []}]},
+    "2021-22": {"items": [{"amount": "1500.00", "incurred_in": "2020-21", "capital": true, "business": "current", "taxable_purpose": "1", "exclusions": []}, {"amount": "576.00", "incurred_in": "2021-22", "capital": true, "business": "proposed", "carried_on_by": "another_entity", "assessable_income_connection": true, "within_reasonable_time": true, "start_up_expense": "government_fees", "entity_test": "not_in_business_and_unconnected", "taxable_purpose": "1", "exclusions": []}]},
+    "2022-23": {"items": [{"amount": "1500.00", "incurred_in": "2021-22", "capital": true, "business": "current", "taxable_purpose": "1", "exclusions": []}, {"amount": "576.00", "incurred_in": "2022-23", "capital": true, "business": "proposed", "carried_on_by": "another_entity", "assessable_income_connection": true, "within_reasonable_time": true, "start_up_expense": "government_fees", "entity_test": "not_in_business_and_unconnected", "taxable_purpose": "1", "exclusions": []}]},
+    "2023-24": {"items": [{"amount": "1500.00", "incurred_in": "2022-23", "capital": true, "business": "current", "taxable_purpose": "1", "exclusions": []}, {"amount": "576.00", "incurred_in": "2023-24", "capital": true, "business": "proposed", "carried_on_by": "another_entity", "assessable_income_connection": true, "within_reasonable_time": true, "start_up_expense": "government_fees", "entity_test": "not_in_business_and_unconnected", "taxable_purpose": "1", "exclusions": []}]},
+    "2024-25": {"items": [{"amount": "1500.00", "incurred_in": "2023-24", "capital": true, "business": "current", "taxable_purpose": "1", "exclusions": []}, {"amount": "576.00", "incurred_in": "2024-25", "capital": true, "business": "proposed", "carried_on_by": "another_entity", "assessable_income_connection": true, "within_reasonable_time": true, "start_up_expense": "government_fees", "entity_test": "not_in_business_and_unconnected", "taxable_purpose": "1", "exclusions": []}]},
+    "2025-26": {"items": [{"amount": "1500.00", "incurred_in": "2024-25", "capital": true, "business": "current", "taxable_purpose": "1", "exclusions": []}, {"amount": "576.00", "incurred_in": "2025-26", "capital": true, "business": "proposed", "carried_on_by": "another_entity", "assessable_income_connection": true, "within_reasonable_time": true, "start_up_expense": "government_fees", "entity_test": "not_in_business_and_unconnected", "taxable_purpose": "1", "exclusions": []}]}
+  },
+  "balancing_adjustment": {
+    "2024-25": {"years": [{"income_year": "2023-24", "decline_in_value": "300.00", "deduction": "180.00"}, {"income_year": "2024-25", "decline_in_value": "0.00", "deduction": "0.00"}]},
+    "2025-26": {"years": [{"income_year": "2024-25", "decline_in_value": "300.00", "deduction": "180.00"}, {"income_year": "2025-26", "decline_in_value": "0.00", "deduction": "0.00"}]}
+  },
+  "trade_in": {
+    "2025-26": {"years": [{"income_year": "2024-25", "decline_in_value": "10200.00", "method": "log_book", "deduction": "8160.00", "days_held": 365}, {"income_year": "2025-26", "decline_in_value": "0.00", "method": "log_book", "deduction": "0.00", "days_held": 1}]}
+  },
+  "franking_account": {
+    "2026-27": {"events": [{"date": "2026-10-28", "type": "payg_instalment", "amount": "125000.00"}, {"date": "2027-02-28", "type": "payg_instalment", "amount": "125000.00"}, {"date": "2027-04-28", "type": "payg_instalment", "amount": "250000.00"}, {"date": "2026-11-15", "type": "income_tax_refund", "amount": "60000.00", "rd_offset_part": "0.00"}, {"date": "2027-03-31", "type": "streaming_determination", "amount": "20000.00"}], "distributions": [{"date": "2026-09-30", "amount": "1190000.00", "franking_credit": "510000.00"}]}
+  },
+  "super_benefit_tax": {
+    "2020-21": {"payment_date": "2020-07-25", "date_of_birth": "1962-03-01"},
+    "2022-23": {"payment_date": "2022-07-25", "date_of_birth": "1964-03-01", "low_rate_cap_used": null, "other_lump_sums_this_year": null},
+    "2023-24": {"payment_date": "2023-07-25", "date_of_birth": "1965-03-01", "low_rate_cap_used": null, "other_lump_sums_this_year": null},
+    "2024-25": {"payment_date": "2024-07-25", "date_of_birth": "1966-03-01", "low_rate_cap_used": null, "other_lump_sums_this_year": null},
+    "2025-26": {"payment_date": "2025-07-25", "date_of_birth": "1967-03-01", "low_rate_cap_used": null, "other_lump_sums_this_year": null},
+    "2026-27": {"payment_date": "2026-07-25", "date_of_birth": "1968-03-01", "low_rate_cap_used": null, "other_lump_sums_this_year": null}
+  },
+  "super_withholding": {
+    "2020-21": {"payment_date": "2020-11-01", "date_of_birth": "1958-03-01"},
+    "2021-22": {"payment_date": "2021-09-01", "date_of_birth": "1959-03-01"},
+    "2022-23": {"payment_date": "2022-09-01", "date_of_birth": "1960-03-01"},
+    "2023-24": {"payment_date": "2023-09-01", "date_of_birth": "1961-03-01"},
+    "2024-25": {"payment_date": "2024-09-01", "date_of_birth": "1962-03-01"},
+    "2025-26": {"payment_date": "2025-09-01", "date_of_birth": "1963-03-01"}
+  },
+  "land_tax": {
+    "2026": {"jurisdiction": "nsw"}
+  },
+  "portable_lsl_levy": {
+    "2023-24": {"reporting_month": "2023-10"},
+    "2024-25": {"reporting_month": "2024-10"},
+    "2025-26": {"reporting_month": "2025-10"}
+  },
+  "fbt_meal_entertainment_register": {
+    "2027": {"register_start": "2027-05-01", "register_end": "2027-07-23", "entries": [{"date": "2027-05-14", "recipients": {"employees": 3, "associates": 0, "others": 2}, "cost": "500.00", "kind": "client dinner", "location": "restaurant", "on_premises": false, "fringe_benefits_value": "300.00"}, {"date": "2027-07-02", "recipients": {"employees": 10, "associates": 2, "others": 0}, "cost": "1200.00", "kind": "end of year party", "location": "the employer's office", "on_premises": true, "in_house_dining_facility": false, "fringe_benefits_value": "1200.00"}]}
+  },
+  "payg_gross_up": {
+    "2024-25": {"net_pay": "100.00"},
+    "2025-26": {"net_pay": "100.00"}
+  },
+  "study_loan_withholding": {
+    "2025-26": {"pay_date": "2026-01-15"}
+  },
+  "medicare_levy_surcharge": {
+    "2027-28": {"days_without_cover": 0}
+  },
+  "schedule_5_method_a": {
+    "2024-25": {"study_loan": false},
+    "2025-26": {"study_loan": false}
+  },
+  "schedule_5_method_b_i": {
+    "2024-25": {"study_loan": false},
+    "2025-26": {"study_loan": false}
+  },
+  "lump_sum_arrears_tax_offset": {
+    "2013-14": {"accrual_years": [{"year": "2012-13", "arrears": "12000", "taxable_income": "30000"}]},
+    "2014-15": {"accrual_years": [{"year": "2012-13", "arrears": "12000", "taxable_income": "30000"}]},
+    "2015-16": {"accrual_years": [{"year": "2013-14", "arrears": "3000", "taxable_income": "30000"}, {"year": "2012-13", "arrears": "2500", "taxable_income": "17000"}, {"year": "2011-12", "arrears": "1400"}, {"year": "2010-11", "arrears": "1700"}, {"year": "2009-10", "arrears": "1400"}, {"year": "2008-09", "arrears": "1000"}]},
+    "2016-17": {"accrual_years": [{"year": "2014-15", "arrears": "3000", "taxable_income": "30000"}, {"year": "2013-14", "arrears": "2500", "taxable_income": "17000"}, {"year": "2012-13", "arrears": "1400"}, {"year": "2011-12", "arrears": "1700"}, {"year": "2010-11", "arrears": "1400"}, {"year": "2009-10", "arrears": "1000"}]},
+    "2017-18": {"accrual_years": [{"year": "2015-16", "arrears": "3000", "taxable_income": "30000"}, {"year": "2014-15", "arrears": "2500", "taxable_income": "17000"}, {"year": "2013-14", "arrears": "1400"}, {"year": "2012-13", "arrears": "1700"}, {"year": "2011-12", "arrears": "1400"}, {"year": "2010-11", "arrears": "1000"}]},
+    "2018-19": {"accrual_years": [{"year": "2016-17", "arrears": "3000", "taxable_income": "30000"}, {"year": "2015-16", "arrears": "2500", "taxable_income": "17000"}, {"year": "2014-15", "arrears": "1400"}, {"year": "2013-14", "arrears": "1700"}, {"year": "2012-13", "arrears": "1400"}, {"year": "2011-12", "arrears": "1000"}]},
+    "2019-20": {"accrual_years": [{"year": "2017-18", "arrears": "3000", "taxable_income": "30000"}, {"year": "2016-17", "arrears": "2500", "taxable_income": "17000"}, {"year": "2015-16", "arrears": "1400"}, {"year": "2014-15", "arrears": "1700"}, {"year": "2013-14", "arrears": "1400"}, {"year": "2012-13", "arrears": "1000"}]},
+    "2020-21": {"accrual_years": [{"year": "2018-19", "arrears": "3000", "taxable_income": "30000"}, {"year": "2017-18", "arrears": "2500", "taxable_income": "17000"}, {"year": "2016-17", "arrears": "1400"}, {"year": "2015-16", "arrears": "1700"}, {"year": "2014-15", "arrears": "1400"}, {"year": "2013-14", "arrears": "1000"}]},
+    "2021-22": {"accrual_years": [{"year": "2019-20", "arrears": "3000", "taxable_income": "30000"}, {"year": "2018-19", "arrears": "2500", "taxable_income": "17000"}, {"year": "2017-18", "arrears": "1400"}, {"year": "2016-17", "arrears": "1700"}, {"year": "2015-16", "arrears": "1400"}, {"year": "2014-15", "arrears": "1000"}]},
+    "2022-23": {"accrual_years": [{"year": "2020-21", "arrears": "3000", "taxable_income": "30000"}, {"year": "2019-20", "arrears": "2500", "taxable_income": "17000"}, {"year": "2018-19", "arrears": "1400"}, {"year": "2017-18", "arrears": "1700"}, {"year": "2016-17", "arrears": "1400"}, {"year": "2015-16", "arrears": "1000"}]},
+    "2023-24": {"accrual_years": [{"year": "2021-22", "arrears": "3000", "taxable_income": "30000"}, {"year": "2020-21", "arrears": "2500", "taxable_income": "17000"}, {"year": "2019-20", "arrears": "1400"}, {"year": "2018-19", "arrears": "1700"}, {"year": "2017-18", "arrears": "1400"}, {"year": "2016-17", "arrears": "1000"}]}
+  },
+  "zone_tax_offset": {
+    "2020-21": {"prior_year": "2019-20"},
+    "2021-22": {"prior_year": "2020-21"},
+    "2022-23": {"prior_year": "2021-22"},
+    "2023-24": {"prior_year": "2022-23"},
+    "2024-25": {"prior_year": "2023-24"}
+  },
+  "fhss": {
+    "2018-19": {"determination_date": "2019-06-20"},
+    "2019-20": {"determination_date": "2020-06-20"},
+    "2020-21": {"determination_date": "2021-06-20"},
+    "2021-22": {"determination_date": "2022-06-20"},
+    "2022-23": {"determination_date": "2023-06-20"},
+    "2023-24": {"determination_date": "2024-06-20"},
+    "2025-26": {"determination_date": "2026-06-20"},
+    "2026-27": {"determination_date": "2026-11-30"}
+  },
+  "ppsr_timing": {
+    "2026-27": {"registration_time": "2027-03-02T10:30"}
+  },
+  "alcohol_excise": {
+    "2022-23": {"lines": [{"date": "2022-09-15", "product": "beer", "volume_litres": "90", "strength_percent": "4.8", "container_litres": "0.375"}, {"date": "2022-09-15", "product": "beer", "volume_litres": "50", "strength_percent": "4.8", "container_litres": "50"}]},
+    "2023-24": {"lines": [{"date": "2023-09-15", "product": "beer", "volume_litres": "90", "strength_percent": "4.8", "container_litres": "0.375"}, {"date": "2023-09-15", "product": "beer", "volume_litres": "50", "strength_percent": "4.8", "container_litres": "50"}]},
+    "2024-25": {"lines": [{"date": "2024-09-15", "product": "beer", "volume_litres": "90", "strength_percent": "4.8", "container_litres": "0.375"}, {"date": "2024-09-15", "product": "beer", "volume_litres": "50", "strength_percent": "4.8", "container_litres": "50"}]},
+    "2025-26": {"lines": [{"date": "2025-09-15", "product": "beer", "volume_litres": "90", "strength_percent": "4.8", "container_litres": "0.375"}, {"date": "2025-09-15", "product": "beer", "volume_litres": "50", "strength_percent": "4.8", "container_litres": "50"}]}
+  },
+  "sb_cgt_concessions": {
+    "2026-27": {"acquired": "2008-07-02", "event_date": "2027-05-15", "active_days": 6800, "date_of_birth": "1973-04-10", "choice_date": "2027-06-30"}
+  },
+  "work_expenses": {
+    "2020-21": {"dedicated_home_office": false},
+    "2021-22": {"dedicated_home_office": false}
+  },
+  "notice_period": {
+    "2020-21": {"notice_date": "2021-04-01", "service_start": "2015-05-01", "date_of_birth": "1985-01-01"},
+    "2021-22": {"notice_date": "2021-08-01", "service_start": "2016-05-01", "date_of_birth": "1986-01-01"},
+    "2022-23": {"notice_date": "2022-08-01", "service_start": "2017-05-01", "date_of_birth": "1987-01-01"},
+    "2023-24": {"notice_date": "2023-08-01", "service_start": "2018-05-01", "date_of_birth": "1988-01-01"},
+    "2024-25": {"notice_date": "2024-08-01", "service_start": "2019-05-01", "date_of_birth": "1989-01-01"},
+    "2025-26": {"notice_date": "2025-08-01", "service_start": "2020-05-01", "date_of_birth": "1990-01-01"}
+  },
+  "ato_interest_penalties": {
+    "2020-21": {"due_date": "2020-10-01", "to": "2020-11-30", "payments": [{"date": "2020-10-01", "amount": "336.56"}, {"date": "2020-11-01", "amount": "336.56"}]},
+    "2021-22": {"due_date": "2021-10-01", "to": "2021-11-30", "payments": [{"date": "2021-10-01", "amount": "336.56"}, {"date": "2021-11-01", "amount": "336.56"}]},
+    "2022-23": {"due_date": "2022-10-01", "to": "2022-11-30", "payments": [{"date": "2022-10-01", "amount": "336.56"}, {"date": "2022-11-01", "amount": "336.56"}]},
+    "2023-24": {"due_date": "2023-10-01", "to": "2023-11-30", "payments": [{"date": "2023-10-01", "amount": "336.56"}, {"date": "2023-11-01", "amount": "336.56"}]},
+    "2024-25": {"due_date": "2024-10-01", "to": "2024-11-30", "payments": [{"date": "2024-10-01", "amount": "336.56"}, {"date": "2024-11-01", "amount": "336.56"}]},
+    "2025-26": {"due_date": "2025-10-01", "to": "2025-11-30", "payments": [{"date": "2025-10-01", "amount": "336.56"}, {"date": "2025-11-01", "amount": "336.56"}]},
+    "2027-28": {"due_date": "2027-10-01", "to": "2027-11-30", "payments": [{"date": "2027-10-01", "amount": "336.56"}, {"date": "2027-11-01", "amount": "336.56"}], "assumed_annual_rate": "0.10"}
+  },
+  "transfer_balance": {
+    "2017-18": {"events": [{"date": "2017-10-01", "kind": "new_income_stream", "amount": "1000000.00"}, {"date": "2018-05-13", "kind": "commutation", "amount": "200000.00"}], "to": "2018-06-30"},
+    "2018-19": {"events": [{"date": "2017-10-01", "kind": "new_income_stream", "amount": "1000000.00"}, {"date": "2018-05-13", "kind": "commutation", "amount": "200000.00"}], "to": "2018-07-01"},
+    "2019-20": {"events": [{"date": "2018-10-01", "kind": "new_income_stream", "amount": "1000000.00"}, {"date": "2019-05-13", "kind": "commutation", "amount": "200000.00"}], "to": "2019-07-01"},
+    "2020-21": {"events": [{"date": "2019-10-01", "kind": "new_income_stream", "amount": "1000000.00"}, {"date": "2020-05-13", "kind": "commutation", "amount": "200000.00"}], "to": "2020-07-01"},
+    "2021-22": {"events": [{"date": "2020-10-01", "kind": "new_income_stream", "amount": "1000000.00"}, {"date": "2021-05-13", "kind": "commutation", "amount": "200000.00"}], "to": "2021-07-01"},
+    "2022-23": {"events": [{"date": "2021-10-01", "kind": "new_income_stream", "amount": "1000000.00"}, {"date": "2022-05-13", "kind": "commutation", "amount": "200000.00"}], "to": "2022-07-01"},
+    "2023-24": {"events": [{"date": "2022-10-01", "kind": "new_income_stream", "amount": "1000000.00"}, {"date": "2023-05-13", "kind": "commutation", "amount": "200000.00"}], "to": "2023-07-01"},
+    "2024-25": {"events": [{"date": "2023-10-01", "kind": "new_income_stream", "amount": "1000000.00"}, {"date": "2024-05-13", "kind": "commutation", "amount": "200000.00"}], "to": "2024-07-01"},
+    "2025-26": {"events": [{"date": "2024-10-01", "kind": "new_income_stream", "amount": "1000000.00"}, {"date": "2025-05-13", "kind": "commutation", "amount": "200000.00"}], "to": "2025-07-01"}
+  },
+  "private_health_insurance_rebate": {
+    "2026-27": {"lines": [{"premiums_eligible": "900", "rebate_received": "146", "benefit_code": 30}]}
+  },
+  "instant_asset_write_off": {
+    "2020-21": {"acquired": "2020-11-18", "first_used": "2020-11-18"},
+    "2021-22": {"acquired": "2021-11-18", "first_used": "2021-11-18"},
+    "2022-23": {"acquired": "2022-11-18", "first_used": "2022-11-18"},
+    "2023-24": {"acquired": "2023-11-18", "first_used": "2023-11-18"},
+    "2024-25": {"acquired": "2024-11-18", "first_used": "2024-11-18"},
+    "2026-27": {"acquired": "2026-11-18", "first_used": "2026-11-18"}
+  },
+  "novated_lease": {
+    "2024-25": {"first_used": "2024-04-01", "first_sale_year": "2023-24"},
+    "2025-26": {"first_used": "2025-04-01", "first_sale_year": "2024-25"}
+  },
+  "rental_property": {
+    "2020-21": {"acquired": "2019-07-01"},
+    "2021-22": {"acquired": "2020-07-01"},
+    "2022-23": {"acquired": "2021-07-01"},
+    "2023-24": {"acquired": "2022-07-01"}
+  },
+  "foreign_resident_withholding": {
+    "2017-18": {"acquisition_date": "2018-02-01"},
+    "2018-19": {"acquisition_date": "2019-02-01"},
+    "2019-20": {"acquisition_date": "2020-02-01"},
+    "2020-21": {"acquisition_date": "2021-02-01"},
+    "2021-22": {"acquisition_date": "2022-02-01"},
+    "2022-23": {"acquisition_date": "2023-02-01"},
+    "2023-24": {"acquisition_date": "2024-02-01"},
+    "2025-26": {"acquisition_date": "2026-02-01"},
+    "2026-27": {"acquisition_date": "2027-02-01"}
+  },
+  "residential_vacancy_fee": {
+    "2020-21": {"vacancy_year_start": "2020-08-01"},
+    "2021-22": {"vacancy_year_start": "2021-08-01"},
+    "2022-23": {"vacancy_year_start": "2022-08-01"},
+    "2023-24": {"vacancy_year_start": "2023-08-01"},
+    "2025-26": {"vacancy_year_start": "2025-08-01"},
+    "2026-27": {"vacancy_year_start": "2026-08-01"}
+  },
+  "gst_error_correction": {
+    "2024-25": {"earlier_period_start": "2023-10-01", "earlier_return_due": "2024-02-28", "lodged": "2024-12-28"},
+    "2026-27": {"earlier_period_start": "2025-10-01", "earlier_return_due": "2026-02-28", "lodged": "2026-12-28"}
+  },
+  "gst_credit_time_limit": {
+    "2024-25": {"return_due": "2024-10-28", "tax_invoice_held_from": "2024-09-15", "return_given": "2024-10-20", "assessment_date": "2024-10-20"},
+    "2026-27": {"return_due": "2026-10-28", "tax_invoice_held_from": "2026-09-15", "return_given": "2026-10-20", "assessment_date": "2026-10-20"}
+  },
+  "tourist_refund": {
+    "2026-27": {"departure_date": "2027-03-20", "items": [{"date": "2027-03-10", "price": "330.00", "taxable_supply": true, "gst": "30.00", "goods": "general", "tax_invoice": true, "partly_consumed": false}, {"date": "2027-03-10", "price": "100.00", "taxable_supply": true, "gst": "9.09", "goods": "wine", "wine_tax_borne": true, "wine_tax_refunded_or_credited": false, "tax_invoice": true, "partly_consumed": false}]}
+  },
+  "cgt_rollover": {
+    "2020-21": {"facts": {"transferor": "individual", "basis": "court_order", "event": "A1", "event_date": "2020-11-03", "trading_stock": false, "transferor_acquired": "2007-05-14", "cost_base": "10000.00", "reduced_cost_base": "10000.00", "asset_class": "ordinary"}},
+    "2021-22": {"facts": {"transferor": "individual", "basis": "court_order", "event": "A1", "event_date": "2021-11-03", "trading_stock": false, "transferor_acquired": "2008-05-14", "cost_base": "10000.00", "reduced_cost_base": "10000.00", "asset_class": "ordinary"}},
+    "2022-23": {"facts": {"transferor": "individual", "basis": "court_order", "event": "A1", "event_date": "2022-11-03", "trading_stock": false, "transferor_acquired": "2009-05-14", "cost_base": "10000.00", "reduced_cost_base": "10000.00", "asset_class": "ordinary"}},
+    "2023-24": {"facts": {"transferor": "individual", "basis": "court_order", "event": "A1", "event_date": "2023-11-03", "trading_stock": false, "transferor_acquired": "2010-05-14", "cost_base": "10000.00", "reduced_cost_base": "10000.00", "asset_class": "ordinary"}},
+    "2024-25": {"facts": {"transferor": "individual", "basis": "court_order", "event": "A1", "event_date": "2024-11-03", "trading_stock": false, "transferor_acquired": "2011-05-14", "cost_base": "10000.00", "reduced_cost_base": "10000.00", "asset_class": "ordinary"}},
+    "2026-27": {"facts": {"transferor": "individual", "basis": "court_order", "event": "A1", "event_date": "2026-11-03", "trading_stock": false, "transferor_acquired": "2013-05-14", "cost_base": "10000.00", "reduced_cost_base": "10000.00", "asset_class": "ordinary"}}
+  },
+  "deferred_revenue": {
+    "2020-21": {"start": "2020-07-01", "end": "2021-06-30", "period_ends": ["2020-09-30", "2020-12-31", "2021-03-31", "2021-06-30"], "billed": [{"date": "2020-07-01", "amount": "12000.00"}], "received": [{"date": "2020-07-01", "amount": "12000.00"}]},
+    "2021-22": {"start": "2021-07-01", "end": "2022-06-30", "period_ends": ["2021-09-30", "2021-12-31", "2022-03-31", "2022-06-30"], "billed": [{"date": "2021-07-01", "amount": "12000.00"}], "received": [{"date": "2021-07-01", "amount": "12000.00"}]},
+    "2022-23": {"start": "2022-07-01", "end": "2023-06-30", "period_ends": ["2022-09-30", "2022-12-31", "2023-03-31", "2023-06-30"], "billed": [{"date": "2022-07-01", "amount": "12000.00"}], "received": [{"date": "2022-07-01", "amount": "12000.00"}]},
+    "2023-24": {"start": "2023-07-01", "end": "2024-06-30", "period_ends": ["2023-09-30", "2023-12-31", "2024-03-31", "2024-06-30"], "billed": [{"date": "2023-07-01", "amount": "12000.00"}], "received": [{"date": "2023-07-01", "amount": "12000.00"}]},
+    "2024-25": {"start": "2024-07-01", "end": "2025-06-30", "period_ends": ["2024-09-30", "2024-12-31", "2025-03-31", "2025-06-30"], "billed": [{"date": "2024-07-01", "amount": "12000.00"}], "received": [{"date": "2024-07-01", "amount": "12000.00"}]},
+    "2026-27": {"start": "2026-07-01", "end": "2027-06-30", "period_ends": ["2026-09-30", "2026-12-31", "2027-03-31", "2027-06-30"], "billed": [{"date": "2026-07-01", "amount": "12000.00"}], "received": [{"date": "2026-07-01", "amount": "12000.00"}]}
+  },
+  "wip_lockup": {
+    "2020-21": {"as_at": "2021-06-30", "entries": [{"label": "Client A", "date": "2021-06-30", "amount": "5000.00"}, {"label": "Client B", "date": "2021-05-30", "amount": "2500.00"}, {"label": "Client C", "date": "2020-12-01", "amount": "1250.50"}]},
+    "2021-22": {"as_at": "2022-06-30", "entries": [{"label": "Client A", "date": "2022-06-30", "amount": "5000.00"}, {"label": "Client B", "date": "2022-05-30", "amount": "2500.00"}, {"label": "Client C", "date": "2021-12-01", "amount": "1250.50"}]},
+    "2022-23": {"as_at": "2023-06-30", "entries": [{"label": "Client A", "date": "2023-06-30", "amount": "5000.00"}, {"label": "Client B", "date": "2023-05-30", "amount": "2500.00"}, {"label": "Client C", "date": "2022-12-01", "amount": "1250.50"}]},
+    "2023-24": {"as_at": "2024-06-30", "entries": [{"label": "Client A", "date": "2024-06-30", "amount": "5000.00"}, {"label": "Client B", "date": "2024-05-30", "amount": "2500.00"}, {"label": "Client C", "date": "2023-12-01", "amount": "1250.50"}]},
+    "2024-25": {"as_at": "2025-06-30", "entries": [{"label": "Client A", "date": "2025-06-30", "amount": "5000.00"}, {"label": "Client B", "date": "2025-05-30", "amount": "2500.00"}, {"label": "Client C", "date": "2024-12-01", "amount": "1250.50"}]},
+    "2026-27": {"as_at": "2027-06-30", "entries": [{"label": "Client A", "date": "2027-06-30", "amount": "5000.00"}, {"label": "Client B", "date": "2027-05-30", "amount": "2500.00"}, {"label": "Client C", "date": "2026-12-01", "amount": "1250.50"}]}
+  },
+  "lessee_lease": {
+    "2024-25": {"commencement": "2024-07-01"},
+    "2025-26": {"commencement": "2025-07-01"}
+  },
+  "tofa_accruals": {
+    "2020-21": {"start": "2020-07-01", "end": "2024-06-30", "financial_benefits": [{"date": "2020-07-01", "amount": "-10000.00"}, {"date": "2024-06-30", "amount": "20736.00"}]},
+    "2022-23": {"start": "2022-07-01", "end": "2026-06-30", "financial_benefits": [{"date": "2022-07-01", "amount": "-10000.00"}, {"date": "2026-06-30", "amount": "20736.00"}]},
+    "2023-24": {"start": "2023-07-01", "end": "2027-06-30", "financial_benefits": [{"date": "2023-07-01", "amount": "-10000.00"}, {"date": "2027-06-30", "amount": "20736.00"}]},
+    "2024-25": {"start": "2024-07-01", "end": "2028-06-30", "financial_benefits": [{"date": "2024-07-01", "amount": "-10000.00"}, {"date": "2028-06-30", "amount": "20736.00"}]},
+    "2025-26": {"start": "2025-07-01", "end": "2029-06-30", "financial_benefits": [{"date": "2025-07-01", "amount": "-10000.00"}, {"date": "2029-06-30", "amount": "20736.00"}]},
+    "2026-27": {"start": "2026-07-01", "end": "2030-06-30", "financial_benefits": [{"date": "2026-07-01", "amount": "-10000.00"}, {"date": "2030-06-30", "amount": "20736.00"}]}
+  },
+  "long_service_leave": {
+    "2020-21": {"start": "2008-02-01", "end": "2021-04-30"},
+    "2021-22": {"start": "2009-02-01", "end": "2021-07-31"},
+    "2022-23": {"start": "2010-02-01", "end": "2022-07-31"},
+    "2023-24": {"start": "2011-02-01", "end": "2023-07-31"},
+    "2024-25": {"start": "2012-02-01", "end": "2024-07-31"},
+    "2025-26": {"start": "2013-02-01", "end": "2025-07-31"}
+  },
+  "foreign_income_tax_offset": {
+    "2020-21": {"limit_method": "default", "taxable_income": null, "disregarded_income": null, "disregarded_deductions": null, "medicare_levy": null, "medicare_levy_assumed": null},
+    "2021-22": {"limit_method": "default", "taxable_income": null, "disregarded_income": null, "disregarded_deductions": null, "medicare_levy": null, "medicare_levy_assumed": null},
+    "2022-23": {"limit_method": "default", "taxable_income": null, "disregarded_income": null, "disregarded_deductions": null, "medicare_levy": null, "medicare_levy_assumed": null},
+    "2023-24": {"limit_method": "default", "taxable_income": null, "disregarded_income": null, "disregarded_deductions": null, "medicare_levy": null, "medicare_levy_assumed": null}
+  },
+  "prepayments": {
+    "2020-21": {"incurred": "2021-05-31", "service_start": "2021-06-01", "service_end": "2022-06-30", "agreement_date": "2021-05-31"},
+    "2021-22": {"incurred": "2022-05-31", "service_start": "2022-06-01", "service_end": "2023-06-30", "agreement_date": "2022-05-31"},
+    "2022-23": {"incurred": "2023-05-31", "service_start": "2023-06-01", "service_end": "2024-06-30", "agreement_date": "2023-05-31"},
+    "2023-24": {"incurred": "2024-05-31", "service_start": "2024-06-01", "service_end": "2025-06-30", "agreement_date": "2024-05-31"},
+    "2024-25": {"incurred": "2025-05-31", "service_start": "2025-06-01", "service_end": "2026-06-30", "agreement_date": "2025-05-31"},
+    "2026-27": {"incurred": "2027-05-31", "service_start": "2027-06-01", "service_end": "2028-06-30", "agreement_date": "2027-05-31"}
+  },
+  "smsf_member_allocation": {
+    "2024-25": {"accounts": [{"label": "Member A accumulation", "kind": "accumulation", "opening_balance": "300000.00", "transactions": [{"date": "2024-10-01", "type": "concessional_contribution", "amount": "10000.00"}, {"date": "2025-01-15", "type": "non_concessional_contribution", "amount": "20000.00"}]}, {"label": "Member B pension", "kind": "account_based_pension", "opening_balance": "500000.00", "age": 68, "transactions": [{"date": "2024-12-31", "type": "pension_payment", "amount": "15000.00"}, {"date": "2025-06-15", "type": "pension_payment", "amount": "10000.00"}]}]},
+    "2026-27": {"accounts": [{"label": "Member A accumulation", "kind": "accumulation", "opening_balance": "300000.00", "transactions": [{"date": "2026-10-01", "type": "concessional_contribution", "amount": "10000.00"}, {"date": "2027-01-15", "type": "non_concessional_contribution", "amount": "20000.00"}]}, {"label": "Member B pension", "kind": "account_based_pension", "opening_balance": "500000.00", "age": 68, "transactions": [{"date": "2026-12-31", "type": "pension_payment", "amount": "15000.00"}, {"date": "2027-06-15", "type": "pension_payment", "amount": "10000.00"}]}]}
+  },
+  "help_indexation": {
+    "2019-20": {"current_debts": [{"incurred": "2019-11-15", "amount": "11000.00"}]},
+    "2020-21": {"current_debts": [{"incurred": "2020-11-15", "amount": "11000.00"}]},
+    "2021-22": {"current_debts": [{"incurred": "2021-11-15", "amount": "11000.00"}]},
+    "2022-23": {"current_debts": [{"incurred": "2022-11-15", "amount": "11000.00"}]},
+    "2023-24": {"current_debts": [{"incurred": "2023-11-15", "amount": "11000.00"}]},
+    "2025-26": {"current_debts": [{"incurred": "2025-11-15", "amount": "11000.00"}]}
+  },
+  "defined_benefit_income_cap": {
+    "2018-19": {"first_day": "2018-09-12"},
+    "2019-20": {"first_day": "2019-09-12"},
+    "2020-21": {"first_day": "2020-09-12"},
+    "2021-22": {"first_day": "2021-09-12"},
+    "2022-23": {"first_day": "2022-09-12"},
+    "2023-24": {"first_day": "2023-09-12"},
+    "2024-25": {"first_day": "2024-09-12"},
+    "2025-26": {"first_day": "2025-09-12"},
+    "2026-27": {"first_day": "2026-09-12"}
+  },
+  "foreign_pension_upp": {
+    "2007-08": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null},
+    "2008-09": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null},
+    "2009-10": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null},
+    "2010-11": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null},
+    "2011-12": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null},
+    "2012-13": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null},
+    "2013-14": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null},
+    "2014-15": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null},
+    "2015-16": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null},
+    "2016-17": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null},
+    "2017-18": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null},
+    "2018-19": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null},
+    "2019-20": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null},
+    "2020-21": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null},
+    "2021-22": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null},
+    "2022-23": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null},
+    "2023-24": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null},
+    "2024-25": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null},
+    "2026-27": {"method": "formula", "undeducted_purchase_price": "100000.00", "residual_capital_value": "0.00", "relevant_number": {"basis": "life_expectation_factor", "years": "20"}, "commuted": false, "whole_year": true, "uk_category": null}
+  },
+  "first_home_owner_grant": {
+    "2025-26": {"contract_date": "2025-08-01"}
+  },
+  "staff_cost": {
+    "2021-22": {"super_base": "40000"},
+    "2022-23": {"super_base": "40000"},
+    "2023-24": {"super_base": "40000"},
+    "2024-25": {"super_base": "40000"},
+    "2025-26": {"super_base": "40000"}
+  },
+  "help_to_buy": {
+    "2025-26": {"application_date": "2025-08-03"}
+  },
+  "home_guarantee": {
+    "2025-26": {"issue_date": "2025-11-03", "loan_amount": "720000.00"}
+  },
+  "age_pension": {
+    "2025-26": {"date": "2025-10-01"}
+  },
+  "disability_support_pension": {
+    "2025-26": {"date": "2025-10-01"}
+  },
+  "carer_payment": {
+    "2025-26": {"date": "2025-10-01"}
+  }
+}

@@ -181,6 +181,24 @@ fn string_object_and_array_constraints() {
 }
 
 #[test]
+fn open_objects_still_validate_names_and_declared_values() {
+    let schema = json!({
+        "properties": {"required": {"type": "integer"}},
+        "required": ["required"],
+        "propertyNames": {"pattern": "^[a-z]+$"},
+        "additionalProperties": true
+    });
+    validate_schema(&schema, &json!({"required": 1, "any": {"nested": [null]}})).unwrap();
+    for instance in [
+        json!({"any": 1}),
+        json!({"required": 1, "BAD": 2}),
+        json!({"required": "1"}),
+    ] {
+        assert!(validate_schema(&schema, &instance).is_err(), "{instance}");
+    }
+}
+
+#[test]
 fn positive_keyword_paths_cover_all_branches() {
     assert!(validate_schema(&json!({"type": ["string", "null"]}), &json!("ok")).is_ok());
     assert!(validate_schema(&json!({"const": num("1")}), &json!("1")).is_err());

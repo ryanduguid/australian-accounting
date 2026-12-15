@@ -464,3 +464,37 @@ fn other_kinds_refuse_unlisted_inputs_and_non_plain_decimals() {
         format!("{input}.x[0]: '1e3' is not a decimal amount")
     );
 }
+
+#[test]
+fn withholding_scales_preserve_json_types_in_the_hosted_connector() {
+    let catalogue = super::advertised_worksheets().unwrap();
+    for kind in ["payg_withholding", "study_loan_withholding"] {
+        let mut facts = catalogue[kind]["example"]["facts"].clone();
+        let call = |facts: &Value| crate::call("calculate_tax_worksheet", &json!({"facts":facts}));
+        assert_eq!(call(&facts)["isError"], false, "{kind}");
+        for scale in [
+            json!(true),
+            json!(false),
+            json!(1.0),
+            json!(2.0),
+            json!(3.0),
+            json!(4.0),
+            json!(5.0),
+            json!(6.0),
+            serde_json::from_str("2e0").unwrap(),
+            json!(1.5),
+            json!("1"),
+        ] {
+            facts["scale"] = scale;
+            let reply = call(&facts);
+            assert_eq!(reply["isError"], true, "{kind}: {facts}");
+            let message = reply["content"][0]["text"].as_str().unwrap();
+            assert!(message.contains("scale"));
+            assert_eq!(
+                message.contains("JSON integer"),
+                facts["scale"].is_f64() && facts["scale"] != json!(1.5),
+                "{message}"
+            );
+        }
+    }
+}

@@ -26,6 +26,22 @@ pub fn provenance() -> Value {
         "sources":data()["sources"],"holiday_provision":data()["holiday_provision"]})
 }
 
+/// The facts in this build of the program and what each one means.
+/// Adapters can check their input descriptions against the linked calendar.
+///
+/// ```
+/// let mut facts = lodgment_calendar::fact_meanings().peekable();
+/// assert!(facts.peek().is_some());
+/// assert!(facts.all(|(name, meaning)| !name.is_empty() && !meaning.is_empty()));
+/// ```
+pub fn fact_meanings() -> impl Iterator<Item = (&'static str, &'static str)> {
+    data()["fact_meanings"]
+        .as_object()
+        .expect("compiled program facts")
+        .iter()
+        .map(|(name, meaning)| (name.as_str(), meaning.as_str().expect("fact meaning")))
+}
+
 fn data() -> &'static Value {
     static DATA: OnceLock<Value> = OnceLock::new();
     DATA.get_or_init(|| {

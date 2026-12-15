@@ -208,28 +208,21 @@ pub(super) fn int(rule: &Value, value: &Value, path: &str, errors: &mut Vec<Issu
 
 pub(super) fn literal(rule: &Value, value: &Value, path: &str, errors: &mut Vec<Issue>) -> Value {
     let values = rule["expected"].as_array().unwrap();
-    let boolean_integer = |v: &Value| {
-        if v.is_boolean() {
-            Some(if v == true { 1.0 } else { 0.0 })
-        } else {
-            v.as_f64()
+    if !values.contains(value) {
+        let mut message = format!("Input should be {}", expected(values));
+        // A schema validator may accept 2.0 as the integer 2. Explain the
+        // stricter wire format only when the number is mathematically whole.
+        if path.ends_with(".scale")
+            && value.is_f64()
+            && value.as_f64().is_some_and(|n| n.fract() == 0.0)
+        {
+            message.push_str(
+                ". Send one of these as a JSON integer without a decimal point or exponent.",
+            );
         }
-    };
-    if let Some(found) = values.iter().find(|v| {
-        *v == value
-            || (boolean_integer(v).is_some() && boolean_integer(v) == boolean_integer(value))
-    }) {
-        found.clone()
-    } else {
-        issue(
-            errors,
-            path,
-            "literal_error",
-            format!("Input should be {}", expected(values)),
-            value,
-        );
-        value.clone()
+        issue(errors, path, "literal_error", message, value);
     }
+    value.clone()
 }
 
 #[cfg(test)]
@@ -316,12 +309,11 @@ mod tests {
 
         errors.clear();
         let lit_rule = json!({"expected": [true, false]});
-        assert_eq!(super::literal(&lit_rule, &json!(1), "l", &mut errors), true);
         assert_eq!(
-            super::literal(&lit_rule, &json!(0), "l", &mut errors),
-            false
+            super::literal(&lit_rule, &json!(true), "l", &mut errors),
+            true
         );
-        super::literal(&lit_rule, &json!(2), "l", &mut errors);
+        super::literal(&lit_rule, &json!(1), "l", &mut errors);
         assert_eq!(errors.len(), 1);
         assert_eq!(errors[0].code, "literal_error");
     }

@@ -3,6 +3,8 @@
 # Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 import asyncio
+import json
+from importlib.resources import files
 
 import pytest
 from jsonschema import Draft202012Validator
@@ -17,6 +19,17 @@ def lookup(**overrides):
     tool = next(t for t in asyncio.run(mcp.list_tools()) if t.name == "itr_label")
     Draft202012Validator(tool.output_schema).validate(result)
     return result
+
+
+def test_packaged_destinations_have_unique_keys_and_match_the_server():
+    data = files("aus_accounting_mcp").joinpath("return_labels.json")
+    seen = set()
+    for row in json.loads(data.read_text(encoding="utf-8")):
+        key = row["year"], row["channel"], row["item"]
+        assert key not in seen
+        seen.add(key)
+        assert lookup(year=key[0], channel=key[1], item=key[2])["destination"] == row["destination"]
+    assert seen
 
 
 def test_paper_mapping_corrects_proposed_clothing_question():
