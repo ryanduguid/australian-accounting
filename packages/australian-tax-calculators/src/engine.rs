@@ -4102,6 +4102,7 @@ pub fn contribution_caps(
     scope_confirmed: &Arg,
     determination_date: Option<&Arg>,
     downsizer: Option<&DownsizerArgs>,
+    transitional_contributions: Option<&Arg>,
 ) -> Result<Value> {
     let year = scope(scope_confirmed, year, "contribution_caps")?;
     let balance = money(total_super_balance)?;
@@ -4111,14 +4112,28 @@ pub fn contribution_caps(
     let Arg::Bool(under_75) = under_75_in_year else {
         return refuse("input.flag_invalid", "under_75_in_year must be a boolean.");
     };
+    let transitional = transitional_relief(transitional_contributions, &year, &concessional)?;
     let cap = lookup(meta::CONTRIBUTION_CAPS, &year).0;
     let steps = precise(|| {
-        Ok(concessional_steps(
-            &balance,
-            &concessional,
-            &unused,
-            &d(cap),
-        )?)
+        let cap = d(cap);
+        let mut steps = Vec::new();
+        let (counted, name) = match &transitional {
+            Some(t) => {
+                let (extra, counted) = transitional_steps(
+                    &concessional,
+                    t,
+                    &cap,
+                    "concessional_contributions",
+                    "payday_super_transitional_disregarded",
+                    "counted_concessional_contributions",
+                )?;
+                steps.extend(extra);
+                (counted, "counted_concessional_contributions")
+            }
+            None => (concessional.clone(), "concessional_contributions"),
+        };
+        steps.extend(concessional_steps(&balance, &counted, name, &unused, &cap)?);
+        Ok(steps)
     })?;
     caps_result(
         &year,
@@ -4126,8 +4141,71 @@ pub fn contribution_caps(
         steps,
         (&non_concessional, *under_75),
         Vec::new(),
-        (determination_date, downsizer),
+        (determination_date, downsizer, transitional.is_some()),
     )
+}
+
+/// Validates optional `july_2026_transitional_contributions` under IT(TP)A 1997
+/// s 291-25 (Act No. 112 of 2026 Sch 6): 2026-27 only and at most
+/// `concessional_contributions`.
+#[cfg(feature = "full")]
+fn transitional_relief(
+    arg: Option<&Arg>,
+    year: &str,
+    concessional: &Decimal,
+) -> Result<Option<Decimal>> {
+    let Some(arg) = arg else {
+        return Ok(None);
+    };
+    if year != "2026-27" {
+        return refuse(
+            "contribution_caps.transitional_relief_year_invalid",
+            "july_2026_transitional_contributions applies only to 2026-27 under IT(TP)A 1997 s 291-25(1) (Act No. 112 of 2026 Sch 6).",
+        );
+    }
+    let amount = money(arg)?;
+    if precise(|| Ok(amount.gt(concessional)?))? {
+        return refuse(
+            "contribution_caps.transitional_exceeds_concessional",
+            "july_2026_transitional_contributions cannot exceed concessional_contributions, because IT(TP)A 1997 s 291-25(3)(a) covers only contributions otherwise included in 2026-27 concessional contributions.",
+        );
+    }
+    Ok(Some(amount))
+}
+
+/// IT(TP)A 1997 s 291-25(2): disregards qualifying July 2026 contributions up
+/// to the excess over the 2026-27 basic concessional contributions cap.
+#[cfg(feature = "full")]
+fn transitional_steps(
+    concessional: &Decimal,
+    transitional: &Decimal,
+    cap: &Decimal,
+    input_name: &str,
+    disregarded_id: &'static str,
+    counted_id: &'static str,
+) -> Calc<(Vec<Step>, Decimal)> {
+    let excess = py_max(int(0), concessional.sub(cap)?)?;
+    let disregarded = py_min(transitional.clone(), excess)?;
+    let counted = concessional.sub(&disregarded)?;
+    let steps = vec![
+        step(
+            disregarded_id,
+            "IT(TP)A 1997 s 291-25(2) (Act No. 112 of 2026 Sch 6): qualifying July 2026 contributions disregarded up to the excess over the basic concessional contributions cap",
+            &format!(
+                "min(july_2026_transitional_contributions, max(0, {input_name} - concessional_cap))"
+            ),
+            &[transitional, concessional, cap],
+            disregarded.clone(),
+        ),
+        step(
+            counted_id,
+            "ITAA 1997 s 291-25 and IT(TP)A 1997 s 291-25(1)-(2): 2026-27 concessional contributions after the transitional disregard",
+            &format!("{input_name} - {disregarded_id}"),
+            &[concessional, &disregarded],
+            counted.clone(),
+        ),
+    ];
+    Ok((steps, counted))
 }
 
 /// `contribution_caps`' result: the concessional `steps`, then the
@@ -4139,7 +4217,7 @@ fn caps_result(
     mut steps: Vec<Step>,
     (non_concessional, under_75): (&Decimal, bool),
     more_rates: Vec<(String, String)>,
-    (determination_date, downsizer): (Option<&Arg>, Option<&DownsizerArgs>),
+    (determination_date, downsizer, has_transitional): (Option<&Arg>, Option<&DownsizerArgs>, bool),
 ) -> Result<Value> {
     let (cap, transfer) = lookup(meta::CONTRIBUTION_CAPS, year);
     let mut release_warning = None;
@@ -4173,6 +4251,16 @@ fn caps_result(
     let tests = downsizer::extend(downsizer, year, &mut steps)?;
     let mut out = derived_result("contribution_caps", year, steps, rates)?;
     downsizer::record(&mut out, tests);
+    if has_transitional {
+        texts::add_note(
+            &mut out,
+            (
+                texts::PAYDAY_SUPER_TRANSITIONAL_SOURCE,
+                texts::PAYDAY_SUPER_TRANSITIONAL_WARNING,
+            ),
+            texts::PAYDAY_SUPER_TRANSITIONAL_SCOPE,
+        );
+    }
     if let Some(warning) = release_warning {
         ato_interest_penalties::warn(&mut out, warning);
     }
@@ -4227,6 +4315,7 @@ fn add_release(
 fn concessional_steps(
     balance: &Decimal,
     concessional: &Decimal,
+    concessional_name: &str,
     unused: &Decimal,
     cap: &Decimal,
 ) -> Calc<Vec<Step>> {
@@ -4236,7 +4325,9 @@ fn concessional_steps(
             step(
                 "carry_forward_applied",
                 "ITAA 1997 s 291-20(3) and (4): the unused cap applied, but not by more than the excess",
-                "min(unused_concessional_cap, max(0, concessional_contributions - concessional_cap))",
+                &format!(
+                    "min(unused_concessional_cap, max(0, {concessional_name} - concessional_cap))"
+                ),
                 &[unused, concessional, cap],
                 py_min(unused.clone(), excess)?,
             ),
@@ -4268,14 +4359,14 @@ fn concessional_steps(
         step(
             "concessional_remaining",
             "ITAA 1997 s 291-20(6): the shortfall below the cap",
-            "max(0, concessional_available - concessional_contributions)",
+            &format!("max(0, concessional_available - {concessional_name})"),
             &[&available_value, concessional],
             py_max(int(0), available_value.sub(concessional)?)?,
         ),
         step(
             "excess_concessional",
             "ITAA 1997 s 291-20(1): the excess over the cap",
-            "max(0, concessional_contributions - concessional_available)",
+            &format!("max(0, {concessional_name} - concessional_available)"),
             &[concessional, &available_value],
             py_max(int(0), concessional.sub(&available_value)?)?,
         ),

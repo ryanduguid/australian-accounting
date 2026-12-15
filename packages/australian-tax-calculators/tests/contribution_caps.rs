@@ -543,3 +543,244 @@ fn bring_forward_is_named_only_when_the_contributions_trigger_it() {
         );
     }
 }
+
+/// IT(TP)A 1997 s 291-25 (Act No. 112 of 2026 Sch 6): 2026-27 statutory
+/// example ($40,000 concessional, $32,500 basic cap, $10,000 qualifying July
+/// 2026 relief -> $7,500 disregarded, $2,500 counted, $32,500 net counted),
+/// below-cap floor, carry-forward preservation, by-year proposal interaction
+/// and refusals.
+#[test]
+fn payday_super_transitional_july_2026_relief() {
+    // Plain mode: statutory s 291-25(2) example ($40,000 / $10,000 -> $7,500 disregarded).
+    let plain = json!({
+        "total_super_balance": "450000.00",
+        "concessional_contributions": "40000.00",
+        "unused_concessional_cap": "15000.00",
+        "non_concessional_contributions": "0.00",
+        "under_75_in_year": true,
+        "year": "2026-27",
+        "scope_confirmed": true,
+    });
+    let base = run(&plain);
+    assert!(
+        base["amounts"]
+            .get("payday_super_transitional_disregarded")
+            .is_none()
+    );
+
+    let with_relief = with(
+        plain.clone(),
+        json!({"july_2026_transitional_contributions": "10000.00"}),
+    );
+    let out = run(&with_relief);
+    assert_eq!(
+        amount(&out, "payday_super_transitional_disregarded"),
+        "7500.00"
+    );
+    assert_eq!(
+        amount(&out, "counted_concessional_contributions"),
+        "32500.00"
+    );
+    assert_eq!(amount(&out, "carry_forward_applied"), "0.00");
+    assert_eq!(amount(&out, "concessional_remaining"), "15000.00");
+    assert_eq!(amount(&out, "excess_concessional"), "0.00");
+    assert!(
+        out["sources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s == "https://www.legislation.gov.au/C2026A00112/latest/text")
+    );
+    assert!(
+        out["scope"]
+            .as_str()
+            .unwrap()
+            .contains("IT(TP)A 1997 s 291-25")
+    );
+    assert_eq!(
+        out["warnings"].as_array().unwrap().len(),
+        base["warnings"].as_array().unwrap().len() + 1
+    );
+
+    // Below basic cap ($30,000 <= $32,500): $0 disregarded, no extra unused cap created.
+    let below = run(&with(
+        plain.clone(),
+        json!({
+            "concessional_contributions": "30000.00",
+            "july_2026_transitional_contributions": "10000.00",
+        }),
+    ));
+    assert_eq!(
+        amount(&below, "payday_super_transitional_disregarded"),
+        "0.00"
+    );
+    assert_eq!(
+        amount(&below, "counted_concessional_contributions"),
+        "30000.00"
+    );
+    assert_eq!(amount(&below, "concessional_remaining"), "17500.00");
+
+    // One-cent cap boundaries ($32,500.00 -> $0.00; $32,500.01 -> $0.01) and zero relief.
+    let at_cap = run(&with(
+        plain.clone(),
+        json!({
+            "concessional_contributions": "32500.00",
+            "july_2026_transitional_contributions": "5000.00",
+        }),
+    ));
+    assert_eq!(
+        amount(&at_cap, "payday_super_transitional_disregarded"),
+        "0.00"
+    );
+    let one_cent_over = run(&with(
+        plain.clone(),
+        json!({
+            "concessional_contributions": "32500.01",
+            "july_2026_transitional_contributions": "5000.00",
+        }),
+    ));
+    assert_eq!(
+        amount(&one_cent_over, "payday_super_transitional_disregarded"),
+        "0.01"
+    );
+    assert_eq!(
+        amount(&one_cent_over, "counted_concessional_contributions"),
+        "32500.00"
+    );
+    let zero_relief = run(&with(
+        plain.clone(),
+        json!({"july_2026_transitional_contributions": "0.00"}),
+    ));
+    assert_eq!(
+        amount(&zero_relief, "payday_super_transitional_disregarded"),
+        "0.00"
+    );
+    assert_eq!(
+        amount(&zero_relief, "counted_concessional_contributions"),
+        "40000.00"
+    );
+    assert_eq!(amount(&zero_relief, "carry_forward_applied"), "7500.00");
+
+    // Exhausted / ineligible carry-forward (balance >= $500,000): relief still cuts excess.
+    let high_bal = run(&with(
+        plain.clone(),
+        json!({
+            "total_super_balance": "600000.00",
+            "concessional_contributions": "50000.00",
+            "july_2026_transitional_contributions": "10000.00",
+        }),
+    ));
+    assert_eq!(
+        amount(&high_bal, "payday_super_transitional_disregarded"),
+        "10000.00"
+    );
+    assert_eq!(
+        amount(&high_bal, "counted_concessional_contributions"),
+        "40000.00"
+    );
+    assert_eq!(amount(&high_bal, "carry_forward_applied"), "0.00");
+    assert_eq!(amount(&high_bal, "excess_concessional"), "7500.00");
+
+    // By-year mode with proposed contribution: $30,000 + $15,000 proposed = $45,000 gross,
+    // $10,000 qualifying relief -> $10,000 disregarded with proposal -> $35,000 counted
+    // -> draws only $2,500 of 2021-22 carry-forward (preserving $7,500 of 2021-22).
+    let rows_2026_27 = earlier(&[
+        ("2021-22", "17500"),
+        ("2022-23", "27500"),
+        ("2023-24", "27500"),
+        ("2024-25", "30000"),
+        ("2025-26", "30000"),
+    ]);
+    let by_year_no_prop = run(&with(
+        input("2026-27", "300000", "40000", rows_2026_27.clone()),
+        json!({"july_2026_transitional_contributions": "10000"}),
+    ));
+    assert_eq!(
+        amount(&by_year_no_prop, "payday_super_transitional_disregarded"),
+        "7500.00"
+    );
+    assert_eq!(amount(&by_year_no_prop, "remaining_2021_22"), "10000.00");
+    assert_eq!(amount(&by_year_no_prop, "unused_cap_2026_27"), "0.00");
+
+    let by_year_prop = run(&with(
+        input("2026-27", "300000", "30000", rows_2026_27.clone()),
+        json!({
+            "july_2026_transitional_contributions": "10000",
+            "proposed_concessional_contribution": "15000",
+        }),
+    ));
+    assert_eq!(
+        amount(&by_year_prop, "payday_super_transitional_disregarded"),
+        "0.00"
+    );
+    assert_eq!(
+        amount(
+            &by_year_prop,
+            "payday_super_transitional_disregarded_with_proposal"
+        ),
+        "10000.00"
+    );
+    assert_eq!(
+        amount(&by_year_prop, "counted_contributions_with_proposal"),
+        "35000.00"
+    );
+    assert_eq!(
+        amount(&by_year_prop, "applied_2021_22_in_2026_27"),
+        "2500.00"
+    );
+    assert_eq!(amount(&by_year_prop, "remaining_2021_22"), "7500.00");
+    assert_eq!(amount(&by_year_prop, "excess_with_proposal"), "0.00");
+
+    // By-year mode with non-zero excess_with_proposal ($30k + $25k = $55k gross; $10k relief ->
+    // $45k counted vs $42.5k available -> $2,500 excess_with_proposal, $10k carry-forward exhausted).
+    let by_year_excess = run(&with(
+        input("2026-27", "300000", "30000", rows_2026_27.clone()),
+        json!({
+            "july_2026_transitional_contributions": "10000",
+            "proposed_concessional_contribution": "25000",
+        }),
+    ));
+    assert_eq!(
+        amount(&by_year_excess, "counted_contributions_with_proposal"),
+        "45000.00"
+    );
+    assert_eq!(amount(&by_year_excess, "remaining_2021_22"), "0.00");
+    assert_eq!(amount(&by_year_excess, "excess_with_proposal"), "2500.00");
+
+    // Refusals in both plain and by-year modes: wrong year and transitional > concessional.
+    assert_eq!(
+        refused(&with(
+            plain.clone(),
+            json!({"year": "2025-26", "july_2026_transitional_contributions": "5000.00"}),
+        ))
+        .0,
+        "contribution_caps.transitional_relief_year_invalid"
+    );
+    assert_eq!(
+        refused(&with(
+            plain,
+            json!({
+                "concessional_contributions": "8000.00",
+                "july_2026_transitional_contributions": "10000.00",
+            }),
+        ))
+        .0,
+        "contribution_caps.transitional_exceeds_concessional"
+    );
+    assert_eq!(
+        refused(&with(
+            input("2024-25", "300000", "30000", earlier(&SAM)),
+            json!({"july_2026_transitional_contributions": "5000"}),
+        ))
+        .0,
+        "contribution_caps.transitional_relief_year_invalid"
+    );
+    assert_eq!(
+        refused(&with(
+            input("2026-27", "300000", "8000", rows_2026_27),
+            json!({"july_2026_transitional_contributions": "10000"}),
+        ))
+        .0,
+        "contribution_caps.transitional_exceeds_concessional"
+    );
+}

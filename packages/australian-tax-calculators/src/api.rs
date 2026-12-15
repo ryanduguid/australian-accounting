@@ -2673,6 +2673,7 @@ fn contribution_caps_by_year(v: &Value) -> Result<Value> {
     let flag = argument(v, "defined_benefit_interest", Raw)?;
     let proposed = optional(v, "proposed_concessional_contribution", Dec)?;
     let date = optional(v, "determination_date", Raw)?;
+    let transitional = optional(v, "july_2026_transitional_contributions", Dec)?;
     let given = downsizer_inputs(v)?;
     let downsizer = given.as_ref().map(|a| engine::DownsizerArgs {
         given: a.each_ref(),
@@ -2683,6 +2684,7 @@ fn contribution_caps_by_year(v: &Value) -> Result<Value> {
         defined_benefit_interest: &flag,
         determination_date: date.as_ref(),
         downsizer: downsizer.as_ref(),
+        transitional_contributions: transitional.as_ref(),
     };
     engine::contribution_caps_by_year(&a[0], &a[1], &a[2], &a[3], carry, &a[4], &a[5])
         .or_else(|e| refusal(e.code(), e.to_string()))
@@ -4328,8 +4330,9 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
         }
         "study-loan-repayment" => engine::study_loan_repayment(&a[0], &a[1], &a[2]),
         "contribution-caps" => {
-            // Optional: the determination date, and the downsizer inputs.
+            // Optional: the determination date, downsizer inputs, and 2026-27 transitional relief.
             let date = optional(v, "determination_date", Raw)?;
+            let transitional = optional(v, "july_2026_transitional_contributions", Dec)?;
             let given = downsizer_inputs(v)?;
             let downsizer = given.as_ref().map(|a| engine::DownsizerArgs {
                 given: a.each_ref(),
@@ -4344,6 +4347,7 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
                 &a[6],
                 date.as_ref(),
                 downsizer.as_ref(),
+                transitional.as_ref(),
             )
         }
         "pension-minimum" => {

@@ -5283,6 +5283,20 @@ $450,000. Table 2's later rows (the cap available each year) need each year's
 balance and are years this worksheet does not run as the current year, so the
 test checks its unused amounts and the 5-year expiry.
 
+With optional `july_2026_transitional_contributions` in `2026-27`,
+`contribution_caps` applies IT(TP)A 1997 s 291-25 (inserted by *Treasury Laws
+Amendment (Tax Reform No. 3) Act 2026*, `C2026A00112`, Schedule 6, Royal Assent
+2 December 2026, commencing 1 January 2027, read 15 December 2026): qualifying
+non-sacrificed June-quarter 2026 SG contributions (reducing the employer's
+charge percentage under item 186(2) of Sch 1 to the *Treasury Laws Amendment
+(Payday Superannuation) Act 2025*) and non-sacrificed 1 to 28 July 2026
+industrial instrument contributions for the June 2026 quarter are disregarded up
+to the excess of 2026-27 concessional contributions over the $32,500 basic
+concessional cap. `tests/contribution_caps.rs` verifies the statutory s 291-25(2)
+example ($40,000 concessional, $10,000 qualifying -> $7,500 disregarded, $32,500
+counted), the below-cap floor, carry-forward preservation, proposed-contribution
+interaction and both refusals.
+
 ## Downsizer contributions
 
 ITAA 1997 s 292-102, read on 24 November 2026 in the ATO's legal database with
@@ -8076,22 +8090,32 @@ services, which need a registered GUID, would add both; this command uses only
 the open bulk data.
 ## aml-cdd-review
 
-Read on 24 November 2026:
+Read on 15 December 2026 (updating the 24 November 2026 read to compilation 64):
 
 - *Anti-Money Laundering and Counter-Terrorism Financing Act 2006* (`C2006A00169`,
-  compilation 63, 1 October 2026): s 5 ('beneficial owner': 25% or more direct
-  or indirect ownership, or direct or indirect control), s 11 ('Meaning of
-  control': s 11(1) body corporate >50% votes, >50% qualifying issued share
-  capital, board control or financial/operating policy control; s 11(2)
-  non-body corporate board/governing body or financial/operating policy
-  control), s 26C(3)(d), s 28(2)(d), s 30(2)(b)-(c) (business-relationship
-  ongoing CDD review at a frequency appropriate to ML/TF risk and on mandatory
-  triggers including unusual behaviours that may give rise to an SMR obligation
-  under s 30(2)(b)(ii), with no fixed statutory calendar interval; excludes
-  occasional-only transactions), s 31 (simplified CDD only when risk is low,
-  s 32 does not apply and Rules requirements are met), and s 32(a)-(f)
-  (mandatory enhanced CDD, including acting-representative foreign PEPs under
-  s 32(c) and physical-presence or formation connection under s 32(d)).
+  compilation 64, `C2026C00520`, 27 November 2026, incorporating *Anti-Money
+  Laundering and Counter-Terrorism Financing Amendment Act 2026*, `C2026A00106`,
+  Schedule 3 items 1 to 13, Royal Assent 26 November 2026, commencing 27 November
+  2026): s 5 ('beneficial owner': 25% or more direct or indirect ownership, or
+  direct or indirect control; Australian and non-Australian PEP definitions for
+  designated services commenced on or after 27 November 2026 under Sch 3 items 7
+  to 13), s 11 ('Meaning of control': s 11(1) body corporate >50% votes, >50%
+  qualifying issued share capital, board control or financial/operating policy
+  control; s 11(2) non-body corporate board/governing body or financial/operating
+  policy control), s 26C(3)(d), s 28(2)(d)-(e), s 30(2)(b)-(c)
+  (business-relationship ongoing CDD review at a frequency appropriate to ML/TF
+  risk and on mandatory triggers including unusual behaviours that may give rise
+  to an SMR obligation under s 30(2)(b)(ii) and 'reasonable grounds for the
+  reporting entity to doubt' KYC adequacy or veracity under s 30(2)(c)(i) as
+  amended by Sch 3 items 3 and 4 for all business relationships regardless of
+  start date, with no fixed statutory calendar interval; excludes occasional-only
+  transactions), s 31 (simplified CDD only when risk is low, s 32 does not apply
+  and Rules requirements are met), and s 32(a)-(f) (mandatory enhanced CDD,
+  including physical-presence or formation connection under s 32(d); under Sch 3
+  items 5 and 6, acting-representative foreign PEPs are removed from s 32(c) for
+  designated services commenced on or after 27 November 2026 and remain covered
+  only for pre-27 November 2026 services, enforced via required
+  `service_commencement_date` when `acting_representative_foreign_pep` is true).
 - *Anti-Money Laundering and Counter-Terrorism Financing Rules 2025*
   (`F2025L01026`, compilation 1, 31 March 2026): s 5-2(3) (AML/CTF policies
   for ongoing CDD), s 6-7(1)-(1C) (beneficial owner CDD deemed established for

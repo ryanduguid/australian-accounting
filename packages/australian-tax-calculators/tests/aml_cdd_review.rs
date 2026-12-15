@@ -379,12 +379,21 @@ fn cdd_review_evaluates_statutory_tiers_triggers_and_s1_s3_s4_s6_regressions() {
             .contains("s 30(2)(b)(ii)")
     );
 
-    // S3 regression: acting representative foreign PEP triggers s 32(c) ECDD WITHOUT triggering Rules 6-23/6-24.
+    // S3 regression (Act No. 106 of 2026 Sch 3 items 5-6, in force 27 Nov 2026):
+    // acting representative foreign PEP triggers s 32(c) ECDD ONLY for designated
+    // services commenced before 27 November 2026, WITHOUT triggering Rules 6-23/6-24.
     let mut acting_pep = cdd_base();
     acting_pep["acting_representative_foreign_pep"] = json!(true);
     acting_pep["cadence_basis"] = json!("statutory_only");
+    assert_eq!(
+        code(&acting_pep),
+        "aml_cdd_review.service_commencement_date_required"
+    );
+
+    acting_pep["service_commencement_date"] = json!("2026-11-26");
     let res = run(&acting_pep);
     assert_eq!(res["cdd_tier"], "enhanced_mandatory");
+    assert_eq!(res["rates"]["service_commencement_date"], "2026-11-26");
     assert!(
         res["ecdd_triggers"][0]
             .as_str()
@@ -397,6 +406,44 @@ fn cdd_review_evaluates_statutory_tiers_triggers_and_s1_s3_s4_s6_regressions() {
     );
     assert_eq!(res["sow_sof_triggers"].as_array().unwrap().len(), 0);
     assert_eq!(res["immediate_review_required"], false);
+
+    // On/after 27 Nov 2026: acting representative foreign PEP alone no longer triggers s 32(c).
+    let mut acting_pep_post = acting_pep.clone();
+    acting_pep_post["service_commencement_date"] = json!("2026-11-27");
+    let res = run(&acting_pep_post);
+    assert_eq!(res["cdd_tier"], "simplified_permitted");
+    assert_eq!(res["ecdd_triggers"].as_array().unwrap().len(), 0);
+    assert_eq!(res["rates"]["service_commencement_date"], "2026-11-27");
+
+    // Both customer foreign PEP and pre-27 Nov 2026 acting foreign PEP produce one s 32(c) entry.
+    let mut both_pep = acting_pep.clone();
+    both_pep["pep_status"] = json!("foreign");
+    let res = run(&both_pep);
+    assert_eq!(res["ecdd_triggers"].as_array().unwrap().len(), 1);
+    assert!(
+        res["ecdd_triggers"][0]
+            .as_str()
+            .unwrap()
+            .contains("pre-27 November 2026")
+    );
+
+    // Pre-2026-07-01 ongoing service commencement is accepted and triggers pre-27 Nov 2026 s 32(c).
+    let mut pre_fy = acting_pep.clone();
+    pre_fy["service_commencement_date"] = json!("2025-06-30");
+    let res = run(&pre_fy);
+    assert_eq!(res["cdd_tier"], "enhanced_mandatory");
+    assert_eq!(res["rates"]["service_commencement_date"], "2025-06-30");
+
+    // Combined customer foreign PEP + acting foreign PEP on/after 27 Nov 2026: s 32(c) still fires
+    // for the customer without citing pre-27 Nov 2026 acting-representative savings.
+    let mut both_post = acting_pep_post.clone();
+    both_post["pep_status"] = json!("foreign");
+    let res = run(&both_post);
+    assert_eq!(res["cdd_tier"], "enhanced_mandatory");
+    assert_eq!(res["ecdd_triggers"].as_array().unwrap().len(), 1);
+    let trig = res["ecdd_triggers"][0].as_str().unwrap();
+    assert!(trig.contains("s 32(c)"));
+    assert!(!trig.contains("pre-27 November 2026"));
 
     // S4 regression: high risk alone (non-PEP, non-VA-cash) yields conditional_on_relevance under Rule 6-21,
     // not unconditional mandatory SoW + SoF.
@@ -475,6 +522,13 @@ fn cdd_review_evaluates_statutory_tiers_triggers_and_s1_s3_s4_s6_regressions() {
         res["immediate_review_triggers"].as_array().unwrap().len(),
         4
     );
+    assert!(
+        res["immediate_review_triggers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|t| t.as_str().unwrap().contains("reasonable grounds to doubt"))
+    );
     assert_eq!(res["cadence_is_statutory"], false);
     assert_eq!(res["review_interval_months"], 6);
     assert_eq!(res["next_periodic_review_date"], "2027-02-28");
@@ -524,6 +578,17 @@ fn cdd_review_scope_and_top_level_refuse_invalid_and_inconsistent_inputs() {
     let mut bad_date = cdd_base();
     bad_date["last_cdd_date"] = json!("2026-02-29");
     assert_eq!(code(&bad_date), "input.date_invalid");
+
+    let mut bad_commence = cdd_base();
+    bad_commence["service_commencement_date"] = json!("2026-02-29");
+    assert_eq!(code(&bad_commence), "input.date_invalid");
+
+    let mut after_period = cdd_base();
+    after_period["service_commencement_date"] = json!("2027-07-01");
+    assert_eq!(
+        code(&after_period),
+        "aml_cdd_review.service_commencement_date_after_period"
+    );
 
     let mut bad_risk = cdd_base();
     bad_risk["customer_risk"] = json!("extreme");
