@@ -602,6 +602,10 @@ pub fn result(uri: &str) -> Result<Value, ResourceError> {
 }
 
 #[cfg(test)]
+#[path = "rate_id.rs"]
+mod rate_id;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::path::PathBuf;
@@ -882,6 +886,30 @@ mod tests {
         ] {
             assert!(!format!("{err:?}").is_empty());
             assert_eq!(error_message(err), msg);
+        }
+    }
+
+    #[test]
+    fn rate_id_extractor_decodes_json_escapes_and_rejects_bad_ids() {
+        assert_eq!(
+            rate_id::extract_id(r#"{"id":"a\u002db"}"#).as_deref(),
+            Ok("a-b")
+        );
+        assert_eq!(
+            rate_id::extract_id(r#"{"nested":{"id":"ignored"},"id":"top-level"}"#).as_deref(),
+            Ok("top-level")
+        );
+        for bad in [
+            "{not json",
+            r#"{"nested":{"id":"only-nested"}}"#,
+            r#"{"id":123}"#,
+            r#"{"id":""}"#,
+            r#"{"id":"-lead"}"#,
+            r#"{"id":"trail-"}"#,
+            r#"{"id":"double--dash"}"#,
+            r#"{"id":"Upper"}"#,
+        ] {
+            assert!(rate_id::extract_id(bad).is_err(), "must reject {bad}");
         }
     }
 }
