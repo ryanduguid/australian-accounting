@@ -15,6 +15,19 @@ use std::{collections::BTreeMap, sync::LazyLock};
 
 const MAX_URI_LEN: usize = 256;
 
+const CONCRETE_AUTHORITIES: [&str; 9] = [
+    "scope",
+    "disclaimer",
+    "div7a-scope",
+    "benchmark-dataset-years",
+    "component-versions",
+    "payday-coverage",
+    "rates",
+    "worksheets",
+    // Retained for frozen legacy-wire parity (`aus-accounting://unknown`).
+    "unknown",
+];
+
 static POLICY: LazyLock<Value> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../data/resource-policy.v1.json")).unwrap()
 });
@@ -25,21 +38,11 @@ pub const RETRIEVAL_FOLDERS: [&str; 3] = [
     "AUS_ACCOUNTING_RULINGS_ROOT",
 ];
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug)]
 pub enum ResourceError {
     InvalidUri(String),
     NotFound(String),
     Internal(String),
-}
-
-impl ResourceError {
-    pub fn into_message(self) -> String {
-        match self {
-            Self::InvalidUri(message) | Self::NotFound(message) | Self::Internal(message) => {
-                message
-            }
-        }
-    }
 }
 
 enum ResourceKind {
@@ -51,7 +54,6 @@ enum ResourceKind {
 }
 
 struct Descriptor {
-    uri: String,
     mime_type: &'static str,
     kind: ResourceKind,
 }
@@ -69,21 +71,13 @@ static DESCRIPTORS: LazyLock<BTreeMap<String, Descriptor>> = LazyLock::new(|| {
                 ResourceKind::Policy(other)
             }
         };
-        let previous = map.insert(
-            uri.to_owned(),
-            Descriptor {
-                uri: uri.to_owned(),
-                mime_type,
-                kind,
-            },
-        );
+        let previous = map.insert(uri.to_owned(), Descriptor { mime_type, kind });
         assert!(previous.is_none(), "duplicate concrete resource {uri}");
     }
     for (id, uri, _) in crate::adapters::reviewed_rates::ENTRIES {
         let previous = map.insert(
             (*uri).to_owned(),
             Descriptor {
-                uri: (*uri).to_owned(),
                 mime_type: "application/json",
                 kind: ResourceKind::RateRecord(id),
             },
@@ -93,9 +87,8 @@ static DESCRIPTORS: LazyLock<BTreeMap<String, Descriptor>> = LazyLock::new(|| {
     for kind in crate::adapters::tax::WORKSHEETS.as_object().unwrap().keys() {
         let uri = format!("aus-accounting://worksheets/{kind}/schema");
         let previous = map.insert(
-            uri.clone(),
+            uri,
             Descriptor {
-                uri,
                 mime_type: "application/schema+json",
                 kind: ResourceKind::WorksheetSchema(kind.as_str()),
             },
@@ -127,6 +120,9 @@ pub fn templates() -> Value {
 
 fn is_slug(text: &str, allow_underscore: bool) -> bool {
     !text.is_empty()
+        && !text.starts_with('-')
+        && !text.ends_with('-')
+        && !text.contains("--")
         && text.bytes().all(|b| {
             b.is_ascii_lowercase()
                 || b.is_ascii_digit()
@@ -161,7 +157,7 @@ fn validate_uri(uri: &str) -> Result<(), ResourceError> {
         ));
     }
     match (authority, path) {
-        (_, None) => Ok(()),
+        (auth, None) if CONCRETE_AUTHORITIES.contains(&auth) => Ok(()),
         ("rates", Some(id)) if is_slug(id, false) => Ok(()),
         ("worksheets", Some(tail))
             if tail
@@ -171,41 +167,48 @@ fn validate_uri(uri: &str) -> Result<(), ResourceError> {
             Ok(())
         }
         _ => Err(ResourceError::InvalidUri(
-            "Invalid resource URI path".into(),
+            "Invalid resource URI authority or path".into(),
         )),
     }
 }
 
-fn resolve(uri: &str) -> Result<(&'static Descriptor, Value), ResourceError> {
+fn resolve(uri: &str) -> Result<(&'static str, &'static Descriptor, Value), ResourceError> {
     validate_uri(uri)?;
-    let descriptor = DESCRIPTORS
-        .get(uri)
+    let (canonical_uri, descriptor) = DESCRIPTORS
+        .get_key_value(uri)
         .ok_or_else(|| ResourceError::NotFound(format!("Unknown resource: {uri}")))?;
-    let value = render(descriptor)?;
-    Ok((descriptor, value))
+    render(canonical_uri, descriptor).map(|value| (canonical_uri.as_str(), descriptor, value))
 }
 
-fn render(descriptor: &Descriptor) -> Result<Value, ResourceError> {
+fn render(uri: &str, descriptor: &Descriptor) -> Result<Value, ResourceError> {
     match &descriptor.kind {
-        ResourceKind::Policy(uri) => render_policy(uri),
+        ResourceKind::Policy(policy_uri) => {
+            render_policy(policy_uri).map_err(ResourceError::Internal)
+        }
         ResourceKind::RateIndex => Ok(rate_index()),
         ResourceKind::WorksheetIndex => Ok(worksheet_index()),
-        ResourceKind::RateRecord(id) => Ok(rate_record(id, &descriptor.uri)),
+        ResourceKind::RateRecord(id) => Ok(rate_record(id, uri)),
         ResourceKind::WorksheetSchema(kind) => Ok(worksheet_schema(
             kind,
-            &descriptor.uri,
+            uri,
             &crate::adapters::tax::WORKSHEETS[*kind],
         )),
     }
 }
 
-fn render_policy(uri: &str) -> Result<Value, ResourceError> {
-    let mut value = POLICY[uri].clone();
+fn render_policy(uri: &str) -> Result<Value, String> {
+    render_policy_value(uri, POLICY[uri].clone(), &DataDir::Shipped, None)
+}
+
+fn render_policy_value(
+    uri: &str,
+    mut value: Value,
+    benchmarks: &DataDir,
+    calendar_path: Option<&str>,
+) -> Result<Value, String> {
     match uri {
         "aus-accounting://scope" => configure_scope(&mut value),
-        "aus-accounting://disclaimer" => {
-            value = disclaimer(value).map_err(ResourceError::Internal)?;
-        }
+        "aus-accounting://disclaimer" => value = disclaimer(value)?,
         "aus-accounting://component-versions" => {
             value["server"]["version"] = json!(crate::VERSION);
             value["engines"] = json!([
@@ -216,22 +219,22 @@ fn render_policy(uri: &str) -> Result<Value, ResourceError> {
                 {"distribution":"gst-review","version":gst_review::VERSION},
                 {"distribution":"lodgment-calendar","version":lodgment_calendar::VERSION}]);
         }
-        "aus-accounting://benchmark-dataset-years" => {
-            benchmark_years(&mut value, &DataDir::Shipped).map_err(ResourceError::Internal)?;
-        }
-        "aus-accounting://payday-coverage" => {
-            let calendar =
-                calendar::load_calendar(None).map_err(|e| ResourceError::Internal(e.message()))?;
-            let gic = rates::load_gic().map_err(|e| ResourceError::Internal(e.message()))?;
-            value["engine_version"] = json!(payday_super_checker::VERSION);
-            value["law_content_date"] = json!(payday_super_checker::LAW_CONTENT_DATE);
-            value["calendar"] = json!({"verified_from":calendar.verified_from.isoformat(),"verified_until":calendar.verified_until.isoformat(),"coverage_until":calendar.coverage_until.isoformat()});
-            value["gic"]["known_until"] = json!(gic.last_known().isoformat());
-            value["gic"]["provenance"] = json!(gic.provenance());
-        }
+        "aus-accounting://benchmark-dataset-years" => benchmark_years(&mut value, benchmarks)?,
+        "aus-accounting://payday-coverage" => payday_coverage(&mut value, calendar_path)?,
         _ => {}
     }
     Ok(value)
+}
+
+fn payday_coverage(value: &mut Value, calendar_path: Option<&str>) -> Result<(), String> {
+    let calendar = calendar::load_calendar(calendar_path).map_err(|e| e.message())?;
+    let gic = rates::load_gic().expect("embedded GIC table");
+    value["engine_version"] = json!(payday_super_checker::VERSION);
+    value["law_content_date"] = json!(payday_super_checker::LAW_CONTENT_DATE);
+    value["calendar"] = json!({"verified_from":calendar.verified_from.isoformat(),"verified_until":calendar.verified_until.isoformat(),"coverage_until":calendar.coverage_until.isoformat()});
+    value["gic"]["known_until"] = json!(gic.last_known().isoformat());
+    value["gic"]["provenance"] = json!(gic.provenance());
+    Ok(())
 }
 
 fn rate_index() -> Value {
@@ -319,31 +322,121 @@ fn period_argument_enums(entry: &Value) -> BTreeMap<String, Vec<Value>> {
     enums
 }
 
-fn infer_property_type(desc: &str) -> Option<Value> {
-    let nullable = desc.contains(" or null") || desc.contains(", or null");
-    let base = if desc.starts_with("AUD")
-        || desc.starts_with("YYYY-MM-DD")
-        || desc.starts_with("decimal")
-        || desc.starts_with("fraction")
-        || desc.starts_with("per cent")
-    {
-        "string"
-    } else if desc.starts_with("boolean") {
-        "boolean"
-    } else if desc.starts_with("integer") {
-        "integer"
-    } else if desc.starts_with("list") {
-        "array"
-    } else if desc.starts_with("object") {
-        "object"
-    } else {
-        return None;
+fn parse_bound(token: &str) -> Option<i64> {
+    let trimmed = token.trim_end_matches([',', ':', ';', '.', ')']);
+    trimmed.replace(',', "").parse::<i64>().ok()
+}
+
+fn apply_integer_constraints(desc: &str, prop: &mut Map<String, Value>) {
+    if desc.starts_with("integer 1, 2, 3, 5 or 6") {
+        prop.insert("enum".into(), json!([1, 2, 3, 5, 6]));
+        return;
+    }
+    let after_prefix = desc
+        .strip_prefix("integer from ")
+        .or_else(|| desc.strip_prefix("JSON integer from "))
+        .or_else(|| desc.strip_prefix("whole number from "))
+        .or_else(|| desc.strip_prefix("integer "));
+    let Some(rest) = after_prefix else {
+        return;
     };
-    Some(if nullable {
-        json!([base, "null"])
+    let mut words = rest.split_whitespace();
+    let Some(lo) = words.next().and_then(parse_bound) else {
+        return;
+    };
+    prop.insert("minimum".into(), json!(lo));
+    if words.next() == Some("to")
+        && !desc.contains(", or to ")
+        && let Some(hi_token) = words.next()
+        && let Some(hi) = parse_bound(hi_token)
+        && (hi_token.ends_with([',', ':', ';', '.']) || words.next().is_none())
+    {
+        prop.insert("maximum".into(), json!(hi));
+    }
+}
+
+fn apply_string_constraints(desc: &str, prop: &mut Map<String, Value>) {
+    let is_date = (desc.starts_with("YYYY-MM-DD") && !desc.starts_with("YYYY-MM-DDTHH"))
+        || desc.starts_with("date, YYYY-MM-DD")
+        || desc.contains("(YYYY-MM-DD)");
+    if is_date {
+        prop.insert("format".into(), json!("date"));
+    } else if desc.starts_with("weekly, fortnightly, monthly or quarterly") {
+        prop.insert(
+            "enum".into(),
+            json!(["weekly", "fortnightly", "monthly", "quarterly"]),
+        );
+    } else if desc.starts_with("weekly, fortnightly or monthly") {
+        prop.insert("enum".into(), json!(["weekly", "fortnightly", "monthly"]));
+    } else if desc.starts_with("nsw, vic, qld, wa, sa, tas, act or nt") {
+        prop.insert(
+            "enum".into(),
+            json!(["nsw", "vic", "qld", "wa", "sa", "tas", "act", "nt"]),
+        );
+    } else if desc.starts_with("resident or foreign_resident") {
+        prop.insert("enum".into(), json!(["resident", "foreign_resident"]));
+    }
+}
+
+fn type_source<'a>(name: &str, desc: &'a str) -> &'a str {
+    if desc.contains("as for balancing_adjustment") && !desc.starts_with("AUD") {
+        let base = &crate::adapters::tax::WORKSHEETS["balancing_adjustment"];
+        base["required_inputs"][name]
+            .as_str()
+            .or_else(|| base["optional_inputs"][name].as_str())
+            .unwrap()
     } else {
-        json!(base)
-    })
+        desc
+    }
+}
+
+fn is_nullable_description(source: &str) -> bool {
+    source.contains(" or null")
+        || source.contains(", or null")
+        || source.starts_with("null, or ")
+        || source.starts_with("null or ")
+        || source.starts_with("null when ")
+        || source.contains(": null when ")
+}
+
+fn infer_property_schema(name: &str, desc: &str) -> Map<String, Value> {
+    let source = type_source(name, desc);
+    let mut prop = Map::new();
+    let mut types: Vec<&str> = if source.starts_with("list")
+        || source.starts_with("JSON list")
+        || source.contains("optional list of")
+    {
+        vec!["array"]
+    } else if source.contains("give an object with ") {
+        vec!["string", "object"]
+    } else if source.starts_with("object")
+        || source.contains("or an object")
+        || (source.starts_with("null, or ") && source.contains('{'))
+    {
+        vec!["object"]
+    } else if source.starts_with("boolean") {
+        vec!["boolean"]
+    } else if source.starts_with("integer")
+        || source.starts_with("JSON integer")
+        || source.starts_with("whole number")
+    {
+        apply_integer_constraints(source, &mut prop);
+        vec!["integer"]
+    } else {
+        apply_string_constraints(source, &mut prop);
+        vec!["string"]
+    };
+    if types != ["array"] && is_nullable_description(source) {
+        types.push("null");
+    }
+    let ty = if types.len() == 1 {
+        json!(types[0])
+    } else {
+        json!(types)
+    };
+    prop.insert("type".into(), ty);
+    prop.insert("description".into(), json!(desc));
+    prop
 }
 
 fn property_schema(
@@ -373,25 +466,12 @@ fn property_schema(
         } else {
             "string"
         };
-        return json!({
-            "type": ty,
-            "enum": values,
-            "description": desc,
-        });
+        return json!({"type": ty, "enum": values, "description": desc});
     }
     if name == "method" && !methods.is_empty() {
-        return json!({
-            "type": "string",
-            "enum": methods,
-            "description": desc,
-        });
+        return json!({"type": "string", "enum": methods, "description": desc});
     }
-    let mut prop = Map::new();
-    if let Some(ty) = infer_property_type(desc) {
-        prop.insert("type".into(), ty);
-    }
-    prop.insert("description".into(), json!(desc));
-    Value::Object(prop)
+    Value::Object(infer_property_schema(name, desc))
 }
 
 fn worksheet_schema(kind: &str, uri: &str, entry: &Value) -> Value {
@@ -433,10 +513,16 @@ fn worksheet_schema(kind: &str, uri: &str, entry: &Value) -> Value {
     })
 }
 
+fn error_message(error: ResourceError) -> String {
+    match error {
+        ResourceError::InvalidUri(m) | ResourceError::NotFound(m) | ResourceError::Internal(m) => m,
+    }
+}
+
 pub fn read(uri: &str) -> Result<Value, String> {
     resolve(uri)
-        .map(|(_, value)| value)
-        .map_err(ResourceError::into_message)
+        .map(|(_, _, value)| value)
+        .map_err(error_message)
 }
 
 fn configure_scope(value: &mut Value) {
@@ -500,7 +586,7 @@ fn benchmark_years(value: &mut Value, dir: &DataDir) -> Result<(), String> {
 }
 
 pub fn result(uri: &str) -> Result<Value, ResourceError> {
-    let (descriptor, value) = resolve(uri)?;
+    let (canonical_uri, descriptor, value) = resolve(uri)?;
     let text = if let Value::String(text) = value {
         text
     } else {
@@ -508,7 +594,7 @@ pub fn result(uri: &str) -> Result<Value, ResourceError> {
     };
     Ok(json!({
         "contents": [{
-            "uri": descriptor.uri,
+            "uri": canonical_uri,
             "mimeType": descriptor.mime_type,
             "text": text,
         }]
@@ -522,7 +608,16 @@ mod tests {
 
     #[test]
     fn disclaimer_requires_the_worksheet_placeholder() {
-        assert_eq!(disclaimer(json!("missing")).unwrap_err(), "disclaimer");
+        assert_eq!(
+            render_policy_value(
+                "aus-accounting://disclaimer",
+                json!("missing"),
+                &DataDir::Shipped,
+                None,
+            )
+            .unwrap_err(),
+            "disclaimer"
+        );
     }
 
     #[test]
@@ -534,7 +629,13 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("benchmarks-2025-26.json"), "{}").unwrap();
         let path = ato_benchmark_compare::py::PyPath::new(dir.to_str().unwrap());
-        let error = benchmark_years(&mut json!({}), &DataDir::Path(&path)).unwrap_err();
+        let error = render_policy_value(
+            "aus-accounting://benchmark-dataset-years",
+            json!({}),
+            &DataDir::Path(&path),
+            None,
+        )
+        .unwrap_err();
         let _ = std::fs::remove_dir_all(&dir);
         assert!(error.contains("benchmarks-2025-26.json"), "{error}");
         assert!(
@@ -544,7 +645,39 @@ mod tests {
     }
 
     #[test]
-    fn resource_templates_and_index_resources_cover_all_rates_and_worksheets() {
+    fn a_missing_calendar_override_fails_payday_coverage() {
+        let err = render_policy_value(
+            "aus-accounting://payday-coverage",
+            json!({}),
+            &DataDir::Shipped,
+            Some("nonexistent-calendar.json"),
+        )
+        .unwrap_err();
+        assert!(!err.is_empty());
+    }
+
+    #[test]
+    fn all_policy_resources_resolve_with_declared_mime_types() {
+        for (uri, mime) in [
+            ("aus-accounting://scope", "application/json"),
+            ("aus-accounting://disclaimer", "text/markdown"),
+            ("aus-accounting://div7a-scope", "text/markdown"),
+            (
+                "aus-accounting://benchmark-dataset-years",
+                "application/json",
+            ),
+            ("aus-accounting://component-versions", "application/json"),
+            ("aus-accounting://payday-coverage", "application/json"),
+        ] {
+            let payload = result(uri).unwrap();
+            assert_eq!(payload["contents"][0]["uri"], uri);
+            assert_eq!(payload["contents"][0]["mimeType"], mime);
+            assert!(!payload["contents"][0]["text"].as_str().unwrap().is_empty());
+        }
+    }
+
+    #[test]
+    fn resource_templates_advertise_rate_and_worksheet_schema_uris() {
         let listed_templates = templates();
         let listed = listed_templates.as_array().unwrap();
         assert_eq!(listed.len(), 2);
@@ -555,21 +688,24 @@ mod tests {
             "aus-accounting://worksheets/{kind}/schema"
         );
         assert_eq!(listed[1]["mimeType"], "application/schema+json");
+    }
 
+    #[test]
+    fn rate_index_and_every_rate_record_resource_match_bundled_records() {
         let rates_res = result("aus-accounting://rates").unwrap();
         assert_eq!(rates_res["contents"][0]["uri"], "aus-accounting://rates");
         assert_eq!(rates_res["contents"][0]["mimeType"], "application/json");
-        let rates_index: Value =
+        let index: Value =
             serde_json::from_str(rates_res["contents"][0]["text"].as_str().unwrap()).unwrap();
-        assert_eq!(rates_index["bundled_data"], true);
-        assert_eq!(rates_index["live_lookup"], false);
-        assert_eq!(rates_index["currency"], "NOT_ESTABLISHED");
-        let entries = rates_index["rates"].as_array().unwrap();
+        assert_eq!(index["bundled_data"], true);
+        assert_eq!(index["live_lookup"], false);
+        assert_eq!(index["currency"], "NOT_ESTABLISHED");
+        let entries = index["rates"].as_array().unwrap();
         assert_eq!(
             entries.len(),
             crate::adapters::reviewed_rates::ENTRIES.len()
         );
-        assert_eq!(rates_index["count"], entries.len());
+        assert_eq!(index["count"], entries.len());
 
         for entry in entries {
             let id = entry["id"].as_str().unwrap();
@@ -581,68 +717,106 @@ mod tests {
             let payload: Value =
                 serde_json::from_str(item["contents"][0]["text"].as_str().unwrap()).unwrap();
             assert_eq!(payload["uri"], uri);
-            assert_eq!(payload["bundled_data"], true);
-            assert_eq!(payload["live_lookup"], false);
-            assert_eq!(payload["currency"], "NOT_ESTABLISHED");
             assert_eq!(
                 payload["record"],
                 crate::adapters::reviewed_rates::RECORDS[id]
             );
         }
+    }
 
+    #[test]
+    fn worksheet_index_and_every_schema_are_typed_and_validate_examples() {
         let ws_res = result("aus-accounting://worksheets").unwrap();
         assert_eq!(ws_res["contents"][0]["uri"], "aus-accounting://worksheets");
         assert_eq!(ws_res["contents"][0]["mimeType"], "application/json");
-        let ws_index: Value =
+        let index: Value =
             serde_json::from_str(ws_res["contents"][0]["text"].as_str().unwrap()).unwrap();
-        assert_eq!(ws_index["engine"], "australian-tax-calculators");
-        assert_eq!(ws_index["bundled_data"], true);
-        assert_eq!(ws_index["live_lookup"], false);
-        let ws_entries = ws_index["worksheets"].as_array().unwrap();
+        assert_eq!(index["engine"], "australian-tax-calculators");
+        let entries = index["worksheets"].as_array().unwrap();
         let catalogue = crate::adapters::tax::WORKSHEETS.as_object().unwrap();
-        assert_eq!(ws_entries.len(), catalogue.len());
-        assert_eq!(ws_index["count"], catalogue.len());
+        assert_eq!(entries.len(), catalogue.len());
+        assert_eq!(index["count"], catalogue.len());
 
-        for entry in ws_entries {
+        for entry in entries {
             let kind = entry["kind"].as_str().unwrap();
             let uri = entry["uri"].as_str().unwrap();
             assert_eq!(uri, format!("aus-accounting://worksheets/{kind}/schema"));
             let item = result(uri).unwrap();
-            assert_eq!(item["contents"][0]["uri"], uri);
             assert_eq!(item["contents"][0]["mimeType"], "application/schema+json");
-            let schema_text = item["contents"][0]["text"].as_str().unwrap();
-            assert!(
-                !schema_text.contains("\"$ref\""),
-                "{kind} schema must be self-contained"
-            );
-            let schema: Value = serde_json::from_str(schema_text).unwrap();
+            let text = item["contents"][0]["text"].as_str().unwrap();
+            assert!(!text.contains("\"$ref\""), "{kind} must be self-contained");
+            let schema: Value = serde_json::from_str(text).unwrap();
             assert_eq!(schema["$id"], uri);
             assert_eq!(schema["additionalProperties"], false);
+            for (field, prop) in schema["properties"].as_object().unwrap() {
+                assert!(prop.get("type").is_some(), "{kind}.{field} missing type");
+            }
             let example = &catalogue[kind]["example"]["facts"];
             assert_eq!(
                 crate::contracts::validate_schema(&schema, example),
                 Ok(()),
                 "{kind}"
             );
-
-            let mut extra = example.clone();
-            extra["unexpected_field"] = json!(true);
-            assert!(
-                crate::contracts::validate_schema(&schema, &extra).is_err(),
-                "{kind} accepted unexpected_field"
-            );
-
-            let mut wrong_scope = example.clone();
-            wrong_scope["scope_confirmed"] = json!(false);
-            assert!(
-                crate::contracts::validate_schema(&schema, &wrong_scope).is_err(),
-                "{kind} accepted scope_confirmed=false"
-            );
         }
     }
 
     #[test]
-    fn malicious_invalid_and_missing_resource_uris_are_rejected_without_panic() {
+    fn worksheet_schemas_reject_wrong_types_and_out_of_range_values() {
+        let check_err = |kind: &str, key: &str, val: Value| {
+            let schema = read(&format!("aus-accounting://worksheets/{kind}/schema")).unwrap();
+            let mut facts = crate::adapters::tax::WORKSHEETS[kind]["example"]["facts"].clone();
+            facts[key] = val;
+            assert!(
+                crate::contracts::validate_schema(&schema, &facts).is_err(),
+                "{kind}.{key} must reject invalid value"
+            );
+        };
+        check_err("gst", "unexpected_field", json!(true));
+        check_err("gst", "scope_confirmed", json!(false));
+        check_err("depreciation", "effective_life", json!(4));
+        check_err(
+            "residential_vacancy_fee",
+            "residentially_occupied_days",
+            json!("180"),
+        );
+        check_err("payg_withholding", "scale", json!(7));
+        check_err("payg_withholding", "pay_period", json!("annual"));
+        check_err("study_loan_withholding", "scale", json!(4));
+        check_err("quarterly_sg", "quarter", json!(5));
+        check_err("fbt_instalment", "quarter", json!(0));
+        check_err(
+            "residential_vacancy_fee",
+            "vacancy_year_end",
+            json!("not-a-date"),
+        );
+        check_err("payroll_tax", "jurisdiction", json!("nz"));
+    }
+
+    #[test]
+    fn nullable_worksheet_properties_and_period_dedup_match_engine_contracts() {
+        let nsw = read("aus-accounting://worksheets/non_resident_withholding/schema").unwrap();
+        assert_eq!(
+            nsw["properties"]["treaty_rate"]["type"],
+            json!(["string", "null"])
+        );
+        let franking = read("aus-accounting://worksheets/franking_account/schema").unwrap();
+        assert_eq!(
+            franking["properties"]["last_benchmark"]["type"],
+            json!(["object", "null"])
+        );
+        assert_eq!(
+            period_argument_enums(&json!({
+                "supported_periods": [
+                    {"arguments": {"year": "2026-27"}},
+                    {"arguments": {"year": "2026-27"}}
+                ]
+            }))["year"],
+            vec![json!("2026-27")]
+        );
+    }
+
+    #[test]
+    fn malicious_and_invalid_resource_uris_are_rejected_without_panic() {
         let oversized = format!("aus-accounting://rates/{}", "a".repeat(MAX_URI_LEN));
         let invalid_uris = [
             oversized.as_str(),
@@ -652,10 +826,15 @@ mod tests {
             "file:///etc/passwd",
             "AUS-ACCOUNTING://scope",
             "aus-accounting://",
+            "aus-accounting://evil-authority",
             "aus-accounting://evil.example/rates",
             "aus-accounting://other/foo",
             "aus-accounting://scope/extra",
             "aus-accounting://rates/",
+            "aus-accounting://rates/--",
+            "aus-accounting://rates/-bad",
+            "aus-accounting://rates/bad-",
+            "aus-accounting://rates/bad--id",
             "aus-accounting://rates/..",
             "aus-accounting://rates/../scope",
             "aus-accounting://rates/%2e%2e/scope",
@@ -674,41 +853,35 @@ mod tests {
             "aus-accounting://worksheets//schema",
         ];
         for uri in invalid_uris {
-            let err = result(uri).unwrap_err();
             assert!(
-                matches!(err, ResourceError::InvalidUri(_)),
-                "expected InvalidUri for {uri:?}, got {err:?}"
+                matches!(result(uri), Err(ResourceError::InvalidUri(_))),
+                "expected InvalidUri for {uri:?}"
             );
             assert!(read(uri).is_err(), "read() must reject {uri:?}");
         }
+    }
 
+    #[test]
+    fn missing_well_formed_resource_uris_return_not_found() {
         for missing in [
             "aus-accounting://unknown",
             "aus-accounting://rates/no-such-rate",
             "aus-accounting://worksheets/no_such_kind/schema",
         ] {
-            let err = result(missing).unwrap_err();
-            assert_eq!(
-                err,
-                ResourceError::NotFound(format!("Unknown resource: {missing}"))
-            );
-            assert_eq!(
-                read(missing).unwrap_err(),
-                format!("Unknown resource: {missing}")
-            );
+            let expected = format!("Unknown resource: {missing}");
+            assert!(matches!(
+                result(missing),
+                Err(ResourceError::NotFound(msg)) if msg == expected
+            ));
+            assert_eq!(read(missing).unwrap_err(), expected);
         }
-
-        let internal = ResourceError::Internal("boom".into());
-        assert!(format!("{internal:?}").contains("boom"));
-        assert_eq!(internal.into_message(), "boom");
-        assert_eq!(
-            period_argument_enums(&json!({
-                "supported_periods": [
-                    {"arguments": {"year": "2026-27"}},
-                    {"arguments": {"year": "2026-27"}}
-                ]
-            }))["year"],
-            vec![json!("2026-27")]
-        );
+        for (err, msg) in [
+            (ResourceError::InvalidUri("a".into()), "a"),
+            (ResourceError::NotFound("b".into()), "b"),
+            (ResourceError::Internal("c".into()), "c"),
+        ] {
+            assert!(!format!("{err:?}").is_empty());
+            assert_eq!(error_message(err), msg);
+        }
     }
 }

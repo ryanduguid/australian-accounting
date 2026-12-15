@@ -43,12 +43,13 @@ pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
         .as_array_mut()
         .unwrap()
         .push(json!("itr_label"));
+    let covered_years = crate::adapters::reviewed_rates::covered_years().join(" and ");
     let resources = catalogue["resources"].as_array_mut().expect("resources");
     resources.push(json!({
         "name": "rates",
         "title": "Reviewed ATO rate and threshold index",
         "uri": "aus-accounting://rates",
-        "description": "Index of all bundled, reviewed ATO rate and threshold records (2025-26 and 2026-27) with title, unit, period, source URL, retrieval date and canonical aus-accounting://rates/{id} URI. Point-in-time copies, not a live lookup; use get_reviewed_rate for date-gated applicability checks.",
+        "description": format!("Index of all bundled, reviewed ATO rate and threshold records ({covered_years}) with title, unit, period, source URL, retrieval date and canonical aus-accounting://rates/{{id}} URI. Point-in-time copies, not a live lookup; use get_reviewed_rate for date-gated applicability checks."),
         "mimeType": "application/json"
     }));
     resources.push(json!({

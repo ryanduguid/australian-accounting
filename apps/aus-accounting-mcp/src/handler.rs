@@ -32,12 +32,10 @@ fn resource_error(error: crate::resources::ResourceError, uri: &str) -> ErrorDat
     }
 }
 
-fn decode_read_resource(value: Value) -> Result<ReadResourceResponse, ErrorData> {
-    serde_json::from_value::<ReadResourceResult>(value)
-        .map(Into::into)
-        .map_err(|error| {
-            ErrorData::internal_error(format!("Invalid resource payload: {error}"), None)
-        })
+fn decode_response<T: serde::de::DeserializeOwned>(value: Value) -> Result<T, ErrorData> {
+    serde_json::from_value(value).map_err(|error| {
+        ErrorData::internal_error(format!("Invalid resource payload: {error}"), None)
+    })
 }
 
 fn server_info() -> ServerConfig {
@@ -216,10 +214,7 @@ impl ServerHandler for SessionServer {
         _: Option<PaginatedRequestParams>,
         context: RequestContext<RoleServer>,
     ) -> Result<ListResourcesResult, ErrorData> {
-        Ok(serde_json::from_value(
-            self.envelope(json!({"resources":CATALOGUE["resources"]}), &context),
-        )
-        .unwrap())
+        decode_response(self.envelope(json!({"resources":CATALOGUE["resources"]}), &context))
     }
     async fn read_resource(
         &self,
@@ -228,18 +223,17 @@ impl ServerHandler for SessionServer {
     ) -> Result<ReadResourceResponse, ErrorData> {
         let result = crate::resources::result(&request.uri)
             .map_err(|error| resource_error(error, &request.uri))?;
-        decode_read_resource(self.envelope(result, &context))
+        decode_response::<ReadResourceResult>(self.envelope(result, &context)).map(Into::into)
     }
     async fn list_resource_templates(
         &self,
         _: Option<PaginatedRequestParams>,
         context: RequestContext<RoleServer>,
     ) -> Result<ListResourceTemplatesResult, ErrorData> {
-        Ok(serde_json::from_value(self.envelope(
+        decode_response(self.envelope(
             json!({"resourceTemplates": crate::resources::templates()}),
             &context,
         ))
-        .unwrap())
     }
     async fn list_prompts(
         &self,
@@ -492,12 +486,13 @@ mod tests {
         assert_eq!(internal.code, ErrorCode::INTERNAL_ERROR);
         assert_eq!(internal.data, None);
 
-        let ok = super::decode_read_resource(json!({
+        let ok = super::decode_response::<ReadResourceResult>(json!({
             "contents": [{"uri": "aus-accounting://rates", "mimeType": "application/json", "text": "{}"}]
         }));
         assert!(ok.is_ok());
 
-        let bad = super::decode_read_resource(json!({"contents": "not-a-list"})).unwrap_err();
+        let bad = super::decode_response::<ReadResourceResult>(json!({"contents": "not-a-list"}))
+            .unwrap_err();
         assert_eq!(bad.code, ErrorCode::INTERNAL_ERROR);
     }
 }
