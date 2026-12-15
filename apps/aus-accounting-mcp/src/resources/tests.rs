@@ -274,8 +274,8 @@ fn gst_credit_time_limit_tax_invoice_held_from_accepts_date_and_not_held() {
 #[test]
 fn contribution_caps_accepts_earlier_contributions_without_unused_cap() {
     let schema = read("aus-accounting://worksheets/contribution_caps/schema").unwrap();
-    let mut facts =
-        crate::adapters::tax::WORKSHEETS["contribution_caps"]["example"]["facts"].clone();
+    let example = &crate::adapters::tax::WORKSHEETS["contribution_caps"]["example"]["facts"];
+    let mut facts = example.clone();
     let start_year: i32 = facts["year"].as_str().unwrap()[..4].parse().unwrap();
     let earlier: Vec<Value> = ((start_year - 5)..start_year)
         .map(|y| {
@@ -292,6 +292,9 @@ fn contribution_caps_accepts_earlier_contributions_without_unused_cap() {
     assert!(crate::contracts::validate_schema(&schema, &facts).is_err());
 
     facts["earlier_concessional_contributions"] = Value::Array(earlier);
+    assert!(crate::contracts::validate_schema(&schema, &facts).is_err());
+    assert!(evaluate_live("contribution_caps", &facts).is_err());
+
     facts["defined_benefit_interest"] = json!(false);
     assert_eq!(crate::contracts::validate_schema(&schema, &facts), Ok(()));
     let reply = evaluate_live("contribution_caps", &facts).unwrap();
@@ -300,15 +303,17 @@ fn contribution_caps_accepts_earlier_contributions_without_unused_cap() {
     facts["unused_concessional_cap"] = json!("15000.00");
     assert!(crate::contracts::validate_schema(&schema, &facts).is_err());
     assert!(evaluate_live("contribution_caps", &facts).is_err());
+
+    let mut unused_plus_dbi = example.clone();
+    unused_plus_dbi["defined_benefit_interest"] = json!(false);
+    assert!(crate::contracts::validate_schema(&schema, &unused_plus_dbi).is_err());
+    assert!(evaluate_live("contribution_caps", &unused_plus_dbi).is_err());
 }
 
-#[test]
-fn fbt_car_parking_spaces_omits_top_level_first_business_day_fee() {
-    let schema = read("aus-accounting://worksheets/fbt_car_parking/schema").unwrap();
-    let example = &crate::adapters::tax::WORKSHEETS["fbt_car_parking"]["example"]["facts"];
-    let mut spaces = json!({
+fn car_parking_spaces_facts(year_ended: &Value) -> Value {
+    json!({
         "kind": "fbt_car_parking",
-        "year_ended": example["year_ended"],
+        "year_ended": year_ended,
         "scope_confirmed": true,
         "method": "spaces",
         "space_groups": [{
@@ -322,14 +327,41 @@ fn fbt_car_parking_spaces_omits_top_level_first_business_day_fee() {
         "eligible_spaces_at_start": 10,
         "eligible_spaces_at_end": 10,
         "employee_contribution": "0.00"
-    });
+    })
+}
+
+#[test]
+fn fbt_car_parking_spaces_omits_top_level_first_business_day_fee() {
+    let schema = read("aus-accounting://worksheets/fbt_car_parking/schema").unwrap();
+    let example = &crate::adapters::tax::WORKSHEETS["fbt_car_parking"]["example"]["facts"];
+    let spaces = car_parking_spaces_facts(&example["year_ended"]);
     assert_eq!(crate::contracts::validate_schema(&schema, &spaces), Ok(()));
     let reply = evaluate_live("fbt_car_parking", &spaces).unwrap();
     assert_eq!(reply["ok"], true);
 
-    spaces["first_business_day_fee"] = json!("18.00");
-    assert!(crate::contracts::validate_schema(&schema, &spaces).is_err());
-    assert!(evaluate_live("fbt_car_parking", &spaces).is_err());
+    for field in [
+        "space_groups",
+        "employees_at_start",
+        "employees_at_end",
+        "eligible_spaces_at_start",
+        "eligible_spaces_at_end",
+        "employee_contribution",
+    ] {
+        let mut missing = spaces.clone();
+        missing.as_object_mut().unwrap().shift_remove(field);
+        assert!(crate::contracts::validate_schema(&schema, &missing).is_err());
+        assert!(evaluate_live("fbt_car_parking", &missing).is_err());
+    }
+}
+
+#[test]
+fn fbt_car_parking_enforces_method_exclusive_fields() {
+    let schema = read("aus-accounting://worksheets/fbt_car_parking/schema").unwrap();
+    let example = &crate::adapters::tax::WORKSHEETS["fbt_car_parking"]["example"]["facts"];
+    let mut spaces_with_fee = car_parking_spaces_facts(&example["year_ended"]);
+    spaces_with_fee["first_business_day_fee"] = json!("18.00");
+    assert!(crate::contracts::validate_schema(&schema, &spaces_with_fee).is_err());
+    assert!(evaluate_live("fbt_car_parking", &spaces_with_fee).is_err());
 
     let mut non_spaces = example.clone();
     non_spaces
@@ -338,6 +370,19 @@ fn fbt_car_parking_spaces_omits_top_level_first_business_day_fee() {
         .shift_remove("first_business_day_fee");
     assert!(crate::contracts::validate_schema(&schema, &non_spaces).is_err());
     assert!(evaluate_live("fbt_car_parking", &non_spaces).is_err());
+
+    for (field, val) in [
+        ("space_groups", json!([])),
+        ("employees_at_start", json!(1)),
+        ("employees_at_end", json!(1)),
+        ("eligible_spaces_at_start", json!(1)),
+        ("eligible_spaces_at_end", json!(1)),
+    ] {
+        let mut mixed = example.clone();
+        mixed[field] = val;
+        assert!(crate::contracts::validate_schema(&schema, &mixed).is_err());
+        assert!(evaluate_live("fbt_car_parking", &mixed).is_err());
+    }
 }
 
 #[test]

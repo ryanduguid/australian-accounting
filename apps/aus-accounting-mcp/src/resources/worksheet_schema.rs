@@ -196,28 +196,68 @@ fn apply_conditional_requirements(
         schema.insert(
             "oneOf".into(),
             json!([
-                {"required": ["unused_concessional_cap"]},
-                {"required": ["earlier_concessional_contributions"]},
+                {
+                    "required": ["unused_concessional_cap"],
+                    "not": {
+                        "anyOf": [
+                            {"required": ["earlier_concessional_contributions"]},
+                            {"required": ["defined_benefit_interest"]},
+                            {"required": ["proposed_concessional_contribution"]},
+                        ]
+                    },
+                },
+                {
+                    "required": [
+                        "earlier_concessional_contributions",
+                        "defined_benefit_interest",
+                    ],
+                    "not": {"required": ["unused_concessional_cap"]},
+                },
             ]),
         );
     } else if kind == "fbt_car_parking" {
-        required.retain(|key| key != "first_business_day_fee");
-        schema.insert(
-            "if".into(),
-            json!({
-                "properties": {"method": {"const": "spaces"}},
-                "required": ["method"],
-            }),
-        );
-        schema.insert(
-            "then".into(),
-            json!({"not": {"required": ["first_business_day_fee"]}}),
-        );
-        schema.insert(
-            "else".into(),
-            json!({"required": ["first_business_day_fee"]}),
-        );
+        apply_car_parking_requirements(required, schema);
     }
+}
+
+fn apply_car_parking_requirements(required: &mut Vec<Value>, schema: &mut Map<String, Value>) {
+    required.retain(|key| key != "first_business_day_fee");
+    schema.insert(
+        "if".into(),
+        json!({
+            "properties": {"method": {"const": "spaces"}},
+            "required": ["method"],
+        }),
+    );
+    schema.insert(
+        "then".into(),
+        json!({
+            "required": [
+                "space_groups",
+                "employees_at_start",
+                "employees_at_end",
+                "eligible_spaces_at_start",
+                "eligible_spaces_at_end",
+                "employee_contribution",
+            ],
+            "not": {"required": ["first_business_day_fee"]},
+        }),
+    );
+    schema.insert(
+        "else".into(),
+        json!({
+            "required": ["first_business_day_fee"],
+            "not": {
+                "anyOf": [
+                    {"required": ["space_groups"]},
+                    {"required": ["employees_at_start"]},
+                    {"required": ["employees_at_end"]},
+                    {"required": ["eligible_spaces_at_start"]},
+                    {"required": ["eligible_spaces_at_end"]},
+                ]
+            },
+        }),
+    );
 }
 
 pub(super) fn build(kind: &str, uri: &str, entry: &Value) -> Value {
