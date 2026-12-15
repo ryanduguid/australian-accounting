@@ -275,14 +275,16 @@ def _gic_rate(raw: object, uri: str) -> Decimal:
 
 def _read_gic_table() -> tuple[dict[str, Any], GicTable]:
     """Load and validate the bundled Payday Super GIC table."""
-    text = GIC_RATES_FILE.read_text(encoding="utf-8")
     uri = (
         GIC_RATES_URI
         if GIC_RATES_FILE.resolve() == _BUNDLED_GIC_RATES.resolve()
         else f"file:{GIC_RATES_FILE.name}"
     )
-    source = TableSource(uri=uri, sha256=hashlib.sha256(text.encode("utf-8")).hexdigest())
     try:
+        text = GIC_RATES_FILE.read_text(encoding="utf-8")
+        source = TableSource(
+            uri=uri, sha256=hashlib.sha256(text.encode("utf-8")).hexdigest()
+        )
         doc = json.loads(text)
         if not isinstance(doc, dict) or not isinstance(doc.get("quarters"), list):
             raise RatesError(f"{uri} must hold a JSON object with a 'quarters' list")
@@ -295,7 +297,11 @@ def _read_gic_table() -> tuple[dict[str, Any], GicTable]:
             )
             for entry in doc["quarters"]
         ]
-    except (InvalidOperation, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+    except RatesError:
+        raise
+    except (
+        InvalidOperation, json.JSONDecodeError, KeyError, OSError, TypeError, ValueError,
+    ) as exc:
         raise RatesError(f"{uri}: {exc}") from exc
     return doc, GicTable(quarters, source=source)
 

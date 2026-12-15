@@ -92,35 +92,8 @@ def check_payday_gic(installed: Path, canonical: Path) -> str:
     return str(quarters[-1]["to"])
 
 
-async def check() -> None:
-    if "site-packages" not in Path(server.__file__).resolve().parts:
-        raise ValueError("run with non-editable installed wheels outside the source tree")
-    if tax.reported_version() != tax.CALCULATORS_VERSION:
-        raise ValueError(f"install {tax.CALCULATORS} {tax.CALCULATORS_VERSION}: {tax.INSTALL}")
-    requirements = set(importlib.metadata.requires("aus-accounting-mcp") or [])
-    versions = {name: importlib.metadata.version(name) for name in ENGINES}
-    for name, version in versions.items():
-        if f"{name}=={version}" not in requirements:
-            raise ValueError(f"installed {name} does not match the facade's exact pin")
-    contents = list(await server.mcp.read_resource("aus-accounting://scope"))
-    catalogue = json.loads(contents[0].content)["calculation_worksheets"]
-    worksheets = {command.replace("-", "_") for command in tax.commands()
-                  if command not in tax.NOT_WORKSHEETS}
-    if not catalogue or catalogue.keys() != worksheets:
-        raise ValueError("candidate does not expose every worksheet the executable offers")
-    check_counts(stated_counts(REPOSITORY), len(catalogue))
-    for kind, entry in catalogue.items():
-        # Each example is dated in one of the kind's periods.
-        facts = entry["example"]["facts"]
-        result = await server.mcp.call_tool("calculate_tax_worksheet", {"facts": facts})
-        if result.is_error or not isinstance(result.structured_content, dict):
-            raise ValueError(f"{kind} did not return structured calculation evidence")
-        data = result.structured_content
-        if data["calculation"] != kind or not data["warnings"]:
-            raise ValueError(f"{kind} lost its calculation identity or warnings")
-        if data["engine_version"] != tax.CALCULATORS_VERSION:
-            raise ValueError(f"{kind} reported another engine's version")
-    records = check_records(reviewed_rates.RECORDS, REVIEWED_RECORDS)
+async def _check_payday_gic() -> str:
+    """Verify the installed wheel's Payday Super GIC table, freshness, coverage and bounds."""
     gic_known_until = check_payday_gic(payday.GIC_RATES_FILE, PAYDAY_GIC_TABLE)
     gic_after = (date.fromisoformat(gic_known_until) + timedelta(days=1)).isoformat()
     coverage = json.loads(
@@ -154,6 +127,39 @@ async def check() -> None:
     )).structured_content
     if not outside or outside["result"]["notional_earnings"] is not None:
         raise ValueError(f"expected no notional earnings past {gic_known_until}: {outside}")
+    return gic_known_until
+
+
+async def check() -> None:
+    if "site-packages" not in Path(server.__file__).resolve().parts:
+        raise ValueError("run with non-editable installed wheels outside the source tree")
+    if tax.reported_version() != tax.CALCULATORS_VERSION:
+        raise ValueError(f"install {tax.CALCULATORS} {tax.CALCULATORS_VERSION}: {tax.INSTALL}")
+    requirements = set(importlib.metadata.requires("aus-accounting-mcp") or [])
+    versions = {name: importlib.metadata.version(name) for name in ENGINES}
+    for name, version in versions.items():
+        if f"{name}=={version}" not in requirements:
+            raise ValueError(f"installed {name} does not match the facade's exact pin")
+    contents = list(await server.mcp.read_resource("aus-accounting://scope"))
+    catalogue = json.loads(contents[0].content)["calculation_worksheets"]
+    worksheets = {command.replace("-", "_") for command in tax.commands()
+                  if command not in tax.NOT_WORKSHEETS}
+    if not catalogue or catalogue.keys() != worksheets:
+        raise ValueError("candidate does not expose every worksheet the executable offers")
+    check_counts(stated_counts(REPOSITORY), len(catalogue))
+    for kind, entry in catalogue.items():
+        # Each example is dated in one of the kind's periods.
+        facts = entry["example"]["facts"]
+        result = await server.mcp.call_tool("calculate_tax_worksheet", {"facts": facts})
+        if result.is_error or not isinstance(result.structured_content, dict):
+            raise ValueError(f"{kind} did not return structured calculation evidence")
+        data = result.structured_content
+        if data["calculation"] != kind or not data["warnings"]:
+            raise ValueError(f"{kind} lost its calculation identity or warnings")
+        if data["engine_version"] != tax.CALCULATORS_VERSION:
+            raise ValueError(f"{kind} reported another engine's version")
+    records = check_records(reviewed_rates.RECORDS, REVIEWED_RECORDS)
+    gic_known_until = await _check_payday_gic()
     rate = (await server.mcp.call_tool(
         "get_reviewed_rate", {"record_id": "concessional-cap-2026-27", "as_at": "2027-03-01"}
     )).structured_content

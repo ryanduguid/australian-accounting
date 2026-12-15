@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 
 import pytest
+from paydaysuper.rates import RatesError
 
 from aus_accounting_mcp import cli, freshness, resources
 from aus_accounting_mcp.adapters import payday
@@ -195,6 +196,37 @@ def test_malformed_bundled_gic_table_fails_as_input_error(
     monkeypatch.setattr(payday, "GIC_RATES_FILE", bad)
 
     with pytest.raises(InputError):
+        payday.review_contribution(
+            qe_day="2026-08-06", sg_amount="120.00", as_at="2026-08-20"
+        )
+
+
+def test_non_finite_rate_keeps_single_prefix_and_missing_file_raises_rates_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bad = tmp_path / "gic_rates.json"
+    bad.write_text(
+        '{"quarters": [{"from": "2026-04-01", "to": "2026-06-30", "annual_pct": "Infinity"}]}',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(payday, "GIC_RATES_FILE", bad)
+
+    with pytest.raises(RatesError) as rate_exc:
+        payday.load_gic()
+    message = str(rate_exc.value)
+    assert message == "file:gic_rates.json: invalid GIC annual_pct 'Infinity'"
+    assert "file:gic_rates.json: file:gic_rates.json:" not in message
+
+    with pytest.raises(InputError, match=r"^file:gic_rates\.json: invalid GIC annual_pct"):
+        payday.review_contribution(
+            qe_day="2026-08-06", sg_amount="120.00", as_at="2026-08-20"
+        )
+
+    missing = tmp_path / "missing-gic.json"
+    monkeypatch.setattr(payday, "GIC_RATES_FILE", missing)
+    with pytest.raises(RatesError, match=r"^file:missing-gic\.json: "):
+        payday.load_gic()
+    with pytest.raises(InputError, match=r"^file:missing-gic\.json: "):
         payday.review_contribution(
             qe_day="2026-08-06", sg_amount="120.00", as_at="2026-08-20"
         )
