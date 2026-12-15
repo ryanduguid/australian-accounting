@@ -19,13 +19,13 @@
     "tests/test_compatibility.py": "40cdcdfb78d4c70d763a10ca32e4075fb21236f36fff8ba5d4a01c2fb2fd337a",
     "tests/test_conformance_cases.py": "1fd1be33180132aa5e2dbf9a0d176beed1700eb0c643b0bd807c5b054b7985d4",
     "tests/test_corpus.py": "ca93fb12c9a01550ca05bafd0eb62e2ee95af245fa12cc5f9a43222716d7da2c",
-    "tests/test_data_freshness.py": "aad872ff82b6153181553bbedf9084d1c614df8b1377db550028879b21c584b2",
+    "tests/test_data_freshness.py": "d92ac9b1674f7abdc856b91e6b928cc742955156a7794cc444c24ce6d56e6e0a",
     "tests/test_demo.py": "9d49ad69bcf1124d747fef5c71c0df29c9d2f7ac33aeaeecd339e33e98aab8b0",
     "tests/test_demo_media.py": "0006f162da7b2d35d8a974cd5109536cf800b3f48bdac32132fd6655f0473729",
     "tests/test_div7a.py": "8c0da493d2e7149adc3594aea089c33b349073a38e98e673cde4c0d372ccc6ad",
     "tests/test_doctor.py": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
     "tests/test_engine_versions.py": "0b19ff18fb0255e43245c71e5baa49726d630c8834138dbe04cbf9f90087dc5e",
-    "tests/test_evidence_pack.py": "4e34bada64c88f48d670d4fc1052fd9ffea8d8968eadff5c350fb8334a200c4e",
+    "tests/test_evidence_pack.py": "bcb1c1592cbe4cdf53bfdeeb0bc25775d49e81dcb5488ef1afe6d0f9e1389d04",
     "tests/test_expansion.py": "49ba4789bf4695ba2e3f8f4684c4da4ce1681f9eb55c90c932666a1579160d16",
     "tests/test_file_note.py": "0e10a9455d0f2cdf8b95c7a128f9cbf351025dee283edbf6c9e2aa0b81550046",
     "tests/test_firm_assessment.py": "f44c229fe45381fc4f82679c710f800d2f633f06cbe6bb893392531a0c977b16",
@@ -39,9 +39,9 @@
     "tests/test_no_network.py": "97bb73a2684e0692de94ed3f6a4937b619e683b727c01faba815de0af967d0c3",
     "tests/test_output_contracts.py": "225ad0e61a42d8c5566ad31e95daf5dba7627e212199d79b381747c6a445a18e",
     "tests/test_partial_search.py": "2949cf5dad29c62ba78a8cb3a4dfe9a22a3f8396e7536035e8cc754e6b4fe889",
-    "tests/test_payday_boundary.py": "dd83dad6528eb6a06c65350c671549a67d73273e8dfe175455a2c2420515a63d",
+    "tests/test_payday_boundary.py": "e47cbd8e4da4dc27a3c5027548bef8629edee2ff295a50ebfb1c77858d64ef39",
     "tests/test_payday_receipt_amount.py": "70bd9d24b34eaba42f651cc96b8150b27e8fc51e706c1727351244ab00ea7780",
-    "tests/test_payday_returned_limit.py": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+    "tests/test_payday_returned_limit.py": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
     "tests/test_payday_rounding.py": "81ae1ef7bedad8e0f2f262cc9175813a2b2bafb5abb075a91b64734338b39fed",
     "tests/test_payday_scope.py": "b56f787000ce684545f5a98ea4ff53fa0c60df1ef3d5d52e5b9eef4c79ff7f90",
     "tests/test_registry_preflight.py": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
@@ -1642,7 +1642,7 @@
     {
       "original": "tests/test_evidence_pack.py:33",
       "function": "test_pack_is_structured_private_and_does_not_write",
-      "source_sha256": "4e34bada64c88f48d670d4fc1052fd9ffea8d8968eadff5c350fb8334a200c4e",
+      "source_sha256": "bcb1c1592cbe4cdf53bfdeeb0bc25775d49e81dcb5488ef1afe6d0f9e1389d04",
       "status": "covered",
       "proofs": [
         "F",
@@ -1653,7 +1653,7 @@
     {
       "original": "tests/test_evidence_pack.py:60",
       "function": "test_compact_pack_preserves_files_over_stdio",
-      "source_sha256": "4e34bada64c88f48d670d4fc1052fd9ffea8d8968eadff5c350fb8334a200c4e",
+      "source_sha256": "bcb1c1592cbe4cdf53bfdeeb0bc25775d49e81dcb5488ef1afe6d0f9e1389d04",
       "status": "covered",
       "proofs": [
         "F",
@@ -1663,7 +1663,7 @@
     {
       "original": "tests/test_evidence_pack.py:100",
       "function": "test_paths_and_unestablished_facts_are_refused",
-      "source_sha256": "4e34bada64c88f48d670d4fc1052fd9ffea8d8968eadff5c350fb8334a200c4e",
+      "source_sha256": "bcb1c1592cbe4cdf53bfdeeb0bc25775d49e81dcb5488ef1afe6d0f9e1389d04",
       "status": "covered",
       "proofs": [
         "F",
@@ -1675,7 +1675,7 @@
     {
       "original": "tests/test_evidence_pack.py:109",
       "function": "test_old_published_engine_fails_closed_without_breaking_other_tools",
-      "source_sha256": "4e34bada64c88f48d670d4fc1052fd9ffea8d8968eadff5c350fb8334a200c4e",
+      "source_sha256": "bcb1c1592cbe4cdf53bfdeeb0bc25775d49e81dcb5488ef1afe6d0f9e1389d04",
       "status": "adapted",
       "proofs": [
         "F",
@@ -1686,7 +1686,7 @@
     {
       "original": "tests/test_evidence_pack.py:120",
       "function": "test_sentinel_dates_are_normal_input_errors_in_each_payday_adapter",
-      "source_sha256": "4e34bada64c88f48d670d4fc1052fd9ffea8d8968eadff5c350fb8334a200c4e",
+      "source_sha256": "bcb1c1592cbe4cdf53bfdeeb0bc25775d49e81dcb5488ef1afe6d0f9e1389d04",
       "status": "adapted",
       "proofs": [
         "E"
@@ -1696,7 +1696,7 @@
     {
       "original": "tests/test_evidence_pack.py:130",
       "function": "test_related_rows_still_delegate_alignment_and_keep_unknowns",
-      "source_sha256": "4e34bada64c88f48d670d4fc1052fd9ffea8d8968eadff5c350fb8334a200c4e",
+      "source_sha256": "bcb1c1592cbe4cdf53bfdeeb0bc25775d49e81dcb5488ef1afe6d0f9e1389d04",
       "status": "covered",
       "proofs": [
         "F",
@@ -1706,7 +1706,7 @@
     {
       "original": "tests/test_evidence_pack.py:151",
       "function": "test_an_mcp_pack_names_the_gic_table_the_assessment_used",
-      "source_sha256": "4e34bada64c88f48d670d4fc1052fd9ffea8d8968eadff5c350fb8334a200c4e",
+      "source_sha256": "bcb1c1592cbe4cdf53bfdeeb0bc25775d49e81dcb5488ef1afe6d0f9e1389d04",
       "status": "covered",
       "proofs": [
         "ROUND",
@@ -1716,7 +1716,7 @@
     {
       "original": "tests/test_evidence_pack.py:171",
       "function": "test_the_pack_manifest_follows_the_table_the_review_loaded",
-      "source_sha256": "4e34bada64c88f48d670d4fc1052fd9ffea8d8968eadff5c350fb8334a200c4e",
+      "source_sha256": "bcb1c1592cbe4cdf53bfdeeb0bc25775d49e81dcb5488ef1afe6d0f9e1389d04",
       "status": "adapted",
       "proofs": [
         "F",
@@ -1728,7 +1728,7 @@
     {
       "original": "tests/test_evidence_pack.py:193",
       "function": "test_an_unreadable_rate_table_is_an_adapter_error_not_a_raw_one",
-      "source_sha256": "4e34bada64c88f48d670d4fc1052fd9ffea8d8968eadff5c350fb8334a200c4e",
+      "source_sha256": "bcb1c1592cbe4cdf53bfdeeb0bc25775d49e81dcb5488ef1afe6d0f9e1389d04",
       "status": "adapted",
       "proofs": [
         "F",
@@ -1739,7 +1739,7 @@
     {
       "original": "tests/test_evidence_pack.py:209",
       "function": "test_a_missing_dependency_of_the_engine_module_is_not_reported_as_an_old_engine",
-      "source_sha256": "4e34bada64c88f48d670d4fc1052fd9ffea8d8968eadff5c350fb8334a200c4e",
+      "source_sha256": "bcb1c1592cbe4cdf53bfdeeb0bc25775d49e81dcb5488ef1afe6d0f9e1389d04",
       "status": "adapted",
       "proofs": [
         "F",
@@ -2429,7 +2429,7 @@
     {
       "original": "tests/test_payday_boundary.py:27",
       "function": "test_partial_receipt_cannot_settle_the_whole_liability",
-      "source_sha256": "dd83dad6528eb6a06c65350c671549a67d73273e8dfe175455a2c2420515a63d",
+      "source_sha256": "e47cbd8e4da4dc27a3c5027548bef8629edee2ff295a50ebfb1c77858d64ef39",
       "status": "covered",
       "proofs": [
         "F"
@@ -2438,7 +2438,7 @@
     {
       "original": "tests/test_payday_boundary.py:38",
       "function": "test_partial_amounts_use_money_and_engine_validation",
-      "source_sha256": "dd83dad6528eb6a06c65350c671549a67d73273e8dfe175455a2c2420515a63d",
+      "source_sha256": "e47cbd8e4da4dc27a3c5027548bef8629edee2ff295a50ebfb1c77858d64ef39",
       "status": "covered",
       "proofs": [
         "F"
@@ -2447,7 +2447,7 @@
     {
       "original": "tests/test_payday_boundary.py:48",
       "function": "test_explicit_zero_and_full_receipt_have_distinct_results",
-      "source_sha256": "dd83dad6528eb6a06c65350c671549a67d73273e8dfe175455a2c2420515a63d",
+      "source_sha256": "e47cbd8e4da4dc27a3c5027548bef8629edee2ff295a50ebfb1c77858d64ef39",
       "status": "covered",
       "proofs": [
         "F"
@@ -2456,7 +2456,7 @@
     {
       "original": "tests/test_payday_boundary.py:56",
       "function": "test_a_remitted_amount_requires_its_remittance_date",
-      "source_sha256": "dd83dad6528eb6a06c65350c671549a67d73273e8dfe175455a2c2420515a63d",
+      "source_sha256": "e47cbd8e4da4dc27a3c5027548bef8629edee2ff295a50ebfb1c77858d64ef39",
       "status": "covered",
       "proofs": [
         "F"
@@ -2465,7 +2465,7 @@
     {
       "original": "tests/test_payday_boundary.py:69",
       "function": "test_ambiguous_timestamps_are_refused_in_every_date_field",
-      "source_sha256": "dd83dad6528eb6a06c65350c671549a67d73273e8dfe175455a2c2420515a63d",
+      "source_sha256": "e47cbd8e4da4dc27a3c5027548bef8629edee2ff295a50ebfb1c77858d64ef39",
       "status": "covered",
       "proofs": [
         "F"
@@ -2474,7 +2474,7 @@
     {
       "original": "tests/test_payday_boundary.py:79",
       "function": "test_unambiguous_timestamps_keep_their_calendar_day",
-      "source_sha256": "dd83dad6528eb6a06c65350c671549a67d73273e8dfe175455a2c2420515a63d",
+      "source_sha256": "e47cbd8e4da4dc27a3c5027548bef8629edee2ff295a50ebfb1c77858d64ef39",
       "status": "covered",
       "proofs": [
         "F"
@@ -2483,7 +2483,7 @@
     {
       "original": "tests/test_payday_boundary.py:86",
       "function": "test_stdio_rejects_unknown_arguments_and_preserves_partial_receipts",
-      "source_sha256": "dd83dad6528eb6a06c65350c671549a67d73273e8dfe175455a2c2420515a63d",
+      "source_sha256": "e47cbd8e4da4dc27a3c5027548bef8629edee2ff295a50ebfb1c77858d64ef39",
       "status": "covered",
       "proofs": [
         "D",
@@ -2493,7 +2493,7 @@
     {
       "original": "tests/test_payday_boundary.py:126",
       "function": "test_a_missing_fund_receipt_has_more_than_one_verdict",
-      "source_sha256": "dd83dad6528eb6a06c65350c671549a67d73273e8dfe175455a2c2420515a63d",
+      "source_sha256": "e47cbd8e4da4dc27a3c5027548bef8629edee2ff295a50ebfb1c77858d64ef39",
       "status": "covered",
       "proofs": [
         "F"
@@ -2502,7 +2502,7 @@
     {
       "original": "tests/test_payday_boundary.py:138",
       "function": "test_a_period_past_the_gic_table_keeps_the_verdict_and_drops_the_estimate",
-      "source_sha256": "dd83dad6528eb6a06c65350c671549a67d73273e8dfe175455a2c2420515a63d",
+      "source_sha256": "e47cbd8e4da4dc27a3c5027548bef8629edee2ff295a50ebfb1c77858d64ef39",
       "status": "covered",
       "proofs": [
         "F",
@@ -3800,7 +3800,7 @@
     {
       "original": "tests/test_data_freshness.py:48",
       "function": "test_every_tool_that_reads_bundled_data_is_covered",
-      "source_sha256": "aad872ff82b6153181553bbedf9084d1c614df8b1377db550028879b21c584b2",
+      "source_sha256": "d92ac9b1674f7abdc856b91e6b928cc742955156a7794cc444c24ce6d56e6e0a",
       "status": "covered",
       "proofs": [
         "FRESH"
@@ -3809,7 +3809,7 @@
     {
       "original": "tests/test_data_freshness.py:58",
       "function": "test_the_report_never_claims_the_data_is_current",
-      "source_sha256": "aad872ff82b6153181553bbedf9084d1c614df8b1377db550028879b21c584b2",
+      "source_sha256": "d92ac9b1674f7abdc856b91e6b928cc742955156a7794cc444c24ce6d56e6e0a",
       "status": "covered",
       "proofs": [
         "FRESH"
@@ -3818,7 +3818,7 @@
     {
       "original": "tests/test_data_freshness.py:72",
       "function": "test_versions_come_from_installed_metadata",
-      "source_sha256": "aad872ff82b6153181553bbedf9084d1c614df8b1377db550028879b21c584b2",
+      "source_sha256": "d92ac9b1674f7abdc856b91e6b928cc742955156a7794cc444c24ce6d56e6e0a",
       "status": "adapted",
       "proofs": [
         "FRESH",
@@ -3829,7 +3829,7 @@
     {
       "original": "tests/test_data_freshness.py:83",
       "function": "test_a_cached_older_release_reports_its_own_version_and_no_currency",
-      "source_sha256": "aad872ff82b6153181553bbedf9084d1c614df8b1377db550028879b21c584b2",
+      "source_sha256": "d92ac9b1674f7abdc856b91e6b928cc742955156a7794cc444c24ce6d56e6e0a",
       "status": "adapted",
       "proofs": [
         "FRESH"
@@ -3839,7 +3839,7 @@
     {
       "original": "tests/test_data_freshness.py:98",
       "function": "test_an_uninstalled_distribution_is_unknown_not_guessed",
-      "source_sha256": "aad872ff82b6153181553bbedf9084d1c614df8b1377db550028879b21c584b2",
+      "source_sha256": "d92ac9b1674f7abdc856b91e6b928cc742955156a7794cc444c24ce6d56e6e0a",
       "status": "adapted",
       "proofs": [
         "FRESH"
@@ -3849,7 +3849,7 @@
     {
       "original": "tests/test_data_freshness.py:109",
       "function": "test_local_metadata_is_read_from_the_installed_engines",
-      "source_sha256": "aad872ff82b6153181553bbedf9084d1c614df8b1377db550028879b21c584b2",
+      "source_sha256": "d92ac9b1674f7abdc856b91e6b928cc742955156a7794cc444c24ce6d56e6e0a",
       "status": "covered",
       "proofs": [
         "FRESH",
@@ -3859,7 +3859,7 @@
     {
       "original": "tests/test_data_freshness.py:136",
       "function": "test_gic_periods_and_dates_follow_the_shipped_table",
-      "source_sha256": "aad872ff82b6153181553bbedf9084d1c614df8b1377db550028879b21c584b2",
+      "source_sha256": "d92ac9b1674f7abdc856b91e6b928cc742955156a7794cc444c24ce6d56e6e0a",
       "status": "adapted",
       "proofs": [
         "FRESH"
@@ -3869,7 +3869,7 @@
     {
       "original": "tests/test_data_freshness.py:153",
       "function": "test_a_fact_the_engine_does_not_record_is_unknown",
-      "source_sha256": "aad872ff82b6153181553bbedf9084d1c614df8b1377db550028879b21c584b2",
+      "source_sha256": "d92ac9b1674f7abdc856b91e6b928cc742955156a7794cc444c24ce6d56e6e0a",
       "status": "adapted",
       "proofs": [
         "FRESH"
@@ -3879,7 +3879,7 @@
     {
       "original": "tests/test_data_freshness.py:186",
       "function": "test_as_at_boundaries_of_the_lodgment_program",
-      "source_sha256": "aad872ff82b6153181553bbedf9084d1c614df8b1377db550028879b21c584b2",
+      "source_sha256": "d92ac9b1674f7abdc856b91e6b928cc742955156a7794cc444c24ce6d56e6e0a",
       "status": "covered",
       "proofs": [
         "FRESH"
@@ -3888,7 +3888,7 @@
     {
       "original": "tests/test_data_freshness.py:194",
       "function": "test_a_date_in_a_gap_between_recorded_periods_is_outside",
-      "source_sha256": "aad872ff82b6153181553bbedf9084d1c614df8b1377db550028879b21c584b2",
+      "source_sha256": "d92ac9b1674f7abdc856b91e6b928cc742955156a7794cc444c24ce6d56e6e0a",
       "status": "covered",
       "proofs": [
         "FRESH"
@@ -3897,7 +3897,7 @@
     {
       "original": "tests/test_data_freshness.py:204",
       "function": "test_without_as_at_no_dataset_carries_a_status",
-      "source_sha256": "aad872ff82b6153181553bbedf9084d1c614df8b1377db550028879b21c584b2",
+      "source_sha256": "d92ac9b1674f7abdc856b91e6b928cc742955156a7794cc444c24ce6d56e6e0a",
       "status": "covered",
       "proofs": [
         "FRESH"
@@ -3906,7 +3906,7 @@
     {
       "original": "tests/test_data_freshness.py:212",
       "function": "test_invalid_arguments_are_refused",
-      "source_sha256": "aad872ff82b6153181553bbedf9084d1c614df8b1377db550028879b21c584b2",
+      "source_sha256": "d92ac9b1674f7abdc856b91e6b928cc742955156a7794cc444c24ce6d56e6e0a",
       "status": "covered",
       "proofs": [
         "FRESH"
@@ -3915,7 +3915,7 @@
     {
       "original": "tests/test_data_freshness.py:218",
       "function": "test_a_label_that_is_not_one_financial_year_is_refused",
-      "source_sha256": "aad872ff82b6153181553bbedf9084d1c614df8b1377db550028879b21c584b2",
+      "source_sha256": "d92ac9b1674f7abdc856b91e6b928cc742955156a7794cc444c24ce6d56e6e0a",
       "status": "covered",
       "proofs": [
         "FRESH"
@@ -3924,7 +3924,7 @@
     {
       "original": "tests/test_data_freshness.py:233",
       "function": "test_only_an_iso_date_is_reported_as_a_date",
-      "source_sha256": "aad872ff82b6153181553bbedf9084d1c614df8b1377db550028879b21c584b2",
+      "source_sha256": "d92ac9b1674f7abdc856b91e6b928cc742955156a7794cc444c24ce6d56e6e0a",
       "status": "covered",
       "proofs": [
         "FRESH"
@@ -4107,7 +4107,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:131",
       "function": "test_single_on_time_carries_the_qualification_and_keeps_verdict_and_figures",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "F"
@@ -4116,7 +4116,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:142",
       "function": "test_group_qualifies_each_on_time_row_and_only_those",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "F"
@@ -4125,7 +4125,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:154",
       "function": "test_pack_envelope_qualifies_an_all_on_time_exit_zero",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "F"
@@ -4134,7 +4134,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:165",
       "function": "test_pack_files_carry_the_limit_because_they_are_saved_without_the_envelope",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "F"
@@ -4143,7 +4143,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:190",
       "function": "test_pack_changes_only_the_caveat_column_of_the_report",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "F"
@@ -4152,7 +4152,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:199",
       "function": "test_a_mixed_pack_keeps_its_exit_code_and_queue_and_is_still_qualified",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "F"
@@ -4161,7 +4161,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:210",
       "function": "test_non_on_time_results_are_unchanged",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "F"
@@ -4170,7 +4170,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:231",
       "function": "test_an_on_time_candidate_is_qualified_and_stays_unknown",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "F"
@@ -4179,7 +4179,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:246",
       "function": "test_a_pack_with_an_on_time_candidate_is_qualified_and_keeps_exit_and_figures",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "F"
@@ -4188,7 +4188,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:270",
       "function": "test_published_schema_refuses_a_bare_on_time_candidate",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "LIMITS"
@@ -4197,7 +4197,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:279",
       "function": "test_published_schema_refuses_a_bare_on_time_row",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "LIMITS"
@@ -4206,7 +4206,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:293",
       "function": "test_published_schema_refuses_an_unqualified_all_on_time_pack",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "LIMITS"
@@ -4215,7 +4215,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:300",
       "function": "test_published_schema_accepts_an_unknown_row_with_no_on_time_candidate",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "F",
@@ -4225,7 +4225,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:306",
       "function": "test_published_schema_refuses_a_qualification_claiming_returns_were_assessed",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "LIMITS"
@@ -4234,7 +4234,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:314",
       "function": "test_no_input_claims_to_assess_a_return",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "D"
@@ -4243,7 +4243,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:324",
       "function": "test_tool_descriptions_state_the_limit",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "D"
@@ -4252,7 +4252,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:330",
       "function": "test_the_limit_is_published_everywhere_a_reader_looks",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "retained-python-distribution",
       "proofs": [
         "PY",
@@ -5439,7 +5439,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:339",
       "function": "test_a_known_return_refuses_the_single_review",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "F"
@@ -5448,7 +5448,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:351",
       "function": "test_the_single_tool_hands_a_known_return_to_the_review",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "F"
@@ -5457,7 +5457,7 @@
     {
       "original": "tests/test_payday_returned_limit.py:359",
       "function": "test_one_known_return_refuses_the_whole_group",
-      "source_sha256": "05dde7f517ea3304157cd15f5fcea154d5f0c4bb1f8bebfdcefb6181072f2aa0",
+      "source_sha256": "3f21d81aac89782d5fa61cd4f4ab6077b3f75fffe4ce419adca5d9c182bfe91b",
       "status": "covered",
       "proofs": [
         "F"

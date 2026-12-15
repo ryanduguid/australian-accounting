@@ -142,7 +142,7 @@ def test_a_period_past_the_gic_table_keeps_the_verdict_and_drops_the_estimate():
     It is also not a refusal: the verdict, the days late and the shortfall rest
     on the deadline and the receipt facts, which the GIC table has no part in.
     """
-    from paydaysuper.rates import load_gic
+    from aus_accounting_mcp.adapters.payday import load_gic
 
     assessment = asyncio.run(mcp.call_tool("calc_payday_super_deadline", {
         **PAYDAY, "received": None,
