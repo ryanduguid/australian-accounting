@@ -766,14 +766,12 @@ mod tests {
 
     #[test]
     fn worksheet_schemas_reject_wrong_types_and_out_of_range_values() {
-        let check_err = |kind: &str, key: &str, val: Value| {
+        let check_err = |kind: &str, key: &str, val: Value| -> String {
             let schema = read(&format!("aus-accounting://worksheets/{kind}/schema")).unwrap();
             let mut facts = crate::adapters::tax::WORKSHEETS[kind]["example"]["facts"].clone();
             facts[key] = val;
-            assert!(
-                crate::contracts::validate_schema(&schema, &facts).is_err(),
-                "{kind}.{key} must reject invalid value"
-            );
+            crate::contracts::validate_schema(&schema, &facts)
+                .expect_err(&format!("{kind}.{key} must reject invalid value"))
         };
         check_err("gst", "unexpected_field", json!(true));
         check_err("gst", "scope_confirmed", json!(false));
@@ -788,10 +786,14 @@ mod tests {
         check_err("study_loan_withholding", "scale", json!(4));
         check_err("quarterly_sg", "quarter", json!(5));
         check_err("fbt_instalment", "quarter", json!(0));
-        check_err(
+        let date_err = check_err(
             "residential_vacancy_fee",
-            "vacancy_year_end",
+            "vacancy_year_start",
             json!("not-a-date"),
+        );
+        assert!(
+            date_err.contains("date"),
+            "expected date-format error, got: {date_err}"
         );
         check_err("payroll_tax", "jurisdiction", json!("nz"));
     }
