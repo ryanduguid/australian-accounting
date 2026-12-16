@@ -41,8 +41,10 @@ CALCULATORS_VERSION = "2.1.3"
 CALCULATORS_SIGNER = "c86cd15102fbf27987a4559ba0128053d2483f8e"
 #: SHA-256 of the executables in that release's x86_64 Linux and Windows archives,
 #: whose own digests its SHA256SUMS lists. Change them with CALCULATORS_VERSION.
-#: Until the release is verified, source builds require an operator-supplied digest.
-RELEASED_DIGESTS: frozenset[str] = frozenset()
+RELEASED_DIGESTS = frozenset({
+    "b6ef7b01934643dd41dbb56f04c67281d2cb9d6cbe4e214a3537ba977b6a1ea9",  # linux-musl
+    "f7030d3b0727ba26d107c3ba221a1c3f95b0c768c1254ca359feee15fb7c92bb",  # windows-msvc
+})
 BINARY_VARIABLE = "AUS_TAX_CALCULATORS_BIN"
 DIGEST_VARIABLE = "AUS_TAX_CALCULATORS_SHA256"
 INSTALL = (

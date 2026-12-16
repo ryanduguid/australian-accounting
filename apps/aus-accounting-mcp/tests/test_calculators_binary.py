@@ -145,6 +145,14 @@ def test_an_executable_with_another_digest_is_never_run(impostor) -> None:
     assert runs == []
 
 
+def test_a_release_digest_needs_no_operator_override(monkeypatch, impostor) -> None:
+    binary, runs = impostor
+    digest = hashlib.sha256(binary.read_bytes()).hexdigest()
+    monkeypatch.setattr(tax, "RELEASED_DIGESTS", frozenset({digest}))
+    assert tax.reported_version() == tax.CALCULATORS_VERSION
+    assert len(runs) == 1
+
+
 def test_the_operators_digest_admits_a_source_build(monkeypatch, impostor) -> None:
     binary, runs = impostor
     digest = hashlib.sha256(binary.read_bytes()).hexdigest()
