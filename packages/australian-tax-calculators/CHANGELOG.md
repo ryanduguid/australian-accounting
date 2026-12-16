@@ -1,6 +1,46 @@
 # Changes
 
-## 2.1.2 (unreleased)
+## 2.1.3 - 2026-12-16
+
+This release includes the guidance fixes from the unpublished 2.1.2 tag.
+
+### Added
+
+- `contribution-caps` accepts `july_2026_transitional_contributions` for
+  qualifying July 2026 contributions in 2026-27. The relief starts on
+  1 January 2027 under [Schedule 6 of Act No. 112 of 2026](https://www.legislation.gov.au/C2026A00112/latest/text).
+  Both calculation modes disregard the lesser of the qualifying amount and
+  the excess over the basic cap before applying carry-forward amounts. The
+  worksheet also applies this limit when testing a proposed contribution.
+  Omitting the input preserves the previous calculation. A different year
+  returns `contribution_caps.transitional_relief_year_invalid`. An amount above
+  total concessional contributions returns
+  `contribution_caps.transitional_exceeds_concessional`.
+
+### Changed
+
+- For `aml-cdd-review` in `cdd_review` mode, supply `service_commencement_date`
+  as `YYYY-MM-DD` when `acting_representative_foreign_pep` is true. Omitting
+  the date in that case returns `aml_cdd_review.service_commencement_date_required`.
+  The representative’s status triggers enhanced due diligence under s 32(c)
+  for services that began before 27 November 2026. For later services,
+  including those that began on 27 November, that status alone no longer
+  triggers it. Other grounds still apply. See [Schedule 3, items 5 and 6](https://www.legislation.gov.au/C2026A00106/latest/text).
+- The ongoing review prompt and metadata now refer to reasonable grounds
+  to doubt the adequacy or veracity of customer information under
+  [s 30(2)(c)(i) of the AML/CTF Act, compilation 64](https://www.legislation.gov.au/C2026C00520/latest/text).
+
+### Fixed
+
+- The `unused-leave-payment` worksheet links to the ATO’s current Single
+  Touch Payroll guidance for employees who transfer or leave.
+- The `acnc_register` example rejects duplicate required CSV headers before
+  reading charity records.
+- The `fhss` and `ato-interest-penalties` guidance now covers the published
+  GIC and SIC rates through 31 March 2027. The `charity-check` note explains
+  why an ACNC registration date may differ from a charity’s founding date.
+
+## 2.1.2 (unpublished)
 
 ### Fixed
 
