@@ -3,7 +3,7 @@
 # Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 """What `rates.py snapshot` (24fcf24, the differential reference) prints,
-returns and writes for the records in `cov_a6_rates.rs`, with the browser
+returns and writes for the records in `cov_a6_rates_tests.rs`, with the browser
 replaced: one page fails with RuntimeError, one loads.
 
 Usage: python3.15 -I cov_a6_snapshot.py <path to rates.py at 24fcf24>

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-"""What CPython 3.15 answers for the cases in `src/cov_a8_rates.rs`.
+"""What CPython 3.15 answers for the cases in `src/cov_a8_rates_tests.rs`.
 
 Run on Linux with CPython 3.15: `python -I tests/data/cov_a8_rates.py`.
 """
