@@ -1,3 +1,16 @@
+# v0.15.1
+
+## Changed
+
+- Pairs all 179 tax and super worksheets with `australian-tax-calculators`
+  2.1.3. Install that version separately when using `uvx`. The server now
+  recognises the verified x86_64 Linux and Windows executables without a
+  manual digest. Source builds still need an operator-supplied SHA-256.
+- Updates the ATO link for a Single Touch Payroll cessation. Keep calculators
+  2.1.1 with server 0.15.0 and 2.0.0 with server 0.14.2.
+- Retains `payday-super-checker` 0.2.3, `ato-benchmark-compare` 0.2.2,
+  `div7a-loan-review` 0.3.2, `gst-review` 0.1.0 and `lodgment-calendar` 0.2.0.
+
 # v0.15.0
 
 ## Changed
