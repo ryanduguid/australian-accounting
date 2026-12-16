@@ -199,28 +199,35 @@ def test_version_and_command_use_the_same_private_copy(monkeypatch, impostor, fa
     assert not calls[0][0].parent.exists()
 
 
-@pytest.mark.parametrize(("winerror", "locked_attempts", "retries"), [
-    (32, 1, 1),  # Windows releases the staged executable before the retry.
-    (32, 6, 5),  # A lasting lock exhausts the retry budget.
-    (5, 1, 0),   # Other permission errors do not trigger a retry.
+@pytest.mark.parametrize(("winerror", "filename", "locked_attempts", "retries"), [
+    (32, None, 1, 1),  # Windows releases the staged executable before the retry.
+    (32, None, 6, 5),  # A lasting lock exhausts the retry budget.
+    (5, f"{tax.CALCULATORS}.exe", 1, 1),
+    (5, f"{tax.CALCULATORS}.exe", 6, 5),
+    (5, "other.exe", 1, 0),
+    (5, None, 1, 0),
 ])
-def test_staged_executable_cleanup_retries_only_transient_sharing_errors(
-        monkeypatch, impostor, winerror, locked_attempts, retries) -> None:
+def test_staged_executable_cleanup_retries_only_windows_file_locks(
+        monkeypatch, impostor, winerror, filename, locked_attempts, retries) -> None:
     original, _ = impostor
     monkeypatch.setenv(tax.DIGEST_VARIABLE, hashlib.sha256(original.read_bytes()).hexdigest())
     attempts = []
     waits = []
-    error = PermissionError("simulated staging cleanup failure")
+    calls = []
+    error = PermissionError(13, "simulated staging cleanup failure")
     monkeypatch.setattr(error, "winerror", winerror, raising=False)
     cleanup = tax.tempfile.TemporaryDirectory.cleanup
 
     def clean(folder):
         attempts.append(folder)
         if len(attempts) <= locked_attempts:
+            if filename:
+                error.filename = str(Path(folder.name) / filename)
             raise error
         cleanup(folder)
 
     def run(command, **_options):
+        calls.append(command[1:])
         if command[1:] == ["--version"]:
             return _answer(f"{tax.CALCULATORS} {tax.CALCULATORS_VERSION}\n")(command)
         return _answer('{"example": true}')(command)
@@ -238,6 +245,7 @@ def test_staged_executable_cleanup_retries_only_transient_sharing_errors(
             ) as caught:
                 tax.worksheet_catalogue()
             assert caught.value.__cause__ is error
+        assert calls == [["--version"], ["worksheet-catalogue", "--refusal-json"]]
         assert len(attempts) == retries + 1
         assert all(folder is attempts[0] for folder in attempts)
         assert len(waits) == retries

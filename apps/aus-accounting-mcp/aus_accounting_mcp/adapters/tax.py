@@ -34,7 +34,7 @@ from ..errors import InputError
 
 CALCULATORS = "australian-tax-calculators"
 #: The only calculators release this server accepts.
-CALCULATORS_VERSION = "2.1.2"
+CALCULATORS_VERSION = "2.1.3"
 #: The release-policy commit whose release-binary.yml signed that release, as its
 #: attestations record it. Change it with CALCULATORS_VERSION, not with the
 #: calculators workflow's pin: a release keeps the signer it was cut with.
@@ -140,7 +140,11 @@ def _staging_directory() -> Iterator[Path]:
             try:
                 directory.cleanup()
             except PermissionError as exc:
-                if getattr(exc, "winerror", None) != 32:
+                winerror = getattr(exc, "winerror", None)
+                if winerror != 32 and not (
+                    winerror == 5
+                    and exc.filename == str(Path(directory.name) / f"{CALCULATORS}.exe")
+                ):
                     raise
                 sleep(delay)
             else:

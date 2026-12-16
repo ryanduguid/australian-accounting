@@ -230,11 +230,16 @@ strings and booleans. Local PAYG scale `4` also requires `foreign_resident`.
 Check the hosted catalogue separately for supported scales. Use plain decimal
 strings for amounts, including inside lists and objects.
 
-#### Moving from calculators 2.0.0 to 2.1.1
+#### Moving to calculators 2.1.3
 
-The native server links exactly 2.1.2, whose inputs match 2.1.1. Check `engine_version` in the result
-and the engine version in `get_data_freshness`. Python 0.14.2 installations
-using the published 2.0.0 executable can keep that pairing.
+The native server links exactly 2.1.3. For `aml_cdd_review` in `cdd_review`
+mode, supply `service_commencement_date` when
+`acting_representative_foreign_pep` is true. For `contribution_caps`, the
+new `july_2026_transitional_contributions` input is optional.
+
+Check `engine_version` in the result and the engine version in
+`get_data_freshness`. Python 0.14.2 installations using the published 2.0.0
+executable can keep that pairing.
 
 For `payroll_tax_group`, supply `interstate_wages` for every group member in
 `persons`. The earlier example omitted this fact. Version 2.1.1 refuses an
