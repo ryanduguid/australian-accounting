@@ -32,10 +32,10 @@ Issues = "https://github.com/ryanduguid/australian-accounting/issues"
 # Shared toolchain, pinned to the same versions in every component so a gate
 # behaves the same wherever it runs.
 dev = [
-    "ruff==0.17.0",
+    "ruff==0.17.7",
     "pyright[nodejs]==1.1.414", "nodejs-wheel-binaries==24.19.0",
-    "pytest==9.1.1",
-    "coverage==7.16.2",
+    "pytest==9.2.0",
+    "coverage==7.18.0",
     "pytest-cov==7.1.0",
     "build==1.6.1",
     # release-python builds without isolation, so the backend comes from this

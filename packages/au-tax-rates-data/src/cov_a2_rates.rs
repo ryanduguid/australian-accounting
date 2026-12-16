@@ -6,7 +6,7 @@
 //! wrong types and missing keys, values for each unit, tax scales, periods,
 //! source addresses, timestamps, quotes and standard value patterns.
 //! `au-tax-rates-data` is pure Rust and value patterns use Rust `regex` syntax
-//! (`regex = "=1.13.1"`) with `regex::Error` diagnostics, cleanly rejecting
+//! (`regex = "=1.13.2"`) with `regex::Error` diagnostics, cleanly rejecting
 //! CPython-only lookarounds and backreferences; CPython-`_sre`-specific pattern
 //! syntax/wording cases were retired with `src/sre.rs`.
 //! `tests/data/cov_a2_validate_record.json` holds the 2,196 retained cases.
