@@ -138,7 +138,7 @@ jobs:
           persist-credentials: false
       - name: Install pinned toolchain
         run: rustup toolchain install 1.99 --profile minimal --component rustfmt,clippy,llvm-tools
-      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
         id: install-cargo-llvm-cov
         continue-on-error: true
         with:
@@ -146,7 +146,7 @@ jobs:
           fallback: none
       - name: Retry the tool install
         if: steps.install-cargo-llvm-cov.outcome == 'failure'
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
         with:
           tool: cargo-llvm-cov@0.9.1
           fallback: none

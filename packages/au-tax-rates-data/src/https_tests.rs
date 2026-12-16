@@ -226,7 +226,7 @@ fn der(tag: u8, body: &[u8]) -> Vec<u8> {
 /// A self-signed X.509 v3 certificate for `localhost`, valid from 2000 to
 /// 9999, signed with `key_der`'s key.
 fn certificate() -> Vec<u8> {
-    let key = rustls::crypto::ring::sign::any_eddsa_type(&PrivatePkcs8KeyDer::from(key_der()))
+    let key = rustls::crypto::aws_lc_rs::sign::any_eddsa_type(&PrivatePkcs8KeyDer::from(key_der()))
         .expect("an Ed25519 key");
     let ed25519 = der(0x30, &der(6, &[0x2b, 0x65, 0x70]));
     let name = der(
@@ -278,9 +278,13 @@ fn client_config() -> Result<Arc<rustls::ClientConfig>, Failure> {
     roots
         .add(CertificateDer::from(certificate()))
         .expect("a root");
-    let config = rustls::ClientConfig::builder()
-        .with_root_certificates(roots)
-        .with_no_client_auth();
+    let config = rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .unwrap()
+    .with_root_certificates(roots)
+    .with_no_client_auth();
     Ok(Arc::new(config))
 }
 
@@ -301,13 +305,17 @@ fn drain(mut socket: TcpStream) {
 fn a_table_is_fetched_over_tls_from_a_loopback_server() {
     let (tx, rx) = mpsc::channel();
     let address = listen(move |socket| {
-        let config = rustls::ServerConfig::builder()
-            .with_no_client_auth()
-            .with_single_cert(
-                vec![CertificateDer::from(certificate())],
-                PrivateKeyDer::Pkcs8(key_der().into()),
-            )
-            .expect("the certificate and key");
+        let config = rustls::ServerConfig::builder_with_provider(std::sync::Arc::new(
+            rustls::crypto::aws_lc_rs::default_provider(),
+        ))
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(
+            vec![CertificateDer::from(certificate())],
+            PrivateKeyDer::Pkcs8(key_der().into()),
+        )
+        .expect("the certificate and key");
         let session = rustls::ServerConnection::new(Arc::new(config)).expect("a session");
         let mut tls = rustls::StreamOwned::new(session, socket);
         let mut request = Vec::new();

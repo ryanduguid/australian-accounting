@@ -17,10 +17,13 @@ pub(crate) const MAXHEADERS: usize = 100;
 
 pub(crate) fn tls_config() -> Result<Arc<rustls::ClientConfig>, Failure> {
     use rustls_platform_verifier::BuilderVerifierExt;
-    let mut config = rustls::ClientConfig::builder()
-        .with_platform_verifier()
-        .map_err(ssl)?
-        .with_no_client_auth();
+    let mut config = rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .and_then(BuilderVerifierExt::with_platform_verifier)
+    .map_err(ssl)?
+    .with_no_client_auth();
     // _create_https_context offers HTTP/1.1 by ALPN.
     config.alpn_protocols = vec![b"http/1.1".to_vec()];
     Ok(Arc::new(config))

@@ -38,7 +38,7 @@ lto = true
 codegen-units = 1
 
 [dev-dependencies]
-roxmltree = "=0.21.2"
+roxmltree = "=0.21.3"
 rust_xlsxwriter = "=0.105.0"
 zip = { version = "=9.9.0", default-features = false, features = ["deflate"] }
 
