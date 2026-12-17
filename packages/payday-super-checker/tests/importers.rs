@@ -341,6 +341,49 @@ fn an_import_with_only_sg_rows_names_nothing_as_skipped() {
     assert!(skip_notices(&report.unwrap()).is_empty());
 }
 
+#[test]
+fn xero_super_payment_date_alone_does_not_establish_remittance() {
+    let dir = std::env::temp_dir().join(format!("payday-xero-dates-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let read = |name: &str, csv: &str| {
+        let path = dir.join(name);
+        std::fs::write(&path, csv).unwrap();
+        let (rows, _, _, _) =
+            payday_super_checker::importers::read_super(path.to_str().unwrap(), Some("xero"))
+                .unwrap();
+        rows.into_iter()
+            .map(|row| row.paid_date.map(|date| date.isoformat()))
+            .collect::<Vec<_>>()
+    };
+    let payments = read(
+        "payments.csv",
+        "Super Payment Date,Period,Employee,Contribution Type,Super Fund Name,Paid Date,Reference,Amount\n\
+         31 May 2023,15 Dec 2026,Test One,SGC,Test Fund,,,10.00\n\
+         16 Dec 2026,15 Dec 2026,Test Two,SGC,Test Fund,,,20.00\n\
+         31 May 2023,15 Dec 2026,Test Three,SGC,Test Fund,16 Dec 2026,,30.00\n",
+    );
+    let two_dates = read(
+        "two-dates.csv",
+        "Employee,Contribution Type,Amount,Payment Date,Paid Date\n\
+         Test One,SGC,10.00,15 Dec 2026,\n\
+         Test Two,SGC,20.00,15 Dec 2026,16 Dec 2026\n",
+    );
+    let accruals = read(
+        "accruals.csv",
+        "Employee,Employee group,Employee Number,Super Fund Name,USI,Contribution Type,Period,Super Payment Date,Status,Amount\n\
+         Test One,,1,Test Fund,,SGC,15 Dec 2026,16 Dec 2026,,10.00\n",
+    );
+    let sent = read(
+        "sent.csv",
+        "Employee,Contribution Type,Amount,Date Sent To Fund\nTest One,SGC,10.00,16 Dec 2026\n",
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+    assert_eq!(payments, [None, None, Some("2026-12-16".to_owned())]);
+    assert_eq!(two_dates, [None, Some("2026-12-16".to_owned())]);
+    assert_eq!(accruals, [None]);
+    assert_eq!(sent, [Some("2026-12-16".to_owned())]);
+}
+
 /// The JSON `read-super` lists each skipped row, and leaves the key out when
 /// there is none.
 #[test]
