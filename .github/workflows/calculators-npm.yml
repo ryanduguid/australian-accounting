@@ -1,4 +1,6 @@
 name: Calculators npm package
+# Record the tested merge even when GitHub omits the fork link from workflow_run.
+run-name: ${{ github.event_name == 'pull_request' && format('PR {0} {1} {2} {3}', github.event.number, github.base_ref, github.event.pull_request.base.sha, github.sha) || '' }}
 
 # The PAYG withholding npm package in tools/payg-withholding-npm:
 # its Rust crate with full line coverage, then the WebAssembly build against the
