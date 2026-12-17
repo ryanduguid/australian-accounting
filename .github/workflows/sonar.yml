@@ -1,9 +1,7 @@
 name: SonarCloud coverage
 
 on:
-  workflow_run: # zizmor: ignore[dangerous-triggers] Only the trusted reader processes reports. No pull request code runs here.
-    workflows: ["tests"]
-    types: [completed]
+  workflow_run: { workflows: ["tests"], types: [completed] } # zizmor: ignore[dangerous-triggers] Only the trusted reader processes reports. No pull request code runs here.
   schedule:
     - cron: '46 23 * * *'
   workflow_dispatch:
