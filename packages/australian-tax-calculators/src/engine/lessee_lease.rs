@@ -34,16 +34,16 @@ use crate::dates;
 use crate::decimal::{Decimal, Rounding};
 
 const KIND: &str = "lessee_lease";
-const MOST_LIFE_MONTHS: i64 = 600;
+pub(super) const MOST_LIFE_MONTHS: i64 = 600;
 /// Payments a year, the step in days or months, and the most payments (50 years).
-const FREQUENCIES: [(&str, i64, i64, i64, i64); 5] = [
+pub(super) const FREQUENCIES: [(&str, i64, i64, i64, i64); 5] = [
     ("weekly", 52, 7, 0, 2600),
     ("fortnightly", 26, 14, 0, 1300),
     ("monthly", 12, 0, 1, 600),
     ("quarterly", 4, 0, 3, 200),
     ("annual", 1, 0, 12, 50),
 ];
-const MONTHLY: (i64, i64, i64) = (12, 0, 1);
+pub(super) const MONTHLY: (i64, i64, i64) = (12, 0, 1);
 
 /// The worksheet's inputs, as the caller gave them.
 pub struct LesseeLeaseArgs<'a> {
@@ -99,23 +99,23 @@ fn fact_invalid<T>(message: impl Into<String>) -> Result<T> {
 }
 
 /// `num / den` cents, half up, for a non-negative numerator.
-fn ratio(num: i128, den: i128) -> i128 {
+pub(super) fn ratio(num: i128, den: i128) -> i128 {
     (2 * num + den) / (2 * den)
 }
 
-fn text(cents: i128) -> String {
+pub(super) fn text(cents: i128) -> String {
     let sign = if cents < 0 { "-" } else { "" };
     let c = cents.abs();
     format!("{sign}{}.{:02}", c / 100, c % 100)
 }
 
-fn dollars(cents: i128) -> Decimal {
+pub(super) fn dollars(cents: i128) -> Decimal {
     d(&text(cents))
 }
 
 /// The day `count` periods after `start`: every 7 or 14 days, or the same day
 /// of the month on, the month's last day where it has no such day.
-fn periods_after(start: i64, count: i64, freq: (i64, i64, i64)) -> i64 {
+pub(super) fn periods_after(start: i64, count: i64, freq: (i64, i64, i64)) -> i64 {
     let (_, days, months) = freq;
     if days > 0 {
         start + count * days
@@ -125,7 +125,7 @@ fn periods_after(start: i64, count: i64, freq: (i64, i64, i64)) -> i64 {
 }
 
 /// The first calendar year of the income year holding `day`.
-fn year_starting(day: i64) -> i64 {
+pub(super) fn year_starting(day: i64) -> i64 {
     let (y, m, _) = dates::to_civil(day);
     if m < 7 { y - 1 } else { y }
 }
@@ -135,7 +135,7 @@ fn july(first: i64) -> i64 {
 }
 
 /// A checked amount in cents; absent is nil.
-fn cents(value: Option<&Arg>) -> Result<i128> {
+pub(super) fn cents(value: Option<&Arg>) -> Result<i128> {
     let Some(value) = value else { return Ok(0) };
     let v = money(value)?.quantize(-2, Rounding::HalfUp)?;
     Ok(v.to_string().replace('.', "").parse().expect("cents"))
@@ -202,7 +202,7 @@ fn terms(a: &LesseeLeaseArgs, year: &str) -> Result<Terms> {
     if flag(a.remeasurement, "remeasurement")? {
         return refuse(
             "lessee_lease.remeasurement",
-            "A reassessment, lease modification, change in an index or rate or revised in-substance fixed payment remeasures the lease liability (paras 36(c) and 39 to 46), which this worksheet does not compute.",
+            "A reassessment, lease modification, change in an index or rate or revised in-substance fixed payment remeasures the lease liability (paras 36(c) and 39 to 46), which this worksheet does not compute. For a CPI or index remeasurement at the unchanged original discount rate (paras 42(b) and 43), use lease-remeasurement.",
         );
     }
     let (freq, count, advance) = schedule_shape(a)?;
@@ -231,25 +231,38 @@ fn terms(a: &LesseeLeaseArgs, year: &str) -> Result<Terms> {
     })
 }
 
+/// Present value of `count` periodic payments plus `residual`, discounted at
+/// `rate` millionths of 1% per year (`per_year` periods/year), half up to cents.
+pub(super) fn present_value_cents(
+    payment: i128,
+    count: i64,
+    per_year: i64,
+    rate: i128,
+    advance: bool,
+    residual: i128,
+) -> i128 {
+    let n = u32::try_from(count).expect("at most 2,600 payments");
+    if rate == 0 {
+        return payment * i128::from(count) + residual;
+    }
+    let (den, num) = (BigInt::from(per_year * 1_000_000), BigInt::from(rate));
+    let k = if advance { &den + &num } else { den.clone() };
+    let growth = (&den + &num).pow(n);
+    let scale = den.pow(n);
+    let worth =
+        BigInt::from(payment) * k * (&growth - &scale) + BigInt::from(residual) * &scale * &num;
+    let under = num * growth;
+    let two = BigInt::from(2);
+    let amount: BigInt = (&two * worth + &under) / (two * under);
+    i128::try_from(amount).expect("cents")
+}
+
 /// Para 26: the payments after commencement and the residual, discounted one
 /// period at a time at the period rate, half up to the cent. A payment in
 /// advance falls at commencement and is left out.
 fn liability(t: &Terms) -> i128 {
-    let count = u32::try_from(t.count).expect("at most 2,600 payments");
     let at_start = if t.advance { t.payment } else { 0 };
-    if t.rate == 0 {
-        return t.payment * i128::from(t.count) + t.residual - at_start;
-    }
-    let (den, num) = (BigInt::from(t.freq.0 * 1_000_000), BigInt::from(t.rate));
-    let k = if t.advance { &den + &num } else { den.clone() };
-    let growth = (&den + &num).pow(count);
-    let scale = den.pow(count);
-    let worth =
-        BigInt::from(t.payment) * k * (&growth - &scale) + BigInt::from(t.residual) * &scale * &num;
-    let under = num * growth;
-    let two = BigInt::from(2);
-    let amount: BigInt = (&two * worth + &under) / (two * under);
-    i128::try_from(amount).expect("cents") - at_start
+    present_value_cents(t.payment, t.count, t.freq.0, t.rate, t.advance, t.residual) - at_start
 }
 
 /// Each payment after commencement, then the residual: in arrears with the
@@ -293,7 +306,7 @@ fn rows(t: &Terms, liability: i128) -> Result<Vec<Row>> {
 
 /// Adds `amount` accrued from `from` to `to` to the income years, the part
 /// before the last 1 July in the span by days, half up, the rest after it.
-fn spread(years: &mut BTreeMap<i64, i128>, from: i64, to: i64, amount: i128) {
+pub(super) fn spread(years: &mut BTreeMap<i64, i128>, from: i64, to: i64, amount: i128) {
     let cut = july(year_starting(to - 1));
     let before = if cut > from && cut < to {
         ratio(amount * i128::from(cut - from), i128::from(to - from))

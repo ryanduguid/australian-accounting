@@ -197,7 +197,9 @@ pub fn invalid_carer_tax_offset(a: &InvalidCarerArgs) -> Result<Value> {
     if matches!(a.scope_confirmed, Arg::Bool(true)) && a.year.text() == Some("2026-27") {
         return refuse(
             "invalid_carer_tax_offset.rate_unpublished",
-            "The 2026-27 offset amount and FTB Part B income limit, both indexed (ITAA 1997 s 61-30; s 61-20), had not been published when this was checked on 22 November 2026.",
+            "The 2026-27 FTB Part B income limit is $124,327 (indexed from 1 July 2026), \
+             but the 2026-27 indexed offset amount (ITAA 1997 s 61-30) has not been \
+             published by the ATO.",
         );
     }
     let year = scope(a.scope_confirmed, a.year, INVALID_CARER)?;

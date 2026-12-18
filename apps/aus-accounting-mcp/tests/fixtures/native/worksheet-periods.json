@@ -270,6 +270,10 @@
     "2024-25": {"commencement": "2024-07-01"},
     "2025-26": {"commencement": "2025-07-01"}
   },
+  "lease_remeasurement": {
+    "2024-25": {"commencement": "2024-07-01"},
+    "2025-26": {"commencement": "2025-07-01"}
+  },
   "tofa_accruals": {
     "2020-21": {"start": "2020-07-01", "end": "2024-06-30", "financial_benefits": [{"date": "2020-07-01", "amount": "-10000.00"}, {"date": "2024-06-30", "amount": "20736.00"}]},
     "2022-23": {"start": "2022-07-01", "end": "2026-06-30", "financial_benefits": [{"date": "2022-07-01", "amount": "-10000.00"}, {"date": "2026-06-30", "amount": "20736.00"}]},
