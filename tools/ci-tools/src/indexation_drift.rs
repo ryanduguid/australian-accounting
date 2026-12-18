@@ -11,7 +11,6 @@
 //! the last reviewed ABS periods.
 
 use std::collections::BTreeMap;
-use std::fs;
 use std::io::{Read, Write};
 use std::path::Path;
 use std::time::Duration;
@@ -20,7 +19,7 @@ use chrono::NaiveDate;
 use serde_json::Value;
 
 use crate::WARN_DAYS;
-use crate::sync_rates::{self, io_err, refuse_symlink};
+use crate::sync_rates::{self, list_json_paths, path_err, read_file_bytes};
 
 const USAGE: &str = "usage: ci-tools indexation-drift [--offline] [--today YYYY-MM-DD] [--help]";
 const MAX_BODY_BYTES: u64 = 2 * 1024 * 1024;
@@ -77,7 +76,7 @@ pub struct DriftContext<'a> {
     pub fetcher: &'a dyn HttpFetcher,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 enum TlsPolicy {
     HttpsOnly,
     #[cfg(test)]
@@ -298,26 +297,23 @@ fn record_family_dates(
             .as_str()
             .and_then(strict_iso_date)
             .ok_or_else(|| format!("{}: invalid effective_from", path.display()))?;
-        state.latest_open_from = Some(state.latest_open_from.map_or(from, |prev| prev.max(from)));
+        state.latest_open_from = state.latest_open_from.max(Some(from));
     }
     Ok(reviewed)
 }
 
 fn inspect_rate_records(root: &Path, today: NaiveDate) -> Result<(NaiveDate, Vec<String>), String> {
     let dir = root.join(RATE_DATA_DIR);
-    refuse_symlink(&dir)?;
     let mut latest_review: Option<NaiveDate> = None;
     let mut families: BTreeMap<String, FamilyState> = BTreeMap::new();
-    for entry in io_err(&dir, fs::read_dir(&dir))? {
-        let path = io_err(&dir, entry)?.path();
-        refuse_symlink(&path)?;
-        if path.extension().and_then(|e| e.to_str()) != Some("json") {
-            continue;
-        }
-        let text = io_err(&path, fs::read_to_string(&path))?;
-        let val: Value = io_err(&path, serde_json::from_str(&text))?;
+    for path in list_json_paths(&dir)? {
+        let bytes = read_file_bytes(&path)?;
+        let val: Value = match serde_json::from_slice(&bytes) {
+            Ok(v) => v,
+            Err(err) => return Err(path_err(&path, &err)),
+        };
         let reviewed = record_family_dates(&path, &val, &mut families)?;
-        latest_review = Some(latest_review.map_or(reviewed, |prev| prev.max(reviewed)));
+        latest_review = latest_review.max(Some(reviewed));
     }
     let newest =
         latest_review.ok_or_else(|| "no rate records found in au-tax-rates-data".to_owned())?;

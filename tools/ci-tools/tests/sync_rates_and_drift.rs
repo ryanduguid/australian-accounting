@@ -96,6 +96,37 @@ fn real_repo_and_binary_cli_pass_sync_rates_and_offline_drift() {
 }
 
 #[test]
+fn sync_rates_refuses_symlinks_and_invalid_paths() {
+    let mut out = Vec::new();
+    let mut err = Vec::new();
+    assert_eq!(run_sync(Path::new("bad\0path"), &[], &mut out, &mut err), 1);
+
+    let link_root = TempDir::new().expect("link root");
+    let real_target = link_root.path().join("real");
+    fs::create_dir_all(&real_target).expect("mkdir real");
+    let link_src = link_root.path().join("packages").join("au-tax-rates-data");
+    fs::create_dir_all(&link_src).expect("mkdir link parent");
+    let link_data = link_src.join("data");
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&real_target, &link_data).expect("unix symlink");
+    #[cfg(windows)]
+    {
+        let status = Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(&link_data)
+            .arg(&real_target)
+            .status()
+            .expect("mklink junction");
+        assert!(status.success());
+    }
+    assert!(
+        check_sync(link_root.path())
+            .expect_err("symlink refused")
+            .contains("refusing symlink")
+    );
+}
+
+#[test]
 fn sync_rates_detects_and_repairs_drift() {
     let dir = TempDir::new().expect("tempdir");
     seed_fixture(dir.path());
@@ -268,6 +299,10 @@ fn indexation_drift_reports_fetch_and_cli_errors() {
         2
     );
     assert_eq!(
+        run_drift(dir.path(), &["--today".into()], &ctx, &mut out, &mut err),
+        2
+    );
+    assert_eq!(
         run_drift(dir.path(), &["--unknown".into()], &ctx, &mut out, &mut err),
         2
     );
@@ -277,6 +312,7 @@ fn indexation_drift_reports_fetch_and_cli_errors() {
 fn indexation_drift_rejects_empty_dir_and_malformed_records() {
     let cases = [
         None,
+        Some("{not valid json"),
         Some(r#"{"id":"x","retrieved_at":"bad"}"#),
         Some(r#"{"retrieved_at":"2026-07-01"}"#),
         Some(r#"{"id":"x","retrieved_at":"2026-07-01","period":{"effective_to":"bad"}}"#),

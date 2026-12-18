@@ -23,64 +23,61 @@ const PAYDAY_GIC_DST: &str = "apps/aus-accounting-mcp/aus_accounting_mcp/payday_
 
 const USAGE: &str = "usage: ci-tools sync-rates [--check | --write | --help]";
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum PathKind {
-    Regular,
-    Symlink,
+pub(crate) fn path_err(path: &Path, err: &dyn Display) -> String {
+    format!("{}: {err}", path.display())
 }
 
-impl PathKind {
-    fn from_symlink(is_symlink: bool) -> Self {
-        if is_symlink {
-            Self::Symlink
-        } else {
-            Self::Regular
-        }
-    }
+fn check_io(path: &Path, res: std::io::Result<()>) -> Result<(), String> {
+    res.map_err(|err| path_err(path, &err))
 }
 
-pub(crate) fn io_err<T, E: Display>(path: &Path, res: Result<T, E>) -> Result<T, String> {
-    res.map_err(|err| format!("{}: {err}", path.display()))
-}
-
-fn check_not_symlink(path: &Path, kind: PathKind) -> Result<(), String> {
-    if kind == PathKind::Symlink {
-        return Err(format!("refusing symlink at {}", path.display()));
-    }
-    Ok(())
+fn entry_path(dir: &Path, entry: std::io::Result<fs::DirEntry>) -> Result<PathBuf, String> {
+    entry
+        .map(|item| item.path())
+        .map_err(|err| path_err(dir, &err))
 }
 
 pub(crate) fn refuse_symlink(path: &Path) -> Result<(), String> {
     match fs::symlink_metadata(path) {
-        Ok(meta) => check_not_symlink(path, PathKind::from_symlink(meta.file_type().is_symlink())),
+        Ok(meta) if meta.file_type().is_symlink() => {
+            Err(format!("refusing symlink at {}", path.display()))
+        }
+        Ok(_) => Ok(()),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(err) => io_err(path, Err(err)),
+        Err(err) => Err(path_err(path, &err)),
     }
 }
 
-fn read_json_map(dir: &Path) -> Result<BTreeMap<String, Vec<u8>>, String> {
+pub(crate) fn list_json_paths(dir: &Path) -> Result<Vec<PathBuf>, String> {
     refuse_symlink(dir)?;
-    let mut map = BTreeMap::new();
-    for entry in io_err(dir, fs::read_dir(dir))? {
-        let path = io_err(dir, entry)?.path();
+    let entries = fs::read_dir(dir).map_err(|err| path_err(dir, &err))?;
+    let mut paths = Vec::new();
+    for entry in entries {
+        let path = entry_path(dir, entry)?;
         refuse_symlink(&path)?;
-        if path.extension().and_then(|e| e.to_str()) != Some("json") {
-            continue;
+        if path.extension().and_then(|e| e.to_str()) == Some("json") {
+            paths.push(path);
         }
+    }
+    Ok(paths)
+}
+
+pub(crate) fn read_file_bytes(path: &Path) -> Result<Vec<u8>, String> {
+    refuse_symlink(path)?;
+    fs::read(path).map_err(|err| path_err(path, &err))
+}
+
+fn read_json_map(dir: &Path) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    let mut map = BTreeMap::new();
+    for path in list_json_paths(dir)? {
         let name = path
             .file_name()
             .expect("json file has name")
             .to_string_lossy()
             .into_owned();
-        let bytes = io_err(&path, fs::read(&path))?;
-        map.insert(name, bytes);
+        map.insert(name, read_file_bytes(&path)?);
     }
     Ok(map)
-}
-
-fn read_file_bytes(path: &Path) -> Result<Vec<u8>, String> {
-    refuse_symlink(path)?;
-    io_err(path, fs::read(path))
 }
 
 /// Compare canonical rate datasets with the MCP bundled copies; returns drift lines.
@@ -110,20 +107,23 @@ pub fn check_sync(root: &Path) -> Result<Vec<String>, String> {
     Ok(drift)
 }
 
+fn write_file_bytes(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    refuse_symlink(path)?;
+    check_io(path, fs::write(path, bytes))
+}
+
 /// Copy canonical rate datasets to the MCP bundle and prune stale records.
 /// Returns the number of files written or removed.
 pub fn write_sync(root: &Path) -> Result<usize, String> {
     let dst_dir = root.join(RATE_DATA_DST);
     refuse_symlink(&dst_dir)?;
-    io_err(&dst_dir, fs::create_dir_all(&dst_dir))?;
+    check_io(&dst_dir, fs::create_dir_all(&dst_dir))?;
     let src_map = read_json_map(&root.join(RATE_DATA_SRC))?;
     let dst_map = read_json_map(&dst_dir)?;
     let mut changed = 0usize;
     for (name, bytes) in &src_map {
         if dst_map.get(name) != Some(bytes) {
-            let target = dst_dir.join(name);
-            refuse_symlink(&target)?;
-            io_err(&target, fs::write(&target, bytes))?;
+            write_file_bytes(&dst_dir.join(name), bytes)?;
             changed += 1;
         }
     }
@@ -131,7 +131,7 @@ pub fn write_sync(root: &Path) -> Result<usize, String> {
         if !src_map.contains_key(name) {
             let stale: PathBuf = dst_dir.join(name);
             refuse_symlink(&stale)?;
-            io_err(&stale, fs::remove_file(&stale))?;
+            check_io(&stale, fs::remove_file(&stale))?;
             changed += 1;
         }
     }
@@ -141,10 +141,10 @@ pub fn write_sync(root: &Path) -> Result<usize, String> {
     let existing = match fs::read(&gic_dst_path) {
         Ok(bytes) => Some(bytes),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => None,
-        Err(err) => return io_err(&gic_dst_path, Err(err)),
+        Err(err) => return Err(path_err(&gic_dst_path, &err)),
     };
     if existing.as_deref() != Some(gic_src.as_slice()) {
-        io_err(&gic_dst_path, fs::write(&gic_dst_path, &gic_src))?;
+        write_file_bytes(&gic_dst_path, &gic_src)?;
         changed += 1;
     }
     Ok(changed)
@@ -211,7 +211,8 @@ mod unit_tests {
 
     #[test]
     fn symlink_and_invalid_path_guards_fail_closed() {
-        assert!(check_not_symlink(Path::new("x.json"), PathKind::from_symlink(true)).is_err());
         assert!(refuse_symlink(Path::new("bad\0path")).is_err());
+        assert!(check_io(Path::new("x.json"), Err(std::io::Error::other("io"))).is_err());
+        assert!(entry_path(Path::new("d"), Err(std::io::Error::other("dir"))).is_err());
     }
 }
