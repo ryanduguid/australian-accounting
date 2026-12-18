@@ -293,83 +293,86 @@ fn parse_line_entities<'a>(
     Ok((entity, counterparty))
 }
 
+fn parse_line<'a>(
+    raw: &'a Value,
+    seen: &mut BTreeSet<&'a str>,
+    members: Option<&BTreeSet<&str>>,
+) -> Result<Line<'a>> {
+    let id = field(raw, "id");
+    let id_text = line_id(id, seen)?;
+    let side = field(raw, "side").as_str();
+    let code = field(raw, "gst_code").as_str();
+    let (Some(side), Some(code)) = (side.filter(|s| ["sale", "purchase"].contains(s)), code) else {
+        return Err(format!(
+            "Line {} needs a side of 'sale' or 'purchase' and a GST code.",
+            repr(id)
+        ));
+    };
+    let payment = field(raw, "payment_date");
+    let Some(invoice) = date(field(raw, "invoice_date")).filter(|_| optional_date(payment)) else {
+        return Err(format!(
+            "Line {} needs an invoice date and an optional payment date.",
+            repr(id)
+        ));
+    };
+    let (Some(gross), Some(gst)) = (money(field(raw, "gross")), money(field(raw, "gst"))) else {
+        return Err(format!(
+            "Line {} amounts must be finite Decimals, at most 2 decimal places and 1e12.",
+            repr(id)
+        ));
+    };
+    if arithmetic(arithmetic(gst.abs())?.gt(&arithmetic(gross.abs())?))?
+        || arithmetic(arithmetic(gst.mul(&gross))?.lt(&Decimal::from_int(0)))?
+    {
+        return Err(format!(
+            "Line {} GST must share the sign of the gross and not exceed it.",
+            repr(id)
+        ));
+    }
+    let (entity, counterparty_entity) = parse_line_entities(raw, id, members)?;
+    Ok(Line {
+        id: id_text,
+        side,
+        code,
+        gross,
+        gst,
+        invoice,
+        payment: date(payment),
+        entity,
+        counterparty_entity,
+    })
+}
+
 fn parse_lines<'a>(input: &'a Value, members: Option<&BTreeSet<&str>>) -> Result<Vec<Line<'a>>> {
     let mut seen = BTreeSet::new();
     let mut lines = Vec::new();
     for raw in array(input, "lines")? {
-        let id = field(raw, "id");
-        let id_text = line_id(id, &mut seen)?;
-        let side = field(raw, "side").as_str();
-        let code = field(raw, "gst_code").as_str();
-        let (Some(side), Some(code)) = (side.filter(|s| ["sale", "purchase"].contains(s)), code)
-        else {
-            return Err(format!(
-                "Line {} needs a side of 'sale' or 'purchase' and a GST code.",
-                repr(id)
-            ));
-        };
-        let payment = field(raw, "payment_date");
-        let Some(invoice) = date(field(raw, "invoice_date")).filter(|_| optional_date(payment))
-        else {
-            return Err(format!(
-                "Line {} needs an invoice date and an optional payment date.",
-                repr(id)
-            ));
-        };
-        let (Some(gross), Some(gst)) = (money(field(raw, "gross")), money(field(raw, "gst")))
-        else {
-            return Err(format!(
-                "Line {} amounts must be finite Decimals, at most 2 decimal places and 1e12.",
-                repr(id)
-            ));
-        };
-        if arithmetic(arithmetic(gst.abs())?.gt(&arithmetic(gross.abs())?))?
-            || arithmetic(arithmetic(gst.mul(&gross))?.lt(&Decimal::from_int(0)))?
-        {
-            return Err(format!(
-                "Line {} GST must share the sign of the gross and not exceed it.",
-                repr(id)
-            ));
-        }
-        let (entity, counterparty_entity) = parse_line_entities(raw, id, members)?;
-        lines.push(Line {
-            id: id_text,
-            side,
-            code,
-            gross,
-            gst,
-            invoice,
-            payment: date(payment),
-            entity,
-            counterparty_entity,
-        });
+        lines.push(parse_line(raw, &mut seen, members)?);
     }
     Ok(lines)
 }
 
-fn place_line(
-    row: &mut Tally,
+fn resolve_line_labels(
     line: &Line<'_>,
     codes: &Map<String, Value>,
-    includes: bool,
     unplaced: &mut Vec<String>,
-) -> Result<()> {
+) -> Option<Vec<usize>> {
     let Some(category) = codes.get(line.code).and_then(Value::as_str) else {
         unplaced.push(format!(
             "{}: GST code {} is not in the code table.",
             pytext::repr(line.id),
             pytext::repr(line.code)
         ));
-        return Ok(());
+        return None;
     };
-    let Some(mut reached) = reached(line.side, category) else {
+    let Some(mut labels) = reached(line.side, category) else {
         unplaced.push(format!(
             "{}: GST code {} ({category}) cannot be placed on a {}.",
             pytext::repr(line.id),
             pytext::repr(line.code),
             line.side
         ));
-        return Ok(());
+        return None;
     };
     let carries_gst = ["taxable", "capital"].contains(&category);
     if !line.gst.is_zero() && !carries_gst {
@@ -379,12 +382,25 @@ fn place_line(
             line.gst.to_sci_string(),
             pytext::repr(line.code)
         ));
-        return Ok(());
+        return None;
     }
     if carries_gst {
-        reached.push(if line.side == "sale" { 5 } else { 6 });
+        labels.push(if line.side == "sale" { 5 } else { 6 });
     }
-    if reached.is_empty() {
+    Some(labels)
+}
+
+fn place_line(
+    row: &mut Tally,
+    line: &Line<'_>,
+    codes: &Map<String, Value>,
+    includes: bool,
+    unplaced: &mut Vec<String>,
+) -> Result<()> {
+    let Some(labels) = resolve_line_labels(line, codes, unplaced) else {
+        return Ok(());
+    };
+    if labels.is_empty() {
         row.kept_out.push(line.id.into());
     }
     let amount = if includes {
@@ -392,7 +408,7 @@ fn place_line(
     } else {
         arithmetic(line.gross.sub(&line.gst))?
     };
-    for i in reached {
+    for i in labels {
         let delta = if i >= 5 { &line.gst } else { &amount };
         row.totals[i] = arithmetic(row.totals[i].add(delta))?;
         row.contributors[i].push(line.id.into());
@@ -405,6 +421,50 @@ fn place_line(
     Ok(())
 }
 
+struct AttributionCtx<'a> {
+    periods: &'a [Period],
+    basis: &'a str,
+    codes: &'a Map<String, Value>,
+    includes: bool,
+    members: Option<&'a BTreeSet<&'a str>>,
+}
+
+fn attribute_line<'a>(
+    line: &Line<'a>,
+    ctx: &AttributionCtx<'_>,
+    state: &mut Attributed<'a>,
+    unplaced: &mut Vec<String>,
+) -> Result<()> {
+    let day = if ctx.basis == "cash" {
+        line.payment
+    } else {
+        Some(line.payment.map_or(line.invoice, |p| p.min(line.invoice)))
+    };
+    let period_of =
+        |d: Option<Date>| d.and_then(|day| ctx.periods.iter().position(|p| p.holds(day)));
+    let index = period_of(day);
+    if let Some(i) = period_of(Some(line.invoice)).filter(|i| Some(*i) != index) {
+        state.tally[i].timing.push(line.id.into());
+    }
+    if day.is_none() {
+        state.unpaid.push(line.id);
+        return Ok(());
+    }
+    let Some(index) = index else {
+        state.outside.push(line.id);
+        return Ok(());
+    };
+    let row = &mut state.tally[index];
+    row.attributed = true;
+    if let (Some(group), Some(counterparty)) = (ctx.members, line.counterparty_entity)
+        && group.contains(counterparty)
+    {
+        row.intra_group_excluded.push(line.id.into());
+        return Ok(());
+    }
+    place_line(row, line, ctx.codes, ctx.includes, unplaced)
+}
+
 fn attribute_lines<'a>(
     lines: &[Line<'a>],
     periods: &[Period],
@@ -414,41 +474,24 @@ fn attribute_lines<'a>(
     options: &Options,
     members: Option<&BTreeSet<&str>>,
 ) -> Result<Attributed<'a>> {
-    let mut tally: Vec<_> = periods
-        .iter()
-        .map(|_| Tally::new(options.gst_group_members.as_deref()))
-        .collect();
-    let mut unpaid = Vec::new();
-    let mut outside = Vec::new();
+    let ctx = AttributionCtx {
+        periods,
+        basis,
+        codes,
+        includes,
+        members,
+    };
+    let mut state = Attributed {
+        tally: periods
+            .iter()
+            .map(|_| Tally::new(options.gst_group_members.as_deref()))
+            .collect(),
+        unpaid: Vec::new(),
+        outside: Vec::new(),
+    };
     let mut unplaced = Vec::new();
-    let period_of = |day: Option<Date>| day.and_then(|d| periods.iter().position(|p| p.holds(d)));
     for line in lines {
-        let day = if basis == "cash" {
-            line.payment
-        } else {
-            Some(line.payment.map_or(line.invoice, |p| p.min(line.invoice)))
-        };
-        let index = period_of(day);
-        if let Some(i) = period_of(Some(line.invoice)).filter(|i| Some(*i) != index) {
-            tally[i].timing.push(line.id.into());
-        }
-        if day.is_none() {
-            unpaid.push(line.id);
-            continue;
-        }
-        let Some(index) = index else {
-            outside.push(line.id);
-            continue;
-        };
-        let row = &mut tally[index];
-        row.attributed = true;
-        if let (Some(group), Some(counterparty)) = (members, line.counterparty_entity)
-            && group.contains(counterparty)
-        {
-            row.intra_group_excluded.push(line.id.into());
-            continue;
-        }
-        place_line(row, line, codes, includes, &mut unplaced)?;
+        attribute_line(line, &ctx, &mut state, &mut unplaced)?;
     }
     if !unplaced.is_empty() {
         return Err(format!(
@@ -456,11 +499,7 @@ fn attribute_lines<'a>(
             unplaced.join("; ")
         ));
     }
-    Ok(Attributed {
-        tally,
-        unpaid,
-        outside,
-    })
+    Ok(state)
 }
 
 fn bank_hold(options: &Options) -> Option<(bool, Vec<String>)> {
