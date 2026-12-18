@@ -40,7 +40,10 @@
 //! runs (module [`orphans`]). `ci-tools app-ci` selects and gates the
 //! application and crate checks (module [`app_ci`]), and `ci-tools
 //! select-package` selects an engine's gates (module [`package`]); both read
-//! the crates as module [`crates`] lists them.
+//! the crates as module [`crates`] lists them. `ci-tools sync-rates` verifies
+//! or updates the MCP server's bundled rate copies (module [`sync_rates`]),
+//! and `ci-tools indexation-drift` checks statutory expiry horizons and live
+//! ABS SDMX periods (module [`indexation_drift`]).
 
 pub mod wheel;
 
@@ -52,7 +55,11 @@ pub mod orphans;
 
 pub mod app_ci;
 
+pub mod indexation_drift;
+
 pub mod package;
+
+pub mod sync_rates;
 
 use std::io::Write;
 use std::path::Path;
