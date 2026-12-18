@@ -33,7 +33,7 @@
     "tests/test_gst_review.py": "eccc9a7cdf0e5eeaccff91f372613b5a080af9f20a8f48eef005c0c75efb1945",
     "tests/test_identifiers.py": "5a0bac25a73de74030d16aa11113b7152db554d77f3605188bafe36dd1885d50",
     "tests/test_industry_pagination.py": "eb0a77a3dac58ca717760afa84d0e41469e13698c3a5ab053cd947f8efcd1243",
-    "tests/test_installed_check.py": "1ab95b80cdd7cca1af95c8863908016b281b2ac259b0f7695e2d5c73f4c41577",
+    "tests/test_installed_check.py": "1b69fc1edc792e74b90475ee282dfa4be8180cef93c22a246d10dfebc21ea2a6",
     "tests/test_lodgment_calendar.py": "434f0bed827309525fbefc603bc7b055f1f899d4609d1f0aa30da99b9345e1b8",
     "tests/test_mcp_evaluation.py": "b446de06dd57d968f807fb986eb2ebada5f76dc8f0a218091fad48d72306976b",
     "tests/test_no_network.py": "97bb73a2684e0692de94ed3f6a4937b619e683b727c01faba815de0af967d0c3",
@@ -47,7 +47,7 @@
     "tests/test_registry_preflight.py": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
     "tests/test_repository_guidance.py": "23677ba560a4811014c57e21aa94fba1f3b2fdf3bfd5698e8bff2590009d2a3b",
     "tests/test_resources.py": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
-    "tests/test_reviewed_rates.py": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+    "tests/test_reviewed_rates.py": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
     "tests/test_rulings.py": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
     "tests/test_search_relevance.py": "077fd534af5ebfd08968ce1b28cb0e80c41266353343832a435b27d4df489983",
     "tests/test_selection_record_integrity.py": "f59dfad94088cc609bfbe43885ec00dd725cbf2d2e82f7b37be8564e1728df9a",
@@ -5052,7 +5052,7 @@
     {
       "original": "tests/test_installed_check.py:30",
       "function": "test_the_same_records_pass_and_are_counted",
-      "source_sha256": "1ab95b80cdd7cca1af95c8863908016b281b2ac259b0f7695e2d5c73f4c41577",
+      "source_sha256": "1b69fc1edc792e74b90475ee282dfa4be8180cef93c22a246d10dfebc21ea2a6",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -5061,7 +5061,7 @@
     {
       "original": "tests/test_installed_check.py:34",
       "function": "test_a_missing_record_fails_and_is_named",
-      "source_sha256": "1ab95b80cdd7cca1af95c8863908016b281b2ac259b0f7695e2d5c73f4c41577",
+      "source_sha256": "1b69fc1edc792e74b90475ee282dfa4be8180cef93c22a246d10dfebc21ea2a6",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -5070,7 +5070,7 @@
     {
       "original": "tests/test_installed_check.py:42",
       "function": "test_an_extra_record_fails",
-      "source_sha256": "1ab95b80cdd7cca1af95c8863908016b281b2ac259b0f7695e2d5c73f4c41577",
+      "source_sha256": "1b69fc1edc792e74b90475ee282dfa4be8180cef93c22a246d10dfebc21ea2a6",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -5079,7 +5079,7 @@
     {
       "original": "tests/test_installed_check.py:50",
       "function": "test_a_changed_figure_with_the_same_name_fails",
-      "source_sha256": "1ab95b80cdd7cca1af95c8863908016b281b2ac259b0f7695e2d5c73f4c41577",
+      "source_sha256": "1b69fc1edc792e74b90475ee282dfa4be8180cef93c22a246d10dfebc21ea2a6",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -5088,7 +5088,7 @@
     {
       "original": "tests/test_installed_check.py:58",
       "function": "test_a_dataset_that_cannot_be_found_fails_rather_than_matching_nothing",
-      "source_sha256": "1ab95b80cdd7cca1af95c8863908016b281b2ac259b0f7695e2d5c73f4c41577",
+      "source_sha256": "1b69fc1edc792e74b90475ee282dfa4be8180cef93c22a246d10dfebc21ea2a6",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -5097,7 +5097,7 @@
     {
       "original": "tests/test_installed_check.py:66",
       "function": "test_the_script_compares_the_real_dataset_in_this_checkout",
-      "source_sha256": "1ab95b80cdd7cca1af95c8863908016b281b2ac259b0f7695e2d5c73f4c41577",
+      "source_sha256": "1b69fc1edc792e74b90475ee282dfa4be8180cef93c22a246d10dfebc21ea2a6",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -5475,7 +5475,7 @@
     {
       "original": "tests/test_reviewed_rates.py:54",
       "function": "test_a_covered_date_returns_the_figure_with_its_source_and_quote",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "covered",
       "proofs": [
         "F"
@@ -5484,7 +5484,7 @@
     {
       "original": "tests/test_reviewed_rates.py:69",
       "function": "test_the_records_cover_two_income_years",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "covered",
       "proofs": [
         "F"
@@ -5493,7 +5493,7 @@
     {
       "original": "tests/test_reviewed_rates.py:78",
       "function": "test_an_income_year_runs_from_1_july_to_30_june",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "covered",
       "proofs": [
         "F"
@@ -5502,7 +5502,7 @@
     {
       "original": "tests/test_reviewed_rates.py:93",
       "function": "test_a_date_outside_the_covered_years_is_refused_and_says_so",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "covered",
       "proofs": [
         "F"
@@ -5511,7 +5511,7 @@
     {
       "original": "tests/test_reviewed_rates.py:104",
       "function": "test_an_open_ended_record_answers_inside_the_covered_years",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "covered",
       "proofs": [
         "F"
@@ -5520,7 +5520,7 @@
     {
       "original": "tests/test_reviewed_rates.py:112",
       "function": "test_an_open_ended_record_is_flagged_after_the_day_it_was_last_read",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "covered",
       "proofs": [
         "F"
@@ -5529,7 +5529,7 @@
     {
       "original": "tests/test_reviewed_rates.py:133",
       "function": "test_a_record_with_an_end_is_not_flagged",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "covered",
       "proofs": [
         "F"
@@ -5538,7 +5538,7 @@
     {
       "original": "tests/test_reviewed_rates.py:141",
       "function": "test_the_tool_description_states_the_limit",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "covered",
       "proofs": [
         "D"
@@ -5547,7 +5547,7 @@
     {
       "original": "tests/test_reviewed_rates.py:148",
       "function": "test_a_dated_record_ends_on_its_last_day",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "covered",
       "proofs": [
         "F"
@@ -5556,7 +5556,7 @@
     {
       "original": "tests/test_reviewed_rates.py:153",
       "function": "test_a_date_outside_the_record_names_the_record_that_holds_it",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "covered",
       "proofs": [
         "F"
@@ -5565,7 +5565,7 @@
     {
       "original": "tests/test_reviewed_rates.py:162",
       "function": "test_no_refusal_at_a_boundary_date_carries_any_record_s_figure",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "covered",
       "proofs": [
         "F"
@@ -5574,7 +5574,7 @@
     {
       "original": "tests/test_reviewed_rates.py:180",
       "function": "test_a_date_between_quarters_names_the_quarter_that_holds_it",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "covered",
       "proofs": [
         "F"
@@ -5583,7 +5583,7 @@
     {
       "original": "tests/test_reviewed_rates.py:187",
       "function": "test_a_year_with_no_record_of_that_figure_is_refused_with_nothing_to_offer",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "covered",
       "proofs": [
         "F"
@@ -5592,7 +5592,7 @@
     {
       "original": "tests/test_reviewed_rates.py:195",
       "function": "test_a_record_with_no_effective_period_is_refused",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "covered",
       "proofs": [
         "F"
@@ -5601,7 +5601,7 @@
     {
       "original": "tests/test_reviewed_rates.py:203",
       "function": "test_an_unknown_id_is_refused_with_every_id",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "covered",
       "proofs": [
         "F"
@@ -5610,7 +5610,7 @@
     {
       "original": "tests/test_reviewed_rates.py:214",
       "function": "test_an_impossible_date_is_an_input_error",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "covered",
       "proofs": [
         "F"
@@ -5619,7 +5619,7 @@
     {
       "original": "tests/test_reviewed_rates.py:219",
       "function": "test_every_dated_record_answers_at_the_first_date_it_holds_and_returns_itself",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "covered",
       "proofs": [
         "F"
@@ -5628,7 +5628,7 @@
     {
       "original": "tests/test_reviewed_rates.py:234",
       "function": "test_the_freshness_report_lists_the_records",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "covered",
       "proofs": [
         "F",
@@ -5638,7 +5638,7 @@
     {
       "original": "tests/test_reviewed_rates.py:245",
       "function": "test_the_wheel_is_told_to_carry_the_records",
-      "source_sha256": "b5772675bacf230c4245bbb676498640ef770e74e9642fc26f2e5fdc0b2eb691",
+      "source_sha256": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"

@@ -1,0 +1,14 @@
+{
+  "id": "lct-threshold-fuel-efficient-2026-27",
+  "label": "Luxury car tax threshold, fuel-efficient vehicles",
+  "value": 91661,
+  "unit": "AUD",
+  "period": {
+    "income_year": "2026-27"
+  },
+  "source_url": "https://www.ato.gov.au/tax-rates-and-codes/luxury-car-tax-rate-and-thresholds",
+  "retrieved_at": "2026-12-18T16:50:00+11:00",
+  "quote": "2026-27 $91,661 $80,809",
+  "pattern": "2026-27 (\\$[\\d,]+) \\$[\\d,]+",
+  "notes": "Indexed by the motor vehicle purchase sub-group of CPI (LCT Act 1999 s 25-1). Fuel-efficient definition is 3.5 litres per 100 km or less from 1 July 2025 under the Treasury Laws Amendment (Tax Incentives and Integrity) Act 2025."
+}
