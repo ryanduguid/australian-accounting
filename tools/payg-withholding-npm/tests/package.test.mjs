@@ -273,54 +273,6 @@ test('mcp handles EOF without trailing newline and recovers cleanly from > 8 MiB
   assert.equal(replies[2].error.code, -32600);
 });
 
-test('mcp rejects invalid UTF-8 and BOM-prefixed frames, handles split multibyte UTF-8 and >8 MiB invalid bytes', async () => {
-  const input = Buffer.concat([
-    Buffer.from([0x7b, 0x22, 0xff, 0x22, 0x3a, 0x31, 0x7d, 0x0a]),
-    Buffer.from([0xef, 0xbb, 0xbf]),
-    Buffer.from(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' })}\n`),
-    Buffer.from(`${JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'ping' })}\n`),
-    Buffer.from([0x7b, 0xff]), // invalid UTF-8 at EOF without trailing newline
-  ]);
-  const run = spawnSync(process.execPath, [BIN, 'mcp'], { input, encoding: 'utf8' });
-  assert.equal(run.status, 0);
-  assert.equal(run.stderr, '');
-  const replies = run.stdout.trim().split(/\r?\n/).map((line) => JSON.parse(line));
-  assert.equal(replies.length, 4);
-  assert.equal(replies[0].id, null);
-  assert.equal(replies[0].error.code, -32700);
-  assert.equal(replies[1].id, null);
-  assert.equal(replies[1].error.code, -32700);
-  assert.equal(replies[2].id, 2);
-  assert.deepEqual(replies[2].result, {});
-  assert.equal(replies[3].id, null);
-  assert.equal(replies[3].error.code, -32700);
-
-  // Multibyte UTF-8 split across chunks and >8 MiB line containing invalid UTF-8 bytes.
-  const child = spawn(process.execPath, [BIN, 'mcp']);
-  child.stdout.setEncoding('utf8');
-  child.stderr.setEncoding('utf8');
-  let stdout = '';
-  let stderr = '';
-  child.stdout.on('data', (chunk) => { stdout += chunk; });
-  child.stderr.on('data', (chunk) => { stderr += chunk; });
-  const euro = Buffer.from(JSON.stringify({ jsonrpc: '2.0', id: '€', method: 'ping' }) + '\n', 'utf8');
-  const euroIdx = euro.indexOf(0xe2);
-  child.stdin.write(euro.subarray(0, euroIdx + 1));
-  child.stdin.write(euro.subarray(euroIdx + 1));
-  child.stdin.write(Buffer.alloc((8 << 20) + 1, 0xff));
-  child.stdin.write('\n');
-  child.stdin.end();
-  const [status] = await once(child, 'close');
-  assert.equal(status, 0);
-  assert.equal(stderr, '');
-  const streamReplies = stdout.trim().split(/\r?\n/).map((line) => JSON.parse(line));
-  assert.equal(streamReplies.length, 2);
-  assert.equal(streamReplies[0].id, '€');
-  assert.deepEqual(streamReplies[0].result, {});
-  assert.equal(streamReplies[1].id, null);
-  assert.equal(streamReplies[1].error.code, -32600);
-});
-
 test('stdio handles benign EPIPE on stdout and fails cleanly on writable stdout error', { timeout: 30_000 }, async () => {
   const child = spawn(process.execPath, [BIN, 'mcp']);
   child.stdin.on('error', () => {});

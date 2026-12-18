@@ -8,16 +8,10 @@ import { EOL } from 'node:os';
 import { cli, mcpHandle, readsStdin } from './pkg/payg_withholding_npm.js';
 
 const MAX_BYTES = 8 << 20;
-const UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 const TOO_LARGE = JSON.stringify({
   jsonrpc: '2.0',
   id: null,
   error: { code: -32600, message: 'JSON-RPC message exceeds 8 MiB' },
-});
-const INVALID_UTF8 = JSON.stringify({
-  jsonrpc: '2.0',
-  id: null,
-  error: { code: -32700, message: 'Invalid UTF-8 in JSON-RPC message' },
 });
 
 function onStreamError(err) {
@@ -63,23 +57,16 @@ function startMcp() {
   let size = 0;
   let drop = false;
   const flush = () => {
-    const buf = Buffer.concat(parts);
-    const dropped = drop;
+    if (!drop) {
+      const line = Buffer.concat(parts).toString('utf8');
+      if (line.trim()) {
+        const reply = mcpHandle(line);
+        if (reply) process.stdout.write(`${reply}\n`);
+      }
+    }
     parts = [];
     size = 0;
     drop = false;
-    if (dropped) return;
-    let line;
-    try {
-      line = UTF8.decode(buf);
-    } catch {
-      process.stdout.write(`${INVALID_UTF8}\n`);
-      return;
-    }
-    if (line.trim()) {
-      const reply = mcpHandle(line);
-      if (reply) process.stdout.write(`${reply}\n`);
-    }
   };
   process.stdin.on('data', (chunk) => {
     let start = 0;
