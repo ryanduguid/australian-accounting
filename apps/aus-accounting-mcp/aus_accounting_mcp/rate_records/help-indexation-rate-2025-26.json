@@ -1,0 +1,14 @@
+{
+  "id": "help-indexation-rate-2025-26",
+  "label": "Study and training loan indexation rate",
+  "value": 2.8,
+  "unit": "percent",
+  "period": {
+    "income_year": "2025-26"
+  },
+  "source_url": "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-support-loans-indexation-rates",
+  "retrieved_at": "2026-12-18T16:50:00+11:00",
+  "quote": "Year Indexation rate 2026 2.8%",
+  "pattern": "Year Indexation rate 2026 (\\d+(?:\\.\\d+)?%)",
+  "notes": "Applied on 1 June 2026 to accumulated study and training loan balances unpaid for more than 11 months. Calculated as the lower of CPI and WPI under Higher Education Support Act 2003 s 140-10."
+}

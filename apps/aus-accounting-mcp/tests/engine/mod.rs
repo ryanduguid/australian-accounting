@@ -301,11 +301,44 @@ pub fn gst(result: &mut Value) {
     *counts = next;
 }
 
-/// The rate records added after the frozen list (two Division 296 rates plus Q3 2026-27 GIC).
-const ADDED_RATE_IDS: [&str; 3] = [
+/// The rate records added after the frozen 72-record list.
+const ADDED_RATE_IDS: [&str; 11] = [
+    "cgt-improvement-threshold-2025-26",
+    "cgt-improvement-threshold-2026-27",
+    "commonwealth-penalty-unit-2026-27",
     "division-296-tax-rate",
     "division-296-very-large-balance-tax-rate",
+    "fbt-record-keeping-exemption-fbt-year-2027",
     "gic-annual-rate-jan-mar-2027",
+    "help-indexation-rate-2025-26",
+    "lct-threshold-fuel-efficient-2026-27",
+    "lct-threshold-other-2026-27",
+    "payg-instalments-gdp-adjustment-2026-27",
+];
+
+/// Source URLs introduced by records added after the frozen list, at their
+/// final indices in `BTreeMap` `id` order (matching `freshness::reviewed_rates`).
+const ADDED_RATE_SOURCES: [(usize, &str); 5] = [
+    (
+        4,
+        "https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/property-and-capital-gains-tax/property-improvements-and-additions",
+    ),
+    (
+        6,
+        "https://www.ato.gov.au/individuals-and-families/paying-the-ato/interest-and-penalties/penalties/penalty-units",
+    ),
+    (
+        16,
+        "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-support-loans-indexation-rates",
+    ),
+    (
+        20,
+        "https://www.ato.gov.au/tax-rates-and-codes/luxury-car-tax-rate-and-thresholds",
+    ),
+    (
+        26,
+        "https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/payg-instalments/calculate-your-payg-instalments/how-we-calculate-your-payg-instalment-amount-or-rate",
+    ),
 ];
 
 pub fn reviewed_rates(value: &mut Value) {
@@ -335,11 +368,20 @@ pub fn reviewed_rates(value: &mut Value) {
 
 pub fn rate_records(row: &mut Value) {
     if row["dataset"] == "reviewed_ato_rates" && row["provenance"]["records"] == 72 {
-        row["provenance"]["records"] = json!(75);
-        if let Some(retrieved) = row.get_mut("retrieved").and_then(Value::as_array_mut)
-            && !retrieved.iter().any(|v| v.as_str() == Some("2026-12-11"))
-        {
-            retrieved.push(json!("2026-12-11"));
+        row["provenance"]["records"] = json!(83);
+        if let Some(sources) = row.get_mut("sources").and_then(Value::as_array_mut) {
+            for (index, url) in ADDED_RATE_SOURCES {
+                if !sources.iter().any(|v| v.as_str() == Some(url)) {
+                    sources.insert(index.min(sources.len()), json!(url));
+                }
+            }
+        }
+        if let Some(retrieved) = row.get_mut("retrieved").and_then(Value::as_array_mut) {
+            for day in ["2026-12-11", "2026-12-18"] {
+                if !retrieved.iter().any(|v| v.as_str() == Some(day)) {
+                    retrieved.push(json!(day));
+                }
+            }
         }
     }
     if row["dataset"] == "payday_gic_rates" {
