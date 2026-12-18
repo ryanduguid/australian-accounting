@@ -105,6 +105,10 @@ Intended differences:
 
 The gate jobs run the released `release-policy check-gates` from `ryanduguid/release-policy`, pinned in each workflow by version and by the SHA-256 of its `x86_64-unknown-linux-musl` archive, in place of the copied `.github/ci/check_gates.py`. The job verifies the archive against the pinned digest before extracting it. `tests/gate_wiring.rs` checks that every gate job runs it on its own workflow, needs every other job and keeps `if: always()`, that every gate verifies the archive with the same commands before running it, and that every workflow copy of the pin agrees. Because the command reads every base workflow on a pull request, a workflow it cannot read, or a job name that is only an expression, would pass its own pull request and then fail the gates of every later one, including the fix, which would then have to merge past the required checks; `tests/gate_wiring.rs` refuses both on the pull request that adds them. The command's own tests live in that repository. Its reader accepts a `# removed-jobs:` declaration only at the start of a line, so the 2 indented declarations in `ci.yml` and `boundaries.yml` moved to the start of their lines; the script had read them with indentation.
 
+## Ported static root tests
+
+`tests/ato_page_builder.rs`, `tests/notice_packaging.rs`, `tests/rate_records_copy.rs`, `tests/root_docs.rs` and `tests/rust_engine.rs` replace `tests/test_ato_page_builder.py`, `tests/test_release_checks.py`, `tests/test_rate_records_copy.py`, `tests/test_root_docs.py` and `tests/test_rust_engine.py`, reusing `ci-tools`'s existing `serde_json`, `sha2`, `toml` and `regex` dependencies with zero new `Cargo.lock` entries. `tests/test_components.py` stays in Python because it dispatches Python component `pytest` suites and is referenced by `app-ci select`.
+
 ## Helpers still in other languages
 
 No Python helper is left in `.github/ci`. The shell, PowerShell and Node helpers stay in those languages: they test the install steps users run and load the WebAssembly build in Node.

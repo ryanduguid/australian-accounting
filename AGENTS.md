@@ -18,7 +18,7 @@ checks from its own directory.
   `packages/<distribution>/` (one directory per engine) and `packages/au-tax-rates-data/`
   (sourced ATO rates and thresholds with their Rust validator, `rates`; not an engine,
   linked by nothing, excluded from the uv workspace and never released on its own;
-  `aus-accounting-mcp` bundles a copy of `data/`, and `tests/test_rate_records_copy.py`
+  `aus-accounting-mcp` bundles a copy of `data/`, and `tools/ci-tools/tests/rate_records_copy.rs`
   holds the copy equal).
 - Dependency direction: the MCP application depends on engines only through their
   published distributions. The root workspace redirects one of those dependencies,
