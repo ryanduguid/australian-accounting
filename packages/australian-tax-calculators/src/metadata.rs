@@ -1539,7 +1539,8 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // base, and s 14ZW as compiled on 1 October 2026; AASB 16 compilation
         // no. 8 applies to annual periods from 1 January 2024.
         "super_projection" | "objection_deadline" => vec!["2026-27"],
-        "lessee_lease" => vec!["2024-25", "2025-26", "2026-27"],
+        "lessee_lease" | "lease_remeasurement" => vec!["2024-25", "2025-26", "2026-27"],
+        "cpi_indexation" => YEARS_2020_TO_2027.to_vec(),
         // AASB 136 paras 6, 18 to 20, 30 to 33, 39, 50 to 57, 59 to 62, 104 and
         // 105 were not amended after 2015 (the compilation's tables of
         // amendments, read on 24 November 2026).
@@ -2331,6 +2332,14 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
         "lessee_lease" => (
             "2026-11-26",
             "AASB 16 compilation no. 8 (F2024C00049, the latest on the Federal Register) paras 5, 23 to 27, 29 to 32, 36 to 39 and Appendix A 'short-term lease'; IFRS 16 Illustrative Examples, Example 13; the site's assets/lease.mjs and its 8 cases",
+        ),
+        "lease_remeasurement" => (
+            "2026-12-18",
+            "AASB 16 compilation no. 8 (F2024C00049) paras 24, 26, 27(b), 31, 32, 36 to 39, 42(b) and 43; IFRS 16 Illustrative Examples, Example 14A (CPI review at start of year 3 using unchanged original 5% discount rate)",
+        ),
+        "cpi_indexation" => (
+            "2026-12-18",
+            "ITAA 1997 compilation 268 (C2026C00471) Subdivision 960-M, ss 960-270(2), 960-275(1A) and (5), 960-280 and 960-285; ABS Consumer Price Index reference base (September 2025 = 100.0); Fisher real/nominal rate identity",
         ),
         "thin_capitalisation" => (
             "2026-11-27",
@@ -3522,6 +3531,114 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             (
                 "purchase_option",
                 "boolean: the lease contains a purchase option, reasonably certain or not, so it is not a short-term lease (Appendix A); default false",
+            ),
+        ],
+        "lease_remeasurement" => vec![
+            (
+                "base_index",
+                "positive decimal up to 1e9 (at most 4dp): index at commencement or last review; required when basis is index_ratio",
+            ),
+            (
+                "current_index",
+                "positive decimal up to 1e9 (at most 4dp): index at the review date; required when basis is index_ratio",
+            ),
+            (
+                "change_rate",
+                "decimal fraction above -1 and at most 10 (at most 6dp): percentage change as a fraction (e.g. 0.035 for 3.5%); required when basis is percentage_change",
+            ),
+            (
+                "revised_payment",
+                "AUD above 0: revised periodic lease payment excluding claimable GST; required when basis is revised_payment",
+            ),
+            (
+                "residual",
+                "AUD from 0: residual value guarantee expected to be payable or purchase option price (para 27(c)-(d)); default 0",
+            ),
+            (
+                "prepaid",
+                "AUD from 0: lease payments made before commencement (para 24(b)); default 0",
+            ),
+            (
+                "incentives",
+                "AUD from 0: lease incentives received at or before commencement (para 24(b)); default 0",
+            ),
+            (
+                "initial_direct_costs",
+                "AUD from 0: initial direct costs paid at commencement (para 24(c)); default 0",
+            ),
+            (
+                "restoration",
+                "AUD from 0: estimated cost to dismantle, remove or restore (para 24(d)); default 0",
+            ),
+            (
+                "useful_life_months",
+                "whole number from 1 to 600, required when ownership_transfers or purchase_option is true: underlying asset useful life from commencement in months",
+            ),
+            (
+                "purchase_option",
+                "boolean: the lease contains a purchase option; default false",
+            ),
+        ],
+        "cpi_indexation" => vec![
+            (
+                "current_indices",
+                "list of 1 or 4 positive decimal strings (at most 4dp): numerator CPI index numbers for subdivision_960_m (4 quarters ending 31 March under s 960-275(1A) or 1 single-period index)",
+            ),
+            (
+                "base_indices",
+                "list of 1 or 4 positive decimal strings (at most 4dp, matching current_indices length): denominator CPI index numbers for subdivision_960_m",
+            ),
+            (
+                "base_amount",
+                "AUD from 0: optional base amount to index in subdivision_960_m mode",
+            ),
+            (
+                "floor_at_one",
+                "boolean: apply ITAA 1997 s 960-270(2) floor so factors of 1.000 or less do not reduce the amount; default true",
+            ),
+            (
+                "rounding_multiple",
+                "positive decimal up to 1e9 (at most 2dp): rounding step for base_amount in subdivision_960_m (e.g. 1, 100, 1000, 5000); default 0.01",
+            ),
+            (
+                "rounding_mode",
+                "down (ITAA 1997 s 960-285(2)) or half_up: rounding rule when base_amount is supplied (applied to rounding_multiple, default 0.01); default down",
+            ),
+            (
+                "amount",
+                "AUD from 0: base amount to escalate or deflate in escalate/deflate mode",
+            ),
+            (
+                "base_index",
+                "positive decimal up to 1e9 (at most 4dp): starting CPI index in escalate/deflate mode",
+            ),
+            (
+                "target_index",
+                "positive decimal up to 1e9 (at most 4dp): ending CPI index in escalate/deflate mode",
+            ),
+            (
+                "series",
+                "list of 1 to 200 positive decimal strings (at most 4dp): index series to rebase in rebase mode",
+            ),
+            (
+                "base_position",
+                "whole number from 1 to the length of series: 1-based position whose value becomes target_base in rebase mode",
+            ),
+            (
+                "target_base",
+                "positive decimal up to 1e9 (at most 4dp): new reference base level in rebase mode; default 100.0",
+            ),
+            (
+                "nominal_rate",
+                "decimal fraction above -1 and at most 10 (at most 6dp): nominal rate in fisher mode (supply nominal_rate or real_rate, not both)",
+            ),
+            (
+                "real_rate",
+                "decimal fraction above -1 and at most 10 (at most 6dp): real rate in fisher mode (supply nominal_rate or real_rate, not both)",
+            ),
+            (
+                "inflation_rate",
+                "decimal fraction above -1 and at most 10 (at most 6dp): inflation rate in fisher mode",
             ),
         ],
         "thin_capitalisation" => vec![
@@ -7765,6 +7882,21 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
             ("ownership_transfers", "boolean: ownership transfers by the end of the lease term or a purchase option is reasonably certain to be exercised (para 32)"),
             ("remeasurement", "boolean: the liability has been or must be remeasured for a reassessment, modification, change in an index or rate or revised in-substance fixed payment (paras 36(c) and 39 to 46); true is refused"),
         ],
+        "lease_remeasurement" => vec![
+            ("payment", "AUD above 0: original regular lease payment before the CPI or index review, excluding claimable GST"),
+            ("payments", "whole number from 2 to 50 years of payments at the frequency: total payments in the lease term"),
+            ("frequency", "weekly, fortnightly, monthly, quarterly or annual"),
+            ("timing", "arrears or advance"),
+            ("discount_rate", "decimal fraction from 0 to 1, at most 6 places: original discount rate, unchanged under AASB 16 para 43"),
+            ("commencement", "YYYY-MM-DD: lease commencement date in the year"),
+            ("ownership_transfers", "boolean: ownership transfers or purchase option is reasonably certain (para 32)"),
+            ("review_period", "whole number from 2 to payments: first payment number revised by the CPI or index change"),
+            ("basis", "index_ratio, percentage_change or revised_payment"),
+            ("floating_rate_or_modification", "boolean: true if the review is a floating interest rate reset, term/option reassessment or modification requiring a revised discount rate (paras 40, 41, 43, 45); true is refused"),
+        ],
+        "cpi_indexation" => vec![
+            ("mode", "subdivision_960_m, escalate, deflate, rebase or fisher"),
+        ],
         "thin_capitalisation" => vec![
             ("test", "for a general class investor (or an entity no Subdivision covers): fixed_ratio (no choice made, s 820-46(1)(b)(i)), group_ratio (a choice under s 820-46(3)) or third_party_debt (a choice under s 820-46(4), or taken to be made under s 820-46(5) and s 820-48); for a financial entity (non-ADI): maximum_allowable_debt (ss 820-90 and 820-190) or third_party_debt (a choice under s 820-85(2C) or 820-185(2C)); for an ADI: minimum_capital_amount (ss 820-305 and 820-400)"),
             ("entity_class", "general_class_investor (s 820-46(2)), outward_investing_financial_entity (s 820-85(2), Subdivision 820-B), inward_investing_financial_entity (s 820-185(2), and not also outward, Subdivision 820-C), outward_investing_adi (s 820-300(2), Subdivision 820-D), inward_investing_adi (s 820-395(2), Subdivision 820-E) or not_covered (no Subdivision of Division 820 applies); a stated fact"),
@@ -9882,6 +10014,41 @@ pub fn examples(kind: &str) -> Vec<(&'static str, Example)> {
             ("initial_direct_costs", Text("500.00")),
             ("ownership_transfers", Flag(false)),
             ("remeasurement", Flag(false)),
+        ],
+        // IFRS 16 Illustrative Example 14A: 10 annual payments of $50,000 in advance at 5%,
+        // CPI 125 -> 135 at start of year 3 ($54,000 revised payment, +$27,145.50 adjustment).
+        "lease_remeasurement" => vec![
+            ("year", Text("2026-27")),
+            ("payment", Text("50000.00")),
+            ("payments", Whole(10)),
+            ("frequency", Text("annual")),
+            ("timing", Text("advance")),
+            ("discount_rate", Text("0.05")),
+            ("commencement", Text("2026-07-01")),
+            ("incentives", Text("5000.00")),
+            ("initial_direct_costs", Text("20000.00")),
+            ("ownership_transfers", Flag(false)),
+            ("review_period", Whole(3)),
+            ("basis", Text("index_ratio")),
+            ("base_index", Text("125")),
+            ("current_index", Text("135")),
+            ("floating_rate_or_modification", Flag(false)),
+        ],
+        // ITAA 1997 Subdivision 960-M 4-quarter CPI indexation factor (s 960-275(1A) and (5)).
+        "cpi_indexation" => vec![
+            ("year", Text("2026-27")),
+            ("mode", Text("subdivision_960_m")),
+            (
+                "current_indices",
+                Json(r#"["137.4", "138.8", "139.1", "139.4"]"#),
+            ),
+            (
+                "base_indices",
+                Json(r#"["133.7", "135.3", "136.1", "137.4"]"#),
+            ),
+            ("base_amount", Text("100000.00")),
+            ("rounding_multiple", Text("1")),
+            ("rounding_mode", Text("down")),
         ],
         // AASB 136 Illustrative Example 2's Country A unit at the start of 20X2,
         // dated in 2025-26.

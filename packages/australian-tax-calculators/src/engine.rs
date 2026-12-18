@@ -7494,6 +7494,14 @@ mod lessee_lease;
 #[cfg(feature = "full")]
 pub use lessee_lease::{LesseeLeaseArgs, lessee_lease};
 #[cfg(feature = "full")]
+mod lease_remeasurement;
+#[cfg(feature = "full")]
+pub use lease_remeasurement::{LeaseRemeasurementArgs, lease_remeasurement};
+#[cfg(feature = "full")]
+mod cpi_indexation;
+#[cfg(feature = "full")]
+pub use cpi_indexation::{CpiIndexationArgs, cpi_indexation};
+#[cfg(feature = "full")]
 mod long_service_leave;
 #[cfg(feature = "full")]
 pub use long_service_leave::{LongServiceLeaveArgs, long_service_leave};
@@ -7567,7 +7575,7 @@ mod staff_cost;
 pub use staff_cost::{StaffCostArgs, staff_cost};
 
 #[cfg(feature = "full")]
-const KINDS: [&str; 179] = [
+const KINDS: [&str; 181] = [
     "gst",
     "gst_margin_scheme",
     "gst_food_retailer_sam",
@@ -7711,6 +7719,8 @@ const KINDS: [&str; 179] = [
     "super_projection",
     "objection_deadline",
     "lessee_lease",
+    "lease_remeasurement",
+    "cpi_indexation",
     "impairment_test",
     "consolidation_eliminations",
     "tofa_accruals",

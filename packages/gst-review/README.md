@@ -162,6 +162,12 @@ The example reports G1 difference `-550`, 1A difference `-50` and timing line
 and `unpaid`, facts, limitations, sources and warnings. A present lodged period
 `{}` is distinct from an absent period.
 
+Optional inputs extend BAS reconciliation without changing default output when omitted or null:
+
+- `trace_all` (boolean): attach every contributing line ID to every BAS label, including `matches` and `not_reported` labels for pre-lodgement workpaper tracing; records `facts_used.trace_all` when explicitly supplied.
+- `bank_reconciled` (boolean) and `unreconciled_bank_lines` (array of unique non-empty bank-feed IDs): emit top-level `hold` and `hold_reasons` (plus `unreconciled_bank_lines` when supplied and `facts_used.bank_reconciled` when supplied). `hold` clears to `false` only when `bank_reconciled` is `true` and no unreconciled bank-feed IDs are supplied. Appends a disclosure to `not_decided` noting that bank feed reconciliation is caller-supplied.
+- `gst_group_members` (array of at least 2 unique non-empty entity names): requires a matching `entity` on every supplied line (including unpaid and outside-period lines) and reads optional `counterparty_entity` (absent or `null` is treated as external; both fields are also validated as non-empty strings or `null` if supplied without `gst_group_members`). Attributed lines whose `counterparty_entity` is another group member bypass `bas_codes` placement, are recorded in each period's `intra_group_excluded` list and are excluded from consolidated group labels and external-only `by_member` totals under Division 48 of the *A New Tax System (Goods and Services Tax) Act 1999* (Cth) (ss 48-40, 48-45, 48-55 and 48-60). Records `facts_used.gst_group_members` and `facts_used.gst_group_authority`, and appends Division 48 eligibility, mid-period membership and statutory exception disclosures (ss 48-10, 48-40(2)(a)(i)-(ii), 48-45(3), 48-51, 48-52, 48-60, 84-5) to `not_decided`.
+
 The engine does not decide whether a difference needs a revised BAS, whether a
 code is right or which basis applies. Cash part payments need one line per
 payment. Other labels, adjustments and GST on imports are outside scope.

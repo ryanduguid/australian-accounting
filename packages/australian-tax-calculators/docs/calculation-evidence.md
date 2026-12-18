@@ -8145,3 +8145,26 @@ Read on 15 December 2026 (updating the 24 November 2026 read to compilation 64):
 
 `tests/aml_cdd_review.rs` holds the boundary, statutory-trigger, exact
 scaled-integer chain-tracing, duplicate-field and refusal cases.
+
+
+## Lease remeasurement
+
+Not a Library document: AASB 16 *Leases* compilation no. 8 (31 December 2023,
+`F2024C00049`, paras 24, 26, 27(b), 31, 32, 36 to 39, 42(b) and 43) and IFRS 16
+*Illustrative Examples*, Example 14A (CPI review at the start of year 3 lifting
+annual advance payments from CU50,000 to CU54,000 at the unchanged 5% discount
+rate, increasing the lease liability from CU339,319 to CU366,464 and adjusting
+the right-of-use asset by CU27,145). `tests/lease_remeasurement.rs` checks
+Example 14A, arrears and advance schedules, useful-life depreciation, para 39
+profit or loss gain when a downward reduction exceeds carrying right-of-use
+asset, percentage-change and direct-payment bases, and all coded refusals.
+
+## CPI indexation
+
+Not a Library document: ITAA 1997 compilation 268 (`C2026C00471`) Subdivision
+960-M (s 960-270(2) non-indexation floor at 1.000; s 960-275(1A) 4-quarter CPI
+sum ratio; s 960-275(5) rounding to 3 decimal places half up; s 960-285
+multiple rounding), ABS Consumer Price Index reference base conversion
+(including September 2025 = 100.0) and the exact Fisher real/nominal rate
+identity. `tests/cpi_indexation.rs` checks all 5 modes, rounding tie cases,
+deflation floors, ABS rebasing and all coded refusals.

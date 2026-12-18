@@ -744,5 +744,13 @@ name = "working_holiday_maker"
 required-features = ["full"]
 
 [[test]]
+name = "cpi_indexation"
+required-features = ["full"]
+
+[[test]]
+name = "lease_remeasurement"
+required-features = ["full"]
+
+[[test]]
 name = "year_2027_28"
 required-features = ["full"]
