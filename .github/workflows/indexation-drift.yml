@@ -2,9 +2,10 @@ name: indexation drift
 
 # A warning, not a gate: no branch protection requires it. Checks that bundled
 # MCP rate records match canonical sources, warns 28 days before dated records
-# in au-tax-rates-data expire, and compares public ABS SDMX CPI, WPI and AWOTE
-# observations against the newest review date so quarterly indexation releases
-# and 1 July statutory updates surface on day 1.
+# in au-tax-rates-data expire without an open-ended successor, and compares
+# public ABS SDMX CPI_M, CPI_Q, WPI_Q and AWE_S observations against reviewed
+# baselines so quarterly indexation releases and 1 July statutory updates
+# surface on day 1.
 
 on:
   schedule:
@@ -26,7 +27,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Install pinned toolchain
-        run: rustup toolchain install 1.99 --profile minimal
+        working-directory: tools/ci-tools
+        run: rustup toolchain install
       - name: Check ABS and statutory indexation drift
         working-directory: tools/ci-tools
         run: cargo run --locked --quiet -- indexation-drift

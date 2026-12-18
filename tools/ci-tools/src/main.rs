@@ -46,14 +46,13 @@ fn dispatch(args: &[String], root: &Path) -> u8 {
         Some((command, rest)) if command == "sync-rates" => {
             ci_tools::sync_rates::run(root, rest, out, err)
         }
-        Some((command, rest)) if command == "indexation-drift" => ci_tools::indexation_drift::run(
-            root,
-            rest,
-            chrono::Local::now().date_naive(),
-            &ci_tools::indexation_drift::LiveFetcher,
-            out,
-            err,
-        ),
+        Some((command, rest)) if command == "indexation-drift" => {
+            let ctx = ci_tools::indexation_drift::DriftContext {
+                default_today: chrono::Local::now().date_naive(),
+                fetcher: &ci_tools::indexation_drift::LiveFetcher,
+            };
+            ci_tools::indexation_drift::run(root, rest, &ctx, out, err)
+        }
         _ => ci_tools::run(args, root, chrono::Local::now().date_naive(), out, err),
     }
 }

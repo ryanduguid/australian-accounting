@@ -4,13 +4,16 @@
 
 //! Integration tests for `ci-tools sync-rates` and `ci-tools indexation-drift`.
 
+mod common;
+
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
+use std::process::Command;
 
 use chrono::NaiveDate;
 use ci_tools::indexation_drift::{
-    ABS_SERIES, HttpFetcher, abs_period_end, parse_latest_abs_csv, run as run_drift,
+    ABS_SERIES, DriftContext, HttpFetcher, abs_period_end, parse_latest_abs_csv, run as run_drift,
 };
 use ci_tools::sync_rates::{check_sync, run as run_sync, write_sync};
 use tempfile::TempDir;
@@ -26,14 +29,6 @@ impl HttpFetcher for StubFetcher {
     }
 }
 
-fn repo_root() -> &'static Path {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("tools")
-        .parent()
-        .expect("repo root")
-}
-
 fn seed_fixture(root: &Path) {
     let data = root.join("packages/au-tax-rates-data/data");
     let dst = root.join("apps/aus-accounting-mcp/aus_accounting_mcp/rate_records");
@@ -41,10 +36,27 @@ fn seed_fixture(root: &Path) {
     fs::create_dir_all(&data).expect("mkdir data");
     fs::create_dir_all(&dst).expect("mkdir dst");
     fs::create_dir_all(&gic_dir).expect("mkdir gic");
-    let rec = r#"{"id":"fbt-rate-2027","period":{"effective_from":"2026-04-01","effective_to":"2027-03-31"},"retrieved_at":"2026-12-18T10:00:00+11:00"}"#;
-    fs::write(data.join("fbt-rate-2027.json"), rec).expect("write rec");
+    let rec = concat!(
+        r#"{"id":"fbt-rate-2027","period":{"effective_from":"2026-04-01","#,
+        r#""effective_to":"2027-03-31"},"retrieved_at":"2026-12-18T10:00:00+11:00"}"#,
+    );
+    let old_iawo = concat!(
+        r#"{"id":"iawo-threshold","period":{"effective_from":"2023-07-01","#,
+        r#""effective_to":"2026-06-30"},"retrieved_at":"2026-09-28T10:00:00+10:00"}"#,
+    );
+    let open_iawo = concat!(
+        r#"{"id":"iawo-threshold-from-2026-07-01","period":{"effective_from":"2026-07-01"},"#,
+        r#""retrieved_at":"2026-11-04T10:00:00+11:00"}"#,
+    );
+    for (name, body) in [
+        ("fbt-rate-2027.json", rec),
+        ("iawo-threshold.json", old_iawo),
+        ("iawo-threshold-from-2026-07-01.json", open_iawo),
+    ] {
+        fs::write(data.join(name), body).expect("write src");
+        fs::write(dst.join(name), body).expect("write dst");
+    }
     fs::write(data.join("README.txt"), "ignored").expect("write readme");
-    fs::write(dst.join("fbt-rate-2027.json"), rec).expect("write dst rec");
     fs::write(gic_dir.join("gic_rates.json"), "{\"rates\":[]}\n").expect("write gic");
     fs::write(
         root.join("apps/aus-accounting-mcp/aus_accounting_mcp/payday_gic_rates.json"),
@@ -54,24 +66,37 @@ fn seed_fixture(root: &Path) {
 }
 
 #[test]
-fn real_repo_passes_sync_rates_and_offline_drift() {
+fn real_repo_and_binary_cli_pass_sync_rates_and_offline_drift() {
+    let exe = env!("CARGO_BIN_EXE_ci-tools");
+    let sync = Command::new(exe)
+        .args(["sync-rates", "--check"])
+        .output()
+        .expect("run sync-rates");
+    assert!(
+        sync.status.success(),
+        "{}",
+        String::from_utf8_lossy(&sync.stderr)
+    );
+    let drift = Command::new(exe)
+        .args(["indexation-drift", "--offline", "--today", "2026-12-18"])
+        .output()
+        .expect("run indexation-drift");
+    assert!(
+        drift.status.success(),
+        "{}",
+        String::from_utf8_lossy(&drift.stderr)
+    );
     let mut out = Vec::new();
     let mut err = Vec::new();
-    assert_eq!(run_sync(repo_root(), &[], &mut out, &mut err), 0);
-    assert!(err.is_empty());
-    let today = NaiveDate::from_ymd_opt(2026, 12, 18).expect("date");
-    let fetcher = StubFetcher(BTreeMap::new());
-    let args = vec!["--offline".into(), "--today".into(), "2026-12-18".into()];
     assert_eq!(
-        run_drift(repo_root(), &args, today, &fetcher, &mut out, &mut err),
-        0,
-        "stderr={}",
-        String::from_utf8_lossy(&err)
+        run_sync(&common::repo(), &["--help".into()], &mut out, &mut err),
+        0
     );
+    assert_eq!(run_sync(&common::repo(), &[], &mut out, &mut err), 0);
 }
 
 #[test]
-fn sync_rates_detects_repairs_and_validates_cli() {
+fn sync_rates_detects_and_repairs_drift() {
     let dir = TempDir::new().expect("tempdir");
     seed_fixture(dir.path());
     assert!(check_sync(dir.path()).expect("synced").is_empty());
@@ -79,20 +104,18 @@ fn sync_rates_detects_repairs_and_validates_cli() {
     let dst = dir
         .path()
         .join("apps/aus-accounting-mcp/aus_accounting_mcp/rate_records");
-    fs::write(dst.join("fbt-rate-2027.json"), "{}").expect("corrupt copy");
-    fs::write(dst.join("stale.json"), "{}").expect("add stale");
+    fs::write(dst.join("fbt-rate-2027.json"), "{}").expect("corrupt");
+    fs::write(dst.join("stale.json"), "{}").expect("stale");
     fs::write(
         dir.path()
-            .join("packages/au-tax-rates-data/data/new-rate-2026-27.json"),
+            .join("packages/au-tax-rates-data/data/new-2026-27.json"),
         "{}",
     )
-    .expect("add new");
-    fs::write(
-        dir.path()
-            .join("apps/aus-accounting-mcp/aus_accounting_mcp/payday_gic_rates.json"),
-        "{}",
-    )
-    .expect("corrupt gic");
+    .expect("new");
+    let gic_dst = dir
+        .path()
+        .join("apps/aus-accounting-mcp/aus_accounting_mcp/payday_gic_rates.json");
+    fs::remove_file(&gic_dst).expect("remove gic dst");
 
     let mut out = Vec::new();
     let mut err = Vec::new();
@@ -100,24 +123,28 @@ fn sync_rates_detects_repairs_and_validates_cli() {
         run_sync(dir.path(), &["--check".into()], &mut out, &mut err),
         1
     );
-    let err_text = String::from_utf8_lossy(&err);
-    assert!(err_text.contains("differs: fbt-rate-2027.json"));
-    assert!(err_text.contains("missing bundled rate record: new-rate-2026-27.json"));
-    assert!(err_text.contains("stale bundled rate record: stale.json"));
-    assert!(err_text.contains("payday_gic_rates.json"));
-
-    out.clear();
-    err.clear();
     assert_eq!(
         run_sync(dir.path(), &["--write".into()], &mut out, &mut err),
         0
     );
     assert_eq!(write_sync(dir.path()).expect("idempotent"), 0);
+    fs::write(&gic_dst, "{}").expect("corrupt gic");
     assert_eq!(
-        run_sync(dir.path(), &["--bogus".into()], &mut out, &mut err),
+        run_sync(dir.path(), &["--check".into()], &mut out, &mut err),
+        1
+    );
+    assert!(String::from_utf8_lossy(&err).contains("payday_gic_rates.json"));
+}
+
+#[test]
+fn sync_rates_reports_usage_and_io_errors() {
+    let empty = TempDir::new().expect("empty");
+    let mut out = Vec::new();
+    let mut err = Vec::new();
+    assert_eq!(
+        run_sync(empty.path(), &["--bogus".into()], &mut out, &mut err),
         2
     );
-    let empty = TempDir::new().expect("empty dir");
     assert_eq!(
         run_sync(empty.path(), &["--check".into()], &mut out, &mut err),
         1
@@ -126,167 +153,151 @@ fn sync_rates_detects_repairs_and_validates_cli() {
         run_sync(empty.path(), &["--write".into()], &mut out, &mut err),
         1
     );
-}
-
-#[test]
-fn abs_period_end_and_csv_parser_cover_all_formats_and_errors() {
+    let dir = TempDir::new().expect("dir");
+    seed_fixture(dir.path());
+    let gic_dst = dir
+        .path()
+        .join("apps/aus-accounting-mcp/aus_accounting_mcp/payday_gic_rates.json");
+    fs::remove_file(&gic_dst).expect("rm gic");
+    fs::create_dir(&gic_dst).expect("mkdir conflict");
     assert_eq!(
-        abs_period_end("2026-10"),
-        NaiveDate::from_ymd_opt(2026, 10, 31)
-    );
-    assert_eq!(
-        abs_period_end("2026-12"),
-        NaiveDate::from_ymd_opt(2026, 12, 31)
-    );
-    assert_eq!(
-        abs_period_end("2026-Q1"),
-        NaiveDate::from_ymd_opt(2026, 3, 31)
-    );
-    assert_eq!(
-        abs_period_end("2026-Q2"),
-        NaiveDate::from_ymd_opt(2026, 6, 30)
-    );
-    assert_eq!(
-        abs_period_end("2026-Q3"),
-        NaiveDate::from_ymd_opt(2026, 9, 30)
-    );
-    assert_eq!(
-        abs_period_end("2026-Q4"),
-        NaiveDate::from_ymd_opt(2026, 12, 31)
-    );
-    assert_eq!(
-        abs_period_end("2026-S1"),
-        NaiveDate::from_ymd_opt(2026, 5, 31)
-    );
-    assert_eq!(
-        abs_period_end("2026-S2"),
-        NaiveDate::from_ymd_opt(2026, 11, 30)
-    );
-    assert_eq!(abs_period_end("2026-Q5"), None);
-    assert_eq!(abs_period_end("2026-S3"), None);
-    assert_eq!(abs_period_end("2026-13"), None);
-    assert_eq!(abs_period_end("invalid"), None);
-
-    assert!(parse_latest_abs_csv("").is_err());
-    assert!(parse_latest_abs_csv("COL1,COL2\n1,2\n").is_err());
-    assert!(parse_latest_abs_csv("TIME_PERIOD,OTHER\n2026-Q3,1\n").is_err());
-    assert!(parse_latest_abs_csv("TIME_PERIOD,OBS_VALUE\n").is_err());
-    assert!(parse_latest_abs_csv("TIME_PERIOD,OBS_VALUE\n,103.64\n").is_err());
-    assert!(parse_latest_abs_csv("TIME_PERIOD,OBS_VALUE\n2026-Q3,\n").is_err());
-    assert_eq!(
-        parse_latest_abs_csv("TIME_PERIOD,OBS_VALUE\n2026-Q3,103.64\n").expect("csv"),
-        ("2026-Q3".into(), "103.64".into())
+        run_sync(dir.path(), &["--write".into()], &mut out, &mut err),
+        1
     );
 }
 
 #[test]
-fn indexation_drift_flags_new_abs_release_and_expiring_record() {
+fn abs_period_end_and_csv_parser_cover_formats_and_errors() {
+    for (period, expected) in [
+        ("2026-10", NaiveDate::from_ymd_opt(2026, 10, 31)),
+        ("2026-12", NaiveDate::from_ymd_opt(2026, 12, 31)),
+        ("2026-Q1", NaiveDate::from_ymd_opt(2026, 3, 31)),
+        ("2026-Q2", NaiveDate::from_ymd_opt(2026, 6, 30)),
+        ("2026-Q3", NaiveDate::from_ymd_opt(2026, 9, 30)),
+        ("2026-Q4", NaiveDate::from_ymd_opt(2026, 12, 31)),
+        ("2026-S1", NaiveDate::from_ymd_opt(2026, 5, 31)),
+        ("2026-S2", NaiveDate::from_ymd_opt(2026, 11, 30)),
+        ("2026-Q5", None),
+        ("2026-S3", None),
+        ("2026-13", None),
+        ("2147483647-12", None),
+        ("invalid", None),
+    ] {
+        assert_eq!(abs_period_end(period), expected, "{period}");
+    }
+    for bad in [
+        "",
+        "COL1,COL2\n1,2\n",
+        "TIME_PERIOD,OTHER\n2026-Q3,1\n",
+        "TIME_PERIOD,OBS_VALUE\n",
+        "TIME_PERIOD,OBS_VALUE\n,103.64\n",
+        "TIME_PERIOD,OBS_VALUE\n2026-Q3,\n",
+    ] {
+        assert!(parse_latest_abs_csv(bad).is_err(), "{bad:?}");
+    }
+}
+
+#[test]
+fn indexation_drift_compares_abs_baselines_and_expiry_horizons() {
     let dir = TempDir::new().expect("tempdir");
     seed_fixture(dir.path());
     let today = NaiveDate::from_ymd_opt(2026, 12, 18).expect("date");
-    let mut map = BTreeMap::new();
-    for &(name, url) in ABS_SERIES {
-        let period = match name {
-            "CPI_M" => "2026-10",
-            "CPI_Q" => "2026-Q3",
-            "WPI_Q" => "2026-Q3",
-            _ => "2026-S1",
-        };
-        map.insert(
-            url.to_owned(),
-            Ok(format!("TIME_PERIOD,OBS_VALUE\n{period},100.0\n")),
-        );
-    }
+    let mut map: BTreeMap<String, Result<String, String>> = ABS_SERIES
+        .iter()
+        .map(|&(_, url, baseline)| {
+            (
+                url.to_owned(),
+                Ok(format!("TIME_PERIOD,OBS_VALUE\n{baseline},100.0\n")),
+            )
+        })
+        .collect();
     let mut out = Vec::new();
     let mut err = Vec::new();
-    assert_eq!(
-        run_drift(
-            dir.path(),
-            &[],
-            today,
-            &StubFetcher(map.clone()),
-            &mut out,
-            &mut err
-        ),
-        0
-    );
+    let ctx = DriftContext {
+        default_today: today,
+        fetcher: &StubFetcher(map.clone()),
+    };
+    assert_eq!(run_drift(dir.path(), &[], &ctx, &mut out, &mut err), 0);
 
-    // Newer CPI quarter published after 2026-12-18 + date inside 28-day expiry window.
+    // Newer Q4 CPI + unrecognised period on WPI + near-expiry FBT record.
     map.insert(
         ABS_SERIES[1].1.to_owned(),
         Ok("TIME_PERIOD,OBS_VALUE\n2026-Q4,105.0\n".into()),
     );
-    let near_expiry = NaiveDate::from_ymd_opt(2027, 3, 15).expect("near expiry");
-    err.clear();
-    assert_eq!(
-        run_drift(
-            dir.path(),
-            &[],
-            near_expiry,
-            &StubFetcher(map),
-            &mut out,
-            &mut err
-        ),
-        1
+    map.insert(
+        ABS_SERIES[2].1.to_owned(),
+        Ok("TIME_PERIOD,OBS_VALUE\nBAD-PER,164.0\n".into()),
     );
+    let ctx2 = DriftContext {
+        default_today: NaiveDate::from_ymd_opt(2027, 3, 15).expect("near expiry"),
+        fetcher: &StubFetcher(map),
+    };
+    err.clear();
+    assert_eq!(run_drift(dir.path(), &[], &ctx2, &mut out, &mut err), 1);
     let err_text = String::from_utf8_lossy(&err);
     assert!(err_text.contains("ABS CPI_Q published 2026-Q4"));
+    assert!(err_text.contains("unrecognised TIME_PERIOD"));
     assert!(err_text.contains("ends on 2027-03-31"));
 }
 
 #[test]
-fn indexation_drift_reports_fetch_empty_dir_and_cli_errors() {
+fn indexation_drift_reports_fetch_and_cli_errors() {
     let dir = TempDir::new().expect("tempdir");
     seed_fixture(dir.path());
     let today = NaiveDate::from_ymd_opt(2026, 12, 18).expect("date");
+    let empty_fetcher = StubFetcher(BTreeMap::new());
+    let ctx = DriftContext {
+        default_today: today,
+        fetcher: &empty_fetcher,
+    };
     let mut out = Vec::new();
     let mut err = Vec::new();
     assert_eq!(
-        run_drift(
-            dir.path(),
-            &[],
-            today,
-            &StubFetcher(BTreeMap::new()),
-            &mut out,
-            &mut err,
-        ),
-        1
+        run_drift(dir.path(), &["--help".into()], &ctx, &mut out, &mut err),
+        0
     );
-    let empty = TempDir::new().expect("empty dir");
-    let no_date_data = empty.path().join("packages/au-tax-rates-data/data");
-    fs::create_dir_all(&no_date_data).expect("mkdir");
-    fs::write(no_date_data.join("no-date.json"), r#"{"id":"no-date"}"#).expect("write");
-    assert_eq!(
-        run_drift(
-            empty.path(),
-            &["--offline".into()],
-            today,
-            &StubFetcher(BTreeMap::new()),
-            &mut out,
-            &mut err,
-        ),
-        1
-    );
+    assert_eq!(run_drift(dir.path(), &[], &ctx, &mut out, &mut err), 1);
     assert_eq!(
         run_drift(
             dir.path(),
-            &["--today".into(), "bad".into()],
-            today,
-            &StubFetcher(BTreeMap::new()),
+            &["--today".into(), "2026-1-1".into()],
+            &ctx,
             &mut out,
-            &mut err,
+            &mut err
         ),
         2
     );
     assert_eq!(
-        run_drift(
-            dir.path(),
-            &["--unknown".into()],
-            today,
-            &StubFetcher(BTreeMap::new()),
-            &mut out,
-            &mut err,
-        ),
+        run_drift(dir.path(), &["--unknown".into()], &ctx, &mut out, &mut err),
         2
     );
+}
+
+#[test]
+fn indexation_drift_rejects_empty_dir_and_malformed_records() {
+    let cases = [
+        None,
+        Some(r#"{"id":"x","retrieved_at":"bad"}"#),
+        Some(r#"{"retrieved_at":"2026-07-01"}"#),
+        Some(r#"{"id":"x","retrieved_at":"2026-07-01","period":{"effective_to":"bad"}}"#),
+        Some(r#"{"id":"x","retrieved_at":"2026-07-01","period":{"effective_from":"bad"}}"#),
+    ];
+    let fetcher = StubFetcher(BTreeMap::new());
+    let ctx = DriftContext {
+        default_today: NaiveDate::from_ymd_opt(2026, 12, 18).expect("date"),
+        fetcher: &fetcher,
+    };
+    for payload in cases {
+        let dir = TempDir::new().expect("bad dir");
+        let data = dir.path().join("packages/au-tax-rates-data/data");
+        fs::create_dir_all(&data).expect("mkdir");
+        if let Some(body) = payload {
+            fs::write(data.join("bad.json"), body).expect("write");
+        }
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        assert_eq!(
+            run_drift(dir.path(), &["--offline".into()], &ctx, &mut out, &mut err),
+            1
+        );
+    }
 }

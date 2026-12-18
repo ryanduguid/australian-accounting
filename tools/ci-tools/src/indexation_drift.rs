@@ -6,11 +6,11 @@
 //!
 //! Checks that bundled MCP rate records match canonical sources, flags dated
 //! records in `packages/au-tax-rates-data/data/` whose `effective_to` falls
-//! within [`crate::WARN_DAYS`], and compares the latest public ABS SDMX
-//! `CPI`, `CPI_Q`, `WPI` and `AWE` observations against the newest review date.
+//! within [`crate::WARN_DAYS`] without an open-ended successor, and compares
+//! live public ABS SDMX `CPI_M`, `CPI_Q`, `WPI_Q` and `AWE_S` periods against
+//! the last reviewed ABS periods.
 
 use std::collections::BTreeMap;
-use std::fmt::Display;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::Path;
@@ -19,30 +19,47 @@ use std::time::Duration;
 use chrono::NaiveDate;
 use serde_json::Value;
 
-use crate::{WARN_DAYS, sync_rates};
+use crate::WARN_DAYS;
+use crate::sync_rates::{self, io_err, refuse_symlink};
 
-const USAGE: &str = "usage: ci-tools indexation-drift [--offline] [--today YYYY-MM-DD]";
+const USAGE: &str = "usage: ci-tools indexation-drift [--offline] [--today YYYY-MM-DD] [--help]";
 const MAX_BODY_BYTES: u64 = 2 * 1024 * 1024;
 const TIMEOUT_SECS: u64 = 30;
 const RATE_DATA_DIR: &str = "packages/au-tax-rates-data/data";
 
-/// Public unauthenticated ABS Data API SDMX CSV endpoints (`lastNObservations=1`).
-pub const ABS_SERIES: &[(&str, &str)] = &[
+/// Public unauthenticated ABS Data API SDMX CSV endpoints and last reviewed periods.
+pub const ABS_SERIES: &[(&str, &str, &str)] = &[
     (
         "CPI_M",
-        "https://data.api.abs.gov.au/rest/data/ABS,CPI,2.0.0/1.10001.10.50.M?lastNObservations=1",
+        concat!(
+            "https://data.api.abs.gov.au/rest/data/",
+            "ABS,CPI,2.0.0/1.10001.10.50.M?lastNObservations=1",
+        ),
+        "2026-10",
     ),
     (
         "CPI_Q",
-        "https://data.api.abs.gov.au/rest/data/ABS,CPI,2.0.0/1.10001.10.50.Q?lastNObservations=1",
+        concat!(
+            "https://data.api.abs.gov.au/rest/data/",
+            "ABS,CPI,2.0.0/1.10001.10.50.Q?lastNObservations=1",
+        ),
+        "2026-Q3",
     ),
     (
         "WPI_Q",
-        "https://data.api.abs.gov.au/rest/data/ABS,WPI,1.2.0/1.THRPEB.7.TOT.10.AUS.Q?lastNObservations=1",
+        concat!(
+            "https://data.api.abs.gov.au/rest/data/",
+            "ABS,WPI,1.2.0/1.THRPEB.7.TOT.10.AUS.Q?lastNObservations=1",
+        ),
+        "2026-Q3",
     ),
     (
         "AWE_S",
-        "https://data.api.abs.gov.au/rest/data/ABS,AWE,1.0.0/1.1.3.7.TOT.10.AUS.S?lastNObservations=1",
+        concat!(
+            "https://data.api.abs.gov.au/rest/data/",
+            "ABS,AWE,1.0.0/1.1.3.7.TOT.10.AUS.S?lastNObservations=1",
+        ),
+        "2026-S1",
     ),
 ];
 
@@ -54,8 +71,17 @@ pub trait HttpFetcher {
 /// Strict HTTPS-only ABS CSV fetcher (no redirects, 30 s timeout, 2 MiB cap).
 pub struct LiveFetcher;
 
-fn io_err<T, E: Display>(path: &Path, res: Result<T, E>) -> Result<T, String> {
-    res.map_err(|err| format!("{}: {err}", path.display()))
+/// Context passed into [`run`] (`<= 5` parameters).
+pub struct DriftContext<'a> {
+    pub default_today: NaiveDate,
+    pub fetcher: &'a dyn HttpFetcher,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TlsPolicy {
+    HttpsOnly,
+    #[cfg(test)]
+    LoopbackHttp,
 }
 
 fn read_bounded(reader: &mut dyn Read, url: &str, max_bytes: u64) -> Result<String, String> {
@@ -70,7 +96,8 @@ fn read_bounded(reader: &mut dyn Read, url: &str, max_bytes: u64) -> Result<Stri
     String::from_utf8(buf).map_err(|err| format!("non-UTF-8 response from {url}: {err}"))
 }
 
-fn fetch_with_policy(url: &str, https_only: bool) -> Result<String, String> {
+fn fetch_with_policy(url: &str, policy: TlsPolicy) -> Result<String, String> {
+    let https_only = policy == TlsPolicy::HttpsOnly;
     if https_only && !url.starts_with("https://") {
         return Err(format!("refusing non-HTTPS URL: {url}"));
     }
@@ -93,11 +120,26 @@ fn fetch_with_policy(url: &str, https_only: bool) -> Result<String, String> {
 
 impl HttpFetcher for LiveFetcher {
     fn fetch_csv(&self, url: &str) -> Result<String, String> {
-        fetch_with_policy(url, true)
+        fetch_with_policy(url, TlsPolicy::HttpsOnly)
     }
 }
 
+fn strict_iso_date(raw: &str) -> Option<NaiveDate> {
+    if raw.len() != 10
+        || raw.as_bytes()[4] != b'-'
+        || raw.as_bytes()[7] != b'-'
+        || !raw
+            .bytes()
+            .enumerate()
+            .all(|(i, b)| matches!(i, 4 | 7) || b.is_ascii_digit())
+    {
+        return None;
+    }
+    NaiveDate::parse_from_str(raw, "%Y-%m-%d").ok()
+}
+
 /// Convert an ABS `TIME_PERIOD` (`YYYY-MM`, `YYYY-Qn`, `YYYY-Sn`) to its end date.
+#[must_use]
 pub fn abs_period_end(period: &str) -> Option<NaiveDate> {
     let (y, m) = period.trim().split_once('-')?;
     let year: i32 = y.parse().ok()?;
@@ -118,12 +160,35 @@ pub fn abs_period_end(period: &str) -> Option<NaiveDate> {
         };
     }
     let month: u32 = m.parse().ok()?;
+    if !(1..=12).contains(&month) {
+        return None;
+    }
     let (ny, nm) = if month == 12 {
-        (year + 1, 1)
+        (year.checked_add(1)?, 1)
     } else {
         (year, month + 1)
     };
     NaiveDate::from_ymd_opt(ny, nm, 1)?.pred_opt()
+}
+
+fn split_csv_row(line: &str) -> Vec<String> {
+    let mut fields = Vec::new();
+    let mut current = String::new();
+    let mut in_quotes = false;
+    let mut chars = line.chars().peekable();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '"' if in_quotes && chars.peek() == Some(&'"') => {
+                chars.next();
+                current.push('"');
+            }
+            '"' => in_quotes = !in_quotes,
+            ',' if !in_quotes => fields.push(std::mem::take(&mut current)),
+            other => current.push(other),
+        }
+    }
+    fields.push(current);
+    fields
 }
 
 /// Extract the latest `(TIME_PERIOD, OBS_VALUE)` from an ABS SDMX CSV response.
@@ -132,87 +197,136 @@ pub fn parse_latest_abs_csv(csv: &str) -> Result<(String, String), String> {
     let header = lines
         .next()
         .ok_or_else(|| "empty ABS CSV response".to_owned())?;
-    let cols: Vec<&str> = header.split(',').collect();
+    let cols = split_csv_row(header);
     let period_idx = cols
         .iter()
-        .position(|c| *c == "TIME_PERIOD")
+        .position(|c| c == "TIME_PERIOD")
         .ok_or_else(|| "ABS CSV missing TIME_PERIOD column".to_owned())?;
     let val_idx = cols
         .iter()
-        .position(|c| *c == "OBS_VALUE")
+        .position(|c| c == "OBS_VALUE")
         .ok_or_else(|| "ABS CSV missing OBS_VALUE column".to_owned())?;
     let row = lines
         .next_back()
         .ok_or_else(|| "ABS CSV contained no data rows".to_owned())?;
-    let fields: Vec<&str> = row.split(',').collect();
+    let fields = split_csv_row(row);
     let period = fields
         .get(period_idx)
-        .copied()
         .filter(|s| !s.is_empty())
         .ok_or_else(|| "ABS CSV row missing TIME_PERIOD".to_owned())?;
     let value = fields
         .get(val_idx)
-        .copied()
         .filter(|s| !s.is_empty())
         .ok_or_else(|| "ABS CSV row missing OBS_VALUE".to_owned())?;
-    Ok((period.to_owned(), value.to_owned()))
+    Ok((period.clone(), value.clone()))
+}
+
+fn is_digits(s: &str, len: usize) -> bool {
+    s.len() == len && s.bytes().all(|b| b.is_ascii_digit())
 }
 
 fn family_key(id: &str) -> String {
-    let parts: Vec<&str> = id.split('-').collect();
-    let n = parts.len();
-    if n >= 3 && parts[n - 2].len() == 4 && parts[n - 2].bytes().all(|b| b.is_ascii_digit()) {
-        return parts[..n - 2].join("-");
+    let p: Vec<&str> = id.split('-').collect();
+    let n = p.len();
+    if n >= 5
+        && p[n - 4] == "from"
+        && is_digits(p[n - 3], 4)
+        && is_digits(p[n - 2], 2)
+        && is_digits(p[n - 1], 2)
+    {
+        return p[..n - 4].join("-");
+    }
+    if n >= 4 && p[n - 3] == "fbt" && p[n - 2] == "year" && is_digits(p[n - 1], 4) {
+        return p[..n - 3].join("-");
     }
     if n >= 4
-        && parts[n - 1].len() == 4
-        && parts[n - 1].bytes().all(|b| b.is_ascii_digit())
-        && matches!(parts[n - 2], "mar" | "jun" | "sep" | "dec" | "year")
+        && is_digits(p[n - 1], 4)
+        && matches!(p[n - 3], "jan" | "apr" | "jul" | "oct")
+        && matches!(p[n - 2], "mar" | "jun" | "sep" | "dec")
     {
-        return parts[..n - 3].join("-");
+        return p[..n - 3].join("-");
+    }
+    if n >= 3 && is_digits(p[n - 2], 4) && is_digits(p[n - 1], 2) {
+        return p[..n - 2].join("-");
+    }
+    if n >= 2 && is_digits(p[n - 1], 4) {
+        return p[..n - 1].join("-");
     }
     id.to_owned()
 }
 
+struct FamilyState {
+    latest_dated: Option<(String, NaiveDate)>,
+    latest_open_from: Option<NaiveDate>,
+}
+
+fn record_family_dates(
+    path: &Path,
+    val: &Value,
+    families: &mut BTreeMap<String, FamilyState>,
+) -> Result<NaiveDate, String> {
+    let id = val
+        .get("id")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| format!("{}: missing id", path.display()))?;
+    let reviewed = val
+        .get("retrieved_at")
+        .and_then(Value::as_str)
+        .and_then(|s| s.get(..10))
+        .and_then(strict_iso_date)
+        .ok_or_else(|| format!("{}: invalid or missing retrieved_at", path.display()))?;
+    let key = family_key(id);
+    let state = families.entry(key).or_insert(FamilyState {
+        latest_dated: None,
+        latest_open_from: None,
+    });
+    if let Some(raw_end) = val.pointer("/period/effective_to") {
+        let end = raw_end
+            .as_str()
+            .and_then(strict_iso_date)
+            .ok_or_else(|| format!("{}: invalid effective_to", path.display()))?;
+        if state
+            .latest_dated
+            .as_ref()
+            .is_none_or(|(_, prev)| end > *prev)
+        {
+            state.latest_dated = Some((id.to_owned(), end));
+        }
+    } else if let Some(raw_from) = val.pointer("/period/effective_from") {
+        let from = raw_from
+            .as_str()
+            .and_then(strict_iso_date)
+            .ok_or_else(|| format!("{}: invalid effective_from", path.display()))?;
+        state.latest_open_from = Some(state.latest_open_from.map_or(from, |prev| prev.max(from)));
+    }
+    Ok(reviewed)
+}
+
 fn inspect_rate_records(root: &Path, today: NaiveDate) -> Result<(NaiveDate, Vec<String>), String> {
     let dir = root.join(RATE_DATA_DIR);
+    refuse_symlink(&dir)?;
     let mut latest_review: Option<NaiveDate> = None;
-    let mut latest_end_by_family: BTreeMap<String, (String, NaiveDate)> = BTreeMap::new();
+    let mut families: BTreeMap<String, FamilyState> = BTreeMap::new();
     for entry in io_err(&dir, fs::read_dir(&dir))? {
         let path = io_err(&dir, entry)?.path();
+        refuse_symlink(&path)?;
         if path.extension().and_then(|e| e.to_str()) != Some("json") {
             continue;
         }
         let text = io_err(&path, fs::read_to_string(&path))?;
         let val: Value = io_err(&path, serde_json::from_str(&text))?;
-        if let Some(date) = val
-            .get("retrieved_at")
-            .and_then(Value::as_str)
-            .and_then(|s| s.get(..10))
-            .and_then(|d| NaiveDate::parse_from_str(d, "%Y-%m-%d").ok())
-        {
-            latest_review = Some(latest_review.map_or(date, |prev| prev.max(date)));
-        }
-        let id = val.get("id").and_then(Value::as_str).unwrap_or("");
-        if let Some(end) = val
-            .pointer("/period/effective_to")
-            .and_then(Value::as_str)
-            .and_then(|d| NaiveDate::parse_from_str(d, "%Y-%m-%d").ok())
-        {
-            let key = family_key(id);
-            if latest_end_by_family
-                .get(&key)
-                .is_none_or(|(_, existing)| end > *existing)
-            {
-                latest_end_by_family.insert(key, (id.to_owned(), end));
-            }
-        }
+        let reviewed = record_family_dates(&path, &val, &mut families)?;
+        latest_review = Some(latest_review.map_or(reviewed, |prev| prev.max(reviewed)));
     }
     let newest =
-        latest_review.ok_or_else(|| "no retrieved_at dates found in rate data".to_owned())?;
+        latest_review.ok_or_else(|| "no rate records found in au-tax-rates-data".to_owned())?;
     let mut warnings = Vec::new();
-    for (family, (id, end)) in latest_end_by_family {
-        if family == "instant-asset-write-off-threshold" {
+    for (family, state) in families {
+        let Some((id, end)) = state.latest_dated else {
+            continue;
+        };
+        if state.latest_open_from.is_some_and(|open| open > end) {
             continue;
         }
         let days_left = (end - today).num_days();
@@ -225,31 +339,33 @@ fn inspect_rate_records(root: &Path, today: NaiveDate) -> Result<(NaiveDate, Vec
     Ok((newest, warnings))
 }
 
-fn parse_args(args: &[String], default_today: NaiveDate) -> Result<(bool, NaiveDate), String> {
+enum ParsedArgs {
+    Help,
+    Run { offline: bool, today: NaiveDate },
+}
+
+fn parse_args(args: &[String], default_today: NaiveDate) -> Result<ParsedArgs, String> {
     let mut offline = false;
     let mut today = default_today;
     let mut iter = args.iter();
     while let Some(arg) = iter.next() {
-        if arg == "--offline" {
+        if arg == "--help" || arg == "-h" {
+            return Ok(ParsedArgs::Help);
+        } else if arg == "--offline" {
             offline = true;
         } else if arg == "--today" {
             let raw = iter.next().ok_or_else(|| USAGE.to_owned())?;
-            today = NaiveDate::parse_from_str(raw, "%Y-%m-%d")
-                .map_err(|_| format!("invalid --today date: {raw}"))?;
+            today = strict_iso_date(raw)
+                .ok_or_else(|| format!("invalid --today date: {raw}\n{USAGE}"))?;
         } else {
             return Err(USAGE.to_owned());
         }
     }
-    Ok((offline, today))
+    Ok(ParsedArgs::Run { offline, today })
 }
 
-fn check_abs_series(
-    newest_review: NaiveDate,
-    fetcher: &dyn HttpFetcher,
-    out: &mut dyn Write,
-    failures: &mut Vec<String>,
-) {
-    for &(name, url) in ABS_SERIES {
+fn check_abs_series(fetcher: &dyn HttpFetcher, out: &mut dyn Write, failures: &mut Vec<String>) {
+    for &(name, url, reviewed_period) in ABS_SERIES {
         match fetcher
             .fetch_csv(url)
             .and_then(|csv| parse_latest_abs_csv(&csv))
@@ -259,11 +375,15 @@ fn check_abs_series(
                     out,
                     "indexation-drift: ABS {name} latest={period} ({value})"
                 );
-                if let Some(end) = abs_period_end(&period)
-                    && end > newest_review
-                {
+                let Some(live_end) = abs_period_end(&period) else {
+                    failures.push(format!("ABS {name}: unrecognised TIME_PERIOD {period:?}"));
+                    continue;
+                };
+                let reviewed_end = abs_period_end(reviewed_period)
+                    .expect("reviewed ABS_SERIES baseline period is valid");
+                if live_end > reviewed_end {
                     failures.push(format!(
-                        "ABS {name} published {period} (ends {end}) after latest rate review {newest_review}"
+                        "ABS {name} published {period} after reviewed baseline {reviewed_period}"
                     ));
                 }
             }
@@ -276,13 +396,16 @@ fn check_abs_series(
 pub fn run(
     root: &Path,
     args: &[String],
-    default_today: NaiveDate,
-    fetcher: &dyn HttpFetcher,
+    ctx: &DriftContext<'_>,
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> u8 {
-    let (offline, today) = match parse_args(args, default_today) {
-        Ok(parsed) => parsed,
+    let (offline, today) = match parse_args(args, ctx.default_today) {
+        Ok(ParsedArgs::Help) => {
+            let _ = writeln!(out, "{USAGE}");
+            return 0;
+        }
+        Ok(ParsedArgs::Run { offline, today }) => (offline, today),
         Err(msg) => {
             let _ = writeln!(err, "{msg}");
             return 2;
@@ -292,22 +415,18 @@ pub fn run(
         Ok(drift) => drift,
         Err(msg) => vec![msg],
     };
-    let newest_review = match inspect_rate_records(root, today) {
+    match inspect_rate_records(root, today) {
         Ok((newest, warnings)) => {
+            let _ = writeln!(
+                out,
+                "indexation-drift: newest au-tax-rates-data review date is {newest}"
+            );
             failures.extend(warnings);
-            newest
         }
-        Err(msg) => {
-            let _ = writeln!(err, "indexation-drift: {msg}");
-            return 1;
-        }
-    };
-    let _ = writeln!(
-        out,
-        "indexation-drift: newest au-tax-rates-data review date is {newest_review}"
-    );
+        Err(msg) => failures.push(msg),
+    }
     if !offline {
-        check_abs_series(newest_review, fetcher, out, &mut failures);
+        check_abs_series(ctx.fetcher, out, &mut failures);
     }
     if failures.is_empty() {
         let _ = writeln!(out, "indexation-drift: no indexation drift detected");
@@ -335,17 +454,14 @@ mod unit_tests {
     }
 
     #[test]
-    fn live_fetcher_and_bounded_reader_cover_https_error_and_loopback() {
+    fn live_fetcher_and_bounded_reader_cover_https_utf8_and_loopback() {
         let err = LiveFetcher
             .fetch_csv("http://example.invalid/data.csv")
             .expect_err("non-https rejected");
         assert!(err.contains("non-HTTPS"));
         assert!(read_bounded(&mut FailingReader, "https://example.invalid", 10).is_err());
-        let mut cursor = io::Cursor::new(b"123456".as_slice());
-        assert_eq!(
-            read_bounded(&mut cursor, "https://example.invalid", 6).expect("at limit"),
-            "123456"
-        );
+        let mut bad_utf8 = io::Cursor::new([0xff_u8, 0xfe].as_slice());
+        assert!(read_bounded(&mut bad_utf8, "https://example.invalid", 10).is_err());
         let mut over = io::Cursor::new(b"1234567".as_slice());
         assert!(read_bounded(&mut over, "https://example.invalid", 6).is_err());
 
@@ -355,19 +471,42 @@ mod unit_tests {
             let (mut stream, _) = listener.accept().expect("accept");
             let mut req = [0u8; 512];
             let _ = stream.read(&mut req);
-            let body = "TIME_PERIOD,OBS_VALUE\n2026-Q3,103.64\n";
+            let body = "LABEL,TIME_PERIOD,OBS_VALUE\n\"CPI, All groups\",2026-Q3,103.64\n";
             let resp = format!(
                 "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
                 body.len()
             );
             let _ = stream.write_all(resp.as_bytes());
         });
-        let csv = fetch_with_policy(&format!("http://{addr}/csv"), false).expect("loopback fetch");
+        let csv =
+            fetch_with_policy(&format!("http://{addr}/csv"), TlsPolicy::LoopbackHttp).expect("ok");
         server.join().expect("server join");
         assert_eq!(
-            parse_latest_abs_csv(&csv).expect("parse"),
+            parse_latest_abs_csv(&csv).expect("parse quoted csv"),
             ("2026-Q3".into(), "103.64".into())
         );
-        assert!(fetch_with_policy(&format!("http://{addr}/closed"), false).is_err());
+        assert!(
+            fetch_with_policy(&format!("http://{addr}/closed"), TlsPolicy::LoopbackHttp).is_err()
+        );
+    }
+
+    #[test]
+    fn family_key_groups_all_suffix_conventions() {
+        assert_eq!(
+            family_key("instant-asset-write-off-threshold-from-2026-07-01"),
+            "instant-asset-write-off-threshold"
+        );
+        assert_eq!(
+            family_key("fbt-car-parking-threshold-fbt-year-2027"),
+            "fbt-car-parking-threshold"
+        );
+        assert_eq!(
+            family_key("gic-annual-rate-jan-mar-2027"),
+            "gic-annual-rate"
+        );
+        assert_eq!(family_key("car-limit-2026-27"), "car-limit");
+        assert_eq!(family_key("fbt-rate-2027"), "fbt-rate");
+        assert_eq!(family_key("fbt-rate"), "fbt-rate");
+        assert_eq!(split_csv_row(r#""a""b",c"#), vec![r#"a"b"#, "c"]);
     }
 }

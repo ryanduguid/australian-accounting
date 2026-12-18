@@ -21,22 +21,38 @@ const RATE_DATA_DST: &str = "apps/aus-accounting-mcp/aus_accounting_mcp/rate_rec
 const PAYDAY_GIC_SRC: &str = "packages/payday-super-checker/data/gic_rates.json";
 const PAYDAY_GIC_DST: &str = "apps/aus-accounting-mcp/aus_accounting_mcp/payday_gic_rates.json";
 
-const USAGE: &str = "usage: ci-tools sync-rates [--check | --write]";
+const USAGE: &str = "usage: ci-tools sync-rates [--check | --write | --help]";
 
-fn io_err<T, E: Display>(path: &Path, res: Result<T, E>) -> Result<T, String> {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PathKind {
+    Regular,
+    Symlink,
+}
+
+impl PathKind {
+    fn from_symlink(is_symlink: bool) -> Self {
+        if is_symlink {
+            Self::Symlink
+        } else {
+            Self::Regular
+        }
+    }
+}
+
+pub(crate) fn io_err<T, E: Display>(path: &Path, res: Result<T, E>) -> Result<T, String> {
     res.map_err(|err| format!("{}: {err}", path.display()))
 }
 
-fn check_not_symlink(path: &Path, is_symlink: bool) -> Result<(), String> {
-    if is_symlink {
+fn check_not_symlink(path: &Path, kind: PathKind) -> Result<(), String> {
+    if kind == PathKind::Symlink {
         return Err(format!("refusing symlink at {}", path.display()));
     }
     Ok(())
 }
 
-fn refuse_symlink(path: &Path) -> Result<(), String> {
+pub(crate) fn refuse_symlink(path: &Path) -> Result<(), String> {
     match fs::symlink_metadata(path) {
-        Ok(meta) => check_not_symlink(path, meta.file_type().is_symlink()),
+        Ok(meta) => check_not_symlink(path, PathKind::from_symlink(meta.file_type().is_symlink())),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(err) => io_err(path, Err(err)),
     }
@@ -121,27 +137,43 @@ pub fn write_sync(root: &Path) -> Result<usize, String> {
     }
     let gic_src = read_file_bytes(&root.join(PAYDAY_GIC_SRC))?;
     let gic_dst_path = root.join(PAYDAY_GIC_DST);
-    if fs::read(&gic_dst_path).ok().as_deref() != Some(gic_src.as_slice()) {
-        refuse_symlink(&gic_dst_path)?;
+    refuse_symlink(&gic_dst_path)?;
+    let existing = match fs::read(&gic_dst_path) {
+        Ok(bytes) => Some(bytes),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => None,
+        Err(err) => return io_err(&gic_dst_path, Err(err)),
+    };
+    if existing.as_deref() != Some(gic_src.as_slice()) {
         io_err(&gic_dst_path, fs::write(&gic_dst_path, &gic_src))?;
         changed += 1;
     }
     Ok(changed)
 }
 
-/// CLI entrypoint for `ci-tools sync-rates [--check | --write]`.
+enum SyncMode {
+    Check,
+    Write,
+    Help,
+}
+
+/// CLI entrypoint for `ci-tools sync-rates [--check | --write | --help]`.
 pub fn run(root: &Path, args: &[String], out: &mut dyn Write, err: &mut dyn Write) -> u8 {
-    let write_mode = match args {
-        [] => false,
-        [flag] if flag == "--check" => false,
-        [flag] if flag == "--write" => true,
+    let mode = match args {
+        [] => SyncMode::Check,
+        [flag] if flag == "--check" => SyncMode::Check,
+        [flag] if flag == "--write" => SyncMode::Write,
+        [flag] if flag == "--help" || flag == "-h" => SyncMode::Help,
         _ => {
             let _ = writeln!(err, "{USAGE}");
             return 2;
         }
     };
-    if write_mode {
-        return match write_sync(root) {
+    match mode {
+        SyncMode::Help => {
+            let _ = writeln!(out, "{USAGE}");
+            0
+        }
+        SyncMode::Write => match write_sync(root) {
             Ok(changed) => {
                 let _ = writeln!(out, "sync-rates: updated {changed} file(s)");
                 0
@@ -150,26 +182,26 @@ pub fn run(root: &Path, args: &[String], out: &mut dyn Write, err: &mut dyn Writ
                 let _ = writeln!(err, "sync-rates: {msg}");
                 1
             }
-        };
-    }
-    match check_sync(root) {
-        Ok(drift) if drift.is_empty() => {
-            let _ = writeln!(
-                out,
-                "sync-rates: all bundled rate copies match canonical sources"
-            );
-            0
-        }
-        Ok(drift) => {
-            for line in drift {
-                let _ = writeln!(err, "sync-rates: {line}");
+        },
+        SyncMode::Check => match check_sync(root) {
+            Ok(drift) if drift.is_empty() => {
+                let _ = writeln!(
+                    out,
+                    "sync-rates: bundled rate copies match canonical sources"
+                );
+                0
             }
-            1
-        }
-        Err(msg) => {
-            let _ = writeln!(err, "sync-rates: {msg}");
-            1
-        }
+            Ok(drift) => {
+                for line in drift {
+                    let _ = writeln!(err, "sync-rates: {line}");
+                }
+                1
+            }
+            Err(msg) => {
+                let _ = writeln!(err, "sync-rates: {msg}");
+                1
+            }
+        },
     }
 }
 
@@ -179,7 +211,7 @@ mod unit_tests {
 
     #[test]
     fn symlink_and_invalid_path_guards_fail_closed() {
-        assert!(check_not_symlink(Path::new("x.json"), true).is_err());
+        assert!(check_not_symlink(Path::new("x.json"), PathKind::from_symlink(true)).is_err());
         assert!(refuse_symlink(Path::new("bad\0path")).is_err());
     }
 }
