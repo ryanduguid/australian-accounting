@@ -32,33 +32,113 @@ PAYDAY_RATES = PACKAGES / "payday-super-checker" / "data" / "rates.json"
 PAYDAY_GIC = PACKAGES / "payday-super-checker" / "data" / "gic_rates.json"
 PAYDAY_CALENDAR = PACKAGES / "payday-super-checker" / "data" / "business_days.json"
 LODGMENT_HOLIDAYS = PACKAGES / "lodgment-calendar" / "lodgmentcalendar" / "holidays.py"
-CALCULATOR_METADATA = PACKAGES / "australian-tax-calculators" / "src" / "metadata.rs"
-CALCULATIONS = PACKAGES / "australian-tax-calculators" / "src" / "engine.rs"
+CALCULATOR_SRC = PACKAGES / "australian-tax-calculators" / "src"
+CALCULATOR_METADATA = CALCULATOR_SRC / "metadata.rs"
+CALCULATIONS = CALCULATOR_SRC / "engine.rs"
+ENGINE_DIR = CALCULATOR_SRC / "engine"
 DIV7A_RATES = PACKAGES / "div7a-loan-review" / "data" / "benchmark_rates.csv"
 DATASET = PACKAGES / "au-tax-rates-data" / "data"
 
 # How many engine copies of dataset figures _dataset_pairs() compares. An engine
 # table that starts holding a dataset figure needs its own entry there.
-DATASET_PAIRS = 63
+DATASET_PAIRS = 101
+
+
+def _strip_rust_comments(text: str) -> str:
+    """Strip `//` line comments outside double-quoted string literals."""
+    return re.sub(
+        r'"(?:\\.|[^"\\])*"|//[^\n]*',
+        lambda m: m.group(0) if m.group(0).startswith('"') else "",
+        text,
+    )
+
+
+def _rust_const(path: Path, name: str):
+    """A `const` array or slice in a Rust source file as a Python literal."""
+    text = _strip_rust_comments(path.read_text(encoding="utf-8"))
+    pattern = rf"^\s*(?:pub(?:\([^)]*\))?\s+)?const {name}: [^=]*=\s*&?(\[.*?\]);\s*$"
+    match = re.search(pattern, text, re.S | re.M)
+    if match is None:
+        raise AssertionError(f"{name} not found in {path.relative_to(ROOT)}")
+    literal = re.sub(
+        r'"(?:\\.|[^"\\])*"|&\[',
+        lambda m: m.group(0) if m.group(0).startswith('"') else "[",
+        match.group(1),
+    )
+    literal = re.sub(r'Some\(("[^"]*"|\d+)\)', r"\1", literal)
+    literal = re.sub(r"\btrue\b", "True", literal)
+    literal = re.sub(r"\bfalse\b", "False", literal)
+    return ast.literal_eval(literal)
+
+
+def _rust_int_const(path: Path, name: str) -> int:
+    text = path.read_text(encoding="utf-8")
+    match = re.search(
+        rf"^\s*(?:pub(?:\([^)]*\))?\s+)?const {name}: [^=]*=\s*([0-9_]+);$", text, re.M
+    )
+    if match is None:
+        raise AssertionError(f"{name} not found in {path.relative_to(ROOT)}")
+    return int(match.group(1).replace("_", ""))
+
+
+def _rust_string_const(path: Path, name: str) -> str:
+    text = path.read_text(encoding="utf-8")
+    match = re.search(
+        rf'^\s*(?:pub(?:\([^)]*\))?\s+)?const {name}: &str = "([^"]*)";$', text, re.M
+    )
+    if match is None:
+        raise AssertionError(f"{name} not found in {path.relative_to(ROOT)}")
+    return match.group(1)
 
 
 def _metadata_literal(name: str):
     """A `pub const` table in metadata.rs as the dict the Python engine kept."""
-    text = CALCULATOR_METADATA.read_text(encoding="utf-8")
-    match = re.search(rf"^pub const {name}: [^=]*=\s*&?(\[.*?\]);$", text, re.S | re.M)
-    if match is None:
-        raise AssertionError(f"{name} not found in src/metadata.rs")
-    literal = re.sub(r"Some\((\d+)\)", r"\1", match.group(1).replace("&[", "["))
-    return dict(ast.literal_eval(literal))
+    return dict(_rust_const(CALCULATOR_METADATA, name))
 
 
 def _metadata_string(name: str) -> str:
     """A `pub const` string in metadata.rs."""
-    text = CALCULATOR_METADATA.read_text(encoding="utf-8")
-    match = re.search(rf'^pub const {name}: &str = "([^"]*)";$', text, re.M)
+    return _rust_string_const(CALCULATOR_METADATA, name)
+
+
+def _car_cents_per_km_2026_27() -> Decimal:
+    source = (ENGINE_DIR / "work_expenses" / "car.rs").read_text(encoding="utf-8")
+    body = source.split("fn rate_per_kilometre(", 1)[1].split("\n}", 1)[0]
+    explicit = re.search(r'\b2026\b[^=]*=>\s*"([^"]+)"', body)
+    if explicit is not None:
+        return Decimal(explicit.group(1)) * 100
+    years = [int(y) for y in re.findall(r"\b(20\d{2})\b", body)]
+    if max(years, default=0) != 2025:
+        raise AssertionError("work_expenses/car.rs rate_per_kilometre needs an explicit 2026 arm")
+    fallback = re.search(r'_\s*=>\s*"([^"]+)"', body)
+    if fallback is None:
+        raise AssertionError("2026-27 rate_per_kilometre arm not found in work_expenses/car.rs")
+    return Decimal(fallback.group(1)) * 100
+
+
+def _vic_lct_band_start() -> Decimal:
+    source = (ENGINE_DIR / "motor_vehicle_duty" / "scales.rs").read_text(encoding="utf-8")
+    body = source.split("pub(super) const VIC: Scale", 1)[1].split("};", 1)[0]
+    starts = [int(v.replace("_", "")) for v in re.findall(r"band\(([0-9_]+),", body)]
+    if len(starts) < 2:
+        raise AssertionError("VIC duty scale bands not found in motor_vehicle_duty/scales.rs")
+    return Decimal(starts[1])
+
+
+def _iawo_from_2026_07_01() -> Decimal:
+    source = (ENGINE_DIR / "instant_asset_write_off.rs").read_text(encoding="utf-8")
+    match = re.search(r'used >= day\("2026-07-01"\)\s*\{\s*return Ok\(Limit::Below\("([^"]+)"', source)
     if match is None:
-        raise AssertionError(f"{name} not found in src/metadata.rs")
-    return match.group(1)
+        raise AssertionError("2026-07-01 limit not found in instant_asset_write_off.rs")
+    return Decimal(match.group(1))
+
+
+def _depreciation_pool_2026_27() -> Decimal:
+    source = (ENGINE_DIR / "depreciation_pools.rs").read_text(encoding="utf-8")
+    match = re.search(r'year == "2026-27"\s*\{\s*\(\s*Some\(int\((\d+)\)\)', source)
+    if match is None:
+        raise AssertionError("2026-27 low pool threshold not found in depreciation_pools.rs")
+    return Decimal(match.group(1))
 
 
 def _calculator_caps() -> dict[str, tuple[str, str]]:
@@ -198,6 +278,111 @@ def _dataset_pairs() -> list[tuple[str, Decimal, Decimal | None]]:
         copy = quarters.get((period["effective_from"], period["effective_to"]))
         pairs.append((f"GIC from {period['effective_from']} (paydaysuper gic_rates.json)",
                       _value(name), None if copy is None else Decimal(copy)))
+    car_limits = dict(_rust_const(ENGINE_DIR / "trade_in.rs", "CAR_LIMITS"))
+    co_contrib = {y: (lo, hi) for y, lo, hi in _rust_const(ENGINE_DIR / "government_super_amounts.rs", "THRESHOLDS")}
+    surcharge_26 = _metadata_literal("SURCHARGE_THRESHOLDS")["2026-27"]
+    surcharge_rates = _rust_const(CALCULATOR_METADATA, "SURCHARGE_RATES")
+    lct = {y: (eff, other) for y, eff, other in _rust_const(ENGINE_DIR / "luxury_car_tax.rs", "TABLE")}
+    help_factors = {y: f for y, f, _, _ in _rust_const(ENGINE_DIR / "help_indexation.rs", "FACTORS")}
+    penalty_units = dict(_rust_const(ENGINE_DIR / "ato_interest_penalties" / "rates.rs", "PENALTY_UNITS"))
+    staff_sg = {y: (r, b) for y, r, b, _ in _rust_const(ENGINE_DIR / "staff_cost.rs", "SG")}
+    sal_div = ENGINE_DIR / "salary_dividend.rs"
+    sal_div_sg = dict(_rust_const(sal_div, "SUPER_GUARANTEE"))
+    super_proj = ENGINE_DIR / "super_projection.rs"
+    untaxed_plan_cap = _metadata_literal("SUPER_UNTAXED_PLAN_CAP")
+    sole_trader = ENGINE_DIR / "sole_trader_set_aside.rs"
+    pairs += [
+        ("2026-27 car limit (trade_in.rs CAR_LIMITS)",
+         _value("car-limit-2026-27"), Decimal(car_limits["2026-27"])),
+        ("2026-27 cents per km (work_expenses/car.rs rate_per_kilometre)",
+         _value("cents-per-km-2026-27"), _car_cents_per_km_2026_27()),
+        ("2026-27 co-contribution lower threshold (government_super_amounts.rs THRESHOLDS)",
+         _value("co-contribution-lower-threshold-2026-27"), Decimal(co_contrib["2026-27"][0])),
+        ("2026-27 co-contribution higher threshold (government_super_amounts.rs THRESHOLDS)",
+         _value("co-contribution-higher-threshold-2026-27"), Decimal(co_contrib["2026-27"][1])),
+        ("2026-27 MLS single threshold (metadata.rs SURCHARGE_THRESHOLDS)",
+         _value("mls-single-threshold-2026-27"), Decimal(surcharge_26[0])),
+        ("2026-27 MLS single tier 1 threshold (metadata.rs SURCHARGE_THRESHOLDS)",
+         _value("mls-single-tier-1-threshold-2026-27"), Decimal(surcharge_26[1])),
+        ("2026-27 MLS single tier 2 threshold (metadata.rs SURCHARGE_THRESHOLDS)",
+         _value("mls-single-tier-2-threshold-2026-27"), Decimal(surcharge_26[2])),
+        ("2026-27 MLS family threshold (metadata.rs 2 x SURCHARGE_THRESHOLDS)",
+         _value("mls-family-threshold-2026-27"), Decimal(surcharge_26[0]) * 2),
+        ("2026-27 MLS family tier 1 threshold (metadata.rs 2 x SURCHARGE_THRESHOLDS)",
+         _value("mls-family-tier-1-threshold-2026-27"), Decimal(surcharge_26[1]) * 2),
+        ("2026-27 MLS family tier 2 threshold (metadata.rs 2 x SURCHARGE_THRESHOLDS)",
+         _value("mls-family-tier-2-threshold-2026-27"), Decimal(surcharge_26[2]) * 2),
+        ("2026-27 MLS family child increase (metadata.rs SURCHARGE_CHILD_INCREASE)",
+         _value("mls-family-threshold-child-increase-2026-27"),
+         Decimal(_metadata_string("SURCHARGE_CHILD_INCREASE"))),
+        ("2026-27 MLS tier 1 rate (metadata.rs SURCHARGE_RATES)",
+         _value("mls-rate-tier-1-2026-27"), Decimal(surcharge_rates[0]) * 100),
+        ("2026-27 MLS tier 2 rate (metadata.rs SURCHARGE_RATES)",
+         _value("mls-rate-tier-2-2026-27"), Decimal(surcharge_rates[1]) * 100),
+        ("2026-27 MLS tier 3 rate (metadata.rs SURCHARGE_RATES)",
+         _value("mls-rate-tier-3-2026-27"), Decimal(surcharge_rates[2]) * 100),
+        ("2026-27 LCT fuel-efficient threshold (luxury_car_tax.rs TABLE)",
+         _value("lct-threshold-fuel-efficient-2026-27"), Decimal(lct["2026-27"][0])),
+        ("2026-27 LCT other threshold (luxury_car_tax.rs TABLE)",
+         _value("lct-threshold-other-2026-27"), Decimal(lct["2026-27"][1])),
+        ("2025-26 HELP indexation rate (help_indexation.rs FACTORS)",
+         _value("help-indexation-rate-2025-26"), (Decimal(help_factors["2025-26"]) - 1) * 100),
+        ("2026-27 Commonwealth penalty unit (ato_interest_penalties/rates.rs PENALTY_UNITS)",
+         _value("commonwealth-penalty-unit-2026-27"), Decimal(penalty_units["2026-07-01"])),
+        ("2026-27 SG maximum contribution base (paydaysuper rates.json)",
+         _value("sg-maximum-contribution-base-2026-27"), Decimal(payday["max_contributions_base"])),
+        ("2026-27 super guarantee rate (staff_cost.rs SG)",
+         _value("super-guarantee-rate-2026-27"), Decimal(staff_sg["2026-27"][0]) * 100),
+        ("2026-27 SG maximum contribution base (staff_cost.rs SG)",
+         _value("sg-maximum-contribution-base-2026-27"), Decimal(staff_sg["2026-27"][1])),
+        ("2026-27 super guarantee rate (salary_dividend.rs SUPER_GUARANTEE)",
+         _value("super-guarantee-rate-2026-27"), Decimal(sal_div_sg["2026-27"][0]) * 100),
+        ("2026-27 SG maximum contribution base (salary_dividend.rs SUPER_GUARANTEE)",
+         _value("sg-maximum-contribution-base-2026-27"), Decimal(sal_div_sg["2026-27"][1])),
+        ("2026-27 SG maximum contribution base (super_projection.rs MAXIMUM_CONTRIBUTION_BASE)",
+         _value("sg-maximum-contribution-base-2026-27"),
+         Decimal(_rust_int_const(super_proj, "MAXIMUM_CONTRIBUTION_BASE")) / 100),
+        ("2026-27 concessional cap (super_projection.rs CONCESSIONAL_CAP)",
+         _value("concessional-cap-2026-27"),
+         Decimal(_rust_int_const(super_proj, "CONCESSIONAL_CAP")) / 100),
+        ("2026-27 non-concessional cap (super_projection.rs NON_CONCESSIONAL_CAP)",
+         _value("non-concessional-cap-2026-27"),
+         Decimal(_rust_int_const(super_proj, "NON_CONCESSIONAL_CAP")) / 100),
+        ("2026-27 LCT other threshold (motor_vehicle_duty/scales.rs VIC band - 1)",
+         _value("lct-threshold-other-2026-27"), _vic_lct_band_start() - 1),
+        ("2026-27 CGT/untaxed plan cap (metadata.rs SUPER_UNTAXED_PLAN_CAP)",
+         _value("cgt-cap-amount-2026-27"), Decimal(untaxed_plan_cap["2026-27"])),
+        ("base rate entity company tax rate (salary_dividend.rs BASE_RATE)",
+         _value("company-tax-rate-base-rate-entity"),
+         Decimal(_rust_string_const(sal_div, "BASE_RATE")) * 100),
+        ("full company tax rate (salary_dividend.rs FULL_RATE)",
+         _value("company-tax-rate-full"),
+         Decimal(_rust_string_const(sal_div, "FULL_RATE")) * 100),
+        ("Division 293 threshold (salary_dividend.rs DIVISION_293_THRESHOLD)",
+         _value("division-293-threshold"),
+         Decimal(_rust_string_const(sal_div, "DIVISION_293_THRESHOLD"))),
+        ("small business CGT turnover limit (sb_cgt_concessions.rs TURNOVER)",
+         _value("small-business-cgt-concessions-turnover-limit"),
+         Decimal(_rust_string_const(ENGINE_DIR / "sb_cgt_concessions.rs", "TURNOVER"))),
+        ("small business income tax offset turnover limit (small_business_income_offset.rs TURNOVER)",
+         _value("small-business-income-tax-offset-turnover-limit"),
+         Decimal(_rust_string_const(ENGINE_DIR / "small_business_income_offset.rs", "TURNOVER"))),
+        ("GST registration threshold (sole_trader_set_aside.rs GST_THRESHOLD)",
+         _value("gst-registration-threshold"),
+         Decimal(_rust_string_const(sole_trader, "GST_THRESHOLD"))),
+        ("PAYG instalments entry instalment income (sole_trader_set_aside.rs INSTALMENT_INCOME)",
+         _value("payg-instalments-entry-instalment-income"),
+         Decimal(_rust_string_const(sole_trader, "INSTALMENT_INCOME"))),
+        ("PAYG instalments entry tax payable (sole_trader_set_aside.rs INSTALMENT_TAX)",
+         _value("payg-instalments-entry-tax-payable"),
+         Decimal(_rust_string_const(sole_trader, "INSTALMENT_TAX"))),
+        ("instant asset write-off from 1 July 2026 (instant_asset_write_off.rs)",
+         _value("instant-asset-write-off-threshold-from-2026-07-01"),
+         _iawo_from_2026_07_01()),
+        ("2026-27 small business low pool threshold (depreciation_pools.rs)",
+         _value("instant-asset-write-off-threshold-from-2026-07-01"),
+         _depreciation_pool_2026_27()),
+    ]
     return pairs
 
 
@@ -254,6 +439,31 @@ class DatedRateTests(unittest.TestCase):
             with self.subTest(year=year):
                 base = Decimal(row["concessional_cap"]) * 100 / Decimal(row["charge_percentage"])
                 self.assertEqual(Decimal(row["max_contributions_base"]), (base // 10) * 10)
+
+    def test_the_gic_and_sic_copies_agree_across_calculators(self) -> None:
+        rates_rs = ENGINE_DIR / "ato_interest_penalties" / "rates.rs"
+        calc_gic = {start: Decimal(bps) / 100 for start, bps in _rust_const(rates_rs, "GIC")}
+        payday_quarters = json.loads(PAYDAY_GIC.read_text(encoding="utf-8"))["quarters"]
+        payday_gic = {q["from"]: Decimal(q["annual_pct"]) for q in payday_quarters}
+        self.assertLessEqual(set(payday_gic), set(calc_gic))
+        for start, pct in sorted(payday_gic.items()):
+            with self.subTest(gic_quarter=start):
+                self.assertEqual(calc_gic[start], pct)
+        self.assertEqual(
+            _rust_string_const(rates_rs, "TABLE_END"),
+            max(q["to"] for q in payday_quarters),
+        )
+
+        calc_sic = {start: Decimal(bps) / 100 for start, bps in _rust_const(rates_rs, "SIC")}
+        fhss_sic = {
+            f"{y:04d}-{m:02d}-01": Decimal(pct)
+            for y, m, pct in _rust_const(ENGINE_DIR / "fhss" / "earnings.rs", "SIC")
+        }
+        self.assertLessEqual(set(fhss_sic), set(calc_sic))
+        for start, pct in sorted(fhss_sic.items()):
+            with self.subTest(sic_quarter=start):
+                self.assertEqual(calc_sic[start], pct)
+        self.assertEqual(max(fhss_sic), max(calc_sic))
 
 
 ACT_SHORT_NAMES = {"Income Tax Assessment Act 1997": "ITAA 1997"}

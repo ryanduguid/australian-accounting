@@ -168,7 +168,7 @@ the uv cache is cleaned.
 
 That install command starts the published Python package (`aus-accounting-mcp` 0.15.1),
 which lists 6 policy and metadata resources. The unreleased native Rust MCP server in this
-repository exposes 8 fixed resources plus 2 resource templates serving 75 reviewed rate
+repository exposes 8 fixed resources plus 2 resource templates serving 83 reviewed rate
 records and 179 worksheet schemas
 ([Python vs native Rust build comparison](apps/aus-accounting-mcp/README.md#resources) ·
 [native server scope](apps/aus-accounting-mcp/NATIVE.md#scope-of-this-candidate)).

@@ -249,7 +249,7 @@ policy and metadata resources (`aus-accounting://scope`, `aus-accounting://discl
 `aus-accounting://component-versions` and `aus-accounting://payday-coverage`).
 
 The local native Rust stdio MCP server in this repository exposes 8 fixed resources
-(those 6 plus the 2 index resources below) and 2 resource templates serving 75 bundled,
+(those 6 plus the 2 index resources below) and 2 resource templates serving 83 bundled,
 build-time embedded rate records and 179 worksheet JSON Schemas (Draft 2020-12) without
 runtime filesystem or network reads. These additional resources and templates apply only
 to the local native Rust stdio server, not to the published Python 0.15.1 release or the
