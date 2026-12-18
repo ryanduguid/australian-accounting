@@ -322,4 +322,16 @@ fn lease_remeasurement_basis_and_rounding_refusals() {
     for (changes, expected) in cases {
         assert_eq!(code(changes.clone()), expected, "{changes}");
     }
+
+    // Fully depreciated ROU asset before downward review -> 100% P&L gain, 0 asset adjustment.
+    let res = eval(json!({
+        "useful_life_months": 12,
+        "basis": "revised_payment",
+        "base_index": null,
+        "current_index": null,
+        "revised_payment": "40000.00"
+    }));
+    assert_eq!(res["amounts"]["carrying_right_of_use_asset"], "0.00");
+    assert_eq!(res["amounts"]["right_of_use_asset_adjustment"], "0.00");
+    assert_ne!(res["amounts"]["profit_or_loss_gain"], "0.00");
 }
