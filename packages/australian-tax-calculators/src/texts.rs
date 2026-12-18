@@ -644,6 +644,14 @@ pub const SCOPES: &[(&str, &str)] = &[
         "A lessee's lease under AASB 16 commencing in a financial year from 2024-25 to 2026-27, as the site's AASB 16 lease page measures it: level payments weekly to yearly in arrears or in advance, with any residual value guarantee or purchase option price; the lease liability at commencement (paras 26 and 27), the right-of-use asset's cost (para 24), interest by period half up to the cent (para 37), straight-line depreciation over the lease term or useful life (para 32), and each income year's interest, payments that reduce the liability (a payment at commencement is in the journal), depreciation and 30 June balances, with the commencement journal. The operator confirms that any incentive was received at or before commencement (none receivable later, para 27(a)), the initial direct costs were paid at commencement, the restoration amount is the para 24(d) provision measured under AASB 137, and, where no useful life is given, the asset's useful life is not shorter than the lease term. Refused: remeasurement (paras 39 to 46), and incentives as large as the rest of the cost. Not decided: whether a contract contains a lease, the lease term, the discount rate, reasonable certainty, low-value assets, non-lease components, variable payments, the revaluation or fair value models, not-for-profit concessionary leases or impairment.",
     ),
     (
+        "lease_remeasurement",
+        "A lessee's CPI or index lease remeasurement under AASB 16 paras 27(b), 39, 42(b) and 43 for a lease commencing in 2024-25 to 2026-27: discounts the revised remaining lease payments from the review period using the unchanged original discount rate, adjusts the right-of-use asset by the liability change and recognises any downward reduction beyond the asset's carrying amount in profit or loss. Accepts an index ratio, percentage change or direct revised payment. Refused: floating interest rate resets, term or option reassessments and lease modifications requiring a revised discount rate (paras 40, 41, 43 and 45), incentives as large as the rest of the initial asset cost, and negative last-period rounding interest. Not decided: whether a contract contains a lease, lease term, discount rate, multiple stacked reviews, impairment or deferred tax.",
+    ),
+    (
+        "cpi_indexation",
+        "Exact decimal CPI indexation calculations for 2020-21 to 2026-27 from operator-supplied index numbers: ITAA 1997 Subdivision 960-M indexation factors (ss 960-270(2), 960-275(1A) and (5), 3 decimal places rounded half up, optional floor at 1.000, optional s 960-285 multiple rounding), exact CPI escalation and deflation, ABS index series rebasing (including September 2025 = 100.0) and exact Fisher real/nominal rate conversion. Does not fetch live ABS series or determine which statutory provision or index series applies to a taxpayer's obligation.",
+    ),
+    (
         "thin_capitalisation",
         "One company's debt deductions for an income year starting on or after 1 July 2023 (2023-24 to 2026-27) under ITAA 1997 Subdivisions 820-AA to 820-E, from figures and classifications the operator has established. Nothing is disallowed for an entity Division 820 does not cover, a special purpose entity meeting s 820-39(3) throughout the year, an entity whose debt deductions with those of its associate entities are $2 million or less (s 820-35), or one that would be an outward investing financial entity (non-ADI) only and whose average Australian assets are at least 90% of its average total assets, associates' included (s 820-37). Otherwise, by the stated test: fixed ratio (no choice made), the amount by which net debt deductions (debt deductions less the assessable amounts in s 820-50(3)(b): interest, amounts in the nature of or economically equivalent to interest, amounts another entity incurred to obtain or keep the benefits of a debt interest and any prescribed expense; possibly negative) exceed 30% of tax EBITDA (ss 820-50(1)(a) and 820-51(1)); group ratio (a choice under s 820-46(3)), the excess over the group ratio times tax EBITDA, the group ratio being the GR group net third party interest expense over GR group EBITDA, each member's negative entity EBITDA disregarded (ss 820-51(2), 820-53 and 820-55); third party debt (a choice made or taken to be made under s 820-46(4) or (5)), the amount by which debt deductions exceed those attributable to debt interests satisfying the third party debt conditions (ss 820-50(1)(c) and 820-427A). Tax EBITDA is the stated taxable income or tax loss, earlier years' tax losses deducted (s 820-52(1A)), less franking credits, associate dividends and R&D notional deductions, plus net debt deductions, Division 40 and 43, forestry and s 70-120 deductions and any stated excess tax EBITDA amount, nil if negative (s 820-52); no regulation under s 820-52(1)(d) was in force when read. Each debt deduction bears the disallowed amount in proportion (s 820-50(2)), shares rounded half up to the cent cumulatively. Under the fixed ratio test, any excess of the earnings limit over net debt deductions is applied to the stated available fixed ratio test disallowed amounts of the previous 15 income years, earliest first, as a deduction (ss 820-56 and 820-57). A financial entity (non-ADI) for the whole year is tested by its maximum allowable debt: the greatest of the safe harbour debt amount (the lesser of the total debt amount, 15/16 of its stated averages after the method statement's reductions plus the zero-capital and associate entity excess amounts, and the adjusted on-lent amount, 3/5 of the averages after the on-lent amount plus that amount, less associate entity debt, plus the associate entity excess amount) and, where available, the worldwide gearing debt amount (ss 820-90, 820-100, 820-110, 820-111, 820-190, 820-200, 820-210, 820-217 and 820-219); each debt deduction is disallowed by the excess of adjusted average debt over it divided by average debt, but never more than all of it (ss 820-85, 820-115, 820-185 and 820-220). A financial entity that chose the third party debt test (s 820-85(2C) or 820-185(2C)) has the excess of its debt deductions over the third party earnings limit disallowed (ss 820-115(1), 820-220(1) and 820-427A). An ADI for the whole year is tested by its minimum capital amount: the least of the safe harbour capital amount (6% of risk-weighted assets, plus tier 1 prudential capital deductions for an outward ADI), the worldwide capital amount (outward ADIs that are not foreign controlled) and the stated arm's length capital amount (ss 820-305 to 820-320 and 820-400 to 820-410); each debt deduction is disallowed by the capital shortfall divided by average debt (ss 820-325 and 820-415). Where an amount the maximum or minimum is taken from was not stated and the result turns on it, the worksheet refuses rather than estimate: the arm's length capital amount is a judgement it does not make. The arithmetic is exact and amounts are shown half up to the cent. The operator establishes the entity class, the test and its choice (ss 820-46 to 820-48), debt deductions after Subdivision 820-EAA, the s 820-50(3)(b) amounts, taxable income with s 820-52(1A), (6), (6B) and (8) applied, the GR group and its figures (ss 820-53 to 820-55), each debt interest's third party debt conditions including conduit financing (ss 820-427A to 820-427C), the excess tax EBITDA amount (s 820-60), associate entities, the averages (Subdivision 820-G) and whether each carried amount is treated as nil (ss 820-58 and 820-59). Excludes trusts, partnerships and AMITs (s 820-52(4) to (8)), Subdivision 820-EAA, transfers of fixed ratio test disallowed amounts within consolidated groups (Subdivision 820-FA), foreign bank branches (Subdivision 820-FB), substituted accounting periods and part-year special purpose entities (s 820-39(2)). Refuses financial entities and ADIs in their class for only part of the year (ss 820-120, 820-225, 820-330 and 820-420), Australian plantation forestry entities, which keep the older law (Act No. 23, 2024 Schedule 2 item 146), a negative GR group net third party interest expense, GR group EBITDA of nil or less (s 820-46(3)(b)) and carried amounts in a year nothing is disallowed.",
     ),
@@ -1269,6 +1277,11 @@ pub const SOURCES: &[(&str, &str)] = &[
         "lessee_lease",
         "https://www.aasb.gov.au/admin/file/content105/c9/AASB16_02-16_COMPnov22_01-24.pdf",
     ),
+    (
+        "lease_remeasurement",
+        "https://www.aasb.gov.au/admin/file/content105/c9/AASB16_02-16_COMPnov22_01-24.pdf",
+    ),
+    ("cpi_indexation", ITAA_1997),
     ("thin_capitalisation", ITAA_1997),
     ("debt_forgiveness", ITAA_1997),
     (
@@ -1430,6 +1443,16 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
     (
         "lessee_lease",
         &["https://www.aasb.gov.au/admin/file/content105/c9/IFRS16_IE_1-22.pdf"],
+    ),
+    (
+        "lease_remeasurement",
+        &["https://www.aasb.gov.au/admin/file/content105/c9/IFRS16_IE_1-22.pdf"],
+    ),
+    (
+        "cpi_indexation",
+        &[
+            "https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation/consumer-price-index-australia/latest-release",
+        ],
     ),
     (
         "vic_property_taxes",
@@ -3271,6 +3294,18 @@ pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[
         ],
     ),
     (
+        "lease_remeasurement",
+        &[
+            "Applies the unchanged original discount rate under AASB 16 para 43 for a single CPI or index review; floating-rate resets, term reassessments and lease modifications require a revised discount rate. Cent rounding and day-based 30 June interest apportionment are worksheet conventions.",
+        ],
+    ),
+    (
+        "cpi_indexation",
+        &[
+            "Index numbers, rounding multiples and statutory applicability are operator-supplied facts; confirm the exact ABS CPI series and reference base (including the September 2025 = 100.0 re-reference) and governing statutory provision.",
+        ],
+    ),
+    (
         "thin_capitalisation",
         &[
             "The entity class, the test chosen, each debt interest's third party debt conditions, the GR group's figures, the excess tax EBITDA amount and each carried amount's availability are the operator's stated facts (ss 820-46 to 820-60 and 820-427A); the worksheet applies Subdivision 820-AA to them and does not decide them.",
@@ -4806,6 +4841,14 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "An earlier year before 2018-19 was given, which has no unused concessional contributions cap (ITAA 1997 s 291-20(7)).",
     ),
     (
+        "cpi_indexation.fact_invalid",
+        "A CPI indexation mode, index number, amount, position, rounding setting or rate is missing, of the wrong type or outside its supported range.",
+    ),
+    (
+        "cpi_indexation.unexpected_input",
+        "An input does not belong to the chosen cpi-indexation mode, or both nominal_rate and real_rate were supplied in fisher mode.",
+    ),
+    (
         "daily_casual_withholding.foreign_resident_tfn",
         "A foreign resident who quoted a TFN was given: the tax table for daily and casual workers gives weekly foreign resident rates with no step from daily earnings to them.",
     ),
@@ -6152,7 +6195,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "input.field_unknown",
-        "A field the worksheet or command does not take, or does not take beside the other inputs given, was given (fbt-loan, fbt-meal-entertainment, fbt-car-parking, fbt-debt-waiver, fbt-expense-payment, fbt-property, fbt-residual, fbt-housing, fbt-lafha, fbt-board, fbt-tax-exempt-body-entertainment, fbt-entertainment-classifier, fbt-meal-entertainment-register and its entries, fbt-minor-benefit-check, aml-cdd-review, ppsr-timing, fhss and its contributions, government-super-amounts, personal_deductions and determination, division-296, depreciation, fuel-tax-credits and its lines, alcohol-excise and its lines, asic-fees, foreign-resident-tax, medicare-levy, medicare-levy-surcharge, payg-withholding, payg-gross-up, termination-payment, etp-tax-free-component, unused-leave-payment, the Schedule 5 methods, working-holiday-maker-withholding, study-loan-withholding, seniors-pensioners-withholding, seniors-pensioners-tax-offset, lump-sum-arrears-tax-offset, hire-purchase-schedule, chattel-mortgage-schedule, loan-transactions and its transactions and rate_changes, borrowing-expenses-schedule and its loans, business-capital-expenditure and its items, balancing-adjustment, its years and car_limit, trade-in, franking-account and its events, distributions and income_tax, foreign-purchaser-surcharge, dasp-tax, super-benefit-tax, super-withholding, gst-margin-scheme, wine-equalisation-tax and its dealings, gst-error-correction, gst-credit-time-limit, tourist-refund and its items, luxury-car-tax and its lines, foreign-resident-withholding and its vendors, non-resident-withholding, residential-vacancy-fee, payroll-tax, payroll-tax-group and its persons and facts, payroll-tax-monthly, land-tax, vic-property-taxes and its parcels, workers-compensation-premium, motor-vehicle-duty, insurance-duty, gst-food-retailer-sam, transfer-duty, portable-lsl-levy, cgt-parcels, its parcels and disposals, cgt-crypto, its parcels, disposals and received parcels, cgt-cost-base-adjustments, its parcels and events, fbt-ev-exemption-check, fbt-instalment, sb-cgt-concessions, small-business-income-offset, ess-discount, pcg-2021-4, residency-tests, lodgment-required, trading-stock and its items, prepayments, depreciation-low-value-pool, gst-creditable-purpose-change, gst-annual-apportionment, gst-financial-acquisitions-threshold, gst-going-concern, gst-second-hand-goods, gst-bad-debt, depreciation-small-business-pool, capital-works, instant-asset-write-off, non-commercial-losses, first-home-owner-grant, help-to-buy, help-to-buy-review, home-guarantee, age-pension, ftb-part-a, ftb-part-b, rent-assistance, jobseeker-payment, disability-support-pension, carer-payment, salary-dividend, sole-trader-set-aside, salary-packaging, novated-lease, psi-test, minors-income, smsf-tax, smsf-member-allocation, payg-instalment, beneficiary-tax-offset, invalid-carer-tax-offset, zone-tax-offset and its dependants, net-medical-expenses-tax-offset, work-expenses, notice-period, ato-interest-penalties and its payments and parts, private-health-insurance-rebate, rental-property and its loans, capital_works and depreciating_assets, horticulture-shearing-withholding, upward-variation-withholding, daily-casual-withholding, no-abn-withholding, entertainer-withholding, return-to-work-withholding, annuity-withholding, voluntary-agreement-withholding, rd-tax-offset, esic, deferred-tax, book-to-tax, cgt-rollover and its facts, deferred-revenue, leave-provisions, wip-lockup, break-even, cash-forecast and its delayed receipt, hourly-rate, fixed-fee, staff-cost, super-projection, objection-deadline, lessee-lease, impairment-test, consolidation-eliminations, tofa-accruals, thin-capitalisation and its debt_deductions and frt_disallowed_amounts, debt-forgiveness and its debts, tax_losses, net_capital_losses, expenditures and cost_bases, long-service-leave, foreign-income-conversion, foreign-income-tax-offset, transfer-balance and its events, excess-contributions, help-indexation and its debts and repayments, defined-benefit-income-cap, foreign-pension-upp and the inputs of each method, scholarship-exemption, super-crystallisation, endorsement-review, contribution-caps given a carry-forward input, derive, personal-tax-estimate, dgr-check, charity-check, income-tests and fbt-return only).",
+        "A field the worksheet or command does not take, or does not take beside the other inputs given, was given (fbt-loan, fbt-meal-entertainment, fbt-car-parking, fbt-debt-waiver, fbt-expense-payment, fbt-property, fbt-residual, fbt-housing, fbt-lafha, fbt-board, fbt-tax-exempt-body-entertainment, fbt-entertainment-classifier, fbt-meal-entertainment-register and its entries, fbt-minor-benefit-check, aml-cdd-review, ppsr-timing, fhss and its contributions, government-super-amounts, personal_deductions and determination, division-296, depreciation, fuel-tax-credits and its lines, alcohol-excise and its lines, asic-fees, foreign-resident-tax, medicare-levy, medicare-levy-surcharge, payg-withholding, payg-gross-up, termination-payment, etp-tax-free-component, unused-leave-payment, the Schedule 5 methods, working-holiday-maker-withholding, study-loan-withholding, seniors-pensioners-withholding, seniors-pensioners-tax-offset, lump-sum-arrears-tax-offset, hire-purchase-schedule, chattel-mortgage-schedule, loan-transactions and its transactions and rate_changes, borrowing-expenses-schedule and its loans, business-capital-expenditure and its items, balancing-adjustment, its years and car_limit, trade-in, franking-account and its events, distributions and income_tax, foreign-purchaser-surcharge, dasp-tax, super-benefit-tax, super-withholding, gst-margin-scheme, wine-equalisation-tax and its dealings, gst-error-correction, gst-credit-time-limit, tourist-refund and its items, luxury-car-tax and its lines, foreign-resident-withholding and its vendors, non-resident-withholding, residential-vacancy-fee, payroll-tax, payroll-tax-group and its persons and facts, payroll-tax-monthly, land-tax, vic-property-taxes and its parcels, workers-compensation-premium, motor-vehicle-duty, insurance-duty, gst-food-retailer-sam, transfer-duty, portable-lsl-levy, cgt-parcels, its parcels and disposals, cgt-crypto, its parcels, disposals and received parcels, cgt-cost-base-adjustments, its parcels and events, fbt-ev-exemption-check, fbt-instalment, sb-cgt-concessions, small-business-income-offset, ess-discount, pcg-2021-4, residency-tests, lodgment-required, trading-stock and its items, prepayments, depreciation-low-value-pool, gst-creditable-purpose-change, gst-annual-apportionment, gst-financial-acquisitions-threshold, gst-going-concern, gst-second-hand-goods, gst-bad-debt, depreciation-small-business-pool, capital-works, instant-asset-write-off, non-commercial-losses, first-home-owner-grant, help-to-buy, help-to-buy-review, home-guarantee, age-pension, ftb-part-a, ftb-part-b, rent-assistance, jobseeker-payment, disability-support-pension, carer-payment, salary-dividend, sole-trader-set-aside, salary-packaging, novated-lease, psi-test, minors-income, smsf-tax, smsf-member-allocation, payg-instalment, beneficiary-tax-offset, invalid-carer-tax-offset, zone-tax-offset and its dependants, net-medical-expenses-tax-offset, work-expenses, notice-period, ato-interest-penalties and its payments and parts, private-health-insurance-rebate, rental-property and its loans, capital_works and depreciating_assets, horticulture-shearing-withholding, upward-variation-withholding, daily-casual-withholding, no-abn-withholding, entertainer-withholding, return-to-work-withholding, annuity-withholding, voluntary-agreement-withholding, rd-tax-offset, esic, deferred-tax, book-to-tax, cgt-rollover and its facts, deferred-revenue, leave-provisions, wip-lockup, break-even, cash-forecast and its delayed receipt, hourly-rate, fixed-fee, staff-cost, super-projection, objection-deadline, lessee-lease, lease-remeasurement, cpi-indexation, impairment-test, consolidation-eliminations, tofa-accruals, thin-capitalisation and its debt_deductions and frt_disallowed_amounts, debt-forgiveness and its debts, tax_losses, net_capital_losses, expenditures and cost_bases, long-service-leave, foreign-income-conversion, foreign-income-tax-offset, transfer-balance and its events, excess-contributions, help-indexation and its debts and repayments, defined-benefit-income-cap, foreign-pension-upp and the inputs of each method, scholarship-exemption, super-crystallisation, endorsement-review, contribution-caps given a carry-forward input, derive, personal-tax-estimate, dgr-check, charity-check, income-tests and fbt-return only).",
     ),
     ("input.flag_invalid", "A flag is not a JSON boolean."),
     ("input.fraction_invalid", "A fraction is outside 0 to 1."),
@@ -6336,6 +6379,26 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     (
         "land_tax.trust_rates_unavailable",
         "Trust rates were asked for in a jurisdiction whose trust rates this worksheet does not hold (wa, tas, act).",
+    ),
+    (
+        "lease_remeasurement.cost_nil",
+        "The incentives received are as much as the rest of the right-of-use asset's cost.",
+    ),
+    (
+        "lease_remeasurement.discount_rate_change",
+        "A floating interest rate reset, term or option reassessment or lease modification requires a revised discount rate (AASB 16 paras 40, 41, 43 and 45).",
+    ),
+    (
+        "lease_remeasurement.fact_invalid",
+        "A lease remeasurement input is missing, of the wrong type, inconsistent with basis or outside its range, or commencement falls outside the year.",
+    ),
+    (
+        "lease_remeasurement.rounding_negative",
+        "Rounding each period's interest to the cent leaves the last period with negative interest.",
+    ),
+    (
+        "lease_remeasurement.useful_life_needed",
+        "Ownership transfers or a purchase option is reasonably certain, and no useful life is given.",
     ),
     (
         "leave.accrual_split_invalid",

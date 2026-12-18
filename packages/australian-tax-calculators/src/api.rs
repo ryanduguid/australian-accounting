@@ -1887,6 +1887,27 @@ const COMMAND_ARGS: &[(&str, &[(&str, Kind)])] = &[
         ],
     ),
     (
+        "lease-remeasurement",
+        &[
+            ("payment", Dec),
+            ("payments", Raw),
+            ("frequency", Raw),
+            ("timing", Raw),
+            ("discount_rate", Dec),
+            ("commencement", Raw),
+            ("ownership_transfers", Raw),
+            ("review_period", Raw),
+            ("basis", Raw),
+            ("floating_rate_or_modification", Raw),
+            ("year", Raw),
+            ("scope_confirmed", Raw),
+        ],
+    ),
+    (
+        "cpi-indexation",
+        &[("mode", Raw), ("year", Raw), ("scope_confirmed", Raw)],
+    ),
+    (
         "impairment-test",
         &[
             ("cash_flows", Json),
@@ -2913,6 +2934,8 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
             | "super-projection"
             | "objection-deadline"
             | "lessee-lease"
+            | "lease-remeasurement"
+            | "cpi-indexation"
             | "impairment-test"
             | "consolidation-eliminations"
             | "tofa-accruals"
@@ -5313,6 +5336,81 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
                 remeasurement: &a[7],
                 year: &a[8],
                 scope_confirmed: &a[9],
+            })
+        }
+        "lease-remeasurement" => {
+            let base_index = optional(v, "base_index", Dec)?;
+            let current_index = optional(v, "current_index", Dec)?;
+            let change_rate = optional(v, "change_rate", Dec)?;
+            let revised_payment = optional(v, "revised_payment", Dec)?;
+            let residual = optional(v, "residual", Dec)?;
+            let prepaid = optional(v, "prepaid", Dec)?;
+            let incentives = optional(v, "incentives", Dec)?;
+            let direct = optional(v, "initial_direct_costs", Dec)?;
+            let restoration = optional(v, "restoration", Dec)?;
+            let life = optional(v, "useful_life_months", Raw)?;
+            let option = optional(v, "purchase_option", Raw)?;
+            engine::lease_remeasurement(&engine::LeaseRemeasurementArgs {
+                payment: &a[0],
+                payments: &a[1],
+                frequency: &a[2],
+                timing: &a[3],
+                discount_rate: &a[4],
+                commencement: &a[5],
+                ownership_transfers: &a[6],
+                review_period: &a[7],
+                basis: &a[8],
+                floating_rate_or_modification: &a[9],
+                base_index: base_index.as_ref(),
+                current_index: current_index.as_ref(),
+                change_rate: change_rate.as_ref(),
+                revised_payment: revised_payment.as_ref(),
+                residual: residual.as_ref(),
+                prepaid: prepaid.as_ref(),
+                incentives: incentives.as_ref(),
+                initial_direct_costs: direct.as_ref(),
+                restoration: restoration.as_ref(),
+                useful_life_months: life.as_ref(),
+                purchase_option: option.as_ref(),
+                year: &a[10],
+                scope_confirmed: &a[11],
+            })
+        }
+        "cpi-indexation" => {
+            let current_indices = optional(v, "current_indices", Json)?;
+            let base_indices = optional(v, "base_indices", Json)?;
+            let base_amount = optional(v, "base_amount", Dec)?;
+            let floor_at_one = optional(v, "floor_at_one", Raw)?;
+            let rounding_multiple = optional(v, "rounding_multiple", Dec)?;
+            let rounding_mode = optional(v, "rounding_mode", Raw)?;
+            let amount = optional(v, "amount", Dec)?;
+            let base_index = optional(v, "base_index", Dec)?;
+            let target_index = optional(v, "target_index", Dec)?;
+            let series = optional(v, "series", Json)?;
+            let base_position = optional(v, "base_position", Raw)?;
+            let target_base = optional(v, "target_base", Dec)?;
+            let nominal_rate = optional(v, "nominal_rate", Dec)?;
+            let real_rate = optional(v, "real_rate", Dec)?;
+            let inflation_rate = optional(v, "inflation_rate", Dec)?;
+            engine::cpi_indexation(&engine::CpiIndexationArgs {
+                mode: &a[0],
+                year: &a[1],
+                scope_confirmed: &a[2],
+                current_indices: current_indices.as_ref(),
+                base_indices: base_indices.as_ref(),
+                base_amount: base_amount.as_ref(),
+                floor_at_one: floor_at_one.as_ref(),
+                rounding_multiple: rounding_multiple.as_ref(),
+                rounding_mode: rounding_mode.as_ref(),
+                amount: amount.as_ref(),
+                base_index: base_index.as_ref(),
+                target_index: target_index.as_ref(),
+                series: series.as_ref(),
+                base_position: base_position.as_ref(),
+                target_base: target_base.as_ref(),
+                nominal_rate: nominal_rate.as_ref(),
+                real_rate: real_rate.as_ref(),
+                inflation_rate: inflation_rate.as_ref(),
             })
         }
         "impairment-test" => {

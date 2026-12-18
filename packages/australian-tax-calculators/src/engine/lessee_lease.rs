@@ -202,7 +202,7 @@ fn terms(a: &LesseeLeaseArgs, year: &str) -> Result<Terms> {
     if flag(a.remeasurement, "remeasurement")? {
         return refuse(
             "lessee_lease.remeasurement",
-            "A reassessment, lease modification, change in an index or rate or revised in-substance fixed payment remeasures the lease liability (paras 36(c) and 39 to 46), which this worksheet does not compute.",
+            "A reassessment, lease modification, change in an index or rate or revised in-substance fixed payment remeasures the lease liability (paras 36(c) and 39 to 46), which this worksheet does not compute. For a CPI or index remeasurement at the unchanged original discount rate (paras 42(b) and 43), use lease-remeasurement.",
         );
     }
     let (freq, count, advance) = schedule_shape(a)?;

@@ -52,7 +52,7 @@ use std::process::{Command, Stdio};
 /// `tests/foreign_pension_upp.rs`, `tests/scholarship_exemption.rs`,
 /// `tests/super_crystallisation.rs` and `tests/endorsement_review.rs` cover them, as `tests/transfer_balance.rs` covers
 /// `transfer-balance` and `excess-contributions`.
-const NEW_KINDS: [&str; 165] = [
+const NEW_KINDS: [&str; 167] = [
     "defined-benefit-income-cap",
     "foreign-pension-upp",
     "scholarship-exemption",
@@ -185,6 +185,8 @@ const NEW_KINDS: [&str; 165] = [
     "super-projection",
     "objection-deadline",
     "lessee-lease",
+    "lease-remeasurement",
+    "cpi-indexation",
     "impairment-test",
     "consolidation-eliminations",
     "tofa-accruals",
