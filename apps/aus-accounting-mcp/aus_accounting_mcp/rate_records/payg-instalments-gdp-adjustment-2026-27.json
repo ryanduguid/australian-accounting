@@ -1,0 +1,14 @@
+{
+  "id": "payg-instalments-gdp-adjustment-2026-27",
+  "label": "PAYG instalments GDP adjustment factor",
+  "value": 5,
+  "unit": "percent",
+  "period": {
+    "income_year": "2026-27"
+  },
+  "source_url": "https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/payg-instalments/calculate-your-payg-instalments/how-we-calculate-your-payg-instalment-amount-or-rate",
+  "retrieved_at": "2026-12-18T16:50:00+11:00",
+  "quote": "The GDP adjustment for the 2026–27 income year is 5%.",
+  "pattern": "The GDP adjustment for the 2026–27 income year is (\\d+(?:\\.\\d+)?%)\\.",
+  "notes": "Applies under TAA 1953 Sch 1 s 45-405 to PAYG instalment amounts (quarterly or twice-yearly amount method) for the 2026-27 income year for taxpayers whose quarter starts on or after 1 April 2026. Also imported for GST instalment amounts under GST Act 1999 s 162-135."
+}

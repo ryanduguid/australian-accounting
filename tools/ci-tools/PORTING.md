@@ -6,7 +6,7 @@
 
 Replaces `.github/ci/check_rate_expiry.py`; `rate-expiry.yml` runs it weekly with `cargo run --locked --quiet -- rate-expiry` from this directory.
 
-- Same flags (`--today YYYY-MM-DD`, `--table business-days|gic|holidays`, each also as `--today=…` and `--table=…`), same table order (business days, GIC, holidays), same stdout lines word for word, and the same exit codes: 0 when every table checked has 28 days or more left, 1 when one has fewer or a table cannot be read, 2 for a usage error.
+- Same flags (`--today YYYY-MM-DD`, `--table business-days|gic|holidays|alcohol-excise|fuel-tax-credits`, each also as `--today=…` and `--table=…`), same table order (business days, GIC, holidays, alcohol excise, fuel tax credits), same stdout lines word for word, and the same exit codes: 0 when every table checked has 28 days or more left, 1 when one has fewer or a table cannot be read, 2 for a usage error.
 - The repository root is two levels above this crate's manifest, as the Python check took it from its own path.
 - The parity run compared both on the repository's tables for every third day from 1 September 2026 to 31 January 2028, each table alone and all 3 together, on edited and broken tables, on the date and `COVERS_TO` forms below and on usage errors. Every difference it found is one listed here.
 

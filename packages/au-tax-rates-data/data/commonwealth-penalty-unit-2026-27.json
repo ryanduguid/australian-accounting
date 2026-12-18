@@ -1,0 +1,14 @@
+{
+  "id": "commonwealth-penalty-unit-2026-27",
+  "label": "Commonwealth penalty unit",
+  "value": 364,
+  "unit": "AUD",
+  "period": {
+    "effective_from": "2026-07-01"
+  },
+  "source_url": "https://www.ato.gov.au/individuals-and-families/paying-the-ato/interest-and-penalties/penalties/penalty-units",
+  "retrieved_at": "2026-12-18T16:50:00+11:00",
+  "quote": "On or after 1 July 2026 364",
+  "pattern": "On or after 1 July 2026 (\\d+)",
+  "notes": "Applies to Commonwealth offences and administrative penalty infringements occurring on or after 1 July 2026 under Crimes Act 1914 s 4AA (triennial CPI indexation; next scheduled indexation is 1 July 2029 unless amended earlier)."
+}

@@ -189,7 +189,7 @@ fn check_legacy_json_body(tag: &str, actual: &Value) {
         assert_eq!(body["bundled_data"], true);
         assert_eq!(body["live_lookup"], false);
         assert_eq!(body["currency"], "NOT_ESTABLISHED");
-        assert_eq!(body["count"], 75);
+        assert_eq!(body["count"], 83);
     } else if tag == "read-worksheets-index" {
         assert_eq!(body["engine"], "australian-tax-calculators");
         assert_eq!(body["engine_version"], CALCULATORS);
