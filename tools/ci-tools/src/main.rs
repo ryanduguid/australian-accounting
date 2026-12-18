@@ -43,6 +43,17 @@ fn dispatch(args: &[String], root: &Path) -> u8 {
         Some((command, rest)) if command == "release" => {
             release::run(rest, &mut System { pypi: PYPI.into() }, out, err)
         }
+        Some((command, rest)) if command == "sync-rates" => {
+            ci_tools::sync_rates::run(root, rest, out, err)
+        }
+        Some((command, rest)) if command == "indexation-drift" => ci_tools::indexation_drift::run(
+            root,
+            rest,
+            chrono::Local::now().date_naive(),
+            &ci_tools::indexation_drift::LiveFetcher,
+            out,
+            err,
+        ),
         _ => ci_tools::run(args, root, chrono::Local::now().date_naive(), out, err),
     }
 }

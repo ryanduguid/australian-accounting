@@ -52,7 +52,11 @@ pub mod orphans;
 
 pub mod app_ci;
 
+pub mod indexation_drift;
+
 pub mod package;
+
+pub mod sync_rates;
 
 use std::io::Write;
 use std::path::Path;
