@@ -34,16 +34,14 @@ filter = '''
   finding.rule_id in ["au-tax-file-number", "au-business-number", "au-bank-account", "au-medicare-number"]
   && matchesAny(attributes["path"] ?? "", [`^tools/fixture-screen/tests/`])
 )
-|| (
-  finding.rule_id == "au-business-number"
-  && finding.secret in [
-    "51 824 753 556", "51824753556", "51-824-753-556",
-    "51 824 753 557", "51824753557",
-    "11 222 333 444",
-    "12 345 678 901",
-    "23000000004"
-  ]
-)
+|| (finding.rule_id == "au-business-number" && finding.secret == "51 824 753 556")
+|| (finding.rule_id == "au-business-number" && finding.secret == "51824753556")
+|| (finding.rule_id == "au-business-number" && finding.secret == "51-824-753-556")
+|| (finding.rule_id == "au-business-number" && finding.secret == "51 824 753 557")
+|| (finding.rule_id == "au-business-number" && finding.secret == "51824753557")
+|| (finding.rule_id == "au-business-number" && finding.secret == "11 222 333 444")
+|| (finding.rule_id == "au-business-number" && finding.secret == "12 345 678 901")
+|| (finding.rule_id == "au-business-number" && finding.secret == "23000000004")
 || (
   finding.rule_id == "au-business-number"
   && matchesAny(attributes["path"] ?? "", [`^packages/australian-tax-calculators/data/acnc-register\.jsonl$`])
