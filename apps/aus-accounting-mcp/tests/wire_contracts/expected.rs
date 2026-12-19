@@ -140,6 +140,7 @@ fn update_resources(request: &Value, expected: &mut Value) {
             match engine["distribution"].as_str() {
                 Some("australian-tax-calculators") => engine["version"] = json!(CALCULATORS),
                 Some("lodgment-calendar") => engine["version"] = json!(lodgment_calendar::VERSION),
+                Some("gst-review") => engine["version"] = json!(gst_review::VERSION),
                 _ => {}
             }
         }
