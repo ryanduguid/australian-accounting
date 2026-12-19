@@ -328,11 +328,12 @@ Release Policy's [`release-binary.yml`](https://github.com/ryanduguid/release-po
 publishes the `australian-tax-calculators` x86_64 Linux and Windows executables to
 GitHub Releases under `australian-tax-calculators/v*` tags, without crates.io.
 
-For Node.js, the calculators' `payg-withholding` worksheet builds as an npm
-package from the same Rust engine compiled to WebAssembly, with output identical
-to the command's on every row of the ATO's published withholding samples; see
-[its README](tools/payg-withholding-npm/README.md). It is not on
-the npm registry yet.
+For Node.js, the calculators' `payg-withholding` worksheet is published on npm
+as [`payg-withholding`](https://www.npmjs.com/package/payg-withholding)
+(`npx payg-withholding` or `npm install payg-withholding`), built from the same
+Rust engine compiled to WebAssembly with output identical to the command's on
+every row of the ATO's published withholding samples; see
+[its README](tools/payg-withholding-npm/README.md).
 
 ## Working in a component
 
