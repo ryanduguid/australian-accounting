@@ -1,23 +1,13 @@
-# v2.1.3
+# v2.2.0
 
-This release includes the guidance fixes from the unpublished 2.1.2 tag.
+Adds 2 new exact-decimal worksheets (181 total) and expands reviewed rate coverage to 83 rate records.
 
-- **Customer due diligence.** In `cdd_review` mode of `aml-cdd-review`, when
-  `acting_representative_foreign_pep` is true, supply `service_commencement_date` as
-  `YYYY-MM-DD`. The worksheet needs the date to apply the change to s 32(c)
-  for services beginning on or after 27 November 2026. It also updates the
-  ongoing review prompt under s 30(2)(c)(i).
-- **Super contributions.** For 2026-27, `contribution-caps` accepts
-  `july_2026_transitional_contributions` for qualifying July contributions.
-  The relief commences on 1 January 2027. Omit this input to keep the
-  previous calculation.
-- **Worksheet guidance.** The interest rate guidance now covers the quarter
-  ending 31 March 2027. The charity check distinguishes registration from
-  founding dates. The unused leave worksheet links to the current ATO
-  guidance on reporting through Single Touch Payroll. The `acnc_register`
-  example rejects duplicate required CSV headers.
+- **`cpi-indexation`**: exact-decimal worksheet covering Subdivision 960-M (`ITAA 1997` ss 960-270(2), 960-275(1A), 960-275(5) and 960-285(2)) 3-decimal-place half-up CPI factor across 1 or 4 quarters, optional base amount rounding and related statutory indexation modes.
+- **`lease-remeasurement`**: exact-decimal lease remeasurement worksheet for established contract facts.
+- **2026-27 FTB Part B limit**: clarifies the 2026-27 FTB Part B income limit wording.
+- **Compatibility**: updates the pinned `australian-tax-calculators` engine version in sibling native crates and `apps/aus-accounting-mcp` to `2.2.0`.
 
-See the [changelog](https://github.com/ryanduguid/australian-accounting/blob/australian-tax-calculators/v2.1.3/packages/australian-tax-calculators/CHANGELOG.md)
+See the [changelog](https://github.com/ryanduguid/australian-accounting/blob/australian-tax-calculators/v2.2.0/packages/australian-tax-calculators/CHANGELOG.md) for full details.
 for the legislation, calculation order and refusal codes.
 
 The PyPI wheels wrap the attested x86-64 Linux and Windows executables from
