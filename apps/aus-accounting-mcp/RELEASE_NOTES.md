@@ -1,3 +1,20 @@
+# v0.16.0
+
+## Changed
+
+- Pairs all 181 tax and super worksheets with `australian-tax-calculators`
+  2.2.0, which adds `cpi-indexation` and `lease-remeasurement`. Install that
+  version separately when using `uvx`. The server recognises the verified
+  x86_64 Linux and Windows executables without a manual digest. Keep
+  calculators 2.1.3 with server 0.15.1.
+- `get_reviewed_rate` gains 8 records, for 83 in all: the CGT improvement
+  threshold for 2025-26 and 2026-27, the Commonwealth penalty unit for 2026-27,
+  the FBT record-keeping exemption threshold for the 2027 FBT year, the study
+  and training loan indexation rate for 2025-26, both 2026-27 luxury car tax
+  thresholds and the 2026-27 PAYG instalments GDP adjustment factor.
+- Retains `payday-super-checker` 0.2.3, `ato-benchmark-compare` 0.2.2,
+  `div7a-loan-review` 0.3.2, `gst-review` 0.1.0 and `lodgment-calendar` 0.2.0.
+
 # v0.15.1
 
 ## Changed
