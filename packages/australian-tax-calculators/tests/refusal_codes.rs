@@ -188,7 +188,7 @@ fn every_catalogued_required_input_of_a_strict_command_is_read() {
         checked += 1;
     }
     // Guard that every worksheet command in api::commands() and the catalogue was scanned.
-    assert_eq!(checked, 165);
+    assert_eq!(checked, 167);
 }
 
 /// Every frozen call gives the same answer through either entry point, and

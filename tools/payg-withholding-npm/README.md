@@ -7,11 +7,16 @@ Medicare levy adjustment, tax offsets and the extra amount for 53 or 27 pays. It
 gives the same JSON as the native command, byte for byte. JavaScript only loads
 the WebAssembly and passes input and output through.
 
-## Build and run
+## Install and run
 
-The package is not on the npm registry yet. Once it is published,
-`npx payg-withholding ...` and `npm install payg-withholding` will work without
-these steps. Today, build it from a clone with Rust 1.99, the
+Install from npm or run directly with `npx`:
+
+```sh
+npm install payg-withholding
+npx payg-withholding --earnings 1500 --pay-period weekly --scale 2 --year 2026-27 --scope-confirmed
+```
+
+To build from a clone instead, use Rust 1.99 or later, the
 `wasm32-unknown-unknown` target and `wasm-bindgen-cli` 0.2.130 (the version
 `Cargo.toml` pins):
 
@@ -61,8 +66,8 @@ Or add the stdio command to an MCP client configuration:
 
 The `payg_withholding` tool validates inputs identically to the CLI and returns
 `isError: true` with the structured refusal in `structuredContent` when scope
-confirmation is missing or any input is refused. From a local tarball before
-publishing, pass `--package ./payg-withholding-0.1.0.tgz` to `npx`.
+confirmation is missing or any input is refused. To test a local tarball, pass
+`--package ./payg-withholding-<version>.tgz` to `npx`.
 
 From code:
 

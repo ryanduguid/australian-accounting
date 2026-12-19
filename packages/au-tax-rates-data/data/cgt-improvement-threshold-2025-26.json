@@ -1,0 +1,14 @@
+{
+  "id": "cgt-improvement-threshold-2025-26",
+  "label": "CGT improvement threshold for pre-CGT assets",
+  "value": 187962,
+  "unit": "AUD",
+  "period": {
+    "income_year": "2025-26"
+  },
+  "source_url": "https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/property-and-capital-gains-tax/property-improvements-and-additions",
+  "retrieved_at": "2026-12-18T16:50:00+11:00",
+  "quote": "2025–26 $187,962",
+  "pattern": "2025–26 (\\$[\\d,]+)",
+  "notes": "Indexed annually by CPI under ITAA 1997 s 108-85 and Subdivision 960-M."
+}

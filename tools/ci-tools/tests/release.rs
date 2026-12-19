@@ -943,6 +943,7 @@ fn every_release_caller_requires_its_component_checks() {
     callers.sort();
     let mut expected_callers: Vec<&str> = REQUIRED.iter().map(|(caller, _)| *caller).collect();
     expected_callers.push("release-aus-accounting-connector.yml");
+    expected_callers.push("release-payg-withholding-npm.yml");
     expected_callers.sort_unstable();
     assert_eq!(callers, expected_callers);
     let next_job = regex::Regex::new(r"\n  [a-z][a-z-]*:\n").unwrap();
@@ -1002,15 +1003,18 @@ fn every_release_caller_requires_its_component_checks() {
         1,
         "release callers pin different policies: {pins:?}"
     );
-    let connector =
-        std::fs::read_to_string(workflows.join("release-aus-accounting-connector.yml")).unwrap();
     let pin = pins.into_iter().next().unwrap();
-    assert_eq!(
-        connector
-            .matches(&format!("          ref: {pin}\n"))
-            .count(),
-        2
-    );
+    for manual in [
+        "release-aus-accounting-connector.yml",
+        "release-payg-withholding-npm.yml",
+    ] {
+        let text = std::fs::read_to_string(workflows.join(manual)).unwrap();
+        assert_eq!(
+            text.matches(&format!("          ref: {pin}\n")).count(),
+            2,
+            "{manual}"
+        );
+    }
 }
 
 #[test]

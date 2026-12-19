@@ -25,6 +25,16 @@ const CONNECTOR_CHECKS: [&str; 9] = [
     ".github/workflows/codeql.yml: Analyze Rust",
     ".github/workflows/codeql.yml: codeql-gates",
 ];
+const PAYG_NPM: &str = "release-payg-withholding-npm.yml";
+const PAYG_NPM_CHECKS: [&str; 7] = [
+    ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
+    ".github/workflows/calculators-npm.yml: package",
+    ".github/workflows/calculators-npm.yml: dependency-audit",
+    ".github/workflows/boundaries.yml: boundaries",
+    ".github/workflows/boundaries.yml: ci-tools",
+    ".github/workflows/codeql.yml: Analyze Rust",
+    ".github/workflows/codeql.yml: codeql-gates",
+];
 const MCP_RELEASE: &str = "release-aus-accounting-mcp.yml";
 
 // release-australian-tax-calculators.yml as reviewed, whole and exact, except
@@ -287,6 +297,54 @@ fn the_connector_release_requires_its_checks_and_holds_no_secret() {
         .unwrap()
         .to_owned();
     assert!(read(&format!("{directory}/RELEASE_NOTES.md")).starts_with(&format!("# v{version}\n")));
+}
+
+#[test]
+fn the_payg_npm_release_requires_its_checks_and_holds_no_secret() {
+    let text = workflow(PAYG_NPM);
+    let block =
+        Regex::new(r"(?m)^          REQUIRED_CHECKS: \|\n((?:            [^\n]*\n)+)").unwrap();
+    let found = block.captures(&text).expect("a REQUIRED_CHECKS block");
+    let actual: Vec<&str> = found[1].lines().map(str::trim).collect();
+    assert_eq!(actual, PAYG_NPM_CHECKS);
+    for selector in actual {
+        assert!(
+            repo().join(selector.split(": ").next().unwrap()).is_file(),
+            "{selector}"
+        );
+    }
+    assert!(!text.contains("secrets."));
+    assert!(!text.contains("NODE_AUTH_TOKEN"));
+    assert!(text.lines().any(
+        |line| line.trim() == r#"run: npm publish --provenance --access public "dist/$ASSET""#
+    ));
+    assert!(
+        text.as_bytes()
+            .iter()
+            .all(|byte| (32..127).contains(byte) || matches!(byte, 9 | 10))
+    );
+    let pinned = Regex::new(r"@[0-9a-f]{40}$").unwrap();
+    for used in Regex::new(r"(?m)^\s*(?:- )?uses: (\S+)")
+        .unwrap()
+        .captures_iter(&text)
+    {
+        assert!(pinned.is_match(&used[1]), "{}", &used[1]);
+    }
+    let directory = "tools/payg-withholding-npm";
+    let cargo_version = toml_at(&format!("{directory}/Cargo.toml"))["package"]["version"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let pkg: serde_json::Value =
+        serde_json::from_str(&read(&format!("{directory}/package.json"))).unwrap();
+    assert_eq!(pkg["name"].as_str(), Some("payg-withholding"));
+    assert_eq!(pkg["version"].as_str(), Some(cargo_version.as_str()));
+    assert_eq!(pkg["publishConfig"]["access"].as_str(), Some("public"));
+    assert_ne!(pkg["private"].as_bool(), Some(true));
+    assert!(
+        read(&format!("{directory}/RELEASE_NOTES.md"))
+            .starts_with(&format!("# v{cargo_version}\n"))
+    );
 }
 
 #[test]

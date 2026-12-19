@@ -1,7 +1,9 @@
 {
   "name": "payg-withholding",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.1.1",
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Australian PAYG withholding (Schedule 1) from the australian-tax-calculators Rust engine, compiled to WebAssembly",
   "license": "AGPL-3.0-or-later",
   "author": "Ryan Duguid",

@@ -17,13 +17,17 @@ use tempfile::TempDir;
 const BUSINESS_DAYS: &str = "packages/payday-super-checker/data/business_days.json";
 const GIC: &str = "packages/payday-super-checker/data/gic_rates.json";
 const HOLIDAYS: &str = "packages/lodgment-calendar/lodgmentcalendar/holidays.py";
+const ALCOHOL_EXCISE: &str = "packages/australian-tax-calculators/data/alcohol-excise-rates.json";
+const FUEL_TAX_CREDITS: &str =
+    "packages/australian-tax-calculators/data/fuel-tax-credit-rates.json";
 
 fn day(text: &str) -> NaiveDate {
     NaiveDate::parse_from_str(text, "%Y-%m-%d").unwrap()
 }
 
-/// A checkout whose tables end on 2030-06-30 (business days), 2030-03-31 (GIC)
-/// and 2030-12-31 (holidays).
+/// A checkout whose tables end on 2030-06-30 (business days), 2030-03-31 (GIC),
+/// 2030-12-31 (holidays), 2030-07-31 (alcohol excise) and 2030-07-31 (fuel tax
+/// credits).
 fn checkout() -> TempDir {
     let root = tempfile::tempdir().unwrap();
     write(
@@ -42,6 +46,18 @@ fn checkout() -> TempDir {
         root.path(),
         HOLIDAYS,
         "HOLIDAYS = {date(2030, 1, 1): 'x'}\nCOVERS_TO = date(2030, 12, 31)\n",
+    );
+    write(
+        root.path(),
+        ALCOHOL_EXCISE,
+        r#"{"periods": [{"from": "2030-02-01", "to": "2030-07-31"},
+        {"from": "2029-08-01", "to": "2030-01-31"}]}"#,
+    );
+    write(
+        root.path(),
+        FUEL_TAX_CREDITS,
+        r#"{"periods": [{"from": "2030-02-01", "to": "2030-07-31"},
+        {"from": "2029-08-01", "to": "2030-01-31"}]}"#,
     );
     root
 }
@@ -86,6 +102,20 @@ fn the_business_day_warning_fires_inside_28_days_only() {
 #[test]
 fn the_holiday_warning_fires_inside_28_days_only() {
     warns_inside_28_days_only("holidays", "2030-12-31", "holidays.py");
+}
+
+#[test]
+fn the_alcohol_excise_warning_fires_inside_28_days_only() {
+    warns_inside_28_days_only("alcohol-excise", "2030-07-31", "alcohol-excise-rates.json");
+}
+
+#[test]
+fn the_fuel_tax_credit_warning_fires_inside_28_days_only() {
+    warns_inside_28_days_only(
+        "fuel-tax-credits",
+        "2030-07-31",
+        "fuel-tax-credit-rates.json",
+    );
 }
 
 #[test]
@@ -138,14 +168,17 @@ fn every_table_is_checked_by_default_in_order() {
         .lines()
         .map(|line| line.split(".json").next().unwrap())
         .collect();
-    assert_eq!(files.len(), 3);
+    assert_eq!(files.len(), 5);
     assert!(
-        files[0].contains("business_days") && files[1].contains("gic_rates"),
+        files[0].contains("business_days")
+            && files[1].contains("gic_rates")
+            && files[3].contains("alcohol-excise-rates")
+            && files[4].contains("fuel-tax-credit-rates"),
         "{out}"
     );
     assert!(out.lines().nth(2).unwrap().contains("holidays.py"));
     let (code, out, _) = run(root.path(), &["rate-expiry"]);
-    assert_eq!((code, out.lines().count()), (0, 3));
+    assert_eq!((code, out.lines().count()), (0, 5));
 }
 
 #[test]
@@ -366,6 +399,13 @@ fn an_unreadable_table_fails_and_names_it() {
             r#"{"verified_until": 2030}"#,
             "no \"verified_until\" date",
         ),
+        (ALCOHOL_EXCISE, "{}", "no \"periods\" list"),
+        (ALCOHOL_EXCISE, r#"{"periods": []}"#, "\"periods\" is empty"),
+        (
+            FUEL_TAX_CREDITS,
+            r#"{"periods": [{"from": "2030-02-01"}]}"#,
+            "a period has no \"to\" date",
+        ),
     ] {
         let root = checkout();
         write(root.path(), path, text);
@@ -376,12 +416,12 @@ fn an_unreadable_table_fails_and_names_it() {
             "{err}"
         );
         // Tables before the broken one were still reported.
-        let before = if path == BUSINESS_DAYS {
-            0
-        } else if path == GIC {
-            1
-        } else {
-            2
+        let before = match path {
+            BUSINESS_DAYS => 0,
+            GIC => 1,
+            HOLIDAYS => 2,
+            ALCOHOL_EXCISE => 3,
+            _ => 4,
         };
         assert_eq!(out.lines().count(), before, "{out}");
     }
@@ -450,7 +490,10 @@ fn a_usage_error_exits_2() {
         (&["rate-expiry", "--table"][..], "--table needs a name"),
         (
             &["rate-expiry", "--table", "rates"][..],
-            "--table: invalid choice: rates (choose from business-days, gic, holidays)",
+            concat!(
+                "--table: invalid choice: rates ",
+                "(choose from business-days, gic, holidays, alcohol-excise, fuel-tax-credits)",
+            ),
         ),
     ] {
         let (code, out, err) = run(root.path(), args);
@@ -527,7 +570,13 @@ fn the_command_reads_this_checkouts_tables() {
         .unwrap();
     assert!(matches!(out.status.code(), Some(0 | 1)), "{out:?}");
     let stdout = String::from_utf8(out.stdout).unwrap();
-    for file in ["business_days.json", "gic_rates.json", "holidays.py"] {
+    for file in [
+        "business_days.json",
+        "gic_rates.json",
+        "holidays.py",
+        "alcohol-excise-rates.json",
+        "fuel-tax-credit-rates.json",
+    ] {
         assert!(stdout.contains(file), "{stdout}");
     }
     let out = Command::new(env!("CARGO_BIN_EXE_ci-tools"))
@@ -535,4 +584,36 @@ fn the_command_reads_this_checkouts_tables() {
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(2));
+}
+
+#[test]
+fn malformed_periods_entries_fail_with_code_1() {
+    for (body, expected) in [
+        (r#"{"periods": [123]}"#, "a period has no \"to\" date"),
+        (
+            r#"{"periods": [{"to": "2030-13-01"}]}"#,
+            "\"2030-13-01\" is not a YYYY-MM-DD date",
+        ),
+        (r#"{"periods": []}"#, "\"periods\" is empty"),
+    ] {
+        let root = checkout();
+        std::fs::write(
+            root.path()
+                .join("packages/australian-tax-calculators/data/alcohol-excise-rates.json"),
+            body,
+        )
+        .unwrap();
+        let (code, out, err) = run(
+            root.path(),
+            &[
+                "rate-expiry",
+                "--table",
+                "alcohol-excise",
+                "--today",
+                "2030-01-01",
+            ],
+        );
+        assert_eq!((code, out.as_str()), (1, ""), "{body}");
+        assert!(err.contains(expected), "{body}: {err}");
+    }
 }

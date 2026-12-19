@@ -4,23 +4,31 @@
 
 //! Checks the repository's workflows run.
 //!
-//! `ci-tools rate-expiry [--today YYYY-MM-DD] [--table business-days|gic|holidays]`
-//! warns before a dated table in payday-super-checker or lodgment-calendar runs
-//! out. Past the GIC table's last quarter the engine and the MCP withhold notional
-//! earnings and SG charge estimates (src/rates.rs, the stale-GIC refusal). Past the
-//! business-day calendar's verified_until, payday-super-checker leaves a line due
-//! later unassessed or gives only maximum figures (src/assess.rs, past_horizon).
-//! Past the holiday table's COVERS_TO, lodgment-calendar's roll() cannot show a
-//! weekday is a business day, so due dates there stay UNKNOWN in the engine and
-//! the MCP. The ATO publishes the next GIC quarter about four weeks ahead, and
-//! each table still needs an update, a component release, an MCP pin bump and an
-//! MCP release. The job runs weekly, so failing inside 28 days gives at least 21
-//! days' notice.
+//! `ci-tools rate-expiry [--today YYYY-MM-DD]
+//! [--table business-days|gic|holidays|alcohol-excise|fuel-tax-credits]`
+//! warns before a dated table in payday-super-checker, lodgment-calendar or
+//! australian-tax-calculators runs out. Past the GIC table's last quarter the
+//! engine and the MCP withhold notional earnings and SG charge estimates
+//! (src/rates.rs, the stale-GIC refusal). Past the business-day calendar's
+//! verified_until, payday-super-checker leaves a line due later unassessed or
+//! gives only maximum figures (src/assess.rs, past_horizon). Past the holiday
+//! table's COVERS_TO, lodgment-calendar's roll() cannot show a weekday is a
+//! business day, so due dates there stay UNKNOWN in the engine and the MCP.
+//! Alcohol excise and fuel tax credit rates index by CPI each February and
+//! August; alcohol excise periods end on 31 January or 31 July, and fuel tax
+//! credit periods end on 31 January or 30 June (with road user charge updates
+//! on 1 July) until updated. The ATO
+//! publishes the next GIC quarter about four weeks ahead, and each table still
+//! needs an update, a component release, an MCP pin bump and an MCP release.
+//! The job runs weekly, so failing inside 28 days gives at least 21 days'
+//! notice.
 //!
 //! No component is linked. The GIC table's end is the end of its last quarter,
 //! as load_gic() reads it; the business-day calendar's end is its verified_until
 //! key, not its last listed holiday; the holiday table's end is its top-level
-//! `COVERS_TO = date(year, month, day)` line, read from the source.
+//! `COVERS_TO = date(year, month, day)` line, read from the source; the alcohol
+//! excise and fuel tax credit tables' ends are the latest `to` date in their
+//! `periods` arrays.
 //!
 //! Exit codes: 0 when every table checked has 28 days or more left, 1 when one
 //! has fewer or a table cannot be read, 2 for a usage error.
@@ -32,7 +40,10 @@
 //! runs (module [`orphans`]). `ci-tools app-ci` selects and gates the
 //! application and crate checks (module [`app_ci`]), and `ci-tools
 //! select-package` selects an engine's gates (module [`package`]); both read
-//! the crates as module [`crates`] lists them.
+//! the crates as module [`crates`] lists them. `ci-tools sync-rates` verifies
+//! or updates the MCP server's bundled rate copies (module [`sync_rates`]),
+//! and `ci-tools indexation-drift` checks statutory expiry horizons and live
+//! ABS SDMX periods (module [`indexation_drift`]).
 
 pub mod wheel;
 
@@ -44,7 +55,11 @@ pub mod orphans;
 
 pub mod app_ci;
 
+pub mod indexation_drift;
+
 pub mod package;
+
+pub mod sync_rates;
 
 use std::io::Write;
 use std::path::Path;
@@ -55,8 +70,10 @@ use serde_json::Value;
 /// A table fails the check when fewer days than this are left.
 pub const WARN_DAYS: i64 = 28;
 
-const USAGE: &str =
-    "usage: ci-tools rate-expiry [--today YYYY-MM-DD] [--table business-days|gic|holidays]";
+const USAGE: &str = concat!(
+    "usage: ci-tools rate-expiry [--today YYYY-MM-DD] ",
+    "[--table business-days|gic|holidays|alcohol-excise|fuel-tax-credits]",
+);
 
 struct Table {
     name: &'static str,
@@ -67,7 +84,7 @@ struct Table {
 }
 
 /// Checked in this order when no --table is given.
-const TABLES: [Table; 3] = [
+const TABLES: [Table; 5] = [
     Table {
         name: "business-days",
         path: "packages/payday-super-checker/data/business_days.json",
@@ -93,6 +110,22 @@ const TABLES: [Table; 3] = [
         fix: "Add the next year's whole-of-state holidays from the ATO 'Lodgment and \
               payment dates on weekends or public holidays' page to {where} and move \
               COVERS_TO, then release lodgment-calendar and the MCP.",
+    },
+    Table {
+        name: "alcohol-excise",
+        path: "packages/australian-tax-calculators/data/alcohol-excise-rates.json",
+        read_end: last_period_end,
+        label: "The alcohol excise table",
+        fix: "Add the next CPI-indexed excise notice from the ATO 'Excise duty rates for \
+              alcohol' page to {where}, then release australian-tax-calculators and the MCP.",
+    },
+    Table {
+        name: "fuel-tax-credits",
+        path: "packages/australian-tax-calculators/data/fuel-tax-credit-rates.json",
+        read_end: last_period_end,
+        label: "The fuel tax credit table",
+        fix: "Add the next CPI-indexed period from the ATO 'Fuel tax credit rates - \
+              business' page to {where}, then release australian-tax-calculators and the MCP.",
     },
 ];
 
@@ -161,7 +194,12 @@ fn parse(args: &[String]) -> Result<(Option<NaiveDate>, Option<&'static Table>),
                 let value = value("--table needs a name")?;
                 only = Some(TABLES.iter().find(|t| t.name == value).ok_or_else(|| {
                     Stop::Usage(format!(
-                        "--table: invalid choice: {value} (choose from business-days, gic, holidays)"
+                        concat!(
+                            "--table: invalid choice: {} ",
+                            "(choose from business-days, gic, holidays, ",
+                            "alcohol-excise, fuel-tax-credits)",
+                        ),
+                        value
                     ))
                 })?);
             }
@@ -226,23 +264,30 @@ fn json(text: &str) -> Result<Value, String> {
     serde_json::from_str(text).map_err(|e| format!("not JSON: {e}"))
 }
 
+/// The latest `to` date in a JSON object's `key` array.
+fn last_to(text: &str, key: &str, item: &str) -> Result<NaiveDate, String> {
+    json(text)?[key]
+        .as_array()
+        .ok_or_else(|| format!("no \"{key}\" list"))?
+        .iter()
+        .try_fold(None::<NaiveDate>, |latest, entry| {
+            let end = entry["to"]
+                .as_str()
+                .ok_or_else(|| format!("{item} has no \"to\" date"))
+                .and_then(date)?;
+            Ok::<_, String>(Some(latest.map_or(end, |prev| prev.max(end))))
+        })?
+        .ok_or_else(|| format!("\"{key}\" is empty"))
+}
+
 /// The end of the GIC table's last quarter.
 fn last_known(text: &str) -> Result<NaiveDate, String> {
-    let quarters = json(text)?["quarters"]
-        .as_array()
-        .ok_or("no \"quarters\" list")?
-        .iter()
-        .map(|quarter| {
-            quarter["to"]
-                .as_str()
-                .ok_or("a quarter has no \"to\" date".into())
-                .and_then(date)
-        })
-        .collect::<Result<Vec<_>, String>>()?;
-    quarters
-        .into_iter()
-        .max()
-        .ok_or_else(|| "\"quarters\" is empty".into())
+    last_to(text, "quarters", "a quarter")
+}
+
+/// The end of the latest indexed period in a dated JSON rate table.
+fn last_period_end(text: &str) -> Result<NaiveDate, String> {
+    last_to(text, "periods", "a period")
 }
 
 /// The business-day calendar's verified_until, not its last listed holiday:

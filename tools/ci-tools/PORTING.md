@@ -6,7 +6,7 @@
 
 Replaces `.github/ci/check_rate_expiry.py`; `rate-expiry.yml` runs it weekly with `cargo run --locked --quiet -- rate-expiry` from this directory.
 
-- Same flags (`--today YYYY-MM-DD`, `--table business-days|gic|holidays`, each also as `--today=…` and `--table=…`), same table order (business days, GIC, holidays), same stdout lines word for word, and the same exit codes: 0 when every table checked has 28 days or more left, 1 when one has fewer or a table cannot be read, 2 for a usage error.
+- Same flags (`--today YYYY-MM-DD`, `--table business-days|gic|holidays|alcohol-excise|fuel-tax-credits`, each also as `--today=…` and `--table=…`), same table order (business days, GIC, holidays, alcohol excise, fuel tax credits), same stdout lines word for word, and the same exit codes: 0 when every table checked has 28 days or more left, 1 when one has fewer or a table cannot be read, 2 for a usage error.
 - The repository root is two levels above this crate's manifest, as the Python check took it from its own path.
 - The parity run compared both on the repository's tables for every third day from 1 September 2026 to 31 January 2028, each table alone and all 3 together, on edited and broken tables, on the date and `COVERS_TO` forms below and on usage errors. Every difference it found is one listed here.
 
@@ -104,6 +104,10 @@ Intended differences:
 ## The aggregate gate check
 
 The gate jobs run the released `release-policy check-gates` from `ryanduguid/release-policy`, pinned in each workflow by version and by the SHA-256 of its `x86_64-unknown-linux-musl` archive, in place of the copied `.github/ci/check_gates.py`. The job verifies the archive against the pinned digest before extracting it. `tests/gate_wiring.rs` checks that every gate job runs it on its own workflow, needs every other job and keeps `if: always()`, that every gate verifies the archive with the same commands before running it, and that every workflow copy of the pin agrees. Because the command reads every base workflow on a pull request, a workflow it cannot read, or a job name that is only an expression, would pass its own pull request and then fail the gates of every later one, including the fix, which would then have to merge past the required checks; `tests/gate_wiring.rs` refuses both on the pull request that adds them. The command's own tests live in that repository. Its reader accepts a `# removed-jobs:` declaration only at the start of a line, so the 2 indented declarations in `ci.yml` and `boundaries.yml` moved to the start of their lines; the script had read them with indentation.
+
+## Ported static root tests
+
+`tests/ato_page_builder.rs`, `tests/notice_packaging.rs`, `tests/rate_records_copy.rs`, `tests/root_docs.rs` and `tests/rust_engine.rs` replace `tests/test_ato_page_builder.py`, `tests/test_release_checks.py`, `tests/test_rate_records_copy.py`, `tests/test_root_docs.py` and `tests/test_rust_engine.py`, reusing `ci-tools`'s existing `serde_json`, `sha2`, `toml` and `regex` dependencies with zero new `Cargo.lock` entries. `tests/test_components.py` stays in Python because it dispatches Python component `pytest` suites and is referenced by `app-ci select`.
 
 ## Helpers still in other languages
 
