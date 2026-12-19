@@ -5,57 +5,55 @@
 # label) to the default betterleaks credential rules. That file is a copy of
 # rules.toml in ryanduguid/release-policy's secrets-scan action, which the
 # workflow runs; the action fails when the copy differs. This file holds only
-# this repository's allowlists.
+# this repository's exceptions, as a prefilter or filter before [extend]
+# (betterleaks 2 syntax, which 1.10.1 also loads).
 #
 # Run a local scan from the repository root, where the path below resolves:
-# betterleaks git . --config .gitleaks.toml
+# betterleaks git . --config .gitleaks.toml --ignore-file .gitleaksignore
 
 title = "australian-accounting"
 
+# Client-identifier exceptions:
+# - the fixture screen's own tests, which hold synthetic identifiers it must
+#   catch;
+# - anywhere, as exact ABN values in the forms the history holds, published
+#   examples and placeholders: the ATO's own ABN, the usual published example
+#   of a valid ABN; a one-digit change to it, used as an invalid-ABN case;
+#   placeholder ABNs of repeated and of sequential digits that fail the
+#   checksum; and an unissued, checksum-valid ABN in the
+#   dgr-check and charity-check fixtures (ABN Lookup found no such ABN on
+#   16 November 2026);
+# - ABNs in organisations' legal names on the copy of the ACNC Register of
+#   Australian charities, a public register of organisations, where a
+#   charity's legal name can carry another entity's ABN, such as a trustee's.
+# And the placeholder password in https://user:pass@..., a URL carrying
+# credentials that the adapter's no_network_by_default tests (and their
+# earlier version in history) expect it to reject.
+filter = '''
+(
+  finding.rule_id in ["au-tax-file-number", "au-business-number", "au-bank-account", "au-medicare-number"]
+  && matchesAny(attributes["path"] ?? "", [`^tools/fixture-screen/tests/`])
+)
+|| (
+  finding.rule_id == "au-business-number"
+  && finding.secret in [
+    "51 824 753 556", "51824753556", "51-824-753-556",
+    "51 824 753 557", "51824753557",
+    "11 222 333 444",
+    "12 345 678 901",
+    "23000000004"
+  ]
+)
+|| (
+  finding.rule_id == "au-business-number"
+  && matchesAny(attributes["path"] ?? "", [`^packages/australian-tax-calculators/data/acnc-register\.jsonl$`])
+)
+|| (
+  finding.rule_id == "generic-credential-uri"
+  && matchesAny(attributes["path"] ?? "", [`^apps/lodgeit-calculator-adapter/tests/(?:no_network_by_default\.rs|test_no_network_by_default\.py)$`])
+  && finding.secret == "pass"
+)
+'''
+
 [extend]
 path = ".github/secrets-rules.toml"
-
-[[allowlists]]
-description = "Published examples, placeholders and the fixture screen's test data"
-targetRules = ["au-tax-file-number", "au-business-number", "au-bank-account", "au-medicare-number"]
-paths = [
-  # The fixture screen's own tests: synthetic identifiers it must catch.
-  '''^tools/fixture-screen/tests/''',
-]
-regexes = [
-  # The ATO's own ABN, the usual published example of a valid ABN.
-  '''^51[ -]?824[ -]?753[ -]?556$''',
-  # A one-digit change to it, used as an invalid-ABN case.
-  '''^51[ -]?824[ -]?753[ -]?557$''',
-  # A placeholder ABN of repeated digits that fails the checksum.
-  '''^11[ -]?222[ -]?333[ -]?444$''',
-  # A placeholder ABN of sequential digits that fails the checksum.
-  '''^12[ -]?345[ -]?678[ -]?901$''',
-  # An unissued, checksum-valid ABN in the dgr-check and charity-check fixtures;
-  # ABN Lookup found no such ABN on 16 November 2026.
-  '''^23[ -]?000[ -]?000[ -]?004$''',
-]
-
-[[allowlists]]
-description = "Organisations' ABNs in their legal names on the public ACNC register copy"
-targetRules = ["au-business-number"]
-paths = [
-  # Built from the ACNC Register of Australian charities, a public register of
-  # organisations; a charity's legal name can carry another entity's ABN, such as
-  # a trustee's.
-  '''^packages/australian-tax-calculators/data/acnc-register\.jsonl$''',
-]
-
-[[allowlists]]
-description = "The placeholder password in a URL the adapter's tests expect it to refuse"
-targetRules = ["generic-credential-uri"]
-condition = "AND"
-paths = [
-  # The adapter's no_network_by_default tests, and their earlier version in
-  # history.
-  '''^apps/lodgeit-calculator-adapter/tests/(?:no_network_by_default\.rs|test_no_network_by_default\.py)$''',
-]
-regexes = [
-  # https://user:pass@..., a URL carrying credentials the adapter must reject.
-  '''^pass$''',
-]
