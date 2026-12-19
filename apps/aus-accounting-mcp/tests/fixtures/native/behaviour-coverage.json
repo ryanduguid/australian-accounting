@@ -46,7 +46,7 @@
     "tests/test_payday_scope.py": "b56f787000ce684545f5a98ea4ff53fa0c60df1ef3d5d52e5b9eef4c79ff7f90",
     "tests/test_registry_preflight.py": "97625815658c1ff3bfa5413a11f3fd9f37009b8ac45fd01907ce1df1ab84de7f",
     "tests/test_repository_guidance.py": "23677ba560a4811014c57e21aa94fba1f3b2fdf3bfd5698e8bff2590009d2a3b",
-    "tests/test_resources.py": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+    "tests/test_resources.py": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
     "tests/test_reviewed_rates.py": "3a0eca4087f635475c36f229e337577fcf57f3328e371ee114a4947f5ff316b1",
     "tests/test_rulings.py": "4dd1d6650451d6c89e531db820c68e6ec18a81fd3aff16b9e181253cfcc970fe",
     "tests/test_search_relevance.py": "077fd534af5ebfd08968ce1b28cb0e80c41266353343832a435b27d4df489983",
@@ -2758,7 +2758,7 @@
     {
       "original": "tests/test_resources.py:54",
       "function": "test_every_boundary_paragraph_is_also_in_the_public_disclaimer",
-      "source_sha256": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "RS",
@@ -2768,7 +2768,7 @@
     {
       "original": "tests/test_resources.py:66",
       "function": "test_disclaimer_resource_carries_the_facade_and_every_engine_boundary",
-      "source_sha256": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "RS",
@@ -2778,7 +2778,7 @@
     {
       "original": "tests/test_resources.py:82",
       "function": "test_div7a_scope_resource_is_the_refusal_the_tool_returns",
-      "source_sha256": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "RS",
@@ -2788,7 +2788,7 @@
     {
       "original": "tests/test_resources.py:100",
       "function": "test_scope_distinguishes_supported_reviews_from_unsupported_tax_calculations",
-      "source_sha256": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "RS",
@@ -2798,7 +2798,7 @@
     {
       "original": "tests/test_resources.py:113",
       "function": "test_benchmark_years_resource_reports_the_shipped_years_and_provenance",
-      "source_sha256": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "RS",
@@ -2808,7 +2808,7 @@
     {
       "original": "tests/test_resources.py:132",
       "function": "test_component_versions_resource_matches_the_installed_distributions",
-      "source_sha256": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "adapted",
       "proofs": [
         "RS",
@@ -2820,7 +2820,7 @@
     {
       "original": "tests/test_resources.py:142",
       "function": "test_payday_coverage_resource_uses_the_loaded_engine_tables",
-      "source_sha256": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "adapted",
       "proofs": [
         "RS",
@@ -2831,7 +2831,7 @@
     {
       "original": "tests/test_resources.py:168",
       "function": "test_component_versions_resource_preserves_identity_and_published_pins",
-      "source_sha256": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "retained-python-distribution",
       "proofs": [
         "PY",
@@ -2843,7 +2843,7 @@
     {
       "original": "tests/test_resources.py:186",
       "function": "test_a_missing_distribution_reports_null_rather_than_a_guess",
-      "source_sha256": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "adapted",
       "proofs": [
         "RS",
@@ -2854,7 +2854,7 @@
     {
       "original": "tests/test_resources.py:200",
       "function": "test_each_prompt_renders_a_workflow_without_inventing_facts",
-      "source_sha256": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "P",
@@ -2864,7 +2864,7 @@
     {
       "original": "tests/test_resources.py:216",
       "function": "test_prompt_arguments_are_optional_so_a_host_can_show_them_unfilled",
-      "source_sha256": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "P",
@@ -2874,7 +2874,7 @@
     {
       "original": "tests/test_resources.py:227",
       "function": "test_supplied_prompt_arguments_reach_the_rendered_text",
-      "source_sha256": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "P",
@@ -2884,7 +2884,7 @@
     {
       "original": "tests/test_resources.py:249",
       "function": "test_prompts_preserve_the_unknown_and_refusal_language",
-      "source_sha256": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "P",
@@ -2894,7 +2894,7 @@
     {
       "original": "tests/test_resources.py:312",
       "function": "test_stdio_clients_can_list_and_read_every_prompt_and_resource",
-      "source_sha256": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "D",
@@ -2905,7 +2905,7 @@
     {
       "original": "tests/test_resources.py:316",
       "function": "test_the_benchmark_prompt_names_every_input_the_tool_cannot_run_without",
-      "source_sha256": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "PROMPT"
@@ -2914,7 +2914,7 @@
     {
       "original": "tests/test_resources.py:340",
       "function": "test_the_instructions_name_the_guardrail_guide_and_its_outcome_classes",
-      "source_sha256": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "D",
@@ -2924,7 +2924,7 @@
     {
       "original": "tests/test_resources.py:375",
       "function": "test_scope_reports_which_retrieval_folders_are_configured",
-      "source_sha256": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "W",
@@ -5466,7 +5466,7 @@
     {
       "original": "tests/test_resources.py:360",
       "function": "test_the_instructions_keep_a_differing_figure_beside_the_tool_figure",
-      "source_sha256": "f49f8ba7db31ec885d246fdf086c820c44b3c8dca10c13f840a6d43a97dcd522",
+      "source_sha256": "fd889b1ffc9073aa685ddb1ea7f28863a57ef1be9ee39118b80d14819e94bd84",
       "status": "covered",
       "proofs": [
         "D"
