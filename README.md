@@ -32,10 +32,10 @@
 </div>
 
 ```bash
-claude mcp add --scope user aus-accounting -- uvx --from 'aus-accounting-mcp==0.15.1' aus-accounting-mcp
+claude mcp add --scope user aus-accounting -- uvx --from 'aus-accounting-mcp==0.16.0' aus-accounting-mcp
 ```
 
-That connects Claude Code; it needs Python 3.14+ and [uv](https://docs.astral.sh/uv/), and no API key. The tax worksheets also need the [australian-tax-calculators 2.1.3 executable](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.1.3) on `PATH` ([how](apps/aus-accounting-mcp/README.md#install)); every other tool works without it. For Claude Desktop, download the `.mcpb` file from the [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true) and open it with Claude Desktop. The server runs on your machine, so ChatGPT connectors and the Claude.ai web app, which accept only remote servers, cannot run it. [Other clients](apps/aus-accounting-mcp/README.md#client-integration).
+That connects Claude Code; it needs Python 3.14+ and [uv](https://docs.astral.sh/uv/), and no API key. The tax worksheets also need the [australian-tax-calculators 2.2.0 executable](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.2.0) on `PATH` ([how](apps/aus-accounting-mcp/README.md#install)); every other tool works without it. For Claude Desktop, download the `.mcpb` file from the [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true) and open it with Claude Desktop. The server runs on your machine, so ChatGPT connectors and the Claude.ai web app, which accept only remote servers, cannot run it. [Other clients](apps/aus-accounting-mcp/README.md#client-integration).
 
 Australian Accounting is a set of local tax and payroll calculation engines and an
 MCP server for Australian accountants and bookkeepers, and the developers who build
@@ -151,7 +151,7 @@ For the MCP server, install Python 3.14+ and [uv](https://docs.astral.sh/uv/), t
 configure your MCP client to run:
 
 ```bash
-uvx --from 'aus-accounting-mcp==0.15.1' aus-accounting-mcp
+uvx --from 'aus-accounting-mcp==0.16.0' aus-accounting-mcp
 ```
 
 This starts a **local stdio server**; it waits for an MCP client rather than opening
@@ -160,13 +160,13 @@ the tools then use bundled data without network requests or record writes. The
 MCP host you connect it to is a separate boundary: it sends every tool argument
 and result to its model provider, so use fabricated data with a hosted model.
 
-The pin selects the 0.15.1 release, so a new release does not reach you on
+The pin selects the 0.16.0 release, so a new release does not reach you on
 its own. To move to a later release, replace the version in your client configuration
 with one from [PyPI](https://pypi.org/project/aus-accounting-mcp/);
 uvx downloads it, and later launches reuse the cached copy without a download until
 the uv cache is cleaned.
 
-That install command starts the published Python package (`aus-accounting-mcp` 0.15.1),
+That install command starts the published Python package (`aus-accounting-mcp` 0.16.0),
 which lists 6 policy and metadata resources. The unreleased native Rust MCP server in this
 repository exposes 8 fixed resources plus 2 resource templates serving 83 reviewed rate
 records and 181 worksheet schemas
@@ -194,7 +194,7 @@ The tools list ATO benchmark industries, compare supplied expense buckets,
 review Payday Super timing, look up reviewed Division 7A rates, review an
 operator-supplied Division 7A loan, refuse unsupported Division 7A matters and
 generate synthetic CTR/BAS fixtures. They also assess related Payday contributions,
-build a Payday Super evidence pack, calculate 179 bounded tax and super worksheets,
+build a Payday Super evidence pack, calculate 181 bounded tax and super worksheets,
 review GST coding, reconcile BAS figures with the ledger, list lodgment due dates,
 test ABN and ACN check digits, report data freshness and retrieve cited excerpts
 from a local Markdown library, legislation corpus or ATO rulings corpus.
