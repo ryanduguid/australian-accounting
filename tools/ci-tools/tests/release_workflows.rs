@@ -315,9 +315,10 @@ fn the_payg_npm_release_requires_its_checks_and_holds_no_secret() {
     }
     assert!(!text.contains("secrets."));
     assert!(!text.contains("NODE_AUTH_TOKEN"));
-    assert!(text.lines().any(
-        |line| line.trim() == r#"run: npm publish --provenance --access public "dist/$ASSET""#
-    ));
+    assert!(
+        text.lines().any(|line| line.trim()
+            == r#"run: npm publish --provenance --access public "./dist/$ASSET""#)
+    );
     assert!(
         text.as_bytes()
             .iter()

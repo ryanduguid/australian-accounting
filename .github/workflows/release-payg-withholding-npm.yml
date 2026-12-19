@@ -257,7 +257,7 @@ jobs:
           done
       - name: Publish attested tarball to npm with provenance
         shell: bash
-        run: npm publish --provenance --access public "dist/$ASSET"
+        run: npm publish --provenance --access public "./dist/$ASSET"
       - name: Verify published package metadata on npm
         shell: bash
         run: |
