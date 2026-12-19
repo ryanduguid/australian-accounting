@@ -77,3 +77,23 @@ a3cce5b95adfc4ca26c00ac78a5a10d514861511:apps/aus-accounting-mcp/evaluation/ques
 a3cce5b95adfc4ca26c00ac78a5a10d514861511:apps/aus-accounting-mcp/tests/test_identifiers.py:au-bank-account:318
 b10874b523130a2869c0b333995bc91ff51f7c98:apps/aus-accounting-mcp/tests/test_identifiers.py:au-bank-account:192
 b10874b523130a2869c0b333995bc91ff51f7c98:apps/aus-accounting-mcp/tests/test_identifiers.py:au-bank-account:229
+
+# betterleaks 2 value fingerprints (printf '%s' "$VALUE" | betterleaks fingerprint),
+# which 2.x reads in place of the entries above. Checked 19 December 2026:
+# - the values of the entries above whose commits are still in the repository
+#   (the 7 ABN values in the adapter fixture's line 1 and the mapping test's
+#   SHA-256 digest); the branch commits above were deleted with their branches;
+112a1f4ff4cb18ae9357e8d58e42d1d79a8bc6a0e22e81696b9f5caa754efecf
+1dd67cf7bd84548644455bceb5934a7f857567d700dcb34196209e64f8fda573
+7fd078aac0d800f067fea74747d4ef508a3bd99c0f97a2409a4337bcb5719a13
+9c7cc7e1cefc08f905ae13ab1cbe941af5e721eb92b66b2d7c76f5a7fbdebe27
+9f296749f8a5eec521cfc7119a62a8aeeeb0a1721867bc288e55cc8897df15ba
+daa5b71390f61206cf7b0b784d83af23e291f1dd81721f3c4f677dac46cc061a
+dbe2643d27ab579b65ebd4e70fe0cea3655833b5bc5e5f1cddeb5772ebd14547
+e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8
+# - values betterleaks 2's generic-api-key rule newly reports: a phrase in the
+#   MCP and connector READMEs and 2 identifier keys in the tax calculators'
+#   demergers and margin scheme sources.
+551e23e9141347b4b6b0552622058ed7ff906397448461415e298918e4b94357
+6dfe3fdcaa74eeb27d4fc8d3d6ab9b00fc6be336f6071cdf11ebaea50be68d4e
+85a7f7c05e3e40fbb017b109ba4e971c0f9c26757011ce082f08540e40121949

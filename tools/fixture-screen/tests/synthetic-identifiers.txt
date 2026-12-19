@@ -199,3 +199,6 @@ apps/aus-accounting-mcp/tests/fixtures/native/lifecycle-edges.json tfn 320000000
 apps/aus-accounting-mcp/tests/fixtures/native/retrieval-contracts.json tfn 320000000 configured corpus byte limit that also passes the TFN checksum
 apps/aus-accounting-mcp/tests/fixtures/native/wire-sessions.json tfn 320000000 maximum character offset in a paginated read that also passes the TFN checksum
 apps/aus-accounting-mcp/tests/no_network.rs abn 51824753556 the ATO's own ABN, a public register number; checked on ABN Lookup on 4 November 2026
+.gitleaks.toml abn 51824753556 the ATO's own ABN, which the secrets scan's filter allows as a published example; checked on ABN Lookup on 4 November 2026
+.gitleaks.toml tfn 222333444 last 9 digits of the placeholder ABN 11 222 333 444, which fails the ABN check, in the secrets scan's filter
+.gitleaks.toml abn 23000000004 unissued number the secrets scan's filter allows; ABN Lookup found no such ABN on 16 November 2026
