@@ -1,5 +1,17 @@
 # Changes
 
+## 2.2.0 - 2026-12-19
+
+### Added
+
+- `cpi-indexation` worksheet (`src/engine/cpi_indexation.rs`) covering 5 exact-decimal indexation modes including Subdivision 960-M (`ITAA 1997` ss 960-270(2), 960-275(1A), 960-275(5) and 960-285(2)).
+- `lease-remeasurement` worksheet (bringing the engine to 181 worksheets alongside 83 reviewed ATO rate records).
+
+### Changed
+
+- Clarified the 2026-27 FTB Part B income limit wording.
+- Updated pinned `australian-tax-calculators` engine version in sibling native crates and adapters to `2.2.0`.
+
 ## 2.1.3 - 2026-12-16
 
 This release includes the guidance fixes from the unpublished 2.1.2 tag.
