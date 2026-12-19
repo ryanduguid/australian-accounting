@@ -13,6 +13,17 @@ mod return_and_format;
 const CALCULATORS: &str = australian_tax_calculators::engine::VERSION;
 /// The linked calendar crate, whose version its replies report.
 const CALENDAR: &str = lodgment_calendar::VERSION;
+/// The linked gst-review crate, whose version its replies report.
+const GST_REVIEW: &str = gst_review::VERSION;
+
+fn engine_version(engine: &str) -> &'static str {
+    match engine {
+        "australian-tax-calculators" => CALCULATORS,
+        "lodgment-calendar" => CALENDAR,
+        "gst-review" => GST_REVIEW,
+        _ => "1.0.0",
+    }
+}
 
 fn difference(left: &Value, right: &Value, path: &str) -> Option<String> {
     match (left, right) {
@@ -113,11 +124,9 @@ fn adapter_result(name: &str, case: &Value) -> Value {
             .get("engine_version")
             .is_some()
         {
-            let version = if expected["structuredContent"]["engine"] == "lodgment-calendar" {
-                CALENDAR
-            } else {
-                "1.0.0"
-            };
+            let version = expected["structuredContent"]["engine"]
+                .as_str()
+                .map_or("1.0.0", engine_version);
             expected["structuredContent"]["engine_version"] = json!(version);
         }
         if name == "build_payday_super_evidence_pack" {
@@ -297,13 +306,11 @@ fn frozen_resource_contracts() {
         if uri == "aus-accounting://component-versions" {
             expected["server"]["version"] = json!("1.0.0");
             for engine in expected["engines"].as_array_mut().unwrap() {
-                engine["version"] = if engine["distribution"] == "australian-tax-calculators" {
-                    json!(CALCULATORS)
-                } else if engine["distribution"] == "lodgment-calendar" {
-                    json!(CALENDAR)
-                } else {
-                    json!("1.0.0")
-                };
+                engine["version"] = json!(
+                    engine["distribution"]
+                        .as_str()
+                        .map_or("1.0.0", engine_version)
+                );
             }
         }
         if uri == "aus-accounting://scope" {
@@ -334,13 +341,7 @@ fn native_freshness(result: &mut Value) {
     result["server"]["version"] = json!("1.0.0");
     for row in result["datasets"].as_array_mut().unwrap() {
         engine::rate_records(row);
-        row["engine_version"] = if row["engine"] == "australian-tax-calculators" {
-            json!(CALCULATORS)
-        } else if row["engine"] == "lodgment-calendar" {
-            json!(CALENDAR)
-        } else {
-            json!("1.0.0")
-        };
+        row["engine_version"] = json!(row["engine"].as_str().map_or("1.0.0", engine_version));
         let provenance = &mut row["provenance"];
         if let Some(tables) = provenance.get_mut("tables") {
             for table in tables.as_array_mut().unwrap() {
