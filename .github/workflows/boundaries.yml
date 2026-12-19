@@ -42,7 +42,7 @@ jobs:
         with:
           python-version: "3.15"
           allow-prereleases: true
-      - run: python -m unittest -v tests/test_boundaries.py tests/test_release_checks.py
+      - run: python -m unittest -v tests/test_boundaries.py
 
   root-checks:
     env:

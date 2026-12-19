@@ -1,0 +1,14 @@
+{
+  "id": "lct-threshold-other-2026-27",
+  "label": "Luxury car tax threshold, other vehicles",
+  "value": 80809,
+  "unit": "AUD",
+  "period": {
+    "income_year": "2026-27"
+  },
+  "source_url": "https://www.ato.gov.au/tax-rates-and-codes/luxury-car-tax-rate-and-thresholds",
+  "retrieved_at": "2026-12-18T16:50:00+11:00",
+  "quote": "2026-27 $91,661 $80,809",
+  "pattern": "2026-27 \\$[\\d,]+ (\\$[\\d,]+)",
+  "notes": "Indexed by the motor vehicle purchase sub-group of CPI from 1 July 2025 (aligned with the fuel-efficient threshold under the Treasury Laws Amendment (Tax Incentives and Integrity) Act 2025, LCT Act 1999 s 25-1)."
+}

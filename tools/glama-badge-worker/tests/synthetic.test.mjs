@@ -6,20 +6,22 @@ import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { Miniflare, Response } from 'miniflare';
+import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare';
 
 const origin = 'https://trial.example';
 let outbound = 0;
 const active = { SYNTHETIC_START_MS: String(Date.now() - 1_000), SYNTHETIC_END_MS: String(Date.now() + 120_000) };
-function runtime(bindings, entry = '../build-synthetic/worker/shim.mjs') {
-  return new Miniflare({
-    modules: true,
-    scriptPath: fileURLToPath(new URL(entry, import.meta.url)),
+const build = new URL('../build-synthetic/', import.meta.url);
+const module = (type, path) => ({ type, path: fileURLToPath(new URL(path, build)) });
+function runtime(bindings, entry = 'worker/shim.mjs') {
+  const modules = [...new Set([entry, 'worker/shim.mjs', 'index.js'])].map(path => module('ESModule', path));
+  return new Miniflare(convertV4MiniflareOptions({
+    modulesRoot: fileURLToPath(build),
+    modules: [...modules, module('CompiledWasm', 'index_bg.wasm')],
     compatibilityDate: '2026-07-30',
-    modulesRules: [{ type: 'ESModule', include: ['**/*.js'], fallthrough: true }, { type: 'CompiledWasm', include: ['**/*.wasm'], fallthrough: true }],
     bindings,
     outboundService: () => { outbound++; throw new Error('Synthetic trial must not make outbound requests'); },
-  });
+  }));
 }
 async function failure(response, status) {
   assert.equal(response.status, status);
@@ -146,7 +148,7 @@ await test('Synthetic-only compiled Worker', { timeout: 30_000 }, async t => {
     const before = Date.now();
     const end = before + 60_000;
     const bindings = { SYNTHETIC_START_MS: String(before - 1_000), SYNTHETIC_END_MS: String(end) };
-    const delayed = runtime(bindings, '../build-synthetic/expiry-clock-test.mjs');
+    const delayed = runtime(bindings, 'expiry-clock-test.mjs');
     try {
       const cache = (await delayed.getCaches()).default;
       const key = `https://flat-glama-synthetic.invalid/v1/${bindings.SYNTHETIC_START_MS}/${bindings.SYNTHETIC_END_MS}.svg`;

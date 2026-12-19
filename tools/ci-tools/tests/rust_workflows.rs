@@ -4,7 +4,7 @@
 
 //! The Rust workflows: ci-rust.yml's gates and archive layout, the cargo
 //! audits, the binary release callers and ci.yml's crate matrix. Moved from
-//! tests/test_rust_engine.py, which keeps the manifest checks.
+//! the former tests/test_rust_engine.py alongside tools/ci-tools/tests/rust_engine.rs.
 
 mod common;
 
@@ -66,8 +66,8 @@ fn cargo_version(directory: &str) -> String {
 #[test]
 fn ci_rust_packages_the_binstall_archive_layout() {
     // ci-rust.yml packages <crate>-<version>-<target>/<bin> as .tgz, or .zip on
-    // Windows; tests/test_rust_engine.py holds every crate's binstall metadata
-    // to that layout.
+    // Windows; tools/ci-tools/tests/rust_engine.rs holds every crate's binstall
+    // metadata to that layout.
     let text = workflow("ci-rust.yml");
     for line in [
         r#"base="$CRATE-$version-$target""#,
@@ -241,10 +241,14 @@ fn the_python_lists_match_these() {
     // tests/test_boundaries.py keeps its own copies; a change to either side
     // fails here until both agree.
     let python = read("tests/test_boundaries.py");
-    let binaries = BINARY_RELEASES.map(|c| format!("\"{c}\"")).join(", ");
+    let rust_engine = read("tools/ci-tools/tests/rust_engine.rs").replace("\r\n", "\n");
+    let binary_entries = BINARY_RELEASES
+        .map(|name| format!("    \"{name}\",\n"))
+        .concat();
+    let expected_block = format!("\nconst BINARY_RELEASES: &[&str] = &[\n{binary_entries}];\n");
     assert!(
-        read("tests/test_rust_engine.py")
-            .contains(&format!("\nBINARY_RELEASES = {{{binaries}}}\n"))
+        rust_engine.contains(&expected_block),
+        "BINARY_RELEASES in tools/ci-tools/tests/rust_engine.rs does not match"
     );
     let natives = NATIVE_CANDIDATES.map(|c| format!("\"{c}\"")).join(", ");
     assert!(python.contains(&format!("\nNATIVE_CANDIDATES = {{{natives}}}\n")));

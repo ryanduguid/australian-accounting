@@ -91,6 +91,11 @@ fn push_legacy_reads(exchanges: &mut Vec<Value>, next_id: &mut usize) {
             "aus-accounting://worksheets/depreciation/schema",
             "application/schema+json",
         ),
+        (
+            "read-worksheet-cpi-indexation",
+            "aus-accounting://worksheets/cpi_indexation/schema",
+            "application/schema+json",
+        ),
     ];
     for (tag, uri, mime) in cases {
         push_read(exchanges, next_id, tag, uri, mime);
@@ -189,11 +194,11 @@ fn check_legacy_json_body(tag: &str, actual: &Value) {
         assert_eq!(body["bundled_data"], true);
         assert_eq!(body["live_lookup"], false);
         assert_eq!(body["currency"], "NOT_ESTABLISHED");
-        assert_eq!(body["count"], 75);
+        assert_eq!(body["count"], 83);
     } else if tag == "read-worksheets-index" {
         assert_eq!(body["engine"], "australian-tax-calculators");
         assert_eq!(body["engine_version"], CALCULATORS);
-        assert_eq!(body["count"], 179);
+        assert_eq!(body["count"], 181);
     } else {
         assert_eq!(body["record"]["id"], "concessional-cap-2026-27");
         assert_eq!(body["record"]["value"], 32500);
@@ -226,6 +231,18 @@ fn check_legacy_schema_body(tag: &str, actual: &Value) {
     if tag == "read-worksheet-fbt" {
         assert_eq!(schema["properties"]["year_ended"]["type"], "integer");
     }
+    if tag == "read-worksheet-cpi-indexation" {
+        assert_eq!(schema["properties"]["base_position"]["type"], "integer");
+        let rebase = json!({
+            "year": "2026-27",
+            "scope_confirmed": true,
+            "mode": "rebase",
+            "series": ["137.4", "143.0"],
+            "base_position": 2,
+            "target_base": "100.0"
+        });
+        aus_accounting_mcp::contracts::validate_schema(&schema, &rebase).unwrap();
+    }
 }
 
 #[test]
@@ -241,8 +258,8 @@ fn rate_and_worksheet_schema_resources_and_templates_work_over_stdio_legacy_2025
             }
         },
     );
-    assert_eq!(observed, 34);
-    assert_eq!(total, 35);
+    assert_eq!(observed, 35);
+    assert_eq!(total, 36);
 }
 
 fn push_modern_reads(exchanges: &mut Vec<Value>, meta: &Value, id: &mut usize) {
