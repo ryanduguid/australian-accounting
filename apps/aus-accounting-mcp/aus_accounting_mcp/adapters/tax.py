@@ -38,13 +38,10 @@ CALCULATORS_VERSION = "2.2.0"
 #: The release-policy commit whose release-binary.yml signed that release, as its
 #: attestations record it. Change it with CALCULATORS_VERSION, not with the
 #: calculators workflow's pin: a release keeps the signer it was cut with.
-CALCULATORS_SIGNER = "c86cd15102fbf27987a4559ba0128053d2483f8e"
+CALCULATORS_SIGNER = "3c9de7be918bc9a37b90a9c2a16d028c4402bacf"
 #: SHA-256 of the executables in that release's x86_64 Linux and Windows archives,
 #: whose own digests its SHA256SUMS lists. Change them with CALCULATORS_VERSION.
-RELEASED_DIGESTS = frozenset({
-    "b6ef7b01934643dd41dbb56f04c67281d2cb9d6cbe4e214a3537ba977b6a1ea9",  # linux-musl
-    "f7030d3b0727ba26d107c3ba221a1c3f95b0c768c1254ca359feee15fb7c92bb",  # windows-msvc
-})
+RELEASED_DIGESTS: frozenset[str] = frozenset()
 BINARY_VARIABLE = "AUS_TAX_CALCULATORS_BIN"
 DIGEST_VARIABLE = "AUS_TAX_CALCULATORS_SHA256"
 INSTALL = (
