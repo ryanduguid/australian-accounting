@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { test, after } from 'node:test';
-import { Miniflare, Response } from 'miniflare';
+import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare';
 
 const fixtures = new URL('../../glama-badge-server/tests/fixtures/', import.meta.url);
 const sample = await readFile(new URL('server-a-b-d.svg', fixtures), 'utf8');
@@ -16,11 +16,12 @@ let body = sample;
 let styledSample;
 let calls = [];
 let releaseGate;
-const mf = new Miniflare({
-  modules: true,
-  scriptPath: fileURLToPath(new URL('../build/worker/shim.mjs', import.meta.url)),
+const build = new URL('../build/', import.meta.url);
+const module = (type, path) => ({ type, path: fileURLToPath(new URL(path, build)) });
+const mf = new Miniflare(convertV4MiniflareOptions({
+  modulesRoot: fileURLToPath(build),
+  modules: [module('ESModule', 'worker/shim.mjs'), module('ESModule', 'index.js'), module('CompiledWasm', 'index_bg.wasm')],
   compatibilityDate: '2026-07-30',
-  modulesRules: [{ type: 'ESModule', include: ['**/*.js'], fallthrough: true }, { type: 'CompiledWasm', include: ['**/*.wasm'], fallthrough: true }],
   outboundService: async request => {
     calls.push({ url: request.url, method: request.method, headers: Object.fromEntries(request.headers) });
     if (mode === 'gate') await new Promise(resolve => { (releaseGate ??= []).push(resolve); });
@@ -34,7 +35,7 @@ const mf = new Miniflare({
     if (mode === 'stream') return new Response(new ReadableStream({ start(c) { c.enqueue(new Uint8Array(20_000)); c.enqueue(new Uint8Array(20_000)); c.close(); } }), { headers: { 'content-type': 'image/svg+xml' } });
     return new Response(body, { headers: { 'content-type': 'image/svg+xml; charset=utf-8' } });
   },
-});
+}));
 const deadline = setTimeout(async () => { console.error('Worker test deadline exceeded'); await mf.dispose(); process.exitCode = 1; }, 55_000);
 after(async () => { clearTimeout(deadline); await mf.dispose(); });
 const url = id => 'https://badges.example/glama/' + id + '.svg';
