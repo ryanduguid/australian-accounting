@@ -5150,6 +5150,10 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "personal-tax-estimate was given parts that describe different families: a spouse in one but not another, 2 spouse taxable incomes, or dependants without a spouse.",
     ),
     (
+        "estimate.offsets_exclusive",
+        "personal-tax-estimate was given the beneficiary tax offset beside the seniors and pensioners tax offset, of which a person entitled to both gets only one (ITAA 1936 s 160AAA(4)).",
+    ),
+    (
         "estimate.residency_unsupported",
         "personal-tax-estimate was given a part-year resident with a part it does not compose for one or a year from 2027-28, a working holiday maker, or a foreign resident with a part it composes for a resident only.",
     ),

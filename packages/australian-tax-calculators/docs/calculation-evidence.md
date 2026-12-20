@@ -7667,6 +7667,21 @@ tax on concessional contributions by high-income earners" (last updated
 These were read again on 16 November 2026 and are unchanged, apart from s 63-10's
 new item 3 for the working Australians tax offset, which applies from 2027-28.
 
+The beneficiary and invalid carer tax offsets, read on 21 December 2026 on the
+ATO legal database: s 63-10(1) applies the s 160AAA offset at item 15, after
+SAPTO (item 5), and any offset no other item covers, such as the low income
+and invalid carer tax offsets, at item 20; ITAA 1936 s 160AAA(4) gives a
+person entitled to both the beneficiary tax offset and SAPTO only one, the
+greater where they differ, as the ATO's 'Beneficiary tax offset' (last
+updated 1 December 2026) also says; ITAA 1997 ss 61-10 and 61-20 set the
+invalid carer tax offset's conditions and its income limit on adjusted
+taxable income for offsets, with no residence condition on the person
+claiming it. The tests work their figures by hand from each worksheet's
+amount: a $2,100 beneficiary tax offset on $40,000 in 2025-26 leaves $813
+after LITO's $575, and on $20,000 takes all $288 of the tax before LITO; a
+$2,396 invalid carer tax offset on $30,000 is applied up to the $1,188 LITO
+leaves.
+
 Taxable income from labour income, read on 16 November 2026 on the ATO legal
 database: ITAA 1997 s 4-15(1), taxable income is assessable income less
 deductions, and where the deductions equal or exceed assessable income there is

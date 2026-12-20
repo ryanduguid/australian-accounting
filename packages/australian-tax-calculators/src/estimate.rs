@@ -202,6 +202,35 @@ const PHI_WORKING: [(&str, &str); 3] = [
     ),
 ];
 
+const BENEFICIARY: &str = "beneficiary-tax-offset";
+
+/// The non-refundable offsets composed outside [`PARTS`] when given: command,
+/// its amount, the line of the amount applied, that line's working, and the
+/// line it goes before, in the order ITAA 1997 s 63-10(1) applies them.
+const OFFSETS: [(&str, &str, &str, &str, &str); 2] = [
+    (
+        BENEFICIARY,
+        "beneficiary_tax_offset",
+        "beneficiary_tax_offset_applied",
+        "beneficiary-tax-offset: beneficiary_tax_offset, up to the basic_income_tax the offsets above leave (ITAA 1997 s 63-10(1) item 15); what item 15 does with any excess is not worked out",
+        "low_income_tax_offset_applied",
+    ),
+    (
+        "invalid-carer-tax-offset",
+        "invalid_carer_tax_offset",
+        "invalid_carer_tax_offset_applied",
+        "invalid-carer-tax-offset: invalid_carer_tax_offset, up to the basic_income_tax the offsets above leave (ITAA 1997 s 63-10(1) item 20, with the low income tax offset; any excess is lost)",
+        "income_tax_after_offsets",
+    ),
+];
+
+/// The end of the low income tax offset's line, after which an offset applied
+/// before it is named.
+const LITO_ITEM: &str = " (ITAA 1997 s 63-10(1) item 20)";
+
+/// Added to [`SCOPE`] when an offset in [`OFFSETS`] is composed.
+const OFFSETS_SCOPE: &str = "With their inputs it also composes beneficiary-tax-offset and invalid-carer-tax-offset for one dependant, each taking year and scope_confirmed from the estimate and the rest, including adjusted taxable incomes, as given, and refusing a year its worksheet does not support. It applies the beneficiary tax offset after the seniors and pensioners tax offset and before the low income tax offset (ITAA 1997 s 63-10(1) item 15), and the invalid and invalid carer tax offset after the low income tax offset (item 20), against basic income tax only and never below nil. It refuses the beneficiary tax offset beside the seniors and pensioners tax offset: a person entitled to both gets only one, the greater where they differ (ITAA 1936 s 160AAA(4)), which neither worksheet compares.";
+
 /// A foreign resident's basic tax, in place of `resident-tax`.
 const FOREIGN_TAX: &str = "foreign-resident-tax";
 
@@ -503,6 +532,7 @@ fn check_fields(v: &Value) -> Result<(), Refusal> {
             || SHARED.contains(&key)
             || PAY_PARTS.contains(&key)
             || PARTS.iter().any(|(c, ..)| *c == key && takes_object(c))
+            || OFFSETS.iter().any(|(c, ..)| *c == key)
             || key == PHI
     };
     let object = v.as_object().into_iter().flatten();
@@ -719,6 +749,28 @@ fn run_private_health(v: &Value, results: &mut Map<String, Value>) -> Result<(),
     Ok(())
 }
 
+/// Each offset in [`OFFSETS`] given, with the shared inputs other than taxable income,
+/// refusing the beneficiary tax offset beside SAPTO (ITAA 1936 s 160AAA(4)).
+fn run_offsets(v: &Value, results: &mut Map<String, Value>) -> Result<(), Refusal> {
+    if v.get(BENEFICIARY).is_some() && v.get(SAPTO).is_some() {
+        return Err(Refusal::new(
+            "estimate.offsets_exclusive",
+            format!(
+                "{BENEFICIARY} is not composed beside {SAPTO}: a person entitled to both gets only one, the greater where they differ (ITAA 1936 s 160AAA(4)), which neither worksheet compares"
+            ),
+        ));
+    }
+    for (command, ..) in OFFSETS {
+        if v.get(command).is_some() {
+            results.insert(
+                command.into(),
+                run_part(command, &part_input(v, command, false))?,
+            );
+        }
+    }
+    Ok(())
+}
+
 /// A part's amount, or nil when the part was not composed.
 fn amount(results: &Map<String, Value>, command: &str, key: &str) -> Result<Decimal, Refusal> {
     let Some(result) = results.get(command) else {
@@ -734,26 +786,32 @@ fn lesser(a: Decimal, b: Decimal) -> Result<Decimal, Refusal> {
     Ok(if a.lt(&b).map_err(signal)? { a } else { b })
 }
 
-/// The composed amounts, in [`WORKING`]'s order, and the working Australians
-/// tax offset applied: `wato` up to basic income tax, before every other
-/// offset (ITAA 1997 s 63-10(1) item 3).
+/// The composed amounts, in [`WORKING`]'s order, the working Australians tax
+/// offset applied: `wato` up to basic income tax, before every other offset
+/// (ITAA 1997 s 63-10(1) item 3), and each of [`OFFSETS`] applied, nil when
+/// not composed.
 fn compose_amounts(
     results: &Map<String, Value>,
     foreign: bool,
     wato: &Decimal,
-) -> Result<([Decimal; 9], Decimal), Refusal> {
+) -> Result<([Decimal; 9], Decimal, [Decimal; 2]), Refusal> {
     let part = |i: usize| match part_for(PARTS[i].0, foreign) {
         Some(command) => amount(results, command, PARTS[i].3),
         None => Ok(Decimal::from_int(0)),
     };
+    let offset = |i: usize| amount(results, OFFSETS[i].0, OFFSETS[i].1);
     let calc = |r: Result<Decimal, Signal>| r.map_err(signal);
     let basic = part(0)?;
     let wato = lesser(wato.clone(), basic.clone())?;
     let less_wato = calc(basic.sub(&wato))?;
     let sapto = lesser(part(1)?, less_wato.clone())?;
     let less_sapto = calc(less_wato.sub(&sapto))?;
-    let lito = lesser(part(2)?, less_sapto.clone())?;
-    let after = calc(less_sapto.sub(&lito))?;
+    let beneficiary = lesser(offset(0)?, less_sapto.clone())?;
+    let less_beneficiary = calc(less_sapto.sub(&beneficiary))?;
+    let lito = lesser(part(2)?, less_beneficiary.clone())?;
+    let less_lito = calc(less_beneficiary.sub(&lito))?;
+    let carer = lesser(offset(1)?, less_lito.clone())?;
+    let after = calc(less_lito.sub(&carer))?;
     let (levy, surcharge, loan) = (part(3)?, part(4)?, part(5)?);
     let total = calc(calc(calc(after.add(&levy))?.add(&surcharge))?.add(&loan))?;
     let amounts = [
@@ -767,7 +825,30 @@ fn compose_amounts(
         total,
         part(6)?,
     ];
-    Ok((amounts, wato))
+    Ok((amounts, wato, [beneficiary, carer]))
+}
+
+/// Each offset in [`OFFSETS`] composed: its applied line, and its name in the
+/// lines it reduces.
+fn add_offset_lines(
+    parts: &mut Vec<(&'static str, String, Decimal)>,
+    results: &Map<String, Value>,
+    applied: [Decimal; 2],
+) {
+    for ((command, _, key, line, before), applied) in OFFSETS.into_iter().zip(applied) {
+        if !results.contains_key(command) {
+            continue;
+        }
+        for (k, working, _) in parts.iter_mut() {
+            if *k == "income_tax_after_offsets" {
+                *working = format!("{working} - {key}");
+            } else if *k == "low_income_tax_offset_applied" && before == *k {
+                *working = working.replacen(LITO_ITEM, &format!(" - {key}{LITO_ITEM}"), 1);
+            }
+        }
+        let at = parts.iter().position(|(k, ..)| *k == before);
+        parts.insert(at.expect("a WORKING line"), (key, line.into(), applied));
+    }
 }
 
 /// For a resident from 2027-28, net labour income (given, or worked out from
@@ -1167,9 +1248,10 @@ pub fn compose(v: &Value) -> Result<Value, Refusal> {
         facts["taxable_income"] = json!(lines[3].to_string());
     }
     let mut results = run_parts(&facts, foreign)?;
+    run_offsets(v, &mut results)?;
     run_private_health(v, &mut results)?;
     let offset = wato.as_ref().map_or(Decimal::from_int(0), |w| w.1.clone());
-    let (mut composed, wato_applied) = compose_amounts(&results, foreign, &offset)?;
+    let (mut composed, wato_applied, applied) = compose_amounts(&results, foreign, &offset)?;
     // The rebate's offset and excess, which move the total.
     let phi = if results.contains_key(PHI) {
         let offset = amount(&results, PHI, PHI_WORKING[0].0)?;
@@ -1205,30 +1287,31 @@ pub fn compose(v: &Value) -> Result<Value, Refusal> {
         let at = part_working.iter().position(|(k, _)| k == key);
         part_working[at.expect("a WORKING line")].1 = *line;
     }
-    let mut parts: Vec<(&str, &str, Decimal)> = part_working
+    let mut parts: Vec<(&str, String, Decimal)> = part_working
         .into_iter()
         .zip(composed)
-        .map(|((key, line), value)| (key, line, value))
+        .map(|((key, line), value)| (key, line.into(), value))
         .collect();
     if let Some((net, offset, net_line)) = wato {
         let [net_key, offset_line, applied_line] = WATO_WORKING;
         let wato_lines = [
-            (net_key.0, net_line, net),
-            (offset_line.0, offset_line.1, offset),
-            (applied_line.0, applied_line.1, wato_applied),
+            (net_key.0, net_line.into(), net),
+            (offset_line.0, offset_line.1.into(), offset),
+            (applied_line.0, applied_line.1.into(), wato_applied),
         ];
         parts.splice(1..1, wato_lines);
     }
+    add_offset_lines(&mut parts, &results, applied);
     if let Some((offset, excess)) = phi {
         let at = parts
             .iter()
             .position(|(key, ..)| *key == PHI_WORKING[2].0)
             .expect("the total");
-        parts[at].1 = PHI_WORKING[2].1;
+        parts[at].1 = PHI_WORKING[2].1.into();
         let [offset_line, excess_line, _] = PHI_WORKING;
         let phi_lines = [
-            (offset_line.0, offset_line.1, offset),
-            (excess_line.0, excess_line.1, excess),
+            (offset_line.0, offset_line.1.into(), offset),
+            (excess_line.0, excess_line.1.into(), excess),
         ];
         parts.splice(at..at, phi_lines);
     }
@@ -1236,9 +1319,8 @@ pub fn compose(v: &Value) -> Result<Value, Refusal> {
     let lines = income
         .into_iter()
         .flat_map(|lines| INCOME_WORKING.into_iter().zip(lines))
-        .map(|((key, line), value)| (key, line, value))
+        .map(|((key, line), value)| (key, line.to_string(), value))
         .chain(parts)
-        .map(|(key, line, value)| (key, line.to_string(), value))
         .chain(pay_lines)
         .chain(credits.into_iter().flat_map(|lines| {
             CREDIT_WORKING
@@ -1259,6 +1341,11 @@ pub fn compose(v: &Value) -> Result<Value, Refusal> {
         .filter(|c| !results.contains_key(*c))
         .collect();
     let basic = &results[part_for("resident-tax", foreign).expect("basic tax")];
+    let scope = if OFFSETS.iter().any(|(c, ..)| results.contains_key(*c)) {
+        format!("{SCOPE} {OFFSETS_SCOPE}")
+    } else {
+        SCOPE.into()
+    };
     Ok(json!({
         "ok": true,
         "engine": basic["engine"],
@@ -1270,7 +1357,7 @@ pub fn compose(v: &Value) -> Result<Value, Refusal> {
         "working": working,
         "not_composed": not_composed,
         "components": results,
-        "scope": SCOPE,
+        "scope": scope,
         "sources": SOURCES,
         "source_checked": "2026-11-16",
         "warnings": [
