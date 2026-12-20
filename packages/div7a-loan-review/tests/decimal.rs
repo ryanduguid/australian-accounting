@@ -195,6 +195,10 @@ fn integral_powers_follow_libmpdec() {
         s(d("1.0").pow_integral(&d("100"))),
         "1.000000000000000000000000000"
     );
+    assert_eq!(s(d("1").pow_integral(&d("3"))), "1");
+    // Certain underflow returns before multiplying; a later one ends the loop at zero.
+    assert_eq!(s(d("0.5").pow_integral(&d("1E10"))), "0E-1000026");
+    assert_eq!(s(d("0.001").pow_integral(&d("1000000"))), "0E-1000026");
     assert_eq!(s(d("1.5").pow_integral(&d("Infinity"))), "Infinity");
     assert_eq!(s(d("0.5").pow_integral(&d("Infinity"))), "0");
     assert_eq!(
