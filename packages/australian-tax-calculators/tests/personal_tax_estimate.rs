@@ -1549,3 +1549,152 @@ fn zone_sole_care_cannot_bypass_the_estimates_family_limit() {
     facts["zone-tax-offset"]["sole_parent_days"] = json!(365);
     assert_eq!(refusal(facts).code, "estimate.family_mismatch");
 }
+
+/// Fabricated, 2025-26, single, $60,000: a parent with $4,282 of adjusted
+/// taxable income gives $3,396 - $1,000 = $2,396 and a sister with $282 gives
+/// $3,396 (ITAA 1997 ss 61-30 and 61-45), $5,792 in all (s 61-10(5)). $8,788
+/// tax less LITO's $100 and $5,792 leaves $2,896. Zone A counts the $5,792
+/// (ITAA 1936 s 79A(4)): $338 + $2,896 = $3,234, of which the $2,896 left
+/// applies.
+#[test]
+fn each_listed_invalid_carer_dependant_adds_its_own_offset() {
+    let parent = json!({"dependant": "other", "adjusted_taxable_income": "60000",
+        "dependant_adjusted_taxable_income": "4282"});
+    let sister = json!({"dependant": "other", "adjusted_taxable_income": "60000",
+        "dependant_adjusted_taxable_income": "282"});
+    let listed = json!({"invalid-carer-tax-offset": [parent, sister]});
+    let result = api::evaluate(COMMAND, &input("2025-26", "60000", listed)).unwrap();
+    let (a, w) = (&result["amounts"], &result["working"]);
+    let carer = &result["components"]["invalid-carer-tax-offset"];
+    assert_eq!(carer[0]["amounts"]["invalid_carer_tax_offset"], "2396.00");
+    assert_eq!(carer[1]["amounts"]["invalid_carer_tax_offset"], "3396.00");
+    assert_eq!(a["low_income_tax_offset_applied"], "100.00");
+    assert_eq!(a["invalid_carer_tax_offset_applied"], "5792.00");
+    assert_eq!(a["income_tax_after_offsets"], "2896.00");
+    assert!(
+        w["invalid_carer_tax_offset_applied"]
+            .as_str()
+            .unwrap()
+            .starts_with("invalid-carer-tax-offset: the sum of each dependant's invalid_carer_tax_offset, up to")
+    );
+    let scope = result["scope"].as_str().unwrap();
+    assert!(scope.contains("for each dependant listed") && !scope.contains("for one dependant"));
+
+    let one = |carer: Value| {
+        amounts(
+            "2025-26",
+            "60000",
+            json!({"invalid-carer-tax-offset": carer}),
+        )
+    };
+    assert_eq!(one(json!([parent])), one(parent.clone()));
+
+    let zoned = json!({"invalid-carer-tax-offset": [parent, sister],
+        "zone-tax-offset": {"area": "zone_a", "days": 365}});
+    let result = api::evaluate(COMMAND, &input("2025-26", "60000", zoned)).unwrap();
+    let zone = &result["components"]["zone-tax-offset"]["amounts"];
+    assert_eq!(zone["invalid_carer_tax_offset"], "5792.00");
+    assert_eq!(zone["tax_offset"], "3234.00");
+    assert_eq!(result["amounts"]["zone_tax_offset_applied"], "2896.00");
+    assert_eq!(result["amounts"]["income_tax_after_offsets"], "0.00");
+}
+
+/// A couple with the claimant's $119,000 and the spouse's $2,282 adjusted
+/// taxable income, 2025-26, with `extra`'s parts.
+fn couple(extra: Value) -> Value {
+    let mut facts = input(
+        "2025-26",
+        "119000",
+        json!({
+            "medicare-levy": {"section_9a_adjustment_applies": false,
+                "spouse_taxable_income": "2282", "spouse_sapto_entitled": false},
+            "medicare-levy-surcharge": {"reportable_fringe_benefits": "0",
+                "income_for_surcharge_purposes": "119000", "days_without_cover": 0,
+                "spouse_income_for_surcharge_purposes": "2282"},
+        }),
+    );
+    for (k, v) in extra.as_object().unwrap() {
+        facts[k] = v.clone();
+    }
+    facts
+}
+
+/// Fabricated, 2025-26: the spouse as dependant is tested on the claimant's
+/// $119,000 alone, within the $120,007 limit, for $3,396 - $500 = $2,896; a
+/// parent is tested on $119,000 + the spouse's $2,282 = $121,282, over it, for
+/// nil (ITAA 1997 s 61-20(1)). $26,488 tax less $2,896 leaves $23,592.
+#[test]
+fn each_invalid_carer_dependant_meets_the_income_limit_on_its_own() {
+    let spouse = json!({"dependant": "spouse", "adjusted_taxable_income": "119000",
+        "dependant_adjusted_taxable_income": "2282"});
+    let parent = json!({"dependant": "other", "adjusted_taxable_income": "119000",
+        "dependant_adjusted_taxable_income": "282", "spouse_adjusted_taxable_income": "2282"});
+    let facts = couple(json!({"invalid-carer-tax-offset": [spouse, parent]}));
+    let result = api::evaluate(COMMAND, &facts).unwrap();
+    let carer = &result["components"]["invalid-carer-tax-offset"];
+    assert_eq!(carer[0]["eligible"], true);
+    assert_eq!(carer[1]["eligible"], false);
+    assert_eq!(carer[1]["amounts"]["income_tested"], "121282.00");
+    let a = &result["amounts"];
+    assert_eq!(a["basic_income_tax"], "26488.00");
+    assert_eq!(a["invalid_carer_tax_offset_applied"], "2896.00");
+    assert_eq!(a["income_tax_after_offsets"], "23592.00");
+}
+
+/// More than one spouse or none listed, dependants that describe different
+/// people or spouses, a field a dependant does not take, and a dependant's own
+/// refusal, which names it.
+#[test]
+fn invalid_carer_dependant_lists_the_estimate_cannot_compose_are_refused() {
+    let carer = |list: Value| refusal(couple(json!({"invalid-carer-tax-offset": list})));
+    let spouse = json!({"dependant": "spouse", "adjusted_taxable_income": "119000",
+        "dependant_adjusted_taxable_income": "2282"});
+    let other = |spouse_income: &str| {
+        json!({"dependant": "other", "adjusted_taxable_income": "119000",
+            "dependant_adjusted_taxable_income": "0", "spouse_adjusted_taxable_income": spouse_income})
+    };
+    for list in [json!([]), json!([spouse, spouse])] {
+        assert_eq!(carer(list).code, "estimate.carer_dependants_invalid");
+    }
+    let mut richer = other("2282");
+    richer["adjusted_taxable_income"] = json!("119001");
+    let mut part_year = other("2282");
+    part_year["spouse_days"] = json!(100);
+    let mut no_spouse_income = other("2282");
+    no_spouse_income
+        .as_object_mut()
+        .unwrap()
+        .remove("spouse_adjusted_taxable_income");
+    let mut part_year_spouse = spouse.clone();
+    part_year_spouse["days"] = json!(200);
+    for list in [
+        json!([other("2282"), richer]),
+        json!([other("2282"), other("3000")]),
+        json!([other("2282"), part_year]),
+        json!([spouse, no_spouse_income]),
+        json!([part_year_spouse, no_spouse_income]),
+        json!([spouse, other("3000")]),
+    ] {
+        assert_eq!(carer(list).code, "estimate.family_mismatch");
+    }
+    let facts = couple(json!({"invalid-carer-tax-offset": [part_year_spouse, other("3000")]}));
+    assert!(api::evaluate(COMMAND, &facts).is_ok());
+
+    for key in ["relationship", "year"] {
+        let mut extra = other("2282");
+        extra[key] = json!("2025-26");
+        assert_eq!(
+            carer(json!([other("2282"), extra])).code,
+            "input.field_unknown"
+        );
+    }
+    let mut cousin = other("2282");
+    cousin["dependant"] = json!("cousin");
+    let r = carer(json!([spouse, cousin]));
+    assert_eq!(r.code, "invalid_carer_tax_offset.dependant_invalid");
+    assert!(
+        r.message
+            .starts_with("invalid-carer-tax-offset dependant 2: ")
+    );
+    assert_eq!(carer(json!([spouse, 5])).code, "input.not_object");
+}

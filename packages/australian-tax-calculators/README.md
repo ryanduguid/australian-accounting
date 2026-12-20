@@ -6624,7 +6624,8 @@ The total is before PAYG withholding and other credits, refundable and other
 offsets, the transfer of unused SAPTO to a spouse and any refund.
 
 With their own inputs, `beneficiary-tax-offset` and `invalid-carer-tax-offset`
-(one dependant, with the adjusted taxable incomes as given) are composed too,
+(one dependant, or a list as below, with the adjusted taxable incomes as
+given) are composed too,
 each taking `year` and `scope_confirmed` from the estimate and refusing a year
 its worksheet refuses. The beneficiary tax offset applies after SAPTO and
 before the low income tax offset (ITAA 1997 s 63-10(1) item 15), and the
@@ -6635,6 +6636,21 @@ both the beneficiary tax offset and SAPTO gets only one (ITAA 1936
 s 160AAA(4)), which neither worksheet compares, so the estimate refuses the 2
 together as `estimate.offsets_exclusive`. Without these inputs the result is
 unchanged.
+
+`invalid-carer-tax-offset` can also be a list of dependants, one individual
+each, since a person can be entitled to an offset for each (ITAA 1997
+s 61-10(5)). Each runs through the worksheet unchanged, with its own income
+limit (s 61-20(1)): the spouse's adjusted taxable income counts only for a
+dependant who is not the spouse. The amount applied is the sum, and
+`components` holds each dependant's result in a list. The estimate refuses an
+empty list or more than one spouse (ss 61-15 and 61-20(3)) as
+`estimate.carer_dependants_invalid`. It refuses as `estimate.family_mismatch`
+dependants that give different `adjusted_taxable_income`, or different spouse
+inputs for those who are not the spouse. With the spouse listed, each other
+dependant must give `spouse_adjusted_taxable_income`, equal to the spouse's
+`dependant_adjusted_taxable_income` when `days` is omitted (s 61-45(a)). It
+cannot tell whether 2 entries describe the same individual. One object gives
+the same result as before.
 
 `zone-tax-offset` (the zone or overseas forces tax offset, ITAA 1936 ss 79A
 and 79B) is composed the same way with its own inputs: the area, the days and

@@ -16,6 +16,12 @@
   after that offset (ITAA 1997 s 63-10(1) item 20), never below nil. It
   checks residence for dependant claims and the couple's levy count, and
   refuses sole parent claims. Without the zone input the result is unchanged.
+- `personal-tax-estimate` takes `invalid-carer-tax-offset` as a list of
+  dependants too (ITAA 1997 s 61-10(5)), each with its own income limit, and
+  applies the sum, which the zone tax offset also counts. It refuses an empty
+  list or more than one spouse as `estimate.carer_dependants_invalid`, and
+  dependants with different incomes for the person or the spouse as
+  `estimate.family_mismatch`. One object gives the same result as before.
 
 ## 2.2.0 - 2026-12-19
 
