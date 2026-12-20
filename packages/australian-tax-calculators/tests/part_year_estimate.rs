@@ -45,6 +45,18 @@ fn check(a: &Value, expected: &[(&str, &str)]) {
     }
 }
 
+/// The 183 days of usual residence in Zone A fall after arrival. The zone
+/// amount is the full $338 (ITAA 1936 s 79A(2)(b) and (3B)(a)).
+#[test]
+fn zone_residence_is_measured_in_days_not_tax_residency_months() {
+    let a = amounts(&input(
+        "2025-26",
+        "60000",
+        json!({"zone-tax-offset": {"area": "zone_a", "days": 183}}),
+    ));
+    assert_eq!(a["zone_tax_offset_applied"], "338.00");
+}
+
 /// Threshold 13,464 + 4,736 x 9 / 12 = 17,016; basic tax (45,000 - 17,016) x
 /// 16% + 15,000 x 30% = 4,477.44 + 4,500 = 8,977.44; the low income tax
 /// offset 325 - 1.5% x 15,000 = 100 in full; the levy 1,200 x (730 - 212) /

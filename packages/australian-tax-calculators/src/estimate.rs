@@ -236,7 +236,7 @@ const OFFSETS: [(&str, &str, &str, &str, &str); 3] = [
 ];
 
 /// Added to the scope when [`ZONE`] is composed.
-const ZONE_SCOPE: &str = "With its inputs it also composes zone-tax-offset, the zone or overseas forces tax offset (ITAA 1936 ss 79A and 79B), taking year and scope_confirmed from the estimate, the invalid and invalid carer tax offset its relevant rebate amount counts (s 79A(4)) from invalid-carer-tax-offset, nil when that is not composed, and the rest, including dependants and sole parent days, as given, and refusing a year its worksheet does not support. It applies it after the invalid and invalid carer tax offset (ITAA 1997 s 63-10(1) item 20), against basic income tax only and never below nil.";
+const ZONE_SCOPE: &str = "With its inputs it also composes zone-tax-offset, the zone or overseas forces tax offset (ITAA 1936 ss 79A and 79B). It takes year and scope_confirmed from the estimate and the invalid and invalid carer entitlement from invalid-carer-tax-offset, nil when omitted. It refuses unsupported years, dependants for a full-year foreign resident, sole parent claims and a couple's Medicare levy count below the number of positive dependant offsets. It applies the offset after the invalid and invalid carer tax offset (ITAA 1997 s 63-10(1) item 20), against basic income tax only and never below nil.";
 
 /// The end of the low income tax offset's line, after which an offset applied
 /// before it is named.
@@ -665,6 +665,43 @@ fn check_family(v: &Value) -> Result<(), Refusal> {
     Ok(())
 }
 
+/// Check the zone worksheet's validated dependants against the shared facts.
+/// Section 8(5) of the Medicare Levy Act counts either spouse's dependants.
+/// For a single person s 8(6) also requires family tax benefit, which the
+/// zone worksheet does not establish. The surcharge has its own test.
+fn check_zone_family(v: &Value, zone: &Value) -> Result<(), Refusal> {
+    let dependants = zone["dependants"].as_array().expect("zone dependant lines");
+    if v["residency"] == "foreign_resident" && !dependants.is_empty() {
+        return Err(Refusal::new(
+            "estimate.residency_unsupported",
+            "zone-tax-offset: a full-year foreign resident cannot claim dependant notional offsets (ITAA 1997 s 961-5(1)(b))",
+        ));
+    }
+    if v[ZONE]["sole_parent_days"].as_i64().is_some_and(|n| n > 0) {
+        return family_mismatch(
+            "zone-tax-offset: sole parent days require no spouse under this worksheet (ITAA 1997 s 961-55) and the estimate excludes sole parents entitled to the family levy test".into(),
+        );
+    }
+    let levy = &v["medicare-levy"];
+    if levy.get("spouse_taxable_income").is_some() {
+        let mut count = 0;
+        for line in dependants {
+            let amount = line["notional_tax_offset"]
+                .as_str()
+                .expect("dependant amount");
+            if !Decimal::parse(amount).map_err(signal)?.is_zero() {
+                count += 1;
+            }
+        }
+        if count > levy["dependent_children"].as_i64().unwrap_or(0) {
+            return family_mismatch(format!(
+                "zone-tax-offset gives {count} positive dependant offsets, more than the couple's medicare-levy dependent_children (Medicare Levy Act 1986 s 8(5))"
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// The surcharge worksheet's scope excludes anyone in a Medicare levy
 /// exemption category at any time in the year.
 fn check_exemption(v: &Value) -> Result<(), Refusal> {
@@ -799,7 +836,11 @@ fn run_offsets(v: &Value, results: &mut Map<String, Value>) -> Result<(), Refusa
         {
             object.insert(key.into(), result["amounts"][key].clone());
         }
-        results.insert(command.into(), run_part(command, &input)?);
+        let result = run_part(command, &input)?;
+        if command == ZONE {
+            check_zone_family(v, &result)?;
+        }
+        results.insert(command.into(), result);
     }
     Ok(())
 }

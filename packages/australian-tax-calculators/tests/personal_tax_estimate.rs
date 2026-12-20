@@ -1407,8 +1407,8 @@ fn the_zone_tax_offset_applies_after_lito_and_not_below_nil() {
 }
 
 /// Fabricated, 2025-26: the $2,396 invalid carer tax offset (dependant's
-/// adjusted taxable income $4,282) is half the zone offset's relevant rebate
-/// amount (ITAA 1936 s 79A(4)): a special area gives $1,173 + $1,198 = $2,371
+/// adjusted taxable income $4,282) is the full relevant rebate amount here
+/// (ITAA 1936 s 79A(4)). A special area gives $1,173 + $1,198 = $2,371
 /// and Zone A $338 + $1,198 = $1,536. On $30,000 the invalid carer offset takes
 /// the $1,188 LITO leaves and the zone offset none; on $60,000, $8,788 tax less
 /// LITO's $100, $2,396 and $1,536 leaves $4,756.
@@ -1483,4 +1483,69 @@ fn the_zone_tax_offset_is_refused_where_its_worksheet_or_the_estimate_refuse_it(
         r.message
             .ends_with("it comes from invalid-carer-tax-offset")
     );
+}
+
+/// Area residence (s 79A(3B)) and eligible service (s 79B) are separate from
+/// Australian tax residence. Only a resident can claim the dependant addition
+/// (ITAA 1997 s 961-5(1)(b)). Zone A and overseas forces both start at $338.
+#[test]
+fn zone_and_forces_dependants_require_australian_residence() {
+    for area in ["zone_a", "overseas_forces"] {
+        let mut facts = foreign(
+            "2025-26",
+            "60000",
+            json!({"zone-tax-offset": {"area": area, "days": 183, "dependants": []}}),
+        );
+        let out = api::evaluate(COMMAND, &facts).unwrap();
+        assert_eq!(out["amounts"]["zone_tax_offset_applied"], "338.00");
+        facts["zone-tax-offset"]["dependants"] =
+            json!([{"kind": "child", "adjusted_taxable_income": "0"}]);
+        assert_eq!(refusal(facts).code, "estimate.residency_unsupported");
+    }
+}
+
+/// The levy counts both spouses' qualifying dependants (Medicare Levy Act
+/// s 8(5)). One student gives $376, another with $1,786 ATI gives nil, so
+/// Zone A gives $338 + $188. The surcharge has a separate dependant test.
+#[test]
+fn the_levy_count_includes_each_spouses_positive_zone_dependant_offsets() {
+    let mut facts = input(
+        "2025-26",
+        "60000",
+        json!({
+            "medicare-levy": {"section_9a_adjustment_applies": false,
+                "spouse_taxable_income": "20000", "spouse_sapto_entitled": false},
+            "medicare-levy-surcharge": {"reportable_fringe_benefits": "0",
+                "income_for_surcharge_purposes": "60000", "days_without_cover": 0,
+                "spouse_income_for_surcharge_purposes": "20000"},
+            "zone-tax-offset": {"area": "zone_a", "days": 365, "dependants": [
+                {"kind": "student", "adjusted_taxable_income": "0"},
+                {"kind": "student", "adjusted_taxable_income": "1786"}
+            ]}
+        }),
+    );
+    assert_eq!(refusal(facts.clone()).code, "estimate.family_mismatch");
+    for count in [1, 2] {
+        facts["medicare-levy"]["dependent_children"] = json!(count);
+        let out = api::evaluate(COMMAND, &facts).unwrap();
+        assert_eq!(out["amounts"]["zone_tax_offset_applied"], "526.00");
+    }
+    facts["zone-tax-offset"]["sole_parent_days"] = json!(1);
+    assert_eq!(refusal(facts).code, "estimate.family_mismatch");
+}
+
+/// A sole parent is entitled to the s 8 family test, outside this estimate's
+/// single-person scope. Zero days does not claim the sole parent addition.
+#[test]
+fn zone_sole_care_cannot_bypass_the_estimates_family_limit() {
+    let mut facts = input(
+        "2025-26",
+        "60000",
+        json!({"zone-tax-offset": {"area": "zone_b", "days": 365, "sole_parent_days": 0,
+            "dependants": [{"kind": "student", "adjusted_taxable_income": "0"}]}}),
+    );
+    let out = api::evaluate(COMMAND, &facts).unwrap();
+    assert_eq!(out["amounts"]["zone_tax_offset_applied"], "132.00");
+    facts["zone-tax-offset"]["sole_parent_days"] = json!(365);
+    assert_eq!(refusal(facts).code, "estimate.family_mismatch");
 }

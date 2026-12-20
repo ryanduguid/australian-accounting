@@ -7685,22 +7685,47 @@ leaves.
 The zone and overseas forces tax offsets, read on 21 December 2026 on the ATO
 legal database and the ATO's 'T4 Zone or overseas forces 2026': no item of
 s 63-10(1) names ITAA 1936 s 79A or 79B, so both fall in item 20 beside the
-low income and invalid carer tax offsets, whose excess is lost; s 79A(4)
-makes the relevant rebate amount the sum of the Subdivision 61-A tax offset
+low income and invalid carer tax offsets, whose excess is lost. Sections
+79A(4) and 79B(6) both count the full Subdivision 61-A tax offset
 the person is entitled to and the Subdivision 961-A and 961-B notional tax
 offsets, and T4 takes the invalid carer base amount from the offset at T5
 label B, so the estimate takes the invalid carer part's offset, not the part
 of it applied. The estimate applies the zone offset after the invalid carer
 offset it counts; s 63-10(2) orders offsets within an item only by when they
 arose, which within item 20 changes neither the total nor what is lost.
-Section 79A(1) puts no Australian residence condition on the person, only
-residence of the prescribed area (s 79A(3B)). The tests work their figures by
+The tests work their figures by
 hand: a full year in Zone A on $40,000 in 2025-26 takes $338 after LITO's
 $575, leaving $2,575; a special area's $1,173 on $25,000 takes only the $388
 LITO leaves; with the $2,396 invalid carer tax offset, a special area gives
 $1,173 + $1,198 = $2,371 and Zone A $1,536, which on $60,000 leaves $4,756
 after LITO's $100 and $2,396; 100 days in Zone B with 100 carried from 2024-25
 gives $57 (s 79A(3B)(d)) and without them nil.
+
+Eligibility checked on 21 December 2026 against the Federal Register of
+Legislation and the ATO's T4 instructions for 2025 and 2026.
+
+- ITAA 1936 ss 79A(1) and (3B) test usual residence in the prescribed area.
+  Section 79B tests qualifying service. Neither substitutes Australian tax
+  residency months for those days. A part-year resident with 183 qualifying
+  days in Zone A in 2025-26 gets $338. The operator establishes the area or
+  service and the days.
+- ITAA 1997 s 961-5(1)(b) requires the claimant to be an Australian resident
+  for the dependant addition. A full-year foreign resident cannot include it
+  in either offset. The operator establishes the maintenance and residence
+  or domicile conditions in paragraphs (c) and (d) and the qualifying days
+  under s 961-15. The estimate does not derive them from residency months.
+- Under Medicare Levy Act 1986 s 8(5), the couple's levy count includes each
+  spouse's qualifying dependants. A student with a $376 notional offset and
+  one reduced to nil at $1,786 of adjusted taxable income require a count
+  of at least one. Section 8(6) requires family tax benefit for a single
+  person's increase. The surcharge uses ITAA 1936 ss 251R and 251V, which
+  require other facts, including the relationship. The zone list alone
+  establishes neither count for a single person.
+- A positive sole parent claim requires a Subdivision 961-A entitlement.
+  The worksheet excludes the Commissioner's special circumstances exception
+  for a spouse (s 961-55(2)). Without a spouse the claim attracts the
+  family levy test (s 8(1)(c) and (2)(c)), outside the estimate's single
+  person scope. The estimate refuses the combination.
 
 Taxable income from labour income, read on 16 November 2026 on the ATO legal
 database: ITAA 1997 s 4-15(1), taxable income is assessable income less

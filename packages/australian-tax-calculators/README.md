@@ -6638,14 +6638,22 @@ unchanged.
 
 `zone-tax-offset` (the zone or overseas forces tax offset, ITAA 1936 ss 79A
 and 79B) is composed the same way with its own inputs: the area, the days and
-any days carried from an earlier year, dependants, sole parent days and a
-remote area allowance. Its relevant rebate amount takes the invalid and invalid
+any days carried from an earlier year, dependants and a remote area allowance.
+Its relevant rebate amount takes the invalid and invalid
 carer tax offset from `invalid-carer-tax-offset`, nil when that is not
 composed (s 79A(4)), so the estimate refuses `invalid_carer_tax_offset` given
 inside it. It applies after the invalid and invalid carer tax offset (ITAA 1997
 s 63-10(1) item 20), up to the tax left, as `zone_tax_offset_applied`. Its
 worksheet supports 2020-21 to 2026-27, so the estimate refuses it for 2027-28.
 Without its input the result is unchanged.
+
+Use days of usual residence in the zone or qualifying overseas service, even
+for a part-year resident. A full-year foreign resident cannot claim a
+dependant addition (ITAA 1997 s 961-5(1)(b)). For a couple, `medicare-levy` must
+count at least the dependants with positive notional offsets in this claim.
+The spouse may account for more. The estimate refuses positive
+`sole_parent_days` because its family scope excludes sole parent claims.
+The separate `zone-tax-offset` worksheet handles those claims.
 
 In place of `taxable_income` it can take whole-dollar `assessable_labour_income`
 (salary, wages and the other payments ITAA 1997 s 25-130(4) lists) with

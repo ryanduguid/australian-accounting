@@ -13,8 +13,9 @@
 - `personal-tax-estimate` composes `zone-tax-offset` when its input is given,
   with the invalid and invalid carer tax offset in its relevant rebate amount
   taken from `invalid-carer-tax-offset` (ITAA 1936 s 79A(4)), and applies it
-  after that offset (ITAA 1997 s 63-10(1) item 20), never below nil. Without
-  its input the result is unchanged.
+  after that offset (ITAA 1997 s 63-10(1) item 20), never below nil. It
+  checks residence for dependant claims and the couple's levy count, and
+  refuses sole parent claims. Without the zone input the result is unchanged.
 
 ## 2.2.0 - 2026-12-19
 
