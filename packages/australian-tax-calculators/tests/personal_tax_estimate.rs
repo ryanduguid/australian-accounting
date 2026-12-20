@@ -1364,3 +1364,188 @@ fn optional_offsets_are_refused_where_their_worksheets_or_the_law_refuse_them() 
         "input.field_unknown"
     );
 }
+
+/// Fabricated, 2025-26: a full year in Zone A gives the $338 fixed amount
+/// (ITAA 1936 s 79A(2)(b)), applied after LITO (ITAA 1997 s 63-10(1) item 20):
+/// on $40,000, $3,488 tax less LITO's $575 and $338 leaves $2,575. A special
+/// area's $1,173 on $25,000 takes only the $388 that $1,088 tax less LITO's
+/// $700 leaves.
+#[test]
+fn the_zone_tax_offset_applies_after_lito_and_not_below_nil() {
+    let zone = |area: &str| json!({"zone-tax-offset": {"area": area, "days": 365}});
+    let result = api::evaluate(COMMAND, &input("2025-26", "40000", zone("zone_a")))
+        .expect("estimate with the zone offset");
+    let (a, w) = (&result["amounts"], &result["working"]);
+    let keys: Vec<&str> = a
+        .as_object()
+        .expect("estimate amounts")
+        .keys()
+        .map(String::as_str)
+        .collect();
+    assert_eq!(
+        keys[2..5],
+        [
+            "low_income_tax_offset_applied",
+            "zone_tax_offset_applied",
+            "income_tax_after_offsets"
+        ]
+    );
+    assert_eq!(a["low_income_tax_offset_applied"], "575.00");
+    assert_eq!(a["zone_tax_offset_applied"], "338.00");
+    assert_eq!(a["income_tax_after_offsets"], "2575.00");
+    assert_eq!(
+        w["income_tax_after_offsets"],
+        "basic_income_tax - seniors_pensioners_tax_offset_applied - low_income_tax_offset_applied - zone_tax_offset_applied"
+    );
+    let scope = result["scope"].as_str().expect("scope");
+    assert!(scope.ends_with("never below nil.") && scope.contains("ss 79A and 79B"));
+    assert!(!scope.contains("s 160AAA(4)"));
+
+    let a = amounts("2025-26", "25000", zone("special_area"));
+    assert_eq!(a["zone_tax_offset_applied"], "388.00");
+    assert_eq!(a["income_tax_after_offsets"], "0.00");
+}
+
+/// Fabricated, 2025-26: the $2,396 invalid carer tax offset (dependant's
+/// adjusted taxable income $4,282) is the full relevant rebate amount here
+/// (ITAA 1936 s 79A(4)). A special area gives $1,173 + $1,198 = $2,371
+/// and Zone A $338 + $1,198 = $1,536. On $30,000 the invalid carer offset takes
+/// the $1,188 LITO leaves and the zone offset none; on $60,000, $8,788 tax less
+/// LITO's $100, $2,396 and $1,536 leaves $4,756.
+#[test]
+fn the_zone_tax_offset_counts_the_invalid_carer_offset_and_follows_it() {
+    let extra = |area: &str, income: &str| {
+        json!({
+            "invalid-carer-tax-offset": {"dependant": "other", "adjusted_taxable_income": income,
+                "dependant_adjusted_taxable_income": "4282"},
+            "zone-tax-offset": {"area": area, "days": 365},
+        })
+    };
+    let result = api::evaluate(
+        COMMAND,
+        &input("2025-26", "30000", extra("special_area", "30000")),
+    )
+    .expect("estimate with both offsets");
+    let zone = &result["components"]["zone-tax-offset"]["amounts"];
+    assert_eq!(zone["invalid_carer_tax_offset"], "2396.00");
+    assert_eq!(zone["tax_offset"], "2371.00");
+    let a = &result["amounts"];
+    assert_eq!(a["invalid_carer_tax_offset_applied"], "1188.00");
+    assert_eq!(a["zone_tax_offset_applied"], "0.00");
+    assert_eq!(a["income_tax_after_offsets"], "0.00");
+
+    let a = amounts("2025-26", "60000", extra("zone_a", "80000"));
+    assert_eq!(a["invalid_carer_tax_offset_applied"], "2396.00");
+    assert_eq!(a["zone_tax_offset_applied"], "1536.00");
+    assert_eq!(a["income_tax_after_offsets"], "4756.00");
+}
+
+/// Fabricated, 2025-26: 100 days in Zone B is not more than one-half of the
+/// year, so no offset; with 100 days in 2024-25, not more than one-half of it,
+/// the 200 days exceed 182 and the person is a resident of Zone B (ITAA 1936
+/// s 79A(3B)(d)), for $57 (s 79A(2)(c)).
+#[test]
+fn zone_days_carried_from_the_preceding_year_count_towards_residence() {
+    let zone = |carried: Value| {
+        let mut part = json!({"area": "zone_b", "days": 100});
+        for (k, v) in carried.as_object().expect("carried days") {
+            part[k] = v.clone();
+        }
+        json!({ "zone-tax-offset": part })
+    };
+    let a = amounts("2025-26", "40000", zone(json!({})));
+    assert_eq!(a["zone_tax_offset_applied"], "0.00");
+    let carried = zone(json!({"prior_year": "2024-25", "prior_days": 100}));
+    assert_eq!(
+        amounts("2025-26", "40000", carried)["zone_tax_offset_applied"],
+        "57.00"
+    );
+}
+
+/// A year the zone worksheet refuses, and the invalid carer amount given to the
+/// zone part, which takes it from the invalid carer part.
+#[test]
+fn the_zone_tax_offset_is_refused_where_its_worksheet_or_the_estimate_refuse_it() {
+    let zone = json!({"area": "zone_a", "days": 365});
+    let r = refusal(foreign(
+        "2027-28",
+        "60000",
+        json!({"zone-tax-offset": zone}),
+    ));
+    assert_eq!(r.code, "period.unsupported");
+    assert!(r.message.starts_with("zone-tax-offset: Unsupported period"));
+
+    let given = json!({"zone-tax-offset": {"area": "zone_a", "days": 365,
+        "invalid_carer_tax_offset": "2396"}});
+    let r = refusal(input("2025-26", "30000", given));
+    assert_eq!(r.code, "input.field_unknown");
+    assert!(
+        r.message
+            .ends_with("it comes from invalid-carer-tax-offset")
+    );
+}
+
+/// Area residence (s 79A(3B)) and eligible service (s 79B) are separate from
+/// Australian tax residence. Only a resident can claim the dependant addition
+/// (ITAA 1997 s 961-5(1)(b)). Zone A and overseas forces both start at $338.
+#[test]
+fn zone_and_forces_dependants_require_australian_residence() {
+    for area in ["zone_a", "overseas_forces"] {
+        let mut facts = foreign(
+            "2025-26",
+            "60000",
+            json!({"zone-tax-offset": {"area": area, "days": 183, "dependants": []}}),
+        );
+        let out = api::evaluate(COMMAND, &facts).unwrap();
+        assert_eq!(out["amounts"]["zone_tax_offset_applied"], "338.00");
+        facts["zone-tax-offset"]["dependants"] =
+            json!([{"kind": "child", "adjusted_taxable_income": "0"}]);
+        assert_eq!(refusal(facts).code, "estimate.residency_unsupported");
+    }
+}
+
+/// The levy counts both spouses' qualifying dependants (Medicare Levy Act
+/// s 8(5)). One student gives $376, another with $1,786 ATI gives nil, so
+/// Zone A gives $338 + $188. The surcharge has a separate dependant test.
+#[test]
+fn the_levy_count_includes_each_spouses_positive_zone_dependant_offsets() {
+    let mut facts = input(
+        "2025-26",
+        "60000",
+        json!({
+            "medicare-levy": {"section_9a_adjustment_applies": false,
+                "spouse_taxable_income": "20000", "spouse_sapto_entitled": false},
+            "medicare-levy-surcharge": {"reportable_fringe_benefits": "0",
+                "income_for_surcharge_purposes": "60000", "days_without_cover": 0,
+                "spouse_income_for_surcharge_purposes": "20000"},
+            "zone-tax-offset": {"area": "zone_a", "days": 365, "dependants": [
+                {"kind": "student", "adjusted_taxable_income": "0"},
+                {"kind": "student", "adjusted_taxable_income": "1786"}
+            ]}
+        }),
+    );
+    assert_eq!(refusal(facts.clone()).code, "estimate.family_mismatch");
+    for count in [1, 2] {
+        facts["medicare-levy"]["dependent_children"] = json!(count);
+        let out = api::evaluate(COMMAND, &facts).unwrap();
+        assert_eq!(out["amounts"]["zone_tax_offset_applied"], "526.00");
+    }
+    facts["zone-tax-offset"]["sole_parent_days"] = json!(1);
+    assert_eq!(refusal(facts).code, "estimate.family_mismatch");
+}
+
+/// A sole parent is entitled to the s 8 family test, outside this estimate's
+/// single-person scope. Zero days does not claim the sole parent addition.
+#[test]
+fn zone_sole_care_cannot_bypass_the_estimates_family_limit() {
+    let mut facts = input(
+        "2025-26",
+        "60000",
+        json!({"zone-tax-offset": {"area": "zone_b", "days": 365, "sole_parent_days": 0,
+            "dependants": [{"kind": "student", "adjusted_taxable_income": "0"}]}}),
+    );
+    let out = api::evaluate(COMMAND, &facts).unwrap();
+    assert_eq!(out["amounts"]["zone_tax_offset_applied"], "132.00");
+    facts["zone-tax-offset"]["sole_parent_days"] = json!(365);
+    assert_eq!(refusal(facts).code, "estimate.family_mismatch");
+}

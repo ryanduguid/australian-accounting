@@ -204,10 +204,14 @@ const PHI_WORKING: [(&str, &str); 3] = [
 
 const BENEFICIARY: &str = "beneficiary-tax-offset";
 
+/// The zone or overseas forces tax offset, whose relevant rebate amount counts
+/// the invalid and invalid carer tax offset (ITAA 1936 s 79A(4)).
+const ZONE: &str = "zone-tax-offset";
+
 /// The non-refundable offsets composed outside [`PARTS`] when given: command,
 /// its amount, the line of the amount applied, that line's working, and the
 /// line it goes before, in the order ITAA 1997 s 63-10(1) applies them.
-const OFFSETS: [(&str, &str, &str, &str, &str); 2] = [
+const OFFSETS: [(&str, &str, &str, &str, &str); 3] = [
     (
         BENEFICIARY,
         "beneficiary_tax_offset",
@@ -222,13 +226,24 @@ const OFFSETS: [(&str, &str, &str, &str, &str); 2] = [
         "invalid-carer-tax-offset: invalid_carer_tax_offset, up to the basic_income_tax the offsets above leave (ITAA 1997 s 63-10(1) item 20, with the low income tax offset; any excess is lost)",
         "income_tax_after_offsets",
     ),
+    (
+        ZONE,
+        "tax_offset",
+        "zone_tax_offset_applied",
+        "zone-tax-offset: tax_offset (ITAA 1936 s 79A or 79B), up to the basic_income_tax the offsets above leave (ITAA 1997 s 63-10(1) item 20, with the low income and the invalid and invalid carer tax offsets; any excess is lost)",
+        "income_tax_after_offsets",
+    ),
 ];
+
+/// Added to the scope when [`ZONE`] is composed.
+const ZONE_SCOPE: &str = "With its inputs it also composes zone-tax-offset, the zone or overseas forces tax offset (ITAA 1936 ss 79A and 79B). It takes year and scope_confirmed from the estimate and the invalid and invalid carer entitlement from invalid-carer-tax-offset, nil when omitted. It refuses unsupported years, dependants for a full-year foreign resident, sole parent claims and a couple's Medicare levy count below the number of positive dependant offsets. It applies the offset after the invalid and invalid carer tax offset (ITAA 1997 s 63-10(1) item 20), against basic income tax only and never below nil.";
 
 /// The end of the low income tax offset's line, after which an offset applied
 /// before it is named.
 const LITO_ITEM: &str = " (ITAA 1997 s 63-10(1) item 20)";
 
-/// Added to [`SCOPE`] when an offset in [`OFFSETS`] is composed.
+/// Added to [`SCOPE`] when either of the first 2 offsets in [`OFFSETS`] is
+/// composed.
 const OFFSETS_SCOPE: &str = "With their inputs it also composes beneficiary-tax-offset and invalid-carer-tax-offset for one dependant, each taking year and scope_confirmed from the estimate and the rest, including adjusted taxable incomes, as given, and refusing a year its worksheet does not support. It applies the beneficiary tax offset after the seniors and pensioners tax offset and before the low income tax offset (ITAA 1997 s 63-10(1) item 15), and the invalid and invalid carer tax offset after the low income tax offset (item 20), against basic income tax only and never below nil. It refuses the beneficiary tax offset beside the seniors and pensioners tax offset: a person entitled to both gets only one, the greater where they differ (ITAA 1936 s 160AAA(4)), which neither worksheet compares.";
 
 /// A foreign resident's basic tax, in place of `resident-tax`.
@@ -565,6 +580,17 @@ fn check_fields(v: &Value) -> Result<(), Refusal> {
                 ),
             ));
         }
+        if command == ZONE
+            && let Some(key) = keys().find(|k| *k == OFFSETS[1].1)
+        {
+            return Err(Refusal::new(
+                "input.field_unknown",
+                format!(
+                    "{key} is not an input of {ZONE} within {COMMAND}: it comes from {}",
+                    OFFSETS[1].0
+                ),
+            ));
+        }
         if command == BONUS
             && let Some(key) = keys().find(|k| BONUS_FROM_PAY.contains(&k.as_str()))
         {
@@ -635,6 +661,43 @@ fn check_family(v: &Value) -> Result<(), Refusal> {
         return family_mismatch(format!(
             "medicare-levy and {SAPTO} give different spouse_taxable_income: {a} and {b}"
         ));
+    }
+    Ok(())
+}
+
+/// Check the zone worksheet's validated dependants against the shared facts.
+/// Section 8(5) of the Medicare Levy Act counts either spouse's dependants.
+/// For a single person s 8(6) also requires family tax benefit, which the
+/// zone worksheet does not establish. The surcharge has its own test.
+fn check_zone_family(v: &Value, zone: &Value) -> Result<(), Refusal> {
+    let dependants = zone["dependants"].as_array().expect("zone dependant lines");
+    if v["residency"] == "foreign_resident" && !dependants.is_empty() {
+        return Err(Refusal::new(
+            "estimate.residency_unsupported",
+            "zone-tax-offset: a full-year foreign resident cannot claim dependant notional offsets (ITAA 1997 s 961-5(1)(b))",
+        ));
+    }
+    if v[ZONE]["sole_parent_days"].as_i64().is_some_and(|n| n > 0) {
+        return family_mismatch(
+            "zone-tax-offset: sole parent days require no spouse under this worksheet (ITAA 1997 s 961-55) and the estimate excludes sole parents entitled to the family levy test".into(),
+        );
+    }
+    let levy = &v["medicare-levy"];
+    if levy.get("spouse_taxable_income").is_some() {
+        let mut count = 0;
+        for line in dependants {
+            let amount = line["notional_tax_offset"]
+                .as_str()
+                .expect("dependant amount");
+            if !Decimal::parse(amount).map_err(signal)?.is_zero() {
+                count += 1;
+            }
+        }
+        if count > levy["dependent_children"].as_i64().unwrap_or(0) {
+            return family_mismatch(format!(
+                "zone-tax-offset gives {count} positive dependant offsets, more than the couple's medicare-levy dependent_children (Medicare Levy Act 1986 s 8(5))"
+            ));
+        }
     }
     Ok(())
 }
@@ -761,12 +824,23 @@ fn run_offsets(v: &Value, results: &mut Map<String, Value>) -> Result<(), Refusa
         ));
     }
     for (command, ..) in OFFSETS {
-        if v.get(command).is_some() {
-            results.insert(
-                command.into(),
-                run_part(command, &part_input(v, command, false))?,
-            );
+        if v.get(command).is_none() {
+            continue;
         }
+        let mut input = part_input(v, command, false);
+        // The zone offset's base counts the invalid carer offset worked out
+        // above, the entitlement rather than the part applied (s 79A(4)).
+        let (carer, key, ..) = OFFSETS[1];
+        if command == ZONE
+            && let (Some(object), Some(result)) = (input.as_object_mut(), results.get(carer))
+        {
+            object.insert(key.into(), result["amounts"][key].clone());
+        }
+        let result = run_part(command, &input)?;
+        if command == ZONE {
+            check_zone_family(v, &result)?;
+        }
+        results.insert(command.into(), result);
     }
     Ok(())
 }
@@ -794,7 +868,7 @@ fn compose_amounts(
     results: &Map<String, Value>,
     foreign: bool,
     wato: &Decimal,
-) -> Result<([Decimal; 9], Decimal, [Decimal; 2]), Refusal> {
+) -> Result<([Decimal; 9], Decimal, [Decimal; 3]), Refusal> {
     let part = |i: usize| match part_for(PARTS[i].0, foreign) {
         Some(command) => amount(results, command, PARTS[i].3),
         None => Ok(Decimal::from_int(0)),
@@ -811,7 +885,9 @@ fn compose_amounts(
     let lito = lesser(part(2)?, less_beneficiary.clone())?;
     let less_lito = calc(less_beneficiary.sub(&lito))?;
     let carer = lesser(offset(1)?, less_lito.clone())?;
-    let after = calc(less_lito.sub(&carer))?;
+    let less_carer = calc(less_lito.sub(&carer))?;
+    let zone = lesser(offset(2)?, less_carer.clone())?;
+    let after = calc(less_carer.sub(&zone))?;
     let (levy, surcharge, loan) = (part(3)?, part(4)?, part(5)?);
     let total = calc(calc(calc(after.add(&levy))?.add(&surcharge))?.add(&loan))?;
     let amounts = [
@@ -825,7 +901,7 @@ fn compose_amounts(
         total,
         part(6)?,
     ];
-    Ok((amounts, wato, [beneficiary, carer]))
+    Ok((amounts, wato, [beneficiary, carer, zone]))
 }
 
 /// Each offset in [`OFFSETS`] composed: its applied line, and its name in the
@@ -833,7 +909,7 @@ fn compose_amounts(
 fn add_offset_lines(
     parts: &mut Vec<(&'static str, String, Decimal)>,
     results: &Map<String, Value>,
-    applied: [Decimal; 2],
+    applied: [Decimal; 3],
 ) {
     for ((command, _, key, line, before), applied) in OFFSETS.into_iter().zip(applied) {
         if !results.contains_key(command) {
@@ -1345,11 +1421,14 @@ pub fn compose(v: &Value) -> Result<Value, Refusal> {
         .filter(|c| !results.contains_key(*c))
         .collect();
     let basic = &results[part_for("resident-tax", foreign).expect("basic tax")];
-    let scope = if OFFSETS.iter().any(|(c, ..)| results.contains_key(*c)) {
+    let mut scope = if OFFSETS[..2].iter().any(|(c, ..)| results.contains_key(*c)) {
         format!("{SCOPE} {OFFSETS_SCOPE}")
     } else {
         SCOPE.into()
     };
+    if results.contains_key(ZONE) {
+        scope = format!("{scope} {ZONE_SCOPE}");
+    }
     Ok(json!({
         "ok": true,
         "engine": basic["engine"],
