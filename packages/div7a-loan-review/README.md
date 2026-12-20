@@ -502,7 +502,10 @@ so the vocabulary cannot promise a token no engine emits.
 Exact decimal arithmetic throughout, a port of Python's `decimal` semantics,
 built from strings. No floating point. Intermediate arithmetic in the s 109E(6)
 formula runs at 60 significant digits, so a result never depends on any other
-precision setting, and is quantised once at the end.
+precision setting, and is quantised once at the end. The formula is worked
+multiplied through by (1 + rate) ^ term, as P x rate + P x rate / ((1 + rate) ^
+term - 1), so it never divides by 1 + rate; an amount on exactly half a cent,
+which every one-year term can give, then rounds up.
 
 Money is quantised to cents with **`ROUND_HALF_UP`**. The Act prescribes no
 rounding for the s 109E(6) amount, so this is the engine's documented choice

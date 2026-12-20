@@ -12,7 +12,7 @@
 use serde_json::{Value, json};
 
 use crate::Failure;
-use crate::decimal::{Calc, Decimal, Rounding, with_precision};
+use crate::decimal::{Calc, Decimal, Rounding, Signal, with_precision};
 use crate::facts::{optional_money, optional_year_of_income, optional_years, text_cell};
 use crate::gate::GateResult;
 use crate::money::{FORMULA_PRECISION, ROUNDING, cents_str, d, to_cents};
@@ -197,14 +197,20 @@ pub fn minimum_yearly_repayment_amount(
     Ok(formula(principal, rate, remaining_term)?)
 }
 
-/// The s 109E(6) formula for a positive rate and a positive whole term.
+/// The s 109E(6) formula for a positive rate and a positive whole term,
+/// multiplied through by (1 + r)^n: P x r + P x r / ((1 + r)^n - 1). That
+/// avoids 1 / (1 + r), which no precision holds exactly, so an amount on
+/// exactly half a cent stays there and rounds half up.
 fn formula(principal: &Decimal, rate: &Decimal, remaining_term: &Decimal) -> Calc<Decimal> {
     let raw = with_precision(FORMULA_PRECISION, || -> Calc<Decimal> {
         let one = d("1");
-        let numerator = principal.mul(rate)?;
-        let base = one.div(&one.add(rate)?)?;
-        let denominator = one.sub(&base.pow_integral(remaining_term)?)?;
-        numerator.div(&denominator)
+        let interest = principal.mul(rate)?;
+        let growth = match one.add(rate)?.pow_integral(remaining_term) {
+            // (1 + r)^n past Emax leaves P x r / ((1 + r)^n - 1) far below a cent.
+            Err(Signal::Overflow) => return Ok(interest),
+            growth => growth?,
+        };
+        interest.add(&interest.div(&growth.sub(&one)?)?)
     })?;
     to_cents(&raw)
 }
@@ -599,4 +605,24 @@ pub fn repayment_within(
     result.shortfall = Some(shortfall);
     result.statutory_trace = trace;
     Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A one-year term makes the s 109E(6) amount the principal times
+    /// (1 + rate), which can end in exactly half a cent: 527,825.00 x 1.1974 =
+    /// 632,017.655, and 2,050.00 at the 2023-24 benchmark of 8.27% is 2,219.535.
+    /// ROUND_HALF_UP takes each up a cent.
+    #[test]
+    fn an_amount_on_a_half_cent_rounds_up() {
+        for (principal, rate, expected) in [
+            ("527825.00", "0.1974", "632017.66"),
+            ("2050.00", "0.0827", "2219.54"),
+        ] {
+            let amount = minimum_yearly_repayment_amount(&d(principal), &d(rate), &d("1")).unwrap();
+            assert_eq!(amount.to_sci_string(), expected);
+        }
+    }
 }
