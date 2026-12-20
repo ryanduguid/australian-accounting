@@ -395,6 +395,5 @@ compliance conclusion.
 
 ## Reviewer
 
-Ryan Duguid, 31 August 2026. Written independently, in his own time, on his
-own equipment. Provisional member of Chartered Accountants Australia and New
+Ryan Duguid, 31 August 2026. Provisional member of Chartered Accountants Australia and New
 Zealand.

@@ -35,7 +35,7 @@
 claude mcp add --scope user aus-accounting -- uvx --from 'aus-accounting-mcp==0.16.0' aus-accounting-mcp
 ```
 
-That connects Claude Code; it needs Python 3.14+ and [uv](https://docs.astral.sh/uv/), and no API key. The tax worksheets also need the [australian-tax-calculators 2.2.0 executable](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.2.0) on `PATH` ([how](apps/aus-accounting-mcp/README.md#install)); every other tool works without it. For Claude Desktop, download the `.mcpb` file from the [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true) and open it with Claude Desktop. The server runs on your machine, so ChatGPT connectors and the Claude.ai web app, which accept only remote servers, cannot run it. [Other clients](apps/aus-accounting-mcp/README.md#client-integration).
+That connects Claude Code. It needs Python 3.14+ and [uv](https://docs.astral.sh/uv/), and no API key. The tax worksheets also need the [australian-tax-calculators 2.2.0 executable](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.2.0) on `PATH` ([how](apps/aus-accounting-mcp/README.md#install)); every other tool works without it. For Claude Desktop, download the `.mcpb` file from the [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true) and open it with Claude Desktop. These installs run locally. For ChatGPT and Claude.ai, use the [hosted connector](tools/aus-accounting-connector/README.md#deployment-status) at https://duguid.com.au/mcp over Streamable HTTP. It offers 8 tools. Use fabricated data only. [Other clients](apps/aus-accounting-mcp/README.md#client-integration).
 
 Australian Accounting is a set of local tax and payroll calculation engines and an
 MCP server for Australian accountants and bookkeepers, and the developers who build
@@ -66,8 +66,8 @@ Missing facts stay unknown: a Payday Super row with a fund-receipt date but no m
   11 August 2026, because NT Picnic Day on 3 August is not a business day. The
   [ATO's worked example](https://www.ato.gov.au/businesses-and-organisations/super-for-employers/paying-super-on-payday/payment-deadlines-for-payday-super)
   gives the same date on the usual 7 business day path. Run and read 5 November 2026.
-- **MCP tools.** Aus Accounting MCP 0.10.0 listed 27 local tools on
-  19 November 2026, including `validate_abn`, `validate_acn` and `get_reviewed_rate`;
+- **MCP tools.** Aus Accounting MCP 0.16.0 listed 29 local tools on
+  21 December 2026, including `validate_abn`, `validate_acn` and `get_reviewed_rate`;
   0.9.0 and 0.8.0 listed 25, 0.7.1 listed 22. 0.8.0 added the `doctor` command.
 
 <details>
@@ -86,7 +86,7 @@ installed. It keeps the server's input open until the tools/list reply arrives: 
 server whose input closes first can exit before answering.
 
 ```bash
-coproc MCP { uvx --from 'aus-accounting-mcp==0.10.0' aus-accounting-mcp; }
+coproc MCP { uvx --from 'aus-accounting-mcp==0.16.0' aus-accounting-mcp; }
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"check","version":"0"}}}' '{"jsonrpc":"2.0","method":"notifications/initialized"}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' >&"${MCP[1]}"
 jq -n 'first(inputs | select(.id == 2)) | .result.tools | length' <&"${MCP[0]}"
 kill "$MCP_PID"
@@ -288,10 +288,9 @@ you configure. As read on 13 November 2026, these kinds of project cover nearby 
   also offered inside AI assistants, and a remote MCP server for Australian pay, income tax,
   super, HECS, family payments and child care subsidy.
 
-This repository offers none of those hosted services. It has no connector for ChatGPT or the
-Claude.ai web app, and it ships no ATO guidance or rulings corpus: its rulings tools search a corpus
-you supply. It is not a registered tax or BAS agent, does not lodge and holds no third-party
-certification such as ISO 27001.
+The hosted connector offers a subset of the local tools. The local rulings tools search
+a corpus you supply. No ATO guidance or rulings corpus is bundled. The service is not a
+registered tax or BAS agent, does not lodge and holds no third-party certification such as ISO 27001.
 
 <details>
 <summary>Rust engine installation, component development, boundaries and releases</summary>
@@ -325,7 +324,7 @@ cargo install --locked --git https://github.com/ryanduguid/australian-accounting
 see the [GST Review schemas](packages/gst-review/README.md).
 
 Release Policy's [`release-binary.yml`](https://github.com/ryanduguid/release-policy/blob/main/docs/binary-consumers.md)
-publishes the `australian-tax-calculators` x86_64 Linux and Windows executables to
+publishes the `australian-tax-calculators` executables for x86_64 and ARM64 on Linux, macOS and Windows to
 GitHub Releases under `australian-tax-calculators/v*` tags, without crates.io.
 
 For Node.js, the calculators' `payg-withholding` worksheet is published on npm

@@ -442,9 +442,8 @@ Versions released before this change keep the licences they were released with, 
 
 ## Author
 
-Written by Ryan Duguid, a provisional member of Chartered Accountants ANZ,
-independently, in his own time and on his own equipment. Nothing here is the work of
-any employer, and no client data was used to build or test it.
+Written by Ryan Duguid, a provisional member of Chartered Accountants ANZ.
+No client data was used to build or test it.
 
 Every ATO rule it
 implements was checked against the ATO's own published pages, and the shipped
