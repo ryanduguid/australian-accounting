@@ -841,7 +841,11 @@ fn add_offset_lines(
         }
         for (k, working, _) in parts.iter_mut() {
             if *k == "income_tax_after_offsets" {
-                *working = format!("{working} - {key}");
+                *working = if before == *k {
+                    format!("{working} - {key}")
+                } else {
+                    working.replacen(before, &format!("{key} - {before}"), 1)
+                };
             } else if *k == "low_income_tax_offset_applied" && before == *k {
                 *working = working.replacen(LITO_ITEM, &format!(" - {key}{LITO_ITEM}"), 1);
             }

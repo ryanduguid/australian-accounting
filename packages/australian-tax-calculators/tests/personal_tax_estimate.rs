@@ -138,6 +138,10 @@ fn each_line_names_its_worksheet_and_each_part_keeps_its_sources() {
         out["working"]["basic_income_tax"],
         "resident-tax: basic_income_tax"
     );
+    assert_eq!(
+        out["working"]["income_tax_after_offsets"],
+        "basic_income_tax - seniors_pensioners_tax_offset_applied - low_income_tax_offset_applied"
+    );
     let keys: Vec<&String> = out["amounts"].as_object().unwrap().keys().collect();
     let working: Vec<&String> = out["working"].as_object().unwrap().keys().collect();
     assert_eq!(keys, working);
@@ -1234,7 +1238,12 @@ fn medicare_levy_sapto_concession_requires_actual_offset_of_at_least_one_dollar(
 fn the_beneficiary_tax_offset_applies_before_lito_and_not_below_nil() {
     let bto = json!({"beneficiary-tax-offset": {"rebatable_benefit": "20000"}});
     let a = amounts("2025-26", "40000", bto.clone());
-    let keys: Vec<&str> = a.as_object().unwrap().keys().map(String::as_str).collect();
+    let keys: Vec<&str> = a
+        .as_object()
+        .expect("estimate amounts")
+        .keys()
+        .map(String::as_str)
+        .collect();
     assert_eq!(
         keys[..5],
         [
@@ -1273,7 +1282,7 @@ fn the_invalid_carer_tax_offset_applies_after_lito_and_not_below_nil() {
             json!({"invalid-carer-tax-offset": carer}),
         ),
     )
-    .unwrap();
+    .expect("estimate with a parent as dependant");
     let a = &result["amounts"];
     assert_eq!(
         result["components"]["invalid-carer-tax-offset"]["amounts"]["invalid_carer_tax_offset"],
@@ -1282,7 +1291,11 @@ fn the_invalid_carer_tax_offset_applies_after_lito_and_not_below_nil() {
     assert_eq!(a["low_income_tax_offset_applied"], "700.00");
     assert_eq!(a["invalid_carer_tax_offset_applied"], "1188.00");
     assert_eq!(a["income_tax_after_offsets"], "0.00");
-    assert!(result["scope"].as_str().unwrap().contains("s 160AAA(4)"));
+    assert!(
+        result["scope"]
+            .as_str()
+            .is_some_and(|s| s.contains("s 160AAA(4)"))
+    );
 }
 
 /// Both offsets on $60,000 in 2025-26: $8,788 tax less $2,100, LITO's $100
@@ -1294,19 +1307,20 @@ fn both_offsets_reduce_income_tax_and_are_named_in_the_working() {
         "invalid-carer-tax-offset": {"dependant": "other", "adjusted_taxable_income": "80000",
             "dependant_adjusted_taxable_income": "4282"},
     });
-    let result = api::evaluate(COMMAND, &input("2025-26", "60000", extra)).unwrap();
+    let result = api::evaluate(COMMAND, &input("2025-26", "60000", extra))
+        .expect("estimate with both offsets");
     let (a, w) = (&result["amounts"], &result["working"]);
     assert_eq!(a["low_income_tax_offset_applied"], "100.00");
     assert_eq!(a["invalid_carer_tax_offset_applied"], "2396.00");
     assert_eq!(a["income_tax_after_offsets"], "4192.00");
     assert_eq!(
         w["income_tax_after_offsets"],
-        "basic_income_tax - seniors_pensioners_tax_offset_applied - low_income_tax_offset_applied - beneficiary_tax_offset_applied - invalid_carer_tax_offset_applied"
+        "basic_income_tax - seniors_pensioners_tax_offset_applied - beneficiary_tax_offset_applied - low_income_tax_offset_applied - invalid_carer_tax_offset_applied"
     );
     assert!(
         w["low_income_tax_offset_applied"]
             .as_str()
-            .unwrap()
+            .expect("LITO working")
             .ends_with("seniors_pensioners_tax_offset_applied - beneficiary_tax_offset_applied (ITAA 1997 s 63-10(1) item 20)")
     );
 }
