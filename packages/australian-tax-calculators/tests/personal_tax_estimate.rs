@@ -138,6 +138,10 @@ fn each_line_names_its_worksheet_and_each_part_keeps_its_sources() {
         out["working"]["basic_income_tax"],
         "resident-tax: basic_income_tax"
     );
+    assert_eq!(
+        out["working"]["income_tax_after_offsets"],
+        "basic_income_tax - seniors_pensioners_tax_offset_applied - low_income_tax_offset_applied"
+    );
     let keys: Vec<&String> = out["amounts"].as_object().unwrap().keys().collect();
     let working: Vec<&String> = out["working"].as_object().unwrap().keys().collect();
     assert_eq!(keys, working);
@@ -1222,5 +1226,141 @@ fn medicare_levy_sapto_concession_requires_actual_offset_of_at_least_one_dollar(
     assert_eq!(
         at_one["components"]["medicare-levy"]["rates"]["threshold_amount"],
         "44268"
+    );
+}
+
+/// Fabricated: $20,000 of a rebatable benefit gives a $2,100 beneficiary tax
+/// offset (15% of the amount over $6,000), applied after SAPTO and before the
+/// low income tax offset (ITAA 1997 s 63-10(1) items 15 and 20). On $40,000 in
+/// 2025-26: $3,488 tax less $2,100 and LITO's $575 leaves $813, plus an $800
+/// levy. On $20,000 the offset takes all $288 of the tax and LITO none.
+#[test]
+fn the_beneficiary_tax_offset_applies_before_lito_and_not_below_nil() {
+    let bto = json!({"beneficiary-tax-offset": {"rebatable_benefit": "20000"}});
+    let a = amounts("2025-26", "40000", bto.clone());
+    let keys: Vec<&str> = a
+        .as_object()
+        .expect("estimate amounts")
+        .keys()
+        .map(String::as_str)
+        .collect();
+    assert_eq!(
+        keys[..5],
+        [
+            "basic_income_tax",
+            "seniors_pensioners_tax_offset_applied",
+            "beneficiary_tax_offset_applied",
+            "low_income_tax_offset_applied",
+            "income_tax_after_offsets",
+        ]
+    );
+    assert_eq!(a["basic_income_tax"], "3488.00");
+    assert_eq!(a["beneficiary_tax_offset_applied"], "2100.00");
+    assert_eq!(a["low_income_tax_offset_applied"], "575.00");
+    assert_eq!(a["income_tax_after_offsets"], "813.00");
+    assert_eq!(a["total_before_credits"], "1613.00");
+
+    let a = amounts("2025-26", "20000", bto);
+    assert_eq!(a["beneficiary_tax_offset_applied"], "288.00");
+    assert_eq!(a["low_income_tax_offset_applied"], "0.00");
+    assert_eq!(a["income_tax_after_offsets"], "0.00");
+}
+
+/// Fabricated: a parent on a disability support pension with $4,282 of
+/// adjusted taxable income gives a 2025-26 invalid carer tax offset of $3,396
+/// less $1,000 (s 61-45), applied after LITO (item 20) up to the tax left: on
+/// $30,000, $1,888 tax less LITO's $700 leaves $1,188 for it.
+#[test]
+fn the_invalid_carer_tax_offset_applies_after_lito_and_not_below_nil() {
+    let carer = json!({"dependant": "other", "adjusted_taxable_income": "30000",
+        "dependant_adjusted_taxable_income": "4282"});
+    let result = api::evaluate(
+        COMMAND,
+        &input(
+            "2025-26",
+            "30000",
+            json!({"invalid-carer-tax-offset": carer}),
+        ),
+    )
+    .expect("estimate with a parent as dependant");
+    let a = &result["amounts"];
+    assert_eq!(
+        result["components"]["invalid-carer-tax-offset"]["amounts"]["invalid_carer_tax_offset"],
+        "2396.00"
+    );
+    assert_eq!(a["low_income_tax_offset_applied"], "700.00");
+    assert_eq!(a["invalid_carer_tax_offset_applied"], "1188.00");
+    assert_eq!(a["income_tax_after_offsets"], "0.00");
+    assert!(
+        result["scope"]
+            .as_str()
+            .is_some_and(|s| s.contains("s 160AAA(4)"))
+    );
+}
+
+/// Both offsets on $60,000 in 2025-26: $8,788 tax less $2,100, LITO's $100
+/// and $2,396 leaves $4,192; the working names each.
+#[test]
+fn both_offsets_reduce_income_tax_and_are_named_in_the_working() {
+    let extra = json!({
+        "beneficiary-tax-offset": {"rebatable_benefit": "20000"},
+        "invalid-carer-tax-offset": {"dependant": "other", "adjusted_taxable_income": "80000",
+            "dependant_adjusted_taxable_income": "4282"},
+    });
+    let result = api::evaluate(COMMAND, &input("2025-26", "60000", extra))
+        .expect("estimate with both offsets");
+    let (a, w) = (&result["amounts"], &result["working"]);
+    assert_eq!(a["low_income_tax_offset_applied"], "100.00");
+    assert_eq!(a["invalid_carer_tax_offset_applied"], "2396.00");
+    assert_eq!(a["income_tax_after_offsets"], "4192.00");
+    assert_eq!(
+        w["income_tax_after_offsets"],
+        "basic_income_tax - seniors_pensioners_tax_offset_applied - beneficiary_tax_offset_applied - low_income_tax_offset_applied - invalid_carer_tax_offset_applied"
+    );
+    assert!(
+        w["low_income_tax_offset_applied"]
+            .as_str()
+            .expect("LITO working")
+            .ends_with("seniors_pensioners_tax_offset_applied - beneficiary_tax_offset_applied (ITAA 1997 s 63-10(1) item 20)")
+    );
+}
+
+/// The beneficiary tax offset beside SAPTO (ITAA 1936 s 160AAA(4)), a year an
+/// offset's worksheet refuses, and an input the part does not take.
+#[test]
+fn optional_offsets_are_refused_where_their_worksheets_or_the_law_refuse_them() {
+    let bto = json!({"rebatable_benefit": "20000"});
+    let sapto = json!({"rebate_income": "39000", "status": "single"});
+    let both = json!({"beneficiary-tax-offset": bto, "seniors-pensioners-tax-offset": sapto});
+    assert_eq!(
+        refusal(input("2025-26", "39000", both)).code,
+        "estimate.offsets_exclusive"
+    );
+
+    let r = refusal(foreign(
+        "2027-28",
+        "60000",
+        json!({"beneficiary-tax-offset": bto}),
+    ));
+    assert_eq!(r.code, "period.unsupported");
+    assert!(
+        r.message
+            .starts_with("beneficiary-tax-offset: Unsupported period")
+    );
+
+    let carer = json!({"dependant": "other", "adjusted_taxable_income": "30000",
+        "dependant_adjusted_taxable_income": "0"});
+    let r = refusal(input(
+        "2026-27",
+        "30000",
+        json!({"invalid-carer-tax-offset": carer}),
+    ));
+    assert_eq!(r.code, "invalid_carer_tax_offset.rate_unpublished");
+    assert!(r.message.starts_with("invalid-carer-tax-offset: "));
+
+    let repeated = json!({"beneficiary-tax-offset": {"rebatable_benefit": "1", "year": "2025-26"}});
+    assert_eq!(
+        refusal(input("2025-26", "30000", repeated)).code,
+        "input.field_unknown"
     );
 }

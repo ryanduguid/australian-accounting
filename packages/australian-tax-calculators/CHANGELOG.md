@@ -1,5 +1,16 @@
 # Changes
 
+## Unreleased
+
+### Added
+
+- `personal-tax-estimate` composes `beneficiary-tax-offset` and
+  `invalid-carer-tax-offset` when their inputs are given, applying them
+  against basic income tax in the order of ITAA 1997 s 63-10(1) (items 15 and
+  20), never below nil. It refuses the beneficiary tax offset beside the
+  seniors and pensioners tax offset as `estimate.offsets_exclusive`
+  (ITAA 1936 s 160AAA(4)). Without these inputs the result is unchanged.
+
 ## 2.2.0 - 2026-12-19
 
 ### Added
