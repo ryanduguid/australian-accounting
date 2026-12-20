@@ -7682,6 +7682,26 @@ after LITO's $575, and on $20,000 takes all $288 of the tax before LITO; a
 $2,396 invalid carer tax offset on $30,000 is applied up to the $1,188 LITO
 leaves.
 
+The zone and overseas forces tax offsets, read on 21 December 2026 on the ATO
+legal database and the ATO's 'T4 Zone or overseas forces 2026': no item of
+s 63-10(1) names ITAA 1936 s 79A or 79B, so both fall in item 20 beside the
+low income and invalid carer tax offsets, whose excess is lost; s 79A(4)
+makes the relevant rebate amount the sum of the Subdivision 61-A tax offset
+the person is entitled to and the Subdivision 961-A and 961-B notional tax
+offsets, and T4 takes the invalid carer base amount from the offset at T5
+label B, so the estimate takes the invalid carer part's offset, not the part
+of it applied. The estimate applies the zone offset after the invalid carer
+offset it counts; s 63-10(2) orders offsets within an item only by when they
+arose, which within item 20 changes neither the total nor what is lost.
+Section 79A(1) puts no Australian residence condition on the person, only
+residence of the prescribed area (s 79A(3B)). The tests work their figures by
+hand: a full year in Zone A on $40,000 in 2025-26 takes $338 after LITO's
+$575, leaving $2,575; a special area's $1,173 on $25,000 takes only the $388
+LITO leaves; with the $2,396 invalid carer tax offset, a special area gives
+$1,173 + $1,198 = $2,371 and Zone A $1,536, which on $60,000 leaves $4,756
+after LITO's $100 and $2,396; 100 days in Zone B with 100 carried from 2024-25
+gives $57 (s 79A(3B)(d)) and without them nil.
+
 Taxable income from labour income, read on 16 November 2026 on the ATO legal
 database: ITAA 1997 s 4-15(1), taxable income is assessable income less
 deductions, and where the deductions equal or exceed assessable income there is
