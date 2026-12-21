@@ -267,7 +267,7 @@
       "evidence": "A corpus row nested past any parser's depth makes the folder BROKEN; the error text differs (Python RecursionError, serde_json depth limit)."
     },
     "OBJECT": {
-      "test": "src/retrieval/tests.rs::rulings_census_refuses_non_object_row_after_cache_hit",
+      "test": "src/retrieval/tests/edges.rs::rulings_census_refuses_non_object_row_after_cache_hit",
       "evidence": "A validated rulings run swapped for one of the same size and mtime whose row is not a JSON object is refused with Python's text, and doctor judges the folder BROKEN with that line."
     },
     "AGREE": {
@@ -4990,7 +4990,7 @@
       ]
     },
     {
-      "original": "tests/test_doctor.py:335",
+      "original": "tests/test_doctor.py:336",
       "function": "test_a_validated_run_swapped_for_a_non_object_row_is_broken",
       "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
