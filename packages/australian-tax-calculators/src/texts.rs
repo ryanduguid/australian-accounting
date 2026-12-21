@@ -5146,8 +5146,12 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "The regulations' value was chosen where they do not apply: a valuation day before 1 July 2021, a right exercisable more than 15 years after acquisition, a right already exercised, or a taxing point that is a disposal.",
     ),
     (
+        "estimate.carer_dependants_invalid",
+        "personal-tax-estimate was given invalid-carer-tax-offset as an empty list, or listing more than one spouse, whose income limit it does not work out (ITAA 1997 ss 61-15 and 61-20(3)).",
+    ),
+    (
         "estimate.family_mismatch",
-        "personal-tax-estimate was given parts that describe different families: a spouse in one but not another, 2 spouse taxable incomes, or dependants without a spouse.",
+        "personal-tax-estimate was given parts that describe different families: a spouse in one but not another, 2 spouse taxable incomes, dependants without a spouse, or invalid carer dependants that give different adjusted taxable incomes for the person or the spouse.",
     ),
     (
         "estimate.offsets_exclusive",

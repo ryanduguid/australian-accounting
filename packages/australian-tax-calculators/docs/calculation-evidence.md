@@ -7701,6 +7701,29 @@ $1,173 + $1,198 = $2,371 and Zone A $1,536, which on $60,000 leaves $4,756
 after LITO's $100 and $2,396; 100 days in Zone B with 100 carried from 2024-25
 gives $57 (s 79A(3B)(d)) and without them nil.
 
+Several invalid carer dependants, read on 21 December 2026 on the ATO legal
+database and the ATO's 'T5 Invalid and invalid carer 2026' (last updated
+30 May 2026): s 61-10(5) allows more than one offset for several dependants
+who are not the spouse, or for different spouses at different times; s 61-15
+counts one spouse at a time; ss 61-30 and 61-45 work out the amount for each
+individual from that individual's income; and s 61-20(1) adds the spouse's
+adjusted taxable income only where the spouse is not the dependant, so the
+limit is tested for each dependant. Section 61-20(2) uses the period with a
+spouse. Days maintaining the spouse must fit within that period. Under
+s 61-45, the dependant's income covers the maintenance period, so it must
+match the spouse's annual income only for a full year of maintenance.
+T5 has a worksheet completed for each
+person and the results added, one offset for each person. Subdivision 61-A
+sets no cap on the number or the total, which s 63-10(1) item 20 limits to
+basic income tax. For successive spouses s 61-20(3) adds the other spouse's
+income, which the worksheet does not take, so the estimate refuses more than
+one spouse. The tests work their figures by hand for 2025-26: a parent with
+$4,282 and a sister with $282 of adjusted taxable income give $2,396 and
+$3,396, which on $60,000 leave $2,896 after LITO's $100, and with Zone A give
+a $3,234 zone offset of which the $2,896 left applies; on $119,000 with a
+spouse whose income is $2,282, the spouse gives $2,896 within the $120,007
+limit and a parent nil, tested on $121,282.
+
 Eligibility checked on 21 December 2026 against the Federal Register of
 Legislation and the ATO's T4 instructions for 2025 and 2026.
 

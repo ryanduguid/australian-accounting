@@ -238,6 +238,10 @@ const OFFSETS: [(&str, &str, &str, &str, &str); 3] = [
 /// Added to the scope when [`ZONE`] is composed.
 const ZONE_SCOPE: &str = "With its inputs it also composes zone-tax-offset, the zone or overseas forces tax offset (ITAA 1936 ss 79A and 79B). It takes year and scope_confirmed from the estimate and the invalid and invalid carer entitlement from invalid-carer-tax-offset, nil when omitted. It refuses unsupported years, dependants for a full-year foreign resident, sole parent claims and a couple's Medicare levy count below the number of positive dependant offsets. It applies the offset after the invalid and invalid carer tax offset (ITAA 1997 s 63-10(1) item 20), against basic income tax only and never below nil.";
 
+/// Replaces 'for one dependant' in [`OFFSETS_SCOPE`] when
+/// `invalid-carer-tax-offset` is a list.
+const DEPENDANTS_SCOPE: &str = "for each dependant listed, one individual each, adding their offsets (ITAA 1997 s 61-10(5)), testing each dependant's income limit on its own (s 61-20(1)), and refusing more than one spouse (ss 61-15 and 61-20(3)) or dependants that give different adjusted taxable incomes for the person or the spouse";
+
 /// The end of the low income tax offset's line, after which an offset applied
 /// before it is named.
 const LITO_ITEM: &str = " (ITAA 1997 s 63-10(1) item 20)";
@@ -558,7 +562,16 @@ fn check_fields(v: &Value) -> Result<(), Refusal> {
         ));
     }
     for (command, input) in object {
-        let keys = || input.as_object().into_iter().flat_map(|o| o.keys());
+        let entries = match input.as_array() {
+            Some(list) if command == OFFSETS[1].0 => list.iter().collect(),
+            _ => vec![input],
+        };
+        let keys = || {
+            entries
+                .iter()
+                .filter_map(|e| e.as_object())
+                .flat_map(|o| o.keys())
+        };
         let given_once = |k: &String| {
             SHARED.contains(&k.as_str()) || (command == "medicare-levy" && k == "sapto_entitled")
         };
@@ -615,6 +628,63 @@ fn family_mismatch(message: String) -> Result<(), Refusal> {
     Err(Refusal::new("estimate.family_mismatch", message))
 }
 
+/// An amount given as a JSON string or number, or `None`.
+fn given_amount(x: &Value) -> Option<Decimal> {
+    let text = x.as_str().map_or_else(|| x.to_string(), str::to_owned);
+    Decimal::parse(&text).ok()
+}
+
+/// The invalid carer dependants listed describe one person and one family:
+/// the same adjusted taxable income for the person (ITAA 1997 s 61-20(1)(a)),
+/// the same spouse income and days for each dependant who is not the spouse
+/// (s 61-20(1)(b) and (2)), and that income whenever the spouse is listed too,
+/// equal to the spouse's own when maintained all year (s 61-45(a)).
+fn check_dependants(list: &[Value], year_days: i64) -> Result<(), Refusal> {
+    let command = OFFSETS[1].0;
+    let differ = |a: &Value, b: &Value| match (given_amount(a), given_amount(b)) {
+        (Some(a), Some(b)) => matches!(a.equals(&b), Ok(false)),
+        _ => a != b,
+    };
+    let key = "adjusted_taxable_income";
+    if list.iter().any(|d| differ(&d[key], &list[0][key])) {
+        return family_mismatch(format!(
+            "{command} gives different {key} for the same person (ITAA 1997 s 61-20(1)(a))"
+        ));
+    }
+    let (spouse, others): (Vec<&Value>, Vec<&Value>) =
+        list.iter().partition(|d| d["dependant"] == "spouse");
+    // Each worksheet has already checked the day counts. Omission means all year.
+    let days = |value: &Value| value.as_i64().unwrap_or(year_days);
+    for key in ["spouse_adjusted_taxable_income", "spouse_days"] {
+        if others.iter().skip(1).any(|d| match key {
+            "spouse_days" => days(&d[key]) != days(&others[0][key]),
+            _ => differ(&d[key], &others[0][key]),
+        }) {
+            return family_mismatch(format!(
+                "{command} gives different {key} for the dependants who are not the spouse (ITAA 1997 s 61-20(1)(b) and (2))"
+            ));
+        }
+    }
+    if let (Some(spouse), Some(other)) = (spouse.first(), others.first()) {
+        let income = &other["spouse_adjusted_taxable_income"];
+        let maintained = days(&spouse["days"]);
+        if maintained > days(&other["spouse_days"]) {
+            return family_mismatch(format!(
+                "{command} gives more days maintaining the spouse than spouse_days for the other dependants"
+            ));
+        }
+        if income.is_null()
+            || (maintained == year_days
+                && differ(income, &spouse["dependant_adjusted_taxable_income"]))
+        {
+            return family_mismatch(format!(
+                "{command} lists the spouse, so each other dependant gives the spouse's adjusted taxable income for the year as spouse_adjusted_taxable_income (ITAA 1997 ss 61-20(1)(b) and 61-45(a))"
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// The parts describe one family: a spouse in each part or in none, one spouse
 /// taxable income, and no dependants without a spouse, a case the surcharge
 /// worksheet excludes (Medicare Levy Act 1986 s 8C). Each part's scope already
@@ -650,11 +720,7 @@ fn check_family(v: &Value) -> Result<(), Refusal> {
             "medicare-levy states dependants without a spouse, which medicare-levy-surcharge excludes (Medicare Levy Act 1986 s 8C)".into(),
         );
     }
-    let amount = |x: &Value| {
-        let text = x.as_str().map_or_else(|| x.to_string(), str::to_owned);
-        Decimal::parse(&text).ok()
-    };
-    let spouse_income = |part: &Value| amount(&part["spouse_taxable_income"]);
+    let spouse_income = |part: &Value| given_amount(&part["spouse_taxable_income"]);
     if let (Some(a), Some(b)) = (spouse_income(levy), spouse_income(&v[SAPTO]))
         && matches!(a.equals(&b), Ok(false))
     {
@@ -834,9 +900,17 @@ fn run_offsets(v: &Value, results: &mut Map<String, Value>) -> Result<(), Refusa
         if command == ZONE
             && let (Some(object), Some(result)) = (input.as_object_mut(), results.get(carer))
         {
-            object.insert(key.into(), result["amounts"][key].clone());
+            let entitlement = if result.is_array() {
+                json!(amount(results, carer, key)?.to_string())
+            } else {
+                result["amounts"][key].clone()
+            };
+            object.insert(key.into(), entitlement);
         }
-        let result = run_part(command, &input)?;
+        let result = match v[command].as_array() {
+            Some(list) if command == carer => run_dependants(v, list)?,
+            _ => run_part(command, &input)?,
+        };
         if command == ZONE {
             check_zone_family(v, &result)?;
         }
@@ -845,15 +919,64 @@ fn run_offsets(v: &Value, results: &mut Map<String, Value>) -> Result<(), Refusa
     Ok(())
 }
 
-/// A part's amount, or nil when the part was not composed.
+/// The invalid carer offset for each dependant listed, one individual each
+/// (ITAA 1997 s 61-10(5)), with the estimate's year and scope. Each runs the
+/// worksheet unchanged, so each has its own income limit (s 61-20(1)). It
+/// refuses an empty list and more than one spouse: s 61-15 counts one spouse
+/// at a time, and for successive spouses s 61-20(3) adds each other spouse's
+/// income, which the worksheet does not take.
+fn run_dependants(v: &Value, list: &[Value]) -> Result<Value, Refusal> {
+    let command = OFFSETS[1].0;
+    let spouses = list.iter().filter(|d| d["dependant"] == "spouse").count();
+    if list.is_empty() || spouses > 1 {
+        return Err(Refusal::new(
+            "estimate.carer_dependants_invalid",
+            format!(
+                "{command} takes a list of one or more dependants, at most one of them the spouse: ITAA 1997 s 61-15 counts one spouse at a time, and for successive spouses s 61-20(3) adds each other spouse's adjusted taxable income, which the worksheet does not take"
+            ),
+        ));
+    }
+    let mut results = Vec::new();
+    for (n, given) in list.iter().enumerate() {
+        let mut input = given.clone();
+        if let Some(object) = input.as_object_mut() {
+            for key in ["year", "scope_confirmed"] {
+                object.insert(key.into(), v[key].clone());
+            }
+        }
+        let result = evaluate_coded(command, &input).map_err(|r| {
+            Refusal::new(
+                r.code,
+                format!("{command} dependant {}: {}", n + 1, r.message),
+            )
+        })?;
+        results.push(result);
+    }
+    let year = v["year"].as_str().expect("validated income year");
+    check_dependants(list, engine::income_year_days(year))?;
+    Ok(Value::Array(results))
+}
+
+/// A part's amount, or nil when the part was not composed; for a list of
+/// results, the sum of their amounts.
 fn amount(results: &Map<String, Value>, command: &str, key: &str) -> Result<Decimal, Refusal> {
     let Some(result) = results.get(command) else {
         return Ok(Decimal::from_int(0));
     };
-    let text = result["amounts"][key]
-        .as_str()
-        .expect("a composed part gives its amount");
-    Decimal::parse(text).map_err(signal)
+    let parse = |one: &Value| {
+        let text = one["amounts"][key]
+            .as_str()
+            .expect("a composed part gives its amount");
+        Decimal::parse(text).map_err(signal)
+    };
+    let Some(list) = result.as_array() else {
+        return parse(result);
+    };
+    let mut total = Decimal::from_int(0);
+    for one in list {
+        total = total.add(&parse(one)?).map_err(signal)?;
+    }
+    Ok(total)
 }
 
 fn lesser(a: Decimal, b: Decimal) -> Result<Decimal, Refusal> {
@@ -926,8 +1049,13 @@ fn add_offset_lines(
                 *working = working.replacen(LITO_ITEM, &format!(" - {key}{LITO_ITEM}"), 1);
             }
         }
+        let line = if results[command].is_array() {
+            line.replacen(": ", ": the sum of each dependant's ", 1)
+        } else {
+            line.into()
+        };
         let at = parts.iter().position(|(k, ..)| *k == before);
-        parts.insert(at.expect("a WORKING line"), (key, line.into(), applied));
+        parts.insert(at.expect("a WORKING line"), (key, line, applied));
     }
 }
 
@@ -1426,6 +1554,9 @@ pub fn compose(v: &Value) -> Result<Value, Refusal> {
     } else {
         SCOPE.into()
     };
+    if results.get(OFFSETS[1].0).is_some_and(Value::is_array) {
+        scope = scope.replacen("for one dependant", DEPENDANTS_SCOPE, 1);
+    }
     if results.contains_key(ZONE) {
         scope = format!("{scope} {ZONE_SCOPE}");
     }
@@ -1454,6 +1585,19 @@ pub fn compose(v: &Value) -> Result<Value, Refusal> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_full_year_of_spouse_maintenance_can_be_366_days() {
+        let scope = json!({"year": "2023-24", "scope_confirmed": true});
+        let mut spouse = json!({"dependant": "spouse", "adjusted_taxable_income": "60000",
+            "dependant_adjusted_taxable_income": "2282", "days": 365});
+        let other = json!({"dependant": "other", "adjusted_taxable_income": "60000",
+            "dependant_adjusted_taxable_income": "0", "spouse_adjusted_taxable_income": "3000"});
+        run_dependants(&scope, &[spouse.clone(), other.clone()]).unwrap();
+        spouse["days"] = json!(366);
+        let refusal = run_dependants(&scope, &[spouse, other]).unwrap_err();
+        assert_eq!(refusal.code, "estimate.family_mismatch");
+    }
 
     #[test]
     fn a_decimal_signal_is_refused_with_its_code_and_name() {
