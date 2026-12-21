@@ -22,3 +22,8 @@ futures-util = { version = "0.3", default-features = false, features = ["std", "
 opt-level = "s"
 lto = true
 codegen-units = 1
+
+[lints.clippy]
+too_many_lines = "warn"
+ref_option = "warn"
+ref_option_ref = "warn"

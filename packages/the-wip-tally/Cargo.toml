@@ -41,4 +41,6 @@ pkg-fmt = "tgz"
 pkg-fmt = "zip"
 
 [lints.clippy]
+too_many_lines = "warn"
 ref_option = "warn"
+ref_option_ref = "warn"

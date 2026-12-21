@@ -146,6 +146,10 @@ fn number_text(s: &str) -> Option<String> {
 }
 
 /// `int(s, base)`; the error is the `ValueError` message.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive Python-compatible integer parser with exact error parity"
+)]
 pub fn parse_int(s: &str, base: u32) -> Result<BigInt, String> {
     // CPython takes the first 200 characters, then `%.200R` cuts their repr
     // to 200 characters, closing quote included.

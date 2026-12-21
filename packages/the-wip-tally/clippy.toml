@@ -1,2 +1,2 @@
-# Let ref_option and similar lints check public items too: the crate is publish = false.
+too-many-lines-threshold = 50
 avoid-breaking-exported-api = false

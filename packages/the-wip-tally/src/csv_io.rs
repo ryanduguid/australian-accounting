@@ -178,6 +178,10 @@ fn cell(row: &[String], index: &[(String, usize)], heading: &str) -> Option<Stri
 }
 
 /// `read_contracts`. `shown` is `str(path)`; `bytes` the file or the snapshot.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CSV contract reader preserving header and row validation order"
+)]
 pub fn read_contracts(
     shown: &str,
     bytes: &[u8],
@@ -269,6 +273,10 @@ pub fn read_contracts(
 }
 
 /// `_parse_row`, evaluating cells in the original order so the first refusal matches.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive contract row parser preserving exact refusal precedence"
+)]
 fn parse_row(
     row: &[String],
     index: &[(String, usize)],

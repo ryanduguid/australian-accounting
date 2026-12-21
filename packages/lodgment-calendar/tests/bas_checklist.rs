@@ -128,6 +128,10 @@ fn instalment_rate_option_and_accruals_fuel_timing() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive table-driven checklist refusal test"
+)]
 fn refusals_name_what_is_not_covered_or_cannot_exist() {
     let cases = [
         (
@@ -264,6 +268,10 @@ fn every_quarter_and_month_maps_to_its_due_dates_period() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive JSON schema stability contract test"
+)]
 fn json_schema_is_stable() {
     let document = check(&with(json!({"obligations":["payg_withholding"]})));
     let keys = |v: &Value| -> Vec<String> { v.as_object().unwrap().keys().cloned().collect() };
@@ -356,6 +364,10 @@ fn golden_checklists_for_3_invented_businesses() {
 /// Every request a caller could make for the recorded year, with each
 /// obligation set, method and basis: deterministic, sourced and dated.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive exhaustive checklist determinism and citation test"
+)]
 fn every_combination_is_deterministic_and_every_item_is_sourced_and_dated() {
     let mut checked = 0;
     for (cycle, ends) in [
@@ -497,6 +509,10 @@ fn item_text<'a>(document: &'a Value, id: &str) -> &'a str {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive source-alignment checklist verification test"
+)]
 fn labels_conditions_and_the_business_day_rule_follow_their_sources() {
     let document = check(&with(
         json!({"gst_reporting_method":"full","obligations":["payg_withholding",

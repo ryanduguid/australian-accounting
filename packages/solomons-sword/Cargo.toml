@@ -32,3 +32,8 @@ pkg-fmt = "tgz"
 
 [package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
 pkg-fmt = "zip"
+
+[lints.clippy]
+too_many_lines = "warn"
+ref_option = "warn"
+ref_option_ref = "warn"

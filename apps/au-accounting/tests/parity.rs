@@ -421,6 +421,10 @@ fn commands(standalone: &[PathBuf]) -> Vec<String> {
     first.split(", ").map(String::from).collect()
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive parity fixture collector across standalone binaries"
+)]
 fn cases(rows: &[Value], standalone: &[PathBuf], cap: usize) -> Vec<Case> {
     let label = |row: &Value| row.get("test").unwrap_or(&Value::Null).to_string();
     let kind = |key: &str| {
@@ -549,6 +553,10 @@ fn derivation_input(name: &str) -> Value {
 }
 
 /// Successful and rejected saved derivations use the standalone CLI contract.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive end-to-end derivation contract verification"
+)]
 fn derivation_check(name: &str, bin: &Path) -> Report {
     let command = ENGINES.iter().find(|engine| engine.0 == name).unwrap().2;
     let (standalone, umbrella) = argvs(bin, name, command);

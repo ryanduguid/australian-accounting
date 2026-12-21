@@ -130,6 +130,10 @@ pub struct BeneficiaryTaxShare {
 
 /// `calculate_proportionate_share`: Bamford proportionate allocation of s 95
 /// net income, refusing the cases the model does not implement.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive Division 6 proportionate-share statutory calculation"
+)]
 pub fn calculate_proportionate_share(
     assessment: &TrustIncomeAssessment,
 ) -> Result<Vec<BeneficiaryTaxShare>> {
@@ -462,6 +466,10 @@ pub struct Section100AAssessment {
 }
 
 /// `evaluate_section100a_risk` under PCG 2022/2.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive s 100A risk-zone decision procedure"
+)]
 pub fn evaluate_section100a_risk(
     beneficiary_name: &str,
     distribution_amount: &Decimal,
@@ -633,6 +641,10 @@ pub struct Section99BAssessment {
 }
 
 /// `evaluate_section99b_liability`: s 99B(1) less the s 99B(2)(a), (b) and (c) reductions.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive s 99B liability and reduction calculation"
+)]
 pub fn evaluate_section99b_liability(
     receipt: &ForeignTrustReceipt,
 ) -> Result<Section99BAssessment> {
@@ -827,6 +839,10 @@ impl TrustResolutionSchedule {
 }
 
 /// `validate_trust_resolution`: None while a fact the answer turns on is unestablished.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive trust-resolution validation checklist"
+)]
 pub fn validate_trust_resolution(
     schedule: &TrustResolutionSchedule,
 ) -> Result<(Option<bool>, Vec<String>)> {

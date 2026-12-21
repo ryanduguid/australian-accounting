@@ -112,6 +112,7 @@ fn dec(v: &Value) -> Decimal {
 }
 
 /// Run one frozen API or library case in-process.
+#[expect(clippy::too_many_lines, reason = "cohesive parity fixture evaluator")]
 fn evaluate(command: &str, input: &Value) -> Value {
     let raw = || input["raw"].as_str().unwrap();
     let where_ = || input["where"].as_str().unwrap();
@@ -301,6 +302,10 @@ fn snapshot(folder: &Path, base: &Path, out: &mut Vec<(String, Vec<u8>)>) {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CLI file-fixture parity harness"
+)]
 fn original_cli_runs_with_their_files() {
     let rows: Value = serde_json::from_str(include_str!("data/python-cli.json")).unwrap();
     let mut pinned_schedules = 0;
@@ -448,6 +453,10 @@ fn an_undated_schedule_uses_the_date_in_the_local_time_zone() {
 
 /// Runs the frozen undated schedule, with `TZ` set to a POSIX zone at the given
 /// hours from UTC when `zone` is given, and checks the date it writes.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive timezone-aware undated schedule verification helper"
+)]
 fn undated_schedule(zone: Option<(&str, i8)>) {
     let today = || match zone {
         Some((_, hours)) => jiff::Timestamp::now()

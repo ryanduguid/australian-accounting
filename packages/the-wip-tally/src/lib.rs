@@ -14,6 +14,10 @@ pub mod fuzzing;
 pub mod job_to_cash;
 pub mod money;
 pub mod py;
+#[expect(
+    clippy::too_many_lines,
+    reason = "shared CPython JSON decoder copy kept byte-identical across crates"
+)]
 mod pyjson;
 mod pytext;
 mod pyunicode;
