@@ -289,3 +289,21 @@ fn the_python_lists_match_these() {
         "\nDATASETS = {{\n    \"{DATASET}\": \"rates\",\n}}\n"
     )));
 }
+
+#[test]
+fn virustotal_follows_every_release_workflow() {
+    // Each release-*.yml publishes assets; one left out is never scanned.
+    let followed = workflow("virustotal.yml");
+    let mut releases = 0;
+    for entry in std::fs::read_dir(repo().join(".github/workflows")).unwrap() {
+        let file = entry.unwrap().file_name().into_string().unwrap();
+        if !file.starts_with("release-") {
+            continue;
+        }
+        releases += 1;
+        let text = workflow(&file);
+        let name = text.lines().next().unwrap().strip_prefix("name: ").unwrap();
+        assert!(followed.contains(&format!("\n      - {name}\n")), "{file}");
+    }
+    assert!(releases > 0);
+}

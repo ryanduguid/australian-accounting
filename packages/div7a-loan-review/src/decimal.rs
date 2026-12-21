@@ -409,19 +409,21 @@ impl Decimal {
         Ok(rescale(self, 0, rounding))
     }
 
-    /// `self ** exponent` for a finite base in (0, 1] and a finite, positive,
-    /// integral exponent, as libmpdec's `mpd_qpow` computes it: the power-of-one
-    /// and certain-underflow checks, then `_mpd_qpow_uint`'s left-to-right binary
+    /// `self ** exponent` for a non-negative base and a positive, integral
+    /// exponent, as libmpdec's `mpd_qpow` computes it: the power-of-one and
+    /// certain-underflow or overflow checks, then `_mpd_qpow_uint`'s left-to-right binary
     /// exponentiation at the context precision plus the exponent's integer
     /// digits plus 2, rounded half even, and one final rounding to the context.
     pub fn pow_integral(&self, exponent: &Decimal) -> Calc<Decimal> {
         let one = Decimal::from_int(1);
-        debug_assert!(self.is_finite() && !self.negative);
+        debug_assert!(!self.is_nan() && !self.negative);
         debug_assert!(!exponent.is_nan() && !exponent.negative && !exponent.is_zero());
-        // The special operands, as `Decimal.__pow__` takes them first: a zero
-        // base, then a base of one, then an infinite exponent.
+        // Handle zero and infinite bases before considering the exponent.
         if self.is_zero() {
             return Ok(Decimal::from_int(0));
+        }
+        if !self.is_finite() {
+            return Ok(self.clone());
         }
         if !exponent.is_finite() {
             if self.order(&one) == Ordering::Equal {
@@ -638,6 +640,10 @@ fn exp_digits(n: i128) -> i128 {
 fn pow_one_shift(exponent: &Decimal, places: i128, cap: i128) -> i128 {
     if places == 0 {
         return 0;
+    }
+    // An exponent of more digits than the cap passes it, without building 10^exp.
+    if exponent.adjusted() >= exp_digits(cap) {
+        return cap;
     }
     let n = big(&exponent.digits) * ten_pow(exponent.exp.max(0) as usize)
         / ten_pow((-exponent.exp).max(0) as usize);

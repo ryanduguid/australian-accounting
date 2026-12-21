@@ -100,6 +100,11 @@ divergences.
 - A reason without its code, and comparing a year of income with a bare
   number, can no longer be written: reasons and codes are built as pairs, and
   years are typed.
+- A s 109E(6) amount on exactly half a cent now rounds up, as `ROUND_HALF_UP`
+  says. The formula as ported from Python 0.3.2 divided by 1 + rate at 60
+  digits and could fall just short of the half cent: 527,825.00 at 19.74% over
+  one year is 632,017.655, which earlier 1.0.0 builds gave as 632,017.65 and
+  now give as 632,017.66. No frozen Python answer changed.
 - The Python/PyPI release workflow and the fast-check property bridge are
   removed. The formula properties run as seeded Rust tests against exact
   rational arithmetic. Until the MCP server links this crate, the uv workspace
