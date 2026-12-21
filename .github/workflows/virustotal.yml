@@ -10,6 +10,13 @@ on:
       - Release australian-tax-calculators
       - Release solomons-sword
       - Release the-exchequer-tally
+      - Release ato-benchmark-compare
+      - Release aus-accounting-connector
+      - Release div7a-loan-review
+      - Release gst-review
+      - Release payday-super-checker
+      - Release payg-withholding-npm
+      - Release the-wip-tally
     types: [completed]
   workflow_dispatch:
     inputs:
