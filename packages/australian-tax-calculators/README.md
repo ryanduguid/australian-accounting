@@ -6648,9 +6648,11 @@ empty list or more than one spouse (ss 61-15 and 61-20(3)) as
 dependants that give different `adjusted_taxable_income`, or different spouse
 inputs for those who are not the spouse. With the spouse listed, each other
 dependant must give `spouse_adjusted_taxable_income`, equal to the spouse's
-`dependant_adjusted_taxable_income` when `days` is omitted (s 61-45(a)). It
-cannot tell whether 2 entries describe the same individual. One object gives
-the same result as before.
+`dependant_adjusted_taxable_income` when the spouse was maintained all year
+(s 61-45(a)). The spouse's `days` cannot exceed the other dependants'
+`spouse_days`. Omitting either day count means the full income year.
+The estimate cannot tell whether 2 entries describe the same individual.
+One object gives the same result as before.
 
 `zone-tax-offset` (the zone or overseas forces tax offset, ITAA 1936 ss 79A
 and 79B) is composed the same way with its own inputs: the area, the days and

@@ -1667,6 +1667,8 @@ fn invalid_carer_dependant_lists_the_estimate_cannot_compose_are_refused() {
         .remove("spouse_adjusted_taxable_income");
     let mut part_year_spouse = spouse.clone();
     part_year_spouse["days"] = json!(200);
+    let mut full_year_spouse = spouse.clone();
+    full_year_spouse["days"] = json!(365);
     for list in [
         json!([other("2282"), richer]),
         json!([other("2282"), other("3000")]),
@@ -1674,11 +1676,20 @@ fn invalid_carer_dependant_lists_the_estimate_cannot_compose_are_refused() {
         json!([spouse, no_spouse_income]),
         json!([part_year_spouse, no_spouse_income]),
         json!([spouse, other("3000")]),
+        json!([other("3000"), full_year_spouse]),
+        json!([part_year_spouse, part_year]),
     ] {
         assert_eq!(carer(list).code, "estimate.family_mismatch");
     }
     let facts = couple(json!({"invalid-carer-tax-offset": [part_year_spouse, other("3000")]}));
     assert!(api::evaluate(COMMAND, &facts).is_ok());
+    let mut full_year = other("2282");
+    full_year["spouse_days"] = json!(365);
+    full_year["adjusted_taxable_income"] = json!("119000.00");
+    full_year["spouse_adjusted_taxable_income"] = json!("2282.0");
+    full_year["dependant_adjusted_taxable_income"] = json!("282");
+    let facts = couple(json!({"invalid-carer-tax-offset": [spouse, full_year, other("2282")]}));
+    api::evaluate(COMMAND, &facts).unwrap();
 
     for key in ["relationship", "year"] {
         let mut extra = other("2282");

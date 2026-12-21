@@ -639,7 +639,7 @@ fn given_amount(x: &Value) -> Option<Decimal> {
 /// the same spouse income and days for each dependant who is not the spouse
 /// (s 61-20(1)(b) and (2)), and that income whenever the spouse is listed too,
 /// equal to the spouse's own when maintained all year (s 61-45(a)).
-fn check_dependants(list: &[Value]) -> Result<(), Refusal> {
+fn check_dependants(list: &[Value], year_days: i64) -> Result<(), Refusal> {
     let command = OFFSETS[1].0;
     let differ = |a: &Value, b: &Value| match (given_amount(a), given_amount(b)) {
         (Some(a), Some(b)) => matches!(a.equals(&b), Ok(false)),
@@ -653,8 +653,13 @@ fn check_dependants(list: &[Value]) -> Result<(), Refusal> {
     }
     let (spouse, others): (Vec<&Value>, Vec<&Value>) =
         list.iter().partition(|d| d["dependant"] == "spouse");
+    // Each worksheet has already checked the day counts. Omission means all year.
+    let days = |value: &Value| value.as_i64().unwrap_or(year_days);
     for key in ["spouse_adjusted_taxable_income", "spouse_days"] {
-        if others.iter().any(|d| differ(&d[key], &others[0][key])) {
+        if others.iter().skip(1).any(|d| match key {
+            "spouse_days" => days(&d[key]) != days(&others[0][key]),
+            _ => differ(&d[key], &others[0][key]),
+        }) {
             return family_mismatch(format!(
                 "{command} gives different {key} for the dependants who are not the spouse (ITAA 1997 s 61-20(1)(b) and (2))"
             ));
@@ -662,9 +667,15 @@ fn check_dependants(list: &[Value]) -> Result<(), Refusal> {
     }
     if let (Some(spouse), Some(other)) = (spouse.first(), others.first()) {
         let income = &other["spouse_adjusted_taxable_income"];
-        let full_year = spouse.get("days").is_none();
+        let maintained = days(&spouse["days"]);
+        if maintained > days(&other["spouse_days"]) {
+            return family_mismatch(format!(
+                "{command} gives more days maintaining the spouse than spouse_days for the other dependants"
+            ));
+        }
         if income.is_null()
-            || (full_year && differ(income, &spouse["dependant_adjusted_taxable_income"]))
+            || (maintained == year_days
+                && differ(income, &spouse["dependant_adjusted_taxable_income"]))
         {
             return family_mismatch(format!(
                 "{command} lists the spouse, so each other dependant gives the spouse's adjusted taxable income for the year as spouse_adjusted_taxable_income (ITAA 1997 ss 61-20(1)(b) and 61-45(a))"
@@ -941,7 +952,8 @@ fn run_dependants(v: &Value, list: &[Value]) -> Result<Value, Refusal> {
         })?;
         results.push(result);
     }
-    check_dependants(list)?;
+    let year = v["year"].as_str().expect("validated income year");
+    check_dependants(list, engine::income_year_days(year))?;
     Ok(Value::Array(results))
 }
 
@@ -1573,6 +1585,19 @@ pub fn compose(v: &Value) -> Result<Value, Refusal> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_full_year_of_spouse_maintenance_can_be_366_days() {
+        let scope = json!({"year": "2023-24", "scope_confirmed": true});
+        let mut spouse = json!({"dependant": "spouse", "adjusted_taxable_income": "60000",
+            "dependant_adjusted_taxable_income": "2282", "days": 365});
+        let other = json!({"dependant": "other", "adjusted_taxable_income": "60000",
+            "dependant_adjusted_taxable_income": "0", "spouse_adjusted_taxable_income": "3000"});
+        run_dependants(&scope, &[spouse.clone(), other.clone()]).unwrap();
+        spouse["days"] = json!(366);
+        let refusal = run_dependants(&scope, &[spouse, other]).unwrap_err();
+        assert_eq!(refusal.code, "estimate.family_mismatch");
+    }
 
     #[test]
     fn a_decimal_signal_is_refused_with_its_code_and_name() {

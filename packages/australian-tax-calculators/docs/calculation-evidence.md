@@ -7708,7 +7708,11 @@ who are not the spouse, or for different spouses at different times; s 61-15
 counts one spouse at a time; ss 61-30 and 61-45 work out the amount for each
 individual from that individual's income; and s 61-20(1) adds the spouse's
 adjusted taxable income only where the spouse is not the dependant, so the
-limit is tested for each dependant. T5 has a worksheet completed for each
+limit is tested for each dependant. Section 61-20(2) uses the period with a
+spouse. Days maintaining the spouse must fit within that period. Under
+s 61-45, the dependant's income covers the maintenance period, so it must
+match the spouse's annual income only for a full year of maintenance.
+T5 has a worksheet completed for each
 person and the results added, one offset for each person. Subdivision 61-A
 sets no cap on the number or the total, which s 63-10(1) item 20 limits to
 basic income tax. For successive spouses s 61-20(3) adds the other spouse's
