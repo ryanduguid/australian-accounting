@@ -72,9 +72,27 @@ fn difference(left: &Value, right: &Value, path: &str) -> Option<String> {
     }
 }
 
+fn check_medicare_source(reply: &mut Value) {
+    const CURRENT: &str = "https://www.ato.gov.au/individuals-and-families/your-tax-return/\
+        instructions-to-complete-your-tax-return/paper-tax-return-instructions/2026/\
+        medicare-levy-questions-m1-m2-individual-tax-return-2026/\
+        m1-medicare-levy-reduction-or-exemption-2026";
+    const RELEASED: &str = "https://www.ato.gov.au/forms-and-instructions/\
+        individual-tax-return-2026-instructions/\
+        medicare-levy-questions-m1-m2-individual-tax-return-2026/\
+        m1-medicare-levy-reduction-or-exemption-2026";
+    assert_eq!(reply["sources"][11], CURRENT);
+    reply["sources"][11] = json!(RELEASED);
+    if let Some(note) = reply.get_mut("file_note") {
+        let text = note.as_str().unwrap();
+        assert_eq!(text.matches(CURRENT).count(), 1);
+        *note = json!(text.replacen(CURRENT, RELEASED, 1));
+    }
+}
+
 fn check_worksheet(index: usize, actual: &Value) {
-    // Keep the released 2.0.0 reference. Check the linked version in both
-    // channels before comparing all remaining content with the original.
+    // Check the linked version and current M1 address before restoring their
+    // 2.0.0 values for the comparison with the released reference.
     let expected = &engine::WORKSHEETS["replies"][index.to_string()];
     let text = actual["content"][0]["text"].as_str().unwrap();
     let content = json!([{"type":"text","text":text}]);
@@ -108,6 +126,9 @@ fn check_worksheet(index: usize, actual: &Value) {
                 "Drafted from the australian-tax-calculators 2.0.0 result",
                 1
             ));
+        }
+        if decoded["calculation"] == "medicare_levy" {
+            check_medicare_source(&mut decoded);
         }
         decoded.sort_all_objects();
         let digest = payday_super_checker::rates::hex(&Sha256::digest(decoded.to_string()));

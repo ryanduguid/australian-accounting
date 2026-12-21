@@ -259,8 +259,9 @@ validation and coverage cases from zero. Refusals store the full message.
 Successful cases store SHA-256 of the entire structured reply as compact UTF-8
 JSON with recursively sorted object keys and literal Unicode. The text channel
 must decode to the same value. The test checks the linked version in the reply
-and any file note, then substitutes the historical version in those 2 fields
-for the digest comparison. All figures and source details remain in the check.
+and any file note. For Medicare levy results it also checks the current ATO M1
+address in the source list and any file note. It restores just those verified
+values to their 2.0.0 forms before comparing the full reply with its digest.
 
 ### Other tools
 
