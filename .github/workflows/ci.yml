@@ -136,6 +136,53 @@ jobs:
   # Each crate had its own caller job until the rust matrix derived them.
 # removed-jobs: exchequer, solomons, wip, taxcalc, div7a, atobench, payday, gst, rates, umbrella
 
+  # The manifest check release-binary.yml runs on a tag, for each component it
+  # releases, so a Cargo.toml publish setting, version or binary its release
+  # caller would refuse fails here, before anyone tags. Each entry repeats its
+  # release caller's inputs; tools/ci-tools/tests/rust_workflows.rs holds them equal.
+  release-preflight:
+    name: release preflight ${{ matrix.artifact-stem }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - artifact-stem: ato-benchmark-compare
+            binary: ""
+            crate-registry: crates-io
+          - artifact-stem: australian-tax-calculators
+            binary: ""
+            crate-registry: none
+          - artifact-stem: div7a-loan-review
+            binary: ""
+            crate-registry: crates-io
+          - artifact-stem: gst-review
+            binary: ""
+            crate-registry: crates-io
+          - artifact-stem: lodgment-calendar
+            binary: ""
+            crate-registry: crates-io
+          - artifact-stem: payday-super-checker
+            binary: payday-super-check
+            crate-registry: crates-io
+          - artifact-stem: solomons-sword
+            binary: ""
+            crate-registry: crates-io
+          - artifact-stem: the-exchequer-tally
+            binary: ""
+            crate-registry: crates-io
+          - artifact-stem: the-wip-tally
+            binary: wip-tally
+            crate-registry: crates-io
+    permissions:
+      contents: read
+    uses: ryanduguid/release-policy/.github/workflows/release-binary-preflight.yml@6958f2dbdc2bc30194d09d1da1aae9aa7a0a241c
+    with:
+      artifact-stem: ${{ matrix.artifact-stem }}
+      binary: ${{ matrix.binary }}
+      crate-registry: ${{ matrix.crate-registry }}
+      source-directory: packages/${{ matrix.artifact-stem }}
+      tag-prefix: ${{ matrix.artifact-stem }}
+
   # Holds au-accounting to each engine's own command on every platform, using
   # the native candidates the jobs above built from this commit.
   umbrella-parity:
@@ -522,7 +569,7 @@ jobs:
     # when a job in this file is missing
     # from needs, or when a pull request removes a job without adding a
     # "# removed-jobs: <job>" comment, at the start of a line, to this file.
-    needs: [changes, packages, crates, rust, umbrella-parity, dependency-policy, test, dependency-audit, lint]
+    needs: [changes, packages, crates, rust, release-preflight, umbrella-parity, dependency-policy, test, dependency-audit, lint]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
