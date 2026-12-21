@@ -25,8 +25,8 @@ dependencies = [
 
 [[package]]
 name = "australian-tax-calculators"
-version = "2.1.1"
-source = "git+https://github.com/ryanduguid/australian-accounting?tag=australian-tax-calculators%2Fv2.1.1#5e01edf7ee31c5c55e6bc47aeeceeb75161943c9"
+version = "2.3.0"
+source = "git+https://github.com/ryanduguid/australian-accounting?tag=australian-tax-calculators%2Fv2.3.0#5105ffb2d963c95cdb25cae457377c175ecf939a"
 dependencies = [
  "num-bigint",
  "num-integer",
