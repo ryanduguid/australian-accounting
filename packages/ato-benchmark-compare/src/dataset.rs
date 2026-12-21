@@ -291,6 +291,10 @@ fn parse_json(text: &str, source_name: &str) -> Result<Raw, Failure> {
 }
 
 /// `loads(text, source_name)`: one benchmark year.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive ATO benchmark dataset loader"
+)]
 pub fn loads(text: &str, source_name: &str) -> Result<Dataset, Failure> {
     let raw = parse_json(text, source_name)?;
     let year = match raw.get("benchmark_year") {
@@ -398,6 +402,7 @@ pub fn loads(text: &str, source_name: &str) -> Result<Dataset, Failure> {
 }
 
 /// `json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True)`.
+#[expect(clippy::too_many_lines, reason = "cohesive canonical JSON serialiser")]
 fn dumps_canonical(value: &Json, out: &mut String) {
     match value {
         Json::Null => out.push_str("null"),
@@ -475,6 +480,7 @@ pub fn canonical_digest(text: &str) -> Result<String, Failure> {
 }
 
 /// Add the ranges published only on the ATO's industry pages to a loaded year.
+#[expect(clippy::too_many_lines, reason = "cohesive ATO page range merger")]
 pub fn merge_page_ranges(
     dataset: &Dataset,
     text: &str,

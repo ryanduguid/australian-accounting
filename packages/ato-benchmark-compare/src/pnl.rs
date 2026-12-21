@@ -178,6 +178,7 @@ pub(crate) fn read_for_compare(
     Ok((file, skipped_accounts))
 }
 
+#[expect(clippy::too_many_lines, reason = "cohesive P&L CSV column detector")]
 fn read_neutral(shown: &str, rows: &[Vec<String>], header: &[String]) -> Result<PnlFile, Failure> {
     let index = |name: &str| header.iter().position(|h| h == name);
     let account_at = index("account").unwrap();
@@ -330,6 +331,7 @@ fn column_number(text: &str) -> Option<Result<u128, Failure>> {
     }))
 }
 
+#[expect(clippy::too_many_lines, reason = "cohesive P&L statement parser")]
 fn amount_column_index(
     rows: &[Vec<String>],
     amount_column: Option<&str>,
@@ -452,6 +454,7 @@ fn heading_carries_section_total(
     Some(seen_detail && running.equals(amount).expect("finite"))
 }
 
+#[expect(clippy::too_many_lines, reason = "cohesive P&L row normaliser")]
 fn read_report(
     shown: &str,
     rows: &[Vec<String>],

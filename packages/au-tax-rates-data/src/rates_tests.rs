@@ -1450,6 +1450,10 @@ fn compare(records: &[Json], tables: &[(&str, Json)]) -> (Vec<String>, Vec<Strin
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven rate figure matching test"
+)]
 fn matching_figures_produce_no_finding() {
     let records = [
         ato_record(

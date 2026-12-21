@@ -298,6 +298,10 @@ fn int_limit(value: &Value) -> Result<()> {
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive JSON API command dispatcher"
+)]
 pub fn evaluate(command: &str, v: &Value) -> Result<Value> {
     if !v.is_object() {
         return Err("input must be a JSON object".into());

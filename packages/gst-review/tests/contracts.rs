@@ -6,6 +6,10 @@ use gst_review::{api, bas::Period, cli, coding::Registration, decimal, provenanc
 use serde_json::{Value, json};
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven GST review contract test"
+)]
 fn every_original_behaviour_case_matches_the_python_oracle() {
     let cases: Vec<Value> =
         serde_json::from_str(include_str!("fixtures/python-contracts.json")).unwrap();
@@ -159,6 +163,10 @@ fn malformed_json_types_are_refused_without_panics() {
 // ABN Lookup's worked example 51 824 753 556 and a copy with a wrong last digit,
 // from https://abr.business.gov.au/Help/AbnFormat (version 9.9.7, read 14 November 2026).
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven GST review contract test"
+)]
 fn supplier_abns_failing_the_check_digit_are_findings() {
     let line = |id: &str, abn: Value| {
         json!({"id":id,"entity":"A","date":"2026-08-04","amount":"-110.00","account":"400",
@@ -328,6 +336,10 @@ fn an_unknown_gst_code_outranks_an_invalid_supplier_abn_on_the_same_line() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven GST review contract test"
+)]
 fn the_match_window_counts_calendar_days_across_month_and_year_ends() {
     let review = |first: &str, second: &str, window: i64| {
         let line = |id: &str, entity: &str, date: &str, amount: &str| {
@@ -388,6 +400,10 @@ fn the_match_window_counts_calendar_days_across_month_and_year_ends() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven GST review contract test"
+)]
 fn bas_periods_split_at_the_financial_year_end_and_hold_a_leap_day() {
     let sale = |id: &str, day: &str, gross: &str, gst: &str| {
         json!({"id":id,"side":"sale","gross":gross,"gst":gst,"gst_code":"GST on Income",

@@ -201,6 +201,10 @@ fn gst_group_cash_basis_credit_notes_and_gst_exclusive_g1() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven GST group validation test"
+)]
 fn gst_group_rejects_invalid_member_lists_and_line_entities() {
     let eval = |req: Value| api::evaluate("reconcile-bas", &req).expect_err("must fail");
     let line = |extra: Value| {

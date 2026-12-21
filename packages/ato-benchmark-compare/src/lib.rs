@@ -6,6 +6,10 @@ pub mod api;
 mod argtheme;
 pub mod atomic;
 pub mod cli;
+#[expect(
+    clippy::too_many_lines,
+    reason = "shared CSV reader copy kept byte-identical across engines"
+)]
 mod csvread;
 pub mod csvsafe;
 pub mod dataset;
@@ -15,7 +19,15 @@ pub mod fuzzing;
 pub mod mapping;
 pub mod money;
 pub mod pnl;
+#[expect(
+    clippy::too_many_lines,
+    reason = "shared CPython compatibility shim kept byte-identical across crates"
+)]
 pub mod py;
+#[expect(
+    clippy::too_many_lines,
+    reason = "shared CPython JSON decoder copy kept byte-identical across crates"
+)]
 mod pyjson;
 pub mod pyre;
 mod pytext;

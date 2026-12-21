@@ -228,6 +228,10 @@ pub fn loads_standard(text: &str) -> Result<Json, DecodeError> {
 
 /// The C scanner over the text's UTF-8 bytes: its syntax is ASCII, and string
 /// content is copied a run at a time.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CPython-compatible JSON decoder"
+)]
 fn decode(text: &str, members: Members) -> Result<Json, DecodeError> {
     let constant = |value: f64, used: usize| {
         if CALL_DEPTH.is_some_and(|depth| used + depth > STACK.2) {
@@ -425,6 +429,7 @@ fn decode(text: &str, members: Members) -> Result<Json, DecodeError> {
 }
 
 /// The C scanner's number match; None where it raises StopIteration.
+#[expect(clippy::too_many_lines, reason = "cohesive JSON number scanner")]
 fn match_number(doc: &str, start: usize) -> Option<Result<(Json, usize), DecodeError>> {
     let s = doc.as_bytes();
     let len = s.len();
@@ -518,6 +523,7 @@ impl StringBuf {
 }
 
 /// The C `scanstring`: `end` is the byte after the opening quote.
+#[expect(clippy::too_many_lines, reason = "cohesive JSON string scanner")]
 fn scanstring(doc: &str, end: usize) -> Result<(PyStr, usize), DecodeError> {
     let s = doc.as_bytes();
     let len = s.len();
@@ -875,6 +881,10 @@ mod tests {
     /// CPython 3.15: an escaped pair is never taken for a raw surrogate's
     /// stand-in, and raw and escaped spellings of a key are one key.
     #[test]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive JSON surrogate stand-in unit test"
+    )]
     fn stand_ins_avoid_escaped_pairs_and_restored_keys_merge() {
         let lone = |cp: u32| PyStr::Lone(vec![cp]);
         let key = |k: &str| PyStr::Text(k.into());

@@ -730,6 +730,7 @@ fn as_int(value: &Json) -> Option<BigInt> {
 }
 
 /// `Decimal(list)`: `_decimal`'s tuple form, `(sign, digits, exponent)`.
+#[expect(clippy::too_many_lines, reason = "cohesive decimal tuple decoder")]
 fn decimal_from_tuple(items: &[Json]) -> R<Decimal> {
     let bad = |text: &str| value_error(pts(text));
     let [sign, digits, exponent] = items else {
@@ -1264,6 +1265,7 @@ fn whole_dollars(value: &Json) -> Option<&BigInt> {
 
 // "A false balance is abomination to the LORD: but a just weight is his delight."
 /// `check_scale(rows)`.
+#[expect(clippy::too_many_lines, reason = "cohesive rate scale validator")]
 fn check_scale(rows: &Json) -> R<Vec<S>> {
     let rows = match rows {
         Json::Array(rows) if !rows.is_empty() => rows,
@@ -1388,6 +1390,7 @@ fn json_scale_rows(rows: &Json) -> R<Vec<ScaleRow>> {
 }
 
 /// `validate_record(record, page_text)` for a dict.
+#[expect(clippy::too_many_lines, reason = "cohesive rate record validator")]
 fn validate_record(record: &Json, page_text: Option<&[u32]>) -> R<Vec<S>> {
     let mut problems = Vec::new();
     for (key, dict) in FIELDS {
@@ -1999,6 +2002,7 @@ fn run_browser(command: &[Json]) -> R<(i64, Option<String>, Option<String>)> {
 }
 
 /// [`run_browser`] with its timeout as a parameter, which tests shorten.
+#[expect(clippy::too_many_lines, reason = "cohesive bounded subprocess runner")]
 fn run_with_limit(command: &[Json], limit: Duration) -> R<(i64, Option<String>, Option<String>)> {
     let mut args: Vec<OsString> = Vec::new();
     for arg in command {
@@ -2413,6 +2417,7 @@ fn expiring(records: &[Json], today: &Date) -> R<Vec<S>> {
 }
 
 /// `build_report(records, pages, today)`: the report and the number of findings.
+#[expect(clippy::too_many_lines, reason = "cohesive rate check report builder")]
 fn build_report(ctx: &Ctx, records: &[Json], pages: &[(Json, Page)], today: &str) -> R<(S, usize)> {
     let mut findings = Vec::new();
     let mut notes = Vec::new();
@@ -2585,6 +2590,7 @@ fn row_get<'a>(row: &'a [(Key, Json)], key: &str) -> R<&'a Json> {
 }
 
 /// `ato_brackets(table, name, match, on)`.
+#[expect(clippy::too_many_lines, reason = "cohesive ATO bracket table parser")]
 fn ato_brackets(table: &Json, name: &str, wanted: (&str, &str), on: &Json) -> R<Vec<Bracket>> {
     let [low, high, base, rate] = ATO_TABLES
         .iter()
@@ -2760,6 +2766,7 @@ fn show(figure: &Figure) -> R<S> {
 }
 
 /// `ato_table_report(records, tables)`: the lines and the number of findings.
+#[expect(clippy::too_many_lines, reason = "cohesive ATO table report builder")]
 fn ato_table_report(records: &[Json], tables: &[(&str, Json)]) -> R<(Vec<S>, usize)> {
     let mut lines = Vec::new();
     let mut findings = Vec::new();

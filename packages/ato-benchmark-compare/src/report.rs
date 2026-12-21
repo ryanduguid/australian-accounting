@@ -217,6 +217,10 @@ pub fn evidenced_ratio(
 }
 
 /// Compare the computed ratios against the dataset.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive benchmark comparison builder"
+)]
 pub fn compare(
     dataset: &Dataset,
     business_type: &BusinessType,
@@ -441,6 +445,7 @@ fn source_text(source: &Raw, key: &str) -> String {
 }
 
 /// Render the comparison as text; with `supplied`, withhold what nobody supplied.
+#[expect(clippy::too_many_lines, reason = "cohesive text report renderer")]
 pub fn render_text(
     comparison: &Comparison,
     unreviewed: &Raw,
@@ -659,6 +664,7 @@ fn text_of(value: &Decimal) -> Value {
     json!(value.to_sci_string())
 }
 
+#[expect(clippy::too_many_lines, reason = "cohesive JSON report builder")]
 pub fn to_dict(comparison: &Comparison, unreviewed: Value) -> Result<Map<String, Value>, Failure> {
     let figures = &comparison.figures;
     let mut ratios = Vec::new();
@@ -822,6 +828,10 @@ fn supplied_notes(
 }
 
 /// Serialise a comparison without presenting unsupplied amounts as zero.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive evidenced JSON report builder"
+)]
 pub fn to_evidenced_dict(
     comparison: &Comparison,
     supplied_fields: &[String],

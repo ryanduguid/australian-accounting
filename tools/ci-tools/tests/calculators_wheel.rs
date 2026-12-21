@@ -755,6 +755,10 @@ fn with_directory(body: &[u8], directory: &[u8], count: usize) -> Vec<u8> {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven malformed wheel archive test"
+)]
 fn refuses_zip_data_it_cannot_read() {
     let (body, directory) = zip_parts(&release_zip());
     let edited = |member: usize, at: usize, value: usize| {

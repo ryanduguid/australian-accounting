@@ -289,6 +289,10 @@ fn the_holiday_end_is_the_first_matching_covers_to() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven unreadable rate table test"
+)]
 fn an_unreadable_table_fails_and_names_it() {
     for (path, text, why) in [
         (
@@ -437,6 +441,10 @@ fn a_missing_table_fails_and_names_it() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven rate-expiry CLI usage test"
+)]
 fn a_usage_error_exits_2() {
     let root = checkout();
     for (args, why) in [

@@ -49,6 +49,10 @@ fn run(root: &Path) -> (u8, String, String) {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive Rust crate policy test helper"
+)]
 fn the_crate_lister_rejects_what_ci_rust_cannot_check() {
     let cases = [
         (
@@ -425,6 +429,7 @@ fn umbrella_links_every_engine_by_path() {
 /// The Cargo.toml files are the one list of Rust crates, and the rows CI
 /// smokes each crate with hold their inputs.
 #[test]
+#[expect(clippy::too_many_lines, reason = "table-driven Rust crate layout test")]
 fn crate_lists_follow_the_manifests() {
     let root = repo();
     let mut manifests = Vec::new();

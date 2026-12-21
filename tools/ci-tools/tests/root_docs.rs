@@ -48,6 +48,10 @@ fn root_docs_state_the_python_floor_the_package_requires() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven root documentation contract test"
+)]
 fn root_docs_do_not_call_rust_engines_python() {
     let packages: Vec<_> = fs::read_dir(common::repo().join("packages"))
         .expect("read packages dir")

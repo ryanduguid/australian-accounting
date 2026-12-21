@@ -212,6 +212,7 @@ struct Bands {
 /// Reading through the engine's loader rather than the JSON keeps the
 /// workbook on the engine's own view: the same merge, the same checks, the
 /// same refusals.
+#[expect(clippy::too_many_lines, reason = "cohesive workbook styles builder")]
 fn read_bands() -> Result<Bands> {
     let mut rows = Vec::new();
     let mut datasets = Vec::new();
@@ -379,6 +380,7 @@ fn duplicate_names(table: &str) -> String {
     format!("(MMULT(--({keys}=TRANSPOSE({keys})),ROW({keys})^0)>1)*({keys}<>\"\")")
 }
 
+#[expect(clippy::too_many_lines, reason = "cohesive workbook worksheet builder")]
 pub fn build() -> Result<Vec<u8>> {
     let Bakery { pnl, mapping } = read_bakery()?;
     let Bands {
