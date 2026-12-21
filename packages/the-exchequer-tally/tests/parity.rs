@@ -169,6 +169,10 @@ fn original_cli_exit_stdout_stderr_bytes() {
     }
 }
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive refusal and revalidation integration test"
+)]
 fn refused_records_do_not_post_and_mutated_entries_are_revalidated() {
     let mut a = Account {
         fy: 2027,

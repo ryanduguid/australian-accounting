@@ -826,6 +826,10 @@ fn parse(prog: &str, args: &[String]) -> Result<Parsed, Exit> {
 
 /// The subcommand's options after its name, consumed in order as argparse does:
 /// help, type and conflict errors are raised where they occur.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CLI option parser preserving exact flag diagnostics"
+)]
 fn parse_options(
     prog: &str,
     command: &'static Command,
@@ -918,6 +922,7 @@ fn fact(parsed: &Parsed, dest: &str) -> Fact {
         .map_or(Fact::Unknown, |stated| Fact::Known(*stated))
 }
 
+#[expect(clippy::too_many_lines, reason = "cohesive CLI subcommand dispatcher")]
 fn dispatch(parsed: &Parsed) -> Result<String, Error> {
     let text = |flag: &str| parsed.values.get(flag).map(String::as_str);
     let amount = |flag: &str, default: &str| {

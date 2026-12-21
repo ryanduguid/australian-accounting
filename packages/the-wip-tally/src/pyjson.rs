@@ -49,6 +49,10 @@ enum Frame {
 }
 
 /// `json.loads(text)`.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive recursive-descent JSON decoder matching CPython errors"
+)]
 pub fn loads(text: &str) -> Result<Json, DecodeError> {
     let s: Vec<char> = text.chars().collect();
     if s.first() == Some(&'\u{feff}') {
@@ -226,6 +230,7 @@ pub fn loads(text: &str) -> Result<Json, DecodeError> {
 }
 
 /// The C scanner's number match; None where it raises StopIteration.
+#[expect(clippy::too_many_lines, reason = "cohesive JSON number scanner")]
 fn match_number(s: &[char], start: usize) -> Option<Result<(Json, usize), DecodeError>> {
     let len = s.len();
     let digit = |i: usize| i < len && s[i].is_ascii_digit();
@@ -283,6 +288,10 @@ fn match_number(s: &[char], start: usize) -> Option<Result<(Json, usize), Decode
 }
 
 /// The C `scanstring`: `end` is the index after the opening quote.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive JSON string escape and surrogate-pair scanner"
+)]
 fn scanstring(s: &[char], end: usize) -> Result<(String, usize), DecodeError> {
     let len = s.len();
     let begin = end - 1;
@@ -378,6 +387,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive table-driven JSON scanner error parity test"
+    )]
     fn errors_match_the_c_scanner() {
         assert_eq!(
             err("{\"a\":1,}"),

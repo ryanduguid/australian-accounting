@@ -25,3 +25,8 @@ strip = true
 
 # Not a member of any parent workspace.
 [workspace]
+
+[lints.clippy]
+too_many_lines = "warn"
+ref_option = "warn"
+ref_option_ref = "warn"

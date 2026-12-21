@@ -212,6 +212,10 @@ impl<'a> Reader<'a> {
     }
 
     /// `parse_process_char` for the excel dialect.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive CSV state-machine transition table"
+    )]
     fn process(&mut self, input: Input) -> Result<(), ReadError> {
         let newline = matches!(input, Input::Char('\n' | '\r'));
         // `readline` never yields an empty line, and the state returns to

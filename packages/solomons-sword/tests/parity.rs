@@ -99,6 +99,10 @@ fn lf(bytes: &[u8]) -> Vec<u8> {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CLI parity harness checking exit status, stdout and stderr"
+)]
 fn original_cli_exit_stdout_stderr_bytes() {
     let rows: Value = serde_json::from_str(include_str!("data/python-cli.json")).unwrap();
     for row in rows.as_array().unwrap() {
@@ -185,6 +189,10 @@ fn sum(values: &[Value], key: &str) -> Decimal {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive trust allocation column-footing verification test"
+)]
 fn every_allocated_column_foots_to_its_pool() {
     // The fast-check property's domain, from a xorshift seed a campaign can vary.
     let mut state: u64 = campaign_seed(0x5010);

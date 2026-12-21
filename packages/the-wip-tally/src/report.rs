@@ -248,6 +248,10 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 /// `build_review_pack`: refuses a schedule whose bytes differ from the rebuild.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive practitioner review-pack assembly and verification"
+)]
 pub fn build_review_pack(
     schedule_path: &PyPath,
     schedule_bytes: &[u8],

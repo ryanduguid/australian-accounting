@@ -36,6 +36,10 @@ fn elements_named<'a, 'i>(doc: &'a Document<'i>, tag: &str) -> Vec<Node<'a, 'i>>
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive SVG glyph and metadata preservation test"
+)]
 fn all_captured_glyphs_metadata_order_and_positions_survive() {
     for (name, input) in CASES {
         let output = restyle(input).unwrap_or_else(|e| panic!("{name}: {e}"));
@@ -364,6 +368,10 @@ fn embedded_logo_geometry_and_viewport_survive_inlining() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive layout-drift refusal matrix test"
+)]
 fn each_layout_drift_is_refused_with_its_own_reason() {
     let unhealthy = CASES[0].1;
     let unlisted = CASES[3].1;

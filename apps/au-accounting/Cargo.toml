@@ -37,3 +37,8 @@ pkg-fmt = "zip"
 # Arguments CI runs the built command with (tools/ci-tools).
 [package.metadata.ci]
 smoke = "--version"
+
+[lints.clippy]
+too_many_lines = "warn"
+ref_option = "warn"
+ref_option_ref = "warn"

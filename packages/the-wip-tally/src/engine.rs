@@ -186,6 +186,10 @@ fn require_ratio(
 }
 
 /// `measure`: the WIP position for one contract.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive AASB 15 contract WIP measurement step"
+)]
 pub fn measure(contract: &ContractInput) -> Result<ContractPosition> {
     let c = contract;
     for (value, field) in [

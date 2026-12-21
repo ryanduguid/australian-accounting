@@ -14,6 +14,10 @@ fn attributes(node: Node<'_, '_>) -> Vec<(String, String)> {
         .collect()
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive SVG card preservation assertions"
+)]
 fn preservation(source: &str, output: &str) {
     let before = Document::parse(source).unwrap();
     let after = Document::parse(output).unwrap();
@@ -212,6 +216,10 @@ fn rejects_identity_layout_and_geometry_drift() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive card-drift refusal matrix test"
+)]
 fn each_card_drift_is_refused_with_its_own_reason() {
     let mut empty_defs = DARK.to_owned();
     let start = empty_defs.find("<defs>").unwrap() + 6;

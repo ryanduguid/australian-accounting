@@ -24,3 +24,8 @@ svgtypes = "=0.16.2"
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }
+
+[lints.clippy]
+too_many_lines = "warn"
+ref_option = "warn"
+ref_option_ref = "warn"
