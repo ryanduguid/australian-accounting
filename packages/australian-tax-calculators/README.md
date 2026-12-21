@@ -48,8 +48,8 @@ are the retired Python package; see Install for the releases after 1.4.0.
 
 ## Install
 
-These commands install 2.3.0, the version used by `aus-accounting-mcp` on
-`main`. Keep calculators 2.2.0 with published MCP server 0.16.0, 2.1.3 with
+These commands install 2.3.0, the version paired with `aus-accounting-mcp`
+0.17.0. Keep calculators 2.2.0 with server 0.16.0, 2.1.3 with
 0.15.1, 2.1.1 with 0.15.0 and 2.0.0 with 0.14.2.
 
 Each `australian-tax-calculators/v*` release on GitHub Releases carries the

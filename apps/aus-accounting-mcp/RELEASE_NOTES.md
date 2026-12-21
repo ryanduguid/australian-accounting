@@ -1,3 +1,17 @@
+# v0.17.0
+
+## Changed
+
+- Pairs all 181 tax and super worksheets with `australian-tax-calculators`
+  2.3.0, which extends `personal-tax-estimate` offset composition
+  (`beneficiary-tax-offset`, `invalid-carer-tax-offset` and `zone-tax-offset`
+  in ITAA 1997 s 63-10(1) order) and updates 23 ATO worksheet citations.
+  Install 2.3.0 separately when using `uvx`; the server recognises the
+  verified x86_64 Linux and Windows executables without a manual digest.
+  Keep calculators 2.2.0 with server 0.16.0.
+- Retains `payday-super-checker` 0.2.3, `ato-benchmark-compare` 0.2.2,
+  `div7a-loan-review` 0.3.2, `gst-review` 0.1.0 and `lodgment-calendar` 0.2.0.
+
 # v0.16.0
 
 ## Changed
