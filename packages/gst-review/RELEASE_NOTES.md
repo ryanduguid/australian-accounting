@@ -7,6 +7,26 @@ Adds opt-in BAS label line tracing, a bank-reconciliation hold gate and Division
 - **Division 48 GST groups**: adds opt-in group consolidation for BAS review.
 
 All existing `v1.0.0` callers remain compatible without changes.
+
+Licensed under `AGPL-3.0-or-later` with section 7(b) attribution terms (see
+`LICENSE` and `NOTICE`). Historical Python releases (`<=0.1.0`) keep their own
+licences.
+
+# v1.0.0
+
+The GST coding and BAS reconciliation engines are now standalone Rust. Both
+JSON stdin commands preserve the Python 0.1.0 review results and refusals. Amounts
+are decimal strings and dates are canonical ISO strings. The Python import package
+is removed from this checkout; the MCP façade still pins the published 0.1.0.
+GitHub Releases provides attested executables through
+`.github/workflows/release-gst-review.yml`.
+
+The crate's `bas::Period` and `coding::Registration` hold `jiff::civil::Date`
+values, not `chrono::NaiveDate`; their `holds` and `covers` take one.
+
+`review-coding` accepts an optional `supplier_abn` on each line. One that fails
+ABN Lookup's format and check digit test gives the line the new
+`supplier_abn_invalid` state, after `gst_differs_from_registration` in state order.
 `counts` gains that state's key, and a supplied ABN adds a warning that a valid
 check digit does not show the ABN is active or registered for GST.
 

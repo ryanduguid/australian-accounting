@@ -1,3 +1,22 @@
+# v2.3.0
+
+Extends `personal-tax-estimate` offset composition and refreshes ATO worksheet citations.
+
+- **Personal tax estimate offsets.** `personal-tax-estimate` composes
+  `beneficiary-tax-offset`, `invalid-carer-tax-offset` (as a single dependant
+  or a list of dependants under ITAA 1997 s 61-10(5)) and `zone-tax-offset` in
+  the order of ITAA 1997 s 63-10(1), never below nil. Existing calls without
+  these inputs return the same result.
+- **ATO source links.** Restores the seniors and pensioners tax offset link to
+  the ATO's 2025 lodgement instructions and updates 22 redirected ATO links to
+  their direct pages. Calculations and source review dates are unchanged.
+
+See the [changelog](https://github.com/ryanduguid/australian-accounting/blob/australian-tax-calculators/v2.3.0/packages/australian-tax-calculators/CHANGELOG.md)
+for the legislation, calculation order and refusal codes.
+
+The PyPI wheels wrap the attested x86-64 Linux and Windows executables from
+the GitHub release.
+
 # v2.2.0
 
 Adds 2 worksheets, bringing the calculator to 181.
