@@ -10,6 +10,7 @@ use axum::{
 };
 use std::{
     collections::{HashMap, HashSet},
+    io::Write as _,
     net::SocketAddr,
     sync::{Arc, Mutex},
     time::{Duration, Instant},
@@ -217,6 +218,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         _ => return Err("Usage: glama-badge-server [--listen IP:PORT]".into()),
     };
     let listener = tokio::net::TcpListener::bind(address).await?;
+    if address.port() == 0 {
+        writeln!(std::io::stderr(), "{}", listener.local_addr()?)?;
+    }
     axum::serve(listener, app(Arc::new(Service::new()?)))
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;
