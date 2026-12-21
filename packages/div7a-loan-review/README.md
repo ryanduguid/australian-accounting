@@ -744,8 +744,8 @@ Its native build in this repository links this crate and is not released yet.
 
 ## Author and licence
 
-Ryan Duguid. Written independently, in his own time, on his own equipment.
-Provisional member of Chartered Accountants Australia and New Zealand.
+Written by Ryan Duguid, a provisional member of Chartered Accountants
+Australia and New Zealand.
 
 Ryan Duguid's code is licensed under [AGPL-3.0-or-later](LICENSE) with [section 7(b) attribution terms](NOTICE). If you redistribute this work or build on it, keep the copyright notices in [NOTICE](NOTICE).
 

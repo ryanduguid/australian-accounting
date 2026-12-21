@@ -243,8 +243,8 @@ fn the_house_files_cover_the_required_ground() {
     }
     let readme = flat(README);
     for phrase in [
-        "Provisional member of Chartered Accountants Australia and New Zealand",
-        "own time, on his own equipment",
+        "Written by Ryan Duguid, a provisional member of Chartered Accountants \
+         Australia and New Zealand.",
         "keep the copyright notices in [NOTICE](NOTICE)",
     ] {
         assert_in(phrase, &readme, "README");
