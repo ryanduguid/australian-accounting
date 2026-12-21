@@ -4,11 +4,6 @@
 
 use std::net::TcpListener;
 use std::process::{Command, Output};
-use std::sync::Mutex;
-
-// Tests that bind a fresh loopback port hold this, so one test's port, freed for
-// the server to take, is never handed to another test's listener in between.
-static PORTS: Mutex<()> = Mutex::new(());
 
 fn run(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_glama-badge-server"))
@@ -22,12 +17,6 @@ fn refused(args: &[&str]) -> String {
     assert_eq!(output.status.code(), Some(1), "{args:?}");
     assert!(output.stdout.is_empty());
     String::from_utf8(output.stderr).unwrap()
-}
-
-fn ports() -> std::sync::MutexGuard<'static, ()> {
-    PORTS
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 #[test]
@@ -50,7 +39,6 @@ fn an_address_that_is_not_a_socket_address_is_refused() {
 
 #[test]
 fn a_taken_address_is_refused_before_serving() {
-    let _ports = ports();
     let taken = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = taken.local_addr().unwrap().to_string();
     assert!(refused(&["--listen", &address]).starts_with("Error: Os {"));
@@ -58,12 +46,24 @@ fn a_taken_address_is_refused_before_serving() {
 
 #[cfg(unix)]
 mod interrupt {
-    use std::io::{Read, Write};
-    use std::net::{TcpListener, TcpStream};
+    use std::io::{BufRead, BufReader, Read, Write};
+    use std::net::{Ipv4Addr, SocketAddr, TcpStream};
+    use std::os::fd::OwnedFd;
+    use std::os::unix::net::UnixStream;
     use std::process::{Child, Command};
     use std::time::{Duration, Instant};
 
-    fn connect(address: &str, child: &mut Child) -> TcpStream {
+    struct Server(Child);
+
+    impl Drop for Server {
+        fn drop(&mut self) {
+            // A failed address or response assertion must not leave a listener behind.
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    fn connect(address: SocketAddr, child: &mut Child) -> TcpStream {
         let deadline = Instant::now() + Duration::from_secs(20);
         loop {
             if let Ok(stream) = TcpStream::connect(address) {
@@ -77,12 +77,31 @@ mod interrupt {
 
     // SIGINT is the shutdown signal tokio::signal::ctrl_c waits for; Windows has no
     // portable way to send a child its console control event.
-    fn serves_then_stops_on_interrupt(args: &[&str], address: &str) {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_glama-badge-server"))
-            .args(args)
-            .spawn()
+    fn serves_then_stops_on_interrupt(args: &[&str]) {
+        let (output, stderr) = UnixStream::pair().unwrap();
+        let mut server = Server(
+            Command::new(env!("CARGO_BIN_EXE_glama-badge-server"))
+                .args(args)
+                .stderr(OwnedFd::from(stderr))
+                .spawn()
+                .unwrap(),
+        );
+        output
+            .set_read_timeout(Some(Duration::from_secs(20)))
             .unwrap();
-        let mut stream = connect(address, &mut child);
+        let mut output = BufReader::new(output);
+        let address = if args.is_empty() {
+            "127.0.0.1:8080".parse().unwrap()
+        } else {
+            let mut line = String::new();
+            output.read_line(&mut line).unwrap();
+            let address: SocketAddr = line.trim_end().parse().unwrap();
+            assert_eq!(address.ip(), Ipv4Addr::LOCALHOST);
+            assert_ne!(address.port(), 0);
+            address
+        };
+        let child = &mut server.0;
+        let mut stream = connect(address, child);
         stream
             .write_all(
                 b"GET /glama/unknown.svg HTTP/1.1\r\nHost: badge\r\nConnection: close\r\n\r\n",
@@ -101,19 +120,16 @@ mod interrupt {
             .unwrap();
         assert!(status.success());
         assert!(child.wait().unwrap().success());
+        assert!(output.fill_buf().unwrap().is_empty());
     }
 
     #[test]
     fn an_explicit_address_serves_and_stops_cleanly() {
-        let _ports = super::ports();
-        let free = TcpListener::bind("127.0.0.1:0").unwrap();
-        let address = free.local_addr().unwrap().to_string();
-        drop(free);
-        serves_then_stops_on_interrupt(&["--listen", &address], &address);
+        serves_then_stops_on_interrupt(&["--listen", "127.0.0.1:0"]);
     }
 
     #[test]
     fn no_arguments_serve_on_the_loopback_default() {
-        serves_then_stops_on_interrupt(&[], "127.0.0.1:8080");
+        serves_then_stops_on_interrupt(&[]);
     }
 }

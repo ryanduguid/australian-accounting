@@ -25,8 +25,12 @@ For example, request
 `http://127.0.0.1:8080/glama/servers/ryanduguid/australian-accounting.svg`.
 The click-through link remains the original Glama listing.
 
-The default listener is `127.0.0.1:8080`. A public deployment needs an explicitly
-selected HTTPS ingress with connection, header-read and request-rate limits.
+The default listener is `127.0.0.1:8080`. With `--listen 127.0.0.1:0`, the
+operating system assigns a free port. The server writes the bound address to
+standard error on one line only when the requested port is zero.
+
+A public deployment needs an explicitly selected HTTPS ingress with
+connection, header-read and request-rate limits.
 Do not expose the native listener directly to the internet.
 
 ## Source and appearance
