@@ -175,7 +175,7 @@ jobs:
             crate-registry: crates-io
     permissions:
       contents: read
-    uses: ryanduguid/release-policy/.github/workflows/release-binary-preflight.yml@6958f2dbdc2bc30194d09d1da1aae9aa7a0a241c
+    uses: ryanduguid/release-policy/.github/workflows/release-binary-preflight.yml@ea7b505c54d8572cd995f0afe61ab00fb402182b
     with:
       artifact-stem: ${{ matrix.artifact-stem }}
       binary: ${{ matrix.binary }}
