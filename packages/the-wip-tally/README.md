@@ -38,7 +38,7 @@ The `australian-accounting` repository contains the maintained source.
 In-repo version: `1.0.0`; see [release notes](RELEASE_NOTES.md) and
 [CHANGELOG.md](CHANGELOG.md).
 
-Built by Ryan Duguid, a provisional member of Chartered Accountants ANZ. Written independently, in his own time and on his own equipment.
+Built by Ryan Duguid, a provisional member of Chartered Accountants ANZ.
 
 ## Build
 
