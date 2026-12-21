@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "scope": "All 593 original test functions in 43 files, including their inspected parameterised assertions. Source-bound reconciliation, not a claim that captured-call counts prove coverage.",
+  "scope": "All 594 original test functions in 43 files, including their inspected parameterised assertions. Source-bound reconciliation, not a claim that captured-call counts prove coverage.",
   "status_meanings": {
     "covered": "Inspected observable assertions have explicit native proof, including complete original payload/refusal equality where appropriate. Cross-source relationships use direct checks. Existing NATIVE.md identity/parser allowances still apply.",
     "adapted": "Explicit native representation, static-link or test-instrumentation difference; see per-function limit. This is not support for substituting Python modules or malformed Python-only values at runtime.",
@@ -9,7 +9,7 @@
   },
   "counts": {
     "adapted": 75,
-    "covered": 444,
+    "covered": 445,
     "retained-python-distribution": 74
   },
   "original_sources": {
@@ -23,7 +23,7 @@
     "tests/test_demo.py": "9d49ad69bcf1124d747fef5c71c0df29c9d2f7ac33aeaeecd339e33e98aab8b0",
     "tests/test_demo_media.py": "0006f162da7b2d35d8a974cd5109536cf800b3f48bdac32132fd6655f0473729",
     "tests/test_div7a.py": "8c0da493d2e7149adc3594aea089c33b349073a38e98e673cde4c0d372ccc6ad",
-    "tests/test_doctor.py": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+    "tests/test_doctor.py": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
     "tests/test_engine_versions.py": "0b19ff18fb0255e43245c71e5baa49726d630c8834138dbe04cbf9f90087dc5e",
     "tests/test_evidence_pack.py": "bcb1c1592cbe4cdf53bfdeeb0bc25775d49e81dcb5488ef1afe6d0f9e1389d04",
     "tests/test_expansion.py": "49ba4789bf4695ba2e3f8f4684c4da4ce1681f9eb55c90c932666a1579160d16",
@@ -265,6 +265,10 @@
     "NESTED": {
       "test": "src/retrieval/tests.rs::doctor_reports_a_row_nested_past_the_limit_as_broken",
       "evidence": "A corpus row nested past any parser's depth makes the folder BROKEN; the error text differs (Python RecursionError, serde_json depth limit)."
+    },
+    "OBJECT": {
+      "test": "src/retrieval/tests.rs::rulings_census_refuses_non_object_row_after_cache_hit",
+      "evidence": "A validated rulings run swapped for one of the same size and mtime whose row is not a JSON object is refused with Python's text, and doctor judges the folder BROKEN with that line."
     },
     "AGREE": {
       "test": "src/retrieval/tests.rs::a_dated_call_checks_only_the_rows_it_uses",
@@ -4760,7 +4764,7 @@
     {
       "original": "tests/test_doctor.py:31",
       "function": "test_with_no_folders_it_reports_the_install_and_exits_zero",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "DOCTOR"
@@ -4769,7 +4773,7 @@
     {
       "original": "tests/test_doctor.py:45",
       "function": "test_an_empty_variable_counts_as_not_set",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "DOCTOR"
@@ -4778,7 +4782,7 @@
     {
       "original": "tests/test_doctor.py:54",
       "function": "test_a_working_library_reports_its_rows",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4787,7 +4791,7 @@
     {
       "original": "tests/test_doctor.py:65",
       "function": "test_a_working_corpus_reports_its_rows",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4796,7 +4800,7 @@
     {
       "original": "tests/test_doctor.py:91",
       "function": "test_a_corpus_without_a_rates_index_is_broken",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "C",
@@ -4806,7 +4810,7 @@
     {
       "original": "tests/test_doctor.py:100",
       "function": "test_a_linked_rates_index_is_broken",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "C",
@@ -4816,7 +4820,7 @@
     {
       "original": "tests/test_doctor.py:113",
       "function": "test_working_rulings_report_the_rows_they_serve",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4825,7 +4829,7 @@
     {
       "original": "tests/test_doctor.py:132",
       "function": "test_a_missing_folder_is_broken_and_exits_one",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4834,7 +4838,7 @@
     {
       "original": "tests/test_doctor.py:145",
       "function": "test_every_broken_folder_is_reported",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4843,7 +4847,7 @@
     {
       "original": "tests/test_doctor.py:156",
       "function": "test_a_library_with_no_markdown_is_broken",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4852,7 +4856,7 @@
     {
       "original": "tests/test_doctor.py:165",
       "function": "test_a_library_file_search_would_skip_is_broken",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4861,7 +4865,7 @@
     {
       "original": "tests/test_doctor.py:176",
       "function": "test_a_corpus_folder_of_the_wrong_shape_is_broken",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4870,7 +4874,7 @@
     {
       "original": "tests/test_doctor.py:185",
       "function": "test_a_malformed_corpus_row_is_broken",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4879,7 +4883,7 @@
     {
       "original": "tests/test_doctor.py:204",
       "function": "test_a_row_a_search_could_never_return_is_broken",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4888,7 +4892,7 @@
     {
       "original": "tests/test_doctor.py:216",
       "function": "test_a_rates_row_needs_a_rate_id_and_content",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4897,7 +4901,7 @@
     {
       "original": "tests/test_doctor.py:228",
       "function": "test_an_empty_rates_index_is_broken",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4906,7 +4910,7 @@
     {
       "original": "tests/test_doctor.py:239",
       "function": "test_a_title_folder_with_no_index_is_broken",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4915,7 +4919,7 @@
     {
       "original": "tests/test_doctor.py:250",
       "function": "test_a_file_beside_the_title_folders_is_broken",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4924,7 +4928,7 @@
     {
       "original": "tests/test_doctor.py:261",
       "function": "test_a_hidden_entry_is_not_a_title",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4933,7 +4937,7 @@
     {
       "original": "tests/test_doctor.py:271",
       "function": "test_a_row_nested_past_the_limit_is_broken_not_a_crash",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "adapted",
       "proofs": [
         "NESTED"
@@ -4943,7 +4947,7 @@
     {
       "original": "tests/test_doctor.py:283",
       "function": "test_a_malformed_rates_row_is_broken",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4952,7 +4956,7 @@
     {
       "original": "tests/test_doctor.py:295",
       "function": "test_a_corpus_that_cannot_be_decoded_is_broken",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4961,7 +4965,7 @@
     {
       "original": "tests/test_doctor.py:306",
       "function": "test_a_corpus_of_empty_indexes_is_broken",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4970,7 +4974,7 @@
     {
       "original": "tests/test_doctor.py:321",
       "function": "test_rulings_a_manifest_disagrees_with_are_broken",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "CENSUS"
@@ -4979,10 +4983,19 @@
     {
       "original": "tests/test_doctor.py:333",
       "function": "test_the_help_names_the_command",
-      "source_sha256": "6d71c13d590690500922bc67a575816eb7160b385b41c021f89ae995a9999ea2",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
       "status": "covered",
       "proofs": [
         "DOCTORCLI"
+      ]
+    },
+    {
+      "original": "tests/test_doctor.py:335",
+      "function": "test_a_validated_run_swapped_for_a_non_object_row_is_broken",
+      "source_sha256": "e8e6cd79bb8a1ad15e82908a5e3a315f8614bea5407a03eca15660f276b5be12",
+      "status": "covered",
+      "proofs": [
+        "OBJECT"
       ]
     },
     {
