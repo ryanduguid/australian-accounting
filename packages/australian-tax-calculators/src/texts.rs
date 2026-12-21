@@ -4766,7 +4766,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "consolidation_eliminations.nci_invalid",
-        "The non-controlling interest at acquisition is not nil for a wholly owned subsidiary or not above nil for a partly owned one (AASB 3 para 19).",
+        "The non-controlling interest at acquisition is not nil for a wholly owned subsidiary or not above nil for a partly owned one (this worksheet's scope requires positive NCI for partly owned subsidiaries; nil or negative proportionate-share NCI under AASB 3 para 19(b) and other equity components are outside scope).",
     ),
     (
         "consolidation_eliminations.ownership_changed",

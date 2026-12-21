@@ -187,7 +187,7 @@ pub(super) fn acquisition(o: &Map<String, Value>, name: &str) -> Result<Acquisit
         return bad(
             "consolidation_eliminations.nci_invalid",
             format!(
-                "{name}: nci_at_acquisition must be nil for a wholly owned subsidiary and above nil otherwise (AASB 3 para 19)."
+                "{name}: nci_at_acquisition must be nil for a wholly owned subsidiary and above nil otherwise (this worksheet's scope requires positive NCI for partly owned subsidiaries; nil or negative proportionate-share NCI under AASB 3 para 19(b) and other equity components are outside scope)."
             ),
         );
     }

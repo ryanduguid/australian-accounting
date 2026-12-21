@@ -270,6 +270,10 @@ fn refusals_of_trial_balances_and_acquisitions() {
             "consolidation_eliminations.nci_invalid",
         ),
         (
+            edited(|v| v["subsidiaries"][0]["nci_at_acquisition"] = json!("0.00")),
+            "consolidation_eliminations.nci_invalid",
+        ),
+        (
             edited(|v| v["subsidiaries"][0]["ownership"] = json!("1.2")),
             "consolidation_eliminations.ownership_invalid",
         ),
@@ -278,6 +282,22 @@ fn refusals_of_trial_balances_and_acquisitions() {
             "consolidation_eliminations.item_invalid",
         ),
     ]);
+}
+
+#[test]
+fn nci_invalid_states_worksheet_scope_limit() {
+    let nci_err = api::evaluate_coded(
+        "consolidation-eliminations",
+        &edited(|v| v["subsidiaries"][0]["nci_at_acquisition"] = json!("0.00")),
+    )
+    .unwrap_err();
+    assert_eq!(nci_err.code, "consolidation_eliminations.nci_invalid");
+    assert!(
+        nci_err.message.contains("this worksheet's scope")
+            && nci_err.message.contains("AASB 3 para 19(b)"),
+        "{}",
+        nci_err.message
+    );
 }
 
 #[test]
