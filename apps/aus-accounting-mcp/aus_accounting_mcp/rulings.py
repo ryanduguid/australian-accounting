@@ -557,10 +557,11 @@ def census() -> dict[str, Any]:
     rows = 0
     for run in catalogue.runs.values():
         with run.rows_path.open(encoding="utf-8") as stream:
-            rows += sum(
-                catalogue.owner.get(_canonical(_string(json.loads(raw), "docid") or "")) == run.name
-                for raw in stream
-            )
+            for raw in stream:
+                row = json.loads(raw)
+                if not isinstance(row, dict):
+                    raise InputError("a rulings row is not a JSON object.")
+                rows += catalogue.owner.get(_canonical(_string(row, "docid") or "")) == run.name
     return {
         "runs": len(catalogue.runs),
         "documents": len(catalogue.owner),

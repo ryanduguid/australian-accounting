@@ -382,6 +382,9 @@ fn rulings_census_refuses_non_object_row_after_cache_hit() {
     set_time();
     let err = rulings::census(&ctx).unwrap_err();
     assert_eq!(err, "a rulings row is not a JSON object.");
+    let (ok, line) = crate::doctor::judged("AUS_ACCOUNTING_RULINGS_ROOT", Err(err));
+    assert!(!ok);
+    assert_eq!(line, "a rulings row is not a JSON object.");
 }
 
 #[test]

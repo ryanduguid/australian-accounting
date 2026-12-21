@@ -42,7 +42,7 @@ on an `ON_TIME` result. See [release status](#release-status-and-examples).
 
 The `australian-accounting` repository contains the maintained source. The `payday-super-check` command name remains; the `paydaysuper` import package is removed, and its functions are JSON stdin subcommands (see [JSON API](#json-api)). The last Python release, 0.2.3, remains on PyPI; the Rust 1.0.0 binary is unreleased.
 
-Built by Ryan Duguid, a provisional member of Chartered Accountants ANZ. Written independently, in his own time and on his own equipment.
+Built by Ryan Duguid, a provisional member of Chartered Accountants ANZ.
 
 No-install explainer: [When is payday super actually due](https://duguid.com.au/tools/payday-super/). From an AI coding agent, run the same engine through [aus-accounting-mcp](https://duguid.com.au/tools/australian-tax-ai-agents/).
 
@@ -63,7 +63,7 @@ which assumes full receipt as described above. Until the MCP server links this
 crate, the monorepo workspace installs Python checker 0.2.3 from PyPI for it.
 Check the installed engine version when comparing CLI and MCP results.
 
-The quick trial below pins release 0.1.7. The historical public evaluation
+The quick trial below pins release 0.2.3. The historical public evaluation
 stays pinned to 0.1.3. Neither is a claim about the latest release.
 Evidence packs are available from checker 0.1.4; 0.1.5 adds exported join warnings.
 The frozen PyPI 0.1.6 description still links release 0.1.4 and calls evidence
@@ -85,14 +85,14 @@ which agree that all 7 of its 2026-27 paydays are late.
 With [uv](https://docs.astral.sh/uv/) installed, [download the synthetic CSV](https://duguid.com.au/assets/examples/payday/timely_remittance_no_receipt.csv) as `timely_remittance_no_receipt.csv`. Open a terminal in that folder and run:
 
 ```bash
-uvx --from payday-super-checker==0.1.7 payday-super-check timely_remittance_no_receipt.csv --as-at 2026-08-20 --confirm-remittance-only -o payday-report.csv
+uvx --from payday-super-checker==0.2.3 payday-super-check timely_remittance_no_receipt.csv --as-at 2026-08-20 --confirm-remittance-only -o payday-report.csv
 ```
 
 The pinned PyPI package writes `payday-report.csv` in that folder, replacing that file if it exists. Expected result: one `AT_RISK` contribution, due `2026-08-17`, with exit 0. The $120 contribution was remitted on 14 August, but no fund receipt is recorded as at 20 August.
 
 `--confirm-remittance-only` acknowledges that gap; it does not prove timely receipt. Omit the flag to get the same verdict with exit 2 and a request to resolve or acknowledge the missing evidence. Obtain fund receipt evidence before closing the exception.
 
-The [recorded public evaluation](https://duguid.com.au/evaluate/payday-super-evidence/) uses release 0.1.3 and preserves its original commands and expected exit codes. This quick trial uses release 0.1.7.
+The [recorded public evaluation](https://duguid.com.au/evaluate/payday-super-evidence/) uses release 0.1.3 and preserves its original commands and expected exit codes. This quick trial uses release 0.2.3.
 
 ## Quick proof
 

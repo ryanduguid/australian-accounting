@@ -188,6 +188,8 @@ fn remainder_with_special_operands_and_impossible_divisions() {
 
 #[test]
 fn integral_powers_follow_libmpdec() {
+    assert_eq!(s(d("0").pow_integral(&d("3"))), "0");
+    assert_eq!(s(d("Infinity").pow_integral(&d("3"))), "Infinity");
     assert_eq!(s(d("0.001").pow_integral(&d("2"))), "0.000001");
     // A base of one keeps its places times the exponent, capped at prec - 1.
     assert_eq!(s(d("1.000").pow_integral(&d("3"))), "1.000000000");
@@ -195,6 +197,10 @@ fn integral_powers_follow_libmpdec() {
         s(d("1.0").pow_integral(&d("100"))),
         "1.000000000000000000000000000"
     );
+    assert_eq!(s(d("1").pow_integral(&d("3"))), "1");
+    // Certain underflow returns before multiplying; a later one ends the loop at zero.
+    assert_eq!(s(d("0.5").pow_integral(&d("1E10"))), "0E-1000026");
+    assert_eq!(s(d("0.001").pow_integral(&d("1000000"))), "0E-1000026");
     assert_eq!(s(d("1.5").pow_integral(&d("Infinity"))), "Infinity");
     assert_eq!(s(d("0.5").pow_integral(&d("Infinity"))), "0");
     assert_eq!(
