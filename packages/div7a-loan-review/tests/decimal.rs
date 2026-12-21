@@ -188,6 +188,8 @@ fn remainder_with_special_operands_and_impossible_divisions() {
 
 #[test]
 fn integral_powers_follow_libmpdec() {
+    assert_eq!(s(d("0").pow_integral(&d("3"))), "0");
+    assert_eq!(s(d("Infinity").pow_integral(&d("3"))), "Infinity");
     assert_eq!(s(d("0.001").pow_integral(&d("2"))), "0.000001");
     // A base of one keeps its places times the exponent, capped at prec - 1.
     assert_eq!(s(d("1.000").pow_integral(&d("3"))), "1.000000000");

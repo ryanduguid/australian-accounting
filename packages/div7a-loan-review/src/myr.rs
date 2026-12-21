@@ -198,9 +198,8 @@ pub fn minimum_yearly_repayment_amount(
 }
 
 /// The s 109E(6) formula for a positive rate and a positive whole term,
-/// multiplied through by (1 + r)^n: P x r + P x r / ((1 + r)^n - 1). That
-/// avoids 1 / (1 + r), which no precision holds exactly, so an amount on
-/// exactly half a cent stays there and rounds half up.
+/// multiplied through by (1 + r)^n to give P x r + P x r / ((1 + r)^n - 1).
+/// Rounding 1 / (1 + r) first can push a half cent just below the tie.
 fn formula(principal: &Decimal, rate: &Decimal, remaining_term: &Decimal) -> Calc<Decimal> {
     let raw = with_precision(FORMULA_PRECISION, || -> Calc<Decimal> {
         let one = d("1");

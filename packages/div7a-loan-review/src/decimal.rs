@@ -409,17 +409,19 @@ impl Decimal {
         Ok(rescale(self, 0, rounding))
     }
 
-    /// `self ** exponent` for a positive base and a positive, integral
+    /// `self ** exponent` for a non-negative base and a positive, integral
     /// exponent, as libmpdec's `mpd_qpow` computes it: the power-of-one and
     /// certain-underflow or overflow checks, then `_mpd_qpow_uint`'s left-to-right binary
     /// exponentiation at the context precision plus the exponent's integer
     /// digits plus 2, rounded half even, and one final rounding to the context.
     pub fn pow_integral(&self, exponent: &Decimal) -> Calc<Decimal> {
         let one = Decimal::from_int(1);
-        debug_assert!(!self.is_nan() && !self.negative && !self.is_zero());
+        debug_assert!(!self.is_nan() && !self.negative);
         debug_assert!(!exponent.is_nan() && !exponent.negative && !exponent.is_zero());
-        // The special operands, as `Decimal.__pow__` takes them first: an
-        // infinite base, a base of one, then an infinite exponent.
+        // Handle zero and infinite bases before considering the exponent.
+        if self.is_zero() {
+            return Ok(Decimal::from_int(0));
+        }
         if !self.is_finite() {
             return Ok(self.clone());
         }
