@@ -4,6 +4,8 @@
 
 """`aus-accounting-mcp doctor` says what is installed and exits non-zero on a broken folder."""
 
+import os
+
 import pytest
 
 import synthetic_corpus
@@ -329,6 +331,23 @@ def test_rulings_a_manifest_disagrees_with_are_broken(capsys, monkeypatch, tmp_p
 
     assert code == 1
     assert "has a malformed row" in out
+
+
+def test_a_validated_run_swapped_for_a_non_object_row_is_broken(capsys, monkeypatch, tmp_path):
+    synthetic_rulings.build(tmp_path)
+    monkeypatch.setenv("AUS_ACCOUNTING_RULINGS_ROOT", str(tmp_path))
+    assert run(capsys)[0] == 0
+    rows = next(tmp_path.glob("*/rulings.jsonl"))
+    held = rows.stat()
+    first, rest = rows.read_bytes().split(b"\n", 1)
+    # Same size and mtime, so the validated run is reused without parsing again.
+    rows.write_bytes(b"[]".ljust(len(first)) + b"\n" + rest)
+    os.utime(rows, ns=(held.st_atime_ns, held.st_mtime_ns))
+
+    code, out = run(capsys)
+
+    assert code == 1
+    assert "BROKEN" in out and "a rulings row is not a JSON object." in out
 
 
 def test_the_help_names_the_command(capsys):
