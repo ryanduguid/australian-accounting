@@ -1,17 +1,17 @@
 {
   "ato-benchmark-compare": 99,
-  "au-accounting": 94,
+  "au-accounting": 98,
   "au-tax-rates-data": 99,
   "aus-accounting-mcp": 99,
   "australian-tax-calculators": 99,
-  "div7a-loan-review": 92,
+  "div7a-loan-review": 99,
   "glama-badge-server": 100,
   "glama-badge-worker": 100,
-  "gst-review": 87,
-  "lodgeit-calculator-adapter": 82,
-  "lodgment-calendar": 99,
-  "payday-super-checker": 93,
+  "gst-review": 99,
+  "lodgeit-calculator-adapter": 99,
+  "lodgment-calendar": 100,
+  "payday-super-checker": 99,
   "solomons-sword": 99,
   "the-exchequer-tally": 99,
-  "the-wip-tally": 90
+  "the-wip-tally": 99
 }
