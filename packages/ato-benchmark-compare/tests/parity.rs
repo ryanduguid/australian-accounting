@@ -15,6 +15,10 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// The corpus with its shared strings put back in place.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive parity fixture corpus builder"
+)]
 fn corpus() -> Vec<Value> {
     let raw: Value =
         serde_json::from_str(include_str!("data/python-cases.json")).expect("corpus parses");
@@ -249,6 +253,7 @@ fn lf(bytes: &[u8]) -> String {
         .replace("\r\n", "\n")
 }
 
+#[expect(clippy::too_many_lines, reason = "cohesive parity fixture evaluator")]
 fn check(case: &Value) -> Option<String> {
     let expected = &case["expected"];
     if case["kind"] == "api" {

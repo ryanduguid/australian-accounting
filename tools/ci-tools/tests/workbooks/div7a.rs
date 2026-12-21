@@ -97,6 +97,10 @@ fn cached_values_were_calculated_by_desktop_excel() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven Division 7A workbook contract test"
+)]
 fn mixed_sample_matches_the_engine_line_by_line() {
     let book = open_workbook();
     let csv_text = std::fs::read_to_string(root().join("examples/sample_loans_mixed.csv")).unwrap();

@@ -423,6 +423,7 @@ impl Regex {
     }
 
     #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_lines, reason = "cohesive regex AST compiler")]
     fn repeat(
         &self,
         node: &Node,

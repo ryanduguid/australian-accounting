@@ -157,6 +157,7 @@ fn readable_jobs(text: &str) -> Result<Jobs, String> {
 }
 
 /// A job's name, if any, refusing properties the command reads as unknown.
+#[expect(clippy::too_many_lines, reason = "cohesive workflow job-name parser")]
 fn job_names(lines: &[String]) -> Result<Vec<String>, String> {
     let property = Regex::new(r"^    ([\w-]+):(.*)$").unwrap();
     let keys: Vec<_> = lines
@@ -319,6 +320,10 @@ fn each_ci_tools_build_installs_the_pinned_toolchain_first() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven workflow gate-wiring integration test"
+)]
 fn application_selection_wiring_preserves_required_guards() {
     assert_eq!(PATH_JOBS.len(), 5);
     let mut selections = vec![

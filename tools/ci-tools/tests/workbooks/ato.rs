@@ -72,6 +72,10 @@ struct BenchmarkRow {
     text_sha256: Option<String>,
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven ATO benchmark workbook contract test"
+)]
 fn expected_benchmark_rows() -> Vec<BenchmarkRow> {
     let page_keys = [
         "cost_of_sales_to_turnover",

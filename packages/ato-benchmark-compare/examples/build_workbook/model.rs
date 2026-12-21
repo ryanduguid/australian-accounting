@@ -350,6 +350,10 @@ fn protection_text(xf: Node) -> String {
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive benchmark model worksheet writer"
+)]
 fn styles(archive: &mut Archive) -> Result<Styles, String> {
     let xml = read_part(archive, "xl/styles.xml")?;
     let doc = Document::parse(&xml).map_err(|e| format!("styles: {e}"))?;
@@ -572,6 +576,10 @@ const VALIDATION_DEFAULTS: [(&str, &str); 9] = [
     ("errorTitle", ""),
 ];
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive benchmark model sheet layout builder"
+)]
 fn sheet_lines(
     archive: &mut Archive,
     name: &str,
@@ -944,6 +952,10 @@ fn workbook_lines(archive: &mut Archive, out: &mut Vec<String>) -> Result<(), St
     Ok(())
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive benchmark workbook summary builder"
+)]
 fn inventory_lines(archive: &mut Archive, out: &mut Vec<String>) -> Result<(), String> {
     let xml = read_part(archive, "[Content_Types].xml")?;
     let doc = Document::parse(&xml).map_err(|e| e.to_string())?;
@@ -1054,6 +1066,10 @@ mod tests {
         ListSource,
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "table-driven workbook model unit test"
+    )]
     fn sample(change: Change) -> Vec<u8> {
         let mut wb = Workbook::new();
         let ws = wb.add_worksheet().set_name("Register").unwrap();

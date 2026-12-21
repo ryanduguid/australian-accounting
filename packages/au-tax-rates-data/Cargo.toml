@@ -46,3 +46,8 @@ codegen-units = 1
 smoke = "validate"
 # src/pyos.rs has a cfg(windows) path that only the Windows run reaches.
 windows-coverage = true
+
+[lints.clippy]
+too_many_lines = "warn"
+ref_option = "warn"
+ref_option_ref = "warn"

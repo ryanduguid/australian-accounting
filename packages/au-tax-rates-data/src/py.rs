@@ -234,6 +234,10 @@ pub fn invalid_int_literal(base: u32, repr: &str) -> String {
 }
 
 /// `int(s, base)`; the error is the `ValueError` message.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CPython-compatible integer parser"
+)]
 pub fn parse_int(s: &str, base: u32) -> Result<BigInt, String> {
     let invalid = || invalid_int_literal(base, &repr_str(s));
     let text = number_text(s).ok_or_else(invalid)?;
@@ -290,6 +294,10 @@ pub fn parse_int(s: &str, base: u32) -> Result<BigInt, String> {
 }
 
 /// `float(s)`; the error is the `ValueError` message.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CPython-compatible float parser"
+)]
 pub fn parse_float(s: &str) -> Result<f64, String> {
     let invalid = || format!("could not convert string to float: {}", repr_str(s));
     let text = number_text(s).ok_or_else(invalid)?;

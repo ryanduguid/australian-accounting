@@ -33,6 +33,10 @@ struct BankLine<'a> {
 pub fn review(input: &Value) -> Result<Value> {
     crate::decimal::with_precision(40, || review_inner(input))
 }
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive GST coding review orchestrator"
+)]
 fn review_inner(input: &Value) -> Result<Value> {
     let window_value = input.get("match_window_days").cloned().unwrap_or(json!(3));
     let window = window_value
@@ -220,6 +224,10 @@ fn matching(lines: &[BankLine<'_>], window: i64) -> Result<BTreeMap<String, Stri
     }
     Ok(matched)
 }
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive GST coding state transition handler"
+)]
 fn state(
     line: &BankLine<'_>,
     registration: &Registration,

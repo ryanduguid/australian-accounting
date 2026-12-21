@@ -229,6 +229,10 @@ impl<'a> Reader<'a> {
     }
 
     /// `parse_process_char` for the excel dialect.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive RFC-4180/CPython CSV state machine"
+    )]
     fn process(&mut self, input: Input) -> Result<(), ReadError> {
         let newline = matches!(input, Input::Char('\n' | '\r'));
         if self.state == State::StartRecord {

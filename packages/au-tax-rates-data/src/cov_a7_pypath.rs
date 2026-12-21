@@ -216,6 +216,10 @@ fn windows_symlink_loops_makedirs_and_json_call_depth_match_cpython() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven Windows path parity test"
+)]
 fn nonstrict_error_and_verbatim_prefix_stripping_match_ntpath() {
     let disallowed = |_: &str| Err(std::io::Error::from_raw_os_error(1117));
     let err = final_path_name_nonstrict_with("C:\\io", disallowed, str::to_string).unwrap_err();

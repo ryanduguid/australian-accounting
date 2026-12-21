@@ -758,6 +758,10 @@ impl Parsed {
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CLI top-level argument parser"
+)]
 fn parse(prog: &str, args: &[String]) -> Result<Parsed, Exit> {
     let main_flags = ["-h", "--help", "--version"];
     let mut extras: Vec<String> = Vec::new();
@@ -827,6 +831,10 @@ enum Pattern {
 /// A subparser's `_parse_known_args`: options and at most one positional;
 /// positionals follow Python 3.15 (the first `--` marks the rest as
 /// positional and is removed from the span that consumes it).
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CLI subcommand argument parser"
+)]
 fn parse_command(
     prog: &str,
     command: &'static Command,
@@ -1098,6 +1106,7 @@ fn cmd_buckets(s: &mut Streams) -> Result<i32, Failure> {
     Ok(EXIT_OK)
 }
 
+#[expect(clippy::too_many_lines, reason = "cohesive map subcommand handler")]
 fn cmd_map(parsed: &Parsed, s: &mut Streams) -> Result<i32, Failure> {
     let out = PyPath::new(parsed.get("out").unwrap_or(""));
     let source_path = parsed.get("profit_and_loss").unwrap_or("");
@@ -1163,6 +1172,7 @@ fn cmd_map(parsed: &Parsed, s: &mut Streams) -> Result<i32, Failure> {
     Ok(EXIT_OK)
 }
 
+#[expect(clippy::too_many_lines, reason = "cohesive compare subcommand handler")]
 fn cmd_compare(parsed: &Parsed, s: &mut Streams) -> Result<i32, Failure> {
     let data = load(parsed)?;
     let bt = data.get(parsed.get("industry").unwrap_or(""))?;
