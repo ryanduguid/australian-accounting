@@ -288,6 +288,10 @@ fn a_company_gets_no_discount() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refuses_bad_facts() {
     let base = katrina("Coin B", "6000.00");
     let with = |path: &[&str], value: Value| {

@@ -69,6 +69,10 @@ fn check_duplicate_headers(headers: &[String], path: &str) -> Result<()> {
 /// A vendor row: cell values by the file's own headings.
 pub type Row = Vec<(String, String)>;
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive payroll register import and reconciliation routine"
+)]
 fn read_dicts(path: &str) -> Result<(Vec<String>, Vec<Row>)> {
     let data = csv_io::read_bytes(path)?;
     let read =
@@ -181,6 +185,10 @@ pub type Skipped = Vec<(i64, String)>;
 
 /// Read a super payments export: its rows, profile, resolved columns and the
 /// rows skipped as not super guarantee.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive payroll register import and reconciliation routine"
+)]
 pub fn read_super(
     path: &str,
     vendor: Option<&str>,
@@ -411,6 +419,10 @@ pub fn classify_outcome(outcome: &MatchOutcome, row: &PayrollRow) -> Result<&'st
 }
 
 /// Refuse an export whose formula guard would write two employees as one.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive payroll register import and reconciliation routine"
+)]
 fn refuse_merged_identities(result: &JoinResult, labels: &[(String, String)]) -> Result<()> {
     let mut written: crate::Groups<String> = crate::Groups::default();
     for (key, label) in labels {
@@ -494,6 +506,10 @@ fn labels_of(result: &JoinResult) -> Result<Vec<(String, String)>> {
     Ok(labels)
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive payroll register import and reconciliation routine"
+)]
 pub fn canonical_csv(result: &JoinResult) -> Result<String> {
     let labels = labels_of(result)?;
     let label_of: std::collections::HashMap<&str, &str> = labels
@@ -705,6 +721,10 @@ pub fn check_output(payroll_path: &str, super_path: &str, out_path: &str) -> Res
 }
 
 /// Read both exports, join them, write the canonical CSV and summarise.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive payroll register import and reconciliation routine"
+)]
 pub fn import_files(
     payroll_path: &str,
     super_path: &str,

@@ -281,6 +281,10 @@ impl Parser<'_> {
         node
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive Python compatibility parser preserving exact behaviour"
+    )]
     fn atom(&mut self) -> Node {
         match self.next() {
             '(' => {
@@ -518,6 +522,10 @@ impl Regex {
     }
 
     #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive Python compatibility parser preserving exact behaviour"
+    )]
     fn repeat(
         &self,
         node: &Node,

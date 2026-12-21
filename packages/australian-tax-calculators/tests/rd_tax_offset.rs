@@ -92,6 +92,10 @@ fn company_v_grant() {
 /// before and after its repayment: (year, notional deductions, clawback,
 /// starting offset, adjusted offset, deduction amount, amount included).
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn the_atos_refundable_clawback_examples() {
     let examples = [
         (

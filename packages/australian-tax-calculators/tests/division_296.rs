@@ -302,6 +302,10 @@ fn each_exception_means_no_tax() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn out_of_scope_and_malformed_input_is_refused() {
     for (overrides, code) in [
         (json!({"year": "2027-28"}), "period.unsupported"),

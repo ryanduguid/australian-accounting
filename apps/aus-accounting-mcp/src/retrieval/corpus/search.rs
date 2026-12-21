@@ -17,13 +17,13 @@ fn in_force(input: &Value, row: &Value) -> bool {
     input["in_force_only"] == false || row["version_is_current"] != false
 }
 
-fn rate_scope(input: &Value, row: &Value, filter: &[String], year: &Option<String>) -> bool {
+fn rate_scope(input: &Value, row: &Value, filter: &[String], year: Option<&str>) -> bool {
     in_force(input, row)
         && holds(row, &["topic"], filter)
-        && year.as_ref().is_none_or(|wanted| {
+        && year.is_none_or(|wanted| {
             row["years"]
                 .as_array()
-                .is_some_and(|years| years.iter().any(|v| py::casefold(&py_string(v)) == *wanted))
+                .is_some_and(|years| years.iter().any(|v| py::casefold(&py_string(v)) == wanted))
         })
 }
 
@@ -80,7 +80,7 @@ fn search_rates(prepared: Prepared<'_>) -> Result<Value, String> {
         .map(|s| s.trim_matches(py::is_space))
         .filter(|s| !s.is_empty())
         .map(py::casefold);
-    let scope = |row: &Value| rate_scope(prepared.input, row, &prepared.filter, &year);
+    let scope = |row: &Value| rate_scope(prepared.input, row, &prepared.filter, year.as_deref());
     let build = |_: &Path, row: &Value| Ok(rate(row, prepared.cap));
     search_rows(Search {
         context: prepared.context,

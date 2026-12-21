@@ -1215,6 +1215,10 @@ const YEARS_2017_TO_2027: &[&str] = &[
 ];
 
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive worksheet metadata and schema catalogue table"
+)]
 fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
     Some(match kind {
         // The GST rate (GST Act s 9-70) has no year; the years are those read.
@@ -1706,6 +1710,10 @@ pub fn source_review(kind: &str) -> (&'static str, &'static str) {
 }
 
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive worksheet metadata and schema catalogue table"
+)]
 fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
     Some(match kind {
         "gst" => ("2026-09-10", "GST fast facts: Charging GST"),
@@ -2415,6 +2423,10 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
 
 /// `LIBRARY_EVIDENCE[kind]`: document, paragraphs, reviewed, checked.
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive worksheet metadata and schema catalogue table"
+)]
 pub fn library_evidence(kind: &str) -> [(&'static str, &'static str); 4] {
     let (document, paragraphs, reviewed, checked) = match kind {
         "long_service_leave" => (
@@ -3198,6 +3210,10 @@ pub fn library_evidence(kind: &str) -> [(&'static str, &'static str); 4] {
 
 /// Inputs a worksheet takes but does not require, with their units.
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive worksheet metadata and schema catalogue table"
+)]
 pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
     match kind {
         "gst_error_correction" => vec![(
@@ -5850,6 +5866,10 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
 
 /// `INPUT_UNITS[kind]`, in the Python dict's order.
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive worksheet metadata and schema catalogue table"
+)]
 pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
     let payg = [
         (
@@ -8100,6 +8120,10 @@ pub enum Example {
 
 /// `EXAMPLES[kind]`, in the Python dict's order.
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive worksheet metadata and schema catalogue table"
+)]
 pub fn examples(kind: &str) -> Vec<(&'static str, Example)> {
     use Example::{Flag, Json, Text, Whole};
     match kind {

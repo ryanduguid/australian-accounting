@@ -125,6 +125,10 @@ fn in_cents(amount: &str) -> i128 {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn the_excluded_and_assessable_amounts_add_up_to_the_annuity() {
     // Each deductible amount is a half cent, or a hair above one, so the
     // excluded amount rounds up and the assessable amount is the rest.
@@ -343,6 +347,10 @@ fn shared(annuity: &str, total: &str, price: &str, years: &str) -> Value {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn a_relevant_number_is_capped_at_10_places_and_27_digits() {
     // At the edge: 10 places, $963.915 as at 8 years, so $963.92.
     let ten = run(&shared("4000.00", "18000.00", "34700.94", "8.0000000000"));

@@ -84,12 +84,7 @@ pub(super) fn read_row(context: &Context, id: &str) -> Result<(PathBuf, Value), 
 
 type AgreedRows = (Value, Vec<Value>, Vec<Value>, Option<Value>);
 
-fn agreed_rows(
-    path: &Path,
-    id: &str,
-    near: usize,
-    on: &Option<String>,
-) -> Result<AgreedRows, String> {
+fn agreed_rows(path: &Path, id: &str, near: usize, on: Option<&str>) -> Result<AgreedRows, String> {
     let (found, before, after) = around(path, id, near)?;
     let found = found.ok_or("No section with that row_id in the configured corpus.")?;
     // With `on`, each row returned must agree with its title's first row, as `agreeing`
@@ -146,7 +141,7 @@ fn opened_text(
 }
 
 // Each neighbour shares the cited row's standing, as checked above.
-fn neighbour_sections(rows: &[Value], search_cap: usize, standing: &Option<Value>) -> Vec<Value> {
+fn neighbour_sections(rows: &[Value], search_cap: usize, standing: Option<&Value>) -> Vec<Value> {
     rows.iter()
         .map(|r| {
             let mut value = section(r, search_cap);
@@ -164,7 +159,7 @@ pub(super) fn read(context: &Context, input: &Value) -> Result<Value, String> {
     let (root, path) = section_path(context, id)?;
     let near = input["neighbours"].as_u64().unwrap() as usize;
     let start = input["start"].as_u64().unwrap() as usize;
-    let (mut found, before, after, standing) = agreed_rows(&path, id, near, &on)?;
+    let (mut found, before, after, standing) = agreed_rows(&path, id, near, on.as_deref())?;
     let cap = context.limit("READ_TEXT_CHARS", 12000);
     if let Some(standing) = standing.as_ref().filter(|s| s["status"] != as_at::CAPTURED) {
         let withheld = 1 + before.len() + after.len();
@@ -172,8 +167,8 @@ pub(super) fn read(context: &Context, input: &Value) -> Result<Value, String> {
     }
     let (mut selected, total, end) = opened_text(&mut found, start, cap)?;
     let search_cap = context.limit("SEARCH_TEXT_CHARS", 1200);
-    let before = neighbour_sections(&before, search_cap, &standing);
-    let after = neighbour_sections(&after, search_cap, &standing);
+    let before = neighbour_sections(&before, search_cap, standing.as_ref());
+    let after = neighbour_sections(&after, search_cap, standing.as_ref());
     let mut notice = policy("NOTICE").to_owned();
     if let Some(standing) = standing {
         selected["as_at"] = standing;

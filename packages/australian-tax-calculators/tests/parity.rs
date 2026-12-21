@@ -245,6 +245,10 @@ fn without_new_kinds(command: &str, mut actual: Value) -> Value {
 
 /// Applies the source-record divergences CHANGELOG.md documents to a frozen
 /// Python result; the frozen corpus itself is never edited.
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven parity test preserving end-to-end fixture assertions"
+)]
 fn adapt(command: &str, input: &Value, mut expected: Value) -> Value {
     // Preserve the frozen version and check the current release's reply version.
     if let Some(version) = expected.pointer_mut("/ok/engine_version") {
@@ -350,6 +354,10 @@ fn adapt(command: &str, input: &Value, mut expected: Value) -> Value {
 /// coefficients for payments from 1 July 2024 to 30 June 2026, and quarterly
 /// pays, scale 4, tax offsets, the Medicare levy adjustment and the additional
 /// amounts for 53 or 27 pays (CHANGELOG.md).
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven parity test preserving end-to-end fixture assertions"
+)]
 fn adapt_payg(command: &str, input: &Value, expected: &mut Value) {
     let old_scope = "One regular weekly, fortnightly or monthly payment of salary or wages made from 1 July 2026 to a payee who gave a TFN, on scale 1, 2, 3, 5 or 6 as the operator established from the payee's declarations. Earnings include allowances subject to withholding. Excludes scale 4, tax offsets, Medicare levy adjustments, study and training support loans, extra amounts for 53 or 27 pays, quarterly and bi-monthly pays, back payments, bonuses, termination and other schedules.";
     let new_scope = "One regular weekly, fortnightly, monthly or quarterly payment of salary or wages made from 1 July 2024, in the income year given, on the scale the operator established from the payee's declarations: 1, 2, 3, 5 or 6 for a payee who gave a TFN, or 4 for one who did not, as a resident or foreign resident. The year selects the Schedule 1 coefficients and rules for payments made in it. Earnings include allowances subject to withholding. When given, the yearly tax offsets claimed on a Withholding declaration reduce scales 2, 5 and 6, the Medicare levy adjustment claimed on a Medicare levy variation declaration for a spouse or dependent children reduces scales 2 and 6, and the additional amount a payee asks for in a year of 53 weekly or 27 fortnightly pays is added. Reductions that exceed the amount withheld before them are refused. Excludes a Medicare levy variation that increases withholding, study and training support loans, bi-monthly, daily and casual pays, back payments, bonuses, termination and other schedules.";
@@ -422,6 +430,10 @@ fn adapt_payg(command: &str, input: &Value, expected: &mut Value) {
 
 /// `study-loan-withholding` also accepts 2025-26 pays from 24 September 2025,
 /// with the Schedule 8 coefficients of F2025L01016 (CHANGELOG.md).
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven parity test preserving end-to-end fixture assertions"
+)]
 fn adapt_study_loan_withholding(command: &str, input: &Value, expected: &mut Value) {
     let old_scope = "One regular weekly, fortnightly or monthly payment of salary or wages made from 1 July 2026 to a payee who gave a TFN declaration or withholding declaration saying they have a study and training support loan debt, on scale 1, 2, 3, 5 or 6 as the operator established. Scale 1 uses the Schedule 8 component for a payee who did not claim the tax-free threshold; scales 2, 3, 5 and 6 use the one for a payee who claimed it or is a foreign resident. Earnings include allowances subject to withholding. The result is the Schedule 1 amount plus the Schedule 8 component, each rounded to the dollar; the ATO's combined coefficients can differ by a dollar and it accepts either method. Excludes scale 4, a Medicare levy variation for a spouse or dependants, tax offsets, extra amounts for 53 or 27 pays, quarterly pays, lump sum termination payments, back payments, bonuses and other schedules.";
     let new_scope = "One regular weekly, fortnightly, monthly or quarterly payment of salary or wages made from 24 September 2025, in the income year given, to a payee who gave a TFN declaration or withholding declaration saying they have a study and training support loan debt, on scale 1, 2, 3, 5 or 6 as the operator established. The year selects the Schedule 1 coefficients and the Schedule 8 component coefficients for payments made in it; a 2025-26 payment needs its pay date, because the Schedule 8 coefficients of F2025L01016 apply from 24 September 2025. Scale 1 uses the Schedule 8 component for a payee who did not claim the tax-free threshold; scales 2, 3, 5 and 6 use the one for a payee who claimed it or is a foreign resident. Earnings include allowances subject to withholding. The result is the Schedule 1 amount plus the Schedule 8 component, each rounded to the dollar; the ATO's combined coefficients can differ by a dollar and it accepts either method. Excludes 2025-26 payments made before 24 September 2025, scale 4, a Medicare levy variation for a spouse or dependants, tax offsets, extra amounts for 53 or 27 pays, lump sum termination payments, back payments, bonuses and other schedules.";
@@ -577,6 +589,10 @@ fn adapt_statutory_gross_up(input: &Value, amounts: &mut Value) {
 /// applies to 2025-26 and later years, and cites that Act; it also takes the
 /// optional SAPTO and family inputs, so its scope, sources and evidence name
 /// them (CHANGELOG.md). Without those inputs every result is the frozen one.
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven parity test preserving end-to-end fixture assertions"
+)]
 fn adapt_medicare(command: &str, input: &Value, expected: &mut Value) {
     let added = [
         "https://www.legislation.gov.au/C2026A00058/asmade/text",
@@ -916,6 +932,10 @@ fn with_plain_decimal(captured: &Value) -> Value {
 /// Replays every captured call from the Python 0.2.0 tests and differential
 /// generator, comparing serialised JSON so key order must match too.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven parity test preserving end-to-end fixture assertions"
+)]
 fn python_api_corpus_matches() {
     let corpus: Vec<Value> =
         serde_json::from_str(include_str!("data/python-api.json")).expect("corpus parses");

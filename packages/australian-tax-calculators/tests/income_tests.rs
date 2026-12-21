@@ -430,6 +430,10 @@ fn exempt_foreign_employment_income_warns_about_the_surcharge_page() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals() {
     let base = || input("2025-26", christina());
     let mut missing = base();

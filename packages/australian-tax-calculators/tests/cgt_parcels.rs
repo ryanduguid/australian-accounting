@@ -439,6 +439,10 @@ fn malformed_lists_and_selections_say_what_is_wrong() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals_name_what_is_out_of_scope_or_wrong() {
     let base = || boris("selected");
     let with = |edit: &dyn Fn(&mut Value)| {

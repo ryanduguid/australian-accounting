@@ -83,6 +83,10 @@ fn cdd_base() -> Value {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn country_risk_matches_austrac_examples_and_conditional_s32d_notice() {
     for (score, band) in [
         ("0", "low"),
@@ -198,6 +202,10 @@ fn country_risk_refuses_invalid_scores_extraneous_and_duplicate_fields() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn beneficial_ownership_traces_exact_scaled_chains_control_and_s6_7_exemptions() {
     // 50% x 50% = 25.00% exactly meets s 5(a).
     let res = run(&bo_body_base(json!([["50", "50"]])));
@@ -344,6 +352,10 @@ fn beneficial_ownership_refuses_malformed_and_inconsistent_inputs() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn cdd_review_evaluates_statutory_tiers_triggers_and_s1_s3_s4_s6_regressions() {
     // Low risk + simplified policy in place -> simplified_permitted, 36 months.
     let res = run(&cdd_base());
@@ -549,6 +561,10 @@ fn cdd_review_evaluates_statutory_tiers_triggers_and_s1_s3_s4_s6_regressions() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn cdd_review_scope_and_top_level_refuse_invalid_and_inconsistent_inputs() {
     // S9 regression: catalogue scope states business-relationship prerequisite and excludes occasional-only.
     let cat = api::evaluate("worksheet-catalogue", &json!({})).unwrap();

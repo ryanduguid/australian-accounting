@@ -111,6 +111,10 @@ fn written_off(overrides: Value) -> bool {
 
 /// Each limit is a cost that must be less than it.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn each_small_business_limit_by_date_of_first_use() {
     for (year, acquired, used, limit, below, at) in [
         // IT(TP)A s 328-180(4A): first used 12 March 2020 to 30 June 2021.

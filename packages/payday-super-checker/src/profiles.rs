@@ -160,6 +160,10 @@ fn mapped(columns: &[(String, Vec<String>)], column: &Raw) -> bool {
 }
 
 /// Python's `_build`, with its checks in its order.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive payroll register import and reconciliation routine"
+)]
 fn build(raw: &Raw, file: &str) -> Result<Profile> {
     let role = require(raw, "role", file, "str", str_of)?;
     if !ROLES.contains(&role.as_str()) {
@@ -430,6 +434,10 @@ fn vendor_stem(vendor: &str, profiles: &[Profile]) -> Option<String> {
     None
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive payroll register import and reconciliation routine"
+)]
 pub fn detect(headers: &[String], role: &str, vendor: Option<&str>) -> Result<Profile> {
     let profiles = load_profiles(Some(role))?;
     if let Some(vendor) = vendor {

@@ -89,6 +89,10 @@ fn eligible_pensioners_and_a_full_year() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals() {
     for months in [
         json!(0),

@@ -220,6 +220,10 @@ fn read_bytes(path: &PyPath) -> Result<Vec<u8>, OsError> {
 }
 
 /// `load(name, directory=directory)`.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive HTTP adapter contract and transport handler"
+)]
 pub fn load(name: &str, directory: Option<&PyPath>) -> R<Contract> {
     let path = directory
         .cloned()
@@ -501,6 +505,10 @@ fn check_calculator_routes(calculators: &Json, document: &Json) -> R<Vec<S>> {
 
 /// `compare(contract, live_listing)`: the differences between a reviewed
 /// snapshot and a live discovery response, as findings. It decides nothing.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive HTTP adapter contract and transport handler"
+)]
 pub fn compare(contract: &Contract, live_listing: &[Json]) -> R<Vec<S>> {
     let mut findings: Vec<S> = Vec::new();
     // A calc_uri listed twice is drift whatever the two entries say.

@@ -109,6 +109,10 @@ fn period_interest(period: &Period, rate: &Decimal, days_in_year: i64) -> Calc<D
 
 /// Work out one year of income for the `rollforward` command. Every refusal is
 /// an `Err` with the reason, as for the bare s 109E(6) formula.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn rollforward(v: &Value) -> Result<Value, String> {
     let Some(input) = v.as_object() else {
         return Err("input must be a JSON object".into());
@@ -203,6 +207,10 @@ fn bounds(year: YearOfIncome) -> (i64, i64) {
 
 /// The arithmetic, apart from reading the input, so the ATO's worked example
 /// (a year outside the frozen table) can be run with its own rate.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn compute(
     year: YearOfIncome,
     made: YearOfIncome,
@@ -397,6 +405,10 @@ mod tests {
     /// 2014-15 benchmark of 5.95%. The ATO gives $745.79 + $2,438.68 +
     /// $245.17 = $3,430 'rounded to the nearest dollar' and $50,430 not repaid.
     #[test]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "table-driven integration test covering statutory and boundary cases"
+    )]
     fn the_atos_worked_example() {
         let year = YearOfIncome::new(2014).unwrap();
         let made = YearOfIncome::new(2013).unwrap();
@@ -458,6 +470,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "table-driven integration test covering statutory and boundary cases"
+    )]
     fn it_refuses_what_it_cannot_work_out() {
         let base = json!({"year_of_income": "2026-27", "year_loan_made": "2025-26",
             "balance_at_start_of_year": "1000.00", "repayments": []});

@@ -21,6 +21,10 @@ fn money(value: &Decimal) -> String {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn the_engine_matches_the_frozen_workbook_sample() {
     let frozen: Value =
         serde_json::from_str(include_str!("data/workbook-sample.json")).expect("frozen sample");

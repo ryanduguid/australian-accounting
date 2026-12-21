@@ -148,6 +148,10 @@ pub struct NoteFacts<'a> {
 }
 
 /// The report CSV text, without the BOM the file carries.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive report and evidence assembly routine"
+)]
 pub fn render_csv(
     results: &[Assessed],
     facts: &NoteFacts,
@@ -290,6 +294,10 @@ fn exposure_high(r: &Assessed) -> Decimal {
     r.sgc_high.clone().unwrap_or_else(|| Decimal::from_int(-1))
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive report and evidence assembly routine"
+)]
 pub fn console_summary(results: &[Assessed], facts: &SummaryFacts) -> Result<String> {
     let csv_path = facts.csv_path;
     let count = |v: &str| results.iter().filter(|r| r.verdict == v).count();

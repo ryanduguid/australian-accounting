@@ -491,6 +491,10 @@ fn the_case_file_falls_back_to_the_source_checkout_path() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn the_local_side_carries_only_the_figures_the_engine_produced() {
     // Python monkeypatches `minimum_yearly_repayment` to return a figureless
     // UNKNOWN result. Rust has no seam there, so the nearest contract uses a

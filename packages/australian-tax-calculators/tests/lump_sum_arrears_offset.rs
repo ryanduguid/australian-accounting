@@ -326,6 +326,10 @@ type PublishedYear = (&'static str, [(i64, i64); 3], [&'static str; 4]);
 /// start of each band above the first, and each band's rate; 2014-15 to
 /// 2016-17 add the 2% levy above $180,000, which the ATO's tables leave out.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn the_earlier_years_rates_are_the_atos() {
     let published: [PublishedYear; 12] = [
         (
@@ -427,6 +431,10 @@ fn the_earlier_years_rates_are_the_atos() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals() {
     let recent = json!({"year": "2023-24", "arrears": "3000", "taxable_income": "30000"});
     let base = input("2025-26", "30000", "0", json!([recent]));

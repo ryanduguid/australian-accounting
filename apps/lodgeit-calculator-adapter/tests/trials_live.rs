@@ -529,6 +529,10 @@ fn each_completed_response_is_on_disk_at_the_next_pause() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn the_committed_record_keeps_its_schema_and_says_how_it_differs_from_the_writer() {
     let committed = pyjson::loads_standard(COMMITTED).expect("the record is JSON");
     let mut writer: Vec<String> = keys(

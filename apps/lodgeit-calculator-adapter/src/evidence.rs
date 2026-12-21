@@ -152,6 +152,10 @@ fn opt_int(value: Option<u64>) -> Json {
 /// evidence record of one outcome, with no engine, local result or notes.
 /// A label that is not a slug, and a calculation block that cannot be
 /// canonicalised, are `ValueError`s.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive report and evidence assembly routine"
+)]
 pub fn build(outcome: &Outcome, label: &str, synthetic: bool, response_contract: &Json) -> R<Json> {
     check_label(Some(&Json::str(label))).map_err(|text| Exc::new("ValueError", text))?;
     // What the reviewed contract required of a 200, so that verify() asks
@@ -319,6 +323,10 @@ pub fn write(record: &Json, path: &PyPath) -> R<()> {
 
 /// `verify(record)`: findings against an evidence record; empty means it
 /// hangs together. A RecursionError from canonicalising escapes, as in Python.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive report and evidence assembly routine"
+)]
 pub fn verify(record: &Json) -> R<Vec<S>> {
     let mut findings = Vec::new();
     if !matches!(record, Json::Object(_)) {

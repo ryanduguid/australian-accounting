@@ -264,6 +264,10 @@ fn the_transfer_starts_when_the_own_offset_falls_below_the_base() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn transfer_checks_transferor_eligibility_and_exempt_pension_income() {
     // Missing spouse_sapto_eligible: refuse rather than assuming eligibility.
     assert_eq!(

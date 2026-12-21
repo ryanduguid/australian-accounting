@@ -160,6 +160,10 @@ impl AdapterConfig {
     /// does not allow, on the URL itself and before resolution. A host is
     /// compared literally against the allowlist. `urlsplit`'s own
     /// `ValueError` propagates, as Python let it.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive HTTP adapter contract and transport handler"
+    )]
     pub fn check_url(&self, url: &str, require_route: bool) -> R<()> {
         let refused = |text: String| Err(refuse(DISALLOWED_TARGET, format!("{url}: {text}")));
         let parts =

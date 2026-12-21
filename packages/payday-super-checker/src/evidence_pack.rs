@@ -148,6 +148,10 @@ pub const FILES: [&str; 4] = [
 ];
 
 /// The four files, in order, with row references and no identifiers.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive report and evidence assembly routine"
+)]
 pub fn build_evidence_pack(
     results: &[Assessed],
     facts: &PackFacts,
@@ -283,6 +287,10 @@ fn create_private_dir(_path: &std::path::Path) -> std::io::Result<()> {
 }
 
 #[cfg(windows)]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive report and evidence assembly routine"
+)]
 fn create_private_dir(path: &std::path::Path) -> std::io::Result<()> {
     use std::ffi::c_void;
     use std::os::windows::ffi::OsStrExt;

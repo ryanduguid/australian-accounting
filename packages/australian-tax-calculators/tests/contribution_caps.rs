@@ -236,6 +236,10 @@ fn chain() -> Value {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn a_6_year_chain_lapses_the_oldest_amount_unused() {
     let result = run(&input("2025-26", "450000", "30000", chain()));
     for (key, value) in [
@@ -365,6 +369,10 @@ fn an_earlier_year_over_its_cap_at_500000_applies_nothing() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn each_refusal_names_what_is_missing() {
     let sam = || input("2024-25", "450000", "30000", earlier(&SAM));
     let code = |facts: Value| refused(&facts).0;
@@ -550,6 +558,10 @@ fn bring_forward_is_named_only_when_the_contributions_trigger_it() {
 /// below-cap floor, carry-forward preservation, by-year proposal interaction
 /// and refusals.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn payday_super_transitional_july_2026_relief() {
     // Plain mode: statutory s 291-25(2) example ($40,000 / $10,000 -> $7,500 disregarded).
     let plain = json!({

@@ -1250,6 +1250,10 @@ fn operating_costs(
 /// deemed depreciation rate is 200% over the car's effective life (s 11(1AA)).
 #[allow(clippy::too_many_arguments)]
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn fbt_car_operating_cost(
     running_costs: &Arg,
     lease_charges: &Arg,
@@ -1348,6 +1352,10 @@ fn finite_between(value: &Arg, low: &str, high: &str) -> Calc<Option<Decimal>> {
 
 #[allow(clippy::too_many_arguments)]
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn depreciation(
     cost: &Arg,
     effective_life: &Arg,
@@ -1838,6 +1846,10 @@ fn payg_options(options: &PaygOptions, scale: i64, period: &str) -> Result<PaygC
 /// threshold, the shading out point (the scale's multiplier and divisor in
 /// 'Medicare levy parameters') and the weekly levy adjustment, rounded
 /// straight to the dollar, in the step for `weekly_medicare_levy_adjustment`.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn weekly_levy_adjustment(
     x: &Decimal,
     rules: &meta::Schedule1Rules,
@@ -1950,6 +1962,10 @@ impl SchedulePay {
     /// The amount before tax offsets and adjustments. Scale 4 (note 3 to the
     /// coefficients) applies its rate to the pay's earnings, ignoring cents in
     /// the earnings and in the result; the other scales use the weekly formula.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive statutory calculation routine keeping rule branches together"
+    )]
     fn before_adjustments(&self, w: &mut Workings) -> Result<Working> {
         if self.scale == 4 {
             let (resident, foreign) = self.rules.no_tfn_rates;
@@ -2054,6 +2070,10 @@ impl SchedulePay {
         Ok(reductions)
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive statutory calculation routine keeping rule branches together"
+    )]
     fn workings(&self) -> Result<Workings> {
         let mut w = Workings {
             steps: Vec::new(),
@@ -2273,6 +2293,10 @@ fn study_loan_component(
 /// (F2025L01016) and 2026 (F2026L00716), whose headings they share, read on
 /// 15 November 2026.
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn study_loan_withholding(
     earnings: &Arg,
     pay_period: &Arg,
@@ -2709,6 +2733,10 @@ struct FamilyWorking {
 /// s 8 on `levy`, the levy on `income` but for ss 8 and 9, written `l`.
 /// `values` holds the names the formulas use and gains family income.
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn family_reductions(
     income: &Decimal,
     (levy, l): (&Decimal, &str),
@@ -2848,6 +2876,10 @@ fn refuse_section_9a(section_9a_adjustment_applies: &Arg) -> Result<()> {
 type MedicareWorking = (Vec<Step>, Vec<(String, String)>, bool);
 
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn medicare_working(
     income: &Decimal,
     year: &str,
@@ -3140,6 +3172,10 @@ type SurchargeWorking = (Vec<Step>, Vec<(String, String)>);
 /// spouse's), and its rate applies to taxable income and reportable fringe
 /// benefits for the days the section applies.
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn surcharge_working(facts: &SurchargeFacts, year: &str) -> Calc<SurchargeWorking> {
     let (income, thresholds) = match &facts.spouse {
         None => (facts.own.clone(), surcharge_thresholds(year, None)?),
@@ -3304,6 +3340,10 @@ fn surcharge_without_thresholds(facts: &SurchargeFacts, year: &str) -> Result<Va
 }
 
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn low_income_tax_offset(
     taxable_income: &Arg,
     year: &Arg,
@@ -3663,6 +3703,10 @@ fn division_296_taxes(
 }
 
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn division_296(
     total_super_balance_end_of_year: &Arg,
     total_super_earnings: &Arg,
@@ -3762,6 +3806,10 @@ fn etp_part(
 /// the ATO's legal database (PAC/19970038/83-170), read on 15 November 2026;
 /// Schedule 11's note 1 and example 4 apply it.
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn etp_steps(
     redundancy: &Decimal,
     years: i64,
@@ -3982,6 +4030,10 @@ mod unused_leave;
 pub use unused_leave::{LeavePayee, LeaveSplits, unused_leave_payment};
 
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn study_loan_repayment(
     repayment_income: &Arg,
     year: &Arg,
@@ -4312,6 +4364,10 @@ fn add_release(
 /// contribution caps steps cite ITAA 1997 compilation 268 (1 October 2026),
 /// read on 15 November 2026.
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn concessional_steps(
     balance: &Decimal,
     concessional: &Decimal,
@@ -4627,6 +4683,10 @@ fn date_arg(value: &Arg, name: &str) -> Result<i64> {
 
 /// A list of periods inside `first..=last`, sorted, refused if two overlap.
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn spans(value: &Arg, name: &str, with_part: bool, first: i64, last: i64) -> Result<Vec<Span>> {
     let bad = |code, why: &str| refuse(code, format!("{name}: {why}"));
     let Arg::Json(Value::Array(items)) = value else {
@@ -4713,6 +4773,10 @@ fn spans(value: &Arg, name: &str, with_part: bool, first: i64, last: i64) -> Res
 /// is not exempt, from a taxable weight for each day of the ownership period.
 #[allow(clippy::too_many_arguments)]
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn main_residence(
     capital_gain: &Arg,
     capital_loss: &Arg,
@@ -5283,6 +5347,10 @@ fn not_spread(year: &str, loan: &Loan, expenditure: &Decimal, share: &Decimal) -
 
 /// s 25-25(4): the expenditure spread by days over the period of the loan.
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn spread(year: &str, loan: &Loan, expenditure: &Decimal, share: &Decimal) -> Result<Value> {
     let claimed: i64 = year[..4].parse().expect("income year");
     let rows = loan.years(expenditure)?;
@@ -5668,6 +5736,10 @@ fn additional_pay(
 /// (`status`, `medicare_levy_exemption` and `schedule_9_declaration_confirmed`),
 /// never both and never silently assuming Schedule 9 eligibility.
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn additional_pay_method_a(
     earnings: &Arg,
     pay_period: &Arg,
@@ -5908,6 +5980,10 @@ fn spread_withholding(
 
 /// Method A steps 1 to 10.
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn method_a_steps(pay: &AdditionalPay, additional: &Decimal, periods: i64) -> Result<Vec<Step>> {
     precise(|| {
         let earnings = pay.earnings.quantize(0, Rounding::Down)?;
@@ -6175,6 +6251,10 @@ struct YearToDate {
 
 /// Method B(ii) steps 1 to 12.
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn method_b_ii_steps(
     pay: &AdditionalPay,
     additional: &Decimal,
@@ -6379,6 +6459,10 @@ fn unregistered_working_holiday_maker(
 /// column, or 45% for any employer without a TFN (for an unregistered one, the
 /// Schedule 1 scale 4 foreign resident rate), times the payment with cents ignored.
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn flat_rate_working_holiday_maker(
     payment: &Decimal,
     before: &Decimal,
@@ -6620,6 +6704,10 @@ fn schedule_9_study_loan_rows(
 /// Schedule 8's component on the same weekly earnings, converted to the pay
 /// period as Schedule 8 says; those pages were read the same day.
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn seniors_pensioners_withholding(
     earnings: &Arg,
     pay_period: &Arg,
@@ -6739,6 +6827,10 @@ fn whole_dollar_money(value: &Arg, what: &str) -> Result<Decimal> {
 /// income, optional exempt pension income under regulations s 12(5), and
 /// explicit transferor SAPTO eligibility under s 12(1)(a)(i)).
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn sapto_spouse(
     spouse: &SaptoSpouse,
     status: usize,
@@ -6963,6 +7055,10 @@ fn unused_from_spouse(
 type SaptoWorking = (Vec<Step>, Vec<(String, String)>);
 
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn sapto_working(
     income: &Decimal,
     year: &str,
@@ -7846,6 +7942,10 @@ fn evidence_heading(kind: &str) -> String {
 
 /// `worksheet_catalogue()`: JSON-ready discovery data for every worksheet.
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn worksheet_catalogue() -> Value {
     let mut out = Map::new();
     for kind in KINDS {

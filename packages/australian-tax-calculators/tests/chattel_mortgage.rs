@@ -194,6 +194,10 @@ fn interest_is_totalled_by_income_year_with_the_period_across_30_june_apart() {
 /// 1/11 of it, $6,353, and $3,176.50 at 50%. Bought with a $10,000 deposit
 /// and $81,242.80 lent, the loan's interest gives no credit.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn darren_s_car_credit_is_capped_at_one_eleventh_of_the_car_limit() {
     let gst = |purpose: &str, basis: &str| {
         json!({"registered": true, "accounting_basis": basis, "creditable_purpose": purpose,
@@ -268,6 +272,10 @@ fn other_goods_give_one_eleventh_of_the_price() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn input_the_schedule_cannot_represent_is_refused() {
     let instalment = json!({"instalment": "340.02"});
     assert_eq!(code(instalment), "chattel_mortgage.terms_conflict");
@@ -796,6 +804,10 @@ fn the_cost_needs_the_gst_facts_and_no_trade_in() {
 /// either end of the dates read (1900 to 2100), is refused, never a panic,
 /// with and without a substituted accounting period.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn no_charge_input_panics() {
     let mut values = vec![
         json!(null),

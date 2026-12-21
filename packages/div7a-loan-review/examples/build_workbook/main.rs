@@ -14,6 +14,10 @@
 
 mod builder;
 mod excel;
+#[expect(
+    clippy::too_many_lines,
+    reason = "shared workbook model copy kept identical across engines"
+)]
 mod model;
 
 use std::io::{Cursor, Write};

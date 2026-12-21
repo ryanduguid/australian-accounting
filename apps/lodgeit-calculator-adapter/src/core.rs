@@ -222,6 +222,10 @@ fn keys_within(pairs: &[(PyStr, Json)], allowed: &[&str]) -> bool {
 /// admitted, so decoding numbers natively and refusing them after is the
 /// same.
 #[doc(hidden)]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive HTTP adapter contract and transport handler"
+)]
 pub fn parse_page(body: &[u8], size: i64) -> Option<CoreClientPage> {
     let data = pyjson::loads(std::str::from_utf8(body).ok()?).ok()?;
     let Json::Object(top) = &data else {
@@ -321,6 +325,10 @@ impl CoreClient {
     }
 
     /// `list_clients` over `dial`.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive HTTP adapter contract and transport handler"
+    )]
     pub fn list_clients_via(
         &self,
         dial: &mut dyn Dial,

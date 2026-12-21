@@ -245,6 +245,10 @@ fn review_for(year: &str, rows: Vec<Value>) -> Value {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn every_row_of_evidence_reaches_the_one_answer_the_tables_give() {
     let rows = rows();
     assert_eq!(rows.len(), 3 * 3 * 2 * 4 * 5 * 3 * 4 * 3);
@@ -327,6 +331,10 @@ fn every_row_of_evidence_reaches_the_one_answer_the_tables_give() {
 /// open, or the gate did not pass, this refusal does not apply; a row whose own
 /// term is shorter than the remaining term is still refused (next test).
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn a_remaining_term_past_the_maximum_term_cannot_hold() {
     let conflict = "REFUSED_REMAINING_TERM_ABOVE_MAXIMUM_TERM";
     let base = Row {
@@ -407,6 +415,10 @@ fn a_remaining_term_past_the_maximum_term_cannot_hold() {
 /// than the row's own term, both rounded up. A 5-year loan entered with 7 years
 /// remaining would otherwise get a lower repayment than the Act requires.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn a_remaining_term_past_the_loan_term_cannot_hold() {
     let conflict = "REFUSED_REMAINING_TERM_ABOVE_LOAN_TERM";
     let base = Row {
@@ -484,6 +496,10 @@ fn a_remaining_term_past_the_loan_term_cannot_hold() {
 /// remaining in 2025-26 and 6 in 2026-27; 7 in 2026-27 would otherwise get a
 /// lower repayment than the Act requires.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn a_remaining_term_past_the_term_left_cannot_hold() {
     let conflict = "REFUSED_REMAINING_TERM_ABOVE_TERM_LESS_YEARS_ELAPSED";
     let base = Row {

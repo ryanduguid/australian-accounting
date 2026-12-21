@@ -443,6 +443,10 @@ fn the_critical_time_and_a_court_order_move_the_latest_time() {
 
 /// Each refusal.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals() {
     // A year the command does not cover.
     let mut later = registration("2027-11-19T10:00", "consumer", false, None);

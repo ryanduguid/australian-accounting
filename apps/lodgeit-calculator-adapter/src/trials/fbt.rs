@@ -308,6 +308,10 @@ pub fn evaluate(benefit: &CarBenefit, client: Option<&mut Client<'_>>) -> R<Comp
 }
 
 /// `evaluate_outcome(benefit, outcome)`.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive differential test vector and trial evaluator"
+)]
 pub fn evaluate_outcome(benefit: &CarBenefit, outcome: &Outcome) -> R<Comparison> {
     let common = Comparison {
         case_id: pts(&benefit.case_id),

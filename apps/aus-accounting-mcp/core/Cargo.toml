@@ -21,3 +21,8 @@ serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision
 [build-dependencies]
 australian-tax-calculators = { git = "https://github.com/ryanduguid/australian-accounting", tag = "australian-tax-calculators/v2.3.0" }
 serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
+
+[lints.clippy]
+too_many_lines = "warn"
+ref_option = "warn"
+ref_option_ref = "warn"

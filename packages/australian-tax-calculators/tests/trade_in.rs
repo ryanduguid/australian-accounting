@@ -242,6 +242,10 @@ fn an_asset_bought_without_gst_has_no_decreasing_adjustment() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals_name_what_is_out_of_scope_or_wrong() {
     let with = |key: &str, value: Value| {
         let mut input = ian_for_darren("1");

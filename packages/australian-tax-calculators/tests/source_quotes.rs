@@ -314,6 +314,10 @@ fn each_passage_states_the_figure_the_command_applies() {
 /// to 3 (both determinations), NT's Sch 1 cl 5(2) pinpoint and s 92A electric
 /// exemption, and Service NSW's excess-over-$45,000 and part-$100 rule.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn motor_vehicle_duty_passages_cover_rules_and_exemptions() {
     let act =
         api::evaluate_coded("motor-vehicle-duty", &duty("motor_vehicle_duty", "act")).unwrap();

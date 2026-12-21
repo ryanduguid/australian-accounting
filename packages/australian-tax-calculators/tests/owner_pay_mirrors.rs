@@ -441,6 +441,10 @@ fn sole() -> Value {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn sole_trader_unit_cases() {
     let set = |c: Value| run("sole-trader-set-aside", &sole(), c).unwrap();
     let r = set(json!({}));
@@ -701,6 +705,10 @@ fn the_formulas_decide_where_the_rates_differ() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn salary_packaging_unit_cases() {
     let pack = |c: Value| run("salary-packaging", &package(), c).unwrap();
     assert_eq!(
@@ -893,6 +901,10 @@ fn sale(extra: Value) -> Value {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn novated_lease_applies_luxury_car_tax_at_the_time_of_the_benefits() {
     let timing = "novated_lease.lct_timing_invalid";
     assert!(exempt(sale(json!({"lct_timing": "after_all"}))));

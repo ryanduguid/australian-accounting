@@ -388,6 +388,10 @@ fn purchase_price_hamper_share_and_rounding() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refuses_what_it_does_not_work_out() {
     let ok = json!([wholesale("1.00")]);
     assert_eq!(code(&input("2022-23", ok.clone())), "period.unsupported");

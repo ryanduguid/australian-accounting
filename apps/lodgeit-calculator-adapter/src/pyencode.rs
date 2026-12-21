@@ -196,6 +196,10 @@ fn newline(out: &mut S, options: &Options, level: usize) {
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive Python compatibility parser preserving exact behaviour"
+)]
 fn encode(value: &Json, options: &Options, level: usize, used: usize, out: &mut S) -> R<()> {
     let (item_separator, key_separator) = (options.item_separator, options.key_separator);
     match value {

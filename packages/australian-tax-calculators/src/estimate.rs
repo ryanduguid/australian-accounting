@@ -541,6 +541,10 @@ fn check_residency(v: &Value) -> Result<bool, Refusal> {
 /// Refuse a field the composition does not take, a shared input given again
 /// inside a part, and a field a part does not take, before any part runs:
 /// `study-loan-repayment` and `division-293` alone ignore an unknown field.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn check_fields(v: &Value) -> Result<(), Refusal> {
     let taken = |key: &str| {
         matches!(
@@ -1442,6 +1446,10 @@ fn worked_withholding(
 
 /// `personal-tax-estimate`: the composed amounts, where each came from, and
 /// every part's own result.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn compose(v: &Value) -> Result<Value, Refusal> {
     check_fields(v)?;
     let foreign = check_residency(v)?;

@@ -327,6 +327,10 @@ fn the_earliest_day_is_the_first_of_the_start_s_year_or_period() {
 /// each date that cannot be a deposit's or trade-in's, is refused with its
 /// own code and no figure; a date is never ignored.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn each_unsettled_or_impossible_shape_is_refused_with_its_own_code() {
     let mut separate = registered();
     separate["tax_invoices"] = json!("separate");
@@ -557,6 +561,10 @@ fn walk_through_a_registered_hirer_on_separate_invoices_is_refused() {
 /// ($6.70 and $3.37) fall in the 2027 period, in lieu of 2027-28: $10.07.
 /// A deposit on 31 December 2025, the day before the period, is refused.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn walk_through_a_substituted_period_with_payments_either_side_of_its_end() {
     let period = json!({"start": "2026-01-01", "end": "2026-12-31"});
     let given = json!({"deposit": "100.00", "deposit_date": "2026-01-01",
@@ -638,6 +646,10 @@ fn each_shared_refusal_states_its_own_command_s_law() {
 /// February or in 2100, for either command, with and without GST facts or a
 /// substituted accounting period.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn no_date_panics() {
     let days = [
         "1899-12-31",

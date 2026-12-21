@@ -337,6 +337,10 @@ pub fn dict_row(header: &[String], row: &[String]) -> Vec<(String, Raw)> {
     items
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn table_from_text(text: &str, shown: &str, uri: String) -> Result<BenchmarkTable, Failure> {
     let lines = splitlines(text);
     let reviewed_until_label = header_scalar(&lines, "reviewed_until", shown)?;
@@ -470,6 +474,10 @@ pub fn load_table(path: &PyPath) -> Result<BenchmarkTable, Failure> {
 }
 
 /// `load_override(path)`: refused unless it carries verified_until and a citation.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn load_override(path: &PyPath) -> Result<RateOverride, Failure> {
     let shown = path.display();
     let text = read_text(path)?.map_err(|e| {

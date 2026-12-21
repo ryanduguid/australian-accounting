@@ -55,6 +55,10 @@ fn a_saved_derivation_verifies_and_an_edit_is_named() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn verification_checks_identity_and_reports_comparison_progress() {
     let original: Value = serde_json::from_slice(&run(&["derive"], INPUT).stdout).unwrap();
     for key in ["engine", "calculation"] {

@@ -50,6 +50,10 @@ fn gic(amount: &str, due: &str, to: &str, payments: Value) -> Value {
 /// plan's final instalment is the balance the day before it, and its GIC the
 /// total paid less the debt.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn gic_agrees_with_the_sites_published_payment_plans() {
     let cases = [
         (
@@ -336,6 +340,10 @@ fn ftl(due: &str, given: &str, size: &str) -> Value {
 /// significant global entity table for forms due from 1 July 2026, each
 /// 28-day boundary, the 5-unit cap and the unit at each period's start.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn failure_to_lodge_counts_28_day_periods_at_their_penalty_unit() {
     let r = run(
         "failure_to_lodge",
@@ -666,6 +674,10 @@ fn early(amount: &str, paid: &str, due: &str, notice: Option<&str>) -> Value {
 /// later of the payment and the notice for one not a full self-assessment
 /// taxpayer (s 8B(1)); under 50 cents is not paid (s 12E).
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn early_payment_interest_follows_sections_8a_to_8c() {
     let r = run(
         "early_payment_interest",

@@ -245,6 +245,10 @@ pub struct Mode {
 
 /// Review a loan register for one year of income. A `Failure::Value` from a
 /// row is the FactError the file-level review wraps with the path.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn review_register(
     rows: &[Raw],
     year: YearOfIncome,

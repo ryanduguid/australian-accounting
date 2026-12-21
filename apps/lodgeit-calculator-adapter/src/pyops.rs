@@ -388,6 +388,10 @@ pub(crate) fn sorted_set(values: Vec<Json>) -> R<Vec<Json>> {
 /// for fewer than 64 items, where the whole list is one `count_run` followed
 /// by binary insertion of the rest; longer lists are sorted the same way,
 /// where CPython would merge runs.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive Python compatibility parser preserving exact behaviour"
+)]
 pub(crate) fn py_sorted(mut a: Vec<Json>) -> R<Vec<Json>> {
     let lt = |x: &Json, y: &Json| py_compare(x, y, "<");
     let total = a.len();

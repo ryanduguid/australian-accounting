@@ -293,6 +293,10 @@ fn is_surrogate(cp: u32) -> bool {
 }
 
 /// `datetime.fromisoformat(string)`; the error is the `ValueError` message.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive Python compatibility parser preserving exact behaviour"
+)]
 pub fn datetime_fromisoformat(string: &[u32]) -> Result<DateTime, String> {
     let invalid = || format!("Invalid isoformat string: {}", repr_points(string));
     if string.len() < 7 {

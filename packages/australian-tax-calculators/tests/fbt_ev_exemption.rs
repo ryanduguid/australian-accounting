@@ -358,6 +358,10 @@ fn the_result_feeds_the_statutory_car_worksheet() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refuses_what_it_cannot_decide() {
     let base = electric("2025-07-01", "2025-07-01", "79200.00");
     let unsupported = "fbt_ev_exemption.threshold_year_unsupported";

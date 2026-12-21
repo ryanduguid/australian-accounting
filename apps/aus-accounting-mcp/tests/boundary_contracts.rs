@@ -48,6 +48,10 @@ fn rejects(name: &str, arguments: &Value, pointer: &str, replacement: Option<Val
     );
 }
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn declared_outputs_reject_misleading_money_dates_and_safety_markers() {
     rejects(
         "get_div7a_benchmark_rate",
@@ -112,6 +116,10 @@ fn declared_outputs_reject_misleading_money_dates_and_safety_markers() {
     }
 }
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn published_schemas_require_the_returned_contribution_and_registration_limits() {
     let base = json!({"employee_id":"SYN001","qe_day":"2026-08-06","sg_amount":"800.00","as_at":"2026-09-30"});
     let with = |facts: Value| {
@@ -225,6 +233,10 @@ fn a_remaining_term_over_its_limit_refuses_in_both_response_formats() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn variants_require_audit_sections_and_preserve_engine_extensions() {
     let mut full = loan();
     full["response_detail"] = json!("full");

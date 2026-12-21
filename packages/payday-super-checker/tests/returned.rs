@@ -393,6 +393,10 @@ fn money_cannot_be_counted_twice() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn malformed_events_are_refused_and_never_dropped() {
     let refuse = |events: &str, wanted: &str| refused(ORIGINAL, events, wanted);
     refuse(
@@ -1070,6 +1074,10 @@ fn a_line_with_no_return_keeps_its_reading_with_no_allocation() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn allocated_events_are_validated() {
     let row = |rest: &str| format!("E1,2026-08-06,allocated,{rest}\n");
     refused(

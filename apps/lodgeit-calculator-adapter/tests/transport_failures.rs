@@ -1044,6 +1044,10 @@ fn invalid_message_discovery_cannot_be_computed() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn https_eof_suppression_branch() {
     // Python fabricates SSLSocket reads; a TLS close without close_notify is
     // the `UnexpectedEof` rustls returns, which the dialler passes through.

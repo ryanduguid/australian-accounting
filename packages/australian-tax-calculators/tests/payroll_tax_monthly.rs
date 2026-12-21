@@ -522,6 +522,10 @@ fn northern_territory_stated_deduction_and_rate() {
 /// cl 6(1), Qld ss 20(2)(a) and 43E(1), SA Sch 2 cl 6(1) and ACT Sch 2
 /// s 2.4(1), each refused above the Act's cap.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn a_stated_amount_replaces_the_formula() {
     let mut vic = input(
         "vic",

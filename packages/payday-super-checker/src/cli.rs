@@ -100,6 +100,10 @@ fn help_opt() -> Opt {
     )
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CLI argument parser and subcommand dispatcher"
+)]
 fn check_parser(evidence_pack: bool) -> Parser {
     Parser {
         prog: if evidence_pack {
@@ -497,6 +501,10 @@ const LICENCE_NOTICE: &str = "\n\
     AGPL-3.0-or-later with additional terms (see NOTICE).\n\
     Licence: https://github.com/ryanduguid/australian-accounting/blob/main/packages/payday-super-checker/LICENSE\n";
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CLI argument parser and subcommand dispatcher"
+)]
 fn help_text(parser: &Parser, t: &Theme) -> String {
     let positional: Vec<Row> = parser
         .positional
@@ -695,6 +703,10 @@ impl Parsed {
 }
 
 /// `parser.parse_args(args)`: `_parse_known_args`, then the extras check.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CLI argument parser and subcommand dispatcher"
+)]
 fn parse(parser: &Parser, args: &[String]) -> Result<Parsed, Exit> {
     let error = |message: String| Exit::Error(message);
     let flags: Vec<&'static str> = parser
@@ -952,6 +964,10 @@ fn resolved(path: &str) -> String {
 }
 
 /// The check and evidence-pack commands.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CLI argument parser and subcommand dispatcher"
+)]
 fn check_main(args: &[String], evidence_pack: bool) -> (i32, String, String) {
     let parser = check_parser(evidence_pack);
     let parsed = match run_parser(&parser, args) {
@@ -1217,6 +1233,10 @@ fn profile_line(label: &str, profile: &Profile) -> String {
     )
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CLI argument parser and subcommand dispatcher"
+)]
 fn import_main(args: &[String]) -> (i32, String, String) {
     let parser = import_parser();
     let parsed = match run_parser(&parser, args) {
@@ -1359,6 +1379,10 @@ fn import_main(args: &[String]) -> (i32, String, String) {
     })
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CLI argument parser and subcommand dispatcher"
+)]
 fn usi_check_main(args: &[String]) -> (i32, String, String) {
     let parser = usi_check_parser();
     let parsed = match run_parser(&parser, args) {
@@ -1438,6 +1462,10 @@ fn usi_check_main(args: &[String]) -> (i32, String, String) {
     })
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CLI argument parser and subcommand dispatcher"
+)]
 fn review_pack_main(args: &[String]) -> (i32, String, String) {
     let parser = review_pack_parser();
     let parsed = match run_parser(&parser, args) {

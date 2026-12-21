@@ -58,6 +58,10 @@ fn wire_error(error: wire::WireError) -> Exc {
     Exc::new("lodgeitadapter.decimals.DecimalWireError", error.0)
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive differential test vector and trial evaluator"
+)]
 fn run_case(case: &Json) -> R<Json> {
     let loaded = || {
         contract::load(
@@ -392,6 +396,10 @@ impl crate::transport::Dial for Script {
 
 /// `transport.request` over a scripted dialler: the dials, the bytes each
 /// connection was sent, the backoff sleeps and the result.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive differential test vector and trial evaluator"
+)]
 fn transport_case(case: &Json) -> R<Json> {
     use crate::transport::{Call, request};
     let c = case.at("config");
@@ -493,6 +501,10 @@ fn transport_case(case: &Json) -> R<Json> {
 
 /// `CoreClient.list_clients` over a scripted dialler: the dials, the bytes
 /// each connection was sent and the page or the `CoreError`.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive differential test vector and trial evaluator"
+)]
 fn core_case(case: &Json) -> R<Json> {
     use crate::core::{CoreClient, CoreConfig, CoreContinuation};
     let c = case.at("config");
@@ -573,6 +585,10 @@ fn core_case(case: &Json) -> R<Json> {
 
 /// A fabricated provider outcome: its status, `result`, `values` (name and
 /// decimal text pairs), refusal class and findings.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive differential test vector and trial evaluator"
+)]
 fn fabricated_outcome(given: &Json) -> crate::client::Outcome {
     use crate::client::{Outcome, Status};
     Outcome {
@@ -689,6 +705,10 @@ fn fbt_case(case: &Json) -> R<Json> {
 /// The depreciation trial: the range request, the pre-acquisition test, a
 /// split into windows and the comparison, against no provider or a
 /// fabricated outcome.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive differential test vector and trial evaluator"
+)]
 fn depreciation_case(case: &Json) -> Json {
     use crate::trials::depreciation;
     let refused = |error: Exc| Json::Array(vec![Json::str(error.class), json_str(error.text)]);
@@ -769,6 +789,10 @@ fn depreciation_case(case: &Json) -> Json {
 
 /// The Fano trial: the payload or its refusal, the interpretation of no
 /// provider or a fabricated outcome, and one crosswalk lookup.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive differential test vector and trial evaluator"
+)]
 fn fano_case(case: &Json) -> Json {
     use crate::trials::fano;
     let refused = |error: Exc| Json::Array(vec![Json::str(error.class), json_str(error.text)]);

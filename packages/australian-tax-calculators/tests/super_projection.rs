@@ -124,6 +124,10 @@ fn fees_never_overdraw_the_account() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refuses_what_it_does_not_compute() {
     for (changes, want) in [
         (

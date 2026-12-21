@@ -240,6 +240,10 @@ fn dependence_on_relatives() {
 
 /// Each refusal with its code.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals() {
     let base = minor("2025-26", "resident", 0, 2000);
     for (changes, expected) in [

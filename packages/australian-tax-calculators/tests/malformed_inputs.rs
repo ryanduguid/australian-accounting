@@ -52,6 +52,10 @@ fn statement(parts: Value) -> Value {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn ato_interest_and_penalties_refuse_malformed_facts() {
     let reckless = json!({"shortfall_amount": "100.00", "behaviour": "recklessness"});
     let mut stray_tax = statement(json!([reckless]));
@@ -479,6 +483,10 @@ fn the_foreign_income_tax_offset_refuses_malformed_residency_periods() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn fbt_worksheets_refuse_malformed_contributions_attendees_and_entries() {
     let station = |contribution: Value| {
         json!({"method": "commercial_parking_station", "first_business_day_fee": "18.00",

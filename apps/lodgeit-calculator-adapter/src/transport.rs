@@ -149,6 +149,10 @@ enum Attempt {
 /// `request(config, method, url, ...)`: one HTTP request with every bound
 /// the config sets, retried as `retry_safe` allows. `sleep` is
 /// `time.sleep`, given each backoff in seconds.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive HTTP adapter contract and transport handler"
+)]
 pub fn request(
     config: &dyn RequestConfig,
     dial: &mut dyn Dial,
@@ -417,6 +421,10 @@ fn header_line(name: &str, value: &str) -> Option<Vec<u8>> {
 /// urllib's `Request`, `do_request_` and the adapter's `_open`, through
 /// `http.client`'s `putrequest`, `putheader` and `endheaders`: where to
 /// connect and what to send, or None where Python raised before connecting.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive HTTP adapter contract and transport handler"
+)]
 fn prepare(call: &Call, headers: &[(String, String)]) -> Option<Prepared> {
     let full = py::strip(call.url);
     let full = full.rsplit_once('#').map_or(full, |(url, _)| url);
@@ -671,6 +679,10 @@ fn header_line_of(fp: &mut impl BufRead) -> Result<Vec<u8>, Failure> {
 impl<'a> Response<'a> {
     /// `getresponse()` and `begin()`: the status and headers, or the status
     /// if one was read before the failure.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive HTTP adapter contract and transport handler"
+    )]
     fn begin(connection: &'a mut dyn Connection, head: bool) -> Result<Response<'a>, Option<u16>> {
         let mut fp = BufReader::new(connection);
         let mut found = None;

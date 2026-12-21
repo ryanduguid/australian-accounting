@@ -225,6 +225,10 @@ fn unresolved_texts(possible: &[Date], unresolved: &[UnresolvedDay]) -> (String,
     (note, caveat)
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn compute_due(line: &ContribLine, cal: &BusinessCalendar) -> Result<Deadline> {
     if line.qe_day < REGIME_START {
         return Err(Failure::Value(format!(
@@ -438,6 +442,10 @@ pub fn compute_due(line: &ContribLine, cal: &BusinessCalendar) -> Result<Deadlin
 
 /// Caveat rows that supply a next standard QE day without the flag,
 /// written against the final deadline.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn annotate_missing_flag(pairs: &mut [(ContribLine, Deadline)]) {
     for (line, dl) in pairs.iter_mut() {
         let Some(next) = line.next_standard_qe_day else {
@@ -533,6 +541,10 @@ enum Evidence {
     Impossible,
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn item4_evidence(
     line: &ContribLine,
     confirmed_due: Date,
@@ -665,6 +677,10 @@ fn merge_confirmed_window(
 }
 
 /// Apply SGAA s 18C(2) item 4 without manufacturing its missing facts.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn apply_item4(pairs: &mut [(ContribLine, Deadline)], as_at: Option<Date>) -> Result<()> {
     // Employees in first-appearance order, each with its pairs' indices.
     let mut grouped: crate::Groups<usize> = crate::Groups::default();

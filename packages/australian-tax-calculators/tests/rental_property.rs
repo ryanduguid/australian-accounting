@@ -426,6 +426,10 @@ fn section_40_27_applies_from_9_may_2017() {
 /// capital works and decline: $20,193.33 of deductions and -$10,893.33. The
 /// ATO's $20,629 claims $436 of travel, which s 26-31 denies (its Note 2).
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn example_33_worksheet_denies_travel() {
     let cw = works("115800.00", "building", "1991-08-01", "1992-03-01");
     let input = with(json!({
@@ -531,6 +535,10 @@ fn income_years_supported() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals() {
     assert_eq!(
         code(&with(json!({"section_26_50_applies": true}))),

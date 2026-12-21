@@ -266,6 +266,10 @@ fn account_refusals() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn transaction_refusals() {
     let cases = [
         (

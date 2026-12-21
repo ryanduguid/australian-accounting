@@ -173,6 +173,10 @@ fn leap_days_count_as_months_do() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refuses_what_it_does_not_settle() {
     let amended = json!({"s170_item": "2", "original_notice_date": "2026-10-20", "amended_before": true, "first_notice_date": "2026-03-01"});
     for (decision, notice, extra, want) in [

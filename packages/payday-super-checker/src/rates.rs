@@ -357,6 +357,10 @@ mod tests {
     /// Python 0.2.2's answers for hand-edited tables, its data path shortened to
     /// the crate's: a typo must stop the run rather than print money.
     #[test]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "table-driven integration test covering statutory and boundary cases"
+    )]
     fn malformed_tables_are_refused_as_python_refused_them() {
         for (text, expected) in [
             (

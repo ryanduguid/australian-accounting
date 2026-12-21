@@ -251,6 +251,10 @@ fn paid(input: &Value) -> Value {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn jobseeker_payment_stops_at_the_published_income_limits() {
     // 'A guide to Australian Government payments', 20 September to 31
     // December 2026, Module D: the typical total rate (basic rate, energy
@@ -385,6 +389,10 @@ fn jobseeker_payment_applies_the_partner_income_test() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn jobseeker_payment_refuses_what_it_cannot_work() {
     let base = jsp("2026-10-01", "single", "0.00");
     let refused = |changes: Value| code("jobseeker-payment", &with(base.clone(), changes));

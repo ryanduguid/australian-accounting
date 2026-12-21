@@ -145,6 +145,10 @@ fn the_statutory_gross_up_matches_whole_dollars_in_return_examples_2_and_4() {
 /// FBT return 2026 instructions, item 23 examples 6 to 12, each through the
 /// worksheet whose own tests hold it to that example. Example 12's allowance
 /// is the 40 weeks the s 31 reduction covers and the 12 weeks it does not.
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn examples_6_to_12() -> Vec<Value> {
     let lafha_40_weeks = json!({
         "method": "maintains_home", "allowance": "23640.00",

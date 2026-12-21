@@ -166,6 +166,10 @@ impl Stub {
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn serve(stream: TcpStream, state: &Mutex<StubState>) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
     let Ok(mut writer) = stream.try_clone() else {

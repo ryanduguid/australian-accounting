@@ -682,6 +682,10 @@ fn outcome(input: &Value) -> &'static str {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn malformed_eligibility_lines_and_totals_are_refused() {
     let norms = || {
         input(

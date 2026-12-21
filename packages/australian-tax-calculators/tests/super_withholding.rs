@@ -351,6 +351,10 @@ fn no_tfn_rates_ignore_cents() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn bad_inputs_are_refused() {
     let base = member(
         "2020-21",

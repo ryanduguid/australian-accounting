@@ -331,6 +331,10 @@ fn clock_notice_keeps_the_date_and_every_other_byte_checked() {
     ));
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven parity test preserving end-to-end fixture assertions"
+)]
 fn check(case: &Value) -> Option<String> {
     if windows_only(case) {
         return None;

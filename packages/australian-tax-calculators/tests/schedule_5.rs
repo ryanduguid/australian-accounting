@@ -271,6 +271,10 @@ fn method_b_i_refuses_a_2025_26_study_loan() {
 /// The pay date follows study-loan-withholding's rules, and is refused
 /// without a study loan, where it selects nothing.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn schedule_5_refuses_a_pay_date_it_cannot_use() {
     let facts = [
         (A, method_a("2025-26", "1400.00", "900.00", 52, "weekly")),
@@ -798,6 +802,10 @@ fn method_b_ii_takes_pay_periods_to_date_up_to_a_years_pays() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn every_method_refuses_what_it_does_not_cover() {
     let cases = [
         (A, method_a("2026-27", "1400.00", "900.00", 52, "weekly")),
@@ -890,6 +898,10 @@ fn the_catalogue_examples_are_the_ato_examples() {
 /// Medicare levy exemptions (none, full, half), optional Schedule 8 study-loan
 /// component, 47% combined withholding limit, and refusal boundaries.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn schedule_9_method_a_covers_statuses_exemptions_study_loan_cap_and_refusals() {
     let senior_bonus = |earnings: &str,
                         additional: &str,
@@ -1116,6 +1128,10 @@ fn schedule_9_method_a_covers_statuses_exemptions_study_loan_cap_and_refusals() 
 /// and monthly Method A, Schedule 8 23 vs 24 September 2025 commencement,
 /// invalid status/exemption validation, and fractional/exact 47% cap edges.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn schedule_9_method_a_independent_statutory_and_boundary_checks() {
     let s9 = |e: &str, add: &str, n: i64, p: &str, st: &str, ex: &str, loan: bool, y: &str| {
         json!({

@@ -364,6 +364,10 @@ fn a_child_support_parent_not_otherwise_required_is_refused() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn bad_inputs_are_refused() {
     let cases = [
         (

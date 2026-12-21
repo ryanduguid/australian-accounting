@@ -246,6 +246,10 @@ fn a_register_of_nil_costs_cannot_supply_a_register_percentage() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn it_refuses_what_it_cannot_read() {
     let entry = |overrides: Value| {
         let mut one = entries()[0].clone();

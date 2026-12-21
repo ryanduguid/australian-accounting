@@ -426,6 +426,10 @@ fn a_2027_28_payment_is_refused_with_the_reason() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn each_refusal_has_its_code() {
     let old = "1976-01-01";
     for (overrides, expected) in [

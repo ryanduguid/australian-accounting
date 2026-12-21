@@ -193,6 +193,10 @@ fn adjustments_go_to_1e_and_1f() {
 /// ss 18-5 and 18-10: the lesser of the tax borne and $10,000, not on the
 /// BAS (QC39467); one primary producer car a financial year (s 18-5(4)).
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refunds_are_capped_at_10000_and_kept_off_the_bas() {
     let refund = |claimant: &str, eligible: bool, borne: &str| json!({"kind": "refund", "supplied_in": "2026-27", "claimant": claimant, "refund_eligible_car": eligible, "lct_borne": borne});
     let r = run(&input(
@@ -258,6 +262,10 @@ fn refunds_are_capped_at_10000_and_kept_off_the_bas() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refuses_what_it_does_not_work_out() {
     let one = |line: Value| input("2026-27", json!([line]));
     assert_eq!(

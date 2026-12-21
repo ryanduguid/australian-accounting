@@ -117,6 +117,10 @@ fn copies_f1_when_not_varying() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refuses_what_it_does_not_take() {
     let estimate = json!({"quarter": 2, "estimated_tax": "1000.00",
                           "previous_instalments": "0.00", "reason_code": 30});

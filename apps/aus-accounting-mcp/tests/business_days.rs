@@ -164,6 +164,10 @@ fn out_of_coverage_and_unresolved_refuse_explicitly() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn invalid_arguments_refuse_explicitly() {
     for (args, expected) in [
         (
@@ -240,6 +244,10 @@ fn invalid_arguments_refuse_explicitly() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn list_holidays_returns_confirmed_weekend_and_unresolved_entries() {
     // National mode over Christmas 2026 includes confirmed weekday holidays,
     // confirmed weekend holiday (2026-12-26, affects_business_days: false)

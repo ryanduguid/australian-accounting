@@ -569,6 +569,10 @@ fn tax_withheld_also_compares_with_an_established_taxable_income() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn income_inputs_that_conflict_or_are_malformed_are_refused() {
     let salary = |extra: Value| {
         let mut income = json!({"assessable_labour_income": "85000"});
@@ -813,6 +817,10 @@ fn pays_in_year_is_limited_by_the_pay_period() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn withholding_inputs_that_conflict_or_are_missing_are_refused() {
     let pay = || json!({"payg-withholding": fortnightly(2), "pays_in_year": 26});
     let with = |extra: Value| {
@@ -1040,6 +1048,10 @@ fn a_bonus_beside_a_declared_adjustment_is_refused() {
 /// R3511: a senior or pensioner paid under Schedule 9 composes cleanly with
 /// Schedule 5 Method A for a bonus (both without and with a study loan).
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn a_senior_bonus_composes_with_schedule_9_in_personal_tax_estimate() {
     let senior = json!({
         "earnings": "4000", "pay_period": "monthly",
@@ -1108,6 +1120,10 @@ fn a_senior_bonus_composes_with_schedule_9_in_personal_tax_estimate() {
 /// R3511: Medicare levy SAPTO concession requires an actual final SAPTO amount
 /// of at least $1 (not merely passing the s 160AAAA joint income test).
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn medicare_levy_sapto_concession_requires_actual_offset_of_at_least_one_dollar() {
     // Couple (2025-26): taxpayer $50,000, spouse $0. Half of $50,000 is $25,000
     // (< $43,810 cut-out), so the taxpayer passes the s 160AAAA joint income
@@ -1645,6 +1661,10 @@ fn each_invalid_carer_dependant_meets_the_income_limit_on_its_own() {
 /// people or spouses, a field a dependant does not take, and a dependant's own
 /// refusal, which names it.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn invalid_carer_dependant_lists_the_estimate_cannot_compose_are_refused() {
     let carer = |list: Value| refusal(couple(json!({"invalid-carer-tax-offset": list})));
     let spouse = json!({"dependant": "spouse", "adjusted_taxable_income": "119000",

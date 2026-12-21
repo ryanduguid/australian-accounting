@@ -156,6 +156,10 @@ fn a_contribution_or_reduction_never_takes_the_value_below_nil() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals_name_the_fact_to_establish() {
     let cases = [
         (

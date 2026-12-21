@@ -498,6 +498,10 @@ pub struct FrankingArgs<'a> {
 /// over-franking tax and debits, the significant variation test and the
 /// franking return's amounts and due date. Named without 'account', which
 /// CodeQL's sensitive-data heuristic takes for account details.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn franking_year(a: &FrankingArgs) -> Result<Value> {
     let year = scope(a.scope_confirmed, a.year, KIND)?;
     let facts = read_facts(a, &year)?;

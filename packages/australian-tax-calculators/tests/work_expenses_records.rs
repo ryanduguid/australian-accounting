@@ -359,6 +359,10 @@ fn a_log_book_period_is_12_weeks_and_includes_part_of_its_year() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn each_journey_is_recorded_inside_the_period_without_overlap() {
     let edit = |journey: usize, key: &str, value: Value| {
         let mut changed = log(84);

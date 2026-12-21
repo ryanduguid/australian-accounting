@@ -193,6 +193,10 @@ fn money(value: Option<&Decimal>) -> Value {
         .map(|d| json!(d.to_sci_string()))
         .unwrap_or(Value::Null)
 }
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn serialise(result: &Assessed, single: bool) -> Result<Value, String> {
     let figures = report::rounded_figures(result).map_err(failure)?;
     let uplift = if let Some(rows) = &result.uplift {

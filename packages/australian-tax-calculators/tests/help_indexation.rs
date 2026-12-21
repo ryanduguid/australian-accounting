@@ -392,6 +392,10 @@ fn current_repayments_reduce_current_debts_without_indexation() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn period_boundaries() {
     let repay = |date: &str| {
         with(
@@ -450,6 +454,10 @@ fn period_boundaries() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals() {
     let mut missing = base("2025-26", "1.00");
     missing

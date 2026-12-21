@@ -258,6 +258,10 @@ fn lf(bytes: &[u8]) -> String {
 }
 
 /// One case's failure description, or None when it matches.
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven parity test preserving end-to-end fixture assertions"
+)]
 fn check(case: &Value) -> Option<String> {
     let expected = &case["expected"];
     if case["kind"] == "api" {
@@ -452,6 +456,10 @@ fn collect_codes(value: &Value, out: &mut std::collections::BTreeSet<String>) {
 
 /// Every published code is emitted by some corpus case, and nothing else is.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven parity test preserving end-to-end fixture assertions"
+)]
 fn the_reason_code_vocabulary_is_exactly_what_the_engine_emits() {
     let mut emitted = std::collections::BTreeSet::new();
     for case in corpus() {

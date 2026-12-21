@@ -27,6 +27,10 @@ fn catalogue() -> BTreeSet<&'static str> {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn every_code_at_a_refusal_site_is_catalogued_and_every_entry_is_used() {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let read = |name: &str| std::fs::read_to_string(src.join(name)).unwrap();

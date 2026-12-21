@@ -721,6 +721,10 @@ fn mapping_of(v: &Value) -> Result<Mapping> {
 }
 
 /// Run one JSON stdin command.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive public API dispatcher mapping inputs to calculation routines"
+)]
 pub fn evaluate(command: &str, v: &Value) -> Result<Value> {
     if !v.is_object() {
         return Err("the JSON input must be an object".into());

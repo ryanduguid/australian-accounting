@@ -298,6 +298,10 @@ fn all_2026_27_residential_tier_boundaries_match_ato_tables_1_and_2() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn historical_schedules_2021_to_2026_match_statutory_indexation() {
     let checks = [
         (
@@ -374,6 +378,10 @@ fn historical_schedules_2021_to_2026_match_statutory_indexation() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn exemptions_not_held_full_year_and_full_waivers_and_cap() {
     // All 4 FATR 2015 s 43D exemptions give nil when return is lodged on time.
     for ex in [
@@ -469,6 +477,10 @@ fn exemptions_not_held_full_year_and_full_waivers_and_cap() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn every_refusal_code_is_triggered_cleanly() {
     // 1. acquisition_basis_invalid
     let mut i = base("2025-26", "2025-08-01");
@@ -686,6 +698,10 @@ fn unknown_field_and_unsupported_year_are_refused() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn exhaustive_nine_schedule_date_and_consideration_boundaries() {
     // Every effective-date start and end across all 9 verified schedules from
     // 1 January 2021 to 30 June 2027, checking de minimis (<$75k), $75k, $1m,

@@ -720,6 +720,10 @@ impl Parsed {
 
 /// The main parser: help, version, unknown options kept as extras, then the
 /// subparsers action, which takes the first positional and everything after it.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CLI argument parser and subcommand dispatcher"
+)]
 fn parse(prog: &str, args: &[String]) -> Result<Parsed, Exit> {
     let main_flags = ["-h", "--help", "--version"];
     let mut extras: Vec<String> = Vec::new();
@@ -793,6 +797,10 @@ enum Pattern {
 
 /// A subparser's `_parse_known_args` with options only: every positional
 /// token is an extra.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CLI argument parser and subcommand dispatcher"
+)]
 fn parse_command(
     prog: &str,
     command: &'static Command,

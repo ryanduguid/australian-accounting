@@ -106,6 +106,10 @@ fn a_reconciled_beam_batch_is_not_yet_sent_to_the_fund() {
 /// ('Created' is also the first manual status). Only a sent status keeps its
 /// payment date as a remittance, and that date is never a fund receipt.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn every_vendor_beam_status_is_classified_and_only_sent_ones_are_a_remittance() {
     let not_sent = [
         "Created",

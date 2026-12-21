@@ -365,6 +365,10 @@ fn with(key: &str, value: Value) -> Value {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals() {
     let one = |c: Value| with("contributions", json!([c]));
     assert_eq!(

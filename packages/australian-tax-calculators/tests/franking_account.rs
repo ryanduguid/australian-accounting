@@ -509,6 +509,10 @@ fn late_statement_in_a_deficit_year_is_flagged() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals() {
     let cases = [
         (
