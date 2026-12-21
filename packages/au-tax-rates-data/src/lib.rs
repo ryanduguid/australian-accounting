@@ -9,6 +9,10 @@ pub mod argparse;
 pub mod argtheme;
 pub mod decimal;
 pub mod https;
+#[expect(
+    clippy::too_many_lines,
+    reason = "shared CPython compatibility shim kept byte-identical across crates"
+)]
 pub mod py;
 pub mod pycase;
 pub mod pydatetime;
