@@ -79,6 +79,10 @@ struct Fake {
 }
 
 impl Fake {
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive fake release environment builder"
+    )]
     fn new() -> Self {
         let mut files = HashMap::new();
         for (name, version, root) in [
@@ -142,6 +146,7 @@ impl Fake {
         self.answers.insert(command.into(), output);
     }
 
+    #[expect(clippy::too_many_lines, reason = "cohesive mock GitHub API responder")]
     fn api(&mut self, endpoint: &str) -> Output {
         if let Some(error) = &self.gh_error {
             return failed(1, error);
@@ -225,6 +230,7 @@ impl Fake {
 }
 
 impl Host for Fake {
+    #[expect(clippy::too_many_lines, reason = "cohesive mock command dispatcher")]
     fn run(&mut self, program: &str, args: &[&str]) -> Result<Output, String> {
         let mut call = vec![program.to_owned()];
         call.extend(args.iter().map(|arg| arg.to_string()));
@@ -930,6 +936,10 @@ const CALENDAR_NATIVE_CHECKS: [&str; 9] = [
 ];
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven release caller checks test"
+)]
 fn every_release_caller_requires_its_component_checks() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let workflows = root.join(".github/workflows");
@@ -1018,6 +1028,10 @@ fn every_release_caller_requires_its_component_checks() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven release selector parsing test"
+)]
 fn reads_every_selector_from_each_release_caller() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     for (caller, expected) in REQUIRED {
@@ -1233,6 +1247,10 @@ fn a_failure_on_the_last_component_leaves_none_untagged() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive release workflow wait-loop test"
+)]
 fn waits_for_a_run_on_this_commit_and_for_it_to_finish() {
     let workflow_runs = format!(
         "api -H X-GitHub-Api-Version: 2026-03-10 repos/{REPO}/actions/workflows/release-solomons-sword.yml/runs?branch=solomons-sword/v0.3.3&event=push&per_page=1"
@@ -1312,6 +1330,10 @@ fn ci_run(fields: &str) -> String {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven malformed GitHub response test"
+)]
 fn refuses_github_answers_of_an_unexpected_shape() {
     let ci = ".github/workflows/ci.yml";
     for (endpoint, body, message) in [
@@ -1592,6 +1614,10 @@ fn parsed(args: &[&str]) -> (u8, String, String, Vec<Vec<String>>) {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven release CLI argument parity test"
+)]
 fn reads_the_command_line_as_argparse_did() {
     // Released (dry run) with these components.
     let cases: &[(&[&str], &str)] = &[
@@ -1911,6 +1937,10 @@ fn reads_no_file_or_environment_value() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive release subcommand dispatch integration test"
+)]
 fn the_command_runs_release_from_its_name() {
     let command = env!("CARGO_BIN_EXE_ci-tools");
     let out = Command::new(command).arg("release").output().unwrap();

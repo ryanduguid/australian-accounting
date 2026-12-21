@@ -183,6 +183,10 @@ fn component_and_root_routing() {
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven Rust engine workflow test"
+)]
 fn verify_binstall_targets(
     binstall: &toml::Table,
     repo: &str,

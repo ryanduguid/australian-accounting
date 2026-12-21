@@ -6,6 +6,10 @@ use ato_benchmark_compare::cli;
 use serde_json::Value;
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "end-to-end partial bucket withholding test"
+)]
 fn an_unreadable_wages_row_withholds_a_partially_populated_bucket() {
     let dir = std::env::temp_dir().join(format!("ato-partial-bucket-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -69,6 +73,10 @@ fn an_unreadable_wages_row_withholds_a_partially_populated_bucket() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "end-to-end duplicate unreadable row test"
+)]
 fn an_unreadable_duplicate_cannot_hide_behind_a_readable_account() {
     let dir = std::env::temp_dir().join(format!("ato-duplicate-missing-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

@@ -644,6 +644,10 @@ fn build_facts_and_limits(
     (Value::Object(facts), Value::Array(not_decided))
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive BAS reconciliation orchestrator"
+)]
 fn reconcile_inner(input: &Value) -> Result<Value> {
     let basis = field(input, "basis")
         .as_str()

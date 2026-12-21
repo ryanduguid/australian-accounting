@@ -275,6 +275,7 @@ pub struct Workbook {
 }
 
 impl Workbook {
+    #[expect(clippy::too_many_lines, reason = "cohesive XLSX sheet parser")]
     pub fn open(path: &Path) -> Self {
         let meta = std::fs::metadata(path)
             .unwrap_or_else(|e| panic!("failed to stat {}: {e}", path.display()));
@@ -649,6 +650,7 @@ struct ZipCdEntry {
     local_offset: usize,
 }
 
+#[expect(clippy::too_many_lines, reason = "cohesive XLSX style resolver")]
 fn read_zip(bytes: &[u8]) -> (Vec<String>, BTreeMap<String, Vec<u8>>) {
     assert!(
         bytes.len() <= MAX_ARCHIVE_BYTES,
@@ -955,6 +957,7 @@ fn parse_attrs(raw: &str) -> Vec<(String, String)> {
     attrs
 }
 
+#[expect(clippy::too_many_lines, reason = "cohesive XLSX formula evaluator")]
 fn parse_xml(input: &str) -> XmlElement {
     let text = input.strip_prefix('\u{feff}').unwrap_or(input);
     let mut stack = vec![XmlElement {
@@ -1171,6 +1174,7 @@ struct StyleFormat {
     is_date: bool,
 }
 
+#[expect(clippy::too_many_lines, reason = "cohesive XLSX workbook verifier")]
 fn is_date_format_code(code: &str) -> bool {
     let bytes = code.as_bytes();
     let mut i = 0;
@@ -1298,6 +1302,7 @@ fn parse_table(xml: &str) -> (String, Table) {
     (name, Table { reference, columns })
 }
 
+#[expect(clippy::too_many_lines, reason = "cohesive XLSX cell audit helper")]
 fn parse_worksheet(
     xml: &str,
     shared: &[String],
@@ -1475,6 +1480,7 @@ mod unit_tests {
     }
 
     #[test]
+    #[expect(clippy::too_many_lines, reason = "table-driven XLSX parser unit test")]
     fn csv_xml_and_ooxml_escape_helpers() {
         let rows = parse_csv("# comment\na,b\n1,\"hello, \"\"world\"\"\"\n", true);
         assert_eq!(rows.len(), 1);

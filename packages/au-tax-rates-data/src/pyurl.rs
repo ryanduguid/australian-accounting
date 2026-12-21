@@ -168,6 +168,7 @@ fn is_ipv4(text: &str) -> bool {
 
 /// `ipaddress.IPv6Address(text)` accepts it, following `_split_scope_id` and
 /// `_ip_int_from_string`: a `%scope` must be non-empty and hold no `%`.
+#[expect(clippy::too_many_lines, reason = "cohesive IPv6 host validator")]
 fn is_ipv6(text: &str) -> bool {
     if text.contains('/') {
         return false;

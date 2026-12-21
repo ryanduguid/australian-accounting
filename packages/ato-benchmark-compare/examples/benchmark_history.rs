@@ -95,6 +95,10 @@ fn difference(a: &Value, b: &Value) -> Result<String, Failure> {
 
 /// The comparison of two periods, with the mapping effect kept apart from the
 /// movement under the previous mapping.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive benchmark history exporter CLI"
+)]
 pub fn history(request: &Request) -> Result<Value, String> {
     let r = request;
     if r.previous_period.trim().is_empty()

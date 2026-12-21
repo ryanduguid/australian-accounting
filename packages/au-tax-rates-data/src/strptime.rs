@@ -122,6 +122,7 @@ mod tests {
     }
 
     #[test]
+    #[expect(clippy::too_many_lines, reason = "table-driven strptime parity test")]
     fn reads_dates_as_cpython_does() {
         assert_eq!(run("1 July 2026").unwrap(), "2026-07-01");
         assert_eq!(run("01 JULY 2026").unwrap(), "2026-07-01");

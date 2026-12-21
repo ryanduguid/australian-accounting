@@ -110,6 +110,10 @@ fn summary_does_not_total_withheld_estimates_as_zero() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven payday super workbook contract test"
+)]
 fn sample_matches_the_engine_line_by_line() {
     let book = open_workbook();
     let engine: Value = serde_json::from_str(
@@ -216,6 +220,10 @@ fn sample_matches_the_engine_line_by_line() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven payday super workbook edge-case test"
+)]
 fn holiday_and_gic_tables_match_the_shipped_data() {
     let book = open_workbook();
     let calendar: Value = serde_json::from_str(

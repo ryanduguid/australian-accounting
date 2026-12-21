@@ -79,6 +79,10 @@ fn ci_rust_packages_the_binstall_archive_layout() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven Rust workflows contract test"
+)]
 fn cargo_ci_security_and_publisher_boundary() {
     assert!(workflow("ci.yml").contains(
         "needs: [changes, packages, crates, rust, release-preflight, umbrella-parity, dependency-policy, test, dependency-audit, lint]"

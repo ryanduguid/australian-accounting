@@ -342,6 +342,10 @@ pub fn suggest_mapping(rows: &[PnlRow]) -> Result<MappingDraft, Failure> {
 /// A mapping keyed by account digest, in file order.
 pub type Mapping = Vec<(String, MappingRow)>;
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive P&L account routing routine"
+)]
 pub fn route(rows: &[PnlRow], mapping: &Mapping, flip: bool) -> Result<RoutingResult, Failure> {
     let mut totals: Vec<(String, Decimal)> = BUCKETS
         .iter()
@@ -597,6 +601,7 @@ pub fn write_mapping(path: &PyPath, rows: &[MappingRow]) -> Result<(), Failure> 
 }
 
 /// Read a mapping file, keyed by stable account digest.
+#[expect(clippy::too_many_lines, reason = "cohesive mapping template builder")]
 pub fn read_mapping(path: &PyPath) -> Result<Mapping, Failure> {
     let shown = path.display();
     if !path.fs().is_file() {

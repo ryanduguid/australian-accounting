@@ -95,6 +95,10 @@ fn ratio_error(message: &str) -> Failure {
 
 /// Turn bucket totals into ATO benchmark ratios. A missing bucket is
 /// zero-filled; `supplied` records which ones the caller established.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive ATO benchmark ratio calculator"
+)]
 pub fn compute(
     totals: &[(String, Decimal)],
     supplied: &[String],
