@@ -81,7 +81,7 @@ fn ci_rust_packages_the_binstall_archive_layout() {
 #[test]
 fn cargo_ci_security_and_publisher_boundary() {
     assert!(workflow("ci.yml").contains(
-        "needs: [changes, packages, crates, rust, umbrella-parity, dependency-policy, test, dependency-audit, lint]"
+        "needs: [changes, packages, crates, rust, release-preflight, umbrella-parity, dependency-policy, test, dependency-audit, lint]"
     ));
     let text = workflow("ci-rust.yml");
     for gate in [
@@ -156,6 +156,39 @@ fn cargo_ci_security_and_publisher_boundary() {
             "{name}"
         );
     }
+}
+
+#[test]
+fn release_preflight_repeats_each_binary_release_callers_inputs() {
+    // ci.yml's release-preflight runs the policy's tag-time manifest check on
+    // each pull request, so each entry must carry its release caller's inputs.
+    let ci = workflow("ci.yml");
+    let mut callers = 0;
+    for entry in std::fs::read_dir(repo().join(".github/workflows")).unwrap() {
+        let name = entry.unwrap().file_name().into_string().unwrap();
+        let text = workflow(&name);
+        let Some((_, call)) = text.split_once("/.github/workflows/release-binary.yml@") else {
+            continue;
+        };
+        let input = |key: &str| {
+            let prefix = format!("      {key}: ");
+            call.lines()
+                .take_while(|line| !line.starts_with("  ") || line.starts_with("    "))
+                .find_map(|line| line.strip_prefix(prefix.as_str()).map(str::to_owned))
+        };
+        let stem = input("artifact-stem").unwrap();
+        let source = format!("packages/{stem}");
+        assert_eq!(input("source-directory"), Some(source), "{name}");
+        assert_eq!(input("tag-prefix"), Some(stem.clone()), "{name}");
+        let binary = input("binary").unwrap_or_else(|| r#""""#.to_owned());
+        let registry = input("crate-registry").unwrap_or_else(|| "none".to_owned());
+        let entry = format!(
+            "          - artifact-stem: {stem}\n            binary: {binary}\n            crate-registry: {registry}\n"
+        );
+        assert!(ci.contains(&entry), "{name}: {entry}");
+        callers += 1;
+    }
+    assert_eq!(ci.matches("          - artifact-stem: ").count(), callers);
 }
 
 #[test]
