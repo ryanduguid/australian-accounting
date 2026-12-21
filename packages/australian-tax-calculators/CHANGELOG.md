@@ -23,6 +23,15 @@
   dependants with inconsistent incomes or spouse periods as
   `estimate.family_mismatch`. One object gives the same result as before.
 
+### Changed
+
+- The seniors and pensioners tax offset now links to the ATO's 2025
+  lodgement instructions in place of a broken link. Another 22 references
+  go straight to the pages the ATO redirects to. The M1 address changes
+  in the parity check for 162 successful `medicare-levy` results and 10
+  `worksheet-catalogue` results. The frozen responses, source review dates
+  and calculations are unchanged.
+
 ## 2.2.0 - 2026-12-19
 
 ### Added
