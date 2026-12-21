@@ -68,6 +68,10 @@ fn amounts(result: &Value) -> [&str; 4] {
 /// `tax` and the offsets applied first its low income and low and middle
 /// income tax offsets.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn the_site_sole_trader_vectors_agree() {
     let cases = [
         // $20,000 of profit on $60,000 of wages, 2026-27: 20/79 of 16%.

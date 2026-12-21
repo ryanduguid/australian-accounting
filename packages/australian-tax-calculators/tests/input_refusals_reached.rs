@@ -58,6 +58,10 @@ fn early_right(last: &str) -> Value {
 /// A command, its input, and the refusal's code and message.
 type Case = (&'static str, Value, &'static str, &'static str);
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn cases() -> Vec<Case> {
     let alcohol = |key: &str| {
         let mut lines = example("alcohol_excise")["lines"].clone();

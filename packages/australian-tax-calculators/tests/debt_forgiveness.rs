@@ -195,6 +195,10 @@ fn d7_what_cannot_be_applied_is_disregarded() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals() {
     let mut i = d1();
     i["partnership"] = json!(true);

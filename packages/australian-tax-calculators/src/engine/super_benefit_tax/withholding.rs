@@ -239,6 +239,10 @@ fn by_treatment(
     Ok((t, ages, tail))
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn super_withholding(args: &SuperWithholdingArgs) -> Result<Value> {
     let b = &args.base;
     let year = scope(b.scope_confirmed, b.year, KIND)?;

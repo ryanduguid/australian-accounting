@@ -188,6 +188,10 @@ fn percentage_change_zero_rate_and_purchase_option_life() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn lease_remeasurement_input_and_scope_refusals() {
     let cases = [
         (
@@ -265,6 +269,10 @@ fn lease_remeasurement_input_and_scope_refusals() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn lease_remeasurement_basis_and_rounding_refusals() {
     let cases = [
         (

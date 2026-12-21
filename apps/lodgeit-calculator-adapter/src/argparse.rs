@@ -909,6 +909,10 @@ impl Parser {
         })
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive CLI argument parser and subcommand dispatcher"
+    )]
     fn parse_inner(&self, arg_strings: &[String]) -> Result<(Namespace, Vec<String>), Fail> {
         let mut ns = Namespace::new();
         for action in &self.actions {
@@ -1026,6 +1030,10 @@ impl Parser {
     }
 
     #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive CLI argument parser and subcommand dispatcher"
+    )]
     fn consume_optional(
         &self,
         start: usize,

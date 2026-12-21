@@ -175,6 +175,10 @@ fn an_opening_balance_accrues_from_the_start() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn input_the_statement_cannot_represent_is_refused() {
     let unordered = json!([
         {"date": "2026-08-01", "kind": "drawing", "amount": "1.00"},

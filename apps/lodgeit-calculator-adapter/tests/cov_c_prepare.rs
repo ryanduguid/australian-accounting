@@ -107,6 +107,10 @@ fn wire(request_line: &str, host: &str, extra: &str) -> String {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn inputs_check_url_passes_but_http_client_refuses_fail_every_attempt_without_a_dial() {
     // urllib finds no host (urlsplit drops the tab, urllib does not),
     // InvalidURL (a non-numeric port or a space once the host is decoded,

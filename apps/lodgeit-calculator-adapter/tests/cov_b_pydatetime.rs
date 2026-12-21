@@ -36,6 +36,10 @@ fn parse(points: &[u32]) -> Result<Owned, String> {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn iso_strings_parse_as_cpython_does() {
     let rows: &[(&str, Result<Parsed, &str>)] = &[
         // BEGIN CPYTHON ROWS

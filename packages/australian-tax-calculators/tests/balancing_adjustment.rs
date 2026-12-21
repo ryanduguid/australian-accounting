@@ -283,6 +283,10 @@ fn car_limit_scales_the_termination_value() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals_name_what_is_out_of_scope_or_wrong() {
     let row = |year: &str, decline: &str, deduction: &str| json!({"income_year": year, "decline_in_value": decline, "deduction": deduction});
     let other = |years: Value| input("1000.00", "500.00", "other", years, "2025-26");

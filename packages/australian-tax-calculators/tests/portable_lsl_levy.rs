@@ -74,6 +74,10 @@ fn coal_lsl_matches_site_parity_vectors() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn coal_lsl_pre_2024_casual_supports_base_rate_and_sacrifice() {
     let base = run(&json!({
         "jurisdiction": "cth",
@@ -165,6 +169,10 @@ fn coal_lsl_pre_2024_casual_supports_base_rate_and_sacrifice() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn coal_lsl_refusals_match_service_contract() {
     // R2: employee not eligible
     assert_eq!(
@@ -519,6 +527,10 @@ fn tasbuild_requires_paid_on_time_and_applies_discount_or_standard_rate() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn project_cost_schemes_enforce_thresholds_and_statutory_rounding() {
     let project = |jurisdiction: &str, cost: &str| {
         json!({
@@ -603,6 +615,10 @@ fn project_cost_schemes_enforce_thresholds_and_statutory_rounding() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals_cover_invalid_or_unverified_jurisdictions_schemes_years_and_exemptions() {
     assert_eq!(
         refused(&json!({

@@ -467,6 +467,10 @@ fn a_taxable_employer_takes_instalments() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refuses_what_it_does_not_compose() {
     let base = || top("public_benevolent_institution", examples_2_and_3());
     let with = |key: &str, value: Value| {

@@ -245,6 +245,10 @@ fn a_deposit_and_trade_in_add_to_the_consideration_not_the_loan() {
 /// with no adjustment (s 240-105). Each says the payout itself is not
 /// deductible where it acquires the property (s 240-85(b)).
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn a_payout_settles_the_balance_and_its_difference_under_subdivision_240_g() {
     let base = json!({"instalments": 3, "payout": {"date": "2026-09-15", "amount": "1150.00", "known_at_start": false}});
     let r = run(base.clone()).unwrap();
@@ -320,6 +324,10 @@ fn a_payout_settles_the_balance_and_its_difference_under_subdivision_240_g() {
 /// $1,100 price and $200 interest, so $1,300 and a $118.18 credit, $18.18 of
 /// it on the interest. The asset is booked net of the $100.00 on the price.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn a_registered_hirer_s_credit_covers_the_price_and_the_interest() {
     let gst = json!({"registered": true, "accounting_basis": "accruals",
                      "creditable_purpose": "1", "asset": "other"});
@@ -691,6 +699,10 @@ fn an_empty_gst_object_names_registered_as_missing() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn malformed_gst_facts_are_refused_with_what_they_must_be() {
     let refused = |overrides: Value| {
         let mut input = json!({
@@ -811,6 +823,10 @@ fn the_solved_rate_discounts_the_payments_to_the_amount_financed() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn each_new_input_s_faults_are_refused_with_their_code() {
     let level_free =
         |segments: Value| json!({"instalment": null, "instalments": null, "segments": segments});

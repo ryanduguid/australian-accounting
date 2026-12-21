@@ -175,6 +175,10 @@ pub fn problems(line: &ContribLine) -> Vec<String> {
 /// Write the evidence beside the verdict: a note listing it, a caveat for each
 /// known error, and the ATO's first-year assumption where every condition for
 /// it is on the record. None of these touches the verdict.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive report and evidence assembly routine"
+)]
 pub fn annotate(result: &mut Assessed) {
     let evidence = &result.line.evidence;
     let mut listed = Vec::new();

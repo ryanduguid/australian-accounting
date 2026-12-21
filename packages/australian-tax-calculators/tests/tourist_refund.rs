@@ -242,6 +242,10 @@ fn each_item_condition_can_fail() {
 /// The refusals: dates, years, values outside those taken and GST above one
 /// eleventh of the price.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn the_refusals() {
     let ok = json!([item("2026-03-10", "330.00", "30.00", "general")]);
     let mut wine_flag = item("2026-03-10", "330.00", "30.00", "general");

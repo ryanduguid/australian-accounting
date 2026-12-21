@@ -133,6 +133,10 @@ fn entertainment(
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn dividend_domestic_treaty_franked_cfi_and_exempt() {
     let out = eval(&dividend(
         "10000.00",
@@ -244,6 +248,10 @@ fn royalty_domestic_and_treaty_rates() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn mit_fund_payments_eoi_clean_building_ncmi_non_eoi_and_company_agent() {
     // Mixed EOI fund payment (including company acting as agent: company_not_acting_as_agent false).
     let mixed = eval(&mit(
@@ -363,6 +371,10 @@ fn section_12_315_gaming_junket_and_construction() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn section_12_315_entertainment_or_sports_company_and_individual() {
     let bre = eval(&entertainment(
         "50000.90",
@@ -438,6 +450,10 @@ fn section_12_315_entertainment_or_sports_company_and_individual() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals_cover_every_code_and_boundary() {
     let cg = json!({
         "payment_type": "capital_gains",

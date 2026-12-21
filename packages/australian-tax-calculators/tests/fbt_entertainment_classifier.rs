@@ -558,6 +558,10 @@ fn minor_benefits_are_only_ever_possible() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals_name_the_fact_to_establish() {
     let coded = |lines: Value, overrides: Value| {
         api::evaluate_coded(COMMAND, &input(lines, overrides))

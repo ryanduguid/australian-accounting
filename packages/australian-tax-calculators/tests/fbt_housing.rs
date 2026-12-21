@@ -183,6 +183,10 @@ fn tenancy_days_bound_each_method() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals_name_the_fact_to_establish() {
     let cases = [
         (

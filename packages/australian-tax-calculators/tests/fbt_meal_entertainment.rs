@@ -104,6 +104,10 @@ fn the_register_percentage_stays_exact() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn a_register_ceases_after_a_year_more_than_20_percent_above_its_first() {
     // s 37CD(3): a register first valid for 2023, with $1,000 of expenses that
     // year. $1,200 in 2024 is 20% higher, not more, so it stays valid; $1,200.01
@@ -166,6 +170,10 @@ fn a_register_ceases_after_a_year_more_than_20_percent_above_its_first() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals_name_the_fact_to_establish() {
     let cases = [
         (

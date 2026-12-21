@@ -178,6 +178,10 @@ fn rebase_and_fisher_modes() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn subdivision_960_m_refusals() {
     let cases = [
         (
@@ -264,6 +268,10 @@ fn subdivision_960_m_refusals() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn escalate_rebase_and_fisher_refusals() {
     let cases = [
         (

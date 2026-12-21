@@ -111,6 +111,10 @@ fn bd_range_note(outcomes: &[Date]) -> String {
 }
 
 /// The derivation of one contribution's due date.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory derivation builder recording worked audit steps"
+)]
 pub fn derive(input: &Value) -> Result<Value, String> {
     let line = line_of(input)?;
     let cal = calendar::load_calendar(None).map_err(api::failure)?;
@@ -298,7 +302,7 @@ fn first_field(saved: Option<&Value>, fresh: Option<&Value>) -> Option<String> {
 }
 
 /// One side's value of `field`, or the whole value when no field is named.
-fn pick<'a>(v: Option<&'a Value>, field: &Option<String>) -> Option<&'a Value> {
+fn pick<'a>(v: Option<&'a Value>, field: Option<&str>) -> Option<&'a Value> {
     match field {
         Some(k) => v.and_then(|v| v.get(k)),
         None => v,
@@ -309,7 +313,7 @@ fn pick<'a>(v: Option<&'a Value>, field: &Option<String>) -> Option<&'a Value> {
 /// which a JSON null alone cannot distinguish from a present null.
 fn difference(step: Value, id: Value, saved: Option<&Value>, fresh: Option<&Value>) -> Value {
     let field = first_field(saved, fresh);
-    let (s, f) = (pick(saved, &field), pick(fresh, &field));
+    let (s, f) = (pick(saved, field.as_deref()), pick(fresh, field.as_deref()));
     let mut d = json!({"step": step, "id": id, "field": field, "saved": s, "rederived": f});
     match (s, f) {
         (None, Some(_)) => d["missing"] = json!("saved"),
@@ -395,6 +399,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "table-driven derivation test verifying statutory working steps"
+    )]
     fn excluded_days_belong_to_the_selected_deadline_window() {
         for (qe_day, next, first, due, pathway, dates, weekends, span_end) in [
             (

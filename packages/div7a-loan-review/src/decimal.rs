@@ -414,6 +414,10 @@ impl Decimal {
     /// certain-underflow or overflow checks, then `_mpd_qpow_uint`'s left-to-right binary
     /// exponentiation at the context precision plus the exponent's integer
     /// digits plus 2, rounded half even, and one final rounding to the context.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive Python compatibility parser preserving exact behaviour"
+    )]
     pub fn pow_integral(&self, exponent: &Decimal) -> Calc<Decimal> {
         let one = Decimal::from_int(1);
         debug_assert!(!self.is_nan() && !self.negative);

@@ -136,6 +136,10 @@ const DERIVED: [&str; 113] = [
 
 /// (command, input) for each derived kind: the ATO's published examples and
 /// the branches each worksheet takes.
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn cases() -> Vec<(&'static str, Value)> {
     let division_293 = |income: &str, contributions: &str| {
         (
@@ -1984,6 +1988,10 @@ impl Evaluator<'_> {
         value
     }
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "table-driven derivation test verifying statutory working steps"
+    )]
     fn factor(&mut self) -> Decimal {
         match self.next().cloned() {
             Some(Token::Number(text)) => dec(&text),
@@ -2084,6 +2092,10 @@ fn named(name: &str, earlier: &[(String, String)], doc: &Value) -> Option<String
 
 /// What a reader checking `doc` from its steps alone would find wrong; empty
 /// when every amount follows from its step.
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn problems(doc: &Value) -> Vec<String> {
     let mut found = Vec::new();
     let amounts = doc["result"]["amounts"].as_object().unwrap();
@@ -2322,6 +2334,10 @@ fn only_the_very_large_component_may_hide_a_negative_value() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn the_ato_examples_show_their_operands() {
     // The statutory formula for the taxable values in the ATO's MantCo example.
     let doc = derive("fbt", &case("fbt", 1).1);
@@ -2418,6 +2434,10 @@ fn each_branch_gives_the_amount_its_source_sets() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn each_step_cites_the_provision_its_branch_applies() {
     let authority = |command, nth, id: &str| {
         let (command, input) = &case(command, nth);
@@ -2496,6 +2516,10 @@ fn each_step_cites_the_provision_its_branch_applies() {
 
 /// Schedule 1's published examples, worked as the instrument works them.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn the_schedule_1_examples_show_their_operands() {
     let working = |name: &str, id: &str| working_in(&payg_doc(name), id);
     let amount = |name: &str, id: &str| payg_doc(name)["result"]["amounts"][id].clone();
@@ -2575,6 +2599,10 @@ fn the_schedule_1_examples_show_their_operands() {
 /// Each branch of Schedule 1's rules: the scale 4 rates, the pay periods, the
 /// coefficient rows, the levy adjustment's ranges and the 53 and 27 pay tables.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn each_schedule_1_branch_gives_the_amount_its_source_sets() {
     let working = |name: &str, id: &str| working_in(&payg_doc(name), id);
     let amount = |name: &str, id: &str| payg_doc(name)["result"]["amounts"][id].clone();
@@ -2710,6 +2738,10 @@ fn each_schedule_1_step_cites_the_section_its_branch_applies() {
 /// tax table amount is Schedule 1's formula (and Schedule 8's for a study
 /// loan) with the coefficients of its row written in.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn the_schedule_5_examples_show_their_operands() {
     // Example 1: $1,400 gives $267; $900 / 52 is $17; $1,417 gives $272;
     // $5 x 52 = $260, under $423; $527 in all.
@@ -2817,6 +2849,10 @@ fn the_schedule_5_examples_show_their_operands() {
 /// commission relates to, a negative result as nil, earlier B(ii) withholding
 /// and the 33 cents Schedule 1 adds to a monthly amount.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn each_schedule_5_branch_gives_the_amount_its_source_sets() {
     let amount = |name: &str, id: &str| schedule_5_doc(name)["result"]["amounts"][id].clone();
     // The limit: $5,200.99 x 47% = $2,444.4653 is less than $2,964, and its
@@ -2886,6 +2922,10 @@ fn each_schedule_5_branch_gives_the_amount_its_source_sets() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn each_schedule_5_step_cites_its_method_step() {
     let jarrod = schedule_5_doc("jarrod");
     let cited: Vec<&str> = jarrod["steps"]
@@ -3134,6 +3174,10 @@ fn the_payment_and_property_steps_cite_their_provisions() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn the_second_fbt_benefit_steps_cite_their_provisions() {
     let all = cases();
     let steps = |i: usize| derive(all[i].0, &all[i].1)["steps"].clone();
@@ -3269,6 +3313,10 @@ fn a_refused_input_gets_the_commands_own_refusal() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn derive_refuses_what_it_does_not_explain() {
     let code = |envelope: Value| api::evaluate_coded("derive", &envelope).unwrap_err().code;
     // The gross-up's gross is a fixed point of the withholding worked on it.
@@ -3569,6 +3617,10 @@ fn each_withholding_sg_and_borrowing_case_derives_its_plain_result() {
 
 /// Schedules 15, 9 and 8, worked as each schedule works its examples.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn the_schedule_8_9_and_15_examples_show_their_operands() {
     let working = |name: &str, id: &str| working_in(&case_doc(name), id);
     // Schedule 15: y = a x on the payment with cents ignored.
@@ -3731,6 +3783,10 @@ fn the_schedule_8_9_and_15_examples_show_their_operands() {
 
 /// Quarterly SG and borrowing expenses, worked as the ATO's pages work them.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn the_sg_and_borrowing_examples_show_their_operands() {
     let working = |name: &str, id: &str| working_in(&case_doc(name), id);
     assert_eq!(
@@ -3792,6 +3848,10 @@ fn the_sg_and_borrowing_examples_show_their_operands() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn each_withholding_sg_and_borrowing_step_cites_its_branch() {
     let authority = |name: &str, id: &str| authority_in(&case_doc(name), id);
     let cites = |name: &str, id: &str, start: &str| {
@@ -4259,6 +4319,10 @@ fn mismatches(checks: &[(&str, &str, &str, Text, &str)]) -> Vec<String> {
 
 /// The worked examples, each operand as the worksheet used it.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn the_personal_tax_examples_show_their_operands() {
     use Text::{Ends, Has, Is, Starts};
     let (w, v) = ("working", "value");
@@ -4510,6 +4574,10 @@ fn the_personal_tax_examples_show_their_operands() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn each_personal_tax_step_cites_the_provision_its_branch_applies() {
     use Text::{Ends, Has, Is, Starts};
     let a = "authority";
@@ -4772,6 +4840,10 @@ impl Seeded {
 /// Seeded inputs across each personal tax worksheet's branches: each derives
 /// to the plain result, or the plain refusal, with every step recomputed.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn seeded_personal_tax_inputs_are_recomputed_from_their_working() {
     let mut rng = Seeded(0x3B15_1126);
     let years = ["2024-25", "2025-26", "2026-27"];
@@ -5125,6 +5197,10 @@ fn each_super_and_cgt_case_derives_its_plain_result_from_its_working() {
 /// The Explanatory Memorandum's examples 1.1 and 1.2, and each branch's
 /// authority: an exception or a nil balance leaves its own reason.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn the_division_296_steps_show_the_memorandum_examples() {
     let jordan = super_and_cgt_doc("jordan");
     assert_eq!(
@@ -5406,6 +5482,10 @@ fn a_refused_super_or_cgt_input_gets_the_commands_own_refusal() {
 /// diminishing value methods', last updated 28 August 2026, read on 16
 /// November 2026 at 05:47 AEDT) and each limit on the decline; and the hire
 /// purchase agreements `tests/hire_purchase.rs` works by hand.
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven derivation test verifying statutory working steps"
+)]
 fn last_kinds_cases() -> Vec<(&'static str, &'static str, Value)> {
     let gst = |amount: &str, inclusive: bool| {
         json!({"amount": amount, "gst_inclusive": inclusive, "scope_confirmed": true,

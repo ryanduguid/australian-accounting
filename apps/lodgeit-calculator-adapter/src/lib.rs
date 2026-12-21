@@ -17,10 +17,18 @@ pub mod dial;
 pub mod errors;
 pub mod evidence;
 pub mod https;
+#[expect(
+    clippy::too_many_lines,
+    reason = "shared Python compatibility module kept byte-identical across crates"
+)]
 pub mod py;
 pub mod pycase;
 pub mod pydatetime;
 pub mod pyencode;
+#[expect(
+    clippy::too_many_lines,
+    reason = "shared CPython JSON decoder copy kept byte-identical across crates"
+)]
 pub mod pyjson;
 pub mod pyops;
 pub mod pyos;

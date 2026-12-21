@@ -234,6 +234,10 @@ fn a_married_person_on_a_low_income_of_their_own_pays_nothing() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn inputs_the_worksheet_cannot_settle_are_refused() {
     let refused = |extra: Value| {
         let facts = input("2025-26", "120000", "0", "120000", extra);

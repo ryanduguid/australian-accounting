@@ -521,6 +521,10 @@ fn the_nil_clause_needs_every_members_interstate_wages() {
 /// blank, each of these groups was found free of tax or given the whole
 /// threshold.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn interstate_wages_must_be_stated() {
     for (place, a, b, clause, deduction, liable) in [
         (

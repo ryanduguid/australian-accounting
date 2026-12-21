@@ -355,6 +355,10 @@ fn each_years_caps() {
 /// Age turns on the birthday, 29 February on 1 March in a common year, and
 /// from 1 July 2024 nobody is between preservation age and 60.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn age_and_preservation_age_boundaries() {
     let treat = |year: &str, paid: &str, born: &str| {
         let mut input = member(year, paid, born, ["0.00", "1000.00", "0.00"]);
@@ -516,6 +520,10 @@ fn a_small_closing_benefit_counts_its_untaxed_element_against_the_plan_cap() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn bad_inputs_are_refused() {
     let base = member(
         "2021-22",

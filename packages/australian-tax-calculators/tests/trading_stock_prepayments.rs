@@ -169,6 +169,10 @@ fn lowest_takes_the_first_of_equal_values() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn trading_stock_refusals() {
     let base = stock("1000.00", Value::Null, false);
     let items = |list: Value| with(base.clone(), json!({"items": list}));

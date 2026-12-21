@@ -156,6 +156,10 @@ fn section_18c2_extended_period_dominance_distinguishes_affected_and_unaffected(
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn assess_fails_closed_and_withholds_sgc_when_unresolved_day_affects_outcome() {
     // 1. Received in the unresolved window (2026-10-02 between 10-01 and 10-02): UNKNOWN.
     let boundary = &assess(
@@ -240,6 +244,10 @@ fn item4_alignment_from_a_settled_later_deadline_resolves_an_earlier_unresolved_
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn cli_exits_two_and_withholds_sgc_for_unresolved_rows_until_overridden() {
     let dir = std::env::temp_dir().join(format!("payday-unres-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

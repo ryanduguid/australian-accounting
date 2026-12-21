@@ -360,6 +360,10 @@ fn no_adjustment_on_a_cash_basis() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn bad_debt_refusals() {
     let supplier = |o: Value| code(BD, &marcus(o));
     let buyer = |o: Value| code(BD, &recipient(o));

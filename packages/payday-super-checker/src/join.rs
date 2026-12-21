@@ -147,6 +147,10 @@ fn unmet(row: usize, payroll: &[PayrollRow], allocated: &[Decimal]) -> Result<De
     Ok(if left.gt(&zero())? { left } else { zero() })
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive payroll register import and reconciliation routine"
+)]
 fn check_defensible(
     s: &SuperRow,
     competing: &[usize],
@@ -369,6 +373,10 @@ pub fn both_have_ids(payroll: &[PayrollRow], supers: &[SuperRow]) -> bool {
 }
 
 /// Match payroll rows to the super payments that settled them.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive payroll register import and reconciliation routine"
+)]
 pub fn join(
     payroll_rows: Vec<PayrollRow>,
     super_rows: Vec<SuperRow>,

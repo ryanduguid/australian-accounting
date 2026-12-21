@@ -261,6 +261,10 @@ pub fn classify(
 }
 
 /// `interpret(lines, outcome)`: turn one response into suggestions.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive differential test vector and trial evaluator"
+)]
 pub fn interpret(lines: &[Line], outcome: &Outcome) -> Interpreted {
     let failure = |reason: String| {
         (

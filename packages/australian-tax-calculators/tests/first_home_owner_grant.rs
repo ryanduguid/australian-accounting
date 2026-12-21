@@ -193,6 +193,10 @@ fn the_messages_follow_the_page() {
 
 /// Each jurisdiction's amount and cap at its edges, with the cap shown.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn caps_and_amounts() {
     let built =
         |place: &str, value| case(place, "2026-08-01", "built", value, &["building_contract"]);
@@ -329,6 +333,10 @@ fn the_acts_where_the_page_refuses_or_pays_nil() {
 /// Qld s 5(6) to (8) and WA s 14AC test a value that can differ from the
 /// consideration, which still limits the grant (Qld s 20(1), WA s 19(2CA)).
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn the_cap_value_is_kept_apart_from_the_consideration() {
     let lesser = "the grant cannot be more than the consideration";
     let qld = |home, value, cap: u64| {
@@ -433,6 +441,10 @@ fn tasmania_needs_its_conditions_and_changes_on_1_july_2026() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals() {
     let base = case("nsw", "2026-08-01", "bought", 600_000, &[]);
     for (changes, want) in [
@@ -612,6 +624,10 @@ fn every_edge_agrees_with_the_oracle() {
 /// Each residence requirement as its source states it: principal place of
 /// residence, how long and from when.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn residence_requirements_are_stated_in_full() {
     for (place, period, start) in [
         (
@@ -802,6 +818,10 @@ fn the_contract_price_leaves_the_total_value_caps_alone() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn contract_price_refusals() {
     let built_home = built("sa", "2026-08-01", 400_000, 5_000);
     for (changes, want) in [

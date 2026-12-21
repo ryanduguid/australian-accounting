@@ -15,6 +15,10 @@ type Split = (
 );
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn urls_split_and_rejoin_as_cpython_does() {
     let rows: &[(&str, Result<Split, &str>)] = &[
         // BEGIN CPYTHON ROWS

@@ -754,3 +754,8 @@ required-features = ["full"]
 [[test]]
 name = "year_2027_28"
 required-features = ["full"]
+
+[lints.clippy]
+too_many_lines = "warn"
+ref_option = "warn"
+ref_option_ref = "warn"

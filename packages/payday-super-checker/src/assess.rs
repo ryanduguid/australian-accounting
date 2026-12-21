@@ -193,6 +193,10 @@ type Bucket = (
     (bool, bool, Option<Date>, bool),
 );
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn flag_duplicates(lines: &mut [ContribLine]) -> Result<()> {
     let mut groups: Vec<(DuplicateKey, Vec<usize>)> = Vec::new();
     let mut buckets: std::collections::HashMap<Bucket, Vec<usize>> =
@@ -296,6 +300,10 @@ pub fn check_inputs(lines: &[ContribLine]) -> Result<()> {
 }
 
 /// Assess each contribution line.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn assess(
     mut lines: Vec<ContribLine>,
     cal: &BusinessCalendar,
@@ -430,6 +438,10 @@ fn item4_unknown_text(possible: Date) -> String {
     )
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn assessment_facts(result: &mut Assessed, cal: &BusinessCalendar, as_at: Date) -> Result<Facts> {
     let line = result.line.clone();
     let due_min = result
@@ -578,6 +590,10 @@ fn item4_open(facts: &Facts, as_at: Date) -> bool {
 }
 
 /// (on-time receipt credit, stale pre-payment, finished).
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn assess_received(
     result: &mut Assessed,
     as_at: Date,
@@ -844,6 +860,10 @@ fn joined_dates(dates: &[Date]) -> String {
         .join(", ")
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn assess_without_receipt(result: &mut Assessed, as_at: Date, facts: &Facts) -> Result<bool> {
     let line = result.line.clone();
     let due_min = result
@@ -956,6 +976,10 @@ fn assess_without_receipt(result: &mut Assessed, as_at: Date, facts: &Facts) -> 
 }
 
 #[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn apply_exposure(
     result: &mut Assessed,
     cal: &BusinessCalendar,
@@ -1783,6 +1807,10 @@ fn covered_late_facts(cal: &BusinessCalendar, terms: &EventTerms, tally: &Receip
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn assess_line(
     line: ContribLine,
     dl: Deadline,

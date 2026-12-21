@@ -248,6 +248,10 @@ fn day_before(date: &str) -> String {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn every_total_is_the_sum_of_each_contracts_own_schedule() {
     let register = register(EXAMPLE);
     let schedules = schedules();
@@ -549,6 +553,10 @@ fn a_balance_the_year_ahead_builds_up_is_all_non_current() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn text_csv_and_json_carry_the_same_figures_every_time() {
     let args = |format: &'static str| {
         [
@@ -738,6 +746,10 @@ fn windows_csv_accepts_a_bom_and_trailing_blank_lines() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn a_malformed_line_is_refused_with_its_number() {
     let args = ["--balance-date", BALANCE, "--scope-confirmed"];
     let good = "HP-1,Client,Financier,hire_purchase,2026-03-01,10000.00,100.00,12,monthly,in_arrears,10000.00";
@@ -871,6 +883,10 @@ fn a_malformed_line_is_refused_with_its_number() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn the_arguments_are_refused_unless_complete_and_valid() {
     let csv = EXAMPLE;
     for (args, code, start) in [
@@ -950,6 +966,10 @@ fn the_arguments_are_refused_unless_complete_and_valid() {
 /// the balance date) is running, so the amount outstanding is the 11th row's
 /// closing balance and the current part is its fall to the 23rd row's.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn a_chattel_mortgage_is_set_out_by_its_own_schedule() {
     let header = format!("{HEADER},annual_rate");
     let line = "CM-1,Client,Financier,chattel_mortgage,2025-07-15,45000.00,,60,monthly,in_arrears,5000.00,0.0799";

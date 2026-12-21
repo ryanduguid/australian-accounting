@@ -203,6 +203,10 @@ fn the_steps_show_their_working() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn what_the_acts_do_not_settle_is_refused() {
     for (place, changes, want) in [
         (

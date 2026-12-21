@@ -455,6 +455,10 @@ fn refusals_of_methods_and_elections() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals_of_terms_and_benefits() {
     check(vec![
         (

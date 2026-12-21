@@ -174,6 +174,10 @@ pub fn urlunsplit(parts: &Split) -> String {
 }
 
 /// `urllib.parse.urljoin(base, url)` of CPython 3.15.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive Python compatibility parser preserving exact behaviour"
+)]
 pub fn urljoin(base: &str, url: &str) -> Result<String, String> {
     if base.is_empty() {
         return Ok(url.to_owned());
@@ -344,6 +348,10 @@ fn is_ipv4(text: &str) -> bool {
 
 /// `ipaddress.IPv6Address(text)` accepts it, following `_split_scope_id` and
 /// `_ip_int_from_string`: a `%scope` must be non-empty and hold no `%`.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive Python compatibility parser preserving exact behaviour"
+)]
 fn is_ipv6(text: &str) -> bool {
     if text.contains('/') {
         return false;
@@ -547,6 +555,10 @@ mod tests {
 
     /// Expected values from CPython 3.15's urljoin.
     #[test]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "table-driven integration test covering statutory and boundary cases"
+    )]
     fn joins_like_urllib() {
         for (base, url, expected) in [
             (

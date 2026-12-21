@@ -854,6 +854,10 @@ fn check_car_reconciles(result: &Value, contribution: &str, exempt: bool) {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "property test exercising statutory calculation invariants"
+)]
 fn car_worksheets_reconcile_and_stay_within_their_bases() {
     let mut rng = Rng(0xCA45);
     for _ in 0..RUNS {
@@ -940,6 +944,10 @@ fn check_parking_reconciles(result: &Value, contribution: &str, arises: bool) {
 /// interest accrued, the otherwise deductible rule nor a recipient's payment
 /// takes one below nil.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "property test exercising statutory calculation invariants"
+)]
 fn fbt_benefit_values_reconcile_and_never_fall_below_nil() {
     let mut rng = Rng(0xFB7_2026);
     for _ in 0..RUNS {
@@ -1173,6 +1181,10 @@ fn add_rule_facts(rng: &mut Rng, method: &str, facts: &mut Value) {
 /// contributions and reductions, and neither a contribution, the otherwise
 /// deductible rule nor the in-house reduction takes one below nil.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "property test exercising statutory calculation invariants"
+)]
 fn fbt_property_and_expense_payment_values_reconcile() {
     let mut rng = Rng(0xFB7_2A26);
     for _ in 0..RUNS {
@@ -1263,6 +1275,10 @@ fn check_deductible_reconciles(result: &Value, contribution: &str) {
 /// tax-exempt body entertainment taxable values are never negative and never
 /// exceed the value they start from, whatever the contribution or reduction.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "property test exercising statutory calculation invariants"
+)]
 fn second_fbt_benefit_values_reconcile_and_never_fall_below_nil() {
     let mut rng = Rng(0xFB7_2B26);
     let methods = [
@@ -1366,6 +1382,10 @@ fn second_fbt_benefit_values_reconcile_and_never_fall_below_nil() {
 /// without GST gives no credit, and an elected method's expenditure is the
 /// meal entertainment lines' cost.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "property test exercising statutory calculation invariants"
+)]
 fn entertainment_classes_add_up_and_never_exceed_their_cost() {
     let mut rng = Rng(0xE27_1997);
     let provided = [
@@ -1468,6 +1488,10 @@ fn entertainment_classes_add_up_and_never_exceed_their_cost() {
 /// choice periods after some lived runs. Inputs the worksheet refuses as out
 /// of scope are skipped; the market value basis is retried when it applies.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "property test exercising statutory calculation invariants"
+)]
 fn main_residence_shares_reconcile_and_stay_within_the_gain() {
     let mut rng = Rng(20_261_101);
     let mut checked = 0;
@@ -1579,6 +1603,10 @@ fn borrowing_expense_maximums_carry_forward_and_add_up() {
 /// incurred, and the year's deduction and what remains after it are the
 /// schedules' rows for and after that year, to the cent.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "property test exercising statutory calculation invariants"
+)]
 fn business_capital_schedules_add_up_to_the_deductible_expenditure() {
     let mut rng = Rng(0x4088_0002);
     let years = supported_periods("business_capital_expenditure");
@@ -1654,6 +1682,10 @@ fn business_capital_schedules_add_up_to_the_deductible_expenditure() {
 /// the sum of reductions over the total decline, so a year's whole decline
 /// deducted leaves nothing to reduce and no CGT event K7 amount.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "property test exercising statutory calculation invariants"
+)]
 fn balancing_adjustment_less_its_reduction_is_what_is_assessable_or_deductible() {
     let mut rng = Rng(0x4029_0001);
     let periods = supported_periods("balancing_adjustment");
@@ -1723,6 +1755,10 @@ fn balancing_adjustment_less_its_reduction_is_what_is_assessable_or_deductible()
 /// each month's interest is within 2 cents, and a trillionth of what it
 /// accrues on, of the implicit rate on that amount (ITAA 1997 s 240-60(1)).
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "property test exercising statutory calculation invariants"
+)]
 fn hire_purchase_interest_adds_up_to_the_charges_and_the_balance_to_nil() {
     let mut rng = Rng(0x2406_0060);
     let cents = |c: i64| format!("{}.{:02}", c / 100, c % 100);
@@ -1979,6 +2015,10 @@ fn division_296_tax_rises_with_the_balance_and_stays_within_a_quarter() {
 /// 17% and 47% of the taxable components but for a dollar of rounding, and
 /// more other taxable payments never lower it.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "property test exercising statutory calculation invariants"
+)]
 fn termination_payment_parts_add_up_and_withholding_rises_with_other_income() {
     let mut rng = Rng(20_261_114);
     let add = |a: &Decimal, b: &Decimal| a.add(b).unwrap();
@@ -2306,6 +2346,10 @@ fn abn_valid(abn: &str) -> bool {
 /// conditions and its record open: DGR status alone never makes a payment
 /// deductible (ITAA 1997 s 30-15, s 30-228).
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "property test exercising statutory calculation invariants"
+)]
 fn dgr_check_keeps_its_data_and_never_calls_a_payment_deductible() {
     let data = include_str!("../data/dgr-register.jsonl");
     let rows: Vec<Vec<Value>> = data
@@ -2423,6 +2467,10 @@ fn add_lines(totals: &mut Vec<(String, Decimal, Decimal)>, lines: Vec<(String, D
 /// income years' journals add up to the entries, the liability closes at nil
 /// and a booked credit's share of the interest is used up.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "property test exercising statutory calculation invariants"
+)]
 fn hire_purchase_regimes_add_up_and_their_journals_balance() {
     let mut rng = Rng(0x2407_0070);
     let cents = |c: i64| format!("{}.{:02}", c / 100, c % 100);

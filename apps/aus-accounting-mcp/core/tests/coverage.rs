@@ -310,6 +310,10 @@ fn payday_unresolved_holidays_withhold_fixed_due_date_and_sgc() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn upcoming_super_deadlines_projects_recurrence_and_explicit_schedules() {
     // Recurrence: weekly with anchor before as_of_date, hitting ATO NT Picnic Day worked example (2026-07-30 -> 2026-08-11).
     let weekly = call(
@@ -412,6 +416,10 @@ fn upcoming_super_deadlines_withholds_due_date_for_unresolved_part_day_holidays(
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn upcoming_super_deadlines_validates_inputs_and_calendar_coverage() {
     let cases = [
         (json!({}), "as_of_date must be a YYYY-MM-DD date string"),
@@ -535,6 +543,10 @@ fn upcoming_super_deadlines_validates_inputs_and_calendar_coverage() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn upcoming_super_deadlines_input_schema_and_runtime_agree_on_schedule_modes() {
     let schema = &contracts::tool("upcoming_super_deadlines").unwrap()["inputSchema"];
 

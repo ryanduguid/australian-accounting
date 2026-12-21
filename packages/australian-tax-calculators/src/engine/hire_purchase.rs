@@ -204,6 +204,10 @@ impl Agreement {
     /// has its own column, as in advance it is paid a period after the last
     /// instalment. Beside the rows, each period's dates, interest and payment
     /// in cents.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive statutory calculation routine keeping rule branches together"
+    )]
     fn schedule(
         &self,
         r: &Decimal,

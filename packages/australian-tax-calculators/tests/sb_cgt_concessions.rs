@@ -454,6 +454,10 @@ fn the_retirement_limit_used_up_closes_the_retirement_exemption() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals_name_what_is_out_of_scope_or_wrong() {
     let cases = [
         (

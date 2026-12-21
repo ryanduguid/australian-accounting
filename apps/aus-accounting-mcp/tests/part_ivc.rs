@@ -244,6 +244,10 @@ fn unsupported_types_and_dates_refuse_explicitly() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn invalid_review_period_jurisdiction_and_amended_fields_refuse_explicitly() {
     for (args, expected) in [
         (

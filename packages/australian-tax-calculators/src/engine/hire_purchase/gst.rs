@@ -336,6 +336,10 @@ pub(super) struct Worked {
 
 /// The input tax credit's steps for a registered hirer. `consideration` is
 /// the price, `interest` the total notional interest.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub(super) fn worked(
     facts: &Facts,
     consideration: &Decimal,

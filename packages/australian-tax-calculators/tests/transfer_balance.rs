@@ -315,6 +315,10 @@ fn every_event_kind_moves_the_balance() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn transfer_balance_refusals() {
     let refused = [
         (
@@ -514,6 +518,10 @@ fn the_concessional_charge_compounds_daily_to_the_day_before_tax_is_due() {
 /// Oracle: s 97-30's day-weighted proxy rate, compounding daily, rounded
 /// down to the dollar; 85% released beside the excess; 15% offset.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn the_non_concessional_release() {
     let input = excess(
         "non_concessional_release",

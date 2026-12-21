@@ -277,6 +277,10 @@ fn mixed_criteria_need_the_employers_judgement() {
 /// Each fact outside its values, each category's fact missing or given to
 /// another category, and each period outside the years read is refused.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn bad_inputs_are_refused() {
     let base = benefit("property", "100.00");
     for (key, value) in [

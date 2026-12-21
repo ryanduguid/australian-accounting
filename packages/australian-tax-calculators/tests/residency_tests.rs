@@ -97,6 +97,10 @@ fn add_days(date: &str, days: i64) -> String {
 
 /// TR 2023/1's examples: the facts, then whether resident and the tests met.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn the_ruling_examples_decide_alike() {
     let visitor = json!({"usual_place_of_abode_outside": true});
     let visiting = |year: &str, from: &str, to: &str| {

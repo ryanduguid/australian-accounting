@@ -356,6 +356,10 @@ fn origination_year_label(case: &Case) -> R<String> {
 }
 
 /// `run_local(case)`: the local engine's verdict, figures and reasons.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive differential test vector and trial evaluator"
+)]
 pub fn run_local(case: &Case) -> R<(String, Money, Vec<S>)> {
     let Some(label) = case.local_year() else {
         return Ok((
@@ -528,6 +532,10 @@ pub fn evaluate(case: &Case, client: Option<&mut Client<'_>>) -> R<Comparison> {
 
 /// `evaluate_outcome(...)`: the evaluation half, separated so it can be
 /// driven from a fixture.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive differential test vector and trial evaluator"
+)]
 pub fn evaluate_outcome(
     case: &Case,
     local_verdict: &str,

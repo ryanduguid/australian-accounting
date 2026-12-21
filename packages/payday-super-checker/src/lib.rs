@@ -15,6 +15,10 @@ pub mod calendar;
 pub mod cli;
 mod compose;
 pub mod csv_io;
+#[expect(
+    clippy::too_many_lines,
+    reason = "shared CSV reader copy kept identical across engines"
+)]
 mod csvread;
 mod csvwrite;
 pub mod dates;
@@ -29,7 +33,15 @@ pub mod importers;
 pub mod join;
 pub mod practitioner_pack;
 pub mod profiles;
+#[expect(
+    clippy::too_many_lines,
+    reason = "shared Python compatibility module kept byte-identical across crates"
+)]
 pub mod py;
+#[expect(
+    clippy::too_many_lines,
+    reason = "shared CPython JSON decoder copy kept byte-identical across crates"
+)]
 mod pyjson;
 pub mod pyre;
 mod pytext;

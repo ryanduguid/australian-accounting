@@ -271,6 +271,10 @@ fn the_medicare_adjustment_starts_at_the_weekly_earnings_threshold_and_ends_at_t
 /// reduction is 25% of the offsets. So a quarter of 13 times each whole-dollar weekly sample point
 /// withholds 13 times the ATO's weekly sample amount.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn a_quarterly_pay_withholds_13_times_the_weekly_sample() {
     for (sample, years) in [
         (
@@ -424,6 +428,10 @@ fn tax_offsets_reduce_by_the_pay_period_rate_rounded_to_the_dollar() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn the_additional_amounts_for_53_or_27_pays_follow_each_schedules_table() {
     let extra = |earnings: &str, period: &str, year: &str| {
         let result = run(
@@ -494,6 +502,10 @@ fn the_additional_amounts_for_53_or_27_pays_follow_each_schedules_table() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn inputs_the_schedule_does_not_allow_for_the_scale_or_pay_are_refused() {
     let code = |scale: i64, period: &str, extra: Value| {
         refused("1000.00", period, scale, "2026-27", extra).0

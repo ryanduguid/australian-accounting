@@ -425,6 +425,10 @@ fn loan_steps(inputs: [&Decimal; 4], statutory: &Decimal, days: &Decimal) -> Res
 
 /// FBTAA Division 9A: the 50/50 split method (s 37BA) or the 12 week register
 /// method (s 37CB) on the year's meal entertainment expenditure.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn fbt_meal_entertainment(
     method_arg: &Arg,
     given: &[(String, Arg)],

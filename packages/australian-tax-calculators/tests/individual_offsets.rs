@@ -205,6 +205,10 @@ fn invalid_carer_offset_applies_the_income_limit() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn invalid_carer_offset_refusals() {
     assert_eq!(
         code(CARER, &carer("2026-27", json!({}))),
@@ -397,6 +401,10 @@ fn garry_and_the_relevant_preceding_year() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn zone_prior_year_refusals() {
     let refused = |extra: Value| code(ZONE, &zone("2025-26", "zone_a", 92, extra));
     assert_eq!(

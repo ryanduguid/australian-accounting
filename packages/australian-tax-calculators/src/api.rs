@@ -2752,6 +2752,10 @@ pub fn evaluate(command: &str, v: &Value) -> std::result::Result<Value, String> 
 
 /// [`evaluate`], keeping each refusal's stable code beside its message.
 #[cfg(feature = "full")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive public API dispatcher mapping inputs to calculation routines"
+)]
 pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
     if command == "payg-withholding" {
         return evaluate_payg_withholding(v);

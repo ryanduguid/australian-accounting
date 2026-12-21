@@ -292,6 +292,10 @@ fn a_contribution_above_the_payment_leaves_nil_and_an_excess() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals_name_the_input_or_rule() {
     let cases = [
         (

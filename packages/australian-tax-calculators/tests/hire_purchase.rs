@@ -468,6 +468,10 @@ fn refusals_fire_in_the_order_the_inputs_are_checked() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn a_rate_or_term_outside_the_worksheet_is_refused_with_its_code() {
     // Payments totalling less than the amount financed imply a negative rate.
     assert_eq!(

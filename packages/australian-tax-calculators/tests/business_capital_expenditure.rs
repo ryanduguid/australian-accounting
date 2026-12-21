@@ -417,6 +417,10 @@ fn the_2027_28_year_is_worked_as_the_act_reads() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals_name_what_is_missing() {
     let year = "2025-26";
     let refused = |items: Value| run(items, year).unwrap_err();

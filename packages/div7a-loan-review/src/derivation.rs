@@ -25,7 +25,7 @@ fn step(id: &str, authority: &str, working: String, value: Value) -> Value {
     json!({"id": id, "authority": authority, "working": working, "value": value})
 }
 
-fn money(v: &Option<Decimal>) -> Calc<Value> {
+fn money(v: Option<&Decimal>) -> Calc<Value> {
     Ok(match v {
         Some(v) => json!(cents_str(v)?),
         None => Value::Null,
@@ -39,6 +39,10 @@ fn not_worked_out(result: &MyrResult) -> String {
     )
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory derivation builder recording worked audit steps"
+)]
 fn steps(facts: &MyrFacts, result: &MyrResult) -> Calc<Vec<Value>> {
     let computed = result.myr_required.is_some();
     let made = facts.year_loan_made.map(|y| y.label());
@@ -46,14 +50,18 @@ fn steps(facts: &MyrFacts, result: &MyrResult) -> Calc<Vec<Value>> {
     let rate = result.benchmark.as_ref();
     let rate_text = rate.and_then(|r| r.rate_text());
     let entry = rate.and_then(|r| r.entry.as_ref());
-    let principal = money(&result.amalgamated_loan_unpaid_at_end_of_previous_year)?;
+    let principal = money(
+        result
+            .amalgamated_loan_unpaid_at_end_of_previous_year
+            .as_ref(),
+    )?;
     let term = result
         .remaining_term_years_used
         .as_ref()
         .map(Decimal::to_sci_string);
-    let required = money(&result.myr_required)?;
-    let applied = money(&result.payments_applied)?;
-    let shortfall = money(&result.shortfall)?;
+    let required = money(result.myr_required.as_ref())?;
+    let applied = money(result.payments_applied.as_ref())?;
+    let shortfall = money(result.shortfall.as_ref())?;
     let text = |v: &Value| v.as_str().unwrap_or("").to_string();
     Ok(vec![
         step(
@@ -253,7 +261,7 @@ fn first_field(saved: Option<&Value>, fresh: Option<&Value>) -> Option<String> {
 }
 
 /// One side's value of `field`, or the whole value when no field is named.
-fn pick<'a>(v: Option<&'a Value>, field: &Option<String>) -> Option<&'a Value> {
+fn pick<'a>(v: Option<&'a Value>, field: Option<&str>) -> Option<&'a Value> {
     match field {
         Some(k) => v.and_then(|v| v.get(k)),
         None => v,
@@ -264,7 +272,7 @@ fn pick<'a>(v: Option<&'a Value>, field: &Option<String>) -> Option<&'a Value> {
 /// which a JSON null alone cannot distinguish from a present null.
 fn difference(step: Value, id: Value, saved: Option<&Value>, fresh: Option<&Value>) -> Value {
     let field = first_field(saved, fresh);
-    let (s, f) = (pick(saved, &field), pick(fresh, &field));
+    let (s, f) = (pick(saved, field.as_deref()), pick(fresh, field.as_deref()));
     let mut d = json!({"step": step, "id": id, "field": field, "saved": s, "rederived": f});
     match (s, f) {
         (None, Some(_)) => d["missing"] = json!("saved"),

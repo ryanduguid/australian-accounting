@@ -103,6 +103,10 @@ fn every_period_takes_the_ato_rate_for_the_day_of_acquisition() {
 /// the 1 April to 30 June 2026 heavy vehicle rates equal to the others (nil
 /// road user charge), LNG's 3.2 c/kg from 1 July 2026 and B100's yearly rise.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn other_fuels_take_their_own_rows() {
     let cases = [
         (
@@ -449,6 +453,10 @@ fn fuel_acquired_after_the_rates_were_read_is_warned_about() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals_name_what_is_out_of_scope_or_wrong() {
     let one = |year: &str, l: Value| input(year, json!([l]));
     let diesel = |day: &str| line("diesel", "other_business", day, "100");

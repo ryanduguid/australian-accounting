@@ -317,6 +317,10 @@ fn unpaid_consideration_reduces_the_base() {
 /// valuation as at its registration, or the earlier day it applied, which may
 /// be on or before 1 July 2000.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn the_valuation_day_follows_item_2_registration_facts() {
     let late = with(
         valued("500000.00", "300000.00", "2004-03-01"),
@@ -501,6 +505,10 @@ fn acquisitions_this_does_not_work_are_refused() {
 /// Each fact outside its values, each input missing or out of place, and
 /// each period outside the years read is refused.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn bad_inputs_are_refused() {
     let base = sale("other_supply_from_1_july_2000", "500000.00", "300000.00");
     for (key, value) in [

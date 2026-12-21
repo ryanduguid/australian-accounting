@@ -330,6 +330,10 @@ fn totals(out: &Value) -> [&str; 4] {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn cash_forecast_matches_the_site() {
     let moved = run(
         "cash-forecast",

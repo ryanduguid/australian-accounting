@@ -150,6 +150,10 @@ pub(crate) fn header_lines(
 
 /// `http.client.parse_headers`: the email package's compat32 parse of the
 /// header lines, reduced to the name and value of each field.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive HTTP adapter contract and transport handler"
+)]
 pub(crate) fn parse_header_lines(raw: &[Vec<u8>]) -> Vec<(String, String)> {
     let text = latin1(&raw.concat());
     let mut lines = Vec::new();

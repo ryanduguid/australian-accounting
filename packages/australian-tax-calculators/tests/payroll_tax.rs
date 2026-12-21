@@ -653,6 +653,10 @@ fn over_input() -> Value {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn reconciliation_refusals() {
     let with = |place: &str, periodic: &[(&str, &str)]| {
         let mut v = input(place, "1500000.00", "1500000.00");

@@ -320,6 +320,10 @@ fn a_leased_car_uses_its_lease_charges() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals_name_the_fact_to_establish() {
     let cases = [
         (

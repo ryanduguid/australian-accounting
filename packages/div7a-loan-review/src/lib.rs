@@ -5,6 +5,10 @@
 pub mod api;
 mod argtheme;
 pub mod cli;
+#[expect(
+    clippy::too_many_lines,
+    reason = "shared CSV reader copy kept identical across engines"
+)]
 mod csvread;
 pub mod decimal;
 pub mod derivation;
@@ -15,7 +19,15 @@ pub mod gate;
 mod jsonkeys;
 pub mod money;
 pub mod myr;
+#[expect(
+    clippy::too_many_lines,
+    reason = "shared Python compatibility module kept byte-identical across crates"
+)]
 pub mod py;
+#[expect(
+    clippy::too_many_lines,
+    reason = "shared CPython JSON decoder copy kept byte-identical across crates"
+)]
 mod pyjson;
 mod pytext;
 mod pyunicode;

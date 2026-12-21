@@ -309,6 +309,10 @@ fn flag(ns: &Namespace, key: &str) -> bool {
 /// `discover`, `drift` and `invoke`: the config from the environment and
 /// the flags (its retry backoff the default), one call, its outcome printed
 /// and, if asked, its evidence written.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive CLI argument parser and subcommand dispatcher"
+)]
 fn remote(
     ns: &Namespace,
     contract: &Contract,
@@ -699,6 +703,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "table-driven integration test covering statutory and boundary cases"
+    )]
     fn invoke_writes_evidence_that_verifies() {
         let dir = std::env::temp_dir().join(format!("lodgeit-b2-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();

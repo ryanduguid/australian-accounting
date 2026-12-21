@@ -61,6 +61,10 @@ fn help_to_buy_follows_the_s_25_example() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn help_to_buy_tests_each_limit() {
     let out = run("help-to-buy", &htb());
     assert_eq!(out["amounts"]["contribution"], "210000.00");
@@ -187,6 +191,10 @@ fn review() -> Value {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn help_to_buy_review_requires_the_s_37_repayment() {
     let out = run("help-to-buy-review", &review());
     assert_eq!(out["amounts"]["commonwealth_share_value"], "240000.00");

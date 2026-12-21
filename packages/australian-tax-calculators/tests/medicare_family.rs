@@ -335,6 +335,10 @@ fn defaults_equal_omissions() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn inputs_the_worksheet_cannot_settle_are_refused() {
     let field = "input.field_unknown";
     for (family, code, message) in [

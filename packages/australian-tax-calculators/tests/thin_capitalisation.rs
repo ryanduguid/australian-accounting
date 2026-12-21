@@ -392,6 +392,10 @@ fn carried_amounts_and_their_refusals() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn entity_classes_and_scope() {
     // Subdivision 820-AA's tests are not those of the other classes.
     for class in [
@@ -691,6 +695,10 @@ fn investor() -> Value {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn inward_investor_and_inward_investment_vehicle() {
     let r = run(&investor());
     assert_eq!(amount(&r, "total_debt_amount"), "98750000.00");
@@ -762,6 +770,10 @@ fn inward_investor_and_inward_investment_vehicle() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn financial_entity_edges() {
     // More excess than average debt disallows all of each deduction, no more.
     let mut i = glm();

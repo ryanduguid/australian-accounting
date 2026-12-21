@@ -352,6 +352,10 @@ pub fn dump_until_stop(
 
 /// The encoder's walk. With `stop_lone`, a string holding a lone surrogate
 /// ends it at the start of the chunk the encoder yields for that string.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive Python compatibility parser preserving exact behaviour"
+)]
 fn walk_until(
     value: &Json,
     options: (Option<usize>, bool, bool, usize),
@@ -363,6 +367,10 @@ fn walk_until(
         Depth,
         Lone(usize, Vec<u32>),
     }
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive Python compatibility parser preserving exact behaviour"
+    )]
     fn walk(
         value: &Json,
         options: (Option<usize>, bool, bool, usize),

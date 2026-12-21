@@ -310,6 +310,10 @@ pub fn maximum_term(facts: &GateFacts) -> Calc<(Option<Decimal>, String, Vec<Str
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn term_limb(facts: &GateFacts) -> Calc<(Limb, Option<Decimal>, Vec<String>)> {
     let (cite, requirement) = (
         "s 109N(1)(c)",
@@ -396,6 +400,10 @@ dividend arises: Subdivision D holds other exclusions, s 109T to s 109X reach in
 entities, and s 109XA reaches unpaid present entitlements. None of those is modelled.";
 
 /// Test one loan against s 109N(1) on the operator's own facts.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 pub fn complying_loan_gate(
     facts: &GateFacts,
     table: Option<&BenchmarkTable>,

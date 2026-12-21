@@ -197,6 +197,10 @@ fn refused(cases: &[(&str, &str, Value, &str)]) {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn what_the_acts_do_not_settle_is_refused() {
     refused(&[
         (

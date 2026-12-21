@@ -316,6 +316,10 @@ impl Client<'_> {
     }
 
     /// `_call(method, path, ...)`: the one place a request is made.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive HTTP adapter contract and transport handler"
+    )]
     fn call(
         &mut self,
         method: &str,
@@ -501,6 +505,10 @@ impl Client<'_> {
 
     /// `_accept(parsed, calc_uri, common)`: a 200 checked against the
     /// reviewed contract before it is called a result.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "cohesive HTTP adapter contract and transport handler"
+    )]
     fn accept(&self, parsed: Json, calc_uri: Option<&[u32]>, common: Outcome) -> R<Outcome> {
         let Json::Object(members) = &parsed else {
             return Ok(common.with(

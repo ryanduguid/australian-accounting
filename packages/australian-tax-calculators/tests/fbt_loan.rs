@@ -145,6 +145,10 @@ fn a_part_year_balance_accrues_by_the_day() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals_name_the_fact_to_establish() {
     let cases = [
         (

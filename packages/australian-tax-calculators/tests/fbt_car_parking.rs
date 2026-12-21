@@ -240,6 +240,10 @@ fn the_spaces_method_adds_each_group_and_divides_once() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn the_spaces_method_refuses_spaces_without_a_benefit_and_malformed_groups() {
     let group = |fee: &str, days: Value, count: Value| {
         json!({"space_groups": [{"first_business_day_fee": fee, "daily_rate_amount": "10.00",
@@ -362,6 +366,10 @@ fn grouped_recipients_payments_require_a_benefit_by_benefit_cap() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals_name_the_fact_to_establish() {
     let cases = [
         (

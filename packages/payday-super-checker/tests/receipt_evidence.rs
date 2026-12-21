@@ -249,6 +249,10 @@ fn first_year_line(qe_day: &str, remitted: &str) -> Value {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn the_first_year_note_needs_every_fact_and_leaves_at_risk() {
     let line = first_year_line("2026-08-06", "2026-08-06");
     let result = assess(&line, "2026-08-20").unwrap();

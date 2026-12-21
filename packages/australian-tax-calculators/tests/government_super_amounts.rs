@@ -378,6 +378,10 @@ fn spouse_limits() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refusals() {
     let base = || salary(30000, json!({"personal_contributions": "1000"}));
     let mut visa = base();

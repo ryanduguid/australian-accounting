@@ -270,6 +270,10 @@ fn keys<T>(table: &[(&'static str, T)]) -> Vec<&'static str> {
 /// ($35,013): s 7(1) gives nil at or below the threshold, s 7(2) caps the levy
 /// at 10% of the excess up to the limit, and s 6(1) charges 2% of the whole above it.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn medicare_levy_2026_27_applies_the_thresholds_enacted_for_later_years() {
     let run = |income: &str, year: &str| {
         let input = json!({"taxable_income": income, "section_9a_adjustment_applies": false,

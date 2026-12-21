@@ -345,6 +345,10 @@ fn canonical_date(raw: &Raw) -> Option<Date> {
     (day.isoformat() == *text).then_some(day)
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive statutory calculation routine keeping rule branches together"
+)]
 fn parse_entry(e: &Raw, at: &str) -> Result<Holiday> {
     let Raw::Dict(_) = e else {
         return Err(calendar_error(format!(
@@ -767,6 +771,10 @@ mod tests {
     /// shortened to the crate's, including the verified dates being read only
     /// after any override.
     #[test]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "table-driven integration test covering statutory and boundary cases"
+    )]
     fn a_malformed_bundled_calendar_is_refused_as_python_refused_it() {
         for (text, override_path, expected) in [
             (

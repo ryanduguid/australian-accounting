@@ -203,6 +203,10 @@ fn ben_runs_to_the_end_of_his_4_year_contract() {
 /// second spreads over its own 5 years to 30 December 2030, 1,826 days:
 /// $800 × 182 ÷ 1,826 = $79.7371, so $79.74.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn refinancing_writes_off_the_old_loan_and_spreads_the_new_one() {
     let old = loan(
         json!({"borrowing_expenses": "1500.00", "loan_start": "2024-09-01",
@@ -355,6 +359,10 @@ fn each_row_is_the_one_loan_worksheets_result() {
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn out_of_scope_and_malformed_loans_are_refused() {
     let cases = [
         (

@@ -107,6 +107,10 @@ type Case = (
 /// The site's 16 decided cases, and a contractor's determination: the facts,
 /// then the rule, the effect and the figures its page shows.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn the_site_cases_decide_alike() {
     let all = premises(&[
         "at_all_times",
@@ -524,6 +528,10 @@ fn a_payers_contracts_share_one_source() {
 /// of each other: the operator says so with client labels, and without them
 /// the command refuses where the count decides the outcome.
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "table-driven integration test covering statutory and boundary cases"
+)]
 fn payers_sharing_a_source_can_be_unrelated_clients() {
     let trust = "Trustee of the T trust and its associates";
     let mut rows = vec![payer("40.00", "o"), payer("39.00", "o"), payer("21.00", "")];

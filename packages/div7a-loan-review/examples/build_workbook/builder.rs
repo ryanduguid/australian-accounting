@@ -256,6 +256,10 @@ fn number_bad(column: &str) -> String {
 
 /// Every calculated column's formula, with a leading `=`. Sample_row still
 /// carries its `{SAMPLE_IDS}` and `{SAMPLE_YEARS}` placeholders.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive Excel workbook builder keeping sheet layout in one place"
+)]
 fn formulas() -> BTreeMap<&'static str, String> {
     let (a, lo, b, c) = (
         "Limb_a_written",
@@ -588,6 +592,10 @@ fn position(titles: &[&str], title: &str) -> u16 {
     titles.iter().position(|x| *x == title).expect("a title") as u16
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive Excel workbook builder keeping sheet layout in one place"
+)]
 pub fn build() -> Result<Vec<u8>> {
     let rows = read_sample()?;
     let rates = load_table(&PyPath::new(&format!("{ROOT}/data/benchmark_rates.csv")))

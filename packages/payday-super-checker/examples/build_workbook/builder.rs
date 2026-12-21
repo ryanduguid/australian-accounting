@@ -388,6 +388,10 @@ fn whole_day(column: &str) -> String {
 }
 
 /// The calculated register columns, each a formula with its leading `=`.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive Excel workbook builder keeping sheet layout in one place"
+)]
 fn formulas() -> BTreeMap<&'static str, String> {
     let (pay, sg) = (t("Pay_day"), t("sg_amount"));
     let (rem, rem_amt, matched) = (t("Remit_day"), t("remitted_amount"), t("matched_amount"));
@@ -783,6 +787,10 @@ fn ev(column: &str) -> String {
 /// The Events sheet's calculated columns. Each event must be readable as the
 /// checker's --events reads it and name exactly one Register line; a wholly
 /// blank row is ignored.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive Excel workbook builder keeping sheet layout in one place"
+)]
 fn event_formulas() -> BTreeMap<&'static str, String> {
     let (emp, pay, kind) = (ev("employee_id"), ev("payment_date"), ev("event"));
     let (on, amount) = (ev("event_date"), ev("amount"));
@@ -926,6 +934,10 @@ fn protect(ws: &mut Worksheet) {
 
 /// The workbook, with the array flag repaired on the calculated columns that
 /// need it.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive Excel workbook builder keeping sheet layout in one place"
+)]
 pub fn build() -> Result<Vec<u8>> {
     let rows = read_sample()?;
     let Calendar {

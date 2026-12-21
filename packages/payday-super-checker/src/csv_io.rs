@@ -227,6 +227,10 @@ pub fn load_json(path: &str, on_decode: impl FnOnce(String) -> String) -> Result
 }
 
 /// `load_mapping(path, overrides)`.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive payroll register import and reconciliation routine"
+)]
 pub fn load_mapping(path: Option<&str>, overrides: &[String]) -> Result<Mapping> {
     let mut mapping = Mapping::default_mapping();
     if let Some(path) = path {
@@ -309,6 +313,10 @@ pub const LATEST_SANE_YEAR: i32 = 2200;
 
 /// Read a date in any format this tool accepts, or None. A date-time with a
 /// zone marker is refused.
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive payroll register import and reconciliation routine"
+)]
 pub fn parse_date_text(text: &str) -> Result<Option<Date>> {
     let text = pytext::strip(text);
     if text.is_empty() {
@@ -635,6 +643,10 @@ impl From<Failure> for Failed {
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive payroll register import and reconciliation routine"
+)]
 fn parse_rows_bytes(
     path: &str,
     data: &[u8],
@@ -788,6 +800,10 @@ fn parse_rows_bytes(
     Ok(lines)
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "cohesive payroll register import and reconciliation routine"
+)]
 fn read_line(
     i: i64,
     employee: String,
