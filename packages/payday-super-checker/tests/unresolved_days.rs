@@ -567,3 +567,95 @@ fn item4_preserves_wider_confirmed_ceiling_when_second_same_day_row_has_higher_f
     assert!(rows[2]["days_late"].is_null(), "{}", rows[2]);
     assert!(rows[2]["sgc_low"].is_null(), "{}", rows[2]);
 }
+
+#[test]
+fn worked_2026_payday_calendar_settled_dates_across_public_holidays() {
+    for (qe_day, expected_due) in [
+        ("2026-07-30", "2026-08-11"),
+        ("2026-09-15", "2026-09-24"),
+        ("2026-09-28", "2026-10-08"),
+        ("2026-10-01", "2026-10-13"),
+        ("2026-10-02", "2026-10-14"),
+        ("2026-10-05", "2026-10-14"),
+        ("2026-10-22", "2026-11-02"),
+        ("2026-11-03", "2026-11-12"),
+    ] {
+        let dl = compute_due(payday(qe_day));
+        assert_eq!(dl["due"], expected_due, "{qe_day}: {dl}");
+        assert_eq!(dl["pathway"], "USUAL_7BD", "{qe_day}: {dl}");
+        assert!(dl.get("status").is_none(), "{qe_day}: {dl}");
+    }
+}
+
+fn bundled_holidays_for_calendar(extra: &[(&str, &str, &str)]) -> Value {
+    let doc: Value = serde_json::from_str(payday_super_checker::calendar::BUNDLED).unwrap();
+    let mut holidays: Vec<Value> = doc["non_business_days"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|h| {
+            json!({
+                "day": h["date"],
+                "name": h["name"],
+                "jurisdictions": h["jurisdictions"],
+                "provisional": h["provisional"],
+            })
+        })
+        .collect();
+    for (day, name, jurisdiction) in extra {
+        holidays.push(json!({
+            "day": day,
+            "name": name,
+            "jurisdictions": [jurisdiction],
+            "provisional": false,
+        }));
+    }
+    json!({
+        "verified_from": doc["verified_from"],
+        "verified_until": doc["verified_until"],
+        "holidays": holidays,
+        "unresolved_days": [],
+    })
+}
+
+#[test]
+fn worked_2026_payday_calendar_cross_checks_28_sep_and_3_nov_readings() {
+    let narrow_calendar = bundled_holidays_for_calendar(&[]);
+    let ato_table_calendar = bundled_holidays_for_calendar(&[
+        ("2026-09-28", "King's Birthday", "WA"),
+        ("2026-11-03", "Melbourne Cup Day", "VIC"),
+    ]);
+    for (qe_day, narrow_due, ato_table_due) in [
+        ("2026-09-16", "2026-09-28", "2026-09-29"),
+        ("2026-09-17", "2026-09-29", "2026-09-30"),
+        ("2026-09-21", "2026-10-01", "2026-10-02"),
+        ("2026-09-24", "2026-10-07", "2026-10-08"),
+        ("2026-10-23", "2026-11-03", "2026-11-04"),
+        ("2026-10-26", "2026-11-04", "2026-11-05"),
+        ("2026-10-29", "2026-11-09", "2026-11-10"),
+        ("2026-11-02", "2026-11-11", "2026-11-12"),
+    ] {
+        let default_dl = compute_due(payday(qe_day));
+        assert_eq!(default_dl["status"], "UNRESOLVED", "{qe_day}: {default_dl}");
+        assert!(default_dl["due"].is_null(), "{qe_day}: {default_dl}");
+        assert_eq!(
+            default_dl["possible_dues"],
+            json!([narrow_due, ato_table_due]),
+            "{qe_day}: {default_dl}"
+        );
+
+        let narrow_dl = api::evaluate(
+            "compute-due",
+            &json!({"line": payday(qe_day), "calendar": &narrow_calendar}),
+        )
+        .unwrap();
+        assert_eq!(narrow_dl["due"], narrow_due, "narrow {qe_day}: {narrow_dl}");
+
+        let ato_dl = api::evaluate(
+            "compute-due",
+            &json!({"line": payday(qe_day), "calendar": &ato_table_calendar}),
+        )
+        .unwrap();
+        assert_eq!(ato_dl["due"], ato_table_due, "ato-table {qe_day}: {ato_dl}");
+    }
+}
