@@ -292,20 +292,14 @@ fn nci_invalid_states_worksheet_scope_limit() {
     )
     .unwrap_err();
     assert_eq!(nci_err.code, "consolidation_eliminations.nci_invalid");
-    assert!(
-        nci_err.message.contains("this worksheet's scope")
-            && nci_err.message.contains("AASB 3 para 19(b)"),
-        "{}",
-        nci_err.message
-    );
+    assert!(nci_err.message.contains("this worksheet's scope"));
+    assert!(nci_err.message.contains("AASB 3 para 19(b)"));
     let (_, when) = api::refusal_codes()
         .iter()
         .find(|(code, _)| *code == "consolidation_eliminations.nci_invalid")
         .expect("nci_invalid in refusal_codes");
-    assert!(
-        when.contains("this worksheet's scope") && when.contains("AASB 3 para 19(b)"),
-        "{when}"
-    );
+    assert!(when.contains("this worksheet's scope"));
+    assert!(when.contains("AASB 3 para 19(b)"));
 }
 
 #[test]
