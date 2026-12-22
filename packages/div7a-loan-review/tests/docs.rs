@@ -268,7 +268,7 @@ fn the_notice_attributes_the_rba_without_an_endorsement_clause() {
         assert_in(phrase, &notice, "NOTICE");
     }
     assert!(
-        !notice.contains("endorsement by the RBA"),
+        !notice.to_ascii_lowercase().contains("endors"),
         "NOTICE must not carry an endorsement disclaimer"
     );
 }

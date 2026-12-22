@@ -3118,7 +3118,7 @@ pub fn library_evidence(kind: &str) -> [(&'static str, &'static str); 4] {
             "A New Tax System (Goods and Services Tax) (Correcting GST Errors) Determination 2023",
             "Sections 4, 6, 7 and 8 and the s 7 table of debit error time and value limits by current GST turnover; the ATO's 'Types of GST errors' examples (last updated 14 September 2026) give the 18-month day without the s 36(2) move",
             "2023-09-06",
-            "2026-11-24",
+            "2026-11-30",
         ),
         "gst_credit_time_limit" => (
             "GST Act Division 93 and s 29-10(3)",
@@ -5977,7 +5977,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
         ],
         "rental_property" => vec![
-            ("ownership_share", "decimal fraction above 0 and at most 1: your legal interest in the property (TR 93/32); income, expenses, decline in value and construction expenditure are the whole property's and are multiplied by it"),
+            ("ownership_share", "decimal fraction above 0 and at most 1 with at most 10 decimal places as written (trailing zeros count): your legal interest in the property (TR 93/32); income, expenses, decline in value and construction expenditure are the whole property's and are multiplied by it"),
             ("acquired", "YYYY-MM-DD: when you acquired the property, on or before the last day of the year"),
             ("disposed", "YYYY-MM-DD or null: when you stopped holding it, in the year"),
             ("days_available", "integer: the days in the year you held it that it was let, or available for rent on commercial terms (Rental properties guide 2026, 'Time-based method')"),
