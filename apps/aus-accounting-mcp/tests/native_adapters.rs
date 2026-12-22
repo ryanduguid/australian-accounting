@@ -306,7 +306,7 @@ fn native_freshness(result: &mut Value) {
         if row["engine"] == "lodgment-calendar" {
             calendar_review(row);
         }
-        row["engine_version"] = json!(row["engine"].as_str().map_or("1.0.0", engine_version));
+        update_linked_version(row);
         let provenance = &mut row["provenance"];
         if let Some(tables) = provenance.get_mut("tables") {
             for table in tables.as_array_mut().unwrap() {
