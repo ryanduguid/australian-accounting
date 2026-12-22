@@ -535,6 +535,35 @@ fn a_restaurant_six_month_proportion_forbids_second_quarter_resample() {
 }
 
 #[test]
+fn a_restaurant_starting_method_from_october_accepts_july_section_7_a_sample() {
+    let mut v = anil();
+    v["method_started"] = json!("2026-10-01");
+    v["purchases_sample"] = sample("2026-07-01", "2026-07-28", "10500.00", "15000.00");
+    assert_eq!(amounts(&v)["gst_free_purchases"], "45500.00");
+    // An established business starting on 25 Sep 2026 may still use a July s 7(a) sample.
+    v["method_started"] = json!("2026-09-25");
+    assert_eq!(amounts(&v)["gst_free_purchases"], "45500.00");
+    // Exact 28-day boundary in ordinary window: 4 Jul..31 Jul fits (28 days); 5 Jul does not.
+    v["trading_started"] = json!("2026-07-04");
+    v["purchases_sample"] = sample("2026-07-04", "2026-07-31", "10500.00", "15000.00");
+    assert_eq!(amounts(&v)["gst_free_purchases"], "45500.00");
+    v["trading_started"] = json!("2026-07-05");
+    assert_eq!(code(&v), "gst_food_retailer_sam.new_business_unsettled");
+    // A business starting trading on 1 Aug 2026 with method_started 25 Sep 2026 refuses
+    // new_business_unsettled before sample validation even with a 27-day sample.
+    v["trading_started"] = json!("2026-08-01");
+    v["purchases_sample"] = sample("2026-08-01", "2026-08-27", "10500.00", "15000.00");
+    assert_eq!(code(&v), "gst_food_retailer_sam.new_business_unsettled");
+    // Established business starting method on 4 Jan 2027 may also use a December s 7(b) sample.
+    v.as_object_mut().unwrap().remove("trading_started");
+    v["tax_period_start"] = json!("2027-01-01");
+    v["tax_period_end"] = json!("2027-03-31");
+    v["method_started"] = json!("2027-01-04");
+    v["purchases_sample"] = sample("2026-12-01", "2026-12-28", "10500.00", "15000.00");
+    assert_eq!(amounts(&v)["gst_free_purchases"], "45500.00");
+}
+
+#[test]
 fn a_restaurant_starting_method_during_period_uses_section_7_d() {
     let mut v = anil();
     v["method_started"] = json!("2026-10-15");

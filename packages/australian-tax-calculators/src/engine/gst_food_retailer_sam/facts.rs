@@ -222,11 +222,34 @@ pub(super) fn window(period: &Period, july_half: bool, started: Option<i64>) -> 
     }
 }
 
-pub(super) fn sample(
+pub(super) fn sample(value: &Arg, name: &str, days: i64, win: (i64, i64)) -> Result<Sample> {
+    sample_in_windows(value, name, days, &[win], None)
+}
+
+fn reject_outside_windows(
+    name: &str,
+    windows: &[(i64, i64)],
+    outside_unsettled: Option<&'static str>,
+) -> Result<Sample> {
+    if let Some(reason) = outside_unsettled {
+        return refuse("gst_food_retailer_sam.new_business_unsettled", reason);
+    }
+    let ranges: Vec<String> = windows
+        .iter()
+        .map(|&(low, high)| format!("{} to {}", dates::format(low), dates::format(high)))
+        .collect();
+    sample_invalid(
+        name,
+        format!("the sample must fall within {}", ranges.join(" or ")),
+    )
+}
+
+pub(super) fn sample_in_windows(
     value: &Arg,
     name: &str,
     days: i64,
-    (low, high): (i64, i64),
+    windows: &[(i64, i64)],
+    outside_unsettled: Option<&'static str>,
 ) -> Result<Sample> {
     let fields = object(value, name)?;
     known_keys(
@@ -249,9 +272,11 @@ pub(super) fn sample(
             format!("a sample is {days} consecutive days counting both ends"),
         );
     }
-    if start < low || end > high {
-        let range = format!("{} to {}", dates::format(low), dates::format(high));
-        return sample_invalid(name, format!("the sample must fall within {range}"));
+    if !windows
+        .iter()
+        .any(|&(low, high)| start >= low && end <= high)
+    {
+        return reject_outside_windows(name, windows, outside_unsettled);
     }
     let gst_free = amount(fields, name, "gst_free")?;
     let total = amount(fields, name, "total")?;
@@ -261,25 +286,24 @@ pub(super) fn sample(
     Ok(Sample { gst_free, total })
 }
 
-fn method_started_window(
+const METHOD_UNSETTLED: &str = "F2026L01275 s 7(d) gives a 4-week sample within the tax period only when the retailer starts using the method during an eligible tax period and paragraphs (a) and (b) cannot apply.";
+
+fn method_started_fallback(
     period: &Period,
     ordinary: (i64, i64),
     first_eligible: i64,
     is_first: bool,
     started: Option<i64>,
     m: i64,
-) -> Result<(i64, i64)> {
-    if m + 27 <= ordinary.1 {
-        return Ok((m, ordinary.1));
-    }
+) -> Option<(i64, i64)> {
     if m >= period.start {
         if let Some(t) = started
             && t >= period.start
         {
-            return Ok((t, dates::months_end(t, 2).max(period.end)));
+            return Some((t, dates::months_end(t, 2).max(period.end)));
         }
         let low = started.map_or(period.start, |t| period.start.max(t));
-        return Ok((low, period.end));
+        return Some((low, period.end));
     }
     if !is_first && m >= first_eligible {
         let low = started.map_or(first_eligible, |t| first_eligible.max(t));
@@ -291,12 +315,9 @@ fn method_started_window(
         } else {
             period.start - 1
         };
-        return Ok((low, high));
+        return Some((low, high));
     }
-    refuse(
-        "gst_food_retailer_sam.new_business_unsettled",
-        "F2026L01275 s 7(d) gives a 4-week sample within the tax period only when the retailer starts using the method during an eligible tax period and paragraphs (a) and (b) cannot apply.",
-    )
+    None
 }
 
 fn trading_started_window(
@@ -341,13 +362,55 @@ fn half_bounds(period: &Period, july_half: bool) -> ((i64, i64), i64, i64) {
 
 /// Whether `period` is the first tax period in its 6-month half where
 /// `restaurant_purchases_snapshot` (F2026L01275 s 7) establishes its
-/// GST-free trading stock proportion, and the applicable 4-week sample window.
+/// GST-free trading stock proportion, the permissible 4-week sample windows
+/// and any `new_business_unsettled` message if a sample falls outside s 7(a)/(b).
+pub(super) struct RestaurantPlan {
+    pub(super) is_first: bool,
+    pub(super) windows: Vec<(i64, i64)>,
+    pub(super) outside_unsettled: Option<&'static str>,
+}
+
+type WindowPlan = (Vec<(i64, i64)>, Option<&'static str>);
+
+fn method_windows(
+    period: &Period,
+    ordinary: (i64, i64),
+    first_eligible: i64,
+    is_first: bool,
+    started: Option<i64>,
+    method_started: i64,
+    ordinary_win: Option<(i64, i64)>,
+) -> Result<WindowPlan> {
+    let mut windows: Vec<(i64, i64)> = ordinary_win.into_iter().collect();
+    let mut outside_unsettled = None;
+    if method_started + 27 > ordinary.1 {
+        match method_started_fallback(
+            period,
+            ordinary,
+            first_eligible,
+            is_first,
+            started,
+            method_started,
+        ) {
+            Some(fb) => windows.push(fb),
+            None if windows.is_empty() => {
+                return refuse(
+                    "gst_food_retailer_sam.new_business_unsettled",
+                    METHOD_UNSETTLED,
+                );
+            }
+            None => outside_unsettled = Some(METHOD_UNSETTLED),
+        }
+    }
+    Ok((windows, outside_unsettled))
+}
+
 pub(super) fn restaurant_plan(
     period: &Period,
     july_half: bool,
     started: Option<i64>,
     method_started: Option<i64>,
-) -> Result<(bool, (i64, i64))> {
+) -> Result<RestaurantPlan> {
     if let (Some(t), Some(m)) = (started, method_started)
         && m < t
     {
@@ -360,22 +423,41 @@ pub(super) fn restaurant_plan(
     let is_first = period.start <= first_eligible
         || started.is_some_and(|d| d >= period.start)
         || method_started.is_some_and(|d| d >= period.start);
-    let win = if let Some(m) = method_started
+    let ord_low = ordinary.0.max(started.unwrap_or(ordinary.0));
+    let ordinary_win = (ord_low + 27 <= ordinary.1).then_some((ord_low, ordinary.1));
+    let (windows, outside_unsettled) = if let Some(m) = method_started
         && m >= half_start
     {
-        method_started_window(period, ordinary, first_eligible, is_first, started, m)?
+        method_windows(
+            period,
+            ordinary,
+            first_eligible,
+            is_first,
+            started,
+            m,
+            ordinary_win,
+        )?
     } else if let Some(t) = started
         && t >= half_start
     {
-        trading_started_window(period, ordinary, first_eligible, is_first, t)?
+        (
+            vec![trading_started_window(
+                period,
+                ordinary,
+                first_eligible,
+                is_first,
+                t,
+            )?],
+            None,
+        )
     } else {
-        let lower = ordinary
-            .0
-            .max(started.unwrap_or(ordinary.0))
-            .max(method_started.unwrap_or(ordinary.0));
-        (lower, ordinary.1)
+        (vec![(ord_low, ordinary.1)], None)
     };
-    Ok((is_first, win))
+    Ok(RestaurantPlan {
+        is_first,
+        windows,
+        outside_unsettled,
+    })
 }
 
 /// The day trading started, when the business started in the year: it must

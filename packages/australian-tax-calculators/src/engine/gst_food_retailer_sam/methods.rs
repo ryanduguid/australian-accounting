@@ -10,7 +10,8 @@ use super::super::stated::{amount, known_keys};
 use super::super::{Arg, Result, Step, d, money, rate, refuse, step};
 use super::Method;
 use super::facts::{
-    Given, Period, Sample, method_started, restaurant_plan, sample, started, window,
+    Given, Period, Sample, method_started, restaurant_plan, sample, sample_in_windows, started,
+    window,
 };
 use crate::decimal::Decimal;
 
@@ -228,14 +229,15 @@ fn every(m: Method, given: &Given, period: &Period, purchases: &Decimal) -> Resu
     Ok((pairs(Some((&sales, free_sales)), purchases, free)?, rates))
 }
 
-fn sample_share(
+fn sample_share_windows(
     given: &Given,
     key: &'static str,
     purchases: &Decimal,
-    win: (i64, i64),
+    windows: &[(i64, i64)],
+    outside_unsettled: Option<&'static str>,
     rates: &mut Rates,
 ) -> Result<(Step, Sample)> {
-    let s = sample(given.need(key)?, key, 28, win)?;
+    let s = sample_in_windows(given.need(key)?, key, 28, windows, outside_unsettled)?;
     rates.extend(sample_rates(key, &s));
     let gst_free_key = format!("{key}_gst_free");
     let total_key = format!("{key}_total");
@@ -254,7 +256,7 @@ fn purchases_from_sample(
     win: (i64, i64),
     rates: &mut Rates,
 ) -> Result<(Step, Sample)> {
-    sample_share(given, "purchases_sample", purchases, win, rates)
+    sample_share_windows(given, "purchases_sample", purchases, &[win], None, rates)
 }
 
 fn samples(m: Method, given: &Given, period: &Period, purchases: &Decimal) -> Result<Worked> {
@@ -399,9 +401,9 @@ fn restaurant(given: &Given, period: &Period, purchases: &Decimal) -> Result<Wor
             "F2026L01275 s 7 gives a sample period for a tax period wholly in July to December or wholly in January to June.",
         );
     };
-    let (is_first, win) = restaurant_plan(period, july_half, started, method_started)?;
+    let plan = restaurant_plan(period, july_half, started, method_started)?;
     let mut rates = Rates::new();
-    let sample_key = if is_first {
+    let sample_key = if plan.is_first {
         "purchases_sample"
     } else {
         if given.may("purchases_sample").is_some() {
@@ -412,7 +414,14 @@ fn restaurant(given: &Given, period: &Period, purchases: &Decimal) -> Result<Wor
         }
         "first_tax_period_sample"
     };
-    let (free, _) = sample_share(given, sample_key, purchases, win, &mut rates)?;
+    let (free, _) = sample_share_windows(
+        given,
+        sample_key,
+        purchases,
+        &plan.windows,
+        plan.outside_unsettled,
+        &mut rates,
+    )?;
     given.done()?;
     let free = Step {
         authority: RESTAURANT,
