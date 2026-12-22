@@ -120,7 +120,7 @@ fn utf8_decode_errors_are_worded_as_cpython_words_them() {
 }
 
 #[test]
-fn a_utf8_encoded_surrogate_decodes_as_surrogatepass_allows() {
+fn byte_inputs_preserve_surrogates_and_the_last_code_point() {
     let doc = loads_standard(CASES).expect("case file");
     for input in iterate(doc.at("cases").at("decodes")).expect("a list") {
         let data = hex(input.as_str().expect("hex text"));
@@ -130,21 +130,23 @@ fn a_utf8_encoded_surrogate_decodes_as_surrogatepass_allows() {
     let lone = pyjson::loads_bytes(&hex("22eda08022")).ok();
     assert_eq!(lone, loads_standard(r#""\ud800""#).ok());
     assert!(lone.is_some());
+    assert_eq!(
+        pyjson::loads_bytes(&hex("000000220000d80000000022")).ok(),
+        lone
+    );
+    assert_eq!(
+        pyjson::loads_bytes(&hex("22000000ffff100022000000")),
+        Ok(Json::str("\u{10ffff}"))
+    );
 }
 
-const WIDE: &str = "'utf-16' or 'utf-32' codec can't decode bytes";
-
-/// For UTF-16 and UTF-32 only the codec family is named: CPython's text
-/// (`'utf-16-le' codec can't decode ...`) names the exact codec and position.
 #[test]
-fn wide_decode_errors_name_the_codec_family() {
-    for (input, python) in cases("wide") {
-        let data = hex(&input);
-        assert!(matches!(pyjson::loads_bytes(&data), Err(None)), "{input}");
-        let codec = python.starts_with("'utf-16-") || python.starts_with("'utf-32-");
-        assert!(codec, "{python}");
-        assert_eq!(bytes_decode_error(&data), WIDE, "{input}");
-    }
+fn wide_table_errors_match_cpython_including_byte_offsets() {
+    check("wide", |input| {
+        let error = read_table("test", Ok((200, hex(input)))).unwrap_err();
+        assert_eq!(error.name(), "UnicodeDecodeError", "{input}");
+        pyvalue::points_lossy(&error.text)
+    });
 }
 
 /// What `subprocess.run(command, capture_output=True)` raised under CPython
