@@ -7,6 +7,7 @@ use crate::Result;
 use crate::VERSION;
 use crate::arithmetic;
 use crate::array;
+use crate::bas_correction;
 use crate::categories;
 use crate::codes;
 use crate::constants;
@@ -165,7 +166,13 @@ fn parse_options(input: &Value) -> Result<Options> {
     })
 }
 
-fn parse_periods(input: &Value) -> Result<(Vec<Period>, BTreeSet<&str>)> {
+struct ParsedPeriods<'a> {
+    periods: Vec<Period>,
+    due_dates: Vec<Option<Date>>,
+    known: BTreeSet<&'a str>,
+}
+
+fn parse_periods(input: &Value) -> Result<ParsedPeriods<'_>> {
     let raw_periods = array(input, "periods")?;
     let mut seen = BTreeSet::new();
     let mut labels = Vec::with_capacity(raw_periods.len());
@@ -179,6 +186,7 @@ fn parse_periods(input: &Value) -> Result<(Vec<Period>, BTreeSet<&str>)> {
         labels.push(label);
     }
     let mut periods = Vec::with_capacity(raw_periods.len());
+    let mut due_dates = Vec::with_capacity(raw_periods.len());
     for (raw, label) in raw_periods.iter().zip(labels) {
         let dates = date(field(raw, "start")).zip(date(field(raw, "end")));
         let (start, end) = dates.filter(|(s, e)| s <= e).ok_or_else(|| {
@@ -187,6 +195,7 @@ fn parse_periods(input: &Value) -> Result<(Vec<Period>, BTreeSet<&str>)> {
                 pytext::repr(label)
             )
         })?;
+        due_dates.push(bas_correction::parse_due_date(raw, label, start)?);
         periods.push(Period {
             label: label.into(),
             start,
@@ -204,7 +213,11 @@ fn parse_periods(input: &Value) -> Result<(Vec<Period>, BTreeSet<&str>)> {
             ));
         }
     }
-    Ok((periods, seen))
+    Ok(ParsedPeriods {
+        periods,
+        due_dates,
+        known: seen,
+    })
 }
 
 fn parse_lodged<'a>(input: &'a Value, known: &BTreeSet<&str>) -> Result<&'a Map<String, Value>> {
@@ -559,14 +572,42 @@ fn member_breakdown(
     Ok(Value::Object(out))
 }
 
+type GstDiffs = (Option<Decimal>, Option<Decimal>);
+
+struct PeriodOutputs {
+    periods: Vec<Value>,
+    gst_diffs: Vec<GstDiffs>,
+    not_lodged: Vec<String>,
+    no_lines: Vec<String>,
+}
+
+fn build_period_labels(
+    row: &Tally,
+    figures: Option<&Map<String, Value>>,
+    trace: bool,
+) -> Result<(Map<String, Value>, GstDiffs)> {
+    let mut labels = Map::new();
+    let mut diffs: [Option<Decimal>; 2] = [None, None];
+    for (i, label) in LABELS.iter().enumerate() {
+        let value = figures.and_then(|f| f.get(*label)).and_then(money);
+        let (row_val, diff) = compare(&row.totals[i], value.as_ref(), &row.contributors[i], trace)?;
+        if i >= 5 {
+            diffs[i - 5] = diff;
+        }
+        labels.insert((*label).into(), row_val);
+    }
+    Ok((labels, (diffs[0].take(), diffs[1].take())))
+}
+
 fn build_periods(
     periods: &[Period],
     tally: Vec<Tally>,
     lodged: &Map<String, Value>,
     options: &Options,
-) -> Result<(Vec<Value>, Vec<String>, Vec<String>)> {
+) -> Result<PeriodOutputs> {
     let trace = options.trace_all.unwrap_or(false);
     let mut output = Vec::with_capacity(periods.len());
+    let mut gst_diffs = Vec::with_capacity(periods.len());
     let mut not_lodged = Vec::new();
     let mut no_lines = Vec::new();
     for (period, row) in periods.iter().zip(tally) {
@@ -577,20 +618,17 @@ fn build_periods(
         if !row.attributed && figures.is_some() {
             no_lines.push(period.label.clone());
         }
-        let mut labels = Map::new();
-        for (i, label) in LABELS.iter().enumerate() {
-            let value = figures.and_then(|f| f.get(*label)).and_then(money);
-            let row_val = compare(&row.totals[i], value.as_ref(), &row.contributors[i], trace)?;
-            labels.insert((*label).into(), row_val);
-        }
-        let mut map = Map::new();
-        map.insert("period".into(), json!(period.label));
-        map.insert("start".into(), json!(period.start.to_string()));
-        map.insert("end".into(), json!(period.end.to_string()));
-        map.insert("lodged".into(), json!(figures.is_some()));
-        map.insert("labels".into(), Value::Object(labels));
-        map.insert("kept_out".into(), json!(row.kept_out));
-        map.insert("timing".into(), json!(row.timing));
+        let (labels, period_diffs) = build_period_labels(&row, figures, trace)?;
+        gst_diffs.push(period_diffs);
+        let mut map = Map::from_iter([
+            ("period".into(), json!(period.label)),
+            ("start".into(), json!(period.start.to_string())),
+            ("end".into(), json!(period.end.to_string())),
+            ("lodged".into(), json!(figures.is_some())),
+            ("labels".into(), Value::Object(labels)),
+            ("kept_out".into(), json!(row.kept_out)),
+            ("timing".into(), json!(row.timing)),
+        ]);
         if let Some(members) = &options.gst_group_members {
             map.insert(
                 "intra_group_excluded".into(),
@@ -603,7 +641,12 @@ fn build_periods(
         }
         output.push(Value::Object(map));
     }
-    Ok((output, not_lodged, no_lines))
+    Ok(PeriodOutputs {
+        periods: output,
+        gst_diffs,
+        not_lodged,
+        no_lines,
+    })
 }
 
 fn build_facts_and_limits(
@@ -612,6 +655,7 @@ fn build_facts_and_limits(
     codes: &Map<String, Value>,
     options: &Options,
     has_bank_hold: bool,
+    correction: Option<&bas_correction::CorrectionInput>,
 ) -> (Value, Value) {
     let mut facts = Map::new();
     facts.insert("basis".into(), json!(basis));
@@ -640,6 +684,9 @@ fn build_facts_and_limits(
     }
     if has_bank_hold {
         not_decided.push(json!(BANK_HOLD_NOT_DECIDED));
+    }
+    if let Some(cfg) = correction {
+        bas_correction::record_facts(&mut facts, &mut not_decided, cfg);
     }
     (Value::Object(facts), Value::Array(not_decided))
 }
@@ -677,43 +724,62 @@ fn reconcile_inner(input: &Value) -> Result<Value> {
         ],
         "BAS categories",
     )?;
-    let (periods, known) = parse_periods(input)?;
-    let lodged = parse_lodged(input, &known)?;
+    let parsed_periods = parse_periods(input)?;
+    let any_due_date = parsed_periods.due_dates.iter().any(Option::is_some);
+    let correction_cfg = bas_correction::parse_input(input, any_due_date)?;
+    let lodged = parse_lodged(input, &parsed_periods.known)?;
     let lines = parse_lines(input, member_set.as_ref())?;
     let attr = attribute_lines(
         &lines,
-        &periods,
+        &parsed_periods.periods,
         basis,
         codes,
         includes,
         &options,
         member_set.as_ref(),
     )?;
-    let (output, not_lodged, no_lines) = build_periods(&periods, attr.tally, lodged, &options)?;
+    let built = build_periods(&parsed_periods.periods, attr.tally, lodged, &options)?;
+    let correction_out = match &correction_cfg {
+        Some(cfg) => Some(bas_correction::evaluate(
+            &parsed_periods.periods,
+            &parsed_periods.due_dates,
+            &built.gst_diffs,
+            lodged,
+            cfg,
+        )?),
+        None => None,
+    };
     let hold_info = bank_hold(&options);
-    let (facts_used, not_decided) =
-        build_facts_and_limits(basis, includes, codes, &options, hold_info.is_some());
+    let (facts_used, not_decided) = build_facts_and_limits(
+        basis,
+        includes,
+        codes,
+        &options,
+        hold_info.is_some(),
+        correction_cfg.as_ref(),
+    );
+    let mut sources = vec![
+        constants()["coding"]["GST_ACT"].clone(),
+        constants()["bas"]["ATO_BAS_METHOD"].clone(),
+        constants()["bas"]["ATO_BAS_INSTRUCTIONS"].clone(),
+    ];
+    if correction_out.is_some() {
+        sources.push(constants()["bas"]["LI_2023_32"].clone());
+    }
     let mut map = Map::new();
     map.insert("ok".into(), json!(true));
     map.insert("engine".into(), json!("gst-review"));
     map.insert("engine_version".into(), json!(VERSION));
     map.insert("review".into(), json!("bas_reconciliation"));
     map.insert("basis".into(), json!(basis));
-    map.insert("periods".into(), Value::Array(output));
-    map.insert("not_lodged".into(), json!(not_lodged));
-    map.insert("no_ledger_lines".into(), json!(no_lines));
+    map.insert("periods".into(), Value::Array(built.periods));
+    map.insert("not_lodged".into(), json!(built.not_lodged));
+    map.insert("no_ledger_lines".into(), json!(built.no_lines));
     map.insert("outside_periods".into(), json!(attr.outside));
     map.insert("unpaid".into(), json!(attr.unpaid));
     map.insert("facts_used".into(), facts_used);
     map.insert("not_decided".into(), not_decided);
-    map.insert(
-        "sources".into(),
-        json!([
-            constants()["coding"]["GST_ACT"],
-            constants()["bas"]["ATO_BAS_METHOD"],
-            constants()["bas"]["ATO_BAS_INSTRUCTIONS"],
-        ]),
-    );
+    map.insert("sources".into(), Value::Array(sources));
     map.insert(
         "source_checked".into(),
         constants()["coding"]["SOURCE_CHECKED"].clone(),
@@ -732,6 +798,9 @@ fn reconcile_inner(input: &Value) -> Result<Value> {
         if let Some(unrec) = &options.unreconciled_bank_lines {
             map.insert("unreconciled_bank_lines".into(), json!(unrec));
         }
+    }
+    if let Some(ec) = correction_out {
+        map.insert("error_correction".into(), ec);
     }
     Ok(Value::Object(map))
 }
@@ -753,7 +822,7 @@ fn compare(
     lodged: Option<&Decimal>,
     lines: &[String],
     trace_all: bool,
-) -> Result<Value> {
+) -> Result<(Value, Option<Decimal>)> {
     let whole = arithmetic(ledger.to_integral_rounded(Rounding::Down))?;
     let mut row = json!({
         "ledger": ledger.to_sci_string(),
@@ -762,6 +831,7 @@ fn compare(
         "difference": null,
         "lines": [],
     });
+    let mut diff_out = None;
     let status = if arithmetic(ledger.lt(&Decimal::from_int(0)))? {
         row["lines"] = json!(lines);
         "negative_ledger"
@@ -770,10 +840,13 @@ fn compare(
             if trace_all {
                 row["lines"] = json!(lines);
             }
+            diff_out = Some(Decimal::from_int(0));
             "matches"
         } else {
+            let diff = arithmetic(whole.sub(lodged))?;
             row["lines"] = json!(lines);
-            row["difference"] = json!(arithmetic(whole.sub(lodged))?.to_sci_string());
+            row["difference"] = json!(diff.to_sci_string());
+            diff_out = Some(diff);
             "differs"
         }
     } else {
@@ -783,5 +856,5 @@ fn compare(
         "not_reported"
     };
     row["status"] = json!(status);
-    Ok(row)
+    Ok((row, diff_out))
 }
