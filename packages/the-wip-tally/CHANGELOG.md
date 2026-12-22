@@ -1,6 +1,12 @@
 # Changes
 
-## 1.0.0 (unreleased)
+## 1.0.1 (unreleased)
+
+This patch replaces the unpublished 1.0.0 build. The AASB 15 references
+were checked against the compilation applying from 1 July 2026. The
+schedule and review pack use the same measurement rules.
+
+## 1.0.0 (superseded)
 
 Standalone Rust binary, replacing Python package 0.2.0 and its `wiptally` import
 API. The `schedule` and `review-pack` commands preserve their flags, help, exit

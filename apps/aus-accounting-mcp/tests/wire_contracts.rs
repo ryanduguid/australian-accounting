@@ -312,7 +312,7 @@ fn demo_calls_reproduce_complete_proof_over_stdio() {
     for (index, call) in proof["calls"].as_array().unwrap().iter().enumerate() {
         let mut result = call["result"].clone();
         if call["tool"] == "review_div7a_loan" {
-            result["engine_version"] = serde_json::json!("1.0.0");
+            result["engine_version"] = serde_json::json!(div7a_loan_review::VERSION);
             result["source"]["rate_table_uris"][0]["uri"] =
                 serde_json::json!("data/benchmark_rates.csv");
         }

@@ -1,6 +1,6 @@
 # Trust distribution checks
 
-Solomon's Sword 1.1.0 is a standalone Rust binary. It replaces the Python
+Solomon's Sword 1.1.1 is a standalone Rust binary. It replaces the Python
 `solomons-sword` 0.3.2 package and its `louisgoldberg` import API.
 
 <div align="center">
@@ -215,7 +215,7 @@ with read-only repository permissions; CodeQL includes Rust and Dependabot monit
 this Cargo lock. The former Python/PyPI publisher is retired.
 `.github/workflows/release-solomons-sword.yml` builds and publishes attested
 x86-64 Linux (static musl) and Windows executables through `release-policy` on
-GitHub Releases. `--version` prints `solomons-sword 1.1.0`.
+GitHub Releases. `--version` prints `solomons-sword 1.1.1`.
 
 The frozen Python corpus in `tests/data/` is replayed by Rust on all 3 platforms.
 [tests/BEHAVIOURS.md](tests/BEHAVIOURS.md) maps the original tests to these checks.

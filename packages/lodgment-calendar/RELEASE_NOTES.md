@@ -1,3 +1,10 @@
+# v1.0.2
+
+The [23 December source check](https://github.com/ryanduguid/australian-accounting/blob/main/packages/lodgment-calendar/docs/primary-source-review-2026-10-20.md#source-check-23-december-2026)
+covered all 23 ATO pages and 20 holiday entries. The source date and calendar
+timestamps changed. Dates, holiday rolls and unresolved cases are unchanged.
+This patch replaces the unpublished 1.0.1 build.
+
 # v1.0.1
 
 `v1.0.0` was not published: its release run stopped before building, because

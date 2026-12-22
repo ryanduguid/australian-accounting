@@ -1,3 +1,8 @@
+# v1.1.1
+
+This patch replaces the unpublished 1.1.0 build. It retains the separate
+Medicare levy in the trustee assessment and updates the scope notes.
+
 # v1.1.0
 
 The trustee assessment now reports the section 99A Medicare levy separately.

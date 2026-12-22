@@ -1,6 +1,12 @@
 # Changes
 
-## 1.0.0 (unreleased)
+## 1.0.1 (unreleased)
+
+This patch replaces the unpublished 1.0.0 build. Tests now check the
+2026-27 worked dates against a separate calendar. It retains the checks for
+returned contributions and updates the version in exported evidence.
+
+## 1.0.0 (superseded)
 
 Standalone Rust binary, replacing Python package 0.2.2 and its `paydaysuper`
 import API. The check, `import`, `review-pack` and `evidence-pack` commands keep

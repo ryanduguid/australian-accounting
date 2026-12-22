@@ -24,7 +24,7 @@
 
 </div>
 
-Payday Super Checker 1.0.0 is a standalone Rust binary, command `payday-super-check`.
+Payday Super Checker 1.0.1 is a standalone Rust binary, command `payday-super-check`.
 It replaces the Python `payday-super-checker` 0.2.2 package and its `paydaysuper` import API.
 
 Check Australian super contributions against the payday-super deadlines and
@@ -40,7 +40,7 @@ fund-receipt date has neither `matched_amount` nor `remitted_amount`; its caveat
 discloses that assumption. Supply and reconcile the receipt amount before relying
 on an `ON_TIME` result. See [release status](#release-status-and-examples).
 
-The `australian-accounting` repository contains the maintained source. The `payday-super-check` command name remains; the `paydaysuper` import package is removed, and its functions are JSON stdin subcommands (see [JSON API](#json-api)). The last Python release, 0.2.3, remains on PyPI; the Rust 1.0.0 binary is unreleased.
+The `australian-accounting` repository contains the maintained source. The `payday-super-check` command name remains; the `paydaysuper` import package is removed, and its functions are JSON stdin subcommands (see [JSON API](#json-api)). The last Python release, 0.2.3, remains on PyPI; the Rust 1.0.1 binary is unreleased.
 
 Built by Ryan Duguid, a provisional member of Chartered Accountants ANZ.
 
@@ -77,7 +77,7 @@ Citation: [`CITATION.cff`](CITATION.cff).
 
 ## Release status and examples
 
-This documentation describes the Rust checker 1.0.0, which gives the results of
+This documentation describes the Rust checker 1.0.1, which gives the results of
 Python checker 0.2.2 (see [CHANGELOG.md](CHANGELOG.md) for the documented
 differences). See [release notes](RELEASE_NOTES.md) for the receipt-amount
 migration and workbook corrections. Check
@@ -165,7 +165,7 @@ into the binary and nothing is fetched at run time.
 
 **Upgrade notice for the Python package.** `payday-super-checker` 0.1.3 to 0.2.2 treat Employment Hero's Beam status Reconciled as sent to the fund, which writes a remittance date for money Beam has cleared but not yet sent. Version 0.2.3 on PyPI corrects this and changes no other check; it needs Python 3.14 or later. Upgrade, and re-run any review of an Employment Hero export that contains Reconciled rows.
 
-`--version` prints `payday-super-check 1.0.0`. PyPI still provides the historical Python
+`--version` prints `payday-super-check 1.0.1`. PyPI still provides the historical Python
 release; `pip install` does not install this binary. Use the synthetic CSV
 above for a first run before preparing your own input.
 

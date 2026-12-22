@@ -11,7 +11,7 @@ The native Rust candidate provides standalone `lodgment-calendar due-dates` and
 
 The published Python distribution `lodgment-calendar`, import package `lodgmentcalendar`,
 remains the supported library whilst the MCP consumer is being ported. The examples below
-describe that library. The Rust 1.0.1 candidate runs independently of Python.
+describe that library. The Rust 1.0.2 candidate runs independently of Python.
 
 **Package lifecycle:** published. Install `lodgment-calendar` from PyPI with
 `pip install lodgment-calendar`; see [release notes](RELEASE_NOTES.md).
@@ -132,7 +132,7 @@ than one client; only its hash is written.
 
 The holiday calendar is the ATO's own: Tables 1 and 2 of
 [Lodgment and payment dates on weekends or public holidays](https://www.ato.gov.au/tax-and-super-professionals/for-tax-professionals/prepare-and-lodge/registered-agent-lodgment-program/lodgment-and-payment-dates-on-weekends-or-public-holidays),
-checked on 20 October 2026 and again on 28 and 31 October 2026. Under that page, a date that
+last checked on [23 December 2026](docs/primary-source-review-2026-10-20.md#source-check-23-december-2026). A date that
 falls on a Saturday, a Sunday or a public holiday for the whole of any state or territory
 moves to the next business day for taxpayers in every state. The tables cover 1 July 2026 to 30 June 2027. A later date
 that is not a weekend cannot be shown to be a business day, so it is `UNKNOWN` with its

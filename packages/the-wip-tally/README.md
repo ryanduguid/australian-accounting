@@ -26,7 +26,7 @@ Project name The WIP Tally. Cargo package `the-wip-tally`, command `wip-tally`.
 
 **Deterministic work-in-progress schedule for Australian construction, civil, mining-services and power-station packages.**
 
-**Package lifecycle:** The WIP Tally 1.0.0 is a standalone Rust binary on
+**Package lifecycle:** The WIP Tally 1.0.1 is a standalone Rust binary on
 GitHub Releases. It replaces the Python `the-wip-tally` 0.2.0 package and its `wiptally`
 import API. PyPI still provides the historical Python release; `pip install`
 does not install this binary.
@@ -35,7 +35,7 @@ The [`wip-over-under-billing` skill](https://github.com/ryanduguid/australian-ac
 
 The `australian-accounting` repository contains the maintained source.
 
-In-repo version: `1.0.0`; see [release notes](RELEASE_NOTES.md) and
+In-repo version: `1.0.1`; see [release notes](RELEASE_NOTES.md) and
 [CHANGELOG.md](CHANGELOG.md).
 
 Built by Ryan Duguid, a provisional member of Chartered Accountants ANZ.

@@ -17,7 +17,7 @@ use serde_json::Value;
 use std::sync::OnceLock;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-const CHECKED: &str = "2026-10-31";
+const CHECKED: &str = "2026-12-23";
 
 /// What the program records about its period and sources, for a freshness report.
 pub fn provenance() -> Value {

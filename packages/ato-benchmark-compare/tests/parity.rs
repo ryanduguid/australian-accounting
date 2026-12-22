@@ -144,6 +144,12 @@ fn file_bytes(value: &Value) -> Vec<u8> {
 /// prints with slashes on Unix. API results are compared as JSON text, where
 /// the backslash is itself escaped.
 fn native(text: &str) -> String {
+    if matches!(
+        text,
+        "ato-benchmark-compare 1.0.0\n" | "ato-benchmark-\ncompare 1.0.0\n"
+    ) {
+        return text.replace("1.0.0", ato_benchmark_compare::VERSION);
+    }
     if cfg!(windows) {
         return text.to_string();
     }

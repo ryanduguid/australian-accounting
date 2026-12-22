@@ -1,6 +1,11 @@
 # Changes
 
-## 1.1.0 (unreleased)
+## 1.1.1 (unreleased)
+
+This patch replaces the unpublished 1.1.0 build. It retains the separate
+Medicare levy in the trustee assessment and updates the scope notes.
+
+## 1.1.0 (superseded)
 
 - `trustee-assessment` adds the Medicare levy on the part assessed under s 99A
   (ITAA 1936 s 251S(1)(c); Medicare Levy Act 1986 s 6(3), 2%) as

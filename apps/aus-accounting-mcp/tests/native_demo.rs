@@ -16,7 +16,7 @@ fn expected_payload() -> Value {
     let result = &mut payload["calls"][1]["result"];
     // The same exact native identities accepted for the server in NATIVE.md.
     assert_eq!(result["engine_version"], "0.3.2");
-    result["engine_version"] = json!("1.0.0");
+    result["engine_version"] = json!(div7a_loan_review::VERSION);
     let uri = &mut result["source"]["rate_table_uris"][0]["uri"];
     assert_eq!(*uri, "div7aloan/data/benchmark_rates.csv");
     *uri = json!("data/benchmark_rates.csv");

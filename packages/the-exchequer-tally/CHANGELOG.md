@@ -1,6 +1,11 @@
 # Changes
 
-## 1.0.1 (unreleased)
+## 1.0.2 (unreleased)
+
+This patch replaces the unpublished 1.0.1 build. It refreshes the locked
+libraries without changing corporate tax or franking calculations.
+
+## 1.0.1 (superseded)
 
 - Enable a separate crates.io source upload.
 

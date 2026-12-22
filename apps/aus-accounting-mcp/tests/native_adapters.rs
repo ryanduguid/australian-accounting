@@ -7,24 +7,11 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 mod engine;
+use engine::{engine_version, native_pack, native_provenance};
 mod return_and_format;
 
 /// The linked calculators crate, whose version its replies report.
 const CALCULATORS: &str = australian_tax_calculators::engine::VERSION;
-/// The linked calendar crate, whose version its replies report.
-const CALENDAR: &str = lodgment_calendar::VERSION;
-/// The linked gst-review crate, whose version its replies report.
-const GST_REVIEW: &str = gst_review::VERSION;
-
-fn engine_version(engine: &str) -> &'static str {
-    match engine {
-        "australian-tax-calculators" => CALCULATORS,
-        "lodgment-calendar" => CALENDAR,
-        "gst-review" => GST_REVIEW,
-        _ => "1.0.0",
-    }
-}
-
 fn difference(left: &Value, right: &Value, path: &str) -> Option<String> {
     match (left, right) {
         (Value::Object(a), Value::Object(b)) => {
@@ -136,6 +123,18 @@ fn check_worksheet(index: usize, actual: &Value) {
     }
 }
 
+fn calendar_review(record: &mut Value) {
+    assert_eq!(record["source_checked"], "2026-10-31");
+    record["source_checked"] = json!("2026-12-23");
+}
+
+fn calendar_result(result: &mut Value) {
+    calendar_review(result);
+    for row in result["obligations"].as_array_mut().expect("obligations") {
+        calendar_review(row);
+    }
+}
+
 fn adapter_result(name: &str, case: &Value) -> Value {
     if let Some(error) = case.get("error") {
         aus_accounting_mcp::contracts::error(error["message"].as_str().unwrap().into())
@@ -166,6 +165,9 @@ fn adapter_result(name: &str, case: &Value) -> Value {
         }
         if name == "get_data_freshness" {
             native_freshness(&mut expected["structuredContent"]);
+        }
+        if name == "get_lodgment_due_dates" {
+            calendar_result(&mut expected["structuredContent"]);
         }
         if name == "review_div7a_loan" {
             engine::div7a(
@@ -248,69 +250,6 @@ fn frozen_effective_adapter_contracts() {
 
 /// Reviewed native engine correction, afa19a4 (#474): the ATO moved this page.
 /// Python 0.2.0 still cites the old address; no figure depends on it.
-fn native_provenance(value: &mut Value) {
-    match value {
-        Value::Object(object) => {
-            for (key, value) in object {
-                if key == "rate_table_uris" {
-                    for row in value.as_array_mut().unwrap() {
-                        if row["uri"] == "div7aloan/data/benchmark_rates.csv" {
-                            row["uri"] = json!("data/benchmark_rates.csv");
-                        }
-                    }
-                } else {
-                    native_provenance(value);
-                }
-            }
-        }
-        Value::Array(items) => {
-            for item in items {
-                native_provenance(item);
-            }
-        }
-        Value::String(text) => {
-            *text = text
-                .replace("paydaysuper/data/gic_rates.json", "data/gic_rates.json")
-                .replace(
-                    "paydaysuper/data/business_days.json",
-                    "data/business_days.json",
-                )
-        }
-        _ => {}
-    }
-}
-
-fn native_pack(files: &mut Value) {
-    let Some(files) = files.as_object_mut() else {
-        return;
-    };
-    let old_report = files["report.csv"].as_str().unwrap();
-    let old_digest = payday_super_checker::rates::hex(&Sha256::digest(old_report.as_bytes()));
-    for text in files.values_mut() {
-        let mut new = text.as_str().unwrap().to_string();
-        // 0.2.2 before the 2026-10-31 refreeze, 0.2.3 after it.
-        for version in ["0.2.2", "0.2.3"] {
-            new = new
-                .replace(
-                    &format!("payday-super-checker {version}"),
-                    "payday-super-checker 1.0.0",
-                )
-                .replace(
-                    &format!("\"engine_version\": \"{version}\""),
-                    "\"engine_version\": \"1.0.0\"",
-                );
-        }
-        *text = json!(engine::payday_hint(&new));
-        native_provenance(text);
-    }
-    let digest = payday_super_checker::rates::hex(&Sha256::digest(
-        files["report.csv"].as_str().unwrap().as_bytes(),
-    ));
-    for text in files.values_mut() {
-        *text = json!(text.as_str().unwrap().replace(&old_digest, &digest));
-    }
-}
-
 #[test]
 fn frozen_resource_contracts() {
     let resources: Value =
@@ -322,7 +261,9 @@ fn frozen_resource_contracts() {
             expected = json!(engine::disclaimer(expected.as_str().unwrap()));
         }
         if expected.get("engine_version").is_some() {
-            expected["engine_version"] = json!("1.0.0");
+            expected["engine_version"] = json!(engine_version(
+                expected["engine"].as_str().expect("resource engine")
+            ));
         }
         if uri == "aus-accounting://component-versions" {
             expected["server"]["version"] = json!("1.0.0");
@@ -362,6 +303,9 @@ fn native_freshness(result: &mut Value) {
     result["server"]["version"] = json!("1.0.0");
     for row in result["datasets"].as_array_mut().unwrap() {
         engine::rate_records(row);
+        if row["engine"] == "lodgment-calendar" {
+            calendar_review(row);
+        }
         row["engine_version"] = json!(row["engine"].as_str().map_or("1.0.0", engine_version));
         let provenance = &mut row["provenance"];
         if let Some(tables) = provenance.get_mut("tables") {

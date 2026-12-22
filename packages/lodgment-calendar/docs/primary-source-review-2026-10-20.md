@@ -300,6 +300,29 @@ fact sets of the 28 October check. `SOURCE_CHECKED` is now `2026-10-31`.
 The MCP tool does not offer `fbt_return`: it pins the published 0.1.0, which has no such
 obligation, until a release and a pin bump.
 
+## Source check, 23 December 2026
+
+The 23 ATO pages in `SOURCES` still show the recorded update dates. The check
+covered all 100 combinations of rule, source and nominal date returned by the
+17,006 saved requests. The cited pages state 82 dates, including all 16 legislative
+dates in the activity statement tables. Another 15 follow the rule for the 21st of
+the following month and 3 apply the 2 week concession to the original date.
+
+Both holiday tables still list the same 20 dates. The ATO gives 28 September as
+the first business day after 25 September 2026 and also lists 28 September as a
+holiday. That roll remains `UNKNOWN`. The BAS agent program still marks
+25 August 2027 for quarter 4 as provisional. Holiday coverage ends on 30 June 2027.
+
+The readings above remain in place. In particular, the income tests still use
+different reference years. Where those tests disagree, leave the fact unknown.
+The FBT pages still distinguish electronic lodgement by a tax agent from paper
+lodgement and require the client to be on the agent's FBT list by 21 May.
+The BAS agent program gives no separate FBT date.
+
+This check updates `source_checked` in the result and each obligation. It
+changes the source date and timestamp in calendar exports. No due date, rule,
+eligibility test or holiday has changed.
+
 ## Before release
 
 - Read every page above live again and update `SOURCE_CHECKED`.

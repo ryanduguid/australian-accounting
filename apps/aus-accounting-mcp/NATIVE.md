@@ -370,8 +370,9 @@ order and pretty-print indentation are incidental; both successful output
 channels must contain the same complete JSON payload. The following exact
 identity and already-reviewed provenance differences are allowed:
 
-- Native engine versions report the linked 1.0.0 candidates, and
-  lodgment-calendar 1.0.1.
+- Each native engine reports the version linked in Cargo.lock. The calendar
+  reports the [23 December 2026 source check](../../packages/lodgment-calendar/docs/primary-source-review-2026-10-20.md#source-check-23-december-2026)
+  in the freshness report, due dates and each obligation.
 - Division 7A's bundled rate table URI is `data/benchmark_rates.csv`, rather
   than the Python package path `div7aloan/data/benchmark_rates.csv`. Its bytes,
   hash and source remain unchanged.

@@ -155,7 +155,7 @@ dependencies = [
 
 [[package]]
 name = "div7a-loan-review"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "libc",
  "num-bigint",
@@ -530,7 +530,7 @@ dependencies = [
 
 [[package]]
 name = "payday-super-checker"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "jiff",
  "libc",

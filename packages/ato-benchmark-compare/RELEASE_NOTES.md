@@ -1,3 +1,8 @@
+# v1.0.1
+
+This patch replaces the unpublished 1.0.0 build. It refreshes the locked
+libraries and keeps the benchmark tables and comparison rules unchanged.
+
 # v1.0.0
 
 Standalone Rust major release. Python imports are removed; the

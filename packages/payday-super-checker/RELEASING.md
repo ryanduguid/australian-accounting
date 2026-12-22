@@ -1,6 +1,6 @@
 # Releasing
 
-`.github/workflows/release-payday-super-checker.yml` releases the Rust 1.0.0
+`.github/workflows/release-payday-super-checker.yml` releases the Rust 1.0.1
 binary on GitHub Releases. Use the
 [crates.io release checks](../../docs/crates-io.md) for its source package.
 Before a native release, run

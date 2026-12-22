@@ -1,3 +1,8 @@
+# v1.0.2
+
+This patch replaces the unpublished 1.0.1 build. It refreshes the locked
+libraries without changing corporate tax or franking calculations.
+
 # v1.0.1
 
 The calculation code is unchanged from 1.0.0.
