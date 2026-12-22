@@ -1,3 +1,15 @@
+# v1.2.0
+
+`reconcile-bas` can now check the period start, time and value limits for
+correcting GST errors under LI 2023/32. Set `check_error_correction` and supply
+`current_gst_turnover`, `correction_lodgment_date` and a `due_date` for each
+lodged period. Include relevant public holidays in `holidays`.
+
+The new `error_correction` result compares whole dollar differences in net GST
+with the applicable limits. Read `not_decided` for the conditions that still
+need human review before correcting a BAS. Existing calls without correction
+inputs keep their previous scope.
+
 # v1.1.0
 
 Adds opt-in BAS label line tracing, a bank-reconciliation hold gate and Division 48 GST group consolidation to `gst_review::bas`.
