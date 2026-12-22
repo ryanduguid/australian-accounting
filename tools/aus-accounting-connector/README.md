@@ -110,7 +110,7 @@ Worker `aus-accounting-connector-test` on `duguid.com.au/mcp-test*`, with the
 same bundle, its own limiter namespace and no storage. Both configurations use
 the Workers Free CPU limit. No workflow deploys either Worker or holds a
 Cloudflare token. Deploy from the unpacked tarball with
-`npx wrangler@4.176.2 deploy --config wrangler.test.toml` (or
+`npx wrangler@4.177.0 deploy --config wrangler.test.toml` (or
 `wrangler.deploy.toml`), without `--no-bundle`: that flag uploads only
 `shim.mjs`, 0.16 KiB, and leaves out the WebAssembly.
 Deploying needs a separate approval and Ryan's own Cloudflare sign-in;
