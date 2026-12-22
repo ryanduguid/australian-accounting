@@ -10,6 +10,92 @@
 #![allow(dead_code)]
 
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+
+/// Only translate a recorded Python version when this binary links its replacement.
+pub fn update_linked_version(record: &mut Value) {
+    let (name, field) = if record.get("engine_version").is_some() {
+        (&record["engine"], "engine_version")
+    } else if record.get("version").is_some() {
+        (&record["distribution"], "version")
+    } else {
+        return;
+    };
+    let version = match name.as_str().unwrap_or_default() {
+        "aus-accounting-mcp" => aus_accounting_mcp::VERSION,
+        "ato-benchmark-compare" => ato_benchmark_compare::VERSION,
+        "div7a-loan-review" => div7a_loan_review::VERSION,
+        "payday-super-checker" => payday_super_checker::VERSION,
+        "australian-tax-calculators" => australian_tax_calculators::engine::VERSION,
+        "lodgment-calendar" => lodgment_calendar::VERSION,
+        "gst-review" => gst_review::VERSION,
+        _ => return,
+    };
+    record[field] = json!(version);
+}
+
+pub fn native_provenance(value: &mut Value) {
+    match value {
+        Value::Object(object) => {
+            for (key, value) in object {
+                if key == "rate_table_uris" {
+                    for row in value.as_array_mut().unwrap() {
+                        if row["uri"] == "div7aloan/data/benchmark_rates.csv" {
+                            row["uri"] = json!("data/benchmark_rates.csv");
+                        }
+                    }
+                } else {
+                    native_provenance(value);
+                }
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                native_provenance(item);
+            }
+        }
+        Value::String(text) => {
+            *text = text
+                .replace("paydaysuper/data/gic_rates.json", "data/gic_rates.json")
+                .replace(
+                    "paydaysuper/data/business_days.json",
+                    "data/business_days.json",
+                )
+        }
+        _ => {}
+    }
+}
+
+pub fn native_pack(files: &mut Value) {
+    let Some(files) = files.as_object_mut() else {
+        return;
+    };
+    let old_report = files["report.csv"].as_str().unwrap();
+    let old_digest = payday_super_checker::rates::hex(&Sha256::digest(old_report.as_bytes()));
+    for text in files.values_mut() {
+        let mut new = text.as_str().unwrap().to_string();
+        // 0.2.2 before the 2026-10-31 refreeze, 0.2.3 after it, 1.0.0 in wire fixtures.
+        for version in ["0.2.2", "0.2.3", "1.0.0"] {
+            new = new
+                .replace(
+                    &format!("payday-super-checker {version}"),
+                    &format!("payday-super-checker {}", payday_super_checker::VERSION),
+                )
+                .replace(
+                    &format!("\"engine_version\": \"{version}\""),
+                    &format!("\"engine_version\": \"{}\"", payday_super_checker::VERSION),
+                );
+        }
+        *text = json!(payday_hint(&new));
+        native_provenance(text);
+    }
+    let digest = payday_super_checker::rates::hex(&Sha256::digest(
+        files["report.csv"].as_str().unwrap().as_bytes(),
+    ));
+    for text in files.values_mut() {
+        *text = json!(text.as_str().unwrap().replace(&old_digest, &digest));
+    }
+}
 
 pub const ADDED_TOOLS: [&str; 7] = [
     "get_bas_preparation_checklist",
@@ -235,10 +321,6 @@ pub fn gic_q3_2026_27_text(text: &str) -> String {
     .replace(
         "243e64b50d686ac5f780c6f32c856db434b4495f99e117af9f6062954985e550",
         "f5c4449740aad21a5b6dba557dfdc911e37e46118905d1a402d57539ab2f6097",
-    )
-    .replace(
-        "53f2ced849a085031a8fb69ca8c068752560ecbee27e1ecec0fb3e62a9184880",
-        "030ca50e1fe2fc19cf6840c5ce1e7bf06fe487661764d51f58020942a6a2a4a5",
     )
 }
 

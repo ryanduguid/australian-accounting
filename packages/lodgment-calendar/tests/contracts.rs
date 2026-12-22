@@ -33,14 +33,22 @@ fn sorted(value: &Value) -> Value {
     }
 }
 
-/// python-contracts.json holds outputs frozen at this engine version. A release
-/// changes only `engine_version`, which `frozen` checks against the crate.
+/// Check both current metadata fields before replaying the original fixture.
 const FROZEN: &str = "1.0.0";
+
+fn freeze_check_date(row: &mut Value) {
+    assert_eq!(row["source_checked"], "2026-12-23");
+    row["source_checked"] = json!("2026-10-31");
+}
 
 fn frozen(mut output: Value) -> Value {
     if let Some(version) = output.get_mut("engine_version") {
         assert_eq!(*version, lodgment_calendar::VERSION);
         *version = json!(FROZEN);
+        freeze_check_date(&mut output);
+        for row in output["obligations"].as_array_mut().expect("obligations") {
+            freeze_check_date(row);
+        }
     }
     output
 }
@@ -63,47 +71,56 @@ fn original_targeted_contracts() {
     }
 }
 
+fn record_calendar(actual: &Value, calendars: &mut Sha256, index: usize) {
+    let export = api::to_ics(actual, "").expect("calendar export");
+    let unknown: Vec<_> = actual["obligations"]
+        .as_array()
+        .expect("obligations")
+        .iter()
+        .filter(|row| row["status"] == "UNKNOWN")
+        .collect();
+    assert_eq!(export.unknown, unknown, "matrix {index}");
+    assert_eq!(export.ics.is_none(), actual["counts"]["DETERMINED"] == 0);
+    let bytes = export.ics.as_deref().unwrap_or_default().as_bytes();
+    calendars.update((bytes.len() as u64).to_be_bytes());
+    calendars.update(bytes);
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
 #[test]
 fn original_seeded_and_targeted_fact_calendar_matrix() {
     let fixtures: Value =
         serde_json::from_str(include_str!("fixtures/python-contracts.json")).unwrap();
     assert_eq!(fixtures["matrix"].as_array().unwrap().len(), 17006);
     let mut calendars = Sha256::new();
+    let mut current = Sha256::new();
     for (index, case) in fixtures["matrix"].as_array().unwrap().iter().enumerate() {
         let mut request = fixtures["requests"][case[0].as_u64().unwrap() as usize].clone();
         request["facts"] = fixtures["fact_sets"][case[1].as_u64().unwrap() as usize].clone();
-        let actual = frozen(api::evaluate("due-dates", &request).unwrap());
-        let digest: String = Sha256::digest(serde_json::to_vec(&sorted(&actual)).unwrap())
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect();
+        let actual = api::evaluate("due-dates", &request).expect("valid matrix request");
+        record_calendar(&actual, &mut current, index);
+        let actual = frozen(actual);
+        let digest = hex(&Sha256::digest(
+            serde_json::to_vec(&sorted(&actual)).unwrap(),
+        ));
         assert_eq!(
             digest,
             case[2].as_str().unwrap(),
             "matrix {index}: {request}\nactual: {actual}"
         );
-        let export = api::to_ics(&actual, "").unwrap();
-        let unknown: Vec<_> = actual["obligations"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter(|row| row["status"] == "UNKNOWN")
-            .collect();
-        assert_eq!(export.unknown, unknown, "matrix {index}");
-        assert_eq!(export.ics.is_none(), actual["counts"]["DETERMINED"] == 0);
-        let bytes = export.ics.as_deref().unwrap_or_default().as_bytes();
-        calendars.update((bytes.len() as u64).to_be_bytes());
-        calendars.update(bytes);
+        record_calendar(&actual, &mut calendars, index);
     }
     // From Python 0.2.0. See tests/fixtures/README.md for the framing.
-    let digest: String = calendars
-        .finalize()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
     assert_eq!(
-        digest,
+        hex(&calendars.finalize()),
         "1c9e5a5fd43c68dbb3727d45ee9f6f4721be9fb3c8a10a4883501ba5f0a5b8af"
+    );
+    assert_eq!(
+        hex(&current.finalize()),
+        "a8d21d20b42524f81a7582f37a52dda773d9991e8dd84c6377417b06378694df"
     );
 }
 
@@ -269,7 +286,7 @@ fn provenance_names_the_program_period_and_its_sources() {
     assert_eq!(value["program_year"], "2026-27");
     assert_eq!(value["covers_from"], "2026-07-01");
     assert_eq!(value["covers_to"], "2027-06-30");
-    assert_eq!(value["source_checked"], "2026-10-31");
+    assert_eq!(value["source_checked"], "2026-12-23");
     assert!(value["sources"].is_array() || value["sources"].is_object());
     assert!(!value["holiday_provision"].is_null());
 }

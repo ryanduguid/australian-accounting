@@ -1,3 +1,9 @@
+# v1.0.1
+
+This patch replaces the unpublished 1.0.0 build. The AASB 15 references
+were checked against the compilation applying from 1 July 2026. The
+schedule and review pack use the same measurement rules.
+
 # v1.0.0
 
 Standalone Rust major release. Python imports are removed; former API

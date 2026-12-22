@@ -1,3 +1,9 @@
+# v1.0.1
+
+The minimum yearly repayment now rounds an exact half cent up. The
+regression test includes the previous rounding error. This patch replaces
+the unpublished 1.0.0 build.
+
 # v1.0.0
 
 Standalone Rust major release. Python imports are removed; the

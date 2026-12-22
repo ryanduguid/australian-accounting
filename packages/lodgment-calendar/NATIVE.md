@@ -5,7 +5,7 @@ preserves missing facts, source wording, separate payment rows, uncertain conces
 and incomplete holiday coverage. It contacts no service and performs no lodgment.
 Confirm each client's dates with the ATO and obtain human review.
 
-This is the 1.0.1 native release. Python 0.2.0 remains available for the existing
+This is the 1.0.2 native release. Python 0.2.0 remains available for the existing
 MCP consumer until its native replacement is qualified. The native command and library
 do not start Python. Published compatibility records and Python release routing still
 describe the Python interface. The native MCP candidate links this crate. Rust owns the
@@ -14,7 +14,7 @@ rollback, and the oracle below binds this crate to its results.
 
 ## Release
 
-The `lodgment-calendar/v1.0.1` tag selects the native workflow. Its version
+The `lodgment-calendar/v1.0.2` tag selects the native workflow. Its version
 must match `VERSION`, `Cargo.toml`, `Cargo.lock` and the first heading in
 `RELEASE_NOTES.md`. Check the live ATO sources before preparing the release.
 [Source checks](RELEASING.md)
@@ -73,8 +73,8 @@ and unresolved reason. It takes `day`, optional replacement `holidays` and optio
 `covers_to`; the replacement mapping does not imply complete coverage.
 
 The output retains every field documented in README.md. `engine_version` identifies
-the native crate. Rule data and the source review date of 31 October 2026 match the
-Python source; this port does not constitute a new review of ATO law or publications.
+the native crate. The rule data and [23 December 2026 source check](docs/primary-source-review-2026-10-20.md#source-check-23-december-2026)
+match the Python source in this repository.
 
 ## Export an iCalendar file
 
@@ -191,8 +191,9 @@ cargo build --locked --release
 
 The original 150 Python tests passed before capture. Native tests compare 65 targeted
 results or refusals, 13 additional refusal cases and SHA-256 digests of 17,006 complete results over the original
-seeded fact samples, targeted fact/calendar combinations and FBT returns. Only the engine version
-changes from 0.1.0 to 1.0.1. See [oracle provenance](tests/fixtures/README.md) for
+seeded fact samples, targeted fact/calendar combinations and FBT returns. The tests verify
+the current engine version and source check date before restoring the recorded values
+for comparison. See [oracle provenance](tests/fixtures/README.md) for
 representation adaptations and source bindings. Additional native checks cover JSON
 types, field names, real dates, Unicode holiday names, input bounds and process output.
 

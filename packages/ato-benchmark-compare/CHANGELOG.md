@@ -1,6 +1,11 @@
 # Changes
 
-## 1.0.0 (unreleased)
+## 1.0.1 (unreleased)
+
+This patch replaces the unpublished 1.0.0 build. It refreshes the locked
+libraries and keeps the benchmark tables and comparison rules unchanged.
+
+## 1.0.0 (superseded)
 
 Standalone Rust binary, replacing Python package 0.2.2 and its `atobenchmark`
 import API. The `industries`, `show`, `buckets`, `map` and `compare` commands

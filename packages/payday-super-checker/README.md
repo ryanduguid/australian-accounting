@@ -24,7 +24,7 @@
 
 </div>
 
-Payday Super Checker 1.0.0 is a standalone Rust binary, command `payday-super-check`.
+Payday Super Checker 1.0.1 is a standalone Rust binary, command `payday-super-check`.
 It replaces the Python `payday-super-checker` 0.2.2 package and its `paydaysuper` import API.
 
 Check Australian super contributions against the payday-super deadlines and
@@ -40,7 +40,10 @@ fund-receipt date has neither `matched_amount` nor `remitted_amount`; its caveat
 discloses that assumption. Supply and reconcile the receipt amount before relying
 on an `ON_TIME` result. See [release status](#release-status-and-examples).
 
-The `australian-accounting` repository contains the maintained source. The `payday-super-check` command name remains; the `paydaysuper` import package is removed, and its functions are JSON stdin subcommands (see [JSON API](#json-api)). The last Python release, 0.2.3, remains on PyPI; the Rust 1.0.0 binary is unreleased.
+The `australian-accounting` repository contains the maintained source. The Rust
+binary keeps the `payday-super-check` command. It replaces the `paydaysuper`
+import package with [subcommands that read JSON from stdin](#json-api).
+PyPI still provides Python checker 0.2.3.
 
 Built by Ryan Duguid, a provisional member of Chartered Accountants ANZ.
 
@@ -51,7 +54,7 @@ Citation: [`CITATION.cff`](CITATION.cff).
 > **Known issues in 0.2.3 (23 December 2026).** For paydays in 3 ranges, Python checker 0.2.3 can
 > return `LATE` or `UNPAID` when the law does not settle whether a day is a business day.
 > The [hosted connector](https://duguid.com.au/works-with/claude/#quickstart) at
-> `https://duguid.com.au/mcp` and this repository's unreleased Rust checker return `UNKNOWN` instead.
+> `https://duguid.com.au/mcp` and Rust checker 1.0.1 return `UNKNOWN` instead.
 >
 > | Unsettled day | Paydays affected | First contribution to a fund (20 business days) |
 > |---|---|---|
@@ -77,17 +80,17 @@ Citation: [`CITATION.cff`](CITATION.cff).
 
 ## Release status and examples
 
-This documentation describes the Rust checker 1.0.0, which gives the results of
-Python checker 0.2.2 (see [CHANGELOG.md](CHANGELOG.md) for the documented
-differences). See [release notes](RELEASE_NOTES.md) for the receipt-amount
-migration and workbook corrections. Check
+This documentation describes Rust checker 1.0.1. The [changelog](CHANGELOG.md)
+records where its results differ from Python checker 0.2.2. See the
+[release notes](RELEASE_NOTES.md) for the receipt amount migration and workbook
+corrections. Check
 [PyPI](https://pypi.org/project/payday-super-checker/) and
 [GitHub releases](https://github.com/ryanduguid/australian-accounting/releases)
-for available distributions; a checkout version alone does not establish publication.
+for available distributions.
 
 `aus-accounting-mcp` 0.2.12 pins checker 0.1.9, 0.2.10 and 0.2.11 pin 0.1.8, 0.2.5 to 0.2.9 pin 0.1.7, and 0.2.4 pins 0.1.6,
-which assumes full receipt as described above. Until the MCP server links this
-crate, the monorepo workspace installs Python checker 0.2.3 from PyPI for it.
+which assumes full receipt as described above. In this checkout the Rust MCP
+server links checker 1.0.1. The Python MCP server pins checker 0.2.3 from PyPI.
 Check the installed engine version when comparing CLI and MCP results.
 
 The quick trial below pins release 0.2.3. The historical public evaluation
@@ -165,7 +168,7 @@ into the binary and nothing is fetched at run time.
 
 **Upgrade notice for the Python package.** `payday-super-checker` 0.1.3 to 0.2.2 treat Employment Hero's Beam status Reconciled as sent to the fund, which writes a remittance date for money Beam has cleared but not yet sent. Version 0.2.3 on PyPI corrects this and changes no other check; it needs Python 3.14 or later. Upgrade, and re-run any review of an Employment Hero export that contains Reconciled rows.
 
-`--version` prints `payday-super-check 1.0.0`. PyPI still provides the historical Python
+`--version` prints `payday-super-check 1.0.1`. PyPI still provides the historical Python
 release; `pip install` does not install this binary. Use the synthetic CSV
 above for a first run before preparing your own input.
 

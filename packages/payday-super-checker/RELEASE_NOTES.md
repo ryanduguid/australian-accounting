@@ -1,3 +1,9 @@
+# v1.0.1
+
+This patch replaces the unpublished 1.0.0 build. Tests now check the
+2026-27 worked dates against a separate calendar. It retains the checks for
+returned contributions and updates the version in exported evidence.
+
 # v1.0.0
 
 Standalone Rust major release. Python imports are removed; the

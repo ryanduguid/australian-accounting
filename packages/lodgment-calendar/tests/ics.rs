@@ -35,27 +35,36 @@ fn unfold(output: &Value) -> String {
 #[test]
 fn python_020_calendars_match_byte_for_byte() {
     let result = evaluate("due-dates", &quarterly()).unwrap();
-    // SHA-256 of to_ics(result, uid_scope=scope)["ics"].encode() from the PyPI wheel.
-    for (scope, expected) in [
+    // Preserve both original Python 0.2.0 exports alongside the refreshed source dates.
+    let mut original = result.clone();
+    for row in original["obligations"].as_array_mut().unwrap() {
+        assert_eq!(row["source_checked"], "2026-12-23");
+        row["source_checked"] = json!("2026-10-31");
+    }
+    for (scope, previous, current) in [
         (
             "",
             "4d4b7afca5bb432e1d4083e4aeefc48fa7351d683b5a1d863237861e0da1a174",
+            "99fa48e5f16c12d30d0461bd1efa7708a6123ac8217a51d6ba6767a12cfb0acd",
         ),
         (
             "Lumbridge 🦀é\u{7f}\n\"\\",
             "08142fd9b0168d774e43d46807d2a3fa8a216cc784e90f96189cb3ed15912b65",
+            "1cb903d5ac9d95f2ce468f035d15419d6d1b3a0b0264294a19cea943c51ec47b",
         ),
     ] {
-        let input = json!({"result": result, "uid_scope": scope});
-        let output = evaluate("to-ics", &input).unwrap();
-        let bytes = output["ics"].as_str().unwrap().as_bytes();
-        let digest: String = Sha256::digest(bytes)
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect();
-        assert_eq!(digest, expected);
-        assert!(!unfold(&output).contains("Lumbridge"));
-        assert_eq!(output["unknown"], json!([result["obligations"][3]]));
+        for (result, expected) in [(&original, previous), (&result, current)] {
+            let input = json!({"result": result, "uid_scope": scope});
+            let output = evaluate("to-ics", &input).unwrap();
+            let bytes = output["ics"].as_str().unwrap().as_bytes();
+            let digest: String = Sha256::digest(bytes)
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect();
+            assert_eq!(digest, expected);
+            assert!(!unfold(&output).contains("Lumbridge"));
+            assert_eq!(output["unknown"], json!([result["obligations"][3]]));
+        }
     }
 }
 

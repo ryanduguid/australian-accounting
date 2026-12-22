@@ -267,10 +267,15 @@ fn native_text(expected: &Value, args: &[&str]) -> Value {
     let Value::String(hex) = expected else {
         return expected.clone();
     };
+    let bytes = unhex(hex);
+    if bytes == b"wip-tally 1.0.0\r\n" {
+        let text = format!("wip-tally {}\r\n", the_wip_tally::cli::VERSION);
+        return json!(text.bytes().map(|b| format!("{b:02x}")).collect::<String>());
+    }
     if cfg!(windows) {
         return expected.clone();
     }
-    let mut text = String::from_utf8(unhex(hex)).unwrap().replace(
+    let mut text = String::from_utf8(bytes).unwrap().replace(
         "[WinError 183] Cannot create a file when that file already exists",
         "[Errno 17] File exists",
     );
@@ -633,7 +638,7 @@ fn the_version_wraps_like_help_text() {
         .output()
         .unwrap();
     let text = String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n");
-    assert_eq!(text, "wip-tally\n1.0.0\n");
+    assert_eq!(text, "wip-tally\n1.0.1\n");
 }
 
 #[test]

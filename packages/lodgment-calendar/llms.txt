@@ -18,7 +18,7 @@
 
 ## Architectural boundaries
 1. **Caller's facts.** Lodgement history, thresholds and taxable status are taken as given.
-2. **ATO tables only.** Dates and the holiday calendar come from ato.gov.au pages checked on 20 October 2026 and again on 28 and 31 October 2026; no network access at run time.
+2. **ATO tables only.** Dates and holidays come from ATO pages last checked on 23 December 2026. The engine works offline.
 3. **UNKNOWN is a result.** A missing fact, an open question in the ATO pages or a day outside the holiday tables leaves the date UNKNOWN.
 4. **Preparation aid.** Not tax advice. Nothing is lodged.
 

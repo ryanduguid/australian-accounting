@@ -190,6 +190,9 @@ fn native(text: &str) -> String {
 }
 
 fn matches_text(actual: &str, expected: &Value) -> bool {
+    if expected == "div7a-loan-review 1.0.0\n" {
+        return actual == format!("div7a-loan-review {}\n", div7a_loan_review::VERSION);
+    }
     match expected {
         Value::String(text) => actual == native(text),
         Value::Object(o) => {
@@ -336,6 +339,18 @@ fn check(case: &Value) -> Option<String> {
     AGPL-3.0-or-later with additional terms (see NOTICE).\n\
     Licence: https://github.com/ryanduguid/australian-accounting/blob/main/packages/div7a-loan-review/LICENSE\n";
     let stdout = stdout.strip_suffix(licence).unwrap_or(&stdout);
+    // Check the producer before comparing the original JSON, including its byte hashes.
+    let frozen;
+    let stdout = if let Some(tail) =
+        stdout.strip_prefix("{\n  \"tool\": \"div7a-loan-review\",\n  \"version\": \"")
+    {
+        let version = div7a_loan_review::VERSION;
+        assert!(tail.starts_with(&format!("{version}\",")));
+        frozen = stdout.replacen(version, "1.0.0", 1);
+        &frozen
+    } else {
+        stdout
+    };
     let ok = out.status.code() == expected["code"].as_i64().map(|c| c as i32)
         && matches_text(stdout, &expected["stdout"])
         && matches_text(&stderr, &expected["stderr"]);
@@ -538,9 +553,9 @@ fn the_reason_code_vocabulary_is_exactly_what_the_engine_emits() {
 #[test]
 fn the_version_wraps_like_help_text() {
     for (columns, expected) in [
-        ("14", "div7a-loan-\nreview 1.0.0\n"),
-        ("20", "div7a-loan-review\n1.0.0\n"),
-        ("80", "div7a-loan-review 1.0.0\n"),
+        ("14", "div7a-loan-\nreview 1.0.1\n"),
+        ("20", "div7a-loan-review\n1.0.1\n"),
+        ("80", "div7a-loan-review 1.0.1\n"),
     ] {
         let out = binary()
             .arg("--version")

@@ -1,6 +1,12 @@
 # Changes
 
-## 1.0.0 (unreleased)
+## 1.0.1 (unreleased)
+
+The minimum yearly repayment now rounds an exact half cent up. The
+regression test includes the previous rounding error. This patch replaces
+the unpublished 1.0.0 build.
+
+## 1.0.0 (superseded)
 
 Standalone Rust binary, replacing Python package 0.3.2 and its `div7aloan`
 import API. The `rate`, `gate`, `myr` and `review` commands keep their flags,

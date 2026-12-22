@@ -7,8 +7,9 @@
 //! names. Results are compared as text, key order included, and every file a
 //! run wrote is checked against the fingerprint Python's run left.
 
-use payday_super_checker::api;
+use payday_super_checker::{VERSION, api, rates::hex};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -131,6 +132,9 @@ fn windows_only(case: &Value) -> bool {
 }
 
 fn matches_text(actual: &str, expected: &Value) -> bool {
+    if let Some("payday-super-check 1.0.0\n" | "payday-super-check\n1.0.0\n") = expected.as_str() {
+        return actual == expected.as_str().unwrap().replace("1.0.0", VERSION);
+    }
     match expected {
         Value::String(text) => actual == native(text),
         Value::Object(o) => {
@@ -227,6 +231,62 @@ fn files_under(dir: &Path) -> Vec<String> {
     out
 }
 
+/// Verify the current producer before reconstructing the original report bytes.
+fn frozen_report(report: &str) -> String {
+    let marker = format!("payday-super-checker {VERSION},");
+    assert_eq!(report.matches(&marker).count(), 1, "report producer");
+    report.replacen(&marker, "payday-super-checker 1.0.0,", 1)
+}
+
+/// Each companion must cite the digest of the actual report, including its BOM.
+fn frozen_companion(report: &str, text: &str) -> String {
+    let digest = hex(&Sha256::digest(report.as_bytes()));
+    assert!(text.contains(&digest), "missing report digest");
+    let frozen = hex(&Sha256::digest(frozen_report(report).as_bytes()));
+    let text = text.replace(&digest, &frozen);
+    if text.contains("Producer NOTE: payday-super-checker ") {
+        frozen_report(&text)
+    } else {
+        text
+    }
+}
+
+fn freeze_output(command: &str, result: &mut Value) {
+    let Some(ok) = result.get_mut("ok") else {
+        return;
+    };
+    match command {
+        "render-csv" => *ok = json!(frozen_report(ok.as_str().unwrap())),
+        "build-evidence-pack" => {
+            let (first, files) = ok.as_array_mut().unwrap().split_first_mut().unwrap();
+            assert_eq!(first[0], "report.csv");
+            let report = first[1].as_str().unwrap();
+            for file in files {
+                file[1] = json!(frozen_companion(report, file[1].as_str().unwrap()));
+            }
+            first[1] = json!(frozen_report(report));
+        }
+        _ => {}
+    }
+}
+
+fn frozen_file(dir: &Path, name: &str, written: &Value, data: Vec<u8>) -> Vec<u8> {
+    if name.ends_with(".csv")
+        && let Ok(csv) = std::str::from_utf8(&data)
+        && csv.contains("\"payday-super-checker ")
+    {
+        return frozen_report(csv).into_bytes();
+    }
+    if let Some((folder, _)) = name.rsplit_once('/') {
+        let report = format!("{folder}/report.csv");
+        if written.get(&report).is_some() && name != report {
+            let csv = std::fs::read_to_string(dir.join(report)).unwrap();
+            return frozen_companion(&csv, std::str::from_utf8(&data).unwrap()).into_bytes();
+        }
+    }
+    data
+}
+
 /// The folder after a run: the files it wrote or changed, as the corpus
 /// fingerprints them, the inputs it left alone, and nothing else.
 fn written_ok(dir: &Path, case: &Value) -> Result<(), String> {
@@ -253,6 +313,7 @@ fn written_ok(dir: &Path, case: &Value) -> Result<(), String> {
     }
     for (name, want) in case["written"].as_object().unwrap() {
         let data = std::fs::read(dir.join(name)).map_err(|e| format!("{name}: {e}"))?;
+        let data = frozen_file(dir, name, &case["written"], data);
         let data = localise(&data, dir);
         let ok = want["fnv"].as_str() == Some(fnv(&data).as_str())
             && want["len"].as_u64() == Some(data.len() as u64);
@@ -351,7 +412,7 @@ fn check(case: &Value) -> Option<String> {
         let no_files = case["files"].as_object().unwrap().is_empty()
             && case["written"].as_object().unwrap().is_empty()
             && !names_a_path;
-        let (actual, written) = if no_files {
+        let (mut actual, written) = if no_files {
             let result = api::evaluate(command, &case["input"]);
             (
                 match result {
@@ -389,6 +450,7 @@ fn check(case: &Value) -> Option<String> {
             let _ = std::fs::remove_dir_all(&dir);
             (value, written)
         };
+        freeze_output(command, &mut actual);
         let text = native(&actual.to_string());
         let want = native(&expected.to_string());
         let ok = match expected.get("fnv") {

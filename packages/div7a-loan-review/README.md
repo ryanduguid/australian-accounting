@@ -24,7 +24,7 @@
 
 </div>
 
-Division 7A Loan Review 1.0.0 is a standalone Rust binary, command `div7a-loan-review`.
+Division 7A Loan Review 1.0.1 is a standalone Rust binary, command `div7a-loan-review`.
 It replaces the Python `div7a-loan-review` 0.3.2 package and its `div7aloan` import API.
 
 v1 reviews the s 109N terms of a private-company loan and the s 109E minimum
@@ -49,7 +49,7 @@ No install, just the rates and the reasoning:
 
 Citation: [`CITATION.cff`](CITATION.cff); last Python release:
 [`v0.3.2`](https://github.com/ryanduguid/australian-accounting/releases/tag/div7a-loan-review/v0.3.2).
-The Rust 1.0.0 binary ships on GitHub Releases.
+The Rust 1.0.1 binary ships on GitHub Releases.
 
 ---
 
@@ -281,7 +281,7 @@ cargo test --locked
 The toolchain is pinned in `rust-toolchain.toml`. The executable is
 `target/release/div7a-loan-review` (`.exe` on Windows); add that directory to
 PATH or copy the executable to a directory on PATH. No Python runtime is needed.
-`--version` prints `div7a-loan-review 1.0.0`. PyPI still provides the historical Python
+`--version` prints `div7a-loan-review 1.0.1`. PyPI still provides the historical Python
 release; `pip install` does not install this binary.
 
 ## Use

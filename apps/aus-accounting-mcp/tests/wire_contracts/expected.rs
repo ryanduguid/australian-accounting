@@ -137,24 +137,25 @@ fn update_resources(request: &Value, expected: &mut Value) {
         .and_then(Value::as_array_mut)
     {
         for engine in engines {
-            match engine["distribution"].as_str() {
-                Some("australian-tax-calculators") => engine["version"] = json!(CALCULATORS),
-                Some("lodgment-calendar") => engine["version"] = json!(lodgment_calendar::VERSION),
-                Some("gst-review") => engine["version"] = json!(gst_review::VERSION),
-                _ => {}
-            }
+            engine::update_linked_version(engine);
         }
     }
 }
 
 fn update_results(request: &Value, expected: &mut Value) {
+    for pointer in [
+        "/result/contents/0/text",
+        "/result/content/0/text",
+        "/result/structuredContent",
+    ] {
+        if let Some(result) = expected.pointer_mut(pointer) {
+            engine::update_linked_version(result);
+        }
+    }
     for pointer in ["/result/content/0/text", "/result/structuredContent"] {
         if let Some(result) = expected.pointer_mut(pointer) {
             if result.get("minimum_yearly_repayment").is_some() {
                 engine::div7a(&request["params"]["arguments"], result);
-            }
-            if result["engine"] == "australian-tax-calculators" {
-                result["engine_version"] = json!(CALCULATORS);
             }
             if request["params"]["name"] == "calc_payday_super_deadline" && result["ok"] == true {
                 result["not_covered"] =
@@ -171,6 +172,9 @@ fn update_results(request: &Value, expected: &mut Value) {
             if request["params"]["name"] == "build_payday_super_evidence_pack"
                 && result["ok"] == true
             {
+                if let Some(files) = result.get_mut("files") {
+                    engine::native_pack(files);
+                }
                 engine::payday(result);
             }
         }

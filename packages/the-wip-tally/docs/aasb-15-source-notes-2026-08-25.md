@@ -6,6 +6,10 @@ paragraph number. Compilations are remade and renumbered. This file records
 which paragraphs the engine *implements as arithmetic*, and which it only
 *flags for a person*.
 
+On 23 December 2026 we checked [AASB 15, compilation F2026C01056](https://standards.aasb.gov.au/aasb-15-dec-2022-0).
+It applies to annual reporting periods beginning on or after 1 July 2026
+and before 1 January 2027. Choose the compilation for the period under review.
+
 Checked against the public AASB 15 text as cited in the
 [`wip-over-under-billing` skill](https://github.com/ryanduguid/australian-accounting-skills/blob/1bde4cc049382d51574f3ae3652b871d9f8e6fd6/.claude/skills/wip-over-under-billing/SKILL.md)
 (formerly in hardhat-ledger, transferred byte-for-byte; source review dated 15 August 2026). This engine does not replace that skill.

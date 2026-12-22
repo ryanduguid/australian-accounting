@@ -22,8 +22,9 @@ compound inputs and numeric notation after independent review identified a gap.
 Representation adaptations:
 
 - Python `Facts` becomes a JSON object, dates become canonical date strings and
-  keyword arguments become request fields. The native engine version is 1.0.1;
-  the original result's 0.1.0 is the only output normalisation.
+  keyword arguments become request fields. The tests check the linked engine
+  version and the 23 December 2026 source date in the result and every row.
+  They then restore the fixture values `1.0.0` and `2026-10-31` for comparison.
 - Python datetime/date-key identity failures, the rejection of a dictionary in
   place of `Facts` and an object impersonating `bool` have no direct JSON
   equivalent. Their 6 excluded calls are recorded in `origin.json`. Native tests
@@ -68,3 +69,9 @@ The matrix test also compares each unresolved row with the original result.
 The reference has 11,814 calendars and 54,893 events, including 94 separate
 payments. The other 5,192 results have no calendar. The 2 shorter examples in
 `tests/ics.rs` hash a single calendar without a length prefix.
+
+The 23 December 2026 check preserved every fixture. The matrix test verifies
+both the original calendar digest and a second digest from Python 0.2.0 with
+`source_checked` set to `2026-12-23` in each result and obligation. The 2
+single calendar examples use the same updated inputs. In the unfolded events,
+only the source date and `DTSTAMP` changed.
