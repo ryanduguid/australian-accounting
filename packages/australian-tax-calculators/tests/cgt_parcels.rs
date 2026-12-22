@@ -555,3 +555,65 @@ fn refusals_name_what_is_out_of_scope_or_wrong() {
     input["disposals"][0]["date"] = json!("2025-03-02");
     assert_eq!(code(&input), "cgt_parcels.units_not_held");
 }
+
+/// An odd-cent discount capital gain ($1,867.51 at 50%) rounds the discount
+/// half up to $933.76 and subtracts that rounded discount from the gain,
+/// leaving $933.75 so discount plus net capital gain equals $1,867.51.
+#[test]
+fn odd_cent_discount_and_net_capital_gain_sum_to_the_gain() {
+    let input = facts(
+        "individual",
+        json!([parcel("P1", "Share A", "2020-01-10", "1", "1000.00")]),
+        json!([sale("Share A", "2026-02-10", "1", "2867.51")]),
+    );
+    let r = run(&input);
+    assert_eq!(
+        amounts(&r, ["total_capital_gains", "discount", "net_capital_gain"]),
+        ["1867.51", "933.76", "933.75"]
+    );
+    let super_input = facts(
+        "complying_superannuation_entity",
+        json!([parcel("S1", "Share B", "2020-01-10", "1", "100.00")]),
+        json!([sale("Share B", "2026-02-10", "1", "200.01")]),
+    );
+    let super_res = run(&super_input);
+    assert_eq!(
+        amounts(
+            &super_res,
+            ["total_capital_gains", "discount", "net_capital_gain"]
+        ),
+        ["100.01", "33.34", "66.67"]
+    );
+}
+
+#[test]
+fn cgt_crypto_odd_cent_discount_and_derive_sum_to_the_gain() {
+    let crypto_input = json!({
+        "entity": "individual", "identification": "first_in_first_out",
+        "parcels": [{
+            "parcel": "C1", "asset": "Coin A", "acquired": "2020-01-10", "units": "1",
+            "how": "purchase", "acquisition_cost": "1000.00", "incidental_costs": "0.00"
+        }],
+        "disposals": [{
+            "event": "sale", "asset": "Coin A", "date": "2026-02-10", "units": "1",
+            "capital_proceeds": "2867.51", "incidental_costs": "0.00"
+        }],
+        "other_discount_capital_gains": "0.00", "other_capital_gains": "0.00",
+        "other_capital_losses": "0.00", "prior_net_capital_losses": "0.00",
+        "year": "2025-26", "scope_confirmed": true,
+    });
+    let crypto = api::evaluate("cgt-crypto", &crypto_input).unwrap();
+    let crypto_derive = api::evaluate(
+        "derive",
+        &json!({"command": "cgt-crypto", "input": crypto_input}),
+    )
+    .unwrap();
+    assert_eq!(crypto_derive["result"], crypto);
+    assert_eq!(
+        amounts(
+            &crypto,
+            ["total_capital_gains", "discount", "net_capital_gain"]
+        ),
+        ["1867.51", "933.76", "933.75"]
+    );
+}

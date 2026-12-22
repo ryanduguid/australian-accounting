@@ -78,7 +78,7 @@ fn figures(pieces: &[Piece], others: &Others, fraction: [&Decimal; 2]) -> Result
     let pd = min(&discount_gains.sub(&ld)?, &prior.sub(&po)?)?;
     let [numerator, denominator] = fraction;
     let left = discount_gains.sub(&ld)?.sub(&pd)?;
-    let discount = left.mul(numerator)?.div(denominator)?;
+    let discount = cents(left.mul(numerator)?.div(denominator)?)?;
     Ok(Figures {
         parcels,
         discount_gains,
@@ -199,7 +199,7 @@ fn net_steps(f: &Figures, prior: &Decimal, fraction: [&Decimal; 2]) -> Result<Ve
         step(
             "discount",
             STEP_3,
-            "(discount_gains - losses_applied_to_discount_gains - prior_losses_applied_to_discount_gains) x discount_numerator / discount_denominator",
+            "cents((discount_gains - losses_applied_to_discount_gains - prior_losses_applied_to_discount_gains) x discount_numerator / discount_denominator)",
             &[dg, ld, pd, numerator, denominator],
             discount.clone(),
         ),
