@@ -9,8 +9,8 @@
     "dry-run:synthetic": "wrangler deploy --config synthetic.wrangler.toml --dry-run --outdir dry-run-synthetic"
   },
   "devDependencies": {
-    "miniflare": "5.20261208.1",
-    "wrangler": "4.173.1"
+    "miniflare": "5.20261217.1",
+    "wrangler": "4.176.2"
   },
   "overrides": {
     "miniflare@4.20260730.0": {

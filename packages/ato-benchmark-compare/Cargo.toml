@@ -51,8 +51,8 @@ test = true
 
 [dev-dependencies]
 roxmltree = "=0.21.3"
-rust_xlsxwriter = "=0.105.0"
-zip = { version = "=9.9.0", default-features = false, features = ["deflate"] }
+rust_xlsxwriter = "=0.107.0"
+zip = { version = "=9.10.0", default-features = false, features = ["deflate"] }
 
 # The assets release-ato-benchmark-compare.yml publishes through release-policy's
 # release-binary.yml: the executable sits at each archive's top level.
