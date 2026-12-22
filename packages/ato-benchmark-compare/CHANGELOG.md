@@ -1,6 +1,12 @@
 # Changes
 
-## 1.0.1 (unreleased)
+## 1.0.2 (unreleased)
+
+The Linux tests now check the operating system error on both glibc and musl.
+This patch replaces the unpublished 1.0.1 build. Benchmark tables, ratios
+and CLI behaviour are unchanged.
+
+## 1.0.1 (superseded)
 
 This patch replaces the unpublished 1.0.0 build. It refreshes the locked
 libraries and keeps the benchmark tables and comparison rules unchanged.
