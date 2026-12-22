@@ -362,9 +362,10 @@ pub fn parse_float(s: &str) -> Result<f64, String> {
     clean.parse::<f64>().map_err(|_| invalid())
 }
 
-/// A UTF-8 decoding failure, rendered as Python's `UnicodeDecodeError`.
+/// A decoding failure, rendered as Python's `UnicodeDecodeError`.
 #[derive(Debug, Clone)]
 pub struct DecodeError {
+    pub codec: &'static str,
     pub start: usize,
     pub end: usize,
     pub byte: u8,
@@ -376,13 +377,14 @@ impl std::fmt::Display for DecodeError {
         if self.end == self.start + 1 {
             write!(
                 f,
-                "'utf-8' codec can't decode byte 0x{:02x} in position {}: {}",
-                self.byte, self.start, self.reason
+                "'{}' codec can't decode byte 0x{:02x} in position {}: {}",
+                self.codec, self.byte, self.start, self.reason
             )
         } else {
             write!(
                 f,
-                "'utf-8' codec can't decode bytes in position {}-{}: {}",
+                "'{}' codec can't decode bytes in position {}-{}: {}",
+                self.codec,
                 self.start,
                 self.end - 1,
                 self.reason
@@ -406,6 +408,7 @@ pub fn decode_utf8(bytes: &[u8]) -> Result<String, DecodeError> {
                 Some(n) => (start + n, "invalid start byte"),
             };
             Err(DecodeError {
+                codec: "utf-8",
                 start,
                 end,
                 byte,
