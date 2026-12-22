@@ -48,6 +48,27 @@ No-install explainer: [When is payday super actually due](https://duguid.com.au/
 
 Citation: [`CITATION.cff`](CITATION.cff).
 
+> **Known issues in 0.2.3 (23 December 2026).** For paydays from 15 to 30 December 2026,
+> Python checker 0.2.3 can return `LATE` or `UNPAID` when the law does not settle whether
+> 24 and 31 December 2026 are business days. For a first contribution to a fund, which has
+> 20 business days, the affected paydays start on 26 November. The
+> [hosted connector](https://duguid.com.au/works-with/claude/#quickstart) at
+> `https://duguid.com.au/mcp` and this repository's unreleased Rust checker return `UNKNOWN`
+> instead. Invented example: payday 21 December, fund receipt 5 January. 0.2.3 says `LATE`;
+> the hosted connector says `UNKNOWN`.
+>
+> Treat a `LATE` or `UNPAID` verdict for those paydays as unresolved. Recheck the dates with
+> the hosted connector, using an invented amount. Plan for the fund to receive super by the
+> earliest possible date, which is the due date 0.2.3 gives. An `ON_TIME` verdict is not
+> affected by this fault. Deadline periods that include 28 September or 3 November 2026
+> have the same fault, so recheck those verdicts too.
+>
+> The interest table in 0.2.3 ends on 31 December 2026. If a row's interest runs into
+> January 2027, it keeps its verdict and days late but gets no charge estimate until a new
+> release. The row's note says the ATO has published no rate. That is out of date: the ATO's
+> [rate for January to March 2027](https://www.ato.gov.au/tax-rates-and-codes/general-interest-charge-rates)
+> is 11.93%. `--allow-stale-gic` uses the old 11.51% rate instead.
+
 ## Release status and examples
 
 This documentation describes the Rust checker 1.0.0, which gives the results of

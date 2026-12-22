@@ -222,11 +222,14 @@ zeros that are part of a number to be shown, which a format test cannot check. E
 carries `account_established: false` and a `not_established` statement: a valid format
 proves no account, payee or BSB match.
 
-There is no TFN check. The ATO gives its TFN algorithm only to software developers, through
+No tool validates a TFN. The ATO gives its TFN algorithm only to software developers, through
 its online services for digital service providers or on request
 ([Obtaining member TFNs](https://www.ato.gov.au/tax-and-super-professionals/for-superannuation-professionals/apra-regulated-funds/managing-member-benefits/taxation-of-member-super-benefits/tax-file-numbers-and-super-contributions/obtaining-member-tfns);
 section 9 of the [TFN declaration reporting specification 4.0.3](https://softwaredevelopers.ato.gov.au/TFNspecification);
 both read on 15 November 2026), so no published source fixes the check this server would run.
+Release 0.17.0 does not screen input for TFNs. In the unreleased native server, the 5 search
+and definition tools refuse a query that looks like it holds one, using a check-digit pattern
+with no published source.
 
 `itr_label(year="2025-26", channel="paper", item="employee_union_fees")` returns
 the destination for union fees relating to Australian employment income. Compare a

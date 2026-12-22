@@ -12,11 +12,28 @@
 
 Australian accounting tools for Claude, Antigravity, Codex and other MCP clients. The
 server runs on your machine over stdio, needs no API key or account, and makes no
-network calls once installed. For web clients that only accept remote servers (such as
+network calls once installed. Your AI assistant's provider still receives the inputs and
+results of each tool call. For web clients that only accept remote servers (such as
 Claude.ai and ChatGPT connectors), use `https://duguid.com.au/mcp` over Streamable
 HTTP without an API key. The [hosted connector](https://github.com/ryanduguid/australian-accounting/blob/main/tools/aus-accounting-connector/README.md#deployment-status)
 serves 8 tools. Release `aus-accounting-connector/v0.2.0` refuses tool calls from
-31 March 2027 UTC (`serve_until=2027-03-31`).
+31 March 2027 UTC (`serve_until=2027-03-31`). With the hosted connector, use only public
+or fictional data. Never send client records or identifying numbers. The
+[privacy page](https://duguid.com.au/privacy/) says what it processes.
+
+> **Known issue in 0.17.0 (23 December 2026).** For paydays from 15 to 30 December 2026,
+> the Payday Super tools can return `LATE` or `UNPAID` when the law does not settle whether
+> 24 and 31 December 2026 are business days. For a first contribution to a fund, which has
+> 20 business days, the affected paydays start on 26 November. The hosted connector and
+> this repository's unreleased native server return `UNKNOWN` instead. Invented example:
+> payday 21 December, fund receipt 5 January. 0.17.0 says `LATE`; the hosted connector says
+> `UNKNOWN`.
+>
+> Treat a `LATE` or `UNPAID` verdict for those paydays as unresolved. Recheck the dates with
+> the hosted connector, using an invented amount. Plan for the fund to receive super by the
+> earliest possible date, which is the due date 0.17.0 gives. An `ON_TIME` verdict is not
+> affected by this fault. Deadline periods that include 28 September or 3 November 2026
+> have the same fault, so recheck those verdicts too.
 
 Find its published identity in the
 [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.ryanduguid%2Faus-accounting&version=latest).
@@ -61,13 +78,32 @@ This selects the [0.17.0 release](https://github.com/ryanduguid/australian-accou
 The source checkout may be ahead of the published release. The pin selects the
 server version; it does not lock every transitive dependency.
 
-Server 0.17.0 needs [Australian Tax Calculators 2.3.0](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.0)
-for tax worksheets. On x86_64 Linux or Windows, run
-`pip install australian-tax-calculators==2.3.0` and make sure the executable is on
-`PATH` for the MCP client. Keep calculators 2.2.0 with server 0.16.0,
+Tax worksheets need a second program beside server 0.17.0:
+[Australian Tax Calculators](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.0),
+at version 2.3.0 exactly. The command above does not install it. On x86-64 Windows or
+Linux, this command runs the server with it:
+
+```bash
+uvx --from 'aus-accounting-mcp==0.17.0' --with 'australian-tax-calculators==2.3.0' aus-accounting-mcp
+```
+
+On macOS or Linux, Homebrew builds the server with its own copy of the calculators:
+
+```sh
+brew install ryanduguid/tap/australian-tax-calculators ryanduguid/tap/aus-accounting-mcp
+```
+
+Since version 6.0.0, Homebrew trusts only the formulae you name in full. The server's
+formula builds with the calculators formula, so name both. Then set your MCP client to run
+`aus-accounting-mcp`. See the [tap's README](https://github.com/ryanduguid/homebrew-tap#install).
+
+You can instead run `pip install australian-tax-calculators==2.3.0` on x86-64 Linux or
+Windows and make sure the executable is on `PATH` for the MCP client. `uv tool install`
+with the same `--with` option does not put it there. Keep calculators 2.2.0 with server 0.16.0,
 2.1.3 with server 0.15.1, 2.1.1 with server 0.15.0 and 2.0.0 with server 0.14.2.
 
-The following commands are for the source checkout. On x86_64 Linux, the installer downloads 2.3.1
+**Source checkout only.** The next 2 commands install calculators 2.3.1, which the
+published 0.17.0 server refuses. On x86_64 Linux, the installer downloads 2.3.1
 from the [australian-tax-calculators/v2.3.1 release](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.1),
 verifies it and adds its folder to `PATH`:
 
@@ -135,6 +171,11 @@ Copy Config File Path names):
 }
 ```
 
+These settings start the server without the tax worksheets. To include them on x86-64
+Windows or Linux, add `"--with", "australian-tax-calculators==2.3.0"` before the last item
+in `args`. In the terminal commands below, add
+`--with 'australian-tax-calculators==2.3.0'` before the last word.
+
 [Add to Cursor](https://cursor.com/en/install-mcp?name=aus-accounting&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJhdXMtYWNjb3VudGluZy1tY3A9PTAuMTcuMCIsImF1cy1hY2NvdW50aW5nLW1jcCJdfQ==),
 or from a terminal:
 
@@ -194,8 +235,11 @@ Ask in plain English. Each of these fabricated requests resolves to one tool cal
 | `generate_synthetic_sbr_fixture` | Generate fabricated CTR/BAS test data. |
 | `get_data_freshness` | Report each bundled dataset's recorded periods, engine version and source dates, with `UNKNOWN` where none is recorded. |
 
-There is no TFN check: the ATO gives its TFN algorithm only to software developers, so no
-published source fixes one.
+No tool validates a TFN: the ATO gives its TFN algorithm only to software developers, so no
+published source fixes one. Release 0.17.0 does not screen input for TFNs, so remove them
+first. In this repository's unreleased native server, the 5 search and definition tools
+refuse a query that looks like it holds one. That screen uses a check-digit pattern with no
+published source, so it can miss a TFN or refuse another number.
 
 Missing figures remain unknown. Preserve `UNKNOWN`, `REFUSED`, `not_supplied` and
 `null` results; `ok: true` means the tool ran, not that a review passed. Supply an
