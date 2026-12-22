@@ -614,35 +614,14 @@ fn scanstring(doc: &str, end: usize) -> Result<(PyStr, usize), DecodeError> {
 /// `surrogatepass`. The error is None for a `UnicodeDecodeError`, else what
 /// the scanner refused.
 pub fn loads_bytes(data: &[u8]) -> Result<Json, Option<DecodeError>> {
-    let points: Vec<u32> = (|| {
-        Some(
-            if data.starts_with(&[0, 0, 0xfe, 0xff]) || data.starts_with(&[0xff, 0xfe, 0, 0]) {
-                utf32(data, None)?
-            } else if data.starts_with(&[0xfe, 0xff]) || data.starts_with(&[0xff, 0xfe]) {
-                utf16(data, None)?
-            } else if let Some(rest) = data.strip_prefix(b"\xef\xbb\xbf") {
-                utf8_surrogatepass(rest)?
-            } else if data.len() >= 4 && data[0] == 0 {
-                if data[1] != 0 {
-                    utf16(data, Some(true))?
-                } else {
-                    utf32(data, Some(true))?
-                }
-            } else if data.len() >= 4 && data[1] == 0 {
-                if data[2] != 0 || data[3] != 0 {
-                    utf16(data, Some(false))?
-                } else {
-                    utf32(data, Some(false))?
-                }
-            } else if data.len() == 2 && data[0] == 0 {
-                utf16(data, Some(true))?
-            } else if data.len() == 2 && data[1] == 0 {
-                utf16(data, Some(false))?
-            } else {
-                utf8_surrogatepass(data)?
-            },
-        )
-    })()
+    let points = match wide_encoding(data) {
+        Some((Wide::Utf16(big), body)) => utf16(body, big),
+        Some((Wide::Utf32(big), body)) if body.len().is_multiple_of(4) => utf32_units(body, big)
+            .map(|cp| (cp <= 0x10ffff).then_some(cp))
+            .collect(),
+        Some((Wide::Utf32(_), _)) => None,
+        None => utf8_surrogatepass(data.strip_prefix(b"\xef\xbb\xbf").unwrap_or(data)),
+    }
     .ok_or(None)?;
     // A raw lone surrogate is scanned as an unused code point standing in for
     // it, one character as it is, so it neither pairs with an escape beside
@@ -748,60 +727,85 @@ fn utf8_surrogatepass(data: &[u8]) -> Option<Vec<u32>> {
     Some(out)
 }
 
-fn utf16(data: &[u8], big: Option<bool>) -> Option<Vec<u32>> {
-    let (big, body) = match big {
-        Some(b) => (b, data),
-        None => (data[0] == 0xfe, &data[2..]),
-    };
-    if body.len() % 2 != 0 {
-        return None;
-    }
-    let units: Vec<u16> = body
-        .chunks(2)
-        .map(|c| {
-            if big {
-                u16::from_be_bytes([c[0], c[1]])
-            } else {
-                u16::from_le_bytes([c[0], c[1]])
-            }
-        })
-        .collect();
-    let mut out = Vec::with_capacity(units.len());
-    let mut i = 0;
-    while i < units.len() {
-        let u = u32::from(units[i]);
-        if (0xd800..0xdc00).contains(&u)
-            && i + 1 < units.len()
-            && (0xdc00..0xe000).contains(&u32::from(units[i + 1]))
-        {
-            out.push(0x10000 + ((u - 0xd800) << 10) + (u32::from(units[i + 1]) - 0xdc00));
-            i += 2;
-        } else {
-            out.push(u);
-            i += 1;
-        }
-    }
-    Some(out)
+enum Wide {
+    Utf16(bool),
+    Utf32(bool),
 }
 
-fn utf32(data: &[u8], big: Option<bool>) -> Option<Vec<u32>> {
-    let (big, body) = match big {
-        Some(b) => (b, data),
-        None => (data[0] == 0, &data[4..]),
-    };
-    if body.len() % 4 != 0 {
+/// Match `json.detect_encoding`. The flag is true for big endian. Test the
+/// four-byte marks first because the little endian ones share a prefix.
+fn wide_encoding(data: &[u8]) -> Option<(Wide, &[u8])> {
+    use Wide::{Utf16, Utf32};
+
+    match data {
+        [0, 0, 0xfe, 0xff, body @ ..] => Some((Utf32(true), body)),
+        [0xff, 0xfe, 0, 0, body @ ..] => Some((Utf32(false), body)),
+        [0xfe, 0xff, body @ ..] => Some((Utf16(true), body)),
+        [0xff, 0xfe, body @ ..] => Some((Utf16(false), body)),
+        [0, 0, _, _, ..] => Some((Utf32(true), data)),
+        [0, _, _, _, ..] | [0, _] => Some((Utf16(true), data)),
+        [_, 0, 0, 0, ..] => Some((Utf32(false), data)),
+        [_, 0, _, _, ..] | [_, 0] => Some((Utf16(false), data)),
+        _ => None,
+    }
+}
+
+fn utf16(body: &[u8], big: bool) -> Option<Vec<u32>> {
+    let (units, tail) = body.as_chunks::<2>();
+    if !tail.is_empty() {
         return None;
     }
-    body.chunks(4)
-        .map(|c| {
-            let v = if big {
-                u32::from_be_bytes([c[0], c[1], c[2], c[3]])
-            } else {
-                u32::from_le_bytes([c[0], c[1], c[2], c[3]])
-            };
-            (v <= 0x10ffff).then_some(v)
-        })
-        .collect()
+    let read = if big {
+        u16::from_be_bytes
+    } else {
+        u16::from_le_bytes
+    };
+    // surrogatepass preserves unpaired units, including a trailing high one.
+    Some(
+        char::decode_utf16(units.iter().copied().map(read))
+            .map(|unit| unit.map_or_else(|e| u32::from(e.unpaired_surrogate()), u32::from))
+            .collect(),
+    )
+}
+
+fn utf32_units(body: &[u8], big: bool) -> impl Iterator<Item = u32> {
+    let read = if big {
+        u32::from_be_bytes
+    } else {
+        u32::from_le_bytes
+    };
+    body.as_chunks::<4>().0.iter().copied().map(read)
+}
+
+/// Wide codecs count byte positions from the start of the original input,
+/// including any byte order mark. Report the first bad unit before a short tail.
+pub(super) fn wide_decode_error(data: &[u8]) -> Option<crate::py::DecodeError> {
+    let (encoding, body) = wide_encoding(data)?;
+    let (width, codec) = match encoding {
+        Wide::Utf16(big) => (2, if big { "utf-16-be" } else { "utf-16-le" }),
+        Wide::Utf32(big) => {
+            let codec = if big { "utf-32-be" } else { "utf-32-le" };
+            if let Some(i) = utf32_units(body, big).position(|cp| cp > 0x10ffff) {
+                let start = data.len() - body.len() + 4 * i;
+                return Some(crate::py::DecodeError {
+                    codec,
+                    start,
+                    end: start + 4,
+                    byte: data[start],
+                    reason: "code point not in range(0x110000)",
+                });
+            }
+            (4, codec)
+        }
+    };
+    let start = data.len() - body.len() % width;
+    Some(crate::py::DecodeError {
+        codec,
+        start,
+        end: data.len(),
+        byte: *data.get(start)?,
+        reason: "truncated data",
+    })
 }
 
 #[cfg(test)]

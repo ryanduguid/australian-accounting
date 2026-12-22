@@ -505,10 +505,17 @@
    [
     "22ed9f",
     "'utf-8' codec can't decode bytes in position 1-2: unexpected end of data"
+   ],
+   [
+    "2200ff",
+    "'utf-8' codec can't decode byte 0xff in position 2: invalid start byte"
    ]
   ],
   "decodes": [
-   "22eda08022"
+   "22eda08022",
+   "000000220000d80000000022",
+   "0000feff000000220000d80000000022",
+   "22000000ffff100022000000"
   ],
   "wide": [
    [
@@ -530,6 +537,46 @@
    [
     "00000022000000",
     "'utf-32-be' codec can't decode bytes in position 4-6: truncated data"
+   ],
+   [
+    "0022006100",
+    "'utf-16-be' codec can't decode byte 0x00 in position 4: truncated data"
+   ],
+   [
+    "fffe220000d8ed",
+    "'utf-16-le' codec can't decode byte 0xed in position 6: truncated data"
+   ],
+   [
+    "fffe0000ff",
+    "'utf-32-le' codec can't decode byte 0xff in position 4: truncated data"
+   ],
+   [
+    "22000000aabb",
+    "'utf-32-le' codec can't decode bytes in position 4-5: truncated data"
+   ],
+   [
+    "0000feff000000220000d800000000220000",
+    "'utf-32-be' codec can't decode bytes in position 16-17: truncated data"
+   ],
+   [
+    "000000220010ffff0000002200",
+    "'utf-32-be' codec can't decode byte 0x00 in position 12: truncated data"
+   ],
+   [
+    "0000002200110000",
+    "'utf-32-be' codec can't decode bytes in position 4-7: code point not in range(0x110000)"
+   ],
+   [
+    "2200000000001100",
+    "'utf-32-le' codec can't decode bytes in position 4-7: code point not in range(0x110000)"
+   ],
+   [
+    "0000feff0000002200110000",
+    "'utf-32-be' codec can't decode bytes in position 8-11: code point not in range(0x110000)"
+   ],
+   [
+    "fffe0000fffffffffe",
+    "'utf-32-le' codec can't decode bytes in position 4-7: code point not in range(0x110000)"
    ]
   ]
  }

@@ -2914,51 +2914,24 @@ fn read_table(name: &str, response: TableResponse) -> R<Json> {
     })
 }
 
-/// The `UnicodeDecodeError` message of `json.loads(bytes)`'s decode. UTF-8
-/// (with `surrogatepass`) is worded exactly; for the UTF-16 and UTF-32
-/// encodings `json.detect_encoding` can pick, only the codec is named.
+/// The `UnicodeDecodeError` message of `json.loads(bytes)` with `surrogatepass`.
 fn bytes_decode_error(data: &[u8]) -> String {
-    let utf8 = |data: &[u8], offset: usize| {
-        let mut at = 0;
-        while at < data.len() {
-            match py::decode_utf8(&data[at..]) {
-                Ok(_) => break,
-                Err(e) => {
-                    let start = at + e.start;
-                    // surrogatepass decodes an encoded surrogate.
-                    if data[start] == 0xED
-                        && data
-                            .get(start + 1)
-                            .is_some_and(|b| (0xA0..=0xBF).contains(b))
-                        && data
-                            .get(start + 2)
-                            .is_some_and(|b| (0x80..=0xBF).contains(b))
-                    {
-                        at = start + 3;
-                        continue;
-                    }
-                    let e = py::DecodeError {
-                        start: start + offset,
-                        end: at + e.end + offset,
-                        ..e
-                    };
-                    return e.to_string();
-                }
-            }
+    if let Some(error) = pyjson::wide_decode_error(data) {
+        return error.to_string();
+    }
+    let data = data.strip_prefix(b"\xef\xbb\xbf").unwrap_or(data);
+    let mut at = 0;
+    while let Err(mut error) = py::decode_utf8(&data[at..]) {
+        error.start += at;
+        error.end += at;
+        // surrogatepass accepts a complete encoded surrogate.
+        if matches!(&data[error.start..], [0xed, 0xa0..=0xbf, 0x80..=0xbf, ..]) {
+            at = error.start + 3;
+            continue;
         }
-        "'utf-8' codec can't decode".to_string()
-    };
-    if data.starts_with(b"\xef\xbb\xbf") {
-        return utf8(&data[3..], 0);
+        return error.to_string();
     }
-    let wide = data.starts_with(&[0, 0, 0xfe, 0xff])
-        || data.starts_with(&[0xff, 0xfe])
-        || data.starts_with(&[0xfe, 0xff])
-        || (data.len() >= 4 && (data[0] == 0 || data[1] == 0));
-    if wide {
-        return "'utf-16' or 'utf-32' codec can't decode bytes".to_string();
-    }
-    utf8(data, 0)
+    "'utf-8' codec can't decode".to_string()
 }
 
 fn cmd_ato_tables(ctx: &Ctx, out: &mut Out<impl Write>, world: &mut World) -> R<i32> {
