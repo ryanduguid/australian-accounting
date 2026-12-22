@@ -128,7 +128,9 @@ updates:
 
   # The commands the workflows run.
   - package-ecosystem: cargo
-    directory: /tools/ci-tools
+    directories:
+      - /tools/ci-tools
+      - /.github/mutation-score
     schedule:
       interval: weekly
     cooldown:

@@ -363,6 +363,7 @@ fn crate_lists_follow_the_manifests() {
     all_cargo.extend(manifest_dirs("apps", Some("fuzz")));
     all_cargo.extend(manifest_dirs("packages", Some("wasm")));
     all_cargo.extend(manifest_dirs("tools", None));
+    all_cargo.extend(manifest_dirs(".github", None));
     let dependabot = dependabot_directories("cargo", &common::read(".github/dependabot.yml"))
         .expect("parse .github/dependabot.yml");
     let dep_set: BTreeSet<String> = dependabot.iter().cloned().collect();
