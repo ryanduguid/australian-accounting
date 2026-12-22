@@ -53,10 +53,9 @@ is now recorded from this repository alone, so it no longer compares the
 Worker with that server; the core's own tests compare the core with the conformance
 cases and the Python server's recorded refusals and Division 7A results.
 
-`worker` and `worker-build` are 0.9.0. That build imports its WebAssembly
-with a source-phase import. workerd 1.20260730.1, the runtime bundled with
-stable Miniflare 4.20260730.0, hangs on it, so the Miniflare test dependency
-overrides workerd to 1.20261113.1, the runtime Wrangler 4.162.0 already bundles.
+`worker-build` 0.9.0 uses a source-phase import for WebAssembly.
+Miniflare 5 and Wrangler share the workerd runtime in
+[`package-lock.json`](package-lock.json).
 
 Do not enable Cargo release stripping: the wasm-bindgen packaging step needs
 the target feature metadata.
@@ -111,7 +110,7 @@ Worker `aus-accounting-connector-test` on `duguid.com.au/mcp-test*`, with the
 same bundle, its own limiter namespace and no storage. Both configurations use
 the Workers Free CPU limit. No workflow deploys either Worker or holds a
 Cloudflare token. Deploy from the unpacked tarball with
-`npx wrangler@4.169.1 deploy --config wrangler.test.toml` (or
+`npx wrangler@4.176.2 deploy --config wrangler.test.toml` (or
 `wrangler.deploy.toml`), without `--no-bundle`: that flag uploads only
 `shim.mjs`, 0.16 KiB, and leaves out the WebAssembly.
 Deploying needs a separate approval and Ryan's own Cloudflare sign-in;
