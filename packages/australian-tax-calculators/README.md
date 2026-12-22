@@ -4880,9 +4880,16 @@ lump sum) limits the rate to $3,247.40 a year (s 1064(5)(d), (6) and (7)),
 and then `rate_before_november_1986` must be stated. `remote_area` adds the
 remote area allowance of s 1064-H2 (step 12(c)), and then `remote_area_child`
 must be stated. `pension_supplement_election` (s 1061VA) takes the minimum
-pension supplement amount out of the maximum rate (s 1064-BA4), on days from
-20 September 2026 only. `quarterly_energy_supplement` leaves the energy
-supplement out (s 1064-C2). True for `underage_de_facto` (s 1064(4)),
+pension supplement amount out of the maximum rate (s 1064-BA4), and the energy
+supplement too, whatever `quarterly_energy_supplement` states, as the election
+makes it quarterly (s 915); a warning says so. `quarterly_energy_supplement`
+alone leaves only the energy supplement out (s 1064-C2).
+Without either, a rate above nil after the tests, any remote area allowance
+included, is raised to the minimum daily rate of s 43(5AA) and (5AB) of the
+Social Security (Administration) Act 1999: the minimum pension supplement
+amount and the energy supplement, $61.60 a fortnight single and $46.40 each
+of a couple from 20 September 2026. `rate_before_minimum` and `minimum_rate`
+then appear among the amounts. True for `underage_de_facto` (s 1064(4)),
 `advance_deduction` (step 12(a) and (b)), `rate_before_november_1986`
 (s 1064(5)(c)) or `remote_area_child` (the allowance for each child) is
 refused with `age_pension.case_not_built`, as is an election beside the
@@ -4956,14 +4963,17 @@ reduction. `ordinary_income` (per fortnight) is reduced by 50% over $150 up to
 $256 and 60% above, or 40% over $150 for a `single_principal_carer`. With a
 `partner` receiving no payment (`not_receiving`, aged 22 or over), 60% of
 `partner_income` over the partner income free area is added; with a partner on
-a pension (`pension`) the couple's incomes are combined and halved instead. The
-rates are the Social Security Guide's and Services Australia's for each period
-from 1 July 2026 to 19 March 2027, and it refuses dates outside them;
-pharmaceutical allowance, indexed on 1 January, is refused from 1 January 2027.
-The working credit is out of scope and left out, as are rent assistance (see
-`rent-assistance`), the assets test, waiting periods, compensation, the exempt
-principal carer rate and a partner on a benefit or under 22. `facts` must state
-`qualified`, `no_working_credit`, `no_rent_assistance`, `assets_within_limit`,
+a pension (`pension`) the couple's incomes are combined and halved instead.
+Where pharmaceutical allowance is in the rate, a rate above nil is at least the
+allowance (Social Security (Administration) Act 1999 s 43(4) and (5)), and
+`rate_before_minimum` shows the rate it replaces. The rates are the Social
+Security Guide's and Services Australia's for each period from 1 July 2026 to
+19 March 2027, and it refuses dates outside them; pharmaceutical allowance,
+indexed on 1 January, is refused from 1 January 2027. The working credit is out
+of scope and left out, as are rent assistance (see `rent-assistance`), the
+assets test, waiting periods, compensation, the exempt principal carer rate and
+a partner on a benefit or under 22. `facts` must state `qualified`,
+`no_working_credit`, `no_rent_assistance`, `assets_within_limit`,
 `no_adjustments` and `energy_fortnightly` (not paid quarterly energy
 supplement, point 1068-C1). `partnered` is Table B item 7: an illness separated
 couple or a partner in gaol is not worked. `derive` explains each step. See
@@ -4978,21 +4988,22 @@ person who has turned 21 or has a dependent child, and to carer payment. They
 take `age-pension`'s inputs and work its calculator with its dated amounts
 (the Social Security Guide's common pension rates are one table for all 3),
 so they give `age-pension`'s result for the same facts from 20 September 2025
-to 19 March 2027 and refuse dates outside it. They hold no amount of their
-own. What the Act treats differently is refused: disability support pension
-`facts` must state `aged_21_or_with_child` (the under-21 rates of Pension Rate
-Calculator D, s 1066A, are not worked), `not_blind` (s 1065) and
-`no_module_f_payment` (Module F spreads a leave or termination payment over an
-income maintenance period); carer payment `facts` must state
-`carer_payment_only` (carer allowance and carer supplement are other
-payments) and take no `not_blind`, as the blind receive carer payment under
-Calculator A too. Both must also state `in_australia`, `not_transitional`,
-`no_rent_assistance`, `no_quarterly_election` (points 1064-BA2 and C2),
-`no_armed_services_cap` (s 1064(5) to (7)), `no_underage_relationship`
-(s 1064(4)) and `no_adjustments` (the advance deductions and remote area
-allowance of step 12), and for a couple `partner_pensioner` (the partner's pension is also worked out
-under Calculator A). The care receiver's income and assets tests and every
-other qualification are yours to establish. `derive` explains each step. See
+to 19 March 2027, its minimum daily rate (s 43(5AA)) included, and refuse
+dates outside it. They hold no amount of their own. What the Act treats
+differently is refused: disability support pension `facts` must state
+`aged_21_or_with_child` (the under-21 rates of Pension Rate Calculator D, s
+1066A, are not worked), `not_blind` (s 1065) and `no_module_f_payment` (Module
+F spreads a leave or termination payment over an income maintenance period);
+carer payment `facts` must state `carer_payment_only` (carer allowance and
+carer supplement are other payments) and take no `not_blind`, as the blind
+receive carer payment under Calculator A too. Both must also state
+`in_australia`, `not_transitional`, `no_rent_assistance`,
+`no_quarterly_election` (points 1064-BA2 and C2), `no_armed_services_cap` (s
+1064(5) to (7)), `no_underage_relationship` (s 1064(4)) and `no_adjustments`
+(the advance deductions and remote area allowance of step 12), and for a couple
+`partner_pensioner` (the partner's pension is also worked out under Calculator
+A). The care receiver's income and assets tests and every other qualification
+are yours to establish. `derive` explains each step. See
 [calculation evidence](docs/calculation-evidence.md#government-schemes).
 
 ## Salary against dividends
