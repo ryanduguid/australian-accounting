@@ -39,6 +39,7 @@
   "bas": {
     "ATO_BAS_METHOD": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/choose-a-method-to-complete-your-bas",
     "ATO_BAS_INSTRUCTIONS": "https://www.ato.gov.au/print/section/9fc804ad-a043-4a35-b540-16b71d9ca9bf",
+    "LI_2023_32": "https://www.legislation.gov.au/F2023L01284/asmade/text",
     "DEFAULT_BAS_CODES": {
       "GST on Income": "taxable",
       "GST on Expenses": "taxable",
