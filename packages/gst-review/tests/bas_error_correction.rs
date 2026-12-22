@@ -301,7 +301,7 @@ fn all_five_turnover_bands_boundaries_and_strict_value_limits() {
             50_000,
         ),
         (
-            "500000000",
+            "500000000.00",
             "500m_to_under_1b",
             12,
             "100000",
