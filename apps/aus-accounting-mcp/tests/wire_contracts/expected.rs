@@ -137,9 +137,7 @@ fn update_resources(request: &Value, expected: &mut Value) {
         .and_then(Value::as_array_mut)
     {
         for engine in engines {
-            if let Some(name) = engine["distribution"].as_str() {
-                engine["version"] = json!(engine::engine_version(name));
-            }
+            engine::update_linked_version(engine);
         }
     }
 }
@@ -150,11 +148,8 @@ fn update_results(request: &Value, expected: &mut Value) {
         "/result/content/0/text",
         "/result/structuredContent",
     ] {
-        if let Some(result) = expected.pointer_mut(pointer)
-            && result.get("engine_version").is_some()
-            && let Some(name) = result["engine"].as_str()
-        {
-            result["engine_version"] = json!(engine::engine_version(name));
+        if let Some(result) = expected.pointer_mut(pointer) {
+            engine::update_linked_version(result);
         }
     }
     for pointer in ["/result/content/0/text", "/result/structuredContent"] {

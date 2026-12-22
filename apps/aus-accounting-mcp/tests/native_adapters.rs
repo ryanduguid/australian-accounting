@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 mod engine;
-use engine::{engine_version, native_pack, native_provenance};
+use engine::{native_pack, native_provenance, update_linked_version};
 mod return_and_format;
 
 /// The linked calculators crate, whose version its replies report.
@@ -140,14 +140,8 @@ fn adapter_result(name: &str, case: &Value) -> Value {
         aus_accounting_mcp::contracts::error(error["message"].as_str().unwrap().into())
     } else {
         let mut expected = case["result"].clone();
-        if expected["structuredContent"]
-            .get("engine_version")
-            .is_some()
-        {
-            let version = expected["structuredContent"]["engine"]
-                .as_str()
-                .map_or("1.0.0", engine_version);
-            expected["structuredContent"]["engine_version"] = json!(version);
+        if let Some(result) = expected.get_mut("structuredContent") {
+            update_linked_version(result);
         }
         if name == "build_payday_super_evidence_pack" {
             native_pack(&mut expected["structuredContent"]["files"]);
@@ -251,6 +245,20 @@ fn frozen_effective_adapter_contracts() {
 /// Reviewed native engine correction, afa19a4 (#474): the ATO moved this page.
 /// Python 0.2.0 still cites the old address; no figure depends on it.
 #[test]
+fn unlinked_engines_keep_their_recorded_versions() {
+    for original in [
+        json!({"engine": "other", "engine_version": "0.7.3"}),
+        json!({"distribution": "other", "version": "0.7.3"}),
+        json!({"distribution": "gst-review"}),
+        json!({"version": "0.7.3"}),
+    ] {
+        let mut record = original.clone();
+        update_linked_version(&mut record);
+        assert_eq!(record, original);
+    }
+}
+
+#[test]
 fn frozen_resource_contracts() {
     let resources: Value =
         serde_json::from_str(include_str!("fixtures/native/resource-contracts.json")).unwrap();
@@ -260,19 +268,11 @@ fn frozen_resource_contracts() {
         if uri == "aus-accounting://disclaimer" {
             expected = json!(engine::disclaimer(expected.as_str().unwrap()));
         }
-        if expected.get("engine_version").is_some() {
-            expected["engine_version"] = json!(engine_version(
-                expected["engine"].as_str().expect("resource engine")
-            ));
-        }
+        update_linked_version(&mut expected);
         if uri == "aus-accounting://component-versions" {
             expected["server"]["version"] = json!("1.0.0");
             for engine in expected["engines"].as_array_mut().unwrap() {
-                engine["version"] = json!(
-                    engine["distribution"]
-                        .as_str()
-                        .map_or("1.0.0", engine_version)
-                );
+                update_linked_version(engine);
             }
         }
         if uri == "aus-accounting://scope" {

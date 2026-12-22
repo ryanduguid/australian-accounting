@@ -12,16 +12,26 @@
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-pub fn engine_version(engine: &str) -> &'static str {
-    match engine {
+/// Only translate a recorded Python version when this binary links its replacement.
+pub fn update_linked_version(record: &mut Value) {
+    let (name, field) = if record.get("engine_version").is_some() {
+        (&record["engine"], "engine_version")
+    } else if record.get("version").is_some() {
+        (&record["distribution"], "version")
+    } else {
+        return;
+    };
+    let version = match name.as_str().unwrap_or_default() {
+        "aus-accounting-mcp" => aus_accounting_mcp::VERSION,
         "ato-benchmark-compare" => ato_benchmark_compare::VERSION,
         "div7a-loan-review" => div7a_loan_review::VERSION,
         "payday-super-checker" => payday_super_checker::VERSION,
         "australian-tax-calculators" => australian_tax_calculators::engine::VERSION,
         "lodgment-calendar" => lodgment_calendar::VERSION,
         "gst-review" => gst_review::VERSION,
-        _ => "1.0.0",
-    }
+        _ => return,
+    };
+    record[field] = json!(version);
 }
 
 pub fn native_provenance(value: &mut Value) {
