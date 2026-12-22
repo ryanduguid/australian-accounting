@@ -1142,3 +1142,35 @@ fn glm_safe_harbour_takes_the_total_debt_amount_when_it_is_lower() {
     assert_eq!(amount(&r, "adjusted_on_lent_amount"), "145000000.00");
     assert_eq!(amount(&r, "safe_harbour_debt_amount"), "117437500.00");
 }
+
+/// Six equal $1,000,000 debt deductions with $1,000,000.01 disallowed:
+/// dividing the cumulative amount once per row gives exact cumulative
+/// half-up rounding at row 3 (500,000.005 -> 500,000.01, share 166,666.67)
+/// and row 4 (666,666.6733... -> 666,666.67, share 166,666.66) without
+/// quotient truncation drift.
+#[test]
+fn cumulative_share_rounding_divides_cumulative_amount_once_per_row() {
+    let deductions: Vec<Value> = (1..=6)
+        .map(|n| dd(&format!("Loan {n}"), "1000000.00"))
+        .collect();
+    let mut i = base("fixed_ratio", Value::Array(deductions));
+    i["associate_inclusive_debt_deductions"] = json!("6000000.00");
+    i["interest_and_equivalent_income"] = json!("0.00");
+    // Tax EBITDA = taxable_income + 6,000,000; 30% = 4,999,999.99 -> disallowed = 1,000,000.01.
+    // 10,666,666.63 + 6,000,000 = 16,666,666.63; 30% = 4,999,999.989 -> 4,999,999.99.
+    i["taxable_income"] = json!("10666666.63");
+    i["division_40_43_deductions"] = json!("0.00");
+    let r = run(&i);
+    assert_eq!(amount(&r, "total_disallowed_amount"), "1000000.01");
+    assert_eq!(
+        column(&r, "debt_deductions", "disallowed"),
+        [
+            "166666.67",
+            "166666.67",
+            "166666.67",
+            "166666.66",
+            "166666.67",
+            "166666.67",
+        ]
+    );
+}
