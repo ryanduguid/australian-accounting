@@ -75,18 +75,21 @@ enum Rate {
 struct Assessment {
     provision: &'static str,
     trustee: Option<(Rate, &'static str)>,
+    section_99a: bool,
 }
 
 const fn to_beneficiary(provision: &'static str) -> Assessment {
     Assessment {
         provision,
         trustee: None,
+        section_99a: false,
     }
 }
 const fn to_trustee(provision: &'static str, rate: Rate, basis: &'static str) -> Assessment {
     Assessment {
         provision,
         trustee: Some((rate, basis)),
+        section_99a: false,
     }
 }
 
@@ -211,7 +214,11 @@ fn trustee_portion(v: &Value, whole: bool) -> Result<Assessment> {
     } else {
         ("s 99A(4A)", "s 99(3)")
     };
-    let special = to_trustee(a99a, Rate::Flat("0.45"), "Rates Act s 12(9): 45%");
+    let special = Assessment {
+        provision: a99a,
+        trustee: Some((Rate::Flat("0.45"), "Rates Act s 12(9): 45%")),
+        section_99a: true,
+    };
     let Some(kind) = section_99a_2_kind(v)? else {
         return Ok(special);
     };
@@ -477,7 +484,7 @@ fn section_99a_levy(v: &Value, a: Option<&Assessment>, share: &Decimal) -> Resul
     let Some(a) = a else {
         return Ok(Some(d("0")));
     };
-    if !a.provision.starts_with("s 99A") || section_99a_2_kind(v)? == Some("will_or_intestacy") {
+    if !a.section_99a || section_99a_2_kind(v)? == Some("will_or_intestacy") {
         return Ok(None);
     }
     Ok(Some(cents(&share.mul(&d("0.02"))?)?))

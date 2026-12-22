@@ -201,8 +201,10 @@ Register of Legislation: the A New Tax System (Goods and Services Tax)
 2023) ss 4 and 6 to 8, the GST Act compilation 96 (C2026C00081) ss 29-10,
 29-80, 93-5, 93-10 and 93-15, the GST Regulations 2019 compilation 5 reg
 29-80.01 and the Taxation Administration Act 1953 Sch 1 ss 105-65 (as referenced
-in F2023L01284 s 4(b)) and 155-35. No ATO example was read; the tests take each
-turnover band at its boundary, the last day of each time limit and $75.
+in F2023L01284 s 4(b)) and 155-35. The ATO's 'Types of GST errors' page (last
+updated 14 September 2026) was read on 30 November 2026; its examples state the
+18-month day without the s 36(2) move. The tests take each turnover band at its
+boundary, the last day of each time limit and $75.
 
 The debit error time limit is 'within' a number of months 'after the due
 date', so its last day counts. The months begin the day after the due date

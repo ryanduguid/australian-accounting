@@ -165,14 +165,17 @@ fn interest(a: &ThinCapitalisationArgs) -> Result<Decimal> {
 /// cents rounded cumulatively so the shares add to the total.
 fn shares(items: &[Deduction], disallowed: &Decimal, dd: &Decimal) -> Calc<Value> {
     let whole = disallowed.quantize(-2, Rounding::HalfUp)?;
-    let (mut running, mut shown) = (d("0"), d("0.00"));
+    let (mut running_amount, mut shown) = (d("0"), d("0.00"));
     let mut rows = Vec::with_capacity(items.len());
     for x in items {
         let share = if dd.is_zero() {
             d("0.00")
         } else {
-            running = running.add(&whole.mul(&x.amount)?.div(dd)?)?;
-            let now = running.quantize(-2, Rounding::HalfUp)?;
+            running_amount = running_amount.add(&x.amount)?;
+            let now = whole
+                .mul(&running_amount)?
+                .div(dd)?
+                .quantize(-2, Rounding::HalfUp)?;
             let share = now.sub(&shown)?;
             shown = now;
             share
