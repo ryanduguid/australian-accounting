@@ -72,7 +72,7 @@ differ.
 | `test_docs.py::test_the_readme_records_the_mcp_adapter_boundary` | Ported to `docs.rs` |
 | `test_docs.py::test_the_disclaimer_covers_the_required_ground` | Ported to `docs.rs` |
 | `test_docs.py::test_the_disclaimer_preserves_the_professional_boundary` | Ported to `docs.rs` |
-| `test_docs.py::test_the_disclaimer_disclaims_the_ca_anz_endorsement` | Ported to `docs.rs` |
+| `test_docs.py::test_the_disclaimer_disclaims_the_ca_anz_endorsement` | Retired; endorsement disclaimers removed |
 | `test_docs.py::test_the_disclaimer_states_the_factual_limits` | Ported to `docs.rs` |
 | `test_docs.py::test_the_readme_carries_the_authorship_statement` | Ported to `docs.rs` |
 | `test_docs.py::test_security_records_the_no_network_position` | Ported to `docs.rs` |
@@ -92,7 +92,7 @@ differ.
 | `test_docs.py::test_the_source_review_records_the_tables_shelf_life` | Ported to `docs.rs` |
 | `test_docs.py::test_the_source_review_says_what_it_does_not_establish` | Ported to `docs.rs` |
 | `test_docs.py::test_the_source_review_records_the_blocked_sources_honestly` | Ported to `docs.rs` |
-| `test_docs.py::test_the_source_review_disclaims_ca_anz_endorsement` | Ported to `docs.rs` |
+| `test_docs.py::test_the_source_review_disclaims_ca_anz_endorsement` | Retired; endorsement disclaimers removed |
 | `test_evaluation_pack.py::test_every_fixture_exists` | Ported to `evaluation.rs`: `every_scenario_reproduces_its_pinned_result` and the pack checks |
 | `test_evaluation_pack.py::test_gate_verdict_matches` | Frozen replay in `parity.rs`; Ported to `evaluation.rs`: `every_scenario_reproduces_its_pinned_result` and the pack checks |
 | `test_evaluation_pack.py::test_myr_verdict_matches` | Frozen replay in `parity.rs`; Ported to `evaluation.rs`: `every_scenario_reproduces_its_pinned_result` and the pack checks |
