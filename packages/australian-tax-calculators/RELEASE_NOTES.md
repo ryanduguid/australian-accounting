@@ -1,3 +1,14 @@
+# v2.3.1
+
+This patch corrects cumulative allocations in thin capitalisation, rounding
+of CGT discounts on odd cent gains and the simplified accounting method
+eligibility window for restaurants. It also clarifies how the consolidation
+worksheets treat non-controlling interests.
+
+See the [changelog](https://github.com/ryanduguid/australian-accounting/blob/australian-tax-calculators/v2.3.1/packages/australian-tax-calculators/CHANGELOG.md)
+for the affected worksheets. The PyPI wheels wrap the attested x86-64 Linux
+and Windows executables from this release.
+
 # v2.3.0
 
 Extends `personal-tax-estimate` offset composition and refreshes ATO worksheet citations.

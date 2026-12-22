@@ -1,5 +1,20 @@
 # Changes
 
+## 2.3.1 - 2026-12-22
+
+### Fixed
+
+- `thin-capitalisation` allocates deductions from the cumulative amount,
+  avoiding a cent of drift from truncated shares.
+- `cgt-parcels` and `cgt-crypto` round the discount to cents before deducting
+  it so that the discount and the remaining gain add back to the original gain.
+- `gst-food-retailer-sam` applies the restaurant eligibility window in
+  F2026L01275 s 7.
+
+### Changed
+
+- Clarified the limits of consolidation worksheets for non-controlling interests.
+
 ## 2.3.0 - 2026-12-21
 
 ### Added
