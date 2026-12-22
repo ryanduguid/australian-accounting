@@ -1,5 +1,39 @@
 # Changes
 
+## Unreleased
+
+### Fixed
+
+- `age-pension`, `disability-support-pension` and `carer-payment` raise a rate
+  above nil to the minimum daily rate of s 43(5AA) and (5AB) of the Social
+  Security (Administration) Act 1999, the minimum pension supplement amount
+  and the energy supplement: $61.60 a fortnight single and $46.40 each of a
+  couple from 20 September 2026, $60.70 and $45.70 from 20 March 2026 and
+  $59.70 and $45.00 from 20 September 2025. Any remote area allowance counts
+  towards it. Before, a part pension near the cut-out was shown too low, down
+  to a few cents. It does not apply where an election for a quarterly
+  supplement is in force. A raised result also shows `rate_before_minimum`,
+  `minimum_rate` and the minimum pension supplement amount; every other rate
+  is unchanged.
+- `jobseeker-payment` raises a rate above nil that includes pharmaceutical
+  allowance to at least the allowance, $7.00 a fortnight single and $3.50
+  partnered (s 43(4) and (5) of the same Act), and then shows
+  `rate_before_minimum`.
+- `age-pension` leaves the energy supplement out of the fortnightly rate
+  wherever `pension_supplement_election` is true, as an s 1061VA(1) election
+  makes it quarterly (Social Security Act 1991 s 915), and a warning says so.
+  Before, `quarterly_energy_supplement` false kept it in: the full rate with an
+  election from 20 September 2026 is $1,176.10 single and $886.60 each of a
+  couple, not $1,190.20 and $897.20. The remote area allowance test of
+  s 1064-H1(aa)(ii) compares with the rate without the election, the energy
+  supplement included, even where both are true.
+
+### Changed
+
+- `age-pension` works an s 1061VA election on days before 20 September 2026,
+  which it refused, as the earlier minimum pension supplement amounts are now
+  held.
+
 ## 2.3.1 - 2026-12-22
 
 ### Fixed

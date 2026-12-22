@@ -1417,6 +1417,7 @@ fn cases() -> Vec<(&'static str, Value)> {
     for (relationship, homeowner, income, financial, assets) in [
         ("single", true, "200.00", "100000.00", "100000.00"),
         ("single", false, "0.00", "0.00", "745500.00"),
+        ("single", true, "0.00", "0.00", "745500.00"),
         ("couple", true, "500.00", "150000.00", "800000.00"),
     ] {
         let mut facts = pension.clone();
@@ -1511,6 +1512,7 @@ fn cases() -> Vec<(&'static str, Value)> {
         ("single_principal_carer", "400.00", "none", "0.00"),
         ("partnered", "200.00", "not_receiving", "1540.00"),
         ("partnered", "300.00", "pension", "500.00"),
+        ("single_55_after_9_months", "1660.00", "none", "0.00"),
     ] {
         cases.push((
             "jobseeker-payment",

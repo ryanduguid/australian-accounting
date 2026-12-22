@@ -17,7 +17,11 @@
 //! or termination payment that Module F spreads for disability support
 //! pension, and carer allowance and carer supplement, which are other
 //! payments. Both also refuse the rate caps of s 1064(4) to (7), quarterly
-//! supplements, and the deductions and remote area allowance of step 12.
+//! supplements, and the deductions and remote area allowance of step 12. The
+//! minimum daily rate of s 43(5AA) of the Social Security (Administration) Act
+//! 1999 applies to both as `age_pension` works it: each is a social security
+//! pension (s 23(1) of the 1991 Act), and s 43(5AA)(aa)(i) leaves out only the
+//! under-21 disability support pension of ss 1066A(1) and 1066B(1).
 
 use serde_json::Value;
 

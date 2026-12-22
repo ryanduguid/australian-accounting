@@ -6265,7 +6265,25 @@ Added on 26 November 2026, when these were read:
   supplement amount from 20 September 2026). Tests worked by hand from the Act
   give the limit, the allowance (including H1(aa)(ii)), the election and the
   quarterly energy supplement; a golden file holds every result from before
-  the change for 96 inputs outside the new rules.
+  the change for 96 inputs outside the new rules. Added on 22 December 2026:
+  the Social Security (Administration) Act 1999 (C2004A00580, compilation 164
+  of 19 September 2026) s 43(5AA) and (5AB), whose s 43 compilations 162 and
+  163 also have, so it covers every day from 20 September 2025; and the minimum
+  pension supplement amounts of the Social Security Guide 5.2.8.10 ($1,185.60
+  single and $894.40 partnered from 20 September 2025, $1,211.60 and $912.60
+  from 20 March 2026, $1,235.00 and $930.80 from 20 September 2026). With the
+  energy supplement the minimum a fortnight is $59.70 and $45.00, $60.70 and
+  $45.70, then $61.60 and $46.40. It is compared with the whole instalment, so
+  the remote area allowance (s 1064-A1 step 12(c)) counts towards it. An
+  election under s 915A(1) or 1061VA(1) excludes it (s 43(5AA)(c)); quarterly
+  energy supplement is payable for each day one is in force (s 915 of the 1991
+  Act, compilation 236 of 18 December 2026). So an s 1061VA(1) election takes
+  the energy supplement out of the fortnightly rate as well (s 1064-C2),
+  whether or not `quarterly_energy_supplement` is stated: from 20 September
+  2026 ($29,520.40 + $2,293.20 - $1,235.00) / 26 = $1,176.10 single and
+  ($22,253.40 + $1,729.00 - $930.80) / 26 = $886.60 partnered. H1(aa)(ii)
+  compares with the rate without the election, the energy supplement included.
+  The 4 golden results below the minimum now show the minimum.
 - Family tax benefit Part A: A New Tax System (Family Assistance) Act 1999
   (C2004A00490, compilation 124 of 1 July 2026), Schedule 1; the Department
   of Social Services' rates list for 1 July 2026; Services Australia's
@@ -6290,7 +6308,10 @@ Added on 26 November 2026, when these were read:
 - Jobseeker payment: the Social Security Act 1991 s 1068 Modules A, B, C, D
   and G (compilation 234); Social Security Guide 5.1.8.20 and 5.1.10.20; the
   2 payments guides above. The tests meet the 20 September guide's income
-  limits for 6 situations and its $1,440 partner income free area.
+  limits for 6 situations and its $1,440 partner income free area. Added on
+  22 December 2026: s 43(4) and (5) of the Social Security (Administration)
+  Act 1999 (compilation 164), under which a rate above nil that includes
+  pharmaceutical allowance is at least the allowance.
   Pharmaceutical allowance is indexed on 1 January (the guides' indexation
   dates), so it is refused for days from 1 January 2027.
 - Disability support pension and carer payment, added on 27 November 2026:

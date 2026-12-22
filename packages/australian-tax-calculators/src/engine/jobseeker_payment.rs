@@ -8,7 +8,10 @@
 //! (Module B maximum basic rate, Module C energy supplement and, where stated,
 //! Module D pharmaceutical allowance) less the income reduction of Module G,
 //! the partner income reduction (points 1068-G9 to G11) plus the ordinary
-//! income reduction (points 1068-G12 to G17). Rent assistance, the working
+//! income reduction (points 1068-G12 to G17). Where pharmaceutical allowance
+//! is in the rate, a rate above nil is at least that allowance (s 43(4) and
+//! (5) of the Social Security (Administration) Act 1999, compilation 164 of 19
+//! September 2026, read on 22 December 2026). Rent assistance, the working
 //! credit (Part 3.1A), the assets test, waiting periods, compensation,
 //! deductions and remote area allowance are outside the worksheet. The
 //! indexed rates are the Department of Social Services' Social Security
@@ -218,13 +221,14 @@ impl Rates {
     }
 }
 
-const AUTH: [&str; 6] = [
+const AUTH: [&str; 7] = [
     "SSA s 1068-A1 steps 1 to 4, Module B Table B, Module C (energy supplement, SS Guide 5.1.10.20, per year / 26) and Module D (pharmaceutical allowance): the maximum payment rate",
     "SSA s 1068-G2: the ordinary income of a person whose partner receives a pension is half the couple's combined ordinary income",
     "SSA s 1068-G9(b) and G9B: the partner income free area is the partner's income, rounded up to the nearest dollar, at which a partnered jobseeker payment (maximum basic rate and energy supplement) would reach nil",
     "SSA s 1068-G10 and G11: 60% of the partner's ordinary income over the partner income free area",
     "SSA s 1068-G12 to G16: 50% of ordinary income over $150 up to $106 of it, and 60% of the rest",
     "SSA s 1068-A1 steps 5 and 6, s 1068-G1 step 11: the maximum payment rate less the partner and ordinary income reductions, not below nil",
+    "Social Security (Administration) Act 1999 s 43(4) and (5)(a)(i): where pharmaceutical allowance is in the rate, a rate above nil but below the minimum daily rate (1/14 of the fortnightly allowance) is increased to it",
 ];
 const CARER_AUTH: &str = "SSA s 1068-G12 and G17: a single principal carer's reduction is 40% of ordinary income over $150";
 
@@ -289,7 +293,30 @@ fn working(
         &partner_reduction,
         &reduction,
     )?);
+    raise_to_minimum(r, &mut steps)?;
     Ok(steps)
+}
+
+/// Raises the last step's rate to the pharmaceutical allowance where Social
+/// Security (Administration) Act 1999 s 43(4) does: the allowance is in the
+/// rate and the day's portion 'would be less than the person's minimum daily
+/// rate, but more than a nil amount'. The facts keep out a pension supplement,
+/// the other added amount.
+fn raise_to_minimum(r: &Rates, steps: &mut Vec<Step>) -> Result<()> {
+    let last = steps.last_mut().expect("the working ends with the rate");
+    let before = last.value.clone();
+    if before.is_zero() || !before.lt(&r.pharmaceutical)? {
+        return Ok(());
+    }
+    last.id = "rate_before_minimum".into();
+    steps.push(step(
+        "rate",
+        AUTH[6],
+        "max(rate_before_minimum, pharmaceutical_allowance)",
+        &[&before, &r.pharmaceutical],
+        r.pharmaceutical.clone(),
+    ));
+    Ok(())
 }
 
 /// The rate after the reductions (point 1068-A1 steps 5 and 6); the partner

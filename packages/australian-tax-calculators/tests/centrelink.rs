@@ -259,7 +259,8 @@ fn jobseeker_payment_stops_at_the_published_income_limits() {
     // 'A guide to Australian Government payments', 20 September to 31
     // December 2026, Module D: the typical total rate (basic rate, energy
     // supplement and, where shown, pharmaceutical allowance) and the income
-    // at which it reaches nil.
+    // at which it reaches nil. With the allowance, $0.20 left is raised to
+    // $7.00 (Social Security (Administration) Act 1999 s 43(4) and (5)).
     let partnered = json!({"partner": "not_receiving", "partner_income": "0.00"});
     for (situation, pha, extra, total, below, left, limit) in [
         (
@@ -286,7 +287,7 @@ fn jobseeker_payment_stops_at_the_published_income_limits() {
             json!({}),
             "899.80",
             "2399.00",
-            "0.20",
+            "7.00",
             "2399.50",
         ),
         (
@@ -295,7 +296,7 @@ fn jobseeker_payment_stops_at_the_published_income_limits() {
             json!({}),
             "899.80",
             "1667.00",
-            "0.20",
+            "7.00",
             "1667.34",
         ),
         (
@@ -304,7 +305,7 @@ fn jobseeker_payment_stops_at_the_published_income_limits() {
             json!({}),
             "899.80",
             "1667.00",
-            "0.20",
+            "7.00",
             "1667.34",
         ),
         (
@@ -332,6 +333,43 @@ fn jobseeker_payment_stops_at_the_published_income_limits() {
     }
     // 1 July to 19 September 2026: single $808.70 + $8.80.
     assert_eq!(paid(&jsp("2026-09-19", "single", "0.00")), "817.50");
+}
+
+/// Social Security (Administration) Act 1999 s 43(4) and (5): with
+/// pharmaceutical allowance in it, a rate above nil is at least the allowance.
+#[test]
+fn jobseeker_payment_is_at_least_the_pharmaceutical_allowance() {
+    let at = |situation: &str, income: &str, allowance: bool, changes: Value| {
+        let base = with(
+            jsp("2026-10-01", situation, income),
+            json!({"pharmaceutical_allowance": allowance}),
+        );
+        run("jobseeker-payment", &with(base, changes))["amounts"].clone()
+    };
+    let long_term = |income: &str, allowance: bool| {
+        at("single_55_after_9_months", income, allowance, json!({}))
+    };
+    // 883.30 + 9.50 + 7.00 - 53.00 - (1,660 - 256) x 0.6 = 4.40.
+    let raised = long_term("1660.00", true);
+    assert_eq!(raised["rate_before_minimum"], "4.40");
+    assert_eq!(raised["rate"], "7.00");
+    // 846.80 / 0.6 = 1,411.333: nil from 1,667.34; 1,667.33 leaves 0.002.
+    assert_eq!(long_term("1667.33", true)["rate"], "7.00");
+    assert_eq!(long_term("1667.34", true)["rate"], "0.00");
+    // At 1,655.67 the rate is 6.998; at 1,655.66 it is 7.004 and stands.
+    assert_eq!(long_term("1655.67", true)["rate_before_minimum"], "7.00");
+    for (income, rate) in [("1655.66", "7.00"), ("1655.00", "7.40")] {
+        let above = long_term(income, true);
+        assert_eq!(above["rate"], rate);
+        assert!(above.get("rate_before_minimum").is_none(), "{above}");
+    }
+    // Without the allowance no amount is added, so there is no minimum.
+    let without = long_term("1650.00", false);
+    assert_eq!(without["rate"], "3.40");
+    assert!(without.get("rate_before_minimum").is_none());
+    // Partnered, $3.50: 766.50 - 53.00 - (1,440 - 256) x 0.6 = 3.10.
+    let couple = json!({"partner": "not_receiving"});
+    assert_eq!(at("partnered", "1440.00", true, couple)["rate"], "3.50");
 }
 
 #[test]
@@ -509,7 +547,11 @@ fn dsp_and_carer_payment_meet_the_common_pension_rates_and_cut_off_points() {
         assert_eq!(rate("couple", false, "0", "766000"), "933.00", "{command}");
         // Services Australia's carer payment part pension cut-off points.
         assert_eq!(rate("single", true, "0", "745750"), "0.00", "{command}");
-        assert_eq!(rate("single", true, "0", "745500"), "0.20", "{command}");
+        // $0.20 is raised to the minimum daily rate, (1,235.00 + 366.60) / 26;
+        // $930.80 + $275.60 each of a couple (Social Security
+        // (Administration) Act 1999 s 43(5AA) and (5AB)).
+        assert_eq!(rate("single", true, "0", "745500"), "61.60", "{command}");
+        assert_eq!(rate("couple", true, "0", "1120500"), "46.40", "{command}");
         assert_eq!(rate("single", false, "0", "1012750"), "0.00", "{command}");
         assert_eq!(rate("couple", true, "0", "1121000"), "0.00", "{command}");
         assert_eq!(rate("couple", false, "0", "1388000"), "0.00", "{command}");
