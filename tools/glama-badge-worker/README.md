@@ -23,15 +23,10 @@ npm run dry-run
 
 The Node.js harness uses Cloudflare's Miniflare runtime to exercise the compiled
 Worker with captured public SVGs and intercepted upstream requests. It makes no
-live provider requests. The production component is Rust. Miniflare is pinned
-to stable 4.20260730.0; Wrangler 4.160.0 also bundles a newer beta runtime for its
-own commands. Both local integration tests and Wrangler packaging must pass.
-The stable Miniflare test dependency overrides Sharp to 0.35.5 and workerd to
-1.20261110.1, the runtime Wrangler already bundles. workerd 1.20260730.1 hangs
-on the source-phase WebAssembly import that worker-build 0.9.0 emits. Any
-Undici copy below 7.30.1, including the one under Wrangler's bundled Miniflare,
-is raised to 7.30.1 for their published security fixes, without changing the direct
-pins or holding back a newer Undici.
+live provider requests. The production component is Rust. Miniflare 5 and
+Wrangler share the workerd runtime in [`package-lock.json`](package-lock.json).
+Both local integration tests and Wrangler packaging must pass.
+[`package.json`](package.json) sets minimum versions for Undici and ws 8.
 
 Do not enable Cargo release stripping: it removes target feature metadata
 required by the current wasm-bindgen packaging step. worker-build runs wasm-opt.
