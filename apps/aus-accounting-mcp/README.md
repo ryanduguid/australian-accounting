@@ -61,21 +61,24 @@ This selects the [0.17.0 release](https://github.com/ryanduguid/australian-accou
 The source checkout may be ahead of the published release. The pin selects the
 server version; it does not lock every transitive dependency.
 
-The tax worksheets use the `australian-tax-calculators` 2.3.0
-executable. Install it separately when using `uvx`. Keep calculators 2.2.0 with server 0.16.0,
+Server 0.17.0 needs [Australian Tax Calculators 2.3.0](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.0)
+for tax worksheets. On x86_64 Linux or Windows, run
+`pip install australian-tax-calculators==2.3.0` and make sure the executable is on
+`PATH` for the MCP client. Keep calculators 2.2.0 with server 0.16.0,
 2.1.3 with server 0.15.1, 2.1.1 with server 0.15.0 and 2.0.0 with server 0.14.2.
-On x86_64 Linux, one command downloads 2.3.0
-from the [australian-tax-calculators/v2.3.0 release](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.0),
+
+The following commands are for the source checkout. On x86_64 Linux, the installer downloads 2.3.1
+from the [australian-tax-calculators/v2.3.1 release](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.1),
 verifies it and adds its folder to `PATH`:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.3.0 --modify-path
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.3.1 --modify-path
 ```
 
 In PowerShell on x86_64 Windows:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.3.0 -ModifyPath
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.3.1 -ModifyPath
 ```
 
 Both need the [GitHub CLI](https://cli.github.com/), with no sign-in, and install nothing
