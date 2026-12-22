@@ -8,8 +8,8 @@
     "measure": "node tests/measure.mjs"
   },
   "devDependencies": {
-    "miniflare": "5.20261208.1",
-    "wrangler": "4.173.1"
+    "miniflare": "5.20261217.1",
+    "wrangler": "4.176.2"
   },
   "overrides": {
     "miniflare@4.20260730.0": {
