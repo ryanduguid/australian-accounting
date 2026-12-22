@@ -3035,14 +3035,16 @@ December, with a sample from the first 2 months of trading; a later half
 uses its ordinary window, and a business that starts in January to June is
 refused. F2026L01275 s 7 para (c) gives the first 2 months when trading
 starts during a tax period and paras (a) and (b) cannot be applied, and para
-(d) uses `method_started` for a retailer starting to use the method during a
-tax period outside the ordinary window. Once the first eligible tax period in a
-6-month half establishes its sample under para (a), (b), (c) or (d), later tax
-periods in that half reuse that sample through `first_tax_period_sample` so
-one proportion applies across the half rather than accepting a new
-`purchases_sample`; a commencement before the half's first eligible tax period
-(1 October 2026 for July to December 2026) where paras (a) and (b) cannot apply
-is refused.
+(d) uses `method_started` as a fallback only when paras (a) and (b) cannot be
+applied (an established retailer already trading during June to July or
+December to January may still apply para (a) or (b) even when `method_started`
+falls later in the half, such as 1 October 2026 with a July 2026 sample). Once
+the first eligible tax period in a 6-month half establishes its sample under
+para (a), (b), (c) or (d), later tax periods in that half reuse that sample
+through `first_tax_period_sample` so one proportion applies across the half
+rather than accepting a new `purchases_sample`; a commencement before the half's
+first eligible tax period (1 October 2026 for July to December 2026) where paras
+(a) and (b) cannot apply is refused.
 
 ## Insurance duty
 
