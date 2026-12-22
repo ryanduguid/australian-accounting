@@ -450,16 +450,18 @@ fn age_pension_meets_services_australias_cut_off_points() {
         "1237.70"
     );
     assert_eq!(rate(&pension("couple", true, "0", "0", "499000")), "933.00");
-    // Assets cut-off points from 20 September 2026.
+    // Assets cut-off points from 20 September 2026. Just under them the rate
+    // is the minimum daily rate (Social Security (Administration) Act 1999
+    // s 43(5AA)): $61.60 single and $46.40 each of a couple.
     assert_eq!(rate(&pension("single", true, "0", "0", "745750")), "0.00");
-    assert_eq!(rate(&pension("single", true, "0", "0", "745500")), "0.20");
+    assert_eq!(rate(&pension("single", true, "0", "0", "745500")), "61.60");
     assert_eq!(rate(&pension("single", false, "0", "0", "1012750")), "0.00");
     assert_eq!(rate(&pension("couple", true, "0", "0", "1121000")), "0.00");
-    assert_eq!(rate(&pension("couple", true, "0", "0", "1120500")), "0.75");
+    assert_eq!(rate(&pension("couple", true, "0", "0", "1120500")), "46.40");
     assert_eq!(rate(&pension("couple", false, "0", "0", "1388000")), "0.00");
     // Income cut-off points: $2,701.40 single, $4,128.00 a couple combined.
     assert_eq!(rate(&pension("single", true, "2701.40", "0", "0")), "0.00");
-    assert_eq!(rate(&pension("single", true, "2701.00", "0", "0")), "0.20");
+    assert_eq!(rate(&pension("single", true, "2701.00", "0", "0")), "61.60");
     assert_eq!(rate(&pension("couple", true, "4128.00", "0", "0")), "0.00");
     assert_eq!(rate(&pension("couple", true, "396.00", "0", "0")), "933.00");
 }
