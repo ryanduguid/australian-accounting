@@ -5,10 +5,10 @@ Solomon's Sword 1.1.0 is a standalone Rust binary. It replaces the Python
 
 <div align="center">
 
-[![tests](https://img.shields.io/github/actions/workflow/status/ryanduguid/australian-accounting/ci.yml?branch=main&label=tests&labelColor=000000&style=flat)](https://github.com/ryanduguid/australian-accounting/actions/workflows/ci.yml)
-[![Rust](https://img.shields.io/badge/Rust-1.99-66023C?logo=rust&logoColor=E5E4E2&labelColor=000000&style=flat&color=66023C)](https://www.rust-lang.org/)
-[![License: AGPL-3.0-or-later](https://img.shields.io/badge/License-AGPL--3.0--or--later-66023C?labelColor=000000&style=flat&color=66023C)](LICENSE)
-[![ITAA 1936](https://img.shields.io/badge/Legislation-ITAA%201936%20Division%206-66023C?labelColor=000000&style=flat&color=66023C)](https://www.legislation.gov.au/C1936A00027/latest/text)
+[tests](https://github.com/ryanduguid/australian-accounting/actions/workflows/ci.yml)
+[Rust](https://www.rust-lang.org/)
+[License: AGPL-3.0-or-later](LICENSE)
+[ITAA 1936](https://www.legislation.gov.au/C1936A00027/latest/text)
 
 </div>
 
