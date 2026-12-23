@@ -836,6 +836,126 @@ fn a_possible_extension_that_no_reading_gives_is_dropped() {
     assert!(row["deadline"]["possible_item4_due"].is_null(), "{row}");
 }
 
+/// A first contribution for 31 August with 400.00 received on 5 September, after one
+/// for 28 August received on 29 September. Item 4 allows the rest until 29 September,
+/// but only if 28 September is a holiday.
+fn second_receipt_open(rest: Option<&str>) -> Value {
+    let mut later = later_payday("2026-08-31", 3);
+    later["first_to_fund"] = json!(true);
+    let mut events =
+        vec![json!({"event": "received", "event_date": "2026-09-05", "amount": "400.00"})];
+    events.extend(
+        rest.map(|day| json!({"event": "received", "event_date": day, "amount": "600.00"})),
+    );
+    later["events"] = json!(events);
+    json!([first_payday("2026-09-29"), later])
+}
+
+#[test]
+fn a_second_receipt_names_the_latest_day_item_4_can_give() {
+    let row = &assess(second_receipt_open(Some("2026-09-29")), "2026-11-28")[1];
+    assert_eq!(row["verdict"], "UNKNOWN", "{row}");
+    let caveats = row["caveats"].to_string();
+    assert!(
+        caveats.contains("was on time only to 2026-09-09 to 2026-09-29."),
+        "{row}"
+    );
+}
+
+/// The first deadline ends before the second starts, so it can extend only the
+/// receipt on 6 January, and the third payday does not hide it.
+#[test]
+fn a_second_receipt_counts_an_earlier_deadline_that_ends_before_its_own() {
+    let mut first = received(payday("2026-12-03"), "2027-01-05");
+    first["first_to_fund"] = json!(true);
+    let mut second = later_payday("2026-12-17", 3);
+    second["first_to_fund"] = json!(true);
+    second["events"] = json!([
+        {"event": "received", "event_date": "2027-01-05", "amount": "400.00"},
+        {"event": "received", "event_date": "2027-01-06", "amount": "600.00"},
+    ]);
+    let mut third = payday("2026-12-18");
+    third["first_to_fund"] = json!(true);
+    let row = &assess(json!([first, second, third]), "2027-06-30")[1];
+    assert_eq!(row["verdict"], "UNKNOWN", "{row}");
+    let caveats = row["caveats"].to_string();
+    assert!(
+        caveats.contains("was on time only to 2027-01-05 to 2027-01-07."),
+        "{row}"
+    );
+}
+
+#[test]
+fn a_part_paid_row_can_be_on_time_until_the_latest_day_item_4_can_give() {
+    for (as_at, better) in [("2026-09-29", "ON_TIME"), ("2026-09-30", "LATE")] {
+        let row = &assess(second_receipt_open(None), as_at)[1];
+        assert_eq!(row["verdict"], "UNKNOWN", "{row}");
+        assert_eq!(row["horizon_verdicts"], json!(["UNPAID", better]), "{row}");
+    }
+}
+
+/// The open days decide whether the receipt on 3 January is on time. The one on
+/// 6 January is late on every reading.
+#[test]
+fn a_late_second_receipt_leaves_no_on_time_outcome() {
+    let mut later = later_payday("2026-12-20", 3);
+    later["events"] = json!([
+        {"event": "received", "event_date": "2027-01-03", "amount": "400.00"},
+        {"event": "received", "event_date": "2027-01-06", "amount": "600.00"},
+    ]);
+    let lines = json!([received(payday("2026-12-17"), "2026-12-30"), later]);
+    let row = &assess(lines, "2027-06-30")[1];
+    assert_eq!(row["verdict"], "UNKNOWN", "{row}");
+    assert_eq!(row["horizon_verdicts"], json!(["LATE", "LATE"]), "{row}");
+}
+
+/// 24 December moves every deadline in the chain alike, so only 31 December decides
+/// the last one.
+#[test]
+fn a_linked_payday_names_only_the_days_that_move_its_deadline() {
+    let mut first = received(payday("2026-12-06"), "2026-12-15");
+    first["first_to_fund"] = json!(true);
+    let second = received(payday("2026-12-13"), "2027-01-04");
+    let row = &assess(json!([first, second, payday("2026-12-27")]), "2027-06-30")[2];
+    let days: Vec<&Value> = row["deadline"]["unresolved_days"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|day| &day["date"])
+        .collect();
+    assert_eq!(days, ["2026-12-31"], "{row}");
+    assert!(!row["caveats"].to_string().contains("2026-12-24"), "{row}");
+    assert!(
+        !row["deadline"]["due_date_note"]
+            .to_string()
+            .contains("2026-12-24")
+    );
+}
+
+/// The receipt is on time only if 28 September is a holiday. The payday is then due
+/// on 6 October, or 21 October if the first contribution, not evidenced, was on time.
+#[test]
+fn a_part_paid_row_is_not_yet_due_whilst_an_unproved_contribution_could_extend_it() {
+    let mut first = payday("2026-09-20");
+    first["first_to_fund"] = json!(true);
+    let mut later = payday("2026-09-22");
+    later["received"] = json!("2026-10-06");
+    later["matched_amount"] = json!("40.00");
+    let lines = json!([first, later]);
+    let extended = "an earlier positive row could extend this deadline to 2026-10-21";
+    for (as_at, better) in [
+        ("2026-10-06", "NOT_YET_DUE"),
+        ("2026-10-09", "NOT_YET_DUE"),
+        ("2026-10-22", "UNPAID"),
+    ] {
+        let row = &assess(lines.clone(), as_at)[1];
+        assert_eq!(row["verdict"], "UNKNOWN", "{row}");
+        assert_eq!(row["horizon_verdicts"], json!(["LATE", better]), "{row}");
+        let explained = row["caveats"].to_string().contains(extended);
+        assert_eq!(explained, as_at == "2026-10-09", "{row}");
+    }
+}
+
 /// Chains of 4 linked paydays: out of cycle, part paid, no amount and 2 receipts.
 fn linked_lines() -> Value {
     let mut lines = Vec::new();

@@ -130,6 +130,9 @@ pub struct Deadline {
     /// The earliest latest due day an evidenced earlier contribution gives under
     /// item 4, whether or not it moves the row's own deadline.
     pub(crate) item4_floor: Option<Date>,
+    /// The latest due day an earlier contribution, evidenced or not, could give
+    /// under item 4 on any reading of the unresolved days.
+    pub(crate) item4_ceiling: Option<Date>,
     pub possible_dues: Vec<Date>,
     pub unresolved_days: Vec<UnresolvedDay>,
     pub status: String,
@@ -159,6 +162,7 @@ impl Deadline {
             item2_due: None,
             possible_item4_due: None,
             item4_floor: None,
+            item4_ceiling: None,
             possible_dues,
             unresolved_days: Vec::new(),
             status,
@@ -748,6 +752,7 @@ pub fn apply_item4(pairs: &mut [(ContribLine, Deadline)], as_at: Option<Date>) -
                 let row_max = dl.latest_due().expect("earliest implies latest");
 
                 dl.item4_floor = confirmed_possible.first().copied();
+                dl.item4_ceiling = possible_latest;
                 if !confirmed_possible.is_empty() {
                     let c_floor = confirmed_possible[0];
                     let c_ceil = *confirmed_possible.last().expect("non-empty");
@@ -834,6 +839,7 @@ pub fn apply_item4(pairs: &mut [(ContribLine, Deadline)], as_at: Option<Date>) -
 struct ReadDue {
     due: Date,
     possible_item4: Option<Date>,
+    item4_ceiling: Option<Date>,
     pathway: String,
 }
 
@@ -881,11 +887,21 @@ pub fn align_deadlines(
     Ok(())
 }
 
-/// One employee's rows whose own deadline can outlast a later payday's, and those
-/// later paydays, in payday order.
+/// One employee's rows whose own deadline can outlast that of a later payday, or of a
+/// second receipt for it, and those later paydays, in payday order.
 fn linked_rows(pairs: &[(ContribLine, Deadline)], mut items: Vec<usize>) -> Vec<usize> {
     items.sort_by_key(|&i| (pairs[i].0.qe_day, pairs[i].0.row));
-    let own = |i: usize| (pairs[i].1.earliest_due(), pairs[i].1.latest_due());
+    let own = |i: usize| {
+        let (line, dl) = &pairs[i];
+        // Item 1 extends only the first receipt, so item 4 can extend a second one
+        // inside the row's own deadline.
+        let earliest = if line.first_to_fund && !line.events.is_empty() {
+            Some(line.qe_day)
+        } else {
+            dl.earliest_due()
+        };
+        (earliest, dl.latest_due())
+    };
     let mut linked = vec![false; items.len()];
     let mut before = None;
     for (k, &i) in items.iter().enumerate() {
@@ -969,6 +985,7 @@ fn read_deadlines(
                 .map(|(_, dl)| ReadDue {
                     due: dl.due.expect("a settled calendar gives 1 due date"),
                     possible_item4: dl.possible_item4_due,
+                    item4_ceiling: dl.item4_ceiling,
                     pathway: dl.pathway.clone(),
                 })
                 .collect(),
@@ -980,21 +997,20 @@ fn read_deadlines(
 /// Leave a deadline unresolved where the readings disagree on it.
 fn combine_readings(dl: &mut Deadline, readings: &[&ReadDue], days: &[UnresolvedDay]) {
     dl.possible_item4_due = readings.iter().filter_map(|r| r.possible_item4).max();
+    dl.item4_ceiling = readings.iter().filter_map(|r| r.item4_ceiling).max();
     let mut dues: Vec<Date> = readings.iter().map(|r| r.due).collect();
     dues.sort();
     dues.dedup();
     if dues.len() == 1 {
         return;
     }
-    if dl.possible_dues != dues {
-        let causal: Vec<UnresolvedDay> = days
-            .iter()
-            .enumerate()
-            .filter(|(n, _)| {
-                (0..readings.len()).any(|m| readings[m].due != readings[m | (1 << n)].due)
-            })
-            .map(|(_, u)| u.clone())
-            .collect();
+    let causal: Vec<UnresolvedDay> = days
+        .iter()
+        .enumerate()
+        .filter(|(n, _)| (0..readings.len()).any(|m| readings[m].due != readings[m | (1 << n)].due))
+        .map(|(_, u)| u.clone())
+        .collect();
+    if dl.possible_dues != dues || dl.unresolved_days != causal {
         dl.own_due = dl.own_due.or(dl.due);
         dl.unresolved_days.clear();
         set_item4_unresolved(dl, dues, &causal);
