@@ -4,7 +4,7 @@
 
 //! `charity-check` against a fabricated register copy; the ABNs are unissued.
 use super::*;
-use std::time::{SystemTime, UNIX_EPOCH};
+use crate::dated_worksheets::release_day;
 
 const FIXTURE: &str = concat!(
     r#"{"source":"fixture","snapshot_date":"2026-11-22","charities":2,"licence":"Creative Commons Attribution 3.0 Australia"}"#,
@@ -150,12 +150,7 @@ fn an_unsorted_copy_does_not_load() {
 #[test]
 fn a_released_copy_answers_for_14_more_days() {
     let copy = register();
-    let day = if std::env::var_os("RELEASE_SOURCE_COMMIT").is_none() {
-        dates::parse(&copy.snapshot_date).unwrap()
-    } else {
-        let seconds = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
-        dates::parse("1970-01-01").unwrap() + i64::try_from(seconds.as_secs() / 86_400).unwrap()
-    };
+    let day = release_day(&copy.snapshot_date);
     for as_at in [day, day + 14] {
         if let Err(refused) = age_check(copy, &dates::format(as_at)) {
             panic!("refresh the copy before a release: {}", refused.message);

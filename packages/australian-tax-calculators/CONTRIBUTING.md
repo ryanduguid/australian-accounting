@@ -12,6 +12,12 @@ cargo test --locked
 cargo build --locked --release
 ```
 
+Before you tag a release, also run
+`RELEASE_SOURCE_COMMIT=check cargo test --locked --lib`. It tests the dated
+worksheets and the ACNC register copy on the current date, as the release build
+does after the tag exists. If it fails, add the new rates or refresh the copy
+first.
+
 `tests/data/python-api.json` is the frozen Python 0.2.0 corpus. Do not edit it
 to make a change pass: a deliberate change of result is a documented divergence
 in `CHANGELOG.md`, with the corpus entries it changes.

@@ -49,11 +49,12 @@ fn a_date_after_the_last_read_warns_and_calculates() {
         let on = |date: &str| run(cmd, &with(input.clone(), json!({field: date})));
         let (read, after) = (on("2026-12-23"), on("2026-12-24"));
         assert_eq!(read["source_checked"], "2026-12-23");
+        assert!(!read["warnings"].to_string().contains("2026"), "{read}");
         assert_eq!(read["warnings"], run(cmd, &input)["warnings"]);
         assert_eq!(after["amounts"], read["amounts"]);
         let mut warnings = read["warnings"].as_array().unwrap().clone();
         warnings.push(json!(format!(
-            "2026-12-24 is after 2026-12-23, when the rules were last read: check {page} for a change since."
+            "2026-12-24 is after 2026-12-23, when the rules were last read: check {page} for a change since, and do not use this result if a figure or rule it applies has changed."
         )));
         assert_eq!(after["warnings"], json!(warnings));
         assert_eq!(on("2027-06-30")["amounts"], read["amounts"]);
@@ -157,6 +158,16 @@ fn help_to_buy_tests_each_limit() {
         )),
         json!([])
     );
+}
+
+/// firsthomebuyers.gov.au: 'Applications open Friday, 5 December 2025'.
+#[test]
+fn help_to_buy_starts_when_applications_opened() {
+    let on = |date: &str| with(htb(), json!({"application_date": date, "year": "2025-26"}));
+    let refused = code("help-to-buy", &on("2025-12-04"));
+    assert_eq!(refused, "help_to_buy.date_invalid");
+    let first = run("help-to-buy", &on("2025-12-05"));
+    assert_eq!(first["application_date"], "2025-12-05");
 }
 
 #[test]
@@ -371,6 +382,21 @@ fn home_guarantee_tests_cap_ratio_and_borrowers() {
         failed(with(family, json!({"borrowers": 2}))),
         json!(["borrowers"])
     );
+}
+
+/// s 29C(2B)(a): 'a single borrower under the loan agreement who will be the
+/// only registered owner of the property'.
+#[test]
+fn a_family_home_guarantee_states_the_only_registered_owner_condition() {
+    let family = json!({"stream": "family_home", "facts": family_facts(), "borrowers": 1});
+    let owner = "the only registered owner of the property";
+    let out = run("home-guarantee", &with(hgs(), family.clone()));
+    let rule = out["conditions"][2]["provision"].as_str().unwrap();
+    assert!(rule.contains(owner), "{rule}");
+    let mut unstated = with(hgs(), family);
+    unstated["facts"]["single_with_dependant"] = json!(false);
+    let refused = api::evaluate_coded("home-guarantee", &unstated).unwrap_err();
+    assert!(refused.message.contains(owner), "{}", refused.message);
 }
 
 #[test]

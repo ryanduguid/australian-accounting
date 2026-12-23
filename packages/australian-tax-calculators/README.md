@@ -250,7 +250,7 @@ booleans and counts, ages, days, quarters and scales are JSON integers.
 | `prepayments` | `taxpayer`, `individual`, `business_expenditure`, `chose_82kzmd`, `expenditure`, `incurred`, `service_start`, `service_end`, `agreement_date`, `exclusion`, `tax_shelter`, `year`, `scope_confirmed`; see [Prepayments](#prepayments) |
 | `non-commercial-losses` | `activity`, `assessable_income`, `deductions`, `brought_forward`, `part_year`, `earlier_years`, `real_property_value`, `other_assets_value`, `taxable_income`, `business_losses`, `assessable_fhss_released_amount`, `reportable_fringe_benefits`, `reportable_super_contributions`, `total_net_investment_loss`, `net_exempt_income`, `year`, `scope_confirmed`; `assessable_income_estimate` for a part year and `other_income` for an excepted activity; see [Non-commercial losses](#non-commercial-losses) |
 | `minors-income` | `taxable_income`, `residency`, `under_18_on_30_june`, `excepted_person`, `excepted_income`, `trust_shares`, `other_assessable_income`, `deductions_exclusive`, `deductions_related`, `apportionable_deductions`, `special_income_component`, `year`, `scope_confirmed`; `full_time_occupation` or `dependent_on_relatives` for some grounds; see [Minors income](#minors-income) |
-| `first-home-owner-grant` | `jurisdiction`, `contract_date`, `home`, `total_value`, `facts`, `year`, `scope_confirmed`; in Western Australia, `north_of_26th`; in Queensland and Western Australia, optionally `cap_value`; for a home built, optionally `contract_price`; see [First home owner grant](#first-home-owner-grant) |
+| `first-home-owner-grant` | `jurisdiction`, `contract_date`, `home`, `total_value`, `facts`, `year`, `scope_confirmed`; in Western Australia, `north_of_26th`; in New South Wales, Queensland and Western Australia, optionally `cap_value`; for a home built, optionally `contract_price`; see [First home owner grant](#first-home-owner-grant) |
 | `help-to-buy` | `area`, `property`, `purchase_price`, `agreed_percentage`, `deposit`, `lender_valuation`, `applicants`, `taxable_income`, `application_date`, `facts`, `year`, `scope_confirmed`; see [Help to Buy](#help-to-buy) |
 | `help-to-buy-review` | `applicants`, `taxable_income`, `previous_taxable_income`, `share_percentage`, `property_value`, `capacity_to_repay`, `repayment_triggers_lmi`, `year`, `scope_confirmed`; see [Help to Buy](#help-to-buy) |
 | `home-guarantee` | `stream`, `area`, `issue_date`, `property_value`, `loan_amount`, `borrowers`, `facts`, `year`, `scope_confirmed`; see [Home Guarantee Scheme](#home-guarantee-scheme) |
@@ -4742,7 +4742,7 @@ tells a donor whether a recipient is shown as a DGR; see
 states and territories for a new home bought or built under a contract made
 from 1 July 2025 to 30 June 2027, as the site's first home owner grant
 page works it, with each revenue office page and First Home Owner Grant Act
-but New South Wales's read on 23 December 2026 (a later contract date is calculated with a warning
+read on 23 December 2026 (a later contract date is calculated with a warning
 that names that day and the revenue office's page):
 
 1. the operator states the 4 eligibility facts every grant needs (each
@@ -4762,39 +4762,42 @@ that names that day and the revenue office's page):
    $750,000 south of the 26th parallel to 6 May 2026, $800,000 from 7 May
    2026, and $1,000,000 north; no cap in South Australia, Tasmania and the
    Northern Territory;
-5. the lesser of the consideration and the amount where the Act read says
-   so (all but New South Wales, whose Act could not be read that day).
+5. the lesser of the consideration and the amount, as each Act says.
 
 A home built's optional `contract_price` is its consideration, the total
 payable for the building work: below the amount, the grant is the contract
 price (in the Northern Territory, enter the amount actually paid, s 18(1)(a)),
-and in Victoria it is the value the $750,000 cap tests. A New South Wales
-contract price below $10,000 is refused, as its Act could not be read.
-It refuses a home built with neither `contract_price` nor the fact that its
-building contract price is at least the grant, a total value below the grant
-for a home built without `contract_price` or in New South Wales, a Victorian
-home built over $750,000 in total without `contract_price` (the Act caps the
-building work alone, s 13(1A) and (7)(b)), a Northern Territory or
-Tasmanian contract without its conditions, and a Western Australian home
-without its location. Owner-builders, substantially renovated homes,
-exemptions, the Commissioner's discretions and transfer duty are outside it.
-`total_value` is, for a home bought, the price: the consideration, which
+and in Victoria it is the value the $750,000 cap tests. It refuses a home built
+with neither `contract_price` nor the fact that its building contract price is
+at least the grant, a total value below the grant for a home built without
+`contract_price`, a Victorian home built over $750,000 in total without
+`contract_price` (the Act caps the building work alone, s 13(1A) and (7)(b)), a
+Northern Territory or Tasmanian contract without its conditions, and a Western
+Australian home without its location. Owner-builders, substantially renovated
+homes, exemptions, the Commissioner's discretions and transfer duty are outside
+it. `total_value` is, for a home bought, the price: the consideration, which
 limits the grant. For a home built it is the land and the building contract
-with its variations, but the consideration is the building contract alone
-(Qld schedule 'consideration' (b), WA s 14AB(b), Vic, SA and Tas s 13(7)(b),
-ACT s 13(6)(b), NT s 13(8)(b); the New South Wales Act could not be
-read); `contract_price` gives it, or `building_contract` states that it is at
-least the grant, so the land never limits a built home's grant.
+with its variations, but the consideration is the building contract alone (Qld
+schedule 'consideration' (b), WA s 14AB(b), NSW, Vic, SA and Tas s 13(7)(b),
+ACT s 13(6)(b), NT s 13(8)(b)); `contract_price` gives it, or
+`building_contract` states that it is at least the grant, so the land never
+limits a built home's grant.
+
 `total_value` is the value tested against the cap, except that in Victoria
-`contract_price` is, and in Queensland and
-Western Australia `cap_value` (at least `contract_price`) gives the value the Act tests where it differs:
-for a home bought, the unencumbered value of the home and land at the
-contract date, tested with the price (the greater of the 2; Qld s 5(6) and
-(7), WA s 14AC(2)); for a home built, the building contract plus the land's
-value, tested in place of `total_value` (Qld s 5(8), WA s 14AC(3)). A home
-bought for $20,000 and valued at $100,000 in Queensland gets $20,000.
-The tests hold it to the site page's 26 cases, except that the page refuses
-a contract made after the day it read the rules; see
+`contract_price` is, and in New South Wales, Queensland and Western Australia
+`cap_value` (at least `contract_price`) gives the value the Act tests where it
+differs. For a home bought that is the unencumbered value of the home and land
+at the contract date, tested with the price: the greater of the 2 counts (NSW
+s 13B(1)(a), Qld s 5(6) and (7), WA s 14AC(2)). For a home built it is the
+building contract plus the land's value, tested in place of `total_value` (Qld
+s 5(8), WA s 14AC(3)) or, in New South Wales, with it, as the land counts at
+the greater of its price and its unencumbered value (s 13B(1)(b) and (2)). A
+New South Wales home bought for $590,000 and valued at $650,000 gets nothing,
+and a grant worked there without `cap_value` carries a warning. A Queensland
+home bought for $20,000 and valued at $100,000 gets $20,000.
+The tests hold it to the site page's 26 cases, except 2 the page refuses: a
+contract made after the day it read the rules, and a New South Wales home
+bought for less than the grant; see
 [calculation evidence](docs/calculation-evidence.md#first-home-owner-grant).
 
 ## Help to Buy
@@ -4820,14 +4823,14 @@ settlement (s 25(3) item 1): `share_percentage_if_increased` gives that
 percentage, which Housing Australia may adopt, and `share_percentage` the
 agreed one.
 
-`facts` must state every eligibility fact true: `citizen`,
-`financial_capacity` (Housing Australia's belief under s 20),
-`principal_residence`, `no_other_assistance`, `no_property_interest`,
-`costs_covered`, `sole_owners` and `participating_jurisdiction`. It refuses a
-deposit and contribution above the price and an `application_date` outside
-the year. A date after 23 December 2026, when the caps and thresholds were last
-read, is calculated with a warning to check the Program Directions and Housing
-Australia's thresholds page.
+`facts` must state every eligibility fact true: `citizen`, `financial_capacity`
+(Housing Australia's belief under s 20), `principal_residence`,
+`no_other_assistance`, `no_property_interest`, `costs_covered`, `sole_owners`
+and `participating_jurisdiction`. It refuses a deposit and contribution above
+the price and an `application_date` outside the year or before 5 December 2025,
+when applications opened. A date after 23 December 2026, when the caps and
+thresholds were last read, is calculated with a warning to check the Program
+Directions and Housing Australia's thresholds page.
 
 `help-to-buy-review` applies a 5-yearly review's income test (s 34: taxable
 income above the threshold for both `taxable_income`, the review year, and
@@ -4855,14 +4858,14 @@ Family Home Guarantee). `area` is one of the s 29F(1) items as for
 the one in force on `issue_date`, the day Housing Australia issues the
 guarantee (ss 44 and 46). `facts` must state each borrower fact true
 (`no_property_10_years` and `adult_citizen_or_resident` for a First Home
-Guarantee; `single_with_dependant`, `property_interest_allowed`,
+Guarantee; `single_with_dependant`, which includes that the borrower will be
+the only registered owner (s 29C(2B)(a)), `property_interest_allowed`,
 `no_relevant_interest` and `adult_citizen_or_resident` for a Family Home
 Guarantee) and each loan fact (`eligible_lender`, `owner_occupied`,
 `principal_and_interest`, `term_30_years`). It refuses an `issue_date` before
 1 October 2025 and, before 1 July 2026, a ratio of exactly 80% or the top,
 which 'between' did not settle. A date after 23 December 2026, when the caps
-were last read, is calculated with a warning to check the latest compilation.
-See
+were last read, is calculated with a warning to check the latest compilation. See
 [calculation evidence](docs/calculation-evidence.md#government-schemes).
 
 ## Age pension

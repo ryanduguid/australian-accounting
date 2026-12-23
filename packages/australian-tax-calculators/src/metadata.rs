@@ -2159,11 +2159,11 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
         ),
         "first_home_owner_grant" => (
             "2026-12-23",
-            "The First Home Owner Grant Acts of Victoria (version 053), Queensland (22 October 2026), Western Australia (22 October 2026), South Australia (4.12.2025), Tasmania (14 October 2026), the Northern Territory (1 July 2026) and the ACT (republication 37); Revenue NSW, SRO Victoria, QRO, DTF WA, RevenueSA, SRO Tasmania, NT Government and ACT Revenue Office pages; the site's grant page and its 26 cases (checked 23 November 2026)",
+            "The First Home Owner Grant Acts of New South Wales (current from 10 July 2026), Victoria (version 053), Queensland (22 October 2026), Western Australia (22 October 2026), South Australia (4.12.2025), Tasmania (14 October 2026), the Northern Territory (1 July 2026) and the ACT (republication 37); Revenue NSW, SRO Victoria, QRO, DTF WA, RevenueSA, SRO Tasmania, NT Government and ACT Revenue Office pages; the site's grant page and its 26 cases (checked 23 November 2026)",
         ),
         "help_to_buy" | "help_to_buy_review" => (
             "2026-12-23",
-            "Help to Buy Act 2024 compilation 1 (21 February 2025), s 24; Help to Buy Program Directions 2025 (F2025L00682) as made, in force from 14 June 2025 with no compilation or amending instrument on the register, ss 7 to 9, 16, 17, 19 to 21, 25, 34, 36, 37 and 43; Housing Australia's 'Help to Buy income and threshold updates 2026-27' page",
+            "Help to Buy Act 2024 compilation 1 (21 February 2025), s 24; Help to Buy Program Directions 2025 (F2025L00682) as made, in force from 14 June 2025 with no compilation or amending instrument on the register, ss 7 to 9, 16, 17, 19 to 21, 25, 34, 36, 37 and 43; Housing Australia's 'Help to Buy income and threshold updates 2026-27' page; firsthomebuyers.gov.au for the day applications opened",
         ),
         "home_guarantee" => (
             "2026-12-23",
@@ -4242,11 +4242,11 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "cap_value",
-                "AUD, whole dollars from 1 to 1,000,000,000, for qld and wa only, at least contract_price: the value the Act tests against the cap where it differs from total_value. For a home bought, the unencumbered value of the home and land at the contract date (Qld s 5(7), WA s 14AC(2)), tested with the price: the greater of the 2 is tested. For a home built, the consideration for the building contract plus the land's value (Qld s 5(8): its unencumbered value at the contract date; WA s 14AC(3)), tested in place of total_value. It never changes the consideration that limits the grant; without it total_value is tested",
+                "AUD, whole dollars from 1 to 1,000,000,000, for nsw, qld and wa only, at least contract_price: the value the Act tests against the cap where it differs from total_value. For a home bought, the unencumbered value of the home and land at the contract date (NSW s 13B(1)(a), Qld s 5(7), WA s 14AC(2)), tested with the price: the greater of the 2 is tested. For a home built, the consideration for the building contract plus the land's value (NSW s 13B(1)(b) and (2) and Qld s 5(8): its unencumbered value at the contract date; WA s 14AC(3)), tested in place of total_value, or in nsw with it, the greater of the 2. It never changes the consideration that limits the grant; without it total_value is tested, and an nsw grant has a warning",
             ),
             (
                 "contract_price",
-                "AUD, whole dollars from 1 to 1,000,000,000, for a home built only, at most total_value: the total consideration payable for the building work under the comprehensive home building contract (in nt, the amount of it actually paid, s 18(1)(a)), the consideration that limits the grant (Qld s 20(1) and schedule 'consideration' (b), Vic s 18(1A) and s 13(7)(b), WA s 19(2CA) and s 14AB(b), SA, Tas and NT s 18(1) with s 13(7)(b) or (8)(b)): below the amount, the grant is the contract price; in vic it is also the value tested against the $750,000 cap (s 13(1A)). It replaces building_contract, which must not be stated with a price below the grant. A nsw price below the grant is refused: the NSW Act was not read. An owner builder has no contract price and is outside the command",
+                "AUD, whole dollars from 1 to 1,000,000,000, for a home built only, at most total_value: the total consideration payable for the building work under the comprehensive home building contract (in nt, the amount of it actually paid, s 18(1)(a)), the consideration that limits the grant (NSW s 18(4) and s 13(7)(b), Qld s 20(1) and schedule 'consideration' (b), Vic s 18(1A) and s 13(7)(b), WA s 19(2CA) and s 14AB(b), SA, Tas and NT s 18(1) with s 13(7)(b) or (8)(b)): below the amount, the grant is the contract price; in vic it is also the value tested against the $750,000 cap (s 13(1A)). It replaces building_contract, which must not be stated with a price below the grant. An owner builder has no contract price and is outside the command",
             ),
         ],
         "psi_test" => vec![
@@ -7491,7 +7491,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
             ("jurisdiction", "nsw, vic, qld, wa, sa, tas, act or nt"),
             ("contract_date", "date, YYYY-MM-DD, within year: the date the contract to buy or build was made (the commencement date)"),
             ("home", "bought (a new home, including off the plan), built (under a comprehensive home building contract, including a house and land package) or established"),
-            ("total_value", "AUD, whole dollars from 1 to 1,000,000,000, the value tested against the cap unless cap_value is given or, in vic, contract_price. For a home bought, the price, which is also the consideration that limits the grant. For a home built, the land and the building contract with its variations; there the consideration is the building contract alone (Qld schedule, WA s 14AB, s 13 in Vic, SA, Tas, ACT and NT; the NSW Act was not read), which contract_price gives or building_contract states is at least the grant, so the land never limits the grant"),
+            ("total_value", "AUD, whole dollars from 1 to 1,000,000,000, the value tested against the cap unless cap_value is given or, in vic, contract_price. For a home bought, the price, which is also the consideration that limits the grant. For a home built, the land and the building contract with its variations; there the consideration is the building contract alone (Qld schedule, WA s 14AB, s 13 in NSW, Vic, SA, Tas, ACT and NT), which contract_price gives or building_contract states is at least the grant, so the land never limits the grant"),
             ("facts", "object of booleans, each your statement, not tested: person (every applicant is a person aged 18 or over), citizen (an applicant is an Australian citizen or permanent resident), first_home (no applicant or spouse is excluded by the prior grant and ownership rules) and residence (the residence requirement will be met), all 4 required; building_contract (a home built: the contract price without the land is at least the grant); nt_no_replacement (nt: the contract replaces none signed before 1 October 2024); tas_conditions (tas: the completion and replacement conditions of s 18L or 18M)"),
         ],
         "help_to_buy" => vec![
@@ -7503,7 +7503,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
             ("lender_valuation", "AUD, whole dollars from 1: the participating lender's valuation of the property for settlement (ss 16(2) and 25(3))"),
             ("applicants", "single, single_parent or joint (s 19)"),
             ("taxable_income", "AUD, whole dollars from 0: taxable income on the most recent notice of assessment, the 2 applicants' combined for joint (s 19)"),
-            ("application_date", "date, YYYY-MM-DD, within year: the day of application, whose financial year sets the threshold"),
+            ("application_date", "date, YYYY-MM-DD, within year, from 2025-12-05, when applications opened: the day of application, whose financial year sets the threshold"),
             ("facts", "object of booleans, each your statement, not tested: citizen, financial_capacity, principal_residence, no_other_assistance, no_property_interest, costs_covered, sole_owners and participating_jurisdiction (ss 17 and 20; Act s 10), every one required true"),
         ],
         "help_to_buy_review" => vec![
@@ -7522,7 +7522,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
             ("property_value", "AUD above 0: the value of the residential property (s 29C(2)(g))"),
             ("loan_amount", "AUD: the loan amount, giving the loan-to-value ratio (s 29C(2)(i))"),
             ("borrowers", "integer from 1: the borrowers under the loan agreement"),
-            ("facts", "object of booleans, each your statement, not tested: for first_home no_property_10_years and adult_citizen_or_resident; for family_home single_with_dependant, property_interest_allowed, no_relevant_interest and adult_citizen_or_resident; for both eligible_lender, owner_occupied, principal_and_interest and term_30_years; every one required true"),
+            ("facts", "object of booleans, each your statement, not tested: for first_home no_property_10_years and adult_citizen_or_resident; for family_home single_with_dependant (which includes that the borrower will be the only registered owner), property_interest_allowed, no_relevant_interest and adult_citizen_or_resident; for both eligible_lender, owner_occupied, principal_and_interest and term_30_years; every one required true"),
         ],
         "age_pension" => vec![
             ("date", "date, YYYY-MM-DD, within year, from 2025-09-20 to 2027-03-19: the day the fortnightly rate is for"),

@@ -34,6 +34,20 @@
   23 December 2026 and no figure changed. `first_home_owner_grant.date_uncovered`
   and `help_to_buy.date_uncovered` are gone; `home_guarantee.date_uncovered` is
   given only before 1 October 2025.
+- `first-home-owner-grant` tests the New South Wales cap as s 13B of the First
+  Home Owner Grant and Shared Equity Act 2000 (NSW) does: on the greater of the
+  price and the unencumbered value of the home, or of the land for a home built.
+  `cap_value`, which it refused there, gives that value, and a New South Wales
+  grant worked without it now has a warning. Before, a home bought for $590,000
+  and worth $650,000 was shown a $10,000 grant with no warning; none is payable.
+- `first-home-owner-grant` pays a New South Wales home bought or built for less
+  than $10,000 its consideration (s 18(4)), which it refused, and says that only
+  1 of joint applicants must meet the residence requirement there (s 12(6)).
+- `help-to-buy` refuses an `application_date` before 5 December 2025, when
+  applications opened.
+- `home-guarantee` says that a Family Home Guarantee borrower must be the only
+  registered owner of the property (s 29C(2B)(a)), as part of
+  `single_with_dependant`.
 - `charity-check` answers for check dates from 21 December 2026 to 21 January
   2027. Its copy of the ACNC Register of Australian charities is now that of
   21 December 2026, with 65,356 charities; the copy of 22 November 2026 refused

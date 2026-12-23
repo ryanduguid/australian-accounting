@@ -3479,7 +3479,7 @@ states the current figure. Where a page and the Act differ the command
 follows the Act, as its steps say: Queensland's absentee surcharge page
 gives (taxable value - $350,000) x 3%, and the Act's 3.0 cents for each $1
 more than $349,999 is applied. Revenue NSW's pages stand for the NSW land
-tax and grant Acts, which could not be read that day; New South Wales's and
+tax Acts, which could not be read that day; New South Wales's and
 Western Australia's duty surcharge passages are the revenue offices' because
 AustLII refused the request. The Northern Territory's surcharge passages
 are the Stamp Duty Act's conveyance scale, which sets no rate for a foreign
@@ -6169,64 +6169,90 @@ This worksheet was added on 23 November 2026. That day these were read:
   s 18; the ACT Revenue Office's page (no grant from 1 July 2019; the
   Minister's determination was not read).
 - New South Wales: Revenue NSW's 'First Home Owner (New Homes) Grant' page.
-  The First Home Owner Grant and Shared Equity Act 2000 returned HTTP 403 to
-  every route that day, so its lesser-of rule, if any, is not applied and a
-  value below $10,000 is refused.
 
-On 23 December 2026 all of those pages and Acts were read again, except the New
-South Wales Act, which again could not be read. Tasmania's register then listed
-an authorised version of 14 October 2026; every other version named above was
-still current. The amounts, caps, dates and residence requirements were
-unchanged. SRO Tasmania publishes amounts for commencement
-dates to 30 June 2027 and the NT Act (s 18(3E)) to 30 September 2027. A contract
-date after the last read is calculated with a warning.
+On 23 December 2026 all of those pages and Acts were read again. Tasmania's
+register then listed an authorised version of 14 October 2026; every other
+version named above was still current. The amounts, caps, dates and residence
+requirements were unchanged. The First Home Owner Grant and Shared Equity Act
+2000 (NSW), the current name of the New South Wales Act, was read for the first
+time that day, in the version current from 10 July 2026
+(<https://legislation.nsw.gov.au/view/whole/html/inforce/current/act-2000-021>):
+
+- s 18(1)(b): $10,000 for a commencement date on or after 1 January 2016;
+  s 18(4): 'The maximum amount of the first home owner grant is the
+  consideration for the eligible transaction', which for a building contract is
+  'the total consideration payable for the building work' (s 13(7)(b));
+- s 13A(2): eligibility caps of '$750,000 for a first home builder's grant' and
+  '$600,000 for a first home purchaser's grant', which the total value of the
+  transaction must not exceed. Regulations may prescribe others (s 13A(4));
+  Revenue NSW's page gives the same 2 amounts;
+- s 13B(1)(a): for a home bought, the total value is the greater of 'the
+  consideration for the eligible transaction' and 'the unencumbered value, at
+  the commencement date, of the property the subject of the transaction';
+- s 13B(1)(b) and (2): for a home built, it is the consideration plus the value
+  of the land at the commencement date, the greater of 'the consideration paid
+  or payable for the interest' and 'the unencumbered value of the interest';
+- s 12(1) and (6): occupation as the principal place of residence within
+  12 months after completion, for a continuous period of at least 12 months, by
+  at least 1 of joint applicants.
+
+Revenue NSW's page mentions only the purchase price for a home bought, so the
+Act's greater-of test is followed and a grant worked without `cap_value` has a
+warning. Western Australia's fact sheet is a fixed document, so the warning for
+a later contract date names the wa.gov.au page 'About the first home owner
+grant', which gave the same caps that day. SRO Tasmania publishes amounts for
+commencement dates to 30 June 2027 and the NT Act (s 18(3E)) to 30 September
+2027. A contract date after the last read is calculated with a warning.
 
 The worksheet follows ryanduguid.github.io's first home owner grant page
 (`assets/first-home-owner-grant.mjs`, rules read 22 November 2026) and agrees
-with it on 25 of the page's 26 cases
+with it on 24 of the page's 26 cases
 (`tests/data/first_home_owner_grant_page_cases.json`); the page refuses the
-other, a contract made after the day its rules were read, which the worksheet
-calculates. Where an Act read differs, the Act is followed:
+other 2, a contract made after the day its rules were read and a New South
+Wales home bought for $5,000, which the worksheet calculates. Where an Act read
+differs, the Act is followed:
 
 - a Northern Territory established home under a contract from 1 July to
   30 September 2025 gets $10,000 (s 13(1)(a)(iii), s 18(3D)(b)); the page
   pays nil;
-- a Victorian, Western Australian or Northern Territory home bought for less
-  than the grant gets the price (Vic s 18(1A), WA s 19(2CA), NT s 18(1));
-  the page refuses;
+- a New South Wales, Victorian, Western Australian or Northern Territory home
+  bought for less than the grant gets the price (NSW s 18(4), Vic s 18(1A), WA
+  s 19(2CA), NT s 18(1)); the page refuses;
+- a New South Wales home whose unencumbered value, given as `cap_value`, is over
+  the cap gets nothing (s 13B); the page tests only the total value entered;
 - a Victorian home built over $750,000 in total is refused without
   `contract_price`, as the cap is on the consideration for the building work
   (s 13(1A) and (7)(b)); the page pays nil.
 
 A home built's optional `contract_price` (read again on 24 November 2026)
 is that consideration: 'the total consideration payable for the building
-work' (Qld schedule 'consideration' (b), WA s 14AB(b), Vic, SA and Tas
-s 13(7)(b), ACT s 13(6)(b), NT s 13(8)(b)). Each Act read pays the lesser of
-the consideration and the amount (Qld s 20(1) and s 25EB, Vic s 18(1A),
-WA s 19(2CA), SA, Tas, NT and ACT s 18(1); in the NT 'the amount of
+work' (Qld schedule 'consideration' (b), WA s 14AB(b), NSW, Vic, SA and Tas
+s 13(7)(b), ACT s 13(6)(b), NT s 13(8)(b)). Each Act pays the lesser of
+the consideration and the amount (NSW s 18(4), Qld s 20(1) and s 25EB, Vic
+s 18(1A), WA s 19(2CA), SA, Tas, NT and ACT s 18(1); in the NT 'the amount of
 consideration actually paid'), so below the amount the grant is the contract
 price; the ACT still pays nil. In Victoria the contract price is the value
-the $750,000 cap tests. A New South Wales contract price below $10,000 is
-refused, as that Act could not be read. Owner builders, whose consideration
+the $750,000 cap tests. Owner builders, whose consideration
 is the actual costs less their own labour (s 13(7)(c) and its equivalents),
 stay outside the command.
 
 The value tested against the cap is the one each source names, kept apart
 from the consideration that limits the grant. For a home bought that is
-`total_value`, the price. For a home built every Act read on 24 November
-2026 makes it the building work alone (Qld schedule 'consideration' (b),
-WA s 14AB(b), Vic, SA and Tas s 13(7)(b), ACT s 13(6)(b), NT s 13(8)(b);
-the New South Wales Act could not be read), not the land and contract total: the command pays the lesser of
-`contract_price` and the amount, or the amount when `building_contract`
-states the contract is at least the grant, refuses with neither, and never
-limits a built home's grant by `total_value`. In Queensland
-and Western Australia the optional `cap_value` carries the value the Act
-tests where it differs: for a home bought, the unencumbered value of the home
-and land at the contract date, tested with the price as the greater of the 2
-(Qld s 5(6) and (7), WA s 14AC(2)); for a home built, the building contract
-plus the land's value, tested in place of `total_value` (Qld s 5(8), WA
-s 14AC(3)). The grant stays the lesser of the consideration and the amount
-(Qld s 20(1), WA s 19(2CA)): a Queensland home bought for $20,000 and valued
+`total_value`, the price. For a home built every Act makes it the building
+work alone (Qld schedule 'consideration' (b), WA s 14AB(b), NSW, Vic, SA and
+Tas s 13(7)(b), ACT s 13(6)(b), NT s 13(8)(b)), not the land and contract
+total: the command pays the lesser of `contract_price` and the amount, or the
+amount when `building_contract` states the contract is at least the grant,
+refuses with neither, and never limits a built home's grant by `total_value`.
+In New South Wales, Queensland and Western Australia the optional `cap_value`
+carries the value the Act tests where it differs: for a home bought, the
+unencumbered value of the home and land at the contract date, tested with the
+price as the greater of the 2 (NSW s 13B(1)(a), Qld s 5(6) and (7), WA
+s 14AC(2)); for a home built, the building contract plus the land's value,
+tested in place of `total_value` (Qld s 5(8), WA s 14AC(3)) or, in New South
+Wales, with it as the greater of the 2 (s 13B(1)(b) and (2)). The grant stays
+the lesser of the consideration and the amount (NSW s 18(4), Qld s 20(1), WA
+s 19(2CA)): a Queensland home bought for $20,000 and valued
 at $100,000 gets $20,000, and a Western Australian one bought for $5,000 and
 valued at $100,000 gets $5,000. Each residence requirement is stated
 with its principal place of residence condition, period and starting event.
@@ -6237,7 +6263,9 @@ typed from the rules above.
 
 | Case | Source | Worksheet |
 |---|---|---|
-| NSW bought at $600,000 and $600,001 | Revenue NSW | $10,000; nil |
+| NSW bought at $600,000 and $600,001 | NSW Act s 13A(2)(b) | $10,000; nil |
+| NSW bought at $590,000, valued at $600,000 and $650,000 | NSW Act s 13B(1)(a) | $10,000; nil |
+| NSW built at $700,000 in total, $750,000 and $760,000 at the land's value | NSW Act s 13B(1)(b) and (2) | $10,000; nil |
 | Qld bought at $749,999, $750,000 and $20,000 | Qld Act ss 5(6), 20(1) | $30,000; nil; $20,000 |
 | WA south at $780,000 on 6 and 7 May 2026 | DTF fact sheet | nil; $10,000 |
 | SA bought for $10,000 | RevenueSA's example | $10,000 |
@@ -6245,7 +6273,7 @@ typed from the rules above.
 | NT established on 30 September and 1 October 2025 | NT Act ss 13(1)(a), 18(3D) | $10,000; nil |
 | Qld built, contract $29,999, $30,000 and $1 | Qld Act s 20(1), schedule 'consideration' (b) | $29,999; $30,000; $1 |
 | Vic built, $900,000 total, contract $750,000 and $750,001 | Vic Act ss 13(1A), 13(7)(b), 18(1A) | $10,000; nil |
-| NSW built, contract $9,999 | Revenue NSW (Act unread) | refused |
+| NSW built, contract $9,999 | NSW Act ss 13(7)(b), 18(4) | $9,999 |
 
 ## Government schemes
 
@@ -6258,14 +6286,17 @@ Added on 26 November 2026, when these were read:
   `tests/gov_schemes.rs` reproduces the s 25(3) example (30% of $500,000
   valued at $475,000: 31.58%). On 23 December 2026 the Act and the Program
   Directions had no later version, and the caps, limits and thresholds read
-  the same.
+  the same. That day firsthomebuyers.gov.au said 'Applications open Friday,
+  5 December 2025', so an earlier application date is refused.
 - Home Guarantee Scheme: the Housing Australia Investment Mandate Direction
   2018 (F2018L00994), compilation of 7 February 2026 (the text from 1 October
   2025) and the latest compilation, and the amending instrument F2026L00542
   (the caps and Northern Territory split from 1 July 2026), ss 29C, 29D, 29F,
   44 and 46. On 23 December 2026 the latest compilation was 24 (28 November
   2026); its ss 4A, 28ZF, 29C, 29D, 29F, 44 and 46 are the same as in
-  compilation 22 (18 July 2026).
+  compilation 22 (18 July 2026). In it and in the compilation of 7 February
+  2026, s 29C(2B)(a) requires 'a single borrower under the loan agreement who
+  will be the only registered owner of the property'.
 - Age pension: the Social Security Act 1991 (C2004A04121, compilation 234),
   ss 1064, 1076 and 1082; the Social Security Guide 4.4.1.10, 4.10.3,
   5.1.8.10, 5.1.10.20, 5.2.2.10 and 5.2.8.10; Services Australia's assets test

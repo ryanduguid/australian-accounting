@@ -9,15 +9,14 @@
 //! and 28 November 2026 (compilation 24, the same text from 1 July 2026), read
 //! again on 23 December 2026: ss 4A, 29C, 29D and 29F, with the application
 //! rules in ss 44 and 46 (a guarantee is issued on the day Housing
-//! Australia approves it). The capital city and regional centre the property is in, and the
-//! borrower's eligibility, are stated facts.
+//! Australia approves it). The capital city and regional centre the property
+//! is in, and the borrower's eligibility, are stated facts.
 
 use serde_json::{Value, json};
 
 use super::help_to_buy::Test;
 use super::stated;
-use super::{Arg, Result, int, money, refuse, result, scope, warn_after_read};
-use crate::dates;
+use super::{Arg, Result, date_in_year, int, money, refuse, result, scope, warn_after_read};
 use crate::decimal::{Decimal, Rounding};
 
 const KIND: &str = "home_guarantee";
@@ -98,7 +97,7 @@ const FIRST_FACTS: [(&str, &str); 2] = [
 const FAMILY_FACTS: [(&str, &str); 4] = [
     (
         "single_with_dependant",
-        "the borrower is single and a parent or legal guardian of at least one dependent child (s 29D(3)(d), (e), (3A)(e), (f))",
+        "the borrower is single, a parent or legal guardian of at least one dependent child (s 29D(3)(d), (e), (3A)(e), (f)) and will be the only registered owner of the property (s 29C(2B)(a))",
     ),
     (
         "property_interest_allowed",
@@ -146,20 +145,13 @@ pub struct HomeGuaranteeArgs<'a> {
 }
 
 fn issue_date(given: &Arg, year: &str) -> Result<String> {
-    let start: i64 = year[..4].parse().unwrap_or_default();
-    let (first, last) = (format!("{start}-07-01"), format!("{}-06-30", start + 1));
-    match given.text().filter(|t| dates::parse(t).is_some()) {
-        Some(t) if first.as_str() <= t && t <= last.as_str() => {
-            if t >= FIRST {
-                Ok(t.to_owned())
-            } else {
-                refuse(
-                    "home_guarantee.date_uncovered",
-                    "Not computed: issue_date must be from 1 October 2025, when the current caps began.",
-                )
-            }
-        }
-        _ => refuse(
+    match date_in_year(given, year) {
+        Some(t) if t >= FIRST => Ok(t.to_owned()),
+        Some(_) => refuse(
+            "home_guarantee.date_uncovered",
+            "Not computed: issue_date must be from 1 October 2025, when the current caps began.",
+        ),
+        None => refuse(
             "home_guarantee.date_invalid",
             format!("issue_date must be a YYYY-MM-DD date in {year}."),
         ),
@@ -287,7 +279,7 @@ pub fn home_guarantee(args: &HomeGuaranteeArgs) -> Result<Value> {
 fn conditions(family: bool, borrowers: i64, within: bool, in_band: bool) -> Vec<Test> {
     let (borrower_rule, ratio_rule) = if family {
         (
-            "s 29C(2B)(a): a single borrower",
+            "s 29C(2B)(a): a single borrower, who will be the only registered owner of the property",
             "s 29C(2B)(c): a loan-to-value ratio above 80% and no more than 98%",
         )
     } else {

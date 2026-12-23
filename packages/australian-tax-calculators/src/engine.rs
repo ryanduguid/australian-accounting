@@ -283,9 +283,21 @@ fn warn_after_read(out: &mut Value, kind: &str, date: &str, page: &str) {
     if date > read {
         let warnings = out["warnings"].as_array_mut().expect("warnings");
         warnings.push(json!(format!(
-            "{date} is after {read}, when the rules were last read: check {page} for a change since."
+            "{date} is after {read}, when the rules were last read: check {page} for a change since, and do not use this result if a figure or rule it applies has changed."
         )));
     }
+}
+
+/// `given` where it is a YYYY-MM-DD date in income year `year`.
+#[cfg(feature = "full")]
+fn date_in_year<'a>(given: &'a Arg, year: &str) -> Option<&'a str> {
+    let start: i64 = year[..4].parse().ok()?;
+    let (first, last) = (format!("{start}-07-01"), format!("{}-06-30", start + 1));
+    let within = |t: &&str| first.as_str() <= *t && *t <= last.as_str();
+    given
+        .text()
+        .filter(|t| dates::parse(t).is_some())
+        .filter(within)
 }
 
 /// One amount and how it was worked out: the provision or ATO page that sets

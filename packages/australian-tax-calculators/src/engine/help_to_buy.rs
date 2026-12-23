@@ -17,12 +17,17 @@
 use serde_json::{Value, json};
 
 use super::stated;
-use super::{Arg, Result, flag, int, money, refuse, result, scope, warn_after_read, whole_dollars};
-use crate::dates;
+use super::{
+    Arg, Result, date_in_year, flag, int, money, refuse, result, scope, warn_after_read,
+    whole_dollars,
+};
 use crate::decimal::{Decimal, Rounding};
 
 const KIND: &str = "help_to_buy";
 const REVIEW: &str = "help_to_buy_review";
+/// The day applications opened (firsthomebuyers.gov.au, read on 23 December
+/// 2026: 'Applications open Friday, 5 December 2025').
+const OPENED: &str = "2025-12-05";
 /// The pages a change to the caps or thresholds would show on.
 const PAGE: &str = "Housing Australia's 'Help to Buy income and threshold updates' page and the Help to Buy Program Directions 2025";
 
@@ -200,13 +205,13 @@ fn percentage(given: &Arg, name: &str) -> Result<Decimal> {
 }
 
 fn application_date(given: &Arg, year: &str) -> Result<String> {
-    let start: i64 = year[..4].parse().unwrap_or_default();
-    let (first, last) = (format!("{start}-07-01"), format!("{}-06-30", start + 1));
-    match given.text().filter(|t| dates::parse(t).is_some()) {
-        Some(t) if first.as_str() <= t && t <= last.as_str() => Ok(t.to_owned()),
+    match date_in_year(given, year) {
+        Some(t) if t >= OPENED => Ok(t.to_owned()),
         _ => refuse(
             "help_to_buy.date_invalid",
-            format!("application_date must be a YYYY-MM-DD date in {year}."),
+            format!(
+                "application_date must be a YYYY-MM-DD date in {year}, from 5 December 2025, when applications opened."
+            ),
         ),
     }
 }
