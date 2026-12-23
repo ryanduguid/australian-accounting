@@ -12,6 +12,8 @@
 //! on the jurisdiction's share of the Australian wages above their thresholds.
 //! Every figure was read at the revenue office and in the Act on 19 November
 //! 2026; docs/calculation-evidence.md#payroll-tax lists the versions read.
+//! Victoria's, Queensland's and South Australia's Acts disregard the cents of
+//! an amount in a formula (`whole_dollars`); the other 5 have no such rule.
 
 use serde_json::Value;
 
@@ -26,9 +28,11 @@ mod group;
 mod monthly;
 mod reconcile;
 mod surcharges;
+mod whole_dollars;
 pub use group::{PayrollTaxGroupArgs, payroll_tax_group};
 pub use monthly::{PayrollTaxMonthlyArgs, payroll_tax_monthly};
 use surcharges::{queensland, victoria};
+use whole_dollars::{Wages, cents_clause, floor, in_formula, name_whole, whole};
 
 const KIND: &str = "payroll_tax";
 
@@ -47,19 +51,6 @@ pub struct PayrollTaxArgs<'a> {
     pub scope_confirmed: &'a Arg,
 }
 
-/// The jurisdiction's taxable wages and the employer's Australian wages.
-struct Wages {
-    taxable: Decimal,
-    australian: Decimal,
-}
-
-impl Wages {
-    /// max(0, australian_wages - threshold).
-    fn above(&self, threshold: &Decimal) -> Result<Decimal> {
-        Ok(py_max(int(0), self.australian.sub(threshold)?)?)
-    }
-}
-
 /// A jurisdiction's steps; the last `charges` of them are the amounts payable
 /// that `total` adds.
 struct Worked {
@@ -75,18 +66,29 @@ const TAXABLE: &str =
 /// by the taxable wages over the Australian wages (`shared` cites how) and the
 /// `taxable_amount`. Every value here is worked as its formula reads.
 fn deduction(w: &Wages, base: Step, shared: &'static str) -> Result<Vec<Step>> {
-    let value = py_min(base.value.clone(), w.australian.clone())?
-        .mul(&w.taxable)?
-        .div(&w.australian)?;
-    let deduction = step(
-        "deduction",
-        shared,
-        "min(australian_deduction, australian_wages) x taxable_wages / australian_wages",
-        &[&base.value, &w.australian, &w.taxable, &w.australian],
-        value,
-    );
-    let rest = w.taxable.sub(&deduction.value)?;
-    let operands = [&w.taxable, &deduction.value];
+    let deduction = if w.whole_deduction {
+        let full = base.value.mul(&w.taxable)?.div(&w.australian)?;
+        step(
+            "deduction",
+            shared,
+            "min(taxable_wages, floor(australian_deduction x taxable_wages / australian_wages))",
+            &[&w.taxed, &base.value, &w.taxable, &w.australian],
+            py_min(w.taxed.clone(), floor(&full)?)?,
+        )
+    } else {
+        let value = py_min(base.value.clone(), w.australian.clone())?
+            .mul(&w.taxable)?
+            .div(&w.australian)?;
+        step(
+            "deduction",
+            shared,
+            "min(australian_deduction, australian_wages) x taxable_wages / australian_wages",
+            &[&base.value, &w.australian, &w.taxable, &w.australian],
+            value,
+        )
+    };
+    let rest = w.taxed.sub(&deduction.value)?;
+    let operands = [&w.taxed, &deduction.value];
     let taxable = step(
         "taxable_amount",
         TAXABLE,
@@ -186,9 +188,9 @@ fn western_australia(w: &Wages) -> Result<Worked> {
 
 const SA_BASE: &str = "Payroll Tax Act 2009 (SA) Sch 1 cl 1 (EA $600,000) and cl 5(1), version 31.3.2026, with RevenueSA's 'Rates and Thresholds' (maximum deduction $600,000 a year from 1 July 2009), both read on 19 November 2026";
 const SA_SHARED: &str = "Payroll Tax Act 2009 (SA) Sch 1 cl 5(1): TW / (TW + IW) x EA, the deduction shared by the South Australian taxable wages over the Australian wages";
-const SA_NIL: &str = "Payroll Tax Act 2009 (SA) Sch 1 cl 1 (TA $1,500,000) and cl 4: no payroll tax when the Australian wages are not more than the threshold";
+const SA_NIL: &str = "Payroll Tax Act 2009 (SA) Sch 1 cl 1 (TA $1,500,000) and cl 4: no payroll tax when the Australian wages are not more than the threshold; nor does cl 5(2) set a rate when the total annualised relevant wages (cl 5(3)), their cents dropped (Sch 2 cl 21), are not";
 const SA_PHASED: &str = "Payroll Tax Act 2009 (SA) Sch 1 cl 5(2)(a): R = (TARW - $1,500,000) / $200,000 x 4.95% when the Australian wages are more than $1,500,000 and not more than $1,700,000 (RevenueSA's 'Rates and Thresholds': variable from 0% to 4.95%)";
-const SA_FULL: &str = "Payroll Tax Act 2009 (SA) Sch 1 cl 5(2)(b) and RevenueSA's 'Rates and Thresholds': 4.95% when the Australian wages are more than $1,700,000";
+const SA_FULL: &str = "Payroll Tax Act 2009 (SA) Sch 1 cl 5(2)(b) and RevenueSA's 'Rates and Thresholds': 4.95% when the Australian wages are more than $1,700,000. The tax keeps its cents, as in RevenueSA's worked example of $1,361.25 ('2026-27 Guide to Legislation - Payroll Tax', read on 24 December 2026)";
 
 /// South Australia's rate, shown as `rate`, and its `payroll_tax` step: nil to
 /// the threshold, phased in to 4.95% at $1,700,000, then 4.95%.
@@ -216,8 +218,8 @@ fn sa_payroll_tax(
         return Ok((full.to_string(), payroll));
     }
     let over = w.australian.sub(threshold)?;
-    // The phased rate has at least 6 places (2 from the wages' cents and 4
-    // from 4.95%) and is shown without its trailing zeros.
+    // The phased rate has at least 4 places, from 4.95%, and is shown without
+    // its trailing zeros.
     let phased = over.div(&span)?.mul(full)?.to_string();
     let tax = taxable.mul(&over)?.div(&span)?.mul(full)?;
     let payroll = step(
@@ -374,7 +376,7 @@ fn refuse_unsupported(args: &PayrollTaxArgs) -> Result<()> {
     Ok(())
 }
 
-const NO_WAGES: &str = "No taxable or interstate wages were paid or payable in the year, so there is no deduction and no payroll tax";
+const NO_WAGES: &str = "No taxable or interstate wages, or none of $1 or more where the Act drops cents, were paid or payable in the year, so there is no deduction and no payroll tax";
 const TOTAL: &str =
     "The payroll tax and any surcharge or levy, each to the cent, payable for the financial year";
 
@@ -435,16 +437,15 @@ pub fn payroll_tax(args: &PayrollTaxArgs) -> Result<Value> {
         .map(|given| flag(given, "regional_employer"))
         .transpose()?;
     refuse_unsupported(args)?;
-    let wages = Wages {
-        taxable: money(args.taxable_wages)?,
-        australian: money(args.australian_wages)?,
-    };
-    if wages.australian.lt(&wages.taxable)? {
+    let [taxable, australian] = [args.taxable_wages, args.australian_wages].map(money);
+    let (taxable, australian) = (taxable?, australian?);
+    if australian.lt(&taxable)? {
         return refuse(
             "payroll_tax.wages_conflict",
             "australian_wages, the taxable and interstate wages together, cannot be less than taxable_wages.",
         );
     }
+    let wages = Wages::of(place, taxable, australian)?;
     let periodic = reconcile::periodic(args, place)?;
     let Worked {
         mut steps, rates, ..
@@ -456,25 +457,25 @@ pub fn payroll_tax(args: &PayrollTaxArgs) -> Result<Value> {
     derived_result(KIND, &year, steps, rates)
 }
 
-/// The year's working; with no wages the steps keep their names, worked on
-/// $1 of Australian wages so that nothing divides by nil, and each is nil.
+/// The year's working, after the steps that drop the wages' cents; with no
+/// wages the steps keep their names, worked on $1 of Australian wages so that
+/// nothing divides by nil, and each is nil.
 fn year_worked(place: &str, wages: &Wages, regional: bool) -> Result<Worked> {
+    let mut steps = wages.dropped(place)?;
     if !wages.australian.is_zero() {
-        return precise(|| worked(place, wages, regional));
+        let mut worked = precise(|| worked(place, wages, regional))?;
+        name_whole(&mut worked.steps, &steps);
+        worked.steps.splice(0..0, steps);
+        return Ok(worked);
     }
-    let one = Wages {
-        taxable: int(0),
-        australian: int(1),
-    };
+    let one = Wages::of(place, int(0), int(1))?;
     let Worked {
-        steps,
+        steps: named,
         rates,
         charges,
     } = precise(|| worked(place, &one, regional))?;
-    let steps = steps
-        .into_iter()
-        .map(|s| step(s.id, NO_WAGES, "0", &[], int(0)))
-        .collect();
+    let nil = |s: Step| step(s.id, NO_WAGES, "0", &[], int(0));
+    steps.extend(named.into_iter().map(nil));
     Ok(Worked {
         steps,
         charges,
@@ -489,10 +490,7 @@ mod tests {
     /// A jurisdiction's refusal is the working's refusal.
     #[test]
     fn a_jurisdiction_refusal_is_passed_on() {
-        let wages = Wages {
-            taxable: d("NaN"),
-            australian: d("NaN"),
-        };
+        let wages = Wages::of("nsw", d("NaN"), d("NaN")).unwrap();
         let refused = worked("nsw", &wages, false).err().map(|e| e.code());
         assert_eq!(refused, Some("decimal.invalid_operation"));
     }

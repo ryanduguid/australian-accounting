@@ -9,11 +9,12 @@
 //! November; the Victorian, South Australian and ACT clauses freeing a group
 //! under its threshold on 30 November); the thresholds and tapers are
 //! `payroll_tax`'s, applied to the group's wages as each Act's group clause
-//! reads.
+//! reads. In Victoria, Queensland and South Australia the cents of the group's
+//! wages are dropped once each is totalled (`whole_dollars`).
 
 use serde_json::{Value, json};
 
-use super::{Wages, worked};
+use super::{Wages, cents_clause, in_formula, worked};
 use crate::decimal::Decimal;
 use crate::engine::{
     Arg, Result, Step, d, derived_result, flag, int, precise, py_min, refuse, scope, step,
@@ -72,7 +73,7 @@ const HARMONISED: [&str; 7] = [
 const VIC: Act = Act {
     name: "Payroll Tax Act 2007 (Vic)",
     sections: HARMONISED,
-    deduction: "Payroll Tax Act 2007 (Vic) Sch 1 cl 7A (authorised version 041, read 24 November 2026): the lesser of the tapered deduction and GTW / (GTW + GIW) x TA, worked on the group's taxable and interstate wages",
+    deduction: "Payroll Tax Act 2007 (Vic) Sch 1 cl 7A (authorised version 041, read 24 November 2026): the lesser of the tapered deduction and GTW / (GTW + GIW) x TA, worked on the group's taxable and interstate wages, an amount a formula gives, so its cents are dropped (Sch 2 cl 23)",
     claim: "Payroll Tax Act 2007 (Vic) Sch 1 cl 9A(3) and 9B(3): only the designated group employer deducts the deductible amount ([TW - D] x R); each other member pays TW x R (cl 9A(4), 9B(4))",
     none: "Payroll Tax Act 2007 (Vic) Sch 1 Pt 4 cl 12: with no designated group employer each member pays TW x R, so no member deducts",
     nil: "Payroll Tax Act 2007 (Vic) Sch 1 cl 8 (authorised version 041, read 30 November 2026): the group's taxable and interstate wages are not more than the group threshold amount (TA x C / FY, TA $1,000,000), so no member is liable to pay payroll tax for the year",
@@ -89,7 +90,7 @@ const QLD: Act = Act {
         "s 74",
         "s 75",
     ],
-    deduction: "Payroll Tax Act 1971 (Qld) s 33, annual deduction for the DGE (current reprint, read 24 November 2026): K $1,300,000, falling by $1 for every $7 of the group's taxable and interstate wages above it, x TW / (TW + IW) of the relevant group employers",
+    deduction: "Payroll Tax Act 1971 (Qld) s 33, annual deduction for the DGE (current reprint, read 24 November 2026): K $1,300,000, falling by $1 for every $7 of the group's taxable and interstate wages above it, x TW / (TW + IW) of the relevant group employers, an amount a formula gives, so its cents are dropped (s 95)",
     claim: "Payroll Tax Act 1971 (Qld) s 33, annual payroll tax amount, and s 45: the DGE deducts up to its own annual wages; any more is the excess deduction",
     none: "Payroll Tax Act 1971 (Qld) ss 32 and 33 give the annual deduction to the DGE alone (the Queensland Revenue Office's 'Payroll tax deductions': 'only the designated group employer (DGE) can claim a deduction'), so with none no member deducts",
     nil: "",
@@ -115,7 +116,7 @@ const WA: Act = Act {
 const SA: Act = Act {
     name: "Payroll Tax Act 2009 (SA)",
     sections: HARMONISED,
-    deduction: "Payroll Tax Act 2009 (SA) Sch 1 cl 7 and cl 9(2) (version 31.3.2026, read 24 November 2026): GTW / (GTW + GIW) x EA, worked on the group's taxable and interstate wages",
+    deduction: "Payroll Tax Act 2009 (SA) Sch 1 cl 7 and cl 9(2) (version 31.3.2026, read 24 November 2026): GTW / (GTW + GIW) x EA, worked on the group's taxable and interstate wages. It is a term of cl 9(2)'s formula, not an amount of its own, so Sch 2 cl 21 drops the cents of the wages in it, not its own",
     claim: "Payroll Tax Act 2009 (SA) Sch 1 cl 9(2) and (3): only the designated group employer deducts; each other member pays TW x R",
     none: "",
     nil: "Payroll Tax Act 2009 (SA) Sch 1 cl 8 (version 31.3.2026, read 30 November 2026): the group's taxable and interstate wages are not more than the group threshold amount (TA x C / FY, TA $1,500,000), so no member is liable to pay payroll tax for the year",
@@ -302,31 +303,41 @@ fn summed(
 const GTW: &str = "The taxable wages paid or payable in the jurisdiction by the group's members (GTW), each member's as stated, in the order of persons";
 const GIW: &str = "The interstate wages paid or payable by the group's members (GIW), each member's as stated, in the order of persons";
 const GAW: &str = "The group's taxable and interstate wages together (GTW + GIW), on which each Act's group clause works the deduction";
-const NO_WAGES: &str = "The group pays no taxable or interstate wages, so there is no deduction";
+const NO_WAGES: &str = "The group pays no taxable or interstate wages, or none of $1 or more where the Act drops cents, so there is no deduction";
+
+/// A group's total `terms`, as `place`'s formulas take it: where its Act drops
+/// cents, the step cites the provision.
+fn total_step(
+    place: &str,
+    (id, authority): (&'static str, &'static str),
+    terms: &str,
+    total: &Decimal,
+) -> Result<Step> {
+    let value = in_formula(place, total)?;
+    Ok(match cents_clause(place) {
+        Some(clause) if !value.equals(total)? => {
+            step(id, clause, &format!("floor({terms})"), &[], value)
+        }
+        _ => step(id, authority, terms, &[], value),
+    })
+}
 
 /// The group's taxable, interstate and Australian wages.
-fn wage_steps(f: &Facts, members: &[usize]) -> Result<(Vec<Step>, Wages)> {
+fn wage_steps(place: &str, f: &Facts, members: &[usize]) -> Result<(Vec<Step>, Wages)> {
     let (taxable_terms, gtw) = summed(f, members, |p| &p.taxable)?;
     let (interstate_terms, giw) = summed(f, members, |p| &p.interstate)?;
-    let australian = gtw.add(&giw)?;
-    let steps = vec![
-        step("taxable_wages", GTW, &taxable_terms, &[], gtw.clone()),
-        step("interstate_wages", GIW, &interstate_terms, &[], giw.clone()),
-        step(
-            "australian_wages",
-            GAW,
-            "taxable_wages + interstate_wages",
-            &[&gtw, &giw],
-            australian.clone(),
-        ),
-    ];
-    Ok((
-        steps,
-        Wages {
-            taxable: gtw,
-            australian,
-        },
-    ))
+    let taxable = total_step(place, ("taxable_wages", GTW), &taxable_terms, &gtw)?;
+    let interstate = total_step(place, ("interstate_wages", GIW), &interstate_terms, &giw)?;
+    let wages = Wages::of(place, gtw.clone(), gtw.add(&giw)?)?;
+    let operands = [&taxable.value, &interstate.value];
+    let australian = step(
+        "australian_wages",
+        GAW,
+        "taxable_wages + interstate_wages",
+        &operands,
+        wages.australian.clone(),
+    );
+    Ok((vec![taxable, interstate, australian], wages))
 }
 
 /// The group's wages, the deduction worked on them and the group deduction,
@@ -339,7 +350,7 @@ fn group_steps(
     members: &[usize],
     claims: bool,
 ) -> Result<(Table, bool)> {
-    let (mut steps, wages) = wage_steps(f, members)?;
+    let (mut steps, wages) = wage_steps(place, f, members)?;
     let floored = claims && !act.nil.is_empty();
     if wages.australian.is_zero() {
         steps.push(step("group_deduction", NO_WAGES, "0", &[], int(0)));
@@ -351,13 +362,14 @@ fn group_steps(
         .next()
         .expect("each jurisdiction starts with its deduction");
     // Below the threshold each annual deduction is the threshold itself, except
-    // South Australia's, which is EA ($600,000) under TA ($1,500,000).
+    // South Australia's, which is EA ($600,000) under TA ($1,500,000). The
+    // clause is not a formula, so it tests the wages as paid.
     let threshold = if place == "sa" {
         d(super::SA_THRESHOLD)
     } else {
         base.value.clone()
     };
-    let under = !wages.australian.gt(&threshold)?;
+    let under = !wages.stated[1].gt(&threshold)?;
     steps.push(base);
     if floored && under {
         steps.push(step("group_deduction", act.nil, "0", &[], int(0)));
@@ -476,7 +488,8 @@ fn claim_steps(
 ) -> Result<(Vec<Step>, Vec<Value>)> {
     let own = &f.persons[dge].taxable;
     if place != "qld" {
-        return below(own, deduction).map(|()| (Vec::new(), Vec::new()));
+        let own = in_formula(place, own)?;
+        return below(&own, deduction).map(|()| (Vec::new(), Vec::new()));
     }
     let claimed = py_min(deduction.clone(), own.clone())?;
     let excess = deduction.sub(&claimed)?;

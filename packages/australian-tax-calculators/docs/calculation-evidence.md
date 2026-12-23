@@ -3252,8 +3252,46 @@ published 17 November 2026, whose cases these tests also hold.
 The worksheet works each amount as its formula reads, to 40 digits, and rounds
 each step to the cent, an exact half cent up. RevenueWA rounds the deduction in
 its 2 interstate examples to the dollar, so its published tax is 1 and 3 cents
-lower than the worksheet's. The Queensland Revenue Office gives its deduction to the dollar
-($932,460); the worksheet's is $932,459.64.
+lower than the worksheet's.
+
+Three Acts disregard the cents of an amount in a formula: the Payroll Tax Act 2007
+(Vic) Sch 2 cl 23, the Payroll Tax Act 1971 (Qld) s 95 and the Payroll Tax Act
+2009 (SA) Sch 2 cl 21, each read on 24 December 2026 in the version named above.
+The Victorian and South Australian clauses cover a proportion of 2 amounts and
+an amount under a formula; Queensland's also covers a reduction by a fixed sum
+for each fixed sum. The New South Wales, Western Australian, Tasmanian, ACT and
+Northern Territory Acts have no such rule, so their cents stay.
+
+Disregarded cents are dropped, never rounded up:
+
+- An amount in a formula. The taxable wages and the interstate wages each lose
+  their cents. South Australia's rate is set by the total annualised relevant
+  wages, themselves an amount under a formula (Sch 1 cl 5(3)), so $1,500,000.99
+  of wages is taxed nothing.
+- An amount a formula gives, where another formula or step takes it: Victoria's
+  deduction (ND) and surcharges (Sch 1 cl 5) and Queensland's annual deduction
+  and levies (ss 29 and 43I). South Australia's deduction is a term of the tax
+  formula in Sch 1 cl 5(1), not an amount of its own, so its cents stay.
+- Not an amount the Act takes in words. Queensland's s 29(1) applies the rate
+  to the annual wages less the annual deduction, so the cents of those wages
+  and of the tax stay: $1,300,000.99 of wages, all in Queensland, is taxed
+  $0.05. A test of the wages against a threshold (Vic Sch 1 cl 5's $10 million
+  and $100 million, Qld s 10(2)) and a year's reconciliation (s 83; Qld ss 30,
+  31, 43J and 43K) are not formulas either.
+
+The payroll tax itself keeps its cents in Victoria and South Australia because
+each revenue office's worked examples do. RevenueSA's '2026-27 Guide to
+Legislation - Payroll Tax' works ($40,000 - $12,500) x 4.95% = $1,361.25 and
+($65,000 - $20,000) x 4.95% = $2,227.50. The State Revenue Office Victoria's
+'Interstate wages and nexus provisions' (updated 22 October 2026) works a tax
+of $404.17 and, for a group, $592.78. Both were read on 24 December 2026.
+RevenueSA's 'How is payroll tax calculated?' drops cents as cl 21 does: $1,000,000 /
+211 x 365 is $1,729,857.82, given as $1,729,857.
+
+The Queensland Revenue Office rounds the deduction in its annual example to
+$932,460. The formula gives $932,459.64, whose cents s 95 drops, so the
+worksheet's deduction is $932,459 and the tax 5 cents more than on the office's
+figure, $20,155.68 against $20,155.63.
 
 For Tasmania, the worksheet rounds the tax at each rate to the cent before
 adding. On $2,400,000.21 of Tasmanian wages out of $3,000,000 in Australia, the
@@ -3268,9 +3306,9 @@ and refusals beside them.
 | --- | --- | --- |
 | $1,500,000 of NSW wages, all in NSW | Revenue NSW: taxed on $300,000 | $16,350.00 |
 | $900,000 of NSW wages in $3,000,000 Australian wages | Revenue NSW: a threshold of $360,000 | $540,000.00 taxed, $29,430.00 |
-| $80 million in Victoria of $150 million | SRO surcharges example 2: thresholds of $5,333,333.33 and $53,333,333.33 | $3,880,000.00 tax, $506,666.67 each surcharge, $4,893,333.34 in all |
+| $80 million in Victoria of $150 million | SRO surcharges example 2: thresholds of $5,333,333.33 and $53,333,333.33 | $3,880,000.00 tax, $506,666.00 each surcharge ($506,666.67 before Sch 2 cl 23), $4,893,332.00 in all |
 | $4,200,000 in Victoria, and the same for a regional employer | Worked by hand from Sch 1 cl 1: $1,000,000 - $1,200,000 x 0.5 | $400,000.00 deduction, $184,300.00 and $46,075.00 |
-| $1,356,789 in Queensland of $1,789,776 | QRO 'Payroll tax deductions': $932,460 to the dollar | $932,459.64 deduction, $20,155.64 |
+| $1,356,789 in Queensland of $1,789,776 | QRO 'Payroll tax deductions': $932,460, rounded; s 95 drops the cents of $932,459.64 | $932,459.00 deduction, $20,155.68 |
 | $1,104,000 in Western Australia | RevenueWA: $6,600 | $984,000.00 deduction, $6,600.00 |
 | $500,000 in South Australia of $2,000,000 | RevenueSA: a deduction of $150,000 | $17,325.00 |
 | $800,000 in South Australia of $1,600,000 | RevenueSA: $300,000; Sch 1 cl 5(2)(a): 2.475% | $12,375.00 |
@@ -3278,7 +3316,22 @@ and refusals beside them.
 | $2,400,000 in Tasmania of $3,000,000 | SRO Tasmania example 2: $72,800 | $72,800.00 |
 | $3,000,000 in the ACT | Worked by hand: ($3,000,000 - $1,750,000) x 6.75% | $84,375.00 |
 | $3,000,000 in the Northern Territory | Worked by hand from Sch 1 cl 3: $2,500,000 - $500,000 / 2 | $2,250,000.00 deduction, $41,250.00 |
-| $1,051,500 in Victoria of $4,850,000 | Worked in exact fractions from Sch 1 cl 1 | $50,209.13 (from $50,209.125) |
+| $1,051,500 in Victoria of $4,850,000 | Worked in exact fractions from Sch 1 cl 5: a deduction of $16,260.31, without its cents | $50,209.14 |
+
+`tests/payroll_tax_cents.rs` holds these cases, each worked from the Act in
+exact fractions apart from the crate, and 33 results on wages with cents in the
+5 other jurisdictions:
+
+| Wages for the year | Deduction | Payroll tax |
+| --- | --- | --- |
+| $2,000,000.99 in South Australia | $600,000.00 | $69,300.00 |
+| $1,600,000.99 in South Australia | $600,000.00 | $24,750.00 at 2.475% |
+| $1,500,000.99 in South Australia | $600,000.00 | nil |
+| $2,000,000.99 in South Australia of $3,000,000.99 | $400,000.00 | $79,200.00 |
+| $2,000,000.99 in Victoria of $2,900,000.99 | $689,655.00 | $63,551.73 |
+| $1,000,000.99 in Victoria | $1,000,000.00 | nil |
+| $2,000,000.99 in Queensland | $1,200,000.00 | $38,000.05 |
+| $6,500,000.99 in Queensland | $557,142.00 | $294,171.52 at 4.95% |
 
 ## Payroll tax group
 
@@ -3331,6 +3384,14 @@ Sch 1 cl 1; NSW, SA, Tas and NT Sch 1 cl 7; ACT Sch 1 s 1.7; Qld s 33; WA
 s 17(2)), so a member's omitted `interstate_wages` is refused as
 `payroll_tax_group.fact_invalid`, never taken as nil.
 
+In Victoria, Queensland and South Australia the group's taxable and interstate
+wages each lose their cents once totalled, and Victoria's and Queensland's
+group deduction loses its own, as an amount a formula gives (see
+[payroll tax](#payroll-tax)). South Australia's is the term GTW / (GTW + GIW) x
+EA of the formula in Sch 1 cl 9(2), so its own cents stay. The threshold
+test (Vic and SA Sch 1 cl 8) is not a formula and takes the wages as paid.
+Queensland's excess deduction is a difference in words (s 45).
+
 | Case | Source | Result |
 |---|---|---|
 | 80% x 70% = 56% groups; x 40% = 22.4% does not | Payroll Tax Act 2007 (Vic) s 77(5) | B grouped, C not |
@@ -3338,7 +3399,8 @@ s 17(2)), so a member's omitted `interstate_wages` is refused as
 | Ian controls A, A controls Partnership B | SRO Victoria, 'Grouping' | A, B (and C) grouped; Ian not |
 | Lucy, object of a discretionary trust whose trustee holds 80% of Trading Co | SRO Victoria, 'Grouping' | Trading Co and Lucy's café grouped |
 | $2,000,000, $4,000,000 and $2,000,000 of $4,000,000 in Victoria | Sch 1 cl 7A | $1,000,000; $500,000; $250,000 |
-| $1,000,000 (DGE) and $400,000 in Queensland | s 33, ss 45 and 48(2); QRO | $1,285,714.29; DGE $1,000,000; B $285,714.29 |
+| $1,000,000 (DGE) and $400,000 in Queensland | s 33, ss 45 and 48(2), s 95; QRO | $1,285,714; DGE $1,000,000; B $285,714 |
+| $2,500,001.98 of $3,500,002.97 in Victoria, Queensland and South Australia | Vic Sch 1 cl 7A and Sch 2 cl 23; Qld ss 33 and 95; SA Sch 1 cl 9(2) and Sch 2 cl 21 | $535,713.00; $704,081.00; $428,571.48 |
 | $800,000 and $700,000 in Western Australia | s 17(3A) | $923,076.92, with or without a DGE |
 | $1,800,000 in South Australia; $2,500,000 in the ACT | SA Sch 1 cl 9(2); ACT Sch 1 s 1.9(2) | $600,000; $1,750,000 |
 | $3,000,000 of $4,000,000 in New South Wales | NSW Sch 1 cl 9(2) | $900,000 |
@@ -3413,24 +3475,51 @@ difference is treated, so a nomination above the month's wages is refused.
 The annual refund is reduced by `other_refunds` where s 83(4) (s 83(5) in the
 ACT) so provides.
 
-`tests/payroll_tax_monthly.rs` and the reconciliation tests in
-`tests/payroll_tax.rs` hold these cases:
+In Victoria, Queensland and South Australia the month's taxable wages and the
+year's estimates lose their cents before a formula takes them, and what each
+formula gives loses its own (see [payroll tax](#payroll-tax)): Victoria's
+deduction and surcharges (Sch 2 cll 4, 5 and 6(3)), Queensland's periodic
+deductions, levy thresholds and levies (ss 17, 43C to 43F) and South Australia's
+deduction (Sch 2 cl 6(3)). Queensland's formulas take the estimated taxable and
+interstate wages as 1 total, whose cents go once. Queensland's s 20(1) takes the
+deduction from the wages in words, so the cents of those wages, and of a
+deduction stated under s 21, stay. Whether a Victorian month bears a surcharge
+turns on the wages as stated (Sch 2 cl 4). These differ from an office's
+published figure:
+
+- The State Revenue Office Victoria's 'Interstate wages and nexus provisions'
+  keeps the cents of the deduction as well as the tax: $83,333 x $600,000 /
+  $1,200,000 = $41,666.50 and ($50,000 - $41,666.50) x 4.85% = $404.17. The
+  deduction is an amount under the formula in cl 6(3), so cl 23 drops its cents:
+  $41,666, and $404.20. The example with a third of the wages in Victoria gives
+  $27,777 and $592.82 in place of $27,777.67 and $592.78.
+- The Queensland Revenue Office rounds its fixed periodic deduction example to
+  $27,373; s 95 drops the cents of $27,372.63. Its 'Calculating the mental
+  health levy' drops them as the Act does: thresholds of $208,333 and
+  $2,083,333 and levies of $6,979 and $4,583, which the worksheet gives.
+
+`tests/payroll_tax_monthly.rs`, `tests/payroll_tax_cents.rs` and the
+reconciliation tests in `tests/payroll_tax.rs` hold these cases:
 
 | Case | Source | Worksheet |
 | --- | --- | --- |
-| $158,521 in a Queensland month | QRO 'Payroll tax deductions': actual periodic deduction $101,163 | $101,163.29 deduction, $2,724.49 at 4.75% |
-| $387,524 of $1,500,000 estimated in Queensland | QRO: fixed periodic deduction $27,373 | $27,372.63 |
+| $158,521 in a Queensland month | QRO 'Payroll tax deductions': actual periodic deduction $101,163 | $101,163.00 deduction, $2,724.51 at 4.75% |
+| $387,524 of $1,500,000 estimated in Queensland | QRO: fixed periodic deduction $27,373, rounded; s 95 drops the cents of $27,372.63 | $27,372.00 |
+| $3,000,000 in Queensland, $20 million of $80 million estimated | QRO 'Calculating the mental health levy': $6,979 and $4,583 | $6,979.00 and $4,583.00 |
+| $200,000.99 in Queensland, $2,400,000 estimated | Worked in exact fractions from ss 17, 20 and 95 | $95,237.00 deduction, $4,976.29 |
+| $200,000.99 in Victoria, $2,400,000 estimated | Worked in exact fractions from Sch 2 cll 4, 5 and 23 | $83,333.00 deduction, $5,658.35 |
+| $200,000.99 in South Australia, $2,000,000 and $1,000,000 interstate estimated | Worked in exact fractions from Sch 2 cll 5, 6 and 21 | $33,333.00 deduction, $8,250.02 |
 | $350,000 in a Victorian month, $4,200,000 estimated | Worked by hand from Sch 2 cl 5: $83,333 - $1,200,000 / 12 x 50% | $33,333.00 deduction, $15,358.35 |
-| $170,000 in Victoria, half the year's wages estimated interstate | Worked by hand from Sch 2 cl 6(3) | $20,833.17 deduction, $7,234.59 |
+| $170,000 in Victoria, half the year's wages estimated interstate | Worked by hand from Sch 2 cl 6(3): $20,833.17, without its cents | $20,833.00 deduction, $7,234.60 |
 | $300,000 in a Western Australian month | Worked by hand from ss 11 and 12: $83,333 - $216,667 / 6.5 | $49,999.62 deduction, $13,750.02 |
 | $140,000 in South Australia, $1,600,000 estimated | Worked by hand from Sch 2 cll 5 and 6: 2.475% | $2,227.50 |
 | $200,000 in Tasmania in July | Worked by hand from Sch 2 cll 2 and 3: $2,354,838.71 a year | $4,386.30 |
 | $300,000 in an ACT month | Worked by hand from Sch 2 s 2.2 and DI2026-151 | $10,406.25 at 6.75% |
 | $4,200,000 in Victoria for the year, $180,000 paid on returns | Worked by hand from s 83(2) | $4,300.00 payable |
 | $3,000,000 in the ACT for the year, $19.99 short | s 83(3): under $20 is determined to be $0 | $0.00 payable |
-| $1,635,804 in Victoria, $330,000 and $155,000 interstate estimated | Worked in exact fractions from Sch 2 cll 5 and 6(3) | $76,586.51 (from $76,586.505) |
-| $1,475,390 in Queensland, $40,000 and $32,000 interstate estimated | Worked in exact fractions from the fixed periodic deduction | $69,650.63 (from $69,650.625) |
-| $1,176,910 in South Australia, $900,000 and $1,800,000 interstate estimated | Worked in exact fractions from Sch 2 cll 5 and 6 | $57,432.05 (from $57,432.045) |
+| $1,635,804 in Victoria, $330,000 and $155,000 interstate estimated | Worked in exact fractions from Sch 2 cll 5 and 6(3): a deduction of $56,700.80, without its cents | $76,586.54 |
+| $1,475,390 in Queensland, $40,000 and $32,000 interstate estimated | Worked in exact fractions from the fixed periodic deduction, $68,306.67 without its cents | $69,650.66 |
+| $1,176,910 in South Australia, $900,000 and $1,800,000 interstate estimated | Worked in exact fractions from Sch 2 cll 5 and 6: a deduction of $16,666.67, without its cents | $57,432.08 |
 | $169,942.69 in the ACT, $528,000 and $768,000 interstate estimated | Worked in exact fractions from Sch 2 | $7,460.72 (from $7,460.715) |
 
 ## Transfer duty

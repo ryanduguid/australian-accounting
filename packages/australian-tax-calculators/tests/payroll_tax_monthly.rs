@@ -53,8 +53,8 @@ fn code(input: &Value) -> &'static str {
 }
 
 /// QRO 'Payroll tax deductions', 'Example—actual periodic deduction':
-/// $158,521 of monthly wages, $108,333 - $50,188 / 7 = $101,163 to the
-/// dollar (s 17). The levy's periodic threshold is $10 million / 12.
+/// $158,521 of monthly wages, $108,333 - $50,188 / 7 = $101,163 (s 17), its
+/// cents dropped (s 95). The levy's periodic threshold is $10 million / 12.
 #[test]
 fn queensland_actual_periodic_deduction_agrees_with_the_qro() {
     let r = tax(
@@ -64,16 +64,16 @@ fn queensland_actual_periodic_deduction_agrees_with_the_qro() {
     );
     assert_eq!(
         amounts(&r, MAIN),
-        ["101163.29", "57357.71", "2724.49", "2724.49"]
+        ["101163.00", "57358.00", "2724.51", "2724.51"]
     );
-    assert_eq!(r["amounts"]["primary_periodic_threshold"], "833333.33");
+    assert_eq!(r["amounts"]["primary_periodic_threshold"], "833333.00");
     assert_eq!(r["amounts"]["mental_health_levy_primary"], "0.00");
     assert_eq!(r["rates"]["rate"], "0.0475");
 }
 
 /// QRO, 'Example—fixed periodic deduction': $387,524 of $1,500,000
-/// estimated, $387,524 / $1,500,000 x ($108,333 - $2,381) = $27,373 to the
-/// dollar (s 17); a month with interstate wages takes it (s 20(2)(a)).
+/// estimated, $387,524 / $1,500,000 x ($108,333 - $2,381) = $27,373 (s 17).
+/// That is $27,372.63, whose cents s 95 drops, where the office rounds; a month with interstate wages takes it (s 20(2)(a)).
 #[test]
 fn queensland_fixed_periodic_deduction_agrees_with_the_qro() {
     let r = tax(
@@ -83,7 +83,7 @@ fn queensland_fixed_periodic_deduction_agrees_with_the_qro() {
     );
     assert_eq!(
         amounts(&r, MAIN),
-        ["27372.63", "4921.37", "233.77", "233.77"]
+        ["27372.00", "4922.00", "233.80", "233.80"]
     );
     // A previous interstate wage payer takes it in a month of local wages too.
     let mut v = input(
@@ -92,7 +92,7 @@ fn queensland_fixed_periodic_deduction_agrees_with_the_qro() {
         ["32294.00", "0.00", "387524.00", "1112476.00"],
     );
     v["previous_interstate_wage_payer"] = json!(true);
-    assert_eq!(run(&v)["amounts"]["deduction"], "27372.63");
+    assert_eq!(run(&v)["amounts"]["deduction"], "27372.00");
 }
 
 /// Worked by hand from ss 10(2), 17 and 43C to 43F: $6 million in a month
@@ -116,9 +116,9 @@ fn queensland_rate_and_levy_in_a_large_month() {
                 "total"
             ]
         ),
-        ["0.00", "297000.00", "12916.67", "0.00", "309916.67"]
+        ["0.00", "297000.00", "12916.00", "0.00", "309916.00"]
     );
-    assert_eq!(r["amounts"]["additional_periodic_threshold"], "8333333.33");
+    assert_eq!(r["amounts"]["additional_periodic_threshold"], "8333333.00");
     // $541,666 of wages in the month keeps 4.75%; a cent more takes 4.95%.
     let at = |w: &str| tax("qld", "2026-09", [w, "0.00", "6500000.00", "0.00"]);
     assert_eq!(at("541666.00")["rates"]["rate"], "0.0475");
@@ -164,7 +164,7 @@ fn victoria_surcharges_on_a_month_without_interstate_wages() {
     ];
     assert_eq!(
         amounts(&r, keys),
-        ["43650.00", "333.34", "333.34", "44316.68"]
+        ["43650.00", "333.00", "333.00", "44316.00"]
     );
     let big = tax(
         "vic",
@@ -188,7 +188,7 @@ fn victoria_surcharges_on_a_month_without_interstate_wages() {
 
 /// Worked by hand from Sch 2 cl 6(3): half the wages estimated in Victoria
 /// share BDA and the phase-out, $41,666.50 - $20,833.33 = $20,833.17,
-/// below the cl 5(1) cap of $83,333; cl 4(4) shares the surcharge
+/// whose cents cl 23 drops, below the cl 5(1) cap of $83,333; cl 4(4) shares the surcharge
 /// thresholds by the same estimate.
 #[test]
 fn victoria_shares_the_deduction_and_surcharge_by_the_estimate() {
@@ -199,7 +199,7 @@ fn victoria_shares_the_deduction_and_surcharge_by_the_estimate() {
     );
     assert_eq!(
         amounts(&r, ["clause_5_amount", "deduction", "payroll_tax"]),
-        ["83333.00", "20833.17", "7234.59"]
+        ["83333.00", "20833.00", "7234.60"]
     );
     let s = tax(
         "vic",
@@ -635,43 +635,43 @@ fn refuses_what_it_does_not_work() {
 
 /// A recurring share of the deduction, times the rate, can still end on an
 /// exact half cent, which rounds up: August 2026 with $50,000 of interstate
-/// wages. Victoria shares by 330/485, so the deduction is $56,700.80 and the
-/// tax $76,586.505; Queensland by 40/72, South Australia by 9/27 and the ACT
-/// by 528/1296.
+/// wages. The ACT shares by 528/1296. Victoria shares by 330/485, Queensland by
+/// 40/72 and South Australia by 9/27, but each drops the deduction's cents
+/// before the rate applies.
 #[test]
 fn a_half_cent_after_a_recurring_share_rounds_up() {
     for (place, [tw, etw, eiw], want) in [
         (
             "vic",
             ["1635804.00", "330000.00", "155000.00"],
-            ["56700.80", "76586.51"],
+            ["56700.00", "76586.54"],
         ),
         (
             "qld",
             ["1475390.00", "40000.00", "32000.00"],
-            ["68306.67", "69650.63"],
+            ["68306.00", "69650.66"],
         ),
         (
             "sa",
             ["1176910.00", "900000.00", "1800000.00"],
-            ["16666.67", "57432.05"],
+            ["16666.00", "57432.08"],
         ),
         (
             "act",
             ["169942.69", "528000.00", "768000.00"],
             ["59413.58", "7460.72"],
         ),
-        // The deduction itself: $633,193 x ($83,333 / $3,799,158 - ...) is
-        // $8,339.125 in Victoria, and $9,674.345 in Queensland.
+        // $633,193 x ($83,333 / $3,799,158 - ...) is $8,339.125 in Victoria,
+        // and the deduction is $9,674.345 in Queensland before its cents go.
         (
             "vic",
             ["100000.00", "633193.00", "3165965.00"],
-            ["8339.13", "4445.55"],
+            ["8339.00", "4445.56"],
         ),
         (
             "qld",
             ["100000.00", "3087343.02", "5145571.70"],
-            ["9674.35", "4290.47"],
+            ["9674.00", "4290.49"],
         ),
     ] {
         let r = tax(place, "2026-08", [tw, "50000.00", etw, eiw]);

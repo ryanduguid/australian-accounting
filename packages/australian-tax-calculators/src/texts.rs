@@ -6975,7 +6975,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "payroll_tax_monthly.estimate_invalid",
-        "estimated_taxable_wages is nil, and each Act shares the deduction or sets the rate on the year's estimates.",
+        "estimated_taxable_wages is nil, or under $1 in Victoria, Queensland or South Australia, whose formulas disregard cents, and each Act shares the deduction or sets the rate on the year's estimates.",
     ),
     (
         "payroll_tax_monthly.grouped",

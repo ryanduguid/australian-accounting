@@ -1,5 +1,30 @@
 # Changes
 
+## Unreleased
+
+### Fixed
+
+- `payroll-tax`, `payroll-tax-group` and `payroll-tax-monthly` drop the cents
+  that Victoria's, Queensland's and South Australia's Acts disregard in a
+  formula (Payroll Tax Act 2007 (Vic) Sch 2 cl 23, Payroll Tax Act 1971 (Qld)
+  s 95, Payroll Tax Act 2009 (SA) Sch 2 cl 21):
+  - Taxable, interstate and estimated wages count in whole dollars. South
+    Australian wages of $2,000,000.99 are taxed $69,300.00, and $1,500,000.99
+    nothing.
+  - Victoria's and Queensland's shared deductions, South Australia's monthly
+    deduction, Victoria's surcharges and Queensland's levies and levy
+    thresholds are in whole dollars. An answer can change on whole dollar
+    wages: $1,356,789 of $1,789,776 in Queensland has a deduction of $932,459
+    and tax of $20,155.68, and $80 million of $150 million in Victoria bears
+    surcharges of $506,666 each.
+  - The payroll tax keeps its cents, as in the revenue offices' examples. In
+    Queensland it also counts the cents of the wages above the deduction.
+  - Where wages have cents, a `whole_` amount and step shows each figure without
+    them and cites the provision.
+  - `payroll-tax-monthly` refuses a year's estimated taxable wages under $1 in
+    these 3 States.
+  - The other 5 jurisdictions' answers do not change.
+
 ## 2.3.4 - 2026-12-24
 
 ### Fixed

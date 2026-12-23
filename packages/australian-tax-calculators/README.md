@@ -3101,6 +3101,20 @@ Queensland adds the mental health levy, 0.25% of its share above $10 million
 and another 0.5% above $100 million. Each surcharge or levy is its own step,
 and `total` adds every amount to the cent. With no wages every step is nil.
 
+Victoria's, Queensland's and South Australia's Acts disregard the cents of an
+amount in a formula, so those worksheets drop them, never rounding up (Vic
+Sch 2 cl 23, Qld s 95, SA Sch 2 cl 21). The taxable wages and the interstate
+wages each lose their cents before a formula takes them: $2,000,000.99 counts
+as $2,000,000, and South Australian wages of $1,500,000.99 are taxed nothing.
+What a formula gives loses its cents too: Victoria's and Queensland's shared
+deduction and each surcharge or levy. South Australia's deduction is part of
+the tax formula itself, so its own cents stay. The payroll tax keeps its cents
+in every jurisdiction. In Queensland it also counts the cents of the wages
+above the deduction, as the Act takes 1 from the other in words, not in a
+formula. Where the wages have cents, `whole_taxable_wages` and
+`whole_australian_wages` show what was dropped and cite the provision. The
+other 5 jurisdictions' Acts have no such rule, so their cents stay.
+
 It refuses a member of a group, whose threshold, rate and any surcharge or
 levy are tested on the group's wages and only one member claims the deduction,
 and an employer that paid wages for only part of the year, whose threshold
@@ -3152,7 +3166,11 @@ bodies corporate), an entity and a corporation whose traced voting interest
 and smaller groups into larger ones. The group is formed again without any
 excluded person and its links; an exclusion of a related body corporate of
 another member is refused (in Queensland, of one outside the excluded set). The group's deduction is `payroll_tax`'s deduction for
-2026-27 worked on the group's taxable and interstate wages. Only the
+2026-27 worked on the group's taxable and interstate wages. In Victoria,
+Queensland and South Australia each of those totals loses its cents once the
+members' wages are added (Vic Sch 2 cl 23, Qld s 95, SA Sch 2 cl 21), and so
+does the group deduction in Victoria and Queensland; the test of whether the
+group is over the threshold takes the wages as paid. Only the
 designated group employer claims it; with none, no member does, except in
 Western Australia, where the Act gives it to the group. In Queensland a
 deduction above the employer's own wages is shared with the members in the
@@ -3192,7 +3210,8 @@ worked). It takes:
 
 - `jurisdiction` and `month` (`2026-07` to `2027-06`);
 - `taxable_wages` and `interstate_wages` paid or payable in the month;
-- `estimated_taxable_wages` (more than nil) and `estimated_interstate_wages`,
+- `estimated_taxable_wages` (more than nil; at least $1 in Victoria, Queensland
+  and South Australia) and `estimated_interstate_wages`,
   the employer's estimates for the year;
 - `group_member` and `employed_all_year`, flags that must be `false` and
   `true`;
@@ -3216,6 +3235,15 @@ worked). It takes:
 | Tasmania | The year's tax on the month's wages annualised by days, in the month's share of the year (Sch 2 cll 2 and 3) | Sch 1's 4% and 6.1% |
 | ACT | $145,833.33, shared by the estimate with interstate wages (Sch 2 ss 2.3 and 2.4; DI2026-151 s 5(b)) | DI2026-151 Table 2 by the month's total wages: 6.75% to 8.75% |
 | Northern Territory | The stated amount, at most $2,500,000 / 12 (Sch 2 cll 6 and 7) | 5.5% (s 7A(1)) |
+
+In Victoria, Queensland and South Australia the month's taxable wages and the
+year's estimates lose their cents before a formula takes them, and so does
+what each formula gives: the deduction, each surcharge or levy and
+Queensland's levy thresholds (Vic Sch 2 cl 23, Qld s 95, SA Sch 2 cl 21). A
+stated amount loses its cents where a formula takes it, which Queensland's
+stated deduction is not. The payroll tax keeps its cents, and in Queensland
+counts those of the wages above the deduction (s 20(1)). A
+`whole_` step shows each wage or estimate that had cents.
 
 Refused: a member of a group, an employer paying wages for only part of the
 year, June in Queensland (its last periodic return period, worked by the

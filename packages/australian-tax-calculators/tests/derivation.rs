@@ -717,6 +717,50 @@ fn cases() -> Vec<(&'static str, Value)> {
                    "group_member": false, "employed_all_year": true,
                    "year": "2026-27", "scope_confirmed": true}),
         ),
+        // The cents a formula disregards: South Australia's year, a Victorian
+        // and a Queensland month, a Victorian group and Queensland's levies on
+        // the year.
+        (
+            "payroll-tax",
+            json!({"jurisdiction": "sa", "taxable_wages": "1200000.99",
+                   "australian_wages": "1600000.98",
+                   "group_member": false, "employed_all_year": true,
+                   "year": "2026-27", "scope_confirmed": true}),
+        ),
+        (
+            "payroll-tax",
+            json!({"jurisdiction": "qld", "taxable_wages": "80000000.99",
+                   "australian_wages": "149999999.98",
+                   "group_member": false, "employed_all_year": true,
+                   "year": "2026-27", "scope_confirmed": true}),
+        ),
+        (
+            "payroll-tax-monthly",
+            json!({"jurisdiction": "vic", "month": "2026-11", "taxable_wages": "20000000.99",
+                   "interstate_wages": "1.99", "estimated_taxable_wages": "60000000.99",
+                   "estimated_interstate_wages": "61000000.99", "regional_employer": false,
+                   "group_member": false, "employed_all_year": true,
+                   "year": "2026-27", "scope_confirmed": true}),
+        ),
+        (
+            "payroll-tax-monthly",
+            json!({"jurisdiction": "qld", "month": "2026-11", "taxable_wages": "300000.99",
+                   "interstate_wages": "100000.99", "estimated_taxable_wages": "1000000.99",
+                   "estimated_interstate_wages": "2000000.99", "regional_employer": false,
+                   "group_member": false, "employed_all_year": true,
+                   "year": "2026-27", "scope_confirmed": true}),
+        ),
+        (
+            "payroll-tax-group",
+            json!({"jurisdiction": "vic", "employer": "A",
+                   "persons": [
+                       {"id": "A", "taxable_wages": "2000000.99", "interstate_wages": "1000000.99"},
+                       {"id": "B", "taxable_wages": "500000.99", "interstate_wages": "0.00"},
+                   ],
+                   "related_bodies_corporate": [["A", "B"]],
+                   "designated_group_employers": ["A"], "employed_all_year": true,
+                   "year": "2026-27", "scope_confirmed": true}),
+        ),
         (
             "payroll-tax-monthly",
             json!({"jurisdiction": "tas", "month": "2026-07", "taxable_wages": "200000.00",

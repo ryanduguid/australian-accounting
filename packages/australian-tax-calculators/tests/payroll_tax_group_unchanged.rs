@@ -13,7 +13,9 @@
 //! group employer under its threshold as New South Wales does: their results
 //! gained `members_liable`, and the 6 cases that changed (groups of $700,000
 //! and $900,000, refused before) left this file for
-//! `tests/payroll_tax_group.rs`. Every person here is fabricated.
+//! `tests/payroll_tax_group.rs`. On 24 December 2026 the 4 Queensland
+//! deductions with cents were reworked without them (Payroll Tax Act 1971 (Qld)
+//! s 95). Every person here is fabricated.
 use australian_tax_calculators::api;
 use serde_json::{Value, json};
 
