@@ -22,6 +22,7 @@ from aus_accounting_mcp import freshness, resources
 from aus_accounting_mcp.adapters import tax
 from aus_accounting_mcp.errors import InputError
 from aus_accounting_mcp.server import mcp
+from calculators_version import EXPECTED
 
 # Tools that read no bundled dated data: operator-configured folders, a fabricated
 # fixture, a fixed refusal, check-digit and format arithmetic, and this report itself.
@@ -81,7 +82,7 @@ def test_versions_come_from_installed_metadata() -> None:
         "version": importlib.metadata.version("aus-accounting-mcp"),
     }
     for dataset in report["datasets"]:
-        expected = (tax.CALCULATORS_VERSION if dataset["engine"] == tax.CALCULATORS
+        expected = (EXPECTED if dataset["engine"] == tax.CALCULATORS
                     else importlib.metadata.version(dataset["engine"]))
         assert dataset["engine_version"] == expected
 

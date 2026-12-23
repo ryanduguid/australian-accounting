@@ -275,6 +275,31 @@ fn result(
     }))
 }
 
+/// Warns where `date` is after the day `kind`'s sources were last read, as
+/// `page` may have changed since.
+#[cfg(feature = "full")]
+fn warn_after_read(out: &mut Value, kind: &str, date: &str, page: &str) {
+    let read = meta::source_review(kind).0;
+    if date > read {
+        let warnings = out["warnings"].as_array_mut().expect("warnings");
+        warnings.push(json!(format!(
+            "{date} is after {read}, when the rules were last read: check {page} for a change since, and do not use this result if a figure or rule it applies has changed."
+        )));
+    }
+}
+
+/// `given` where it is a YYYY-MM-DD date in income year `year`.
+#[cfg(feature = "full")]
+fn date_in_year<'a>(given: &'a Arg, year: &str) -> Option<&'a str> {
+    let start: i64 = year[..4].parse().ok()?;
+    let (first, last) = (format!("{start}-07-01"), format!("{}-06-30", start + 1));
+    let within = |t: &&str| first.as_str() <= *t && *t <= last.as_str();
+    given
+        .text()
+        .filter(|t| dates::parse(t).is_some())
+        .filter(within)
+}
+
 /// One amount and how it was worked out: the provision or ATO page that sets
 /// it, its formula, the formula on the operands the arithmetic used, and the
 /// unrounded value the amount is rendered from. The FBT steps cite the FBTAA as
@@ -7868,6 +7893,17 @@ pub fn periods(kind: &str) -> Value {
                 "start": format!("{}-04-01", ended - 1),
                 "end": format!("{year}-03-31"),
                 "arguments": { "year_ended": ended },
+            }));
+            continue;
+        }
+        // Victorian and New South Wales land taxes are for a calendar year.
+        if year.len() == 4 {
+            out.push(json!({
+                "id": year,
+                "basis": "calendar year",
+                "start": format!("{year}-01-01"),
+                "end": format!("{year}-12-31"),
+                "arguments": { "year": year },
             }));
             continue;
         }

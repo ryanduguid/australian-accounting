@@ -269,6 +269,45 @@ fn the_site_refusals_refuse_alike() {
     );
 }
 
+/// Revenue NSW's 2027 thresholds and the Victorian tables for 2024 to 2033:
+/// the land tax year from 1 January 2027 has the rates of the one to 31
+/// December 2026.
+#[test]
+fn the_2027_land_tax_year_has_the_2026_rates() {
+    let foreign = |place: &str, value: &str, extra: Value| {
+        with(
+            with(input(place, value), json!({"foreign_owner": true})),
+            extra,
+        )
+    };
+    let trust = json!({"trust_rates": true});
+    let cases = [
+        (input("nsw", "1075000"), "0.00"),
+        (input("nsw", "1200000"), "2100.00"),
+        (input("nsw", "6571000"), "88036.00"),
+        (with(input("nsw", "600000"), trust.clone()), "9600.00"),
+        (
+            foreign("nsw", "1200000", json!({"surcharge_value": "1200000"})),
+            "62100.00",
+        ),
+        (input("vic", "1200000"), "6450.00"),
+        (with(input("vic", "1000000"), trust), "8163.00"),
+        (foreign("vic", "1000000", json!({})), "44650.00"),
+    ];
+    for (given, want) in cases {
+        for year in ["2026", "2027"] {
+            let result = run(&with(given.clone(), json!({"year": year})));
+            assert_eq!(result["amounts"]["total"], want, "{year} {given}");
+            assert_eq!(result["period"], year);
+        }
+    }
+    let periods = api::evaluate("periods", &json!({"kind": "land_tax"})).unwrap();
+    let days = |i: usize| [&periods[i]["id"], &periods[i]["start"], &periods[i]["end"]];
+    assert_eq!(days(0), ["2026", "2026-01-01", "2026-12-31"]);
+    assert_eq!(days(1), ["2027", "2027-01-01", "2027-12-31"]);
+    assert_eq!(days(2), ["2026-27", "2026-07-01", "2027-06-30"]);
+}
+
 /// Revenue NSW: $500 on $1,100,000, the special trust's $9,600 on $600,000,
 /// and surcharge land tax examples 1 to 3 (5% of the residential land value).
 #[test]
@@ -467,7 +506,9 @@ fn refuses_other_places_years_and_rates() {
             "land_tax.jurisdiction_invalid",
         ),
         ("nsw", json!({"year": "2026-27"}), "period.unsupported"),
+        ("vic", json!({"year": "2028"}), "period.unsupported"),
         ("qld", json!({"year": "2026"}), "period.unsupported"),
+        ("qld", json!({"year": "2027"}), "period.unsupported"),
         ("qld", json!({"year": "2025-26"}), "period.unsupported"),
         (
             "tas",

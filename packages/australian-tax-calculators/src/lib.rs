@@ -9,6 +9,8 @@ pub mod api;
 mod charity;
 #[cfg(feature = "full")]
 mod contract_register;
+#[cfg(all(test, feature = "full"))]
+mod dated_worksheets;
 #[cfg(feature = "full")]
 mod dates;
 pub mod decimal;

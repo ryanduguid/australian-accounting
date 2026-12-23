@@ -42,7 +42,7 @@ entries are kept, with their ABN status, names and DGR entries, in another
 format.
 
 data/acnc-register.jsonl contains data from the ACNC Register of Australian
-charities of 22 November 2026, (c) Commonwealth of Australia (Australian
+charities of 21 December 2026, (c) Commonwealth of Australia (Australian
 Charities and Not-for-profits Commission), published at
 https://data.gov.au/data/dataset/acnc-register and licensed under Creative
 Commons Attribution 3.0 Australia, https://creativecommons.org/licenses/by/3.0/au/.

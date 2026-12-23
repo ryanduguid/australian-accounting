@@ -7,8 +7,8 @@
 //! test and repayment a 5-yearly review leads to, under the Help to Buy Act
 //! 2024 (compilation 1, 21 February 2025) and the Help to Buy Program
 //! Directions 2025 (F2025L00682, as made, in force from 14 June 2025 with no
-//! amendment), both read on 26 November 2026: ss 7, 8, 16, 17, 19, 21, 25, 34,
-//! 36, 37 and 43. The 2026-27 income thresholds, indexed under s 9, are
+//! amendment), both read again on 23 December 2026: ss 7, 8, 16, 17, 19, 21,
+//! 25, 34, 36, 37 and 43. The 2026-27 income thresholds, indexed under s 9, are
 //! Housing Australia's published amounts (firsthomebuyers.gov.au, 'Help to
 //! Buy income and threshold updates 2026-27', read the same day). Housing
 //! Australia's own judgements (financial capacity, s 20; the agreed
@@ -17,13 +17,19 @@
 use serde_json::{Value, json};
 
 use super::stated;
-use super::{Arg, Result, flag, int, money, refuse, result, scope, whole_dollars};
-use crate::dates;
+use super::{
+    Arg, Result, date_in_year, flag, int, money, refuse, result, scope, warn_after_read,
+    whole_dollars,
+};
 use crate::decimal::{Decimal, Rounding};
 
 const KIND: &str = "help_to_buy";
 const REVIEW: &str = "help_to_buy_review";
-const LAST: &str = "2026-11-26";
+/// The day applications opened (firsthomebuyers.gov.au, read on 23 December
+/// 2026: 'Applications open Friday, 5 December 2025').
+const OPENED: &str = "2025-12-05";
+/// The pages a change to the caps or thresholds would show on.
+const PAGE: &str = "Housing Australia's 'Help to Buy income and threshold updates' page and the Help to Buy Program Directions 2025";
 
 /// Section 7 price caps: (code, area, cap).
 const CAPS: [(&str, &str, i64); 16] = [
@@ -199,19 +205,13 @@ fn percentage(given: &Arg, name: &str) -> Result<Decimal> {
 }
 
 fn application_date(given: &Arg, year: &str) -> Result<String> {
-    let start: i64 = year[..4].parse().unwrap_or_default();
-    let (first, last) = (format!("{start}-07-01"), format!("{}-06-30", start + 1));
-    match given.text().filter(|t| dates::parse(t).is_some()) {
-        Some(t) if first.as_str() <= t && t <= last.as_str() && t <= LAST => Ok(t.to_owned()),
-        Some(t) if first.as_str() <= t && t <= last.as_str() => refuse(
-            "help_to_buy.date_uncovered",
-            format!(
-                "Not computed: {t} is after 26 November 2026, the day the price caps and thresholds were read."
-            ),
-        ),
+    match date_in_year(given, year) {
+        Some(t) if t >= OPENED => Ok(t.to_owned()),
         _ => refuse(
             "help_to_buy.date_invalid",
-            format!("application_date must be a YYYY-MM-DD date in {year}."),
+            format!(
+                "application_date must be a YYYY-MM-DD date in {year}, from 5 December 2025, when applications opened."
+            ),
         ),
     }
 }
@@ -357,10 +357,11 @@ pub fn help_to_buy(args: &HelpToBuyArgs) -> Result<Value> {
     out["area_code"] = json!(code);
     out["property"] = json!(if new_home { "new" } else { "existing" });
     out["applicants"] = json!(who);
-    out["application_date"] = json!(date);
+    out["application_date"] = json!(&date);
     out["share_percentage"] = json!(agreed.to_string());
     out["share_percentage_if_increased"] = json!(worked.increased.map(|p| p.to_string()));
     set_conditions(&mut out, &tests);
+    warn_after_read(&mut out, KIND, &date, PAGE);
     Ok(out)
 }
 

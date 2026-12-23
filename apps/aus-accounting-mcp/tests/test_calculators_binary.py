@@ -22,6 +22,7 @@ from aus_accounting_mcp import freshness, resources
 from aus_accounting_mcp.adapters import tax
 from aus_accounting_mcp.errors import InputError
 from aus_accounting_mcp.server import mcp
+from calculators_version import EXPECTED
 
 GST = {"kind": "gst", "scope_confirmed": True, "year": "2025-26",
        "amount": "1100", "gst_inclusive": True}
@@ -50,12 +51,12 @@ def test_the_variable_is_used_before_path(monkeypatch, tmp_path) -> None:
     assert REAL, "the suite needs the calculators executable on PATH or in the variable"
     monkeypatch.setenv("PATH", str(tmp_path))
     monkeypatch.setenv(tax.BINARY_VARIABLE, REAL)
-    assert _gst()["engine_version"] == tax.CALCULATORS_VERSION
+    assert _gst()["engine_version"] == EXPECTED
     monkeypatch.delenv(tax.BINARY_VARIABLE)
     monkeypatch.setattr(tax, "_installed_files", list)
     monkeypatch.setenv("PATH", str(Path(REAL).parent))
     assert _gst()["amounts"]["gst"] == "100.00"
-    assert tax.reported_version() == tax.CALCULATORS_VERSION
+    assert tax.reported_version() == EXPECTED
 
 
 def _install(monkeypatch, tmp_path, binary: Path) -> None:

@@ -89,7 +89,8 @@
     "2025-26": {"payment_date": "2025-09-01", "date_of_birth": "1963-03-01"}
   },
   "land_tax": {
-    "2026": {"jurisdiction": "nsw"}
+    "2026": {"jurisdiction": "nsw"},
+    "2027": {"jurisdiction": "nsw"}
   },
   "portable_lsl_levy": {
     "2023-24": {"reporting_month": "2023-10"},
@@ -359,7 +360,7 @@
     "2025-26": {"super_base": "40000"}
   },
   "help_to_buy": {
-    "2025-26": {"application_date": "2025-08-03"}
+    "2025-26": {"application_date": "2026-02-03"}
   },
   "home_guarantee": {
     "2025-26": {"issue_date": "2025-11-03", "loan_amount": "720000.00"}

@@ -24,7 +24,7 @@ pub const UNPUBLISHED_2027_28: &[(&str, &str)] = &[("payg_withholding", WITHHOLD
 pub const SCOPES: &[(&str, &str)] = &[
     (
         "vic_property_taxes",
-        "One Victorian tax on land for the 2025 or 2026 tax year, on values the operator states: vacant residential land tax on one parcel of residential land that met the classification and vacancy conditions of Land Tax Act 2005 (Vic) ss 34B and 34C as in force for that tax year, is not exempt and is not in an alpine resort as defined for that year (including Sch 3 cl 23), as the tax on the parcel for its liable assessed owner (not a deemed owner's personal liability, s 34E); the commercial and industrial property tax on land that entered the tax reform scheme on a stated date, with the earliest tax year it could be taxed if it then meets every condition of s 3; or windfall gains tax on one WGT event that took effect in that year and is not a rezoning excluded by Windfall Gains Tax Act 2021 (Vic) s 3 or a Gazette declaration, with no exemption under ss 37 to 40A or waiver under s 41, on every title rezoned by that one event owned by one assessment unit (one owner, the same joint owners, one trust or a complete group) whose grouping and capacity are already settled under ss 17 to 25. Excluded: separate occupancy valuations (s 14), land not separately valued (s 15), residential land of more than 2 hectares (s 37(2)) and events with a correcting component (s 38(3A)). Values are the Valuer-General's; deferral, interest and apportionment of the tax to titles (s 16(2)) are not worked.",
+        "One Victorian tax on land for the 2025, 2026 or 2027 tax year, on values the operator states: vacant residential land tax on one parcel of residential land that met the classification and vacancy conditions of Land Tax Act 2005 (Vic) ss 34B and 34C as in force for that tax year, is not exempt and is not in an alpine resort as defined for that year (including Sch 3 cl 23), as the tax on the parcel for its liable assessed owner (not a deemed owner's personal liability, s 34E); the commercial and industrial property tax on land that entered the tax reform scheme on a stated date, with the earliest tax year it could be taxed if it then meets every condition of s 3; or windfall gains tax on one WGT event that took effect in that year and is not a rezoning excluded by Windfall Gains Tax Act 2021 (Vic) s 3 or a Gazette declaration, with no exemption under ss 37 to 40A or waiver under s 41, on every title rezoned by that one event owned by one assessment unit (one owner, the same joint owners, one trust or a complete group) whose grouping and capacity are already settled under ss 17 to 25. Excluded: separate occupancy valuations (s 14), land not separately valued (s 15), residential land of more than 2 hectares (s 37(2)) and events with a correcting component (s 38(3A)). Values are the Valuer-General's; deferral, interest and apportionment of the tax to titles (s 16(2)) are not worked.",
     ),
     (
         "motor_vehicle_duty",
@@ -36,7 +36,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     (
         "alcohol_excise",
-        "Excise duty on beer, spirits and other excisable beverages manufactured in Australia and entered for home consumption from 1 July 2022 to 31 January 2027, in one financial year from 2022-23 to 2026-27, at the substituted rate the Commissioner published for the day (Excise Tariff Act 1921 Schedule items 1 to 3, s 6A), with the remission for alcohol manufacturers under its yearly cap and the refund of duty paid where it was available (Excise Regulation 2015 Sch 1 cl 2(1) item 10). The operator establishes each line's product, dutiable volume and strength at 20 degrees Celsius under the measurement determinations, container and entry day, and the remission conditions other than the cap. Excludes licences, approvals and the free subitems 3.5 to 3.8, quotas in a declared period, other remissions, refunds and drawbacks, imported goods (customs duty), wine (wine equalisation tax), tobacco and fuel.",
+        "Excise duty on beer, spirits and other excisable beverages manufactured in Australia and entered for home consumption from 1 July 2022 to 31 January 2027 (draught beer, subitems 1.2, 1.6 and 1.11, to 30 June 2027, as s 6L freezes its rates until August 2027), in one financial year from 2022-23 to 2026-27, at the substituted rate the Commissioner published for the day (Excise Tariff Act 1921 Schedule items 1 to 3, s 6A), with the remission for alcohol manufacturers under its yearly cap and the refund of duty paid where it was available (Excise Regulation 2015 Sch 1 cl 2(1) item 10). The operator establishes each line's product, dutiable volume and strength at 20 degrees Celsius under the measurement determinations, container and entry day, and the remission conditions other than the cap. Excludes licences, approvals and the free subitems 3.5 to 3.8, quotas in a declared period, other remissions, refunds and drawbacks, imported goods (customs duty), wine (wine equalisation tax), tobacco and fuel.",
     ),
     (
         "asic_fees",
@@ -84,7 +84,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     (
         "foreign_purchaser_surcharge",
-        "The foreign purchaser duty surcharge on one buyer's share of one property, for a transaction from 1 July 2026 to 30 June 2027, and the foreign or absentee owner land tax surcharge for a full land tax year (2026 in New South Wales and Victoria, 2026-27 in Queensland, Tasmania and the ACT), in one of the 8 states and territories, at the rates in force when read on 24 November 2026. The operator establishes whether the buyer is a foreign person (or foreign corporation or trust) under the jurisdiction's duty surcharge test and whether the owner is a foreign person or absentee under its land tax surcharge test, what is residential or primary production property, and the values. Duty surcharges: New South Wales 9% (Duties Act 1997 s 104U), Victoria 8% (Duties Act 2000 s 28A), Queensland 8% (Duties Act 2001 s 244), Western Australia 7% (Duties Act 2008 s 205O), South Australia 7% (Stamp Duties Act 1923 s 72) and Tasmania 8%, or 1.5% on primary production property (Duties Act 2001 ss 30C and 30E), of the share's dutiable value; none in the ACT or the Northern Territory. Land tax surcharges: New South Wales 5% of the foreign owner's share of the residential land's value; Victoria 4% of the whole taxable value from $50,000 (the absentee owner rates less the general rates); Queensland 3.0c for each $1 more than $349,999 from $350,000; Tasmania 2% of the foreign-owned residential land, rounded to 10 cents (Land Tax Rating Act 2000 s 7), on land acquired by a foreign person, or held by a company or trust that became foreign, on or after 1 July 2022; the ACT 0.75% of the AUV; none in Western Australia, South Australia or the Northern Territory. New South Wales, Tasmania and the ACT charge the land tax surcharge on residential land only. Amounts are worked exactly and shown to the cent, half up. Refuses a trust that is a foreign owner in Victoria, whose absentee surcharge turns on its beneficiaries' interests (Land Tax Act 2005 s 46IA). Excludes who is foreign or absentee, exemptions, refunds and the Commissioners' discretions; the general duty and land tax (see transfer-duty and land-tax); Tasmania's lower rates for agreements made before 1 April 2020 (Duties Act 2001 ss 30C(2A) and 30E(2A)); surcharge charged or reassessed after a buyer becomes foreign or the use changes (Stamp Duties Act 1923 (SA) s 72(7), Duties Act 2001 (Tas) ss 30D and 30F); the ACT's quarterly surcharge for part of a year or on units (Land Tax Act 2004 s 17E(3)(a)); FIRB fees; and any change made after 24 November 2026.",
+        "The foreign purchaser duty surcharge on one buyer's share of one property, for a transaction from 1 July 2026 to 30 June 2027, and the foreign or absentee owner land tax surcharge for a full land tax year (2026 or 2027 in New South Wales and Victoria, whose surcharge rates are the same in both; 2026-27 in Queensland, Tasmania and the ACT), in one of the 8 states and territories, at the rates in force when read on 24 November 2026 (New South Wales's and Victoria's land tax surcharges again on 23 December 2026). The operator establishes whether the buyer is a foreign person (or foreign corporation or trust) under the jurisdiction's duty surcharge test and whether the owner is a foreign person or absentee under its land tax surcharge test, what is residential or primary production property, and the values. Duty surcharges: New South Wales 9% (Duties Act 1997 s 104U), Victoria 8% (Duties Act 2000 s 28A), Queensland 8% (Duties Act 2001 s 244), Western Australia 7% (Duties Act 2008 s 205O), South Australia 7% (Stamp Duties Act 1923 s 72) and Tasmania 8%, or 1.5% on primary production property (Duties Act 2001 ss 30C and 30E), of the share's dutiable value; none in the ACT or the Northern Territory. Land tax surcharges: New South Wales 5% of the foreign owner's share of the residential land's value; Victoria 4% of the whole taxable value from $50,000 (the absentee owner rates less the general rates); Queensland 3.0c for each $1 more than $349,999 from $350,000; Tasmania 2% of the foreign-owned residential land, rounded to 10 cents (Land Tax Rating Act 2000 s 7), on land acquired by a foreign person, or held by a company or trust that became foreign, on or after 1 July 2022; the ACT 0.75% of the AUV; none in Western Australia, South Australia or the Northern Territory. New South Wales, Tasmania and the ACT charge the land tax surcharge on residential land only. Amounts are worked exactly and shown to the cent, half up. Refuses a trust that is a foreign owner in Victoria, whose absentee surcharge turns on its beneficiaries' interests (Land Tax Act 2005 s 46IA). Excludes who is foreign or absentee, exemptions, refunds and the Commissioners' discretions; the general duty and land tax (see transfer-duty and land-tax); Tasmania's lower rates for agreements made before 1 April 2020 (Duties Act 2001 ss 30C(2A) and 30E(2A)); surcharge charged or reassessed after a buyer becomes foreign or the use changes (Stamp Duties Act 1923 (SA) s 72(7), Duties Act 2001 (Tas) ss 30D and 30F); the ACT's quarterly surcharge for part of a year or on units (Land Tax Act 2004 s 17E(3)(a)); FIRB fees; and any change made after 24 November 2026.",
     ),
     (
         "dasp_tax",
@@ -128,7 +128,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     (
         "land_tax",
-        "One owner's land tax for a full land tax year in one of New South Wales and Victoria (the 2026 land tax year, on land owned at midnight on 31 December 2025) and Queensland, Western Australia, South Australia, Tasmania and the Australian Capital Territory (2026-27); the Northern Territory has no land tax. The operator establishes the jurisdiction's total taxable value of the owner's land after exemptions and concessions (in New South Wales the 3-year average land value, in Victoria and South Australia the site value, in the ACT one parcel's average unimproved value), whether the owner pays trust rates (a New South Wales special trust, Victorian trust surcharge rates, Queensland company and trustee rates other than for the trustees Land Tax Act 2010 (Qld) s 33 taxes at Sch 1, or South Australian trust rates under Land Tax Act 1936 (SA) s 8A(1a) after the exceptions in s 8A(1b) and (1c)), whether the owner is a foreign person or absentee who pays the jurisdiction's surcharge on all of the land (in the ACT, a parcel wholly foreign-owned: s 17F apportions), the value a New South Wales or Tasmanian surcharge applies to (in Tasmania the foreign-owned part of one folio, Land Tax Act 2000 (Tas) s 16B(1)), and in Western Australia whether all of the land is in the Perth metropolitan region. Each scale is the Act's or the revenue office's, with the surcharges of New South Wales (5% of the surcharge value), Victoria (the absentee owner rates less the general or trust rates), Queensland (3.0c for each $1 over $349,999 from $350,000, Land Tax Act 2010 (Qld) Schs 2 and 3), Tasmania (2% of the surcharge value) and the ACT (0.75%), and Western Australia's metropolitan region improvement tax (0.14% over $300,000). Tasmania's amounts are rounded to 10 cents (Land Tax Rating Act 2000 (Tas) s 7), and a case where rounding each amount and their sum differ is refused; South Australia's land tax under $20 is nil (Land Tax Act 1936 (SA) s 6); other amounts are worked exactly and shown to the cent, half up, the worksheet's convention, before any rounding a revenue office applies to the amount it collects (such as Taxation Administration Act 2001 (Qld) s 152). The ACT figure is for a taxable parcel liable in all 4 quarters. Excludes deciding which land is taxable, exemptions and concessions, who is a foreign person or absentee, and the taxable and surcharge values; joint ownership, grouping of related companies, single holding assessments, New South Wales companies that are not their group's concessional company, Victorian absentee trusts (s 46IA), Queensland build-to-rent land (s 58B), an exempt ACT parcel, the Victorian COVID-19 debt temporary surcharge on single holdings, Queensland trust aggregation, land only partly in the Perth metropolitan region, the ACT's unit entitlement and quarterly instalments, apportionment between properties, and part-year or supplementary assessments.",
+        "One owner's land tax for a full land tax year in one of New South Wales and Victoria (the 2026 or 2027 land tax year, on land owned at midnight on the 31 December before it) and Queensland, Western Australia, South Australia, Tasmania and the Australian Capital Territory (2026-27); the Northern Territory has no land tax. The operator establishes the jurisdiction's total taxable value of the owner's land after exemptions and concessions (in New South Wales the 3-year average land value, in Victoria and South Australia the site value, in the ACT one parcel's average unimproved value), whether the owner pays trust rates (a New South Wales special trust, Victorian trust surcharge rates, Queensland company and trustee rates other than for the trustees Land Tax Act 2010 (Qld) s 33 taxes at Sch 1, or South Australian trust rates under Land Tax Act 1936 (SA) s 8A(1a) after the exceptions in s 8A(1b) and (1c)), whether the owner is a foreign person or absentee who pays the jurisdiction's surcharge on all of the land (in the ACT, a parcel wholly foreign-owned: s 17F apportions), the value a New South Wales or Tasmanian surcharge applies to (in Tasmania the foreign-owned part of one folio, Land Tax Act 2000 (Tas) s 16B(1)), and in Western Australia whether all of the land is in the Perth metropolitan region. Each scale is the Act's or the revenue office's, with the surcharges of New South Wales (5% of the surcharge value), Victoria (the absentee owner rates less the general or trust rates), Queensland (3.0c for each $1 over $349,999 from $350,000, Land Tax Act 2010 (Qld) Schs 2 and 3), Tasmania (2% of the surcharge value) and the ACT (0.75%), and Western Australia's metropolitan region improvement tax (0.14% over $300,000). Tasmania's amounts are rounded to 10 cents (Land Tax Rating Act 2000 (Tas) s 7), and a case where rounding each amount and their sum differ is refused; South Australia's land tax under $20 is nil (Land Tax Act 1936 (SA) s 6); other amounts are worked exactly and shown to the cent, half up, the worksheet's convention, before any rounding a revenue office applies to the amount it collects (such as Taxation Administration Act 2001 (Qld) s 152). The ACT figure is for a taxable parcel liable in all 4 quarters. Excludes deciding which land is taxable, exemptions and concessions, who is a foreign person or absentee, and the taxable and surcharge values; joint ownership, grouping of related companies, single holding assessments, New South Wales companies that are not their group's concessional company, Victorian absentee trusts (s 46IA), Queensland build-to-rent land (s 58B), an exempt ACT parcel, the Victorian COVID-19 debt temporary surcharge on single holdings, Queensland trust aggregation, land only partly in the Perth metropolitan region, the ACT's unit entitlement and quarterly instalments, apportionment between properties, and part-year or supplementary assessments.",
     ),
     (
         "workers_compensation_premium",
@@ -457,7 +457,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     (
         "first_home_owner_grant",
-        "The first home owner grant in one of the 8 states and territories for a new home bought or built under a contract made from 1 July 2025 to 22 November 2026: the amount on the contract date, the value cap and the lesser-of-consideration rule each Act sets, from 4 eligibility facts the operator states and does not have tested; no grant for an established home except a Northern Territory contract from 1 July to 30 September 2025. Owner-builders, substantially renovated homes, exemptions, the Commissioner's discretions, transfer duty and other home buyer schemes are outside it.",
+        "The first home owner grant in one of the 8 states and territories for a new home bought or built under a contract made from 1 July 2025 to 30 June 2027 (one made after the rules were last read, source_checked, is calculated with a warning): the amount on the contract date, the value cap and the lesser-of-consideration rule each Act sets, from 4 eligibility facts the operator states and does not have tested; no grant for an established home except a Northern Territory contract from 1 July to 30 September 2025. Owner-builders, substantially renovated homes, exemptions, the Commissioner's discretions, transfer duty and other home buyer schemes are outside it.",
     ),
     (
         "salary_dividend",
@@ -705,7 +705,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     (
         "help_to_buy",
-        "Whether a Help to Buy arrangement's numbers meet the Help to Buy Program Directions 2025 (F2025L00682, made under the Help to Buy Act 2024 s 24) for an application made from 1 July 2025 to 26 November 2026: the purchase price within the area's price cap (ss 7 and 21(b)); the agreed percentage within 5% to 30% for an existing dwelling or 5% to 40% for a new home (s 16(1)); the Commonwealth's contribution, the agreed percentage of the purchase price in cents; the contribution and deposit together at least 20% of the lender's valuation (s 16(2)); a deposit of at least 2% of the price (s 17(f)(i)); taxable income on the latest notice of assessment, combined for joint applicants, no more than the single threshold ($100,000 in 2025-26, $103,000 in 2026-27) or, for a single parent or joint applicants, the joint threshold ($160,000, then $165,000) for the financial year of application (ss 8, 9 and 19); and, where the lender values the property below the price, the Commonwealth share percentage raised at settlement so the share is worth the contribution (s 25(3) item 1), rounded to 2 decimal places. The area, the agreed percentage (s 16(3)), Housing Australia's financial capacity judgement (s 20) and every other eligibility fact are the operator's statements. Excludes places and their allocation (Part 5 Division 2), construction progress payments (s 59), mortgage requirements (s 22) and later variations.",
+        "Whether a Help to Buy arrangement's numbers meet the Help to Buy Program Directions 2025 (F2025L00682, made under the Help to Buy Act 2024 s 24) for an application made from 5 December 2025, when applications opened, to 30 June 2027 (one made after the rules were last read, source_checked, is calculated with a warning): the purchase price within the area's price cap (ss 7 and 21(b)); the agreed percentage within 5% to 30% for an existing dwelling or 5% to 40% for a new home (s 16(1)); the Commonwealth's contribution, the agreed percentage of the purchase price in cents; the contribution and deposit together at least 20% of the lender's valuation (s 16(2)); a deposit of at least 2% of the price (s 17(f)(i)); taxable income on the latest notice of assessment, combined for joint applicants, no more than the single threshold ($100,000 in 2025-26, $103,000 in 2026-27) or, for a single parent or joint applicants, the joint threshold ($160,000, then $165,000) for the financial year of application (ss 8, 9 and 19); and, where the lender values the property below the price, the Commonwealth share percentage raised at settlement so the share is worth the contribution (s 25(3) item 1), rounded to 2 decimal places. The area, the agreed percentage (s 16(3)), Housing Australia's financial capacity judgement (s 20) and every other eligibility fact are the operator's statements. Excludes places and their allocation (Part 5 Division 2), construction progress payments (s 59), mortgage requirements (s 22) and later variations.",
     ),
     (
         "help_to_buy_review",
@@ -713,7 +713,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     (
         "home_guarantee",
-        "Whether a loan meets the price cap, loan-to-value ratio and borrower-count tests for a First Home Guarantee or Family Home Guarantee issued (approved, s 44(2)) from 1 October 2025 to 26 November 2026 under the Housing Australia Investment Mandate Direction 2018: the property's value no more than the price cap for its area (ss 29C(2)(g) and 29F(1), the caps from 1 October 2025 and, from 1 July 2026, the Northern Territory split into capital city $750,000 and other $600,000, s 46); a loan-to-value ratio above 80% and no more than 95% for a First Home Guarantee or 98% for a Family Home Guarantee (s 29C(2)(i) and (2B)(c)); and no more than 2 borrowers, or 1 for a Family Home Guarantee (s 29C(2)(b) and (2B)(a)). The deposit shown is the value less the loan. The area (capital city and regional centres, s 4A), the borrowers' eligibility (s 29D) and the loan's terms (s 29C(2)(a), (h), (j) and (k)) are the operator's statements. Excludes the New Home Guarantee and the closed Regional First Home Buyer Guarantee, the construction-loan requirements (ss 29CA and 29CB), refinancing (s 29C(4)) and the lender's own criteria (s 29C(1)(b)). Before 1 July 2026 the ratio band read 'between', so a ratio of exactly 80% or the top is refused for that period.",
+        "Whether a loan meets the price cap, loan-to-value ratio and borrower-count tests for a First Home Guarantee or Family Home Guarantee issued (approved, s 44(2)) from 1 October 2025 to 30 June 2027 (one issued after the rules were last read, source_checked, is calculated with a warning) under the Housing Australia Investment Mandate Direction 2018: the property's value no more than the price cap for its area (ss 29C(2)(g) and 29F(1), the caps from 1 October 2025 and, from 1 July 2026, the Northern Territory split into capital city $750,000 and other $600,000, s 46); a loan-to-value ratio above 80% and no more than 95% for a First Home Guarantee or 98% for a Family Home Guarantee (s 29C(2)(i) and (2B)(c)); and no more than 2 borrowers, or 1, who will be the only registered owner, for a Family Home Guarantee (s 29C(2)(b) and (2B)(a)). The deposit shown is the value less the loan. The area (capital city and regional centres, s 4A), the borrowers' eligibility (s 29D) and the loan's terms (s 29C(2)(a), (h), (j) and (k)) are the operator's statements. Excludes the New Home Guarantee and the closed Regional First Home Buyer Guarantee, the construction-loan requirements (ss 29CA and 29CB), refinancing (s 29C(4)) and the lender's own criteria (s 29C(1)(b)). Before 1 July 2026 the ratio band read 'between', so a ratio of exactly 80% or the top is refused for that period.",
     ),
     (
         "age_pension",
@@ -1391,6 +1391,7 @@ const WITHHOLDING_VARIATION_SOURCES: &[&str] = &[
 const HELP_TO_BUY_SOURCES: &[&str] = &[
     "https://www.legislation.gov.au/C2024A00124/latest/text",
     "https://firsthomebuyers.gov.au/HTB-thresholds",
+    "https://firsthomebuyers.gov.au/",
 ];
 #[cfg(feature = "full")]
 const FTB_SOURCES: &[&str] = &[
@@ -1720,6 +1721,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://legislation.act.gov.au/DownloadFile/a/2004-4/current/PDF/2004-4.PDF",
             "https://www.legislation.act.gov.au/View/di/2026-152/current/html/2026-152.html",
             "https://nt.gov.au/property/land/buying-and-selling-land/land-taxes",
+            "https://www.revenue.nsw.gov.au/news-media-releases/preparing-for-land-tax-in-2027",
         ],
     ),
     (
@@ -2803,12 +2805,14 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
     (
         "first_home_owner_grant",
         &[
+            "https://legislation.nsw.gov.au/view/whole/html/inforce/current/act-2000-021",
             "https://content.legislation.vic.gov.au/sites/default/files/2025-11/00-5aa053-authorised.pdf",
             "https://www.sro.vic.gov.au/buying-property/first-home-owner-grant/understanding-first-home-owner-grant",
             "https://www.legislation.qld.gov.au/view/pdf/current/act-2000-014",
             "https://qro.qld.gov.au/property-concessions-grants/first-home-grant/eligibility/",
             "https://www.legislation.wa.gov.au/legislation/statutes.nsf/law_a2000.html",
             "https://www.wa.gov.au/system/files/2026-10/first-home-owner-grant.pdf",
+            "https://www.wa.gov.au/government/publications/about-the-first-home-owner-grant",
             "https://www.legislation.sa.gov.au/_legislation-documents/lz/c/a/first-home-and-housing-construction-grants-act-2000/current/2000.25.auth.pdf",
             "https://www.revenuesa.sa.gov.au/FHOG/grant-details",
             "https://www.legislation.tas.gov.au/view/html/inforce/current/act-2000-019",
@@ -3155,6 +3159,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://guides.dss.gov.au/social-security-guide/5/1/10/20",
             "https://www.servicesaustralia.gov.au/sites/default/files/2026-09/co029-2609.pdf",
             "https://www.servicesaustralia.gov.au/sites/default/files/2026-07/co029-2607.pdf",
+            "https://www.dss.gov.au/system/files/documents/2026-12/rates-list-1-january-2027-upload.pdf",
         ],
     ),
     (
@@ -3338,7 +3343,7 @@ pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[
         "vic_property_taxes",
         &[
             "The State Revenue Office decides whether land is vacant residential land, has a qualifying use or is exempt, and the Valuer-General sets its values; this worksheet takes those facts and values as established.",
-            "No land leaves the commercial and industrial property tax's 10-year transition period before 1 July 2034, so the tax is nil in 2025 and 2026. The earliest possible tax year shown is not a finding of future liability: the land must then still be tax reform scheme land with a qualifying use that is taxable for land tax (s 3), and a future entry date is a hypothetical.",
+            "No land leaves the commercial and industrial property tax's 10-year transition period before 1 July 2034, so the tax is nil in 2025, 2026 and 2027. The earliest possible tax year shown is not a finding of future liability: the land must then still be tax reform scheme land with a qualifying use that is taxable for land tax (s 3), and a future entry date is a hypothetical.",
             "Each amount is the statutory formula amount shown to the cent, half up, before any administrative adjustment the Commissioner makes; it is not an assessed amount.",
         ],
     ),
@@ -3484,7 +3489,7 @@ pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[
     (
         "first_home_owner_grant",
         &[
-            "The grant is paid only on an application the revenue office or an approved agent decides; confirm it with them before relying on it. The New South Wales rules rest on Revenue NSW's page: the Act could not be read on 23 November 2026.",
+            "The grant is paid only on an application the revenue office or an approved agent decides; confirm it with them before relying on it.",
         ],
     ),
     (
@@ -3848,7 +3853,7 @@ pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[
     (
         "help_to_buy",
         &[
-            "Housing Australia decides each application and the agreed percentage; places are limited each year. The price caps are policy settings the Program Directions fix and the Government may change; they were read on 26 November 2026.",
+            "Housing Australia decides each application and the agreed percentage; places are limited each year. The price caps are policy settings the Program Directions fix and the Government may change.",
         ],
     ),
     (
@@ -3984,7 +3989,7 @@ pub const UNPUBLISHED_2027_28: &[(&str, &str)] = &[
     ),
     (
         "alcohol_excise",
-        "The excise duty rates for goods entered from 1 February 2027 had not been published when this worksheet was checked, so no 2027-28 rate is held.",
+        "The excise duty rates for goods other than draught beer entered from 1 February 2027 had not been published when this worksheet was checked, so 2027-28 is not worked. Draught beer's rates are held to 31 July 2027 only.",
     ),
     (
         "asic_fees",
@@ -4239,7 +4244,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "alcohol_excise.rate_unpublished",
-        "A line is on or after 1 February 2027, when the next substituted rates apply and none is held.",
+        "A line other than draught beer is on or after 1 February 2027, when the next substituted rates apply and none is held.",
     ),
     (
         "aml_cdd_review.basel_score_invalid",
@@ -5429,15 +5434,11 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "first_home_owner_grant.below_grant",
-        "The value is below the grant where the source read gives no lesser-of-consideration rule, or for a home built, whose building contract price must be at least the grant.",
+        "A home built without contract_price has a total value below the grant, so its building contract price cannot be at least the grant.",
     ),
     (
         "first_home_owner_grant.date_invalid",
         "contract_date is not a YYYY-MM-DD date in the financial year given as year.",
-    ),
-    (
-        "first_home_owner_grant.date_uncovered",
-        "The contract date is before 1 July 2025 or after 22 November 2026, the day the grant rules were read.",
     ),
     (
         "first_home_owner_grant.fact_needed",
@@ -5946,11 +5947,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "help_to_buy.date_invalid",
-        "application_date is not a YYYY-MM-DD date in the year.",
-    ),
-    (
-        "help_to_buy.date_uncovered",
-        "application_date is after 26 November 2026, the day the caps and thresholds were read.",
+        "application_date is not a YYYY-MM-DD date in the year, or is before 5 December 2025, when applications opened.",
     ),
     (
         "help_to_buy.deposit_exceeds_price",
@@ -6085,7 +6082,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "home_guarantee.date_uncovered",
-        "issue_date is outside 1 October 2025 to 26 November 2026.",
+        "issue_date is before 1 October 2025.",
     ),
     ("home_guarantee.facts_invalid", FACTS_NOT_BOOLEANS),
     (
@@ -6351,10 +6348,6 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     (
         "jobseeker_payment.partner_invalid",
         "partner is not none, not_receiving or pension; a partner on a benefit or under 22 is not worked.",
-    ),
-    (
-        "jobseeker_payment.pharmaceutical_uncovered",
-        "pharmaceutical_allowance is true for a day from 1 January 2027, after its 1 January indexation, whose rate was not read.",
     ),
     (
         "jobseeker_payment.situation_invalid",

@@ -25,6 +25,7 @@ from paydaysuper.rates import GicQuarter, GicTable
 from aus_accounting_mcp import resources
 from aus_accounting_mcp.adapters import tax
 from aus_accounting_mcp.server import DIV7A_SCOPE_REFUSAL, mcp
+from calculators_version import EXPECTED
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -144,7 +145,7 @@ def test_component_versions_resource_matches_the_installed_distributions() -> No
 def _version(distribution: str) -> str:
     """An engine's version: the calculators executable's own, or installed metadata."""
     if distribution == tax.CALCULATORS:
-        return tax.CALCULATORS_VERSION
+        return EXPECTED
     return importlib.metadata.version(distribution)
 
 

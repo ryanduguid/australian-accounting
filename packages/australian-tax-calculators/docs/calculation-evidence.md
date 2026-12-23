@@ -1509,13 +1509,24 @@ November 2026:
 - Planning and Environment Act 1987 (Vic), authorised version 168: Part 9B is
   the growth areas infrastructure contribution, not windfall gains tax.
 
+The 2027 tax year was added on 23 December 2026, when these were read. No rate
+changes: the State Revenue Office's
+[Vacant residential land tax (current rates)](https://www.sro.vic.gov.au/about-us/rates-and-statistics/current-rates/vacant-residential-land-tax-current-rates)
+(updated 15 December 2026: 1%, 2% and 3%; 1% for undeveloped land and new unsold
+residential land), 'Understanding vacant residential land tax' ('if your
+property was vacant in 2026, you may need to pay VRLT in 2027') and
+[Understanding windfall gains tax](https://www.sro.vic.gov.au/owning-property/windfall-gains-tax/understanding-windfall-gains-tax)
+(updated 22 October 2026: 62.5% and 50%). The rates pages state current rates
+without naming 2027. Versions 086, 010 and 004 of the 3 Acts were still the
+versions in force; amendments not yet commenced were not searched.
+
 | Case | Expected | Source |
 | --- | --- | --- |
 | Windfall gains tax on a $400,000 uplift | $187,500.00 | SRO example |
 | Windfall gains tax on a $600,000 uplift | $300,000.00 | SRO example |
 | Uplifts of $100,000, $100,001, $499,999 and $500,000 | nil, $0.63, $249,999.38, $250,000.00 | s 9 |
 | Titles up $300,000 and $150,000 and down $50,000 | $450,000 taxable, $218,750.00 | ss 9, 16(3) |
-| Entry 1 July 2024 and 1 August 2034 | earliest possible tax years 2035 and 2045, nil in 2025 and 2026 | SRO; s 3 |
+| Entry 1 July 2024 and 1 August 2034 | earliest possible tax years 2035 and 2045, nil in 2025 to 2027 | SRO; s 3 |
 | Entry 1 January 2025 | period ends 1 January 2035, earliest possible tax year 2036 | s 3; ILA s 44(1) |
 | Entry 28 February 2026 | period ends 28 February 2036, earliest possible tax year 2037 | s 3; ILA s 44(1)/(6) |
 | Entry 31 December 2024 | refused: the period ends at the midnight that fixes liability | s 3; ILA s 44(6)(a) |
@@ -1586,6 +1597,14 @@ July 2026). The ATO's 'Calculating alcohol excise duty' (QC63603), 'Remission
 scheme for alcohol manufacturers' (QC65935, 18 November 2026) and chapter 6
 of the Excise guidelines for the alcohol industry were read the same day.
 
+Draught beer's rates from 1 February 2027 were added on 23 December 2026.
+Section 6L(1)(d) sets the indexation factor for subitems 1.2, 1.6 and 1.11 to 1
+on that day (compilation 58, still the latest), and the ATO's
+[Excise duty rates for alcohol](https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/excise-on-alcohol/excise-duty-rates-for-alcohol)
+(last updated 8 December 2026) says their indexation 'will resume in August
+2027', so $10.57, $33.11 and $43.39 are held to 31 July 2027. The page has no
+February 2027 rate for any other subitem, and those are refused.
+
 Truncating the litres of alcohol to one decimal place is the option the
 guidelines give for the excise return ('may be truncated'); the command
 takes it, as the ATO's examples do. Section 77FA does not say which
@@ -1605,6 +1624,7 @@ the cent; the ATO's example shows whole dollars.
 | 3 days of brandy, 2,356.79 LAL | Examples 6K and 6L | One line, 2,356.7 LAL |
 | Every subitem on each period's first and last day | Notices No. 1 and 3, 2022 to 2026 | 10 LAL x each rate |
 | Draught beer from 3 February 2025 to 2026 | Excise Tariff Act s 6L | 1.11 stays $43.39 |
+| Draught beer on 31 January, 1 February and 30 June 2027 | Excise Tariff Act s 6L | $10.57, $33.11 and $43.39; packaged beer refused from 1 February |
 | A licence from 30 October 2026 | QC65935 | Cap $267,397.26 |
 | Remission lines over the cap in 2025-26 and 2026-27 | Excise Regulation 2015 item 10(c)(i) | $350,000; $400,000 |
 
@@ -2839,6 +2859,19 @@ from 23:15 to 23:35 AEDT:
   (DI2026-152), ss 4 to 7.
 - NT Government, 'Property taxes': no land tax in the Northern Territory.
 
+The 2027 land tax year in New South Wales and Victoria was added on 23
+December 2026, when these were read. No rate or threshold changes:
+
+- Revenue NSW, [Preparing for land tax in 2027](https://www.revenue.nsw.gov.au/news-media-releases/preparing-for-land-tax-in-2027)
+  (16 November 2026): thresholds of $1,075,000 and $6,571,000 for 2027;
+  'Land tax thresholds and rates' (last updated 16 December 2026: '2024
+  onwards', $100 + 1.6% and $88,036 + 2%); 'How trusts are assessed' (17
+  December 2026: 1.6%, then 2%); 'What is surcharge land tax' (17 December
+  2026: '2025 onwards', 5%).
+- State Revenue Office, [Land tax (current rates)](https://www.sro.vic.gov.au/about-us/rates-and-statistics/current-rates/land-tax-current-rates):
+  'The rates shown apply for the 2024–2033 land tax years', the same 4 tables.
+  Version 086 of the Land Tax Act 2005 (Vic) was still the version in force.
+
 Read on 24 November 2026 after review: Land Tax Act 2005 (Vic) s 46IA
 (version 086: a fixed or unit trust's absentee surcharge is on its absentee
 beneficiaries' share; a discretionary absentee trust pays Table 5.5 on the
@@ -3479,7 +3512,7 @@ states the current figure. Where a page and the Act differ the command
 follows the Act, as its steps say: Queensland's absentee surcharge page
 gives (taxable value - $350,000) x 3%, and the Act's 3.0 cents for each $1
 more than $349,999 is applied. Revenue NSW's pages stand for the NSW land
-tax and grant Acts, which could not be read that day; New South Wales's and
+tax Acts, which could not be read that day; New South Wales's and
 Western Australia's duty surcharge passages are the revenue offices' because
 AustLII refused the request. The Northern Territory's surcharge passages
 are the Stamp Duty Act's conveyance scale, which sets no rate for a foreign
@@ -6169,55 +6202,91 @@ This worksheet was added on 23 November 2026. That day these were read:
   s 18; the ACT Revenue Office's page (no grant from 1 July 2019; the
   Minister's determination was not read).
 - New South Wales: Revenue NSW's 'First Home Owner (New Homes) Grant' page.
-  The First Home Owner Grant and Shared Equity Act 2000 returned HTTP 403 to
-  every route that day, so its lesser-of rule, if any, is not applied and a
-  value below $10,000 is refused.
+
+On 23 December 2026 all of those pages and Acts were read again. Tasmania's
+register then listed an authorised version of 14 October 2026; every other
+version named above was still current. The amounts, caps, dates and residence
+requirements were unchanged. The First Home Owner Grant and Shared Equity Act
+2000 (NSW), the current name of the New South Wales Act, was read for the first
+time that day, in the version current from 10 July 2026
+(<https://legislation.nsw.gov.au/view/whole/html/inforce/current/act-2000-021>):
+
+- s 18(1)(b): $10,000 for a commencement date on or after 1 January 2016;
+  s 18(4): 'The maximum amount of the first home owner grant is the
+  consideration for the eligible transaction', which for a building contract is
+  'the total consideration payable for the building work' (s 13(7)(b));
+- s 13A(2): eligibility caps of '$750,000 for a first home builder's grant' and
+  '$600,000 for a first home purchaser's grant', which the total value of the
+  transaction must not exceed. Regulations may prescribe others (s 13A(4));
+  Revenue NSW's page gives the same 2 amounts;
+- s 13B(1)(a): for a home bought, the total value is the greater of 'the
+  consideration for the eligible transaction' and 'the unencumbered value, at
+  the commencement date, of the property the subject of the transaction';
+- s 13B(1)(b) and (2): for a home built, it is the consideration plus the value
+  of the land at the commencement date, the greater of 'the consideration paid
+  or payable for the interest' and 'the unencumbered value of the interest';
+- s 12(1) and (6): occupation as the principal place of residence within
+  12 months after completion, for a continuous period of at least 12 months, by
+  at least 1 of joint applicants.
+
+Revenue NSW's page mentions only the purchase price for a home bought, so the
+Act's greater-of test is followed and a grant worked without `cap_value` has a
+warning. So does one in Queensland (s 5(6) to (8)) and Western Australia
+(s 14AC(2), (3) and (5)), whose Acts also test an unencumbered value. Western Australia's fact sheet is a fixed document, so the warning for
+a later contract date names the wa.gov.au page 'About the first home owner
+grant', which gave the same caps that day. SRO Tasmania publishes amounts for
+commencement dates to 30 June 2027 and the NT Act (s 18(3E)) to 30 September
+2027. A contract date after the last read is calculated with a warning.
 
 The worksheet follows ryanduguid.github.io's first home owner grant page
 (`assets/first-home-owner-grant.mjs`, rules read 22 November 2026) and agrees
-with it on all 26 of the page's cases
-(`tests/data/first_home_owner_grant_page_cases.json`). Where an Act read
+with it on 24 of the page's 26 cases
+(`tests/data/first_home_owner_grant_page_cases.json`); the page refuses the
+other 2, a contract made after the day its rules were read and a New South
+Wales home bought for $5,000, which the worksheet calculates. Where an Act read
 differs, the Act is followed:
 
 - a Northern Territory established home under a contract from 1 July to
   30 September 2025 gets $10,000 (s 13(1)(a)(iii), s 18(3D)(b)); the page
   pays nil;
-- a Victorian, Western Australian or Northern Territory home bought for less
-  than the grant gets the price (Vic s 18(1A), WA s 19(2CA), NT s 18(1));
-  the page refuses;
+- a New South Wales, Victorian, Western Australian or Northern Territory home
+  bought for less than the grant gets the price (NSW s 18(4), Vic s 18(1A), WA
+  s 19(2CA), NT s 18(1)); the page refuses;
+- a New South Wales home whose unencumbered value, given as `cap_value`, is over
+  the cap gets nothing (s 13B); the page tests only the total value entered;
 - a Victorian home built over $750,000 in total is refused without
   `contract_price`, as the cap is on the consideration for the building work
   (s 13(1A) and (7)(b)); the page pays nil.
 
 A home built's optional `contract_price` (read again on 24 November 2026)
 is that consideration: 'the total consideration payable for the building
-work' (Qld schedule 'consideration' (b), WA s 14AB(b), Vic, SA and Tas
-s 13(7)(b), ACT s 13(6)(b), NT s 13(8)(b)). Each Act read pays the lesser of
-the consideration and the amount (Qld s 20(1) and s 25EB, Vic s 18(1A),
-WA s 19(2CA), SA, Tas, NT and ACT s 18(1); in the NT 'the amount of
+work' (Qld schedule 'consideration' (b), WA s 14AB(b), NSW, Vic, SA and Tas
+s 13(7)(b), ACT s 13(6)(b), NT s 13(8)(b)). Each Act pays the lesser of
+the consideration and the amount (NSW s 18(4), Qld s 20(1) and s 25EB, Vic
+s 18(1A), WA s 19(2CA), SA, Tas, NT and ACT s 18(1); in the NT 'the amount of
 consideration actually paid'), so below the amount the grant is the contract
 price; the ACT still pays nil. In Victoria the contract price is the value
-the $750,000 cap tests. A New South Wales contract price below $10,000 is
-refused, as that Act could not be read. Owner builders, whose consideration
+the $750,000 cap tests. Owner builders, whose consideration
 is the actual costs less their own labour (s 13(7)(c) and its equivalents),
 stay outside the command.
 
 The value tested against the cap is the one each source names, kept apart
 from the consideration that limits the grant. For a home bought that is
-`total_value`, the price. For a home built every Act read on 24 November
-2026 makes it the building work alone (Qld schedule 'consideration' (b),
-WA s 14AB(b), Vic, SA and Tas s 13(7)(b), ACT s 13(6)(b), NT s 13(8)(b);
-the New South Wales Act could not be read), not the land and contract total: the command pays the lesser of
-`contract_price` and the amount, or the amount when `building_contract`
-states the contract is at least the grant, refuses with neither, and never
-limits a built home's grant by `total_value`. In Queensland
-and Western Australia the optional `cap_value` carries the value the Act
-tests where it differs: for a home bought, the unencumbered value of the home
-and land at the contract date, tested with the price as the greater of the 2
-(Qld s 5(6) and (7), WA s 14AC(2)); for a home built, the building contract
-plus the land's value, tested in place of `total_value` (Qld s 5(8), WA
-s 14AC(3)). The grant stays the lesser of the consideration and the amount
-(Qld s 20(1), WA s 19(2CA)): a Queensland home bought for $20,000 and valued
+`total_value`, the price. For a home built every Act makes it the building
+work alone (Qld schedule 'consideration' (b), WA s 14AB(b), NSW, Vic, SA and
+Tas s 13(7)(b), ACT s 13(6)(b), NT s 13(8)(b)), not the land and contract
+total: the command pays the lesser of `contract_price` and the amount, or the
+amount when `building_contract` states the contract is at least the grant,
+refuses with neither, and never limits a built home's grant by `total_value`.
+In New South Wales, Queensland and Western Australia the optional `cap_value`
+carries the value the Act tests where it differs: for a home bought, the
+unencumbered value of the home and land at the contract date, tested with the
+price as the greater of the 2 (NSW s 13B(1)(a), Qld s 5(6) and (7), WA
+s 14AC(2)); for a home built, the building contract plus the land's value,
+tested in place of `total_value` (Qld s 5(8), WA s 14AC(3)) or, in New South
+Wales, with it as the greater of the 2 (s 13B(1)(b) and (2)). The grant stays
+the lesser of the consideration and the amount (NSW s 18(4), Qld s 20(1), WA
+s 19(2CA)): a Queensland home bought for $20,000 and valued
 at $100,000 gets $20,000, and a Western Australian one bought for $5,000 and
 valued at $100,000 gets $5,000. Each residence requirement is stated
 with its principal place of residence condition, period and starting event.
@@ -6228,7 +6297,9 @@ typed from the rules above.
 
 | Case | Source | Worksheet |
 |---|---|---|
-| NSW bought at $600,000 and $600,001 | Revenue NSW | $10,000; nil |
+| NSW bought at $600,000 and $600,001 | NSW Act s 13A(2)(b) | $10,000; nil |
+| NSW bought at $590,000, valued at $600,000 and $650,000 | NSW Act s 13B(1)(a) | $10,000; nil |
+| NSW built at $700,000 in total, $750,000 and $760,000 at the land's value | NSW Act s 13B(1)(b) and (2) | $10,000; nil |
 | Qld bought at $749,999, $750,000 and $20,000 | Qld Act ss 5(6), 20(1) | $30,000; nil; $20,000 |
 | WA south at $780,000 on 6 and 7 May 2026 | DTF fact sheet | nil; $10,000 |
 | SA bought for $10,000 | RevenueSA's example | $10,000 |
@@ -6236,7 +6307,7 @@ typed from the rules above.
 | NT established on 30 September and 1 October 2025 | NT Act ss 13(1)(a), 18(3D) | $10,000; nil |
 | Qld built, contract $29,999, $30,000 and $1 | Qld Act s 20(1), schedule 'consideration' (b) | $29,999; $30,000; $1 |
 | Vic built, $900,000 total, contract $750,000 and $750,001 | Vic Act ss 13(1A), 13(7)(b), 18(1A) | $10,000; nil |
-| NSW built, contract $9,999 | Revenue NSW (Act unread) | refused |
+| NSW built, contract $9,999 | NSW Act ss 13(7)(b), 18(4) | $9,999 |
 
 ## Government schemes
 
@@ -6247,12 +6318,19 @@ Added on 26 November 2026, when these were read:
   14 June 2025, no amendments), ss 7, 8, 9, 16, 17, 19, 21, 25, 34, 37 and
   43; Housing Australia's 'Help to Buy income and threshold updates 2026-27'.
   `tests/gov_schemes.rs` reproduces the s 25(3) example (30% of $500,000
-  valued at $475,000: 31.58%).
+  valued at $475,000: 31.58%). On 23 December 2026 the Act and the Program
+  Directions had no later version, and the caps, limits and thresholds read
+  the same. That day firsthomebuyers.gov.au said 'Applications open Friday,
+  5 December 2025', so an earlier application date is refused.
 - Home Guarantee Scheme: the Housing Australia Investment Mandate Direction
   2018 (F2018L00994), compilation of 7 February 2026 (the text from 1 October
   2025) and the latest compilation, and the amending instrument F2026L00542
   (the caps and Northern Territory split from 1 July 2026), ss 29C, 29D, 29F,
-  44 and 46.
+  44 and 46. On 23 December 2026 the latest compilation was 24 (28 November
+  2026); its ss 4A, 28ZF, 29C, 29D, 29F, 44 and 46 are the same as in
+  compilation 22 (18 July 2026). In it and in the compilation of 7 February
+  2026, s 29C(2B)(a) requires 'a single borrower under the loan agreement who
+  will be the only registered owner of the property'.
 - Age pension: the Social Security Act 1991 (C2004A04121, compilation 234),
   ss 1064, 1076 and 1082; the Social Security Guide 4.4.1.10, 4.10.3,
   5.1.8.10, 5.1.10.20, 5.2.2.10 and 5.2.8.10; Services Australia's assets test
@@ -6313,7 +6391,10 @@ Added on 26 November 2026, when these were read:
   Act 1999 (compilation 164), under which a rate above nil that includes
   pharmaceutical allowance is at least the allowance.
   Pharmaceutical allowance is indexed on 1 January (the guides' indexation
-  dates), so it is refused for days from 1 January 2027.
+  dates). Its rates from 1 January 2027, $7.20 a fortnight single (from $7.00)
+  and $3.60 partnered (from $3.50), are the Department of Social Services'
+  [Social Security Payment Parameters: 1 January 2027 indexation](https://www.dss.gov.au/system/files/documents/2026-12/rates-list-1-january-2027-upload.pdf),
+  read on 23 December 2026.
 - Disability support pension and carer payment, added on 27 November 2026:
   the Social Security Act 1991 s 1064(1) and (2), Modules A, BA, C, E, F and
   G, and ss 1065 and 1066A for what they exclude (compilation 234); Social
@@ -8094,12 +8175,16 @@ comparison on its own.
 
 ### Snapshot evidence
 
-`charity-check` adds no rate. Read on 24 November 2026 (AEDT): the data.gov.au
+`charity-check` adds no rate. Read on 23 December 2026 (AEDT): the data.gov.au
 record for `acnc-register` (licence CC BY 3.0 AU; CSV resource last modified
-2026-11-22T17:39:55, 15,227,773 bytes, SHA-256
-`559c29245442d98abc473ffa60a2832b4d25ead3ebbf6734dd2857237fef328d`, 66,645
-rows); the dataset's user notes (December 2024), paras 4, 5, 7, 16 to 17 and
-29 to 32; the ACNC Act 2012 s 25-5(5) table (Compilation No. 11, 5 December
+2026-12-21T00:38:57, 15,075,470 bytes, SHA-256
+`191f809946c6115c5070efa6b8322e80cd8b94b072c7641f40d1a822b63c3b13`, 65,980
+rows). It keeps 65,356 charities, and drops 622 rows with the ABN withheld and
+2 with an invalid ABN. The copy of 22 November 2026 kept 66,031: 314 ABNs were
+added, 989 removed and 133 changed.
+
+Read on 24 November 2026 (AEDT): the dataset's user notes (December 2024),
+paras 4, 5, 7, 16 to 17 and 29 to 32; the ACNC Act 2012 s 25-5(5) table (Compilation No. 11, 5 December
 2025); the CC BY 3.0 AU legal code, cl 4A and 4B; and ABN Lookup's page for ABN
 50 169 561 394, which showed Australian Red Cross Society registered with the
 ACNC from 3 December 2012, as the copy does. The CSV's subtype columns map to
