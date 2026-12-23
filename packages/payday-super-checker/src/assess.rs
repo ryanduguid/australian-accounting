@@ -8,7 +8,7 @@ use crate::calendar::BusinessCalendar;
 use crate::csv_io::{cents, dmax, dmin, money, remitted_credit, zero};
 use crate::deadlines::{
     ContribLine, Deadline, EventKind, ITEM4_ALIGNED, REGIME_START, SKIP_DB, USUAL_7BD,
-    annotate_calendar_risk, annotate_missing_flag, apply_item4, compute_due,
+    align_deadlines, annotate_calendar_risk, annotate_missing_flag, compute_due,
     earliest_prepayment_day, receipt_amount_cap, receipt_amount_evidenced,
 };
 use crate::decimal::Decimal;
@@ -368,7 +368,7 @@ pub fn assess(
         let dl = compute_due(&line, cal)?;
         pairs.push((line, dl));
     }
-    apply_item4(&mut pairs, Some(as_at))?;
+    align_deadlines(&mut pairs, cal, as_at)?;
     annotate_missing_flag(&mut pairs);
     annotate_calendar_risk(&mut pairs, cal);
 

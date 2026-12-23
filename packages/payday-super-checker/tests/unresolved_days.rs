@@ -667,3 +667,193 @@ fn worked_2026_payday_calendar_cross_checks_28_sep_and_3_nov_readings() {
         assert_eq!(ato_dl["due"], ato_table_due, "ato-table {qe_day}: {ato_dl}");
     }
 }
+
+/// Assess with 28 September 2026 settled by an override: a holiday, or a business day.
+fn assess_settled(lines: &Value, as_at: &str, holiday: bool) -> Vec<Value> {
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("settled-{as_at}-{holiday}.json"));
+    let day = "2026-09-28";
+    let entry = json!([{"date": day, "name": "King's Birthday", "jurisdictions": ["WA"]}]);
+    let settled = if holiday {
+        json!({"add": entry})
+    } else {
+        json!({"remove": [day]})
+    };
+    std::fs::write(&path, settled.to_string()).unwrap();
+    let input = json!({"lines": lines, "as_at": as_at, "allow_stale_gic": true,
+        "calendar": {"override_path": path.to_str().unwrap()}});
+    api::evaluate("assess", &input)
+        .unwrap()
+        .as_array()
+        .unwrap()
+        .clone()
+}
+
+fn first_payday(received: &str) -> Value {
+    json!({"employee_id": "E1", "qe_day": "2026-08-28", "sg_amount": "1000.00",
+        "received": received, "matched_amount": "1000.00", "first_to_fund": true, "row": 2})
+}
+
+fn later_payday(qe_day: &str, row: i64) -> Value {
+    json!({"employee_id": "E1", "qe_day": qe_day, "sg_amount": "1000.00", "row": row})
+}
+
+/// SGAA 1992 s 18C(2) item 4 extends a later payday only to the latest day for an
+/// earlier contribution that 'was applied under subsection (1)', so was on time.
+/// Whether one received on 29 September was on time turns on 28 September.
+#[test]
+fn a_receipt_whose_timeliness_is_open_leaves_the_linked_payday_unresolved() {
+    let lines = json!([
+        first_payday("2026-09-29"),
+        later_payday("2026-08-31", 3),
+        later_payday("2026-09-01", 4),
+    ]);
+    let rows = assess(lines, "2026-11-28");
+    for (row, own) in [(&rows[1], "2026-09-09"), (&rows[2], "2026-09-10")] {
+        assert_eq!(row["verdict"], "UNKNOWN", "{row}");
+        assert_eq!(row["horizon_verdicts"], json!(["UNPAID", "UNPAID"]));
+        assert_eq!(row["deadline"]["possible_dues"], json!([own, "2026-09-29"]));
+        assert_eq!(row["deadline"]["pathway"], "S18C_2_LATEST");
+        for key in ["days_late", "final_shortfall", "sgc_low", "sgc_high"] {
+            assert!(row[key].is_null(), "{key}: {row}");
+        }
+        assert!(row["deadline"]["due"].is_null(), "{row}");
+        assert!(row["caveats"].to_string().contains("on some readings"));
+    }
+    assert_eq!(rows[0]["deadline"]["pathway"], "EXTENDED_20BD");
+}
+
+#[test]
+fn a_receipt_on_time_or_late_on_every_reading_keeps_a_firm_result() {
+    // Late whether or not 28 September is a holiday: the later payday is not extended.
+    let rows = assess(
+        json!([first_payday("2026-09-30"), later_payday("2026-08-31", 3)]),
+        "2026-11-28",
+    );
+    assert_eq!(rows[1]["verdict"], "UNPAID", "{}", rows[1]);
+    assert_eq!(rows[1]["deadline"]["due"], "2026-09-09");
+    assert_eq!(rows[1]["days_late"], 80);
+
+    // On time on both, with a due date that does not turn on 28 September.
+    let mut early = first_payday("2026-09-21");
+    early["qe_day"] = json!("2026-08-24");
+    let rows = assess(json!([early, later_payday("2026-08-31", 3)]), "2026-11-28");
+    assert_eq!(rows[1]["verdict"], "UNPAID", "{}", rows[1]);
+    assert_eq!(rows[1]["deadline"]["due"], "2026-09-21");
+    assert_eq!(rows[1]["deadline"]["pathway"], "ITEM4_ALIGNED");
+    assert_eq!(rows[1]["days_late"], 68);
+}
+
+/// A return on 1 October of a 24 September receipt is inside the fund's 3 business
+/// days only if 28 September is a holiday, so only then does the kept amount count.
+#[test]
+fn a_return_whose_3_business_days_are_open_leaves_the_linked_payday_unresolved() {
+    let mut first = later_payday("2026-08-31", 2);
+    first["first_to_fund"] = json!(true);
+    first["events"] = json!([
+        {"event": "received", "event_date": "2026-09-24", "amount": "1000.00"},
+        {"event": "returned", "event_date": "2026-10-01", "amount": "400.00",
+         "receipt_date": "2026-09-24"},
+        {"event": "allocated", "event_date": "2026-09-24", "amount": "600.00",
+         "receipt_date": "2026-09-24"},
+    ]);
+    let lines = json!([first, later_payday("2026-09-01", 3)]);
+    let row = &assess(lines.clone(), "2026-11-28")[1];
+    let due = |holiday| assess_settled(&lines, "2026-11-28", holiday)[1]["deadline"]["due"].clone();
+    assert_eq!(row["verdict"], "UNKNOWN", "{row}");
+    assert_eq!(
+        row["deadline"]["possible_dues"],
+        json!([due(false), due(true)])
+    );
+}
+
+/// Chains of 4 linked paydays: out of cycle, part paid, no amount and 2 receipts.
+fn linked_lines() -> Value {
+    let mut lines = Vec::new();
+    for (n, day) in (20..30).chain(31..36).enumerate() {
+        let date = |day: usize| match day {
+            ..=30 => format!("2026-09-{day}"),
+            _ => format!("2026-10-{:02}", day - 30),
+        };
+        for shape in 0..4 {
+            let mut chain = [
+                first_payday(&date(day)),
+                later_payday("2026-08-31", 3),
+                later_payday("2026-09-01", 4),
+                later_payday("2026-09-18", 5),
+            ];
+            match shape {
+                0 => chain[1]["received"] = json!(date(day)),
+                1 => chain[0]["matched_amount"] = json!("400.00"),
+                2 => {
+                    chain[0]["first_to_fund"] = json!(false);
+                    chain[0]["out_of_cycle"] = json!(true);
+                    chain[0]["next_standard_qe_day"] = json!("2026-09-17");
+                }
+                _ => {
+                    chain[1]["first_to_fund"] = json!(true);
+                    chain[1]["events"] = json!([
+                        {"event": "received", "event_date": date(day), "amount": "400.00"},
+                        {"event": "received", "event_date": date(day + 2), "amount": "600.00"},
+                    ]);
+                }
+            }
+            for mut line in chain {
+                line["employee_id"] = json!(format!("E{n}-{shape}"));
+                lines.push(line);
+            }
+        }
+    }
+    json!(lines)
+}
+
+#[test]
+fn linked_rows_are_firm_exactly_where_every_settled_reading_agrees() {
+    let lines = linked_lines();
+    for as_at in ["2026-09-28", "2026-09-30", "2026-11-28"] {
+        let read = [false, true].map(|holiday| assess_settled(&lines, as_at, holiday));
+        for (k, row) in assess(lines.clone(), as_at).iter().enumerate() {
+            let [business, holiday] = [&read[0][k], &read[1][k]];
+            let keys = [
+                "verdict",
+                "days_late",
+                "final_shortfall",
+                "sgc_low",
+                "sgc_high",
+            ];
+            let mut agreed = business["deadline"]["due"] == holiday["deadline"]["due"];
+            assert_eq!(agreed, !row["deadline"]["due"].is_null(), "{row}");
+            for key in keys {
+                agreed &= business[key] == holiday[key];
+                let firm = !row[key].is_null() && row[key] != "UNKNOWN";
+                assert!(!firm || (row[key] == business[key] && row[key] == holiday[key]));
+            }
+            assert!(!agreed || row["verdict"] == business["verdict"], "{row}");
+        }
+    }
+}
+
+/// 16 open days can move the first deadline and 4 the second, 17 in all.
+#[test]
+fn too_many_unresolved_days_across_linked_windows_are_refused() {
+    let august = (3..=7).chain(10..=14).chain(17..=19);
+    let days = august
+        .map(|day| format!("2026-08-{day:02}"))
+        .chain([10, 11, 14, 22].map(|day| format!("2026-09-{day}")));
+    let unresolved: Vec<Value> = days
+        .map(|day| json!({"day": day, "name": "Open", "jurisdictions": ["WA"]}))
+        .collect();
+    let mut first = later_payday("2026-07-31", 2);
+    first["first_to_fund"] = json!(true);
+    let input = json!({
+        "lines": [first, later_payday("2026-09-09", 3)],
+        "as_at": "2026-11-28",
+        "calendar": {"holidays": [], "unresolved_days": unresolved,
+            "verified_from": "2026-07-01", "verified_until": "2027-06-30"},
+    });
+    let error = api::evaluate("assess", &input).unwrap_err();
+    assert_eq!(
+        error,
+        "row 2: too many unresolved holidays (17) in linked deadline windows"
+    );
+}

@@ -14824,7 +14824,7 @@
    }
   },
   {
-   "change": "Mark 2026-09-28 (WA King's Birthday), 2026-11-03 (Melbourne Cup Day), 2026-12-24 (Christmas Eve evening) and 2026-12-31 (New Year's Eve evening) as unresolved under SGAA 1992 s 6(1) rather than settled business days. Generated paydays whose deadline windows are shifted by one or more of those 4 dates refuse fixed single due dates (`due: null`, `status: UNRESOLVED`, `possible_dues`), fail closed to UNKNOWN when outcomes or lateness depend on the unresolved day, and withhold SGC and shortfall estimates. Where a generated case also fell under an earlier schema/behaviour amendment, its superseded entry moved here so each case index appears once.",
+   "change": "Mark 2026-09-28 (WA King's Birthday), 2026-11-03 (Melbourne Cup Day), 2026-12-24 (Christmas Eve evening) and 2026-12-31 (New Year's Eve evening) as unresolved under SGAA 1992 s 6(1) rather than settled business days. Generated paydays whose deadline windows are shifted by one or more of those 4 dates refuse fixed single due dates (`due: null`, `status: UNRESOLVED`, `possible_dues`), fail closed to UNKNOWN when outcomes or lateness depend on the unresolved day, and withhold SGC and shortfall estimates. Where a generated case also fell under an earlier schema/behaviour amendment, its superseded entry moved here so each case index appears once. Row 7 of case 4156 was then left LATE from a firm due date. It is UNKNOWN from 23 December 2026, because 2026-09-28 decides whether the 9 September contribution, received on 11 October, was on time and so extends it (s 18C(2) item 4).",
    "cases": {
     "1512": {
      "test": "generated",
@@ -17532,19 +17532,19 @@
      },
      "written": {
       "pack/decision-log.md": {
-       "fnv": "6399aebd8edaf851",
+       "fnv": "87e6dcd624988ec0",
        "len": 1483
       },
       "pack/exceptions.json": {
-       "fnv": "258d2540f1c6c2ec",
-       "len": 7031
+       "fnv": "2566ea8267ff71e2",
+       "len": 7049
       },
       "pack/practitioner-review.md": {
-       "fnv": "9bd1dd5157cdf95d",
-       "len": 5964
+       "fnv": "8ce8c3de4fe0ab9d",
+       "len": 6226
       },
       "pack/report.csv": {
-       "fnv": "3a02df58e47502ea",
+       "fnv": "a71f9269c473ff43",
        "len": 5660
       }
      }

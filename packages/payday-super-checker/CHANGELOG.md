@@ -1,5 +1,15 @@
 # Changes
 
+## Unreleased
+
+- A payday linked to an earlier contribution is now `UNKNOWN`, with each possible
+  due date and no days late or charge, where an unresolved holiday decides whether
+  that contribution was on time (SGAA 1992 s 18C(2) item 4). 1.0.1 could give a
+  firm `UNPAID` or `LATE`, due date and charge. For example, with a first
+  contribution for 28 August 2026 received on 29 September, the 31 August payday is
+  now due on 9 or 29 September. The possible due dates of linked paydays are also
+  exact where they combine 2 deadlines that depend on the same holiday.
+
 ## 1.0.1 (unreleased)
 
 This patch replaces the unpublished 1.0.0 build. Tests now check the

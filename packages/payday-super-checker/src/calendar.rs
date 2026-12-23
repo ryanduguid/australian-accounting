@@ -107,6 +107,25 @@ impl BusinessCalendar {
         self
     }
 
+    /// This calendar on one reading of its unresolved days: `held` are public
+    /// holidays and the rest are business days.
+    pub fn settled(&self, held: &[&UnresolvedDay]) -> BusinessCalendar {
+        let mut settled = self.clone();
+        settled.unresolved.clear();
+        for u in held {
+            settled.holidays.insert(
+                u.day,
+                Holiday {
+                    day: u.day,
+                    name: u.name.clone(),
+                    jurisdictions: u.jurisdictions.clone(),
+                    provisional: false,
+                },
+            );
+        }
+        settled
+    }
+
     pub fn holidays(&self) -> impl Iterator<Item = &Holiday> {
         self.holidays.values()
     }
