@@ -52,34 +52,6 @@ No-install explainer: [When is payday super actually due](https://duguid.com.au/
 
 Citation: [`CITATION.cff`](CITATION.cff).
 
-> **Known issues in 0.2.3 (23 December 2026).** For paydays in 3 ranges, Python checker 0.2.3 can
-> return `LATE` or `UNPAID` when the law does not settle whether a day is a business day.
-> The [hosted connector](https://duguid.com.au/works-with/claude/#quickstart) at
-> `https://duguid.com.au/mcp` and Rust checkers from 1.0.1 return `UNKNOWN` instead.
->
-> | Unsettled day | Paydays affected | First contribution to a fund (20 business days) |
-> |---|---|---|
-> | 28 September 2026 | 16 to 27 September | 28 August to 27 September |
-> | 3 November 2026 | 23 October to 2 November | 6 October to 2 November |
-> | 24 and 31 December 2026 | 15 to 30 December | 26 November to 30 December |
->
-> Invented examples: for payday 16 September with fund receipt on 29 September, and payday
-> 21 December with fund receipt on 5 January, 0.2.3 says `LATE` and the hosted connector says
-> `UNKNOWN`. A contribution received well after the due date 0.2.3 gives can still be late.
->
-> - Treat a `LATE` or `UNPAID` verdict for a payday in the table as unresolved. Recheck it
->   with the hosted connector, using an invented amount. Do this too if you have already
->   acted on a verdict for an August to November payday.
-> - For paydays from 15 to 30 December (from 26 November for a first contribution), plan for the fund to receive super by the due date
->   0.2.3 gives. It is the earliest possible due date.
->
-> The interest table in 0.2.3 ends on 31 December 2026. If a row's interest runs into
-> January 2027, it keeps its verdict and days late but gets no charge estimate. Rust checkers
-> from 1.0.1 have the January to March 2027 rate. The 0.2.3 row's note says the ATO has
-> published no rate. That is out of date: the ATO's
-> [rate for January to March 2027](https://www.ato.gov.au/tax-rates-and-codes/general-interest-charge-rates)
-> is 11.93%. `--allow-stale-gic` uses the old 11.51% rate instead.
-
 ## Release status and examples
 
 This documentation describes Rust checker 1.0.2. The [changelog](CHANGELOG.md)

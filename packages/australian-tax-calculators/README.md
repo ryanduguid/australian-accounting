@@ -89,7 +89,7 @@ Other platforms build from source, as under Build and check. `australian-tax-cal
 runs both commands each week, and with the archive or `SHA256SUMS` altered in
 transit, which they must refuse.
 
-From 2.3.2, each release workflow also publishes those 6 executables, byte for
+From 2.3.3, each release workflow also publishes those 6 executables, byte for
 byte, as wheels of the PyPI distribution `australian-tax-calculators`. The 2.3.1
 wheels are for x86_64 Linux and Windows only. There,
 `uvx australian-tax-calculators==2.3.1` or `pip install australian-tax-calculators==2.3.1`
