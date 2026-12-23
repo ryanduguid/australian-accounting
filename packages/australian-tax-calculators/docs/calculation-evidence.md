@@ -8107,12 +8107,16 @@ comparison on its own.
 
 ### Snapshot evidence
 
-`charity-check` adds no rate. Read on 24 November 2026 (AEDT): the data.gov.au
+`charity-check` adds no rate. Read on 23 December 2026 (AEDT): the data.gov.au
 record for `acnc-register` (licence CC BY 3.0 AU; CSV resource last modified
-2026-11-22T17:39:55, 15,227,773 bytes, SHA-256
-`559c29245442d98abc473ffa60a2832b4d25ead3ebbf6734dd2857237fef328d`, 66,645
-rows); the dataset's user notes (December 2024), paras 4, 5, 7, 16 to 17 and
-29 to 32; the ACNC Act 2012 s 25-5(5) table (Compilation No. 11, 5 December
+2026-12-21T00:38:57, 15,075,470 bytes, SHA-256
+`191f809946c6115c5070efa6b8322e80cd8b94b072c7641f40d1a822b63c3b13`, 65,980
+rows). It keeps 65,356 charities, and drops 622 rows with the ABN withheld and
+2 with an invalid ABN. The copy of 22 November 2026 kept 66,031: 314 ABNs were
+added, 989 removed and 133 changed.
+
+Read on 24 November 2026 (AEDT): the dataset's user notes (December 2024),
+paras 4, 5, 7, 16 to 17 and 29 to 32; the ACNC Act 2012 s 25-5(5) table (Compilation No. 11, 5 December
 2025); the CC BY 3.0 AU legal code, cl 4A and 4B; and ABN Lookup's page for ABN
 50 169 561 394, which showed Australian Red Cross Society registered with the
 ACNC from 3 December 2012, as the copy does. The CSV's subtype columns map to

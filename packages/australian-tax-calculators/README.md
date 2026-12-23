@@ -7075,7 +7075,7 @@ Act 2012 s 25-5(5), items 1 to 14) the copy shows. It takes `abns`, 1 to 10,000
 ABNs read as `dgr-check` reads them, and `as_at`, the date of the check:
 
 ```json
-{"abns": ["50 169 561 394"], "as_at": "2026-11-24"}
+{"abns": ["50 169 561 394"], "as_at": "2026-12-23"}
 ```
 
 Each result gives `on_register_snapshot`. When true it adds `legal_name`,
@@ -7106,8 +7106,9 @@ To refresh it, download `datadotgov_main.csv` from the
 resource's last-modified time, and run the command in
 `examples/acnc_register.rs`'s comment from this directory. Then run `cargo
 test`: `tests/charity_check.rs` pins the copy's date, counts and digest, so it
-fails until they are updated with this section, `NOTICE` and the changelog. Do
-not commit the raw CSV.
+fails until they are updated with this section, `NOTICE`, the calculation
+evidence and the changelog. Do not commit the raw CSV. A release stops where
+the copy would stop answering within 14 days.
 
 ## Worksheet discovery
 

@@ -34,11 +34,18 @@
   23 December 2026 and no figure changed. `first_home_owner_grant.date_uncovered`
   and `help_to_buy.date_uncovered` are gone; `home_guarantee.date_uncovered` is
   given only before 1 October 2025.
+- `charity-check` answers for check dates from 21 December 2026 to 21 January
+  2027. Its copy of the ACNC Register of Australian charities is now that of
+  21 December 2026, with 65,356 charities; the copy of 22 November 2026 refused
+  every check date after 23 December 2026. A check date before 21 December
+  2026 is refused with `charity_check.as_at_before_snapshot`.
 
 ### Changed
 
 - Each release runs every dated worksheet on the current date and stops if one
   refuses it for a reason not on a short list.
+- Each release stops if the copy of the ACNC register would stop answering
+  within 14 days.
 - `age-pension` works an s 1061VA election on days before 20 September 2026,
   which it refused, as the earlier minimum pension supplement amounts are now
   held.
