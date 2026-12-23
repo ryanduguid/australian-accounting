@@ -55,6 +55,7 @@ const CALCULATORS_RELEASE: &str = r#"name: Release australian-tax-calculators
 on:
   push:
     tags: ["australian-tax-calculators/v*"]
+  workflow_dispatch: # A dry run, which publishes nothing.
 
 permissions:
   contents: read
@@ -73,6 +74,7 @@ jobs:
     uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@3c9de7be918bc9a37b90a9c2a16d028c4402bacf
     with:
       artifact-stem: australian-tax-calculators
+      dry-run: ${{ github.event_name == 'workflow_dispatch' }}
       required-checks: |
         .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
         .github/workflows/ci.yml: rust australian-tax-calculators / check (ubuntu-latest)
@@ -89,6 +91,7 @@ jobs:
   wheels:
     name: build the PyPI wheels
     needs: release
+    if: github.event_name == 'push' # A dry run releases nothing to wrap.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -205,7 +208,7 @@ jobs:
 const FINAL_PYPI_JOBS: &str = r#"
   wheels:
     needs: release
-    if: github.ref == 'refs/tags/<name>/v<version>' # The final PyPI release.
+    if: github.event_name == 'push' && github.ref == 'refs/tags/<name>/v<version>' # The final PyPI release.
     permissions:
       attestations: read # Verify the release assets' attestations.
       contents: read # Download the published release assets.
@@ -469,7 +472,7 @@ fn the_calculators_release_workflow_is_the_reviewed_text() {
 fn the_final_pypi_releases_publish_only_the_verified_wheels() {
     // As above, each job is the reviewed text: the wheels come from the shared
     // workflow, and the job with the PyPI token runs nothing from the repository.
-    let tag = Regex::new(r"(?m)^    if: github\.ref == 'refs/tags/([a-z0-9-]+)/v([0-9]+\.[0-9]+\.[0-9]+)' # The final PyPI release\.$").unwrap();
+    let tag = Regex::new(r"(?m)^    if: github\.event_name == 'push' && github\.ref == 'refs/tags/([a-z0-9-]+)/v([0-9]+\.[0-9]+\.[0-9]+)' # The final PyPI release\.$").unwrap();
     let pin = Regex::new(ACTION_PIN).unwrap();
     for name in FINAL_PYPI {
         let text = workflow(&format!("release-{name}.yml"));
@@ -635,4 +638,29 @@ fn python_components_pin_their_build_backend() {
             assert!(dev.contains(requirement), "{component}: {requirement:?}");
         }
     }
+}
+
+#[test]
+fn the_weekly_rehearsal_starts_exactly_the_releases_with_a_dry_run() {
+    let mut names: Vec<String> = std::fs::read_dir(repo().join(".github/workflows"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .filter(|name| name.starts_with("release-"))
+        .filter(|name| workflow(name).contains("\n  workflow_dispatch:"))
+        .collect();
+    names.sort();
+    for name in &names {
+        assert!(
+            workflow(name)
+                .contains("\n      dry-run: ${{ github.event_name == 'workflow_dispatch' }}\n"),
+            "{name}"
+        );
+    }
+    let rehearsal = workflow("weekly-release-rehearsal.yml");
+    let started: Vec<&str> = rehearsal
+        .lines()
+        .map(str::trim)
+        .filter(|line| line.starts_with("release-"))
+        .collect();
+    assert_eq!(started, names);
 }

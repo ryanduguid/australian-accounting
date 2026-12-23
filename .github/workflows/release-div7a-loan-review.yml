@@ -15,6 +15,7 @@ name: Release div7a-loan-review
 on:
   push:
     tags: ["div7a-loan-review/v*"]
+  workflow_dispatch: # A dry run, which publishes nothing.
 
 permissions:
   contents: read
@@ -34,6 +35,7 @@ jobs:
     with:
       artifact-stem: div7a-loan-review
       crate-registry: crates-io
+      dry-run: ${{ github.event_name == 'workflow_dispatch' }}
       required-checks: |
         .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
         .github/workflows/ci.yml: rust div7a-loan-review / check (ubuntu-latest)
@@ -49,7 +51,7 @@ jobs:
 
   wheels:
     needs: release
-    if: github.ref == 'refs/tags/div7a-loan-review/v1.0.2' # The final PyPI release.
+    if: github.event_name == 'push' && github.ref == 'refs/tags/div7a-loan-review/v1.0.2' # The final PyPI release.
     permissions:
       attestations: read # Verify the release assets' attestations.
       contents: read # Download the published release assets.
