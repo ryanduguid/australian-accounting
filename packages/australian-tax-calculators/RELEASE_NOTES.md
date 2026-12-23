@@ -1,13 +1,27 @@
 # v2.3.4
 
-This patch, dated 24 December 2026, rounds an exact half cent up where it follows
-a share, rate or ratio that recurs, such as a third or a seventh. An amount can
-change by 1 cent.
+This patch, dated 24 December 2026, works payroll tax in Victoria, Queensland and
+South Australia without the cents their Acts disregard, and rounds an exact half
+cent up where it follows a share, rate or ratio that recurs, such as a third or a
+seventh.
 
-Fixed:
+**Payroll tax in Victoria, Queensland and South Australia.** `payroll-tax`,
+`payroll-tax-group` and `payroll-tax-monthly` drop the cents of wages, and of the
+deductions, surcharges and levies a formula gives, as Victoria's Sch 2 cl 23,
+Queensland's s 95 and South Australia's Sch 2 cl 21 direct:
 
-- **Payroll tax.** `payroll-tax`, `payroll-tax-group` and `payroll-tax-monthly`:
-  the deduction, the taxable amount and the tax.
+- South Australian wages of $2,000,000.99 are taxed $69,300.00, not $69,300.05.
+- An answer can change on whole dollar wages: $1,356,789 of $1,789,776 in
+  Queensland is taxed $20,155.68, not $20,155.64.
+- Where wages have cents, a `whole_` amount and step shows each figure without
+  them.
+- The payroll tax itself keeps its cents. The other 5 jurisdictions' answers do
+  not change under this rule.
+
+**Half cents.** An amount can change by 1 cent:
+
+- **Payroll tax.** `payroll-tax` and `payroll-tax-monthly`: the deduction, the
+  taxable amount and the tax.
 - **Thin capitalisation.** `thin-capitalisation`: the worldwide gearing debt
   amount, the excess debt and the amount disallowed. The allowed and disallowed
   amounts add to the debt deductions, so the allowed amount can be 1 cent lower.

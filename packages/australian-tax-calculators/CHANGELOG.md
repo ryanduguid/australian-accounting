@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 2.3.4 - 2026-12-24
 
 ### Fixed
 
@@ -30,18 +30,12 @@
   - `payroll-tax-monthly` refuses a year's estimated taxable wages under $1 in
     these 3 States. In Victoria it compares a stated deduction with its cap in
     whole dollars, and gives a surcharge less than $1 below nil as nil.
-  - The other 5 jurisdictions' answers do not change.
-
-## 2.3.4 - 2026-12-24
-
-### Fixed
-
+  - This changes no answer in the other 5 jurisdictions.
 - An exact half cent rounds up where it follows a share, rate or ratio that
   recurs, such as a third or a seventh. An amount can change by 1 cent:
-  - `payroll-tax`, `payroll-tax-group` and `payroll-tax-monthly`: the
-    deduction, the taxable amount and the tax. $1,635,804 of Victorian wages in
-    a month, with $330,000 and $155,000 a year estimated in Victoria and
-    interstate, are taxed $76,586.51.
+  - `payroll-tax` and `payroll-tax-monthly`: the deduction, the taxable amount
+    and the tax. $204,500 of $3,488,000 of wages in New South Wales is taxed
+    $7,310.88.
   - `thin-capitalisation`: the worldwide gearing debt amount, the excess debt
     and the amount disallowed. The allowed and disallowed amounts add to the
     debt deductions, so the allowed amount can be 1 cent lower.
@@ -64,8 +58,8 @@
   - `work-expenses`: the year's business kilometres from a log book, which can
     change by 0.01.
 - `derive` prints a number that comes out exact after such a share, rate or ratio
-  as that number, so each step of a working rounds to its own value: 76586.505,
-  not 76586.50499999999999999999999999999999998.
+  as that number, so each step of a working rounds to its own value: 7460.715,
+  not 7460.714999999999999999999999999999999999.
 
 ## 2.3.3 - 2026-12-23
 

@@ -1596,7 +1596,7 @@ fn cases() -> Vec<(&'static str, Value)> {
 /// (command, step, its unrounded result as printed, facts) where a number the
 /// 40-digit precision cut ends on an exact half cent, or `cents` rounds one
 /// inside the step: 1 or 2 for each worksheet that can give one.
-const HALF_CENTS: [(&str, &str, &str, &str); 11] = [
+const HALF_CENTS: [(&str, &str, &str, &str); 10] = [
     (
         "fbt-car-operating-cost",
         "gross_taxable_value",
@@ -1623,23 +1623,13 @@ const HALF_CENTS: [(&str, &str, &str, &str); 11] = [
            "group_member": false, "employed_all_year": true, "year": "2026-27""#,
     ),
     (
-        "payroll-tax-group",
-        "excess_deduction",
-        "369091.625",
-        r#""jurisdiction": "qld", "employer": "A", "persons": [{"id": "A", "taxable_wages":
-           "6584.83", "interstate_wages": "861270.31"}, {"id": "B", "taxable_wages": "588826.91",
-           "interstate_wages": "463317.95"}], "related_bodies_corporate": [["A", "B"]],
-           "designated_group_employers": ["A"], "excess_deduction_order": ["B"],
-           "employed_all_year": true, "year": "2026-27""#,
-    ),
-    (
         "payroll-tax-monthly",
         "payroll_tax",
-        "76586.505",
-        r#""jurisdiction": "vic", "month": "2026-08", "taxable_wages": "1635804.00",
-           "interstate_wages": "100000.00", "estimated_taxable_wages": "330000.00",
-           "estimated_interstate_wages": "155000.00", "regional_employer": false, "group_member":
-           false, "employed_all_year": true, "year": "2026-27""#,
+        "7460.715",
+        r#""jurisdiction": "act", "month": "2026-08", "taxable_wages": "169942.69",
+           "interstate_wages": "50000.00", "estimated_taxable_wages": "528000.00",
+           "estimated_interstate_wages": "768000.00", "group_member": false,
+           "employed_all_year": true, "year": "2026-27""#,
     ),
     (
         "work-expenses",

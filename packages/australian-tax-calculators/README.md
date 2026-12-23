@@ -139,8 +139,8 @@ one JSON object. For amounts and ratios, pass a string of ASCII digits with an
 optional leading minus sign and optional decimal point followed by digits,
 such as `"1000.00"` or `"-0.50"`. Surrounding whitespace is allowed. Expand
 exponents and remove digit separators before sending a value. An amount is
-worked to 120 digits before it is rounded to the cent, and a share, rate or life
-with more than 50 decimal places may not round exactly. Flags are JSON
+worked to at least 28 digits before it is rounded to the cent, so a share, rate
+or life with dozens of decimal places may not round exactly. Flags are JSON
 booleans and counts, ages, days, quarters and scales are JSON integers.
 `australian-tax-calculators --api-help` lists the commands.
 
@@ -379,8 +379,8 @@ reductions are worked times family income and divided by it once, so the
 working carries `x family_income` and `/ family_income`. `value` is the amount, the
 result rounded half up to cents. The worksheet records each step beside its
 arithmetic and renders its amounts from the steps, so a step cannot differ from
-its amount; `tests/derivation.rs` recomputes every amount from its working
-alone. A refused input gets the
+its amount; `tests/derivation.rs` recomputes every amount from the steps and the
+input, carrying a cut number at full length. A refused input gets the
 command's own refusal, any other command is refused as
 `derivation.unsupported`, and a key other than `command` and `input` as
 `input.field_unknown`. `payg-gross-up` is not derived: its gross pay is the one
