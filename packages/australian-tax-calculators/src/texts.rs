@@ -4677,10 +4677,6 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "The check date is before the date of the ACNC register copy, which cannot show the register on an earlier date.",
     ),
     (
-        "charity_check.snapshot_stale",
-        "The ACNC register copy is more than 31 days older than the check date.",
-    ),
-    (
         "chattel_mortgage.accounting_period_invalid",
         "A chattel mortgage's substituted_accounting_period is not an object of start and end dates and nothing else.",
     ),

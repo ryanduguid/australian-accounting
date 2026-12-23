@@ -7105,10 +7105,18 @@ concessions when it began. The lookup omits charity size. See the
 [comparison method](docs/calculation-evidence.md#charity-check) before matching a
 weekly register entry to an Annual Information Statement.
 
-The copy answers for `as_at` from its date to 31 days after
-(`data.answers_until`); the dataset is weekly. An earlier `as_at` is refused
-with `charity_check.as_at_before_snapshot` and a later one with
-`charity_check.snapshot_stale`.
+The dataset is weekly. An `as_at` before the copy's date is refused with
+`charity_check.as_at_before_snapshot`. Up to 31 days after it
+(`data.answers_until`), the result is as above. On a later `as_at` each result
+still says what the copy showed on its date, and adds:
+
+- `copy_age_days`, the days from the copy's date to `as_at`
+- `current_position`, always `"not assessed"`
+- `register_url`, the [ACNC Charity Register](https://www.acnc.gov.au/charity),
+  which shows the current position
+
+The finding and the first of the `warnings` say the same. A program that needs
+the position on `as_at` should stop where `current_position` is present.
 
 `data` carries the attribution the CC BY 3.0 AU licence asks for: the source,
 the copyright, the licence and its URL, and the changes made.
@@ -7116,11 +7124,11 @@ the copyright, the licence and its URL, and the changes made.
 To refresh it, download `datadotgov_main.csv` from the
 [dataset page](https://data.gov.au/data/dataset/acnc-register), note the
 resource's last-modified time, and run the command in
-`examples/acnc_register.rs`'s comment from this directory. Then run `cargo
-test`: `tests/charity_check.rs` pins the copy's date, counts and digest, so it
-fails until they are updated with this section, `NOTICE`, the calculation
-evidence and the changelog. Do not commit the raw CSV. A release stops where
-the copy would stop answering within 14 days.
+`examples/acnc_register.rs`'s comment from this directory. Then update
+`NOTICE`, the calculation evidence and the changelog, and run `cargo test`. The
+tests read the copy's date, counts and digest from its first line, and fail
+until `NOTICE` and the evidence name that copy. Do not commit the raw CSV. A
+release stops where the copy would be more than 31 days old within 14 days.
 
 ## Worksheet discovery
 

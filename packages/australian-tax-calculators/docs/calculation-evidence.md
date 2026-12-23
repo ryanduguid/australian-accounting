@@ -8197,6 +8197,13 @@ rows). It keeps 65,356 charities, and drops 622 rows with the ABN withheld and
 2 with an invalid ABN. The copy of 22 November 2026 kept 66,031: 314 ABNs were
 added, 989 removed and 133 changed.
 
+The dataset is weekly (user notes para 4), so a copy more than 31 days old has
+missed at least 4 updates. For a later check date the result says what the copy
+showed on its own date, gives its age and leaves the current position 'not
+assessed', with a link to the [ACNC Charity Register](https://www.acnc.gov.au/charity)
+(page read on 24 December 2026). It does not carry an entry forward, because a
+charity can be registered or lose its registration after the copy's date.
+
 Read on 24 November 2026 (AEDT): the dataset's user notes (December 2024),
 paras 4, 5, 7, 16 to 17 and 29 to 32; the ACNC Act 2012 s 25-5(5) table (Compilation No. 11, 5 December
 2025); the CC BY 3.0 AU legal code, cl 4A and 4B; and ABN Lookup's page for ABN
