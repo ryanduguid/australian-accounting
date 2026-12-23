@@ -6,8 +6,8 @@
 
 usage: python .github/ci/check_server_command.py
 
-Reads the `claude mcp add` command in the root README, requires the MCP README's first
-install command to be the server command it adds, and checks that:
+Requires every pinned server command in the root and MCP READMEs to be the same one, and
+checks that:
 
 1. it resolves from wheels alone on each of the 6 platforms;
 2. it starts here and answers `payg_withholding`;
@@ -53,15 +53,14 @@ WITHHELD = "138.00"
 
 
 def readme_command() -> list[str]:
-    """The server command both READMEs give."""
-    added = re.findall(r"^claude mcp add --scope user aus-accounting -- (uvx .*)$",
-                       (ROOT / "README.md").read_text(encoding="utf-8"), re.M)
-    installed = re.search(r"^## Install\n.*?^```bash\n(.*?)\n```$",
-                          (APP / "README.md").read_text(encoding="utf-8"), re.M | re.S)
-    if len(added) != 1 or installed is None or installed[1] != added[0]:
-        raise SystemExit("README.md and apps/aus-accounting-mcp/README.md must give one "
-                         "and the same server command")
-    return shlex.split(added[0])
+    """The server command both READMEs give, on its own line or after a client's ` -- `."""
+    given = [re.findall(rf"^(?:.* -- )?(uvx --from '{SERVER}==.*)$",
+                        path.read_text(encoding="utf-8"), re.M)
+             for path in (ROOT / "README.md", APP / "README.md")]
+    commands = {command for found in given for command in found}
+    if not all(given) or len(commands) != 1:
+        raise SystemExit(f"the READMEs must give one and the same server command: {commands}")
+    return shlex.split(commands.pop())
 
 
 def published(version: str) -> bool:
@@ -77,8 +76,10 @@ def published(version: str) -> bool:
 
 def resolve(requirements: list[str], label: str) -> None:
     for target in PLATFORMS:
+        # Without --no-config, uv applies the workspace's exclude-dependencies when this
+        # runs in the checkout, which a user's install does not.
         done = subprocess.run(
-            ["uv", "pip", "compile", "-", "--quiet", "--no-header", "--only-binary", ":all:",
+            ["uv", "pip", "compile", "-", "--no-config", "--quiet", "--no-header", "--only-binary", ":all:",
              "--python-version", "3.14", "--python-platform", target],
             input="\n".join(requirements), text=True, encoding="utf-8",
             stdout=subprocess.PIPE, check=False)
@@ -100,8 +101,9 @@ def call(command: list[str], label: str, environment: dict[str, str]) -> None:
         {"id": 2, "method": "tools/call", "params": {
             "name": "calculate_tax_worksheet", "arguments": {"facts": FACTS}}},
     ]
-    with tempfile.TemporaryDirectory() as empty, subprocess.Popen(
-            command, cwd=empty, env=environment, stdin=subprocess.PIPE,
+    # An argument list and no shell: the README's own command or the wheel built here.
+    with tempfile.TemporaryDirectory() as empty, subprocess.Popen(  # NOSONAR nosemgrep
+            command, cwd=empty, env=environment, stdin=subprocess.PIPE,  # nosemgrep
             stdout=subprocess.PIPE, text=True, encoding="utf-8") as server:
         assert server.stdin and server.stdout
         timer = threading.Timer(SECONDS, server.kill)
@@ -164,8 +166,8 @@ def main() -> None:
             environment.pop(name, None)
         call(command, "the README command", environment)
         call(["uvx", "--from", str(wheel), SERVER], "uvx --from the built wheel", environment)
-        subprocess.run(["uv", "tool", "install", "--quiet", str(wheel)], env=environment,
-                       check=True)
+        subprocess.run(["uv", "tool", "install", "--no-config", "--quiet", str(wheel)],
+                       env=environment, check=True)
         call([str(work / "bin" / SERVER)], "uv tool install of the built wheel", environment)
 
 

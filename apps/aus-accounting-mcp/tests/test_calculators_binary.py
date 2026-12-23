@@ -52,22 +52,42 @@ def test_the_variable_is_used_before_path(monkeypatch, tmp_path) -> None:
     monkeypatch.setenv(tax.BINARY_VARIABLE, REAL)
     assert _gst()["engine_version"] == tax.CALCULATORS_VERSION
     monkeypatch.delenv(tax.BINARY_VARIABLE)
-    monkeypatch.setattr(tax.sysconfig, "get_path", lambda _name: str(tmp_path))
+    monkeypatch.setattr(tax, "_installed_files", list)
     monkeypatch.setenv("PATH", str(Path(REAL).parent))
     assert _gst()["amounts"]["gst"] == "100.00"
     assert tax.reported_version() == tax.CALCULATORS_VERSION
 
 
-def test_the_interpreters_scripts_folder_is_used_before_path(monkeypatch, tmp_path) -> None:
-    # `uv tool install` and a virtual environment that is not activated leave it off PATH.
-    binary = tmp_path / Path(REAL).name
+def _install(monkeypatch, tmp_path, binary: Path) -> None:
+    """Record `binary` as pip or uv does when it installs the calculators' wheel."""
+    digest = base64.urlsafe_b64encode(hashlib.sha256(binary.read_bytes()).digest())
+    folder = tmp_path / "site" / f"{tax.CALCULATORS.replace('-', '_')}-1.dist-info"
+    folder.mkdir(parents=True)
+    (folder / "METADATA").write_text(f"Name: {tax.CALCULATORS}\nVersion: 1\n", encoding="utf-8")
+    (folder / "RECORD").write_text(
+        f"../{binary.relative_to(tmp_path).as_posix()},sha256={digest.decode().rstrip('=')},"
+        f"{binary.stat().st_size}\n{folder.name}/RECORD,,\n", encoding="utf-8")
+    monkeypatch.syspath_prepend(str(tmp_path / "site"))
+
+
+def test_the_installed_executable_is_used_before_path(monkeypatch, tmp_path) -> None:
+    # `uv tool install`, `pip install --user` and a virtual environment that is not
+    # activated can leave its folder off PATH.
+    binary = tmp_path / "scripts" / Path(REAL).name
+    binary.parent.mkdir()
     shutil.copy2(REAL, binary)
+    _install(monkeypatch, tmp_path, binary)
     monkeypatch.delenv(tax.BINARY_VARIABLE, raising=False)
+    monkeypatch.delenv(tax.DIGEST_VARIABLE, raising=False)
     monkeypatch.setenv("PATH", str(Path(REAL).parent))
-    monkeypatch.setattr(tax.sysconfig, "get_path", {"scripts": str(tmp_path)}.get)
-    assert Path(tax._executable()).parent == tmp_path
+    assert os.path.samefile(tax._executable(), binary)
     monkeypatch.setenv("PATH", "")
     assert _gst()["amounts"]["gst"] == "100.00"
+    # An install whose executable was deleted leaves PATH's.
+    binary.unlink()
+    assert tax._executable() is None
+    monkeypatch.setenv("PATH", str(Path(REAL).parent))
+    assert os.path.samefile(tax._executable(), REAL)
 
 
 def test_a_relative_variable_is_refused(monkeypatch, tmp_path) -> None:
@@ -86,7 +106,7 @@ def test_the_path_search_never_takes_the_working_directory(monkeypatch, tmp_path
         (tmp_path / name).chmod(0o755)
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv(tax.BINARY_VARIABLE, raising=False)
-    monkeypatch.setattr(tax.sysconfig, "get_path", lambda _name: str(tmp_path / "scripts"))
+    monkeypatch.setattr(tax, "_installed_files", list)
     monkeypatch.setenv("PATH", os.pathsep.join([str(tmp_path / "empty"), os.curdir, ""]))
     assert tax._executable() is None
     monkeypatch.setenv("PATH", os.pathsep.join([os.curdir, str(Path(REAL).parent)]))
@@ -95,7 +115,7 @@ def test_the_path_search_never_takes_the_working_directory(monkeypatch, tmp_path
 
 def test_without_the_executable_the_worksheet_says_how_to_install_it(monkeypatch, tmp_path):
     monkeypatch.delenv(tax.BINARY_VARIABLE, raising=False)
-    monkeypatch.setattr(tax.sysconfig, "get_path", lambda _name: str(tmp_path))
+    monkeypatch.setattr(tax, "_installed_files", list)
     monkeypatch.setenv("PATH", str(tmp_path))
     with pytest.raises(ToolError, match=f"No {tax.CALCULATORS} executable was found") as caught:
         asyncio.run(mcp.call_tool("calculate_tax_worksheet", {"facts": GST}))
@@ -178,17 +198,8 @@ def _bumped(minor: int, patch: int) -> str:
 @pytest.fixture
 def installed(monkeypatch, tmp_path, impostor):
     """The impostor as pip or uv installs a wheel: its digest is in the wheel's RECORD."""
-    binary, runs = impostor
-    digest = hashlib.sha256(binary.read_bytes()).digest()
-    recorded = base64.urlsafe_b64encode(digest).decode().rstrip("=")
-    folder = tmp_path / "site" / f"{tax.CALCULATORS.replace('-', '_')}-1.dist-info"
-    folder.mkdir(parents=True)
-    (folder / "METADATA").write_text(f"Name: {tax.CALCULATORS}\nVersion: 1\n", encoding="utf-8")
-    (folder / "RECORD").write_text(
-        f"../{binary.name},sha256={recorded},{binary.stat().st_size}\n{folder.name}/RECORD,,\n",
-        encoding="utf-8")
-    monkeypatch.syspath_prepend(str(tmp_path / "site"))
-    return binary, runs
+    _install(monkeypatch, tmp_path, impostor[0])
+    return impostor
 
 
 @pytest.mark.parametrize(("version", "accepted"), [

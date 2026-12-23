@@ -74,7 +74,7 @@ The listing identifies the distribution; it does not prove a client's installed 
 
 ## Install
 
-Requires Python 3.14+ and [uv](https://docs.astral.sh/uv/):
+Requires 64-bit Python 3.14+ and [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uvx --from 'aus-accounting-mcp==0.17.0' --with "australian-tax-calculators==2.3.0; platform_machine == 'AMD64' or (platform_machine == 'x86_64' and sys_platform == 'linux')" aus-accounting-mcp

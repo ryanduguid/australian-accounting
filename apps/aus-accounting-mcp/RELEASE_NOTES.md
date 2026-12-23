@@ -2,11 +2,13 @@
 
 ### Fixed
 
-- Installing the server on x86-64 Windows or Linux now installs
+- Installing the server with 64-bit Python on x86-64 Windows or Linux now installs
   `australian-tax-calculators` as a dependency, so the 181 tax and super worksheets run
   from `uvx`, `uv tool install` and virtual environments with no second program to install.
   On macOS and ARM the server still starts and the worksheets name the missing executable.
-- The server looks for the calculators in its own environment before `PATH`.
+  32-bit Python on x86-64 Windows cannot install it, because PyPI holds no 32-bit wheel.
+- The server runs the calculators pip or uv installed with it before any on `PATH`, so a
+  scripts folder that is not on `PATH` no longer matters.
 - Accepts calculators 2.3.1 and later 2.3 patches. An executable that pip or uv installed
   is checked against the SHA-256 in its wheel's `RECORD`, so a calculators patch release no
   longer stops every worksheet. Any other executable still needs a listed or named digest.

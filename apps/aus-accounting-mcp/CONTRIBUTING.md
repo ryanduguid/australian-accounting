@@ -16,7 +16,7 @@ worked example a source publishes to define a format, attributed where it is use
 
 ## Calculators for a source checkout
 
-The published server installs the calculators as a dependency. The workspace leaves that
+Releases after 0.17.0 install the calculators as a dependency. The workspace leaves that
 wheel out, so a checkout runs the executable you supply. The suite builds it from
 `packages/australian-tax-calculators` when you supply none. To run the server from a
 checkout with a released executable, install 2.3.1 as below. The published 0.17.0 server

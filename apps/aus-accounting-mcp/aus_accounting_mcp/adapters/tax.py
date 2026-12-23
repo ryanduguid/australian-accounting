@@ -5,8 +5,8 @@
 """Validate worksheet facts and delegate all arithmetic to the calculators executable.
 
 The australian-tax-calculators binary is the absolute path in
-AUS_TAX_CALCULATORS_BIN, else the one in the running interpreter's scripts folder,
-where installing this server puts it, else the first in PATH's absolute folders. It
+AUS_TAX_CALCULATORS_BIN, else the one pip or uv installed beside this server, wherever
+the installer put it, else the first in PATH's absolute folders. It
 is run only when its SHA-256 is that of a released executable, the one pip or uv
 recorded when it installed the calculators beside this server, or the one the operator
 names in AUS_TAX_CALCULATORS_SHA256 for a source build. It is used only when
@@ -22,13 +22,12 @@ import re
 import shutil
 import stat
 import subprocess
-import sysconfig
 import tempfile
 from base64 import urlsafe_b64encode
 from collections.abc import Iterator
 from contextlib import contextmanager
 from decimal import Decimal, InvalidOperation
-from importlib.metadata import PackageNotFoundError, distribution
+from importlib.metadata import PackageNotFoundError, PackagePath, distribution
 from pathlib import Path
 from time import sleep
 from typing import Any
@@ -83,14 +82,22 @@ class CalculatorsUnavailable(ToolError):
     """An accepted calculators executable is missing, another version or broken."""
 
 
-def _executable() -> str | None:
-    """An absolute path: the operator's AUS_TAX_CALCULATORS_BIN, else the first match in
-    the interpreter's scripts folder, then PATH.
+def _installed_files() -> list[PackagePath]:
+    """The files pip or uv recorded when it installed the calculators in this environment."""
+    try:
+        return distribution(CALCULATORS).files or []
+    except PackageNotFoundError:
+        return []
 
-    `uv tool install` and a virtual environment that is not activated leave the
-    scripts folder off PATH. Never the working directory: shutil.which and Windows'
-    own search try it first, so only absolute folders are searched, each by an
-    absolute name.
+
+def _executable() -> str | None:
+    """An absolute path: the operator's AUS_TAX_CALCULATORS_BIN, else the calculators
+    installed in this environment, else PATH's first match.
+
+    `uv tool install`, `pip install --user` and a virtual environment that is not
+    activated can leave the scripts folder off PATH, so the installer's own file list
+    locates it. Never the working directory: shutil.which and Windows' own search try
+    it first, so only absolute folders are searched, each by an absolute name.
     """
     named = os.environ.get(BINARY_VARIABLE)
     if named:
@@ -98,8 +105,11 @@ def _executable() -> str | None:
             raise CalculatorsUnavailable(
                 f"{BINARY_VARIABLE} must be an absolute path, not {named!r}. {INSTALL}")
         return named
-    for folder in (sysconfig.get_path("scripts"), *os.environ.get("PATH", "").split(os.pathsep)):
-        if os.path.isabs(folder) and (found := shutil.which(os.path.join(folder, CALCULATORS))):
+    installed = (str(file.locate()) for file in _installed_files() if file.stem == CALCULATORS)
+    on_path = (os.path.join(folder, CALCULATORS)
+               for folder in os.environ.get("PATH", "").split(os.pathsep))
+    for name in (*installed, *on_path):
+        if os.path.isabs(name) and (found := shutil.which(name)):
             return found
     return None
 
@@ -175,12 +185,8 @@ def _recorded_at_install(digest: str) -> bool:
     digest, so a changed executable fails. Whoever can rewrite RECORD can rewrite this
     server too, so the record is as trustworthy as the code reading it.
     """
-    try:
-        files = distribution(CALCULATORS).files
-    except PackageNotFoundError:
-        return False
     recorded = urlsafe_b64encode(bytes.fromhex(digest)).decode().rstrip("=")
-    return any(file.hash is not None and file.hash.value == recorded for file in files or ())
+    return any(file.hash is not None and file.hash.value == recorded for file in _installed_files())
 
 
 @contextmanager
