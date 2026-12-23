@@ -10254,7 +10254,7 @@ sheet Sources & Version | cell B16 text "Australian Taxation Office, Small busin
 sheet Sources & Version | cell B17 text "https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/small-business-benchmarks/benchmarks-a-z" | fmt="General"
 sheet Sources & Version | cell B18 text "2026-09-29" | fmt="General"
 sheet Sources & Version | cell B19 text "ATO copyright notice: free to copy, adapt, modify, transmit and distribute, but not in any way that suggests the ATO or the Commonwealth endorses the user or its products https://www.ato.gov.au/about-ato/using-our-website/copyright-notice" | fmt="General"
-sheet Sources & Version | cell B2 text "1.0.2" | fmt="General"
+sheet Sources & Version | cell B2 text "1.0.3" | fmt="General"
 sheet Sources & Version | cell B20 text "Not all expenses are reported by every business. The ATO says to use these ranges only as a guide where they apply to the business." | fmt="General"
 sheet Sources & Version | cell B4 text "Australian Taxation Office" | fmt="General"
 sheet Sources & Version | cell B5 text "Small Business Benchmarks" | fmt="General"
@@ -10270,7 +10270,7 @@ sheet Sources & Version | view gridlines=1 zoom=100
 sheet Start Here | cell A1 text "ATO small business benchmark comparison" | fmt="General" font{name=Calibri sz=14 b color=#5C2D91}
 sheet Start Here | cell A10 text "Overall status" | fmt="General" font{name=Calibri sz=11 b}
 sheet Start Here | cell A11 formula "'Review Checks'!B13" | fmt="General" font{name=Calibri sz=14 b} fill{solid fgColor=#F3F1F6}
-sheet Start Here | cell A13 text "ato-benchmark-compare workbook, engine 1.0.2. Macro-free. Not advice; see DISCLAIMER.md in the repository." | fmt="General"
+sheet Start Here | cell A13 text "ato-benchmark-compare workbook, engine 1.0.3. Macro-free. Not advice; see DISCLAIMER.md in the repository." | fmt="General"
 sheet Start Here | cell A3 text "1. On P&L Import, paste account names and amounts over the example rows. Account cells are Text; nothing pasted there is evaluated." | fmt="General" align{vertical=top wrapText}
 sheet Start Here | cell A4 text "2. On Mapping, give every account a bucket and set Source to reviewed. A suggested or missing mapping blocks the result." | fmt="General" align{vertical=top wrapText}
 sheet Start Here | cell A5 text "3. On Calculation, choose the benchmark year and industry. Enter W1 if the activity statement labour figure is higher than wages. Set B4 to Y if the export shows expenses as negatives." | fmt="General" align{vertical=top wrapText}

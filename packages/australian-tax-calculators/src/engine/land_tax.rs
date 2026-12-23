@@ -371,8 +371,8 @@ fn worked(place: &'static Place, value: &Decimal, c: &Choices) -> Result<(Vec<St
 pub fn land_tax(args: &LandTaxArgs) -> Result<Value> {
     let year = scope(args.scope_confirmed, args.year, KIND)?;
     let place = place(args.jurisdiction)?;
-    if year != place.year {
-        let kind = if place.year == "2026" {
+    if !place.years.contains(&year.as_str()) {
+        let kind = if place.years.contains(&"2026") {
             "a calendar year"
         } else {
             "a financial year"
@@ -381,7 +381,8 @@ pub fn land_tax(args: &LandTaxArgs) -> Result<Value> {
             "period.unsupported",
             format!(
                 "Unsupported period '{year}' for {}; supported: {}, its land tax year ({kind}).",
-                place.code, place.year
+                place.code,
+                place.years.join(", ")
             ),
         );
     }

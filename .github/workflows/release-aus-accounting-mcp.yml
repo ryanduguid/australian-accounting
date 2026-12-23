@@ -83,9 +83,10 @@ jobs:
           pins/bin/aus-accounting-mcp-demo > demo.txt
           diff -u "$GITHUB_WORKSPACE/apps/aus-accounting-mcp/docs/quick-proof.txt" demo.txt
 
-      # No wheel carries the tax worksheets' executable. Take the release the
-      # adapter pins, verified with the pins release-policy's binary consumer
-      # guide names and the signer the adapter records, before anything runs it.
+      # The install above takes the calculators from PyPI. Take the release the
+      # adapter names from GitHub instead, verified with the pins release-policy's
+      # binary consumer guide names and the signer the adapter records, before
+      # anything runs it.
       - name: download and verify the pinned calculators executable
         shell: bash
         env:

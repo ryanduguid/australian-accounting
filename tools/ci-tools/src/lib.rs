@@ -33,8 +33,8 @@
 //! Exit codes: 0 when every table checked has 28 days or more left, 1 when one
 //! has fewer or a table cannot be read, 2 for a usage error.
 //!
-//! `ci-tools calculators-wheel ARCHIVE OUT_DIR` wraps a calculators release
-//! archive's executable in a PyPI wheel (module [`wheel`]).
+//! `ci-tools release-wheel ARCHIVE SHA256SUMS OUT_DIR` wraps a release archive's
+//! executable in a PyPI wheel (module [`wheel`]).
 //!
 //! `ci-tools orphan-tests` fails on a test file or crate that no workflow step
 //! runs (module [`orphans`]). `ci-tools app-ci` selects and gates the

@@ -103,7 +103,7 @@ pub const SELECTED_JOBS: [(&str, &[&str]); 8] = [
     ("calculators-npm", &["dependency-audit", "package"]),
     ("devcontainer", &["setup"]),
     ("glama-badges", &["check", "dependency-audit", "worker"]),
-    ("readme-quick-start", &["trial"]),
+    ("readme-quick-start", &["server", "trial"]),
     (CRATES, &["rust", "umbrella-parity"]),
 ];
 

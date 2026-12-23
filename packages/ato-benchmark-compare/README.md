@@ -24,7 +24,7 @@
 
 </div>
 
-ATO Benchmark Compare 1.0.2 is a standalone Rust binary, command `ato-benchmark-compare`.
+ATO Benchmark Compare 1.0.3 is a standalone Rust binary, command `ato-benchmark-compare`.
 
 Compare a set of profit and loss figures against the ATO small business benchmarks,
 on your own machine, with the working shown.
@@ -40,7 +40,8 @@ Australian tax rules only. Every figure comes from the ATO's own published datas
 
 The `ato-benchmark-compare` command name remains; the `atobenchmark` import package is
 removed, and its functions are JSON stdin subcommands (see [JSON API](#json-api)). The
-last Python release, 0.2.2, remains on PyPI; the Rust 1.0.2 binary ships on GitHub Releases.
+last Python release, 0.2.2, remains on PyPI for exact pins; the Rust 1.0.3 binary ships on GitHub Releases
+and is the final PyPI release.
 
 ## What it gets right
 
@@ -90,8 +91,11 @@ The toolchain is pinned in `rust-toolchain.toml`. The executable is
 PATH or copy the executable to a directory on PATH. No Python runtime is needed.
 The benchmark data is compiled into the binary and nothing is fetched at run time.
 
-`--version` prints `ato-benchmark-compare 1.0.2`. PyPI still provides the historical Python
-release; `pip install` does not install this binary.
+`--version` prints `ato-benchmark-compare 1.0.3`.
+`pip install ato-benchmark-compare==1.0.3` installs this command from
+the final PyPI release. Keep the `==1.0.3`: on a platform without a wheel, a plain
+`pip install ato-benchmark-compare` can install an old Python version without a warning.
+Pin `ato-benchmark-compare==0.2.2` for the Python package.
 
 ## Use it
 

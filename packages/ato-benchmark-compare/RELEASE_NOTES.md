@@ -1,3 +1,22 @@
+# v1.0.3
+
+This is the final PyPI release. `pip install ato-benchmark-compare==1.0.3` installs
+the Rust program's `ato-benchmark-compare` command, from wheels that hold this
+release's executables for Windows, macOS and Linux on x86-64 and ARM64. Keep the
+`==1.0.3`: on any other platform, a plain `pip install ato-benchmark-compare` can
+install an old Python version without a warning.
+
+Python 0.2.2 and earlier stay on PyPI for exact pins. New versions go to crates.io
+and GitHub Releases only.
+
+No calculation, check or option changes since 1.0.2. The Python modules are gone.
+
+A mapping row that matches no account in the export, or whose account has no
+readable amount, leaves its whole bucket out. The ratios that need it are
+`not_supplied`, where Python 0.2.2 worked them from the remaining rows, and
+`compare` can exit 0 where 0.2.2 exited 2. See the earlier entries for the other
+changes from 0.2.2.
+
 # v1.0.2
 
 The Linux tests now check the operating system error on both glibc and musl.

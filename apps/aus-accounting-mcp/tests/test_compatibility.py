@@ -45,8 +45,9 @@ def test_compatibility_record_matches_published_server_and_engine_owned_fields()
         ),
         "release": f"{CANONICAL_REPOSITORY}/releases/tag/aus-accounting-mcp/v{version}",
     }
-    # Each engine's version is held to the exact pin in pyproject.toml below, or for
-    # the calculators executable to the adapter's pinned version.
+    # Each engine's version is held to the exact pin in pyproject.toml below. The
+    # calculators executable is a range from the adapter's version, on the platforms
+    # PyPI has wheels for.
     assert [engine["distribution"] for engine in record["engines"]] == [
         "ato-benchmark-compare",
         "div7a-loan-review",
@@ -74,10 +75,16 @@ def test_compatibility_record_matches_published_server_and_engine_owned_fields()
             # The published 0.17.0 server uses 2.3.0. Source builds use the new binaries.
             assert engine["version"] == "2.3.0"
             version_file = root.parents[1] / "packages" / name / "VERSION"
-            assert version_file.read_text(encoding="utf-8").strip() == tax.CALCULATORS_VERSION
+            assert tax._accepts(version_file.read_text(encoding="utf-8").strip())
             assert len(tax.RELEASED_DIGESTS) == 2
             for digest in tax.RELEASED_DIGESTS:
                 assert len(digest) == 64 and bytes.fromhex(digest).hex() == digest
+            major, minor, _patch = tax.CALCULATORS_VERSION.split(".")
+            assert (
+                f"{name}>={tax.CALCULATORS_VERSION},<{major}.{int(minor) + 1}; "
+                "(sys_platform == 'win32' and platform_machine == 'AMD64') or "
+                "(sys_platform == 'linux' and platform_machine == 'x86_64')"
+            ) in project["dependencies"]
             continue
         engine_version = importlib.metadata.version(name)
         runtime_versions[name] = engine_version

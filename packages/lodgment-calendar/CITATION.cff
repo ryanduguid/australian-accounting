@@ -4,7 +4,7 @@ authors:
   - family-names: Duguid
     given-names: Ryan
 title: "lodgment-calendar: ATO lodgment program due dates for BAS, IAS, income tax and FBT returns. Preparation aid, not a determination."
-version: 0.2.0
+version: 1.0.3
 url: "https://github.com/ryanduguid/australian-accounting/tree/main/packages/lodgment-calendar"
 repository-code: "https://github.com/ryanduguid/australian-accounting/tree/main/packages/lodgment-calendar"
 license: AGPL-3.0-or-later

@@ -5,9 +5,11 @@
 """The tax worksheets run only the pinned calculators executable, and refuse clearly without it."""
 
 import asyncio
+import base64
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import threading
 from pathlib import Path
@@ -20,6 +22,7 @@ from aus_accounting_mcp import freshness, resources
 from aus_accounting_mcp.adapters import tax
 from aus_accounting_mcp.errors import InputError
 from aus_accounting_mcp.server import mcp
+from calculators_version import EXPECTED
 
 GST = {"kind": "gst", "scope_confirmed": True, "year": "2025-26",
        "amount": "1100", "gst_inclusive": True}
@@ -48,11 +51,44 @@ def test_the_variable_is_used_before_path(monkeypatch, tmp_path) -> None:
     assert REAL, "the suite needs the calculators executable on PATH or in the variable"
     monkeypatch.setenv("PATH", str(tmp_path))
     monkeypatch.setenv(tax.BINARY_VARIABLE, REAL)
-    assert _gst()["engine_version"] == tax.CALCULATORS_VERSION
+    assert _gst()["engine_version"] == EXPECTED
     monkeypatch.delenv(tax.BINARY_VARIABLE)
+    monkeypatch.setattr(tax, "_installed_files", list)
     monkeypatch.setenv("PATH", str(Path(REAL).parent))
     assert _gst()["amounts"]["gst"] == "100.00"
-    assert tax.reported_version() == tax.CALCULATORS_VERSION
+    assert tax.reported_version() == EXPECTED
+
+
+def _install(monkeypatch, tmp_path, binary: Path) -> None:
+    """Record `binary` as pip or uv does when it installs the calculators' wheel."""
+    digest = base64.urlsafe_b64encode(hashlib.sha256(binary.read_bytes()).digest())
+    folder = tmp_path / "site" / f"{tax.CALCULATORS.replace('-', '_')}-1.dist-info"
+    folder.mkdir(parents=True)
+    (folder / "METADATA").write_text(f"Name: {tax.CALCULATORS}\nVersion: 1\n", encoding="utf-8")
+    (folder / "RECORD").write_text(
+        f"../{binary.relative_to(tmp_path).as_posix()},sha256={digest.decode().rstrip('=')},"
+        f"{binary.stat().st_size}\n{folder.name}/RECORD,,\n", encoding="utf-8")
+    monkeypatch.syspath_prepend(str(tmp_path / "site"))
+
+
+def test_the_installed_executable_is_used_before_path(monkeypatch, tmp_path) -> None:
+    # `uv tool install`, `pip install --user` and a virtual environment that is not
+    # activated can leave its folder off PATH.
+    binary = tmp_path / "scripts" / Path(REAL).name
+    binary.parent.mkdir()
+    shutil.copy2(REAL, binary)
+    _install(monkeypatch, tmp_path, binary)
+    monkeypatch.delenv(tax.BINARY_VARIABLE, raising=False)
+    monkeypatch.delenv(tax.DIGEST_VARIABLE, raising=False)
+    monkeypatch.setenv("PATH", str(Path(REAL).parent))
+    assert os.path.samefile(tax._executable(), binary)
+    monkeypatch.setenv("PATH", "")
+    assert _gst()["amounts"]["gst"] == "100.00"
+    # An install whose executable was deleted leaves PATH's.
+    binary.unlink()
+    assert tax._executable() is None
+    monkeypatch.setenv("PATH", str(Path(REAL).parent))
+    assert os.path.samefile(tax._executable(), REAL)
 
 
 def test_a_relative_variable_is_refused(monkeypatch, tmp_path) -> None:
@@ -71,6 +107,7 @@ def test_the_path_search_never_takes_the_working_directory(monkeypatch, tmp_path
         (tmp_path / name).chmod(0o755)
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv(tax.BINARY_VARIABLE, raising=False)
+    monkeypatch.setattr(tax, "_installed_files", list)
     monkeypatch.setenv("PATH", os.pathsep.join([str(tmp_path / "empty"), os.curdir, ""]))
     assert tax._executable() is None
     monkeypatch.setenv("PATH", os.pathsep.join([os.curdir, str(Path(REAL).parent)]))
@@ -79,6 +116,7 @@ def test_the_path_search_never_takes_the_working_directory(monkeypatch, tmp_path
 
 def test_without_the_executable_the_worksheet_says_how_to_install_it(monkeypatch, tmp_path):
     monkeypatch.delenv(tax.BINARY_VARIABLE, raising=False)
+    monkeypatch.setattr(tax, "_installed_files", list)
     monkeypatch.setenv("PATH", str(tmp_path))
     with pytest.raises(ToolError, match=f"No {tax.CALCULATORS} executable was found") as caught:
         asyncio.run(mcp.call_tool("calculate_tax_worksheet", {"facts": GST}))
@@ -116,7 +154,7 @@ def test_any_other_version_is_refused(monkeypatch, reply) -> None:
     monkeypatch.setattr(tax.subprocess, "run", _answer(reply))
     with pytest.raises(tax.CalculatorsUnavailable, match="--version answered") as caught:
         tax.calculate(tax.TaxFacts.model_validate(GST))
-    assert f"not '{tax.CALCULATORS} {tax.CALCULATORS_VERSION}'" in str(caught.value)
+    assert f"not {tax.CALCULATORS} {tax.CALCULATORS_VERSION} or a later" in str(caught.value)
 
 
 @pytest.fixture
@@ -151,6 +189,41 @@ def test_a_release_digest_needs_no_operator_override(monkeypatch, impostor) -> N
     monkeypatch.setattr(tax, "RELEASED_DIGESTS", frozenset({digest}))
     assert tax.reported_version() == tax.CALCULATORS_VERSION
     assert len(runs) == 1
+
+
+def _bumped(minor: int, patch: int) -> str:
+    major, own_minor, own_patch = map(int, tax.CALCULATORS_VERSION.split("."))
+    return f"{major}.{own_minor + minor}.{own_patch + patch}"
+
+
+@pytest.fixture
+def installed(monkeypatch, tmp_path, impostor):
+    """The impostor as pip or uv installs a wheel: its digest is in the wheel's RECORD."""
+    _install(monkeypatch, tmp_path, impostor[0])
+    return impostor
+
+
+@pytest.mark.parametrize(("version", "accepted"), [
+    (_bumped(0, 0), True), (_bumped(0, 1), True), (_bumped(0, 10), True),
+    (_bumped(0, -1), False), (_bumped(1, 0), False),
+])
+def test_an_installed_patch_release_needs_no_new_digest(
+        monkeypatch, installed, version, accepted) -> None:
+    monkeypatch.setattr(tax.subprocess, "run", _answer(f"{tax.CALCULATORS} {version}\n"))
+    if accepted:
+        with tax._binary() as (original, _staged):
+            assert original == str(installed[0])
+    else:
+        with pytest.raises(tax.CalculatorsUnavailable, match="--version answered"), tax._binary():
+            pass
+
+
+def test_an_installed_executable_that_was_altered_is_never_run(installed) -> None:
+    binary, runs = installed
+    binary.write_bytes(binary.read_bytes() + b"!")
+    with pytest.raises(tax.CalculatorsUnavailable, match="neither a"):
+        tax.worksheet_catalogue()
+    assert runs == []
 
 
 def test_the_operators_digest_admits_a_source_build(monkeypatch, impostor) -> None:

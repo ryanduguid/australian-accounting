@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "ato-benchmark-compare"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "libc",
  "num-bigint",
@@ -32,7 +32,7 @@ dependencies = [
 
 [[package]]
 name = "australian-tax-calculators"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "num-bigint",
  "num-integer",
@@ -98,7 +98,7 @@ dependencies = [
 
 [[package]]
 name = "div7a-loan-review"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "libc",
  "num-bigint",
@@ -122,7 +122,7 @@ checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
 name = "gst-review"
-version = "1.2.0"
+version = "1.2.1"
 dependencies = [
  "jiff",
  "num-bigint",
@@ -262,7 +262,7 @@ dependencies = [
 
 [[package]]
 name = "payday-super-checker"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "jiff",
  "libc",
@@ -363,7 +363,7 @@ dependencies = [
 
 [[package]]
 name = "solomons-sword"
-version = "1.1.1"
+version = "1.1.2"
 dependencies = [
  "libc",
  "num-bigint",
@@ -385,7 +385,7 @@ dependencies = [
 
 [[package]]
 name = "the-exchequer-tally"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "libc",
  "num-bigint",
@@ -396,7 +396,7 @@ dependencies = [
 
 [[package]]
 name = "the-wip-tally"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "jiff",
  "libc",

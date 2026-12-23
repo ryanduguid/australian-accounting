@@ -22,9 +22,6 @@ pub(super) struct Scheme {
     pub(super) code: &'static str,
     pub(super) name: &'static str,
     pub(super) residence: &'static str,
-    /// Whether the source read gives the lesser of the consideration and
-    /// the amount.
-    pub(super) lesser: bool,
     pub(super) rules: &'static [Rule],
 }
 
@@ -49,20 +46,18 @@ pub(super) static SCHEMES: [Scheme; 8] = [
     Scheme {
         code: "nsw",
         name: "New South Wales",
-        residence: "each applicant occupies the home as their principal place of residence for at least 12 continuous months, starting within 12 months of the purchase or construction",
-        lesser: false,
+        residence: "at least one applicant occupies the home as their principal place of residence for a continuous period of at least 12 months, starting within 12 months after completion of the transaction (s 12(1) and (6))",
         rules: &[rule(
             "2016-01-01",
             10_000,
             (Some(600_000), Some(750_000), None),
-            "Revenue NSW, First Home Owner (New Homes) Grant: $10,000; a price not over $600,000 for a home bought, and land, building contract and variations not over $750,000 for a home built",
+            "First Home Owner Grant and Shared Equity Act 2000 (NSW) s 18(1)(b) and (4): the lesser of the consideration and $10,000; ss 13A(2) and 13B: total value not over $600,000 for a home bought or $750,000 for a home built",
         )],
     },
     Scheme {
         code: "vic",
         name: "Victoria",
         residence: "at least one applicant occupies the home as their principal place of residence for at least 12 months, starting within 12 months of settlement or of the build finishing",
-        lesser: true,
         rules: &[rule(
             "2013-07-01",
             10_000,
@@ -74,7 +69,6 @@ pub(super) static SCHEMES: [Scheme; 8] = [
         code: "qld",
         name: "Queensland",
         residence: "each applicant occupies the home as their principal place of residence for a continuous period of at least 6 months, starting within 1 year after completion of the transaction (s 15)",
-        lesser: true,
         rules: &[rule(
             "2023-11-20",
             30_000,
@@ -86,7 +80,6 @@ pub(super) static SCHEMES: [Scheme; 8] = [
         code: "wa",
         name: "Western Australia",
         residence: "each applicant occupies the home as their principal place of residence for a continuous period of at least 6 months, starting within 12 months of completion of the transaction",
-        lesser: true,
         rules: &[
             rule(
                 "2000-07-01",
@@ -106,7 +99,6 @@ pub(super) static SCHEMES: [Scheme; 8] = [
         code: "sa",
         name: "South Australia",
         residence: "all applicants occupy the home as their principal place of residence for a continuous period of at least 6 months, starting within 12 months after completion of the transaction",
-        lesser: true,
         rules: &[rule(
             "2024-06-06",
             15_000,
@@ -118,7 +110,6 @@ pub(super) static SCHEMES: [Scheme; 8] = [
         code: "tas",
         name: "Tasmania",
         residence: "each applicant occupies the home as their principal place of residence for a continuous period of at least 6 months, starting within 12 months of completion of the transaction",
-        lesser: true,
         rules: &[
             rule(
                 "2025-07-01",
@@ -138,7 +129,6 @@ pub(super) static SCHEMES: [Scheme; 8] = [
         code: "act",
         name: "Australian Capital Territory",
         residence: "none, as no grant is paid",
-        lesser: true,
         rules: &[rule(
             "2019-07-01",
             0,
@@ -150,7 +140,6 @@ pub(super) static SCHEMES: [Scheme; 8] = [
         code: "nt",
         name: "Northern Territory",
         residence: "each applicant occupies the home as their principal place of residence for a continuous period of at least 12 months, starting within 12 months after completion of the transaction (s 12(2))",
-        lesser: true,
         rules: &[
             Rule {
                 established: 10_000,

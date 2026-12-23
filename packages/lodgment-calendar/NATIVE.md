@@ -1,11 +1,11 @@
-# Native calendar candidate
+# Native calendar command
 
 The Rust engine provides the recorded 2026-27 lodgment program through JSON. It
 preserves missing facts, source wording, separate payment rows, uncertain concessions
 and incomplete holiday coverage. It contacts no service and performs no lodgment.
 Confirm each client's dates with the ATO and obtain human review.
 
-This is the 1.0.2 native release. Python 0.2.0 remains available for the existing
+This is the 1.0.3 native release and the final one on PyPI. Python 0.2.0 remains available for the existing
 MCP consumer until its native replacement is qualified. The native command and library
 do not start Python. Published compatibility records and Python release routing still
 describe the Python interface. The native MCP candidate links this crate. Rust owns the
@@ -14,7 +14,7 @@ rollback, and the oracle below binds this crate to its results.
 
 ## Release
 
-The `lodgment-calendar/v1.0.2` tag selects the native workflow. Its version
+The `lodgment-calendar/v1.0.3` tag selects the native workflow. Its version
 must match `VERSION`, `Cargo.toml`, `Cargo.lock` and the first heading in
 `RELEASE_NOTES.md`. Check the live ATO sources before preparing the release.
 [Source checks](RELEASING.md)
@@ -197,5 +197,5 @@ for comparison. See [oracle provenance](tests/fixtures/README.md) for
 representation adaptations and source bindings. Additional native checks cover JSON
 types, field names, real dates, Unicode holiday names, input bounds and process output.
 
-The Rust crate CI matrix includes this candidate. The existing Python checks continue to cover the current MCP dependency. CI builds
-short-lived candidates on Linux, Windows and macOS; it publishes no release.
+The Rust crate CI matrix includes this crate. The existing Python checks continue to cover the current MCP dependency. CI builds
+short-lived test executables on Linux, Windows and macOS. The release workflow publishes the release.

@@ -13,7 +13,7 @@ dependencies = [
 
 [[package]]
 name = "australian-tax-calculators"
-version = "2.3.1"
+version = "2.3.2"
 dependencies = [
  "num-bigint",
  "num-integer",
@@ -144,7 +144,7 @@ dependencies = [
 
 [[package]]
 name = "div7a-loan-review"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "libc",
  "num-bigint",

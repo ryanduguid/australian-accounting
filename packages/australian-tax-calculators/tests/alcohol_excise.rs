@@ -436,6 +436,41 @@ fn dates_outside_the_held_rates_are_refused() {
     }
 }
 
+/// Section 6L holds the draught beer rates over the February 2027
+/// indexation; a return line spans it, and every other subitem is refused.
+#[test]
+fn only_draught_beer_is_worked_from_1_february_2027() {
+    for (i, subitem, rate) in [
+        (1, "1.2", "10.57"),
+        (3, "1.6", "33.11"),
+        (5, "1.11", "43.39"),
+    ] {
+        let lines: Vec<Value> = ["2027-01-31", "2027-02-01", "2027-06-30"]
+            .iter()
+            .map(|date| ten_litres_each(date)[i].clone())
+            .collect();
+        let r = run(&input("2026-27", json!(lines)));
+        assert_eq!(r["return_lines"].as_array().unwrap().len(), 1);
+        let g = first_return_line(&r);
+        assert_eq!(g["subitem"], subitem);
+        assert_eq!(g["rate_per_litre_of_alcohol"], rate);
+        assert_eq!(g["litres_of_alcohol_truncated"], "30.0");
+        assert_eq!(g["rate_periods"][0]["to"], "2027-01-31");
+        assert_eq!(g["rate_periods"][1]["from"], "2027-02-01");
+        assert_eq!(g["rate_periods"][1]["to"], "2027-07-31");
+        assert_eq!(r["rates"]["rates_to"], "2027-01-31");
+        assert_eq!(r["rates"]["draught_beer_rates_to"], "2027-07-31");
+    }
+    for (i, l) in ten_litres_each("2027-02-01").into_iter().enumerate() {
+        if ![1, 3, 5].contains(&i) {
+            assert_eq!(
+                code(&input("2026-27", json!([l]))),
+                "alcohol_excise.rate_unpublished"
+            );
+        }
+    }
+}
+
 /// The map row's refusals: wine, tobacco, fuel, the approval-based free
 /// spirit, non-commercial liquor and imported goods.
 #[test]

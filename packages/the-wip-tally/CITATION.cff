@@ -4,7 +4,7 @@ authors:
   - family-names: Duguid
     given-names: Ryan
 title: "TheWIPTally: deterministic AASB 15 construction WIP schedule. Review aid, not a determination."
-version: 1.0.1
+version: 1.0.2
 url: "https://github.com/ryanduguid/australian-accounting/tree/main/packages/the-wip-tally"
 repository-code: "https://github.com/ryanduguid/australian-accounting/tree/main/packages/the-wip-tally"
 license: AGPL-3.0-or-later

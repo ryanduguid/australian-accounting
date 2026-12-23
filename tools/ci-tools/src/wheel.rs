@@ -2,20 +2,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! `ci-tools calculators-wheel ARCHIVE OUT_DIR` wraps a released
-//! australian-tax-calculators archive's executable in a PyPI wheel.
+//! `ci-tools release-wheel ARCHIVE SHA256SUMS OUT_DIR` wraps a released archive's
+//! executable in a PyPI wheel.
 //!
-//! ARCHIVE is a release's x86_64 Linux .tar.gz or Windows .zip, already checked
-//! against its attested SHA256SUMS. The wheel holds the archive's executable byte
-//! for byte as its one script, with its LICENSE and NOTICE: pip and uv copy a
-//! script that does not start with #!python unchanged, so the installed command
-//! has the released SHA-256 aus-accounting-mcp checks. Entries carry a fixed
-//! timestamp and are compressed by the zlib bundled with libz-sys, so the same
-//! archive gives the same wheel, byte for byte the one the Python script this
-//! replaces wrote with the same zlib.
+//! ARCHIVE is a release's .tar.gz or .zip for one of the 6 platforms, of a project
+//! that `projects` lists. It must have the digest that SHA256SUMS, the release's
+//! attested list, gives it. The wheel holds the archive's executable byte for byte
+//! as its one script, with its LICENSE and NOTICE: pip and uv copy a script that
+//! does not start with #!python unchanged, so the installed command has the
+//! released SHA-256 aus-accounting-mcp checks. Entries carry a fixed timestamp and
+//! are compressed by the zlib bundled with libz-sys, so the same archive gives the
+//! same wheel. METADATA is the same in all 6 wheels of a release.
 //!
 //! Exit codes: 0 with the wheel's path on stdout, 1 when the arguments, the
-//! archive or the output directory cannot give a wheel.
+//! archive, its digest or the output directory cannot give a wheel.
 
 use std::ffi::OsString;
 use std::io::Write;
@@ -25,12 +25,12 @@ use flate2::write::DeflateEncoder;
 use flate2::{Compression, Crc};
 use sha2::{Digest, Sha256};
 
+mod projects;
 mod read;
 
-const NAME: &str = "australian-tax-calculators";
-const DIST: &str = "australian_tax_calculators";
-const REPOSITORY: &str = "https://github.com/ryanduguid/australian-accounting";
-const USAGE: &str = "usage: ci-tools calculators-wheel ARCHIVE OUT_DIR";
+use projects::{PROJECTS, Project};
+
+const USAGE: &str = "usage: ci-tools release-wheel ARCHIVE SHA256SUMS OUT_DIR";
 /// Python's zipfile writes a ZIP64 record past this; this command refuses instead.
 const ZIP64_LIMIT: u64 = (1 << 31) - 1;
 
@@ -38,30 +38,50 @@ struct Platform {
     archive: &'static str,
     tags: &'static str,
     suffix: &'static str,
-    system: &'static str,
 }
 
-// The Linux executable is static (musl), so it needs no particular C library.
-const PLATFORMS: [Platform; 2] = [
+// The Linux executables are static (musl), so they need no particular C library:
+// each takes the oldest glibc tag its architecture has, and a musl tag. The macOS
+// tags are the oldest versions the executables' load commands allow. PEP 425 asks
+// for a compressed tag set in sorted order.
+const PLATFORMS: [Platform; 6] = [
     Platform {
         archive: "x86_64-unknown-linux-musl.tar.gz",
-        tags: "manylinux_2_12_x86_64.manylinux2010_x86_64.musllinux_1_1_x86_64",
+        tags: "manylinux2010_x86_64.manylinux_2_12_x86_64.musllinux_1_1_x86_64",
         suffix: "",
-        system: "POSIX :: Linux",
+    },
+    Platform {
+        archive: "aarch64-unknown-linux-musl.tar.gz",
+        tags: "manylinux2014_aarch64.manylinux_2_17_aarch64.musllinux_1_1_aarch64",
+        suffix: "",
+    },
+    Platform {
+        archive: "x86_64-apple-darwin.tar.gz",
+        tags: "macosx_10_12_x86_64",
+        suffix: "",
+    },
+    Platform {
+        archive: "aarch64-apple-darwin.tar.gz",
+        tags: "macosx_11_0_arm64",
+        suffix: "",
     },
     Platform {
         archive: "x86_64-pc-windows-msvc.zip",
         tags: "win_amd64",
         suffix: ".exe",
-        system: "Microsoft :: Windows",
+    },
+    Platform {
+        archive: "aarch64-pc-windows-msvc.zip",
+        tags: "win_arm64",
+        suffix: ".exe",
     },
 ];
 
-/// Runs `calculators-wheel` with `args` (after the command name). Returns the
+/// Runs `release-wheel` with `args` (after the command name). Returns the
 /// exit code.
 pub fn run(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> u8 {
     let result = match args {
-        [archive, dir] => build(Path::new(archive), Path::new(dir)),
+        [archive, sums, dir] => build(Path::new(archive), Path::new(sums), Path::new(dir)),
         _ => Err(USAGE.into()),
     };
     // A closed stream has nowhere left to report to; the exit code still says it.
@@ -80,33 +100,32 @@ pub fn run(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> u8 {
 }
 
 /// Writes the wheel for `archive` into `dir` and returns its path.
-fn build(archive: &Path, dir: &Path) -> Result<PathBuf, String> {
+fn build(archive: &Path, sums: &Path, dir: &Path) -> Result<PathBuf, String> {
     let name = file_name(archive);
-    let (version, platform) =
+    let (project, version, platform) =
         release(&name).ok_or_else(|| format!("not a release platform archive: {name}"))?;
-    let script = format!("{DIST}-{version}.data/scripts/{NAME}{}", platform.suffix);
-    let info = format!("{DIST}-{version}.dist-info");
+    let refuse = |path: &Path, why: String| format!("ci-tools: {}: {why}", path.display());
+    let bytes = std::fs::read(archive).map_err(|why| refuse(archive, why.to_string()))?;
+    let sums = std::fs::read_to_string(sums).map_err(|why| refuse(sums, why.to_string()))?;
+    listed(&sums, &name, &bytes).map_err(|why| refuse(archive, why))?;
+    let dist = project.name.replace('-', "_");
+    let command = format!("{}{}", project.binary, platform.suffix);
+    let script = format!("{dist}-{version}.data/scripts/{command}");
+    let info = format!("{dist}-{version}.dist-info");
     let [executable, licence, notice] = read::members(
-        archive,
+        &bytes,
         platform.suffix == ".exe",
-        [&format!("{NAME}{}", platform.suffix), "LICENSE", "NOTICE"],
+        [&command, "LICENSE", "NOTICE"],
     )
-    .map_err(|why| format!("ci-tools: {}: {why}", archive.display()))?;
-    // The generator keeps the Python script's name, so a rebuilt release's
-    // wheel is byte for byte the one already on PyPI.
-    let mut wheel_file =
-        "Wheel-Version: 1.0\nGenerator: calculators_wheel.py\nRoot-Is-Purelib: false\n".to_owned();
-    for tag in platform.tags.split('.') {
-        wheel_file += &format!("Tag: py3-none-{tag}\n");
-    }
+    .map_err(|why| refuse(archive, why))?;
     let mut files = vec![
         (script, executable, 0o100_755),
         (
             format!("{info}/METADATA"),
-            metadata(version, platform.system).into_bytes(),
+            projects::metadata(project, version).into_bytes(),
             0o100_644,
         ),
-        (format!("{info}/WHEEL"), wheel_file.into_bytes(), 0o100_644),
+        (format!("{info}/WHEEL"), wheel_file(platform), 0o100_644),
         (format!("{info}/licenses/LICENSE"), licence, 0o100_644),
         (format!("{info}/licenses/NOTICE"), notice, 0o100_644),
     ];
@@ -122,11 +141,22 @@ fn build(archive: &Path, dir: &Path) -> Result<PathBuf, String> {
         .components()
         .filter(|part| *part != Component::CurDir)
         .collect::<PathBuf>()
-        .join(format!("{DIST}-{version}-py3-none-{}.whl", platform.tags));
+        .join(format!("{dist}-{version}-py3-none-{}.whl", platform.tags));
     std::fs::File::create_new(&wheel)
         .and_then(|mut file| file.write_all(&bytes))
         .map_err(|why| format!("ci-tools: {}: {why}", wheel.display()))?;
     Ok(wheel)
+}
+
+/// The wheel's WHEEL file, with a line for each of the platform's tags.
+fn wheel_file(platform: &Platform) -> Vec<u8> {
+    let mut text =
+        "Wheel-Version: 1.0\nGenerator: ci-tools release-wheel\nRoot-Is-Purelib: false\n"
+            .to_owned();
+    for tag in platform.tags.split('.') {
+        text += &format!("Tag: py3-none-{tag}\n");
+    }
+    text.into_bytes()
 }
 
 /// The last component of `path` as Python's `Path.name` gives it.
@@ -138,60 +168,38 @@ fn file_name(path: &Path) -> String {
     }
 }
 
-/// The version and platform of a release archive's file name:
-/// `australian-tax-calculators-<d>.<d>.<d>-<platform archive>`.
-fn release(name: &str) -> Option<(&str, &'static Platform)> {
-    let rest = name.strip_prefix(NAME)?.strip_prefix('-')?;
+/// Refuses `bytes` unless `sums` lists `name` once, with their SHA-256.
+fn listed(sums: &str, name: &str, bytes: &[u8]) -> Result<(), String> {
+    let mut digests = sums
+        .lines()
+        .filter_map(|line| line.split_once("  "))
+        .filter(|(_, listed)| *listed == name)
+        .map(|(digest, _)| digest);
+    let (Some(digest), None) = (digests.next(), digests.next()) else {
+        return Err("SHA256SUMS does not list this archive exactly once".into());
+    };
+    let actual: String = Sha256::digest(bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    (actual == digest)
+        .then_some(())
+        .ok_or_else(|| "the archive does not have the SHA-256 in SHA256SUMS".into())
+}
+
+/// The project, version and platform of a release archive's file name:
+/// `<project>-<d>.<d>.<d>-<platform archive>`.
+fn release(name: &str) -> Option<(&'static Project, &str, &'static Platform)> {
+    let (project, rest) = PROJECTS.iter().find_map(|project| {
+        let rest = name.strip_prefix(project.name)?.strip_prefix('-')?;
+        Some((project, rest))
+    })?;
     PLATFORMS.iter().find_map(|platform| {
         let version = rest.strip_suffix(platform.archive)?.strip_suffix('-')?;
         let parts: Vec<&str> = version.split('.').collect();
         let digits = |part: &&str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
-        (parts.len() == 3 && parts.iter().all(digits)).then_some((version, platform))
+        (parts.len() == 3 && parts.iter().all(digits)).then_some((project, version, platform))
     })
-}
-
-fn metadata(version: &str, system: &str) -> String {
-    let release = format!("{REPOSITORY}/releases/tag/{NAME}/v{version}");
-    let source = format!("{REPOSITORY}/tree/main/packages/{NAME}");
-    let os = system.rsplit(" :: ").next().unwrap_or(system);
-    format!(
-        "Metadata-Version: 2.4
-Name: {NAME}
-Version: {version}
-Summary: Bounded Australian tax calculation worksheets with explicit scope and sources
-Author: Ryan Duguid
-License-Expression: AGPL-3.0-or-later
-License-File: LICENSE
-License-File: NOTICE
-Classifier: Environment :: Console
-Classifier: Intended Audience :: Financial and Insurance Industry
-Classifier: Operating System :: {system}
-Classifier: Programming Language :: Rust
-Classifier: Topic :: Office/Business :: Financial :: Accounting
-Project-URL: Homepage, https://duguid.com.au/tools/australian-tax-ai-agents/
-Project-URL: Source, {source}
-Project-URL: Release, {release}
-Description-Content-Type: text/markdown
-
-# Australian Tax Calculators
-
-Bounded Australian tax calculation worksheets with explicit scope and sources, as
-one standalone Rust executable. Each worksheet is a subcommand that reads one JSON
-object on stdin and writes one JSON result on stdout, with its amounts, scope
-exclusions, official source URLs and engine version. It makes no network calls and
-writes no files.
-
-```sh
-uvx australian-tax-calculators --version
-```
-
-This wheel holds, unchanged, the x86_64 {os} executable attested in the GitHub
-release [australian-tax-calculators/v{version}]({release}). Other platforms build it
-from source; the [README]({source}) gives the worksheets, their inputs and the build.
-
-Versions 0.2.0 and earlier were a Python package with an `austaxcalc` import API.
-"
-    )
 }
 
 /// The URL-safe, unpadded base64 SHA-256 a wheel's RECORD lists.

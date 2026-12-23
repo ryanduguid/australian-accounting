@@ -1,6 +1,6 @@
 [package]
 name = "ato-benchmark-compare"
-version = "1.0.2"
+version = "1.0.3"
 edition = "2024"
 rust-version = "1.99"
 description = "Compare profit and loss figures against the ATO small business benchmarks"
