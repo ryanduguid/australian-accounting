@@ -25,7 +25,7 @@
 </div>
 
 Payday Super Checker 1.0.2 is a standalone Rust binary, command `payday-super-check`.
-It replaces the Python `payday-super-checker` 0.2.2 package and its `paydaysuper` import API.
+It replaces the Python `payday-super-checker` package, last released as 0.2.3, and its `paydaysuper` import API.
 
 Check Australian super contributions against the payday-super deadlines and
 produce an experimental SG-charge estimate for lines that the supplied facts
@@ -325,7 +325,7 @@ The checker walks the kept receipts in date order against the original deadline:
 | A late receipt before `--assessment-date` is allocated only on or after that date | `UNKNOWN` between `UNPAID` and `LATE`, with the final shortfall and estimates withheld, because the s 18D reduction is not shown |
 | Kept receipts do not cover the SG amount, before or after the deadline | `UNKNOWN`, exit 2, no exposure. After the deadline, a caveat states the s 18C base shortfall that applies if the events are complete |
 | A return came more than 3 business days after the receipt it names | `UNKNOWN`, exit 2, no exposure: it is not shown to be a rejection or a refund under reg 7.07G(3), so confirm it with the fund |
-| A later receipt falls inside 20 business days, but the fund kept part of the first contribution | `UNKNOWN` between `LATE` and `ON_TIME` |
+| A later receipt falls inside 20 business days, but the fund kept part of the first contribution | `UNKNOWN` between `LATE` and `ON_TIME`, or `ON_TIME` where an earlier on-time contribution was due on or after that receipt (s 18C(2) item 4) |
 
 A receipt shows that money arrived, not that the fund could allocate it, and the
 employer may not see when that happens (LCR 2026/2 paragraphs 19 and 20). So on a
