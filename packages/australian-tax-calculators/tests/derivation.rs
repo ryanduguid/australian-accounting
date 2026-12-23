@@ -718,8 +718,9 @@ fn cases() -> Vec<(&'static str, Value)> {
                    "year": "2026-27", "scope_confirmed": true}),
         ),
         // The cents a formula disregards: South Australia's year, a Victorian
-        // and a Queensland month, a Victorian group and Queensland's levies on
-        // the year.
+        // and a Queensland month, a Victorian month whose surcharge is cents
+        // below nil, a Victorian group, a Queensland group whose wages cap its
+        // deduction and Queensland's levies on the year.
         (
             "payroll-tax",
             json!({"jurisdiction": "sa", "taxable_wages": "1200000.99",
@@ -748,6 +749,26 @@ fn cases() -> Vec<(&'static str, Value)> {
                    "interstate_wages": "100000.99", "estimated_taxable_wages": "1000000.99",
                    "estimated_interstate_wages": "2000000.99", "regional_employer": false,
                    "group_member": false, "employed_all_year": true,
+                   "year": "2026-27", "scope_confirmed": true}),
+        ),
+        (
+            "payroll-tax-monthly",
+            json!({"jurisdiction": "vic", "month": "2026-11", "taxable_wages": "416666.99",
+                   "interstate_wages": "1.00", "estimated_taxable_wages": "10000000.00",
+                   "estimated_interstate_wages": "10000000.00", "regional_employer": false,
+                   "group_member": false, "employed_all_year": true,
+                   "year": "2026-27", "scope_confirmed": true}),
+        ),
+        (
+            "payroll-tax-group",
+            json!({"jurisdiction": "qld", "employer": "A",
+                   "persons": [
+                       {"id": "A", "taxable_wages": "200000.99", "interstate_wages": "0.00"},
+                       {"id": "B", "taxable_wages": "500000.99", "interstate_wages": "0.00"},
+                   ],
+                   "related_bodies_corporate": [["A", "B"]],
+                   "designated_group_employers": ["A"], "excess_deduction_order": ["B"],
+                   "employed_all_year": true,
                    "year": "2026-27", "scope_confirmed": true}),
         ),
         (

@@ -534,7 +534,7 @@ fn a_stated_amount_replaces_the_formula() {
     );
     vic["stated_deduction"] = json!("20000.00");
     assert_eq!(run(&vic)["amounts"]["payroll_tax"], "7275.00");
-    vic["stated_deduction"] = json!("83333.01");
+    vic["stated_deduction"] = json!("83334.00");
     assert_eq!(code(&vic), "payroll_tax_monthly.deduction_above_cap");
     let mut local = input(
         "vic",

@@ -20,9 +20,16 @@
   - The payroll tax keeps its cents, as in the revenue offices' examples. In
     Queensland it also counts the cents of the wages above the deduction.
   - Where wages have cents, a `whole_` amount and step shows each figure without
-    them and cites the provision.
+    them and cites the provision. `payroll-tax-group` shows the group's
+    taxable, interstate and Australian wages as paid, then
+    `whole_taxable_wages` and `whole_australian_wages`.
+  - A Queensland group whose taxable wages are less than the formula's
+    deduction still deducts those wages in full, cents and all.
+  - A South Australian group with $1,500,000 of wages and some cents has no
+    member liable, as the Act sets no rate for it.
   - `payroll-tax-monthly` refuses a year's estimated taxable wages under $1 in
-    these 3 States.
+    these 3 States. In Victoria it compares a stated deduction with its cap in
+    whole dollars, and gives a surcharge less than $1 below nil as nil.
   - The other 5 jurisdictions' answers do not change.
 
 ## 2.3.4 - 2026-12-24

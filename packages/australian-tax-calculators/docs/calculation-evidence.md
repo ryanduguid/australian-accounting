@@ -3387,9 +3387,16 @@ s 17(2)), so a member's omitted `interstate_wages` is refused as
 In Victoria, Queensland and South Australia the group's taxable and interstate
 wages each lose their cents once totalled, and Victoria's and Queensland's
 group deduction loses its own, as an amount a formula gives (see
-[payroll tax](#payroll-tax)). South Australia's is the term GTW / (GTW + GIW) x
+[payroll tax](#payroll-tax)). Where Queensland's formula gives more than the
+group's taxable wages, the worksheet takes those wages as paid, cents and all,
+as each member's share is at most its own annual wages (ss 45 and 48(2)). South Australia's is the term GTW / (GTW + GIW) x
 EA of the formula in Sch 1 cl 9(2), so its own cents stay. The threshold
-test (Vic and SA Sch 1 cl 8) is not a formula and takes the wages as paid.
+test (Vic and SA Sch 1 cl 8) is not a formula and takes the wages as paid. In
+South Australia a group over it by cents alone still owes nothing: cl 9(4) sets
+a rate only where the total annualised relevant wages, an amount under the
+formula in cl 9(5) and so without cents, are more than $1,500,000. The
+worksheet reports no member liable, as `payroll-tax` gives no tax for an
+employer with the same wages.
 Queensland's excess deduction is a difference in words (s 45).
 
 | Case | Source | Result |
@@ -3401,6 +3408,8 @@ Queensland's excess deduction is a difference in words (s 45).
 | $2,000,000, $4,000,000 and $2,000,000 of $4,000,000 in Victoria | Sch 1 cl 7A | $1,000,000; $500,000; $250,000 |
 | $1,000,000 (DGE) and $400,000 in Queensland | s 33, ss 45 and 48(2), s 95; QRO | $1,285,714; DGE $1,000,000; B $285,714 |
 | $2,500,001.98 of $3,500,002.97 in Victoria, Queensland and South Australia | Vic Sch 1 cl 7A and Sch 2 cl 23; Qld ss 33 and 95; SA Sch 1 cl 9(2) and Sch 2 cl 21 | $535,713.00; $704,081.00; $428,571.48 |
+| $200,000.99 (DGE) and $500,000.99 in Queensland, none interstate | ss 33, 45, 48(2) and 95: $1,300,000 is more than the wages | $700,001.98; DGE $200,000.99; B $500,000.99 |
+| $1,500,000.99 in South Australia, none interstate | SA Sch 1 cl 9(4) and (5), Sch 2 cl 21 | no member liable |
 | $800,000 and $700,000 in Western Australia | s 17(3A) | $923,076.92, with or without a DGE |
 | $1,800,000 in South Australia; $2,500,000 in the ACT | SA Sch 1 cl 9(2); ACT Sch 1 s 1.9(2) | $600,000; $1,750,000 |
 | $3,000,000 of $4,000,000 in New South Wales | NSW Sch 1 cl 9(2) | $900,000 |
@@ -3461,7 +3470,8 @@ ACT's deduction with interstate wages (Sch 2 s 2.4). Where an Act's
 deductible amount is the one the employer claims by notice (Vic cl 6, SA cl 6,
 ACT s 2.4), the worksheet works the amount the Act's formula gives unless
 an amount is stated, which it takes as the latest notice's or the
-Commissioner's determination (refused above the Act's cap); Queensland's
+Commissioner's determination (refused above the Act's cap, Victoria's being the
+cl 5(1) amount, compared in whole dollars under cl 23); Queensland's
 s 21 deduction and s 43E(1) thresholds are taken the same way. The
 Northern Territory's monthly deduction is determined in a manner the
 Commissioner approves (Sch 2 cll 6 and 7), and Western Australia's for an
@@ -3511,6 +3521,8 @@ reconciliation tests in `tests/payroll_tax.rs` hold these cases:
 | $200,000.99 in South Australia, $2,000,000 and $1,000,000 interstate estimated | Worked in exact fractions from Sch 2 cll 5, 6 and 21 | $33,333.00 deduction, $8,250.02 |
 | $350,000 in a Victorian month, $4,200,000 estimated | Worked by hand from Sch 2 cl 5: $83,333 - $1,200,000 / 12 x 50% | $33,333.00 deduction, $15,358.35 |
 | $170,000 in Victoria, half the year's wages estimated interstate | Worked by hand from Sch 2 cl 6(3): $20,833.17, without its cents | $20,833.00 deduction, $7,234.60 |
+| $500,000 and $1 interstate in a Victorian month, $3,025,000 and $10,000 interstate estimated, a stated deduction of $82,291.33 | Worked in exact fractions from Sch 2 cll 5(1), 6(4) and 23: a cap of $82,291.33, without its cents | $82,291.00 deduction, $20,258.89 |
+| $416,666.99 and $1 interstate in a Victorian month, $10 million and $10 million interstate estimated | Worked in exact fractions from Sch 2 cll 4(4) and 23: ($416,666 - $416,666.50) x 0.5%, cents below nil | nil surcharges, $20,208.30 |
 | $300,000 in a Western Australian month | Worked by hand from ss 11 and 12: $83,333 - $216,667 / 6.5 | $49,999.62 deduction, $13,750.02 |
 | $140,000 in South Australia, $1,600,000 estimated | Worked by hand from Sch 2 cll 5 and 6: 2.475% | $2,227.50 |
 | $200,000 in Tasmania in July | Worked by hand from Sch 2 cll 2 and 3: $2,354,838.71 a year | $4,386.30 |

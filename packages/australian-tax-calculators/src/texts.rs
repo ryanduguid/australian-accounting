@@ -7019,7 +7019,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "payroll_tax_monthly.surcharge_negative",
-        "Victoria's cl 4(4) surcharge formula gives less than nil for the month.",
+        "Victoria's cl 4(4) surcharge formula gives $1 or more below nil for the month.",
     ),
     (
         "pcg_2021_4.benchmark_nil",

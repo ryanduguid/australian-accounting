@@ -19,7 +19,7 @@ const VIC_LOCAL: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 5(1) and (1A), auth
 const VIC_LIMIT: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 5(1) and (1A): BDA - (ETW - APT) / 12 x PR (nil if below nil), and not more than BDA, its cents dropped (cl 23); cl 6(4) caps the deduction claimed at this amount";
 const VIC_CLAIM: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 6(3), (3A) and (4): for a month with interstate wages, the lesser of [BDA x ETW / (ETW + EIW)] - [ETW - APT x ETW / (ETW + EIW)] x 1/12 x PR (nil if below nil) and BDA x ETW / (ETW + EIW), and not more than the cl 5(1) amount; its cents dropped (cl 23); the deductible amount the employer claims by notice under cl 6(2)";
 const VIC_STATED: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 6(1): the deductible amount is the amount in the employer's most recent notice under cl 6(2), or in the Commissioner's determination under cl 6(5) while one is in force, as stated, without the cents cl 4(1)'s formula disregards (cl 23)";
-const VIC_CAP: &str = "stated_deduction cannot be more than the cl 5(1) amount for the month (Payroll Tax Act 2007 (Vic) Sch 2 cl 6(4) and (5)).";
+const VIC_CAP: &str = "stated_deduction cannot be more than the cl 5(1) amount for the month, each without its cents (Payroll Tax Act 2007 (Vic) Sch 2 cl 6(4) and (5) and cl 23).";
 const VIC_RATE: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 4(1) and (2) ((TW - D) x R + S + T) and cl 2(h): 4.85%, or 1.2125% for a regional employer (s 3A). The tax keeps its cents, as in the State Revenue Office's worked example of $404.17 ('Interstate wages and nexus provisions', updated 22 October 2026, read on 24 December 2026)";
 const VIC_SURCHARGE: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 4(3) (a month without interstate wages: nil to $833,333 of the month's taxable wages, (TW - 833,333) x 0.5% to $8,333,333, then TW x 1% - 45,833) or cl 4(4) (a month with interstate wages: nil while ETW + EIW is not more than $10 million, then [TW - ETW x 833,333 / (ETW + EIW)] x 0.5%, and above $100 million TW x 1% - [ETW x 833,333 + ETW x 8,333,333] / (ETW + EIW) x 0.5%): the mental health and wellbeing surcharge, S, its cents dropped (cl 23)";
 const VIC_COVID: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 1B: the COVID-19 debt temporary payroll tax surcharge, T, equal to S for a financial year from 1 July 2023 to 30 June 2033";
@@ -141,13 +141,18 @@ fn vic_surcharge(m: &Month) -> Result<Step> {
     } else {
         vic_interstate_surcharge(m)?
     };
-    let Some((formula, operands, value)) = worked else {
+    let Some((mut formula, operands, mut value)) = worked else {
         return Ok(nil(VIC_S, VIC_SURCHARGE));
     };
+    if value.lt(&int(0))? && value.gt(&int(-1))? {
+        // Less than $1 below nil is cents alone, which cl 23 disregards.
+        formula = format!("max(0, {formula})");
+        value = int(0);
+    }
     if value.lt(&int(0))? {
         return refuse(
             "payroll_tax_monthly.surcharge_negative",
-            "The month's taxable wages are below the employer's share of the surcharge threshold, so Payroll Tax Act 2007 (Vic) Sch 2 cl 4(4)'s formula gives less than nil, and the clause does not say how a negative surcharge is treated.",
+            "The month's taxable wages are below the employer's share of the surcharge threshold, so Payroll Tax Act 2007 (Vic) Sch 2 cl 4(4)'s formula gives $1 or more below nil, and the clause does not say how a negative surcharge is treated.",
         );
     }
     let operands: Vec<&Decimal> = operands.iter().collect();
@@ -159,9 +164,13 @@ pub(super) fn vic(m: &Month) -> Result<Worked> {
         vic_limit(m, VIC_LOCAL, "deduction")?
     } else {
         let limit = vic_limit(m, VIC_LIMIT, "clause_5_amount")?;
-        let cap = Some((&limit.value, VIC_CAP));
-        let claim = match stated_deduction(m, VIC_STATED, cap)? {
-            Some(stated) => whole(stated)?,
+        let stated = stated_deduction(m, VIC_STATED, None)?;
+        let claim = match stated.map(whole).transpose()? {
+            // The cap has lost its cents, so the amount held to it has too.
+            Some(stated) if stated.value.gt(&limit.value)? => {
+                return refuse("payroll_tax_monthly.deduction_above_cap", VIC_CAP);
+            }
+            Some(stated) => stated,
             None => vic_claim(m, &limit)?,
         };
         return vic_charges(m, vec![limit], claim);

@@ -429,7 +429,8 @@ fn tasmania_works_both_thresholds() {
 /// cl 8 and Payroll Tax Act 2011 (ACT) Sch 1 s 1.8, read on 30 November 2026:
 /// a group with a designated group employer whose taxable and interstate
 /// wages are not more than TA ($1,000,000, $1,500,000 and $1,750,000) has no
-/// member liable. A cent over, the group deduction applies again.
+/// member liable. A cent over, the group deduction applies again; in South
+/// Australia a dollar over, as cl 9(4) sets the rate on whole dollars.
 #[test]
 fn victoria_south_australia_and_the_act_free_a_group_under_its_threshold() {
     let dge = json!(["A"]);
@@ -458,7 +459,7 @@ fn victoria_south_australia_and_the_act_free_a_group_under_its_threshold() {
         let over = pair(place, a, b, "0", dge.clone());
         assert_eq!(code(&over), "payroll_tax_group.dge_wages_below_deduction");
     }
-    let over = run(&pair("sa", "1000000.01", "500000.00", "0", dge.clone()));
+    let over = run(&pair("sa", "1000001.00", "500000.00", "0", dge.clone()));
     assert_eq!(amount(&over, "group_deduction"), "600000.00");
     assert_eq!(over["members_liable"], true);
     // With no designated group employer each member pays on its own wages.

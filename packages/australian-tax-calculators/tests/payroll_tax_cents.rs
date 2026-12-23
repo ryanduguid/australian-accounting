@@ -162,6 +162,12 @@ fn queensland_taxes_the_cents_above_a_whole_deduction() {
             "6500000.99",
             [("deduction", "557142.00"), ("payroll_tax", "294171.52")],
         ),
+        // $1,089,775 5/7 x 1,940,099 / 2,771,570 is exactly $762,843.
+        (
+            "1940099.00",
+            "2771570.00",
+            [("deduction", "762843.00"), ("payroll_tax", "55919.66")],
+        ),
         // A deduction above the wages covers them, cents and all.
         (
             "500000.99",
@@ -262,6 +268,12 @@ fn victorian_monthly_formulas_take_and_give_whole_dollars() {
             ["200000.99", "0.00", "2400000.00", "0.00"],
             [("deduction", "83333.00"), ("payroll_tax", "5658.35")],
         ),
+        // Clause 5(1): $83,333 - $25,000 / 12 x 50% is $82,291.33.
+        (
+            "vic",
+            ["200000.00", "0.00", "3025000.00", "0.00"],
+            [("deduction", "82291.00"), ("payroll_tax", "5708.89")],
+        ),
         (
             "vic",
             ["833333.99", "0.00", "9999999.99", "0.00"],
@@ -284,9 +296,42 @@ fn victorian_monthly_formulas_take_and_give_whole_dollars() {
             ["20000000.99", "1.00", "60000000.99", "60000000.99"],
             [(SURCHARGE, "177083.00"), ("total", "1324166.00")],
         ),
+        // Half of $833,333 is above the wages by 50 cents, then by $199.50:
+        // 0.5% of each is below nil by cents alone.
+        (
+            "vic",
+            ["416666.99", "1.00", "10000000.00", "10000000.00"],
+            [(SURCHARGE, "0.00"), ("total", "20208.30")],
+        ),
+        (
+            "vic",
+            ["416467.00", "1.00", "10000000.00", "10000000.00"],
+            [(SURCHARGE, "0.00"), ("total", "20198.65")],
+        ),
     ] {
         check("payroll-tax-monthly", &monthly(place, wages), &want);
     }
+}
+
+/// 0.5% of $200.50 is $1.0025 below nil, more than cents.
+#[test]
+fn a_victorian_surcharge_a_dollar_below_nil_is_refused() {
+    let wages = ["416466.00", "1.00", "10000000.00", "10000000.00"];
+    let refusal = api::evaluate_coded("payroll-tax-monthly", &monthly("vic", wages)).unwrap_err();
+    assert_eq!(refusal.code, "payroll_tax_monthly.surcharge_negative");
+}
+
+/// Victoria's cl 6(4) holds a stated deduction to the cl 5(1) amount, here
+/// $82,291.33, each in whole dollars.
+#[test]
+fn a_victorian_stated_deduction_is_held_to_the_cap_in_whole_dollars() {
+    let mut v = monthly("vic", ["500000.00", "1.00", "3025000.00", "10000.00"]);
+    v["stated_deduction"] = json!("82291.33");
+    let want = [("deduction", "82291.00"), ("payroll_tax", "20258.89")];
+    check("payroll-tax-monthly", &v, &want);
+    v["stated_deduction"] = json!("82292.00");
+    let refusal = api::evaluate_coded("payroll-tax-monthly", &v).unwrap_err();
+    assert_eq!(refusal.code, "payroll_tax_monthly.deduction_above_cap");
 }
 
 /// An amount stated for a formula loses its cents there; Queensland's s 20(1)
@@ -312,10 +357,10 @@ fn stated_amounts_lose_their_cents_only_in_a_formula() {
     }
 }
 
-/// The group's wages lose their cents once totalled, $2,500,001.98 and
-/// $1,000,000.99. Victoria's and Queensland's group deductions are amounts a
-/// formula gives; South Australia's is a term of cl 9(2)'s formula, so its own
-/// cents stay.
+/// The group's wages, $2,500,001.98 and $1,000,000.99, are shown as paid and
+/// lose their cents once totalled. Victoria's and Queensland's group deductions
+/// are amounts a formula gives; South Australia's is a term of cl 9(2)'s
+/// formula, so its own cents stay.
 #[test]
 fn the_groups_totals_lose_their_cents() {
     for (place, deduction) in [
@@ -324,28 +369,65 @@ fn the_groups_totals_lose_their_cents() {
         ("qld", "704081.00"),
     ] {
         let want = [
-            ("taxable_wages", "2500001.00"),
-            ("interstate_wages", "1000000.00"),
-            ("australian_wages", "3500001.00"),
+            ("taxable_wages", "2500001.98"),
+            ("interstate_wages", "1000000.99"),
+            ("australian_wages", "3500002.97"),
+            ("whole_taxable_wages", "2500001.00"),
+            ("whole_australian_wages", "3500001.00"),
             ("group_deduction", deduction),
         ];
         check("payroll-tax-group", &group(place, "500000.99"), &want);
     }
 }
 
-/// Whether a group is over the threshold is no formula (Vic and SA Sch 1 cl 8),
-/// so a cent over it leaves the members liable, at the threshold's deduction.
+/// The designated group employer's wages lose their cents before the group
+/// deduction, $428,571.48 here, comes off them (SA Sch 1 cl 9(2)).
 #[test]
-fn a_group_a_cent_over_the_threshold_is_liable() {
-    for (place, wages, deduction) in [
-        ("vic", "1000000.01", "1000000.00"),
-        ("sa", "1500000.01", "600000.00"),
+fn the_designated_employers_wages_lose_their_cents() {
+    let mut v = group("sa", "2071430.38");
+    v["persons"][0]["taxable_wages"] = json!("428571.60");
+    let refusal = api::evaluate_coded("payroll-tax-group", &v).unwrap_err();
+    assert_eq!(refusal.code, "payroll_tax_group.dge_wages_below_deduction");
+    v["persons"][0]["taxable_wages"] = json!("428572.00");
+    v["persons"][1]["taxable_wages"] = json!("2071429.98");
+    check("payroll-tax-group", &v, &[("group_deduction", "428571.48")]);
+}
+
+/// Queensland's group deduction is no more than the group's wages, whose cents
+/// its members deduct too (ss 45 and 48(2)).
+#[test]
+fn a_queensland_group_shares_the_cents_of_its_wages() {
+    let mut v = group("qld", "500000.99");
+    v["persons"][0]["taxable_wages"] = json!("200000.99");
+    v["persons"][0]["interstate_wages"] = json!("0.00");
+    v["excess_deduction_order"] = json!(["B"]);
+    let want = [
+        ("taxable_wages", "700001.98"),
+        ("whole_taxable_wages", "700001.00"),
+        ("group_deduction", "700001.98"),
+        ("dge_deduction", "200000.99"),
+        ("excess_deduction", "500000.99"),
+        ("excess_unshared", "0.00"),
+    ];
+    check("payroll-tax-group", &v, &want);
+}
+
+/// Whether a group is over the threshold is no formula (Vic and SA Sch 1 cl 8),
+/// so a cent over it leaves Victoria's members liable, at the threshold's
+/// deduction. South Australia's cl 9(4) and (5) set no rate until the group's
+/// wages are over it in whole dollars.
+#[test]
+fn a_group_a_cent_over_the_threshold() {
+    for (place, wages, liable, deduction) in [
+        ("vic", "1000000.01", true, "1000000.00"),
+        ("sa", "1500000.99", false, "0.00"),
+        ("sa", "1500001.00", true, "600000.00"),
     ] {
         let mut v = group(place, "0.00");
         v["persons"][0]["taxable_wages"] = json!(wages);
         v["persons"][0]["interstate_wages"] = json!("0.00");
         let r = run("payroll-tax-group", &v);
-        assert_eq!(r["members_liable"], true, "{place}");
+        assert_eq!(r["members_liable"], liable, "{place}");
         assert_eq!(r["amounts"]["group_deduction"], deduction, "{place}");
     }
 }
@@ -382,9 +464,9 @@ fn the_working_cites_the_provision_that_drops_the_cents() {
         (
             "payroll-tax-group",
             &members,
-            "taxable_wages",
+            "whole_taxable_wages",
             vic,
-            "floor(2000000.99 + 500000.99)",
+            "floor(2500001.98)",
         ),
     ] {
         let step = step(command, input, id);

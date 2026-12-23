@@ -3107,7 +3107,8 @@ Sch 2 cl 23, Qld s 95, SA Sch 2 cl 21). The taxable wages and the interstate
 wages each lose their cents before a formula takes them: $2,000,000.99 counts
 as $2,000,000, and South Australian wages of $1,500,000.99 are taxed nothing.
 What a formula gives loses its cents too: Victoria's and Queensland's shared
-deduction and each surcharge or levy. South Australia's deduction is part of
+deduction and each surcharge or levy. A Queensland deduction that would be more
+than the taxable wages is those wages, cents and all. South Australia's deduction is part of
 the tax formula itself, so its own cents stay. The payroll tax keeps its cents
 in every jurisdiction. In Queensland it also counts the cents of the wages
 above the deduction, as the Act takes 1 from the other in words, not in a
@@ -3168,9 +3169,12 @@ excluded person and its links; an exclusion of a related body corporate of
 another member is refused (in Queensland, of one outside the excluded set). The group's deduction is `payroll_tax`'s deduction for
 2026-27 worked on the group's taxable and interstate wages. In Victoria,
 Queensland and South Australia each of those totals loses its cents once the
-members' wages are added (Vic Sch 2 cl 23, Qld s 95, SA Sch 2 cl 21), and so
-does the group deduction in Victoria and Queensland; the test of whether the
-group is over the threshold takes the wages as paid. Only the
+members' wages are added (Vic Sch 2 cl 23, Qld s 95, SA Sch 2 cl 21):
+`taxable_wages`, `interstate_wages` and `australian_wages` show the wages as
+paid, and `whole_taxable_wages` and `whole_australian_wages` what is left where
+they had cents. The group deduction loses its cents in Victoria and Queensland
+too, except that a Queensland deduction that would be more than the group's
+taxable wages is those wages, cents and all. Only the
 designated group employer claims it; with none, no member does, except in
 Western Australia, where the Act gives it to the group. In Queensland a
 deduction above the employer's own wages is shared with the members in the
@@ -3180,8 +3184,10 @@ and refused when no order is stated; elsewhere such a case is refused.
 In every jurisdiction but Queensland and Western Australia a group with a
 designated group employer whose taxable and interstate wages are not more
 than the threshold has no member liable (`members_liable` is `false`; Vic, NSW,
-SA and NT Sch 1 cl 8, Tas Sch 1 cl 9, ACT Sch 1 s 1.8); with no designated
-group employer every member pays on its own wages. Above Tasmania's $2,000,000 top bracket threshold the
+SA and NT Sch 1 cl 8, Tas Sch 1 cl 9, ACT Sch 1 s 1.8). That test takes the
+wages as paid, but in South Australia no member is liable until they are over
+the threshold in whole dollars, as cl 9(4) and (5) set no rate before then. With
+no designated group employer every member pays on its own wages. Above Tasmania's $2,000,000 top bracket threshold the
 designated group employer also deducts that threshold's share from its wages
 taxed at the higher rate (`top_bracket_deduction`, Sch 1 cl 9B(2)), refused
 when its wages are less. A Northern Territory group above its threshold with a
@@ -3241,7 +3247,9 @@ year's estimates lose their cents before a formula takes them, and so does
 what each formula gives: the deduction, each surcharge or levy and
 Queensland's levy thresholds (Vic Sch 2 cl 23, Qld s 95, SA Sch 2 cl 21). A
 stated amount loses its cents where a formula takes it, which Queensland's
-stated deduction is not. The payroll tax keeps its cents, and in Queensland
+stated deduction is not; Victoria's is compared with its cap (Sch 2 cl 6(4))
+once each has lost its cents. A Victorian surcharge that its formula puts less
+than $1 below nil is nil. The payroll tax keeps its cents, and in Queensland
 counts those of the wages above the deduction (s 20(1)). A
 `whole_` step shows each wage or estimate that had cents.
 
@@ -3250,7 +3258,7 @@ year, June in Queensland (its last periodic return period, worked by the
 annual return) and in New South Wales (incorporated into the annual return),
 a Queensland regional employer, a New South Wales or Tasmanian employer with
 interstate wages (Sch 2 cl 3 of each Act annualises only the taxable wages), a Victorian month whose
-cl 4(4) surcharge formula gives less than nil, a Western Australian
+cl 4(4) surcharge formula gives $1 or more below nil, a Western Australian
 nomination above the month's wages (s 15 does not say how a negative
 difference is treated), an ACT month whose total wages Table 2 gives no rate
 for, a stated deduction above its Act's cap, and a Northern Territory month
