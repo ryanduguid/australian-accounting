@@ -509,15 +509,37 @@ fn an_ending_is_reported_by_the_day_it_starts() {
     assert_eq!(lines("net-medical-expenses-tax-offset", 1).2, [""; 0]);
 }
 
+/// The day the weekly job tests: `set`, or else today. A day before [`TESTED`]
+/// is refused, as [`endings`] would look at fewer than 28 days, or at none, and
+/// the run would read as clear.
+fn weekly_day(set: Option<&str>) -> i64 {
+    let day = set.map_or_else(current_day, |date| {
+        dates::parse(date).expect("RATE_EXPIRY_DAY is a YYYY-MM-DD date")
+    });
+    let tested = dates::parse(TESTED).unwrap();
+    assert!(day >= tested, "the day tested is before {TESTED}");
+    day
+}
+
+#[test]
+fn the_weekly_job_takes_the_day_tested() {
+    assert_eq!(weekly_day(Some(TESTED)), dates::parse(TESTED).unwrap());
+}
+
+/// January's usual slip, the year just ended, stops the run before its count.
+#[test]
+#[should_panic(expected = "the day tested is before")]
+fn the_weekly_job_refuses_a_day_before_the_one_tested() {
+    let before = dates::parse(TESTED).unwrap() - 1;
+    weekly_day(Some(&dates::format(before)));
+}
+
 /// Run by the weekly job, on `RATE_EXPIRY_DAY` (YYYY-MM-DD) or else today. The
 /// count is printed last, so a run that stops early never reads as clear.
 #[test]
 #[ignore = "the weekly rate-expiry.yml job runs it; it depends on the date"]
 fn every_worksheet_answers_in_28_days() {
-    let today = std::env::var("RATE_EXPIRY_DAY").map_or_else(
-        |_| current_day(),
-        |date| dates::parse(&date).expect("RATE_EXPIRY_DAY is a YYYY-MM-DD date"),
-    );
+    let today = weekly_day(std::env::var("RATE_EXPIRY_DAY").ok().as_deref());
     let all = worksheets();
     let days = days_ahead(today);
     let found = all.iter().flat_map(|(c, e, f)| endings(c, e, f, &days));
