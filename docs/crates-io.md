@@ -18,11 +18,8 @@ release (`.github/workflows/release-<package>.yml`). Obtain approval for both
 steps. Check the binary release before the separate Cargo upload. Use a new
 version for any changed source.
 
-The one tag that each workflow's `wheels` job names also publishes the project's
-final PyPI release, with no approval step after the tag. That page sends readers to
-crates.io, so upload the same version there as well. If a final release
-stops after its tag is pushed, prepare the next patch version and change that job's
-`if` with it. Push each tag in its own command, check that its run has started, and
+These projects are archived on PyPI, so new versions go only to GitHub Releases and
+crates.io. Push each tag in its own command, check that its run has started, and
 merge nothing to main until the last run is past its first job.
 
 See the [calendar release requirements](../packages/lodgment-calendar/RELEASING.md)

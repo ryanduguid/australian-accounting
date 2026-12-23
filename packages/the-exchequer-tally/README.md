@@ -194,7 +194,7 @@ Windows and macOS with read-only repository permissions; CodeQL includes Rust an
 Dependabot monitors this Cargo lock. CI retains native candidates.
 `.github/workflows/release-the-exchequer-tally.yml` builds and publishes attested
 Linux (static musl), macOS and Windows executables through `release-policy` on
-GitHub Releases, and wraps those of 1.0.3 in wheels for the final PyPI release.
+GitHub Releases.
 
 The frozen Python corpus in `tests/data/` is replayed by Rust on all 3 platforms.
 [tests/BEHAVIOURS.md](tests/BEHAVIOURS.md) maps the original tests to these checks.

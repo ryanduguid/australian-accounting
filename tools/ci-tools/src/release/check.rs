@@ -72,8 +72,16 @@ impl Releaser<'_> {
                 "repos/{REPO}/actions/runs/{}/jobs?per_page=100",
                 display(id)
             );
-            let body = self.gh_json(&endpoint)?;
-            let listed = list(get(&body, "jobs")?)?.into_iter().cloned().collect();
+            let mut body = self.gh_json(&endpoint)?;
+            let mut listed = Vec::new();
+            for next in 2.. {
+                let page = list(get(&body, "jobs")?)?;
+                listed.extend(page.iter().copied().cloned());
+                if page.len() < 100 {
+                    break;
+                }
+                body = self.gh_json(&format!("{endpoint}&page={next}"))?;
+            }
             jobs.insert(key.clone(), listed);
         }
         let mut named = Vec::new();
