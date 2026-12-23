@@ -4792,13 +4792,16 @@ limits a built home's grant.
 `cap_value` (at least `contract_price`) gives the value the Act tests where it
 differs. For a home bought that is the unencumbered value of the home and land
 at the contract date, tested with the price: the greater of the 2 counts (NSW
-s 13B(1)(a), Qld s 5(6) and (7), WA s 14AC(2)). For a home built it is the
-building contract plus the land's value, tested in place of `total_value` (Qld
-s 5(8), WA s 14AC(3)) or, in New South Wales, with it, as the land counts at
-the greater of its price and its unencumbered value (s 13B(1)(b) and (2)). A
-New South Wales home bought for $590,000 and valued at $650,000 gets nothing,
-and a Queensland home bought for $20,000 and valued at $100,000 gets $20,000. A
-grant worked in those 3 states without `cap_value` carries a warning.
+s 13B(1)(a), Qld s 5(6) and (7), WA s 14AC). For a home built it is the
+building contract plus the land's unencumbered value. In Queensland it is
+tested in place of `total_value` (s 5(8)). In New South Wales (s 13B(1)(b) and
+(2)) and Western Australia (s 14AC) the greater of the 2 is tested, as the land
+counts at the greater of its price and its unencumbered value. From 22 October
+2026, Western Australia values the land at the date it was acquired where the
+building contract is made within 12 months after that date, and otherwise at
+the contract date. A New South Wales home bought for $590,000 and valued at
+$650,000 gets nothing, and a Queensland home bought for $20,000 and valued at
+$100,000 gets $20,000. A grant worked in those 3 states without `cap_value` carries a warning.
 The tests hold it to the site page's 26 cases, except 2 the page refuses: a
 contract made after the day it read the rules, and a New South Wales home
 bought for less than the grant; see
