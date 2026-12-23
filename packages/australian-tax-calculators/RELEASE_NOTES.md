@@ -1,3 +1,26 @@
+# v2.3.3
+
+This patch adds PyPI wheels for macOS and ARM64, so each of the 6 platforms has
+one, and corrects the Western Australian first home owner grant for a home
+built.
+
+- **PyPI on 6 platforms.** The wheels cover Windows, macOS and Linux, each on
+  x86-64 and ARM64. `uvx australian-tax-calculators==2.3.3` runs this version
+  and `pip install australian-tax-calculators==2.3.3` installs it.
+- **Western Australian first home owner grant.** For a home built,
+  `first-home-owner-grant` tests the cap on the greater of `total_value` and
+  `cap_value`, as the First Home Owner Grant Act 2000 (WA) s 14AC counts the
+  land at the greater of its price and its unencumbered value. A home built
+  south of the 26th parallel for $820,000 in total gets no grant, even where the
+  land's unencumbered value brings the total to $800,000.
+
+`aus-accounting-mcp` 0.17.2 accepts this version. Server 0.17.0 needs
+calculators 2.3.0.
+
+See the [changelog](https://github.com/ryanduguid/australian-accounting/blob/australian-tax-calculators/v2.3.3/packages/australian-tax-calculators/CHANGELOG.md)
+for the legislation. The PyPI wheels wrap the 6 attested executables from this
+release.
+
 # v2.3.2
 
 This patch corrects the New South Wales first home owner grant, brings

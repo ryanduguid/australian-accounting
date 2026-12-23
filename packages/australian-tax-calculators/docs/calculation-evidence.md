@@ -6232,7 +6232,7 @@ time that day, in the version current from 10 July 2026
 Revenue NSW's page mentions only the purchase price for a home bought, so the
 Act's greater-of test is followed and a grant worked without `cap_value` has a
 warning. So does one in Queensland (s 5(6) to (8)) and Western Australia
-(s 14AC(2), (3) and (5)), whose Acts also test an unencumbered value. Western Australia's fact sheet is a fixed document, so the warning for
+(s 14AC), whose Acts also test an unencumbered value. Western Australia's fact sheet is a fixed document, so the warning for
 a later contract date names the wa.gov.au page 'About the first home owner
 grant', which gave the same caps that day. SRO Tasmania publishes amounts for
 commencement dates to 30 June 2027 and the NT Act (s 18(3E)) to 30 September
@@ -6282,9 +6282,20 @@ In New South Wales, Queensland and Western Australia the optional `cap_value`
 carries the value the Act tests where it differs: for a home bought, the
 unencumbered value of the home and land at the contract date, tested with the
 price as the greater of the 2 (NSW s 13B(1)(a), Qld s 5(6) and (7), WA
-s 14AC(2)); for a home built, the building contract plus the land's value,
-tested in place of `total_value` (Qld s 5(8), WA s 14AC(3)) or, in New South
-Wales, with it as the greater of the 2 (s 13B(1)(b) and (2)). The grant stays
+s 14AC); for a home built, the building contract plus the land's unencumbered
+value, tested in place of `total_value` in Queensland (s 5(8)) and with it, as
+the greater of the 2, in New South Wales (s 13B(1)(b) and (2)) and Western
+Australia. There the value of the interest in the land 'is the greater of' the
+consideration paid for it and its unencumbered value: s 14AC(1)(b) and (2) in
+the official versions of 3 November 2024 and 19 December 2025, and s 14AC(3)
+and (5) from 22 October 2026, when the Finance Legislation Amendment (Housing
+Affordability) Act 2026 (No. 18 of 2026) s 33 replaced the section (all read on
+23 December 2026,
+<https://www.legislation.wa.gov.au/legislation/statutes.nsf/law_a2000.html>).
+The earlier section valued the land at the contract date. The later one values
+it at the date the land was acquired where the building contract is made within
+12 months after that date, and otherwise at the contract date. The operator
+gives the value at the right date. The grant stays
 the lesser of the consideration and the amount (NSW s 18(4), Qld s 20(1), WA
 s 19(2CA)): a Queensland home bought for $20,000 and valued
 at $100,000 gets $20,000, and a Western Australian one bought for $5,000 and
@@ -6300,6 +6311,9 @@ typed from the rules above.
 | NSW bought at $600,000 and $600,001 | NSW Act s 13A(2)(b) | $10,000; nil |
 | NSW bought at $590,000, valued at $600,000 and $650,000 | NSW Act s 13B(1)(a) | $10,000; nil |
 | NSW built at $700,000 in total, $750,000 and $760,000 at the land's value | NSW Act s 13B(1)(b) and (2) | $10,000; nil |
+| WA built at $800,000 and $800,001 in total, $700,000 at the land's value | WA Act s 14AC | $10,000; nil |
+| WA built at $700,000 in total, $800,000 and $800,001 at the land's value | WA Act s 14AC | $10,000; nil |
+| Qld built at $760,000 in total, $749,999 and $750,000 at the land's value | Qld Act s 5(8) | $30,000; nil |
 | Qld bought at $749,999, $750,000 and $20,000 | Qld Act ss 5(6), 20(1) | $30,000; nil; $20,000 |
 | WA south at $780,000 on 6 and 7 May 2026 | DTF fact sheet | nil; $10,000 |
 | SA bought for $10,000 | RevenueSA's example | $10,000 |
