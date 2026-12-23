@@ -8,13 +8,16 @@ Fixed:
 
 - **Payroll tax.** `payroll-tax`, `payroll-tax-group` and `payroll-tax-monthly`:
   the deduction, the taxable amount and the tax.
-- **Thin capitalisation.** `thin-capitalisation`: the worldwide gearing debt and
-  worldwide capital amounts, the excess debt and the amount disallowed. The
-  allowed and disallowed amounts add to the debt deductions.
+- **Thin capitalisation.** `thin-capitalisation`: the worldwide gearing debt
+  amount, the excess debt and the amount disallowed. The allowed and disallowed
+  amounts add to the debt deductions, so the allowed amount can be 1 cent lower.
 - **Victorian first home duty.** `transfer-duty`: the duty and the concession
-  between $600,000 and $750,000, which add to the general duty.
-- **Franking.** `franking-account`: over-franking tax and the debit for
-  under-franking.
+  between $600,000 and $750,000. They add to the general duty, so the concession
+  can be 1 cent lower.
+- **Franking.** `franking-account`: over-franking tax, the debit for
+  under-franking and the balances after it. The franking and benchmark
+  percentages can change by 0.01. The result says that a balance can differ by
+  1 cent from the rounded figures it follows from.
 - **Car fringe benefits.** `fbt-car-operating-cost`: the deemed depreciation and
   the taxable value.
 - **Foreign resident withholding.** `foreign-resident-withholding`: each vendor's
@@ -22,10 +25,15 @@ Fixed:
 - **SMSF allocation.** `smsf-member-allocation`: each account's earnings and
   earnings tax.
 - **Impairment.** `impairment-test`: value in use and each asset's loss.
+- **Trade-ins.** `trade-in`: the termination value and the balancing adjustment
+  worked from it.
+- **GST bad debts.** `gst-bad-debt`: the adjustment.
 - **CPI indexation.** `cpi-indexation`: escalated and deflated amounts. An index
   number in a rebased series can change by 0.1.
 - **Work expenses.** `work-expenses`: the year's business kilometres from a log
   book, which can change by 0.01.
+- **Workings.** `derive` prints a number that comes out exact after such a share
+  as that number, so each step rounds to its own value.
 
 `aus-accounting-mcp` 0.17.2 accepts this version. Server 0.17.0 needs
 calculators 2.3.0.

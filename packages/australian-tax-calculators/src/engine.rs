@@ -348,7 +348,8 @@ fn step(
         if name == "x" || tail.starts_with('(') {
             filled.push_str(name);
         } else {
-            filled.push_str(&values.next().expect("an operand for each name").to_string());
+            let operand = values.next().expect("an operand for each name");
+            filled.push_str(&operand.working_text());
         }
         rest = tail;
     }
@@ -429,7 +430,7 @@ fn derived_result(
                     json!({
                         "id": s.id,
                         "authority": s.authority,
-                        "working": format!("{} = {} = {}", s.formula, s.operands, s.value),
+                        "working": format!("{} = {} = {}", s.formula, s.operands, s.value.working_text()),
                         "value": out["amounts"][s.id.as_ref()],
                     })
                 })

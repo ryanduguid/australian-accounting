@@ -722,5 +722,22 @@ fn a_half_cent_of_under_franking_debit_rounds_up() {
     ]}));
     assert_eq!(r["distributions"][1]["under_franking_debit"], "38710.68");
     assert_eq!(amount(&r, "debits"), "1095895.07");
+    // The balance is worked before rounding: $942,815.61 less $38,710.68 is
+    // $904,104.93.
+    assert_eq!(r["ledger"][1]["balance"], "942815.61");
     assert_eq!(amount(&r, "closing_balance"), "904104.94");
+    let scope = r["scope"].as_str().unwrap();
+    assert!(scope.contains("can differ by 1 cent from the rounded figures"));
+}
+
+/// $286.74 on $8,400.00 at 30%, whose maximum is $3,600.00, is exactly 7.965%.
+#[test]
+fn a_half_of_a_percentage_rounds_up() {
+    let r = run(json!({"distributions": [
+        dist("2025-08-01", "8400.00", "286.74"),
+        dist("2025-09-01", "8400.00", "286.74"),
+    ]}));
+    assert_eq!(r["distributions"][0]["franking_percentage"], "7.97");
+    assert_eq!(r["distributions"][1]["compared_with"], "7.97");
+    assert_eq!(r["franking_periods"][0]["benchmark_percentage"], "7.97");
 }

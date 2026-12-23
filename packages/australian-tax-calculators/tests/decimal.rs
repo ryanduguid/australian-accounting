@@ -231,6 +231,32 @@ fn cents_round_an_exact_half_up_after_a_cut_quotient() {
     assert_eq!(flipped.unwrap().cents().unwrap().to_string(), "-0.39");
 }
 
+/// The text of the working `f` in the worksheets' 40-digit context.
+fn working(f: impl FnOnce() -> Calc<Decimal>) -> String {
+    with_precision(40, f).unwrap().working_text()
+}
+
+#[test]
+fn a_working_prints_a_cut_number_settled() {
+    let share = || d("0.07").div(&d("3"));
+    assert_eq!(working(|| share()?.mul(&d("16.5"))), "0.385");
+    assert_eq!(working(|| share()?.mul(&d("-16.5"))), "-0.385");
+    assert_eq!(working(|| share()?.mul(&d("30000"))), "700");
+    let third = || d("1").div(&d("3"));
+    assert_eq!(working(|| d("1").sub(&third()?.mul(&d("3"))?)), "0");
+}
+
+#[test]
+fn a_working_prints_any_other_number_as_it_is() {
+    assert_eq!(d("1.50").working_text(), "1.50");
+    assert_eq!(d("sNaN").working_text(), "sNaN");
+    let third = format!("0.{}", "3".repeat(40));
+    assert_eq!(working(|| d("1").div(&d("3"))), third);
+    // Too large to settle at 60 places in 120 digits.
+    let large = format!("3.{}E+69", "3".repeat(39));
+    assert_eq!(working(|| d("1E+70").div(&d("3"))), large);
+}
+
 #[test]
 fn cents_move_nothing_that_is_not_a_half_cent() {
     // Exact, and cut, amounts a hair under half a cent.

@@ -10,7 +10,7 @@
 //! InvalidOperation, DivisionByZero and Overflow.
 //!
 //! Beyond Python's module, a result cut to the precision keeps the same working
-//! at 120 digits beside it, which only `cents` reads.
+//! at 120 digits beside it, which only `cents` and `working_text` read.
 
 use std::cmp::Ordering;
 
@@ -24,6 +24,8 @@ const EMAX: i128 = 999_999;
 const EMIN: i128 = -999_999;
 /// The digits kept beside a result that the context's precision cut.
 const WHOLE: i128 = 120;
+/// The most digits a working prints of a number settled from its 120.
+const PRINTED: usize = 40;
 
 thread_local! {
     /// The context precision: 28 by default, as `decimal.getcontext().prec`.
@@ -182,24 +184,40 @@ impl Decimal {
         out
     }
 
-    /// The value to the cent, half up. A value that the precision cut is read at
-    /// 120 digits, settled at 60 places first: that puts an exact half cent back
-    /// where the cut took it from, and moves only an amount within 5e-61 of one.
+    /// The 120 digits behind a value that the precision cut, settled at 60
+    /// places: that puts an exact number back where the cut took it from.
+    fn settled(&self) -> Option<Calc<Decimal>> {
+        let whole = self.whole.as_ref()?;
+        Some(with_precision(WHOLE, || {
+            whole.quantize(-60, Rounding::HalfEven)
+        }))
+    }
+
+    /// The value to the cent, half up. A value that the precision cut is settled
+    /// first, which moves only an amount within 5e-61 of a half cent.
     pub fn cents(&self) -> Calc<Decimal> {
         let shown = self.quantize(-2, Rounding::HalfUp)?;
-        let Some(whole) = &self.whole else {
+        let Some(settled) = self.settled() else {
             return Ok(shown);
         };
-        let settled = with_precision(WHOLE, || {
-            whole
-                .quantize(-60, Rounding::HalfEven)?
-                .quantize(-2, Rounding::HalfUp)
-        })?;
+        let settled = with_precision(WHOLE, || settled?.quantize(-2, Rounding::HalfUp))?;
         Ok(if settled.equals(&shown)? {
             shown
         } else {
             settled
         })
+    }
+
+    /// The value as a working prints it: a value that the precision cut is
+    /// printed settled, as `cents` reads it, where that takes at most 40 digits.
+    pub fn working_text(&self) -> String {
+        match self.settled() {
+            Some(Ok(settled)) if settled.digits.trim_end_matches('0').len() <= PRINTED => {
+                let text = settled.fixed_format();
+                text.trim_end_matches('0').trim_end_matches('.').to_string()
+            }
+            _ => self.to_sci_string(),
+        }
     }
 
     /// `Decimal(text)` with CPython's exact string conversion.
