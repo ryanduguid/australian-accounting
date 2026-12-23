@@ -56,6 +56,7 @@ version = "0.17.0"
 source = { editable = "." }
 dependencies = [
     { name = "ato-benchmark-compare" },
+    { name = "australian-tax-calculators", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')" },
     { name = "div7a-loan-review" },
     { name = "gst-review" },
     { name = "lodgment-calendar" },
@@ -78,6 +79,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "ato-benchmark-compare", specifier = "==0.2.2" },
+    { name = "australian-tax-calculators", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')", specifier = ">=2.3.1,<2.4" },
     { name = "build", marker = "extra == 'dev'", specifier = ">=1.6.1" },
     { name = "div7a-loan-review", specifier = "==0.3.2" },
     { name = "gst-review", specifier = "==0.1.0" },
@@ -93,6 +95,15 @@ requires-dist = [
     { name = "setuptools", marker = "extra == 'dev'", specifier = "==84.2.1" },
 ]
 provides-extras = ["dev"]
+
+[[package]]
+name = "australian-tax-calculators"
+version = "2.3.1"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3b/f7/5601c4111963301c6c3b05b101603d6da1e755797a7b78a7686e40d58f12/australian_tax_calculators-2.3.1-py3-none-manylinux_2_12_x86_64.manylinux2010_x86_64.musllinux_1_1_x86_64.whl", hash = "sha256:d7a71d08cc3fec4bbe520495b60c74d86f992442db5fdb858afc60583828e0e3", size = 7295882, upload-time = "2026-12-22T08:17:04.229Z" },
+    { url = "https://files.pythonhosted.org/packages/a5/dd/b9b52d3cba77e1b51f7a6b357ae857f50914839daaa2a937bdc27a81299c/australian_tax_calculators-2.3.1-py3-none-win_amd64.whl", hash = "sha256:87ad0188ea3a0ffbfa8899f87465a856a38cf66915528b1da155cfabc84169e8", size = 7413612, upload-time = "2026-12-22T08:17:05.959Z" },
+]
 
 [[package]]
 name = "build"

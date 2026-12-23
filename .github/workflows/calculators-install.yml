@@ -1,9 +1,9 @@
 name: calculators-install
 
 # Follows the one-command install of the australian-tax-calculators release in
-# packages/australian-tax-calculators/README.md (and the MCP README, which must
-# give the same commands) as a reader would, on Linux and Windows, against the
-# published release: the command installs an executable that answers
+# packages/australian-tax-calculators/README.md (and the MCP CONTRIBUTING.md,
+# which must give the same commands) as a reader would, on Linux and Windows,
+# against the published release: the command installs an executable that answers
 # --version, and with the archive or SHA256SUMS altered in transit it refuses
 # and installs nothing. The weekly run catches a moved release or installer
 # that no README change would show. The Linux job also checks that the release
@@ -19,14 +19,14 @@ on:
     branches: [main]
     paths:
       - "packages/australian-tax-calculators/README.md"
-      - "apps/aus-accounting-mcp/README.md"
+      - "apps/aus-accounting-mcp/CONTRIBUTING.md"
       - ".github/ci/check_calculators_install.*"
       - ".github/workflows/calculators-install.yml"
       - "apps/aus-accounting-mcp/aus_accounting_mcp/adapters/tax.py"
   pull_request:
     paths:
       - "packages/australian-tax-calculators/README.md"
-      - "apps/aus-accounting-mcp/README.md"
+      - "apps/aus-accounting-mcp/CONTRIBUTING.md"
       - ".github/ci/check_calculators_install.*"
       - ".github/workflows/calculators-install.yml"
       - "apps/aus-accounting-mcp/aus_accounting_mcp/adapters/tax.py"
