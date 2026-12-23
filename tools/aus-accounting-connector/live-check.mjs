@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-// Check a running connector with fabricated inputs only: the 32 conformance
+// Check a running connector with fabricated inputs only: the 33 conformance
 // cases, compared byte for byte with tests/fixtures/reference.json.
 //   node live-check.mjs ENDPOINT_URL [EXPECTED_RELEASE, such as aus-accounting-connector/v0.2.0]
 // It sends 34 requests and exits non-zero on the first wrong answer.

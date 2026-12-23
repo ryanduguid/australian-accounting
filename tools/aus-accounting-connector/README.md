@@ -27,7 +27,7 @@ npm run dry-run
 ```
 
 `npm test` runs both bundles in local workerd through Miniflare, with every
-outbound request recorded and refused. It posts the 32 conformance cases, and
+outbound request recorded and refused. It posts the 33 conformance cases, and
 the tools without required arguments, each served worksheet kind's
 catalogue example and 3 `describe_tax_worksheet` calls, to `/mcp` in both protocol eras and
 compares each complete `result` byte for byte with
