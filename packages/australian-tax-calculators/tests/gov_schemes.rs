@@ -49,7 +49,7 @@ fn a_date_after_the_last_read_warns_and_calculates() {
         let on = |date: &str| run(cmd, &with(input.clone(), json!({field: date})));
         let (read, after) = (on("2026-12-23"), on("2026-12-24"));
         assert_eq!(read["source_checked"], "2026-12-23");
-        assert!(!read["warnings"].to_string().contains("2026"), "{read}");
+        assert!(!read["warnings"].to_string().contains("2026"));
         assert_eq!(read["warnings"], run(cmd, &input)["warnings"]);
         assert_eq!(after["amounts"], read["amounts"]);
         let mut warnings = read["warnings"].as_array().unwrap().clone();
@@ -392,11 +392,11 @@ fn a_family_home_guarantee_states_the_only_registered_owner_condition() {
     let owner = "the only registered owner of the property";
     let out = run("home-guarantee", &with(hgs(), family.clone()));
     let rule = out["conditions"][2]["provision"].as_str().unwrap();
-    assert!(rule.contains(owner), "{rule}");
+    assert!(rule.contains(owner));
     let mut unstated = with(hgs(), family);
     unstated["facts"]["single_with_dependant"] = json!(false);
     let refused = api::evaluate_coded("home-guarantee", &unstated).unwrap_err();
-    assert!(refused.message.contains(owner), "{}", refused.message);
+    assert!(refused.message.contains(owner));
 }
 
 #[test]
