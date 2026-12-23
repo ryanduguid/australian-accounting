@@ -11,8 +11,17 @@ use serde_json::{Value, json};
 
 const CMD: &str = "thin-capitalisation";
 
+/// The result, whose allowed and disallowed amounts always add to the debt
+/// deductions.
 fn run(input: &Value) -> Value {
-    api::evaluate(CMD, input).unwrap()
+    let r = api::evaluate(CMD, input).unwrap();
+    let cents = |key: &str| -> i64 { amount(&r, key).replace('.', "").parse().unwrap() };
+    assert_eq!(
+        cents("allowed_debt_deductions") + cents("total_disallowed_amount"),
+        cents("debt_deductions"),
+        "{input}"
+    );
+    r
 }
 
 fn code(input: &Value) -> &'static str {
@@ -950,6 +959,9 @@ fn a_half_cent_ratio_amount_rounds_up() {
     let r = run(&i);
     assert_eq!(amount(&r, "tax_ebitda"), "20900.11");
     assert_eq!(amount(&r, "group_ratio_earnings_limit"), "950.01");
+    // $1,000 less $950.005 is $49.995, $50.00, which leaves $950.00.
+    assert_eq!(amount(&r, "total_disallowed_amount"), "50.00");
+    assert_eq!(amount(&r, "allowed_debt_deductions"), "950.00");
 }
 
 #[test]
@@ -1173,4 +1185,97 @@ fn cumulative_share_rounding_divides_cumulative_amount_once_per_row() {
             "166666.67",
         ]
     );
+}
+
+/// GLM with nil in every average but its debt capital and assets, one debt
+/// deduction and the worldwide debt and equity given.
+fn geared(deduction: &str, debt_capital: &str, assets: &str, worldwide: [&str; 2]) -> Value {
+    let mut i = glm();
+    for k in [
+        "average_associate_entity_debt",
+        "average_controlled_foreign_entity_debt",
+        "average_excluded_equity_interests",
+        "average_associate_entity_equity",
+        "average_controlled_foreign_entity_equity",
+        "average_non_debt_liabilities",
+        "average_zero_capital_amount",
+        "average_on_lent_amount",
+    ] {
+        i[k] = json!("0.00");
+    }
+    i["debt_deductions"] = json!([dd("Loan", deduction)]);
+    i["average_debt_capital"] = json!(debt_capital);
+    i["average_assets"] = json!(assets);
+    i["average_worldwide_debt"] = json!(worldwide[0]);
+    i["average_worldwide_equity"] = json!(worldwide[1]);
+    i
+}
+
+/// $1m of worldwide debt to $13m of equity is 1/13, and 1/14 of $1,000,000.05
+/// is $71,428.575, $71,428.58 (s 820-110). The ratio is shown as before.
+#[test]
+fn a_half_cent_worldwide_gearing_debt_amount_rounds_up() {
+    let i = geared(
+        "100.00",
+        "100000.00",
+        "1000000.05",
+        ["1000000.00", "13000000.00"],
+    );
+    assert_eq!(
+        amount(&run(&i), "worldwide_gearing_debt_amount"),
+        "71428.58"
+    );
+    let doc = api::evaluate("derive", &json!({"command": CMD, "input": i})).unwrap();
+    let steps = doc["steps"].as_array().unwrap();
+    let ratio = steps.iter().find(|s| s["id"] == "worldwide_gearing_ratio");
+    assert_eq!(
+        ratio.unwrap()["working"],
+        "average_worldwide_debt / average_worldwide_equity = 1000000.00 / 13000000.00 = 0.07692307692307692307692307692307692307692"
+    );
+}
+
+/// The excess or shortfall recurs, but its share of the debt deductions is an
+/// exact half cent. Worldwide debt of $12m to $2m of equity gears $180m to
+/// $154,285,714.29, and $164.08 x $37,714,285.71 / $192m is $32.23; $162m
+/// after $18m of non-debt liabilities gears to $138,857,142.86, and $164.08 x
+/// $53,142,857.14 / $192m is $45.415, $45.42 (s 820-115(3)).
+#[test]
+fn a_half_cent_disallowed_amount_rounds_up() {
+    let mut i = geared(
+        "164.08",
+        "192000000.00",
+        "180000000.00",
+        ["12000000.00", "2000000.00"],
+    );
+    let r = run(&i);
+    assert_eq!(amount(&r, "excess_debt"), "37714285.71");
+    assert_eq!(amount(&r, "total_disallowed_amount"), "32.23");
+    i["average_non_debt_liabilities"] = json!("18000000.00");
+    let r = run(&i);
+    assert_eq!(amount(&r, "excess_debt"), "53142857.14");
+    assert_eq!(amount(&r, "total_disallowed_amount"), "45.42");
+    assert_eq!(amount(&r, "allowed_debt_deductions"), "118.66");
+    // An ADI (s 820-325): $852m x 3 / 130 is $19,661,538.46, $10,661,538.46
+    // above $9m of equity capital, and $341.90 x that / $44m is $82.845.
+    let mut i = southern_cross();
+    i["debt_deductions"] = json!([dd("Deposits", "341.90")]);
+    for (k, v) in [
+        ("average_debt_capital", "44000000.00"),
+        ("average_adi_equity_capital", "9000000.00"),
+        ("average_risk_weighted_assets", "852000000.00"),
+        ("worldwide_capital_risk_weighted_assets", "852000000.00"),
+        (
+            "worldwide_capital_tier_1_prudential_capital_deductions",
+            "0.00",
+        ),
+        ("group_average_tier_1_capital", "3000000.00"),
+        ("group_average_risk_weighted_assets", "130000000.00"),
+        ("arm_length_capital_amount", "900000000.00"),
+    ] {
+        i[k] = json!(v);
+    }
+    let r = run(&i);
+    assert_eq!(amount(&r, "capital_shortfall"), "10661538.46");
+    assert_eq!(amount(&r, "total_disallowed_amount"), "82.85");
+    assert_eq!(amount(&r, "allowed_debt_deductions"), "259.05");
 }

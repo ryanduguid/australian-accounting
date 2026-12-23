@@ -750,6 +750,10 @@ arithmetic: a $100.03 external property benefit, half deductible, has a gross
 deduction of $50.015, shown and taken off as $50.02, so $50.01, where
 unrounded arithmetic gives $50.02 (`tests/fbt_property.rs`).
 
+Under the operating cost method (ss 10 and 11, reread 23 December 2026) a car at
+$36,350.00 with a 12-year life, held for the year ended 31 March 2026 with
+$8,346.68 of running costs and 30% private use, is $5,261.52 (from $5,261.515).
+
 Item 23D example 9: a $500 debt, principal and interest, waived: **$500.00**,
 which as a type 2 value grosses up to `500 × 1.8868 = 943.40`, item 14B
 **$943**. The guide's 8.2: a $1,000 loan released is **$1,000.00**, and with
@@ -3246,9 +3250,9 @@ on 1 July 2026. Every figure agrees with duguid.com.au's payroll tax calculator,
 published 17 November 2026, whose cases these tests also hold.
 
 The worksheet works each amount as its formula reads, to 40 digits, and rounds
-each step to the cent. RevenueWA rounds the deduction in its 2 interstate
-examples to the dollar, so its published tax is 1 and 3 cents lower than the
-worksheet's. The Queensland Revenue Office gives its deduction to the dollar
+each step to the cent, an exact half cent up. RevenueWA rounds the deduction in
+its 2 interstate examples to the dollar, so its published tax is 1 and 3 cents
+lower than the worksheet's. The Queensland Revenue Office gives its deduction to the dollar
 ($932,460); the worksheet's is $932,459.64.
 
 For Tasmania, the worksheet rounds the tax at each rate to the cent before
@@ -3274,6 +3278,7 @@ and refusals beside them.
 | $2,400,000 in Tasmania of $3,000,000 | SRO Tasmania example 2: $72,800 | $72,800.00 |
 | $3,000,000 in the ACT | Worked by hand: ($3,000,000 - $1,750,000) x 6.75% | $84,375.00 |
 | $3,000,000 in the Northern Territory | Worked by hand from Sch 1 cl 3: $2,500,000 - $500,000 / 2 | $2,250,000.00 deduction, $41,250.00 |
+| $1,051,500 in Victoria of $4,850,000 | Worked in exact fractions from Sch 1 cl 1 | $50,209.13 (from $50,209.125) |
 
 ## Payroll tax group
 
@@ -3423,6 +3428,10 @@ ACT) so provides.
 | $300,000 in an ACT month | Worked by hand from Sch 2 s 2.2 and DI2026-151 | $10,406.25 at 6.75% |
 | $4,200,000 in Victoria for the year, $180,000 paid on returns | Worked by hand from s 83(2) | $4,300.00 payable |
 | $3,000,000 in the ACT for the year, $19.99 short | s 83(3): under $20 is determined to be $0 | $0.00 payable |
+| $1,635,804 in Victoria, $330,000 and $155,000 interstate estimated | Worked in exact fractions from Sch 2 cll 5 and 6(3) | $76,586.51 (from $76,586.505) |
+| $1,475,390 in Queensland, $40,000 and $32,000 interstate estimated | Worked in exact fractions from the fixed periodic deduction | $69,650.63 (from $69,650.625) |
+| $1,176,910 in South Australia, $900,000 and $1,800,000 interstate estimated | Worked in exact fractions from Sch 2 cll 5 and 6 | $57,432.05 (from $57,432.045) |
+| $169,942.69 in the ACT, $528,000 and $768,000 interstate estimated | Worked in exact fractions from Sch 2 | $7,460.72 (from $7,460.715) |
 
 ## Transfer duty
 
@@ -3481,6 +3490,7 @@ Revenue NSW's calculator does; s 78A prescribes no rounding.
 | A first home at $900,000 in New South Wales | NSW Government: $19,593.50 | $19,593.50, with $30,187.00 on $800,000 |
 | $550,000 in Victoria | SRO Victoria: $28,070 | $28,070.00 |
 | A first home at $700,000 in Victoria | Worked by hand from s 57JA: $100,000 / $150,000 x $37,070 | $24,713.33 |
+| A first home at $602,675 in Victoria | Worked by hand from s 57JA: $2,675 x $31,230 / $150,000 is $556.935 | $556.94, a concession of $30,673.06 |
 | $850,000 in Queensland, and a first home at $730,000 and $850,000 | QRO: $31,275, $6,555 and $24,100 | The same |
 | $600,000 in South Australia | RevenueSA: $26,830 | $26,830.00 |
 | $800,000 in Western Australia, and a first home at $700,000 | Worked by hand from Sch 2 | $32,315.50 and $16,150.00 |
@@ -4373,6 +4383,9 @@ This worksheet's evidence was read on 19 November 2026 from 9.45 pm to
   benchmarks to 2 places, 5 up.
 - The s 205-70(2) note's example: $20,000 of a $60,000 offset used and $40,000
   carried forward.
+- Sections 203-35 and 203-50(2) (compilation 268, reread 23 December 2026)
+  state no rounding. $750 franked with $128.57 after $1,500 franked with
+  $160.71, at 30%, is $48.22 of over-franking tax (from $48.215).
 - A private company case (opening $55,000, $181,714 of credits, FDT $123,286,
   offset $86,300.20) is worked by hand in the test; it follows the Library's
   Otage Pty Ltd example at ¶10-020, which could not be reread on
@@ -5581,7 +5594,8 @@ Choices the law leaves to the reader:
   cent, except that with no document at all no class variation applies and
   the single s 14-200(3)(a) amount is rounded once; its vendor rows are
   rounded down and the cents left over go to the largest remainders, marked,
-  so the rows add up to it.
+  so the rows add up to it. For example, 7.5% on a sixth of $755,949.20 is
+  $9,449.37 (from $9,449.365).
 - With an exercised option the first element includes the option fee (ITAA
   1997 s 134-1(1) item 1); the sale price does not.
 - s 14-215(2) (compilation 215, reread 23 November 2026) adds similar
@@ -6706,6 +6720,7 @@ exact fractions:
 | Transition to retirement pension over its $20,000 maximum, pension $500 short of a $7,000 minimum | earnings $19,173.05 and $10,826.95; earnings tax $1,917.30 and $1,082.70 |
 | The same with the exception stated | earnings tax $3,000 and nil |
 | $100 over 3 equal balances | $33.33, $33.34 and $33.33 |
+| $16,844.47 over 2 equal balances, each $35,000 and $20,000 more for 335 days | $8,422.24 and $8,422.23 |
 
 ## ESS discount
 
@@ -7444,6 +7459,15 @@ over average debt. The Act's own examples are the vectors.
 | Southern Cross Bank (ss 820-310, 820-320) | risk-weighted assets 150m, tier 1 deductions 2m, group 14m over 160m | safe harbour **11,000,000**, worldwide **15,125,000**; with equity 10m, average debt 200m and deductions 10m, disallowed **50,000** |
 | Global Bank (s 820-405) | risk-weighted assets 140m | safe harbour **8,400,000**; with equity 8.2m, average debt 100m and deductions 5m, disallowed **10,000** |
 
+Sections 820-110, 820-115(3) and 820-325 (compilation 268, reread 23 December
+2026) state no rounding. Dividing a debt to equity result by itself plus 1 is
+debt over debt plus equity, so the working multiplies first and divides once:
+$1,000,000.05 geared by $1 million of worldwide debt to $13 million of equity is
+$71,428.58 (from $71,428.575). $164.08 of debt deductions with $192 million of debt
+capital, $180 million of assets, $18 million of non-debt liabilities and
+worldwide debt of $12 million to $2 million of equity loses $45.42 (from
+$45.415) and keeps $118.66.
+
 `general_class_results_unchanged` compares 11 general class inputs with
 their results recorded on main at 4df634bb, refusals included.
 
@@ -7498,6 +7522,7 @@ Python's `decimal`.
 | Vector | Facts given | Result |
 | --- | --- | --- |
 | E2 | Example 2 as above | value in use **$1,361.20**, loss **$1,471.80**: goodwill $1,000.00, other $471.80 |
+| I8 | $2,839.57, $4,734.48 and a terminal value of $1,419.96 at 20% | value in use **$6,640.23** (from $6,640.225) |
 | I2 | goodwill 200, plant 600 with floor 550, building 400; fair value less costs of disposal 700 | loss **$500.00**: goodwill $200, plant $50 at its floor, building **$250** |
 | I3 | goodwill 100, A 500 floor 450, B 300 floor 280; recoverable nil | loss **$900.00**: goodwill $100, A $50, B $20, unallocated **$730** |
 | I4 | recoverable above carrying | no loss |
@@ -8373,5 +8398,7 @@ Not a Library document: ITAA 1997 compilation 268 (`C2026C00471`) Subdivision
 sum ratio; s 960-275(5) rounding to 3 decimal places half up; s 960-285
 multiple rounding), ABS Consumer Price Index reference base conversion
 (including September 2025 = 100.0) and the exact Fisher real/nominal rate
-identity. `tests/cpi_indexation.rs` checks all 5 modes, rounding tie cases,
+identity. An amount is multiplied by one index number, then divided once by the
+other: $154.95 from 120 to 148 is $191.11 (from $191.105).
+`tests/cpi_indexation.rs` checks all 5 modes, rounding tie cases,
 deflation floors, ABS rebasing and all coded refusals.

@@ -690,3 +690,23 @@ fn an_item_5_or_6_debit_counts_towards_the_offset_reduction() {
         );
     }
 }
+
+/// s 203-50(2) at a gross-up rate of 7 / 3, against a benchmark percentage
+/// that recurs. $750 franked with $128.57 after $1,500 with $160.71 is
+/// $128.57 - $160.71 / 2, $48.215, over; and $350 and $400 franked with $60.00
+/// and $68.57 after $1,500 with $160.73 are $48.205 over between them.
+#[test]
+fn a_half_cent_of_over_franking_tax_rounds_up() {
+    let r = run(json!({"distributions": [
+        dist("2025-08-01", "1500.00", "160.71"),
+        dist("2025-09-01", "750.00", "128.57"),
+    ]}));
+    assert_eq!(amount(&r, "over_franking_tax"), "48.22");
+    assert_eq!(r["distributions"][1]["over_franking_tax"], "48.22");
+    let r = run(json!({"distributions": [
+        dist("2025-08-01", "1500.00", "160.73"),
+        dist("2025-09-01", "350.00", "60.00"),
+        dist("2025-10-01", "400.00", "68.57"),
+    ]}));
+    assert_eq!(amount(&r, "over_franking_tax"), "48.21");
+}

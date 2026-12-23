@@ -17,7 +17,9 @@
 
 use serde_json::{Map, Value, json};
 
-use super::{Arg, Result, d, flag, int, money, precise, rate, refuse, result, scope, signed_money};
+use super::{
+    Arg, Result, cents, d, flag, int, money, precise, rate, refuse, result, scope, signed_money,
+};
 use crate::dates;
 use crate::decimal::{Decimal, Rounding};
 

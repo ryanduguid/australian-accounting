@@ -25,7 +25,9 @@ use serde_json::{Map, Value, json};
 
 use inputs::*;
 
-use super::{Arg, Result, Step, d, derived_result, flag, precise, rate, refuse, scope, step};
+use super::{
+    Arg, Result, Step, cents, d, derived_result, flag, precise, rate, refuse, scope, step,
+};
 use crate::decimal::{Calc, Decimal, Rounding};
 
 const KIND: &str = "thin_capitalisation";
@@ -202,13 +204,14 @@ fn value_of<'a>(steps: &'a [Step], id: &str) -> &'a Decimal {
         .value
 }
 
-/// The disallowed and allowed steps after an earnings limit.
+/// The disallowed amount, to the cent, and the allowed steps after an earnings
+/// limit.
 fn closing(steps: &mut Vec<Step>, limit_id: &'static str, against: &'static str) -> Calc<()> {
     let base = value_of(steps, against).clone();
     let limit = value_of(steps, limit_id).clone();
     let dd = value_of(steps, "debt_deductions").clone();
-    let disallowed = max0(base.sub(&limit)?)?;
-    let formula = format!("max({against} - {limit_id}, 0)");
+    let disallowed = cents(max0(base.sub(&limit)?)?)?;
+    let formula = format!("cents(max({against} - {limit_id}, 0))");
     steps.push(step(
         "total_disallowed_amount",
         DISALLOWED,

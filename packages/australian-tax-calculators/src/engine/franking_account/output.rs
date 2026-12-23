@@ -8,7 +8,7 @@ use super::*;
 
 /// An amount to the cent, half up, as text.
 pub(super) fn shown(value: &Decimal) -> Result<String> {
-    Ok(precise(|| Ok(value.quantize(-2, Rounding::HalfUp)?))?.to_string())
+    Ok(cents(value.clone())?.to_string())
 }
 
 pub(super) fn two_places(value: &Decimal) -> Result<String> {

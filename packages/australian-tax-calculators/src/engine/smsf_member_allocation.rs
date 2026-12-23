@@ -22,8 +22,8 @@
 use serde_json::{Value, json};
 
 use super::{
-    Arg, Result, d, int, minimum_steps, money, pension_factor, precise, rate, refuse, result,
-    scope, signed_money, ttr_maximum,
+    Arg, Result, cents, d, int, minimum_steps, money, pension_factor, precise, rate, refuse,
+    result, scope, signed_money, ttr_maximum,
 };
 use crate::dates;
 use crate::decimal::{Decimal, Rounding};
@@ -316,10 +316,7 @@ fn shares(total: &Decimal, weights: &[Decimal]) -> Result<Vec<Decimal>> {
             let upto = if whole.is_zero() {
                 d("0.00")
             } else {
-                total
-                    .mul(&running)?
-                    .div(&whole)?
-                    .quantize(-2, Rounding::HalfUp)?
+                cents(total.mul(&running)?.div(&whole)?)?
             };
             out.push(upto.sub(&before)?);
             before = upto;

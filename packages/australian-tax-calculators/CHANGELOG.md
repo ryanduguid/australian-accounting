@@ -1,5 +1,29 @@
 # Changes
 
+## Unreleased
+
+### Fixed
+
+- An exact half cent rounds up where it follows a share, rate or ratio that
+  recurs, such as a third or a seventh. These amounts could be 1 cent out:
+  - `payroll-tax`, `payroll-tax-group` and `payroll-tax-monthly`: the
+    deduction, the taxable amount and the tax. $1,635,804 of Victorian wages in
+    a month, with $330,000 and $155,000 a year estimated in Victoria and
+    interstate, are taxed $76,586.51.
+  - `thin-capitalisation`: the worldwide gearing debt and worldwide capital
+    amounts, the excess debt and the amount disallowed. The allowed and
+    disallowed amounts add to the debt deductions.
+  - `transfer-duty`: Victoria's first home duty and concession between $600,000
+    and $750,000, which add to the general duty.
+  - `franking-account`: over-franking tax and the debit for under-franking.
+  - `fbt-car-operating-cost`: the deemed depreciation and taxable value, for an
+    effective life such as 12 years.
+  - `foreign-resident-withholding`: each vendor's amount.
+  - `smsf-member-allocation`: each account's earnings and earnings tax.
+  - `impairment-test`: value in use and each asset's loss.
+  - `cpi-indexation`: escalated and deflated amounts, and rebased series.
+  - `work-expenses`: the year's business kilometres from a log book.
+
 ## 2.3.3 - 2026-12-23
 
 ### Added

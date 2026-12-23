@@ -240,6 +240,14 @@ pub(crate) fn whole_dollars(income: &Decimal, what: &str) -> Result<()> {
     Ok(())
 }
 
+/// `value` to the cent, half up. A quotient cut at 40 digits leaves an amount
+/// worked from it, within the input limits, out by less than 1e-24, so the first
+/// rounding, to 24 places, puts an exact half cent back where it was. It moves no
+/// other fraction with a denominator below 1e21: each is further from a half cent.
+fn cents(value: Decimal) -> Calc<Decimal> {
+    with_precision(64, || value.quantize(-24, Rounding::HalfEven))?.quantize(-2, Rounding::HalfUp)
+}
+
 /// `_result`: amounts rendered to cents half up, in a 40-digit context.
 fn result(
     kind: &str,
@@ -249,7 +257,7 @@ fn result(
 ) -> Result<Value> {
     let mut rendered = Map::new();
     for (key, value) in amounts {
-        let cents = with_precision(WORKING_PRECISION, || value.quantize(-2, Rounding::HalfUp))?;
+        let cents = with_precision(WORKING_PRECISION, || cents(value))?;
         rendered.insert(key.to_string(), json!(cents.to_string()));
     }
     let rates: Map<String, Value> = rates.into_iter().map(|(k, v)| (k, json!(v))).collect();
@@ -1022,11 +1030,6 @@ fn failing(rows: &[Value]) -> Vec<Value> {
         .map(|row| row["condition"].clone())
         .collect()
 }
-
-fn cents(value: Decimal) -> Calc<Decimal> {
-    value.quantize(-2, Rounding::HalfUp)
-}
-
 /// The steps after a car's gross taxable value. The gross value is rounded to
 /// cents first: the recipient's payment is in cents, so this moves no taxable
 /// value and keeps the applied and excess parts adding up. The payment cannot

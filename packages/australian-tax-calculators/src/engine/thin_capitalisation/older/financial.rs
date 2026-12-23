@@ -485,7 +485,9 @@ fn gearing_available(
 }
 
 /// The worldwide gearing debt amount (ss 820-110, 820-111, 820-217 and
-/// 820-219), or `None` where the Act makes it unavailable.
+/// 820-219), or `None` where the Act makes it unavailable. The method statements'
+/// ratio / (1 + ratio) is debt / (debt + equity), so the amount multiplies first
+/// and divides once.
 fn gearing(
     steps: &mut Vec<Step>,
     case: Fe,
@@ -499,30 +501,30 @@ fn gearing(
         return Ok(None);
     }
     let (debt, equity) = (&v[0], &v[1]);
-    let ratio_names = if case == Fe::Outward {
-        "average_worldwide_debt / average_worldwide_equity"
+    let kind = if case == Fe::Outward {
+        "average"
     } else {
-        "statement_worldwide_debt / statement_worldwide_equity"
+        "statement"
     };
     let authority = gearing_authority(case);
     let ratio = debt.div(equity)?;
     steps.push(step(
         "worldwide_gearing_ratio",
         authority,
-        ratio_names,
+        &format!("{kind}_worldwide_debt / {kind}_worldwide_equity"),
         &[debt, equity],
-        ratio.clone(),
+        ratio,
     ));
-    let amount = ratio
-        .div(&ratio.add(&d("1"))?)?
+    let amount = debt
         .mul(base)?
+        .div(&debt.add(equity)?)?
         .add(zero)?
         .add(excess_amount)?;
     steps.push(step(
         "worldwide_gearing_debt_amount",
         authority,
-        "worldwide_gearing_ratio / (1 + worldwide_gearing_ratio) x total_debt_base + average_zero_capital_amount + average_associate_entity_excess_amount",
-        &[&ratio, &ratio, base, zero, excess_amount],
+        &format!("{kind}_worldwide_debt x total_debt_base / ({kind}_worldwide_debt + {kind}_worldwide_equity) + average_zero_capital_amount + average_associate_entity_excess_amount"),
+        &[debt, base, debt, equity, zero, excess_amount],
         amount.clone(),
     ));
     Ok(Some(amount))

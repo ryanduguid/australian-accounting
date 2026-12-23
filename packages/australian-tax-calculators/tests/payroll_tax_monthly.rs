@@ -632,3 +632,49 @@ fn refuses_what_it_does_not_work() {
     let nt = input("nt", "2026-07", ["1.00", "0.00", "1.00", "0.00"]);
     assert_eq!(code(&nt), "input.missing_field");
 }
+
+/// A recurring share of the deduction, times the rate, can still end on an
+/// exact half cent, which rounds up: August 2026 with $50,000 of interstate
+/// wages. Victoria shares by 330/485, so the deduction is $56,700.80 and the
+/// tax $76,586.505; Queensland by 40/72, South Australia by 9/27 and the ACT
+/// by 528/1296.
+#[test]
+fn a_half_cent_after_a_recurring_share_rounds_up() {
+    for (place, [tw, etw, eiw], want) in [
+        (
+            "vic",
+            ["1635804.00", "330000.00", "155000.00"],
+            ["56700.80", "76586.51"],
+        ),
+        (
+            "qld",
+            ["1475390.00", "40000.00", "32000.00"],
+            ["68306.67", "69650.63"],
+        ),
+        (
+            "sa",
+            ["1176910.00", "900000.00", "1800000.00"],
+            ["16666.67", "57432.05"],
+        ),
+        (
+            "act",
+            ["169942.69", "528000.00", "768000.00"],
+            ["59413.58", "7460.72"],
+        ),
+        // The deduction itself: $633,193 x ($83,333 / $3,799,158 - ...) is
+        // $8,339.125 in Victoria, and $9,674.345 in Queensland.
+        (
+            "vic",
+            ["100000.00", "633193.00", "3165965.00"],
+            ["8339.13", "4445.55"],
+        ),
+        (
+            "qld",
+            ["100000.00", "3087343.02", "5145571.70"],
+            ["9674.35", "4290.47"],
+        ),
+    ] {
+        let r = tax(place, "2026-08", [tw, "50000.00", etw, eiw]);
+        assert_eq!(amounts(&r, ["deduction", "payroll_tax"]), want, "{place}");
+    }
+}

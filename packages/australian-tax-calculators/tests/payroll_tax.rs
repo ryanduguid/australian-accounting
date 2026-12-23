@@ -714,3 +714,28 @@ fn reconciliation_refusals() {
         "input.field_unknown"
     );
 }
+
+/// A recurring share of the deduction, times the rate, can still end on an
+/// exact half cent, which rounds up. In New South Wales $204,500 of $3,488,000
+/// is taxed on $204,500 x 2,288,000 / 3,488,000 = $134,144.4954..., and 5.45%
+/// of it is $7,310.875.
+#[test]
+fn a_half_cent_after_a_recurring_share_rounds_up() {
+    for (place, taxable, australian, want) in [
+        ("nsw", "204500.00", "3488000.00", "7310.88"),
+        ("vic", "1051500.00", "4850000.00", "50209.13"),
+        ("qld", "1612100.00", "6080000.00", "68802.13"),
+        ("wa", "1489800.00", "3520000.00", "67685.63"),
+        ("sa", "1504700.00", "4752000.00", "65078.28"),
+        // The phased-in rate, 3.7125%.
+        ("sa", "1152040.00", "1650000.00", "27216.95"),
+        ("act", "1470600.00", "1944000.00", "9906.13"),
+        ("nt", "1535800.00", "2640000.00", "6719.13"),
+    ] {
+        let r = run(&input(place, taxable, australian));
+        assert_eq!(r["amounts"]["payroll_tax"], want, "{place}");
+    }
+    let mut regional = input("vic", "768600.00", "2182500.00");
+    regional["regional_employer"] = json!(true);
+    assert_eq!(run(&regional)["amounts"]["payroll_tax"], "5049.28");
+}

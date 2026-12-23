@@ -19,7 +19,7 @@ mod financial;
 use super::inputs::{Class, Deduction, OLDER, Test, fact, not_used, required};
 use super::{ALLOWED, ThinCapitalisationArgs, Worked, max0, sum_step, value_of};
 use crate::decimal::{Calc, Decimal};
-use crate::engine::{Result, Step, d, flag, precise, refuse, step};
+use crate::engine::{Result, Step, cents, d, flag, precise, refuse, step};
 use adi::adi;
 use financial::financial;
 
@@ -96,7 +96,7 @@ fn dd_step(items: &[Deduction]) -> Calc<Step> {
     sum_step("debt_deductions", DD, &amounts)
 }
 
-/// The disallowed amount under ss 820-115(3), 820-220(3), 820-325 and
+/// The disallowed amount, to the cent, under ss 820-115(3), 820-220(3), 820-325 and
 /// 820-415: each debt deduction times the excess (or shortfall) over average
 /// debt, and no more than all of it (ss 820-85(1), 820-185(1), 820-300(1) and
 /// 820-395(1) disallow 'all or a part' of each).
@@ -116,9 +116,10 @@ fn proportionate(
                 "average debt is nil, so the {excess_id} cannot be spread over it ({authority})."
             ));
         }
-        let formula = format!("min(debt_deductions x {excess_id} / average_debt, debt_deductions)");
+        let formula =
+            format!("cents(min(debt_deductions x {excess_id} / average_debt, debt_deductions))");
         let raw = dd.mul(&excess)?.div(&avg)?;
-        let value = if raw.gt(&dd)? { dd.clone() } else { raw };
+        let value = cents(if raw.gt(&dd)? { dd.clone() } else { raw })?;
         steps.push(step(
             "total_disallowed_amount",
             authority,

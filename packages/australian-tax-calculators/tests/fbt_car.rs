@@ -475,3 +475,21 @@ fn the_reportable_value_is_after_the_recipients_payment() {
     .unwrap();
     check_reportable(&result, "2500.00", "0.00");
 }
+
+/// 2 / 12 recurs, but 30% of the operating costs on it is $5,261.515.
+#[test]
+fn a_half_cent_after_a_recurring_depreciation_rate_rounds_up() {
+    let a = amounts(operating(json!({
+        "running_costs": "8346.68", "depreciated_value": "36350.00",
+        "effective_life_years": "12", "business_use": "0.7", "employee_contribution": "0.00",
+        "statutory_formula_taxable_value": "900000.00",
+    })));
+    assert_eq!(a["operating_costs"], "17538.38");
+    assert_eq!(a["gross_taxable_value"], "5261.52");
+    assert_eq!(a["taxable_value"], "5261.52");
+    // $146,385.43 x 2 / 2.4 x 219 / 365 is $73,192.715.
+    let a = amounts(operating(json!({
+        "depreciated_value": "146385.43", "effective_life_years": "2.4", "days_held": 219,
+    })));
+    assert_eq!(a["deemed_depreciation"], "73192.72");
+}
