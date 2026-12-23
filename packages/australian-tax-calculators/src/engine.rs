@@ -275,6 +275,19 @@ fn result(
     }))
 }
 
+/// Warns where `date` is after the day `kind`'s sources were last read, as
+/// `page` may have changed since.
+#[cfg(feature = "full")]
+fn warn_after_read(out: &mut Value, kind: &str, date: &str, page: &str) {
+    let read = meta::source_review(kind).0;
+    if date > read {
+        let warnings = out["warnings"].as_array_mut().expect("warnings");
+        warnings.push(json!(format!(
+            "{date} is after {read}, when the rules were last read: check {page} for a change since."
+        )));
+    }
+}
+
 /// One amount and how it was worked out: the provision or ATO page that sets
 /// it, its formula, the formula on the operands the arithmetic used, and the
 /// unrounded value the amount is rendered from. The FBT steps cite the FBTAA as

@@ -27,9 +27,18 @@
   couple, not $1,190.20 and $897.20. The remote area allowance test of
   s 1064-H1(aa)(ii) compares with the rate without the election, the energy
   supplement included, even where both are true.
+- `first-home-owner-grant`, `help-to-buy` and `home-guarantee` no longer refuse
+  a date because it is after the day their rules were read (22 and 26 November
+  2026). They calculate to 30 June 2027 and warn, naming the day and the page
+  to check, where the date is after the last read. The pages were read again on
+  23 December 2026 and no figure changed. `first_home_owner_grant.date_uncovered`
+  and `help_to_buy.date_uncovered` are gone; `home_guarantee.date_uncovered` is
+  given only before 1 October 2025.
 
 ### Changed
 
+- Each release runs every dated worksheet on the current date and stops if one
+  refuses it for a reason not on a short list.
 - `age-pension` works an s 1061VA election on days before 20 September 2026,
   which it refused, as the earlier minimum pension supplement amounts are now
   held.

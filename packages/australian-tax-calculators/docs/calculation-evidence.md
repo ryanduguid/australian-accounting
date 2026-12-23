@@ -6173,11 +6173,20 @@ This worksheet was added on 23 November 2026. That day these were read:
   every route that day, so its lesser-of rule, if any, is not applied and a
   value below $10,000 is refused.
 
+On 23 December 2026 all of those pages and Acts were read again, except the New
+South Wales Act, which again could not be read. Tasmania's register then listed
+an authorised version of 14 October 2026; every other version named above was
+still current. The amounts, caps, dates and residence requirements were
+unchanged. SRO Tasmania publishes amounts for commencement
+dates to 30 June 2027 and the NT Act (s 18(3E)) to 30 September 2027. A contract
+date after the last read is calculated with a warning.
+
 The worksheet follows ryanduguid.github.io's first home owner grant page
 (`assets/first-home-owner-grant.mjs`, rules read 22 November 2026) and agrees
-with it on all 26 of the page's cases
-(`tests/data/first_home_owner_grant_page_cases.json`). Where an Act read
-differs, the Act is followed:
+with it on 25 of the page's 26 cases
+(`tests/data/first_home_owner_grant_page_cases.json`); the page refuses the
+other, a contract made after the day its rules were read, which the worksheet
+calculates. Where an Act read differs, the Act is followed:
 
 - a Northern Territory established home under a contract from 1 July to
   30 September 2025 gets $10,000 (s 13(1)(a)(iii), s 18(3D)(b)); the page
@@ -6247,12 +6256,16 @@ Added on 26 November 2026, when these were read:
   14 June 2025, no amendments), ss 7, 8, 9, 16, 17, 19, 21, 25, 34, 37 and
   43; Housing Australia's 'Help to Buy income and threshold updates 2026-27'.
   `tests/gov_schemes.rs` reproduces the s 25(3) example (30% of $500,000
-  valued at $475,000: 31.58%).
+  valued at $475,000: 31.58%). On 23 December 2026 the Act and the Program
+  Directions had no later version, and the caps, limits and thresholds read
+  the same.
 - Home Guarantee Scheme: the Housing Australia Investment Mandate Direction
   2018 (F2018L00994), compilation of 7 February 2026 (the text from 1 October
   2025) and the latest compilation, and the amending instrument F2026L00542
   (the caps and Northern Territory split from 1 July 2026), ss 29C, 29D, 29F,
-  44 and 46.
+  44 and 46. On 23 December 2026 the latest compilation was 24 (28 November
+  2026); its ss 4A, 28ZF, 29C, 29D, 29F, 44 and 46 are the same as in
+  compilation 22 (18 July 2026).
 - Age pension: the Social Security Act 1991 (C2004A04121, compilation 234),
   ss 1064, 1076 and 1082; the Social Security Guide 4.4.1.10, 4.10.3,
   5.1.8.10, 5.1.10.20, 5.2.2.10 and 5.2.8.10; Services Australia's assets test

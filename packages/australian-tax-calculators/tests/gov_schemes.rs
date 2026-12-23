@@ -28,6 +28,38 @@ fn with(mut base: Value, changes: Value) -> Value {
     base
 }
 
+/// A date after the last read is calculated, with one more warning that names
+/// the day and the page; on or before it there is none.
+#[test]
+fn a_date_after_the_last_read_warns_and_calculates() {
+    for (cmd, input, field, page) in [
+        (
+            "help-to-buy",
+            htb(),
+            "application_date",
+            "Housing Australia's 'Help to Buy income and threshold updates' page and the Help to Buy Program Directions 2025",
+        ),
+        (
+            "home-guarantee",
+            hgs(),
+            "issue_date",
+            "the latest compilation of the Housing Australia Investment Mandate Direction 2018",
+        ),
+    ] {
+        let on = |date: &str| run(cmd, &with(input.clone(), json!({field: date})));
+        let (read, after) = (on("2026-12-23"), on("2026-12-24"));
+        assert_eq!(read["source_checked"], "2026-12-23");
+        assert_eq!(read["warnings"], run(cmd, &input)["warnings"]);
+        assert_eq!(after["amounts"], read["amounts"]);
+        let mut warnings = read["warnings"].as_array().unwrap().clone();
+        warnings.push(json!(format!(
+            "2026-12-24 is after 2026-12-23, when the rules were last read: check {page} for a change since."
+        )));
+        assert_eq!(after["warnings"], json!(warnings));
+        assert_eq!(on("2027-06-30")["amounts"], read["amounts"]);
+    }
+}
+
 // ---- Help to Buy -----------------------------------------------------------
 
 fn htb() -> Value {
@@ -131,8 +163,8 @@ fn help_to_buy_tests_each_limit() {
 fn help_to_buy_refuses_what_it_cannot_work() {
     let refused = |changes: Value| code("help-to-buy", &with(htb(), changes));
     assert_eq!(
-        refused(json!({"application_date": "2026-11-27"})),
-        "help_to_buy.date_uncovered"
+        refused(json!({"application_date": "2027-07-01"})),
+        "help_to_buy.date_invalid"
     );
     assert_eq!(
         refused(json!({"application_date": "2025-08-01"})),
@@ -379,8 +411,8 @@ fn home_guarantee_refuses_what_it_cannot_work() {
         "home_guarantee.date_uncovered"
     );
     assert_eq!(
-        refused(json!({"issue_date": "2026-11-27"})),
-        "home_guarantee.date_uncovered"
+        refused(json!({"issue_date": "2027-07-01"})),
+        "home_guarantee.date_invalid"
     );
     assert_eq!(
         refused(json!({"issue_date": "2025-12-01"})),

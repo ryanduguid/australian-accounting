@@ -551,8 +551,8 @@ DI2026-157).
 | PAYG instalments | 2025-26 and 2026-27; one quarterly instalment of a payer of 4 a year, by the T7 amount, a varied amount, T1 x T2 or a varied rate; no monthly, 2-a-year or annual instalments, multi-rate trustee or consolidated group; no GDP adjustment, GIC on a low variation or due date |
 | Minors income | 2024-25 to 2026-27; one individual's own return, full-year resident or prescribed non-resident; established excepted person facts, excepted income and trust share parts; basic income tax, no special income component or offsets |
 | PSI test | 2020-21 to 2026-27; one individual's PSI with the operator's answers to each test; no s 87-40 for an agent on 75% or more commission; a determination not decided |
-| Help to Buy | Applications dated 1 July 2025 to 26 November 2026 and reviews in 2025-26 and 2026-27; one arrangement for an existing dwelling or new home, with Housing Australia's judgements, the lender's valuation and the eligibility facts stated; no s 18 exception decided, no events other than the 5-yearly review |
-| Home Guarantee Scheme | Guarantees issued 1 October 2025 to 26 November 2026; First Home Guarantee and Family Home Guarantee only; the area, lender and borrower eligibility stated; no place count, lender's credit decision or Regional First Home Buyer or New Home Guarantee |
+| Help to Buy | Applications dated 1 July 2025 to 30 June 2027 and reviews in 2025-26 and 2026-27; one arrangement for an existing dwelling or new home, with Housing Australia's judgements, the lender's valuation and the eligibility facts stated; no s 18 exception decided, no events other than the 5-yearly review |
+| Home Guarantee Scheme | Guarantees issued 1 October 2025 to 30 June 2027; First Home Guarantee and Family Home Guarantee only; the area, lender and borrower eligibility stated; no place count, lender's credit decision or Regional First Home Buyer or New Home Guarantee |
 | Age pension | Each day from 20 September 2025 to 19 March 2027; Pension Rate Calculator A for a single person or both members of a pensioner couple, not blind, no transitional rate, no rent assistance, no work bonus, income stream or gifting rules applied to the stated figures |
 | Family tax benefit Part A | 2025-26 and 2026-27; a whole year's rate for a family with every child in its full care, no maintenance, rent assistance, newborn supplement or multiple birth allowance, and the immunisation and health check requirements met |
 | Family tax benefit Part B | 2025-26 and 2026-27; a whole year's rate for a family with every child in its full care, no parental leave pay, the general method (not clause 29A) and, for a youngest child of 16 to 18, senior secondary school |
@@ -4740,8 +4740,10 @@ tells a donor whether a recipient is shown as a DGR; see
 
 `first_home_owner_grant` gives the first home owner grant in one of the 8
 states and territories for a new home bought or built under a contract made
-from 1 July 2025 to 22 November 2026, as the site's first home owner grant
-page works it, with each First Home Owner Grant Act read on 23 November 2026:
+from 1 July 2025 to 30 June 2027, as the site's first home owner grant
+page works it, with each revenue office page and First Home Owner Grant Act
+but New South Wales's read on 23 December 2026 (a later contract date is calculated with a warning
+that names that day and the revenue office's page):
 
 1. the operator states the 4 eligibility facts every grant needs (each
    applicant a person aged 18 or over, a citizen or permanent resident among
@@ -4791,7 +4793,8 @@ contract date, tested with the price (the greater of the 2; Qld s 5(6) and
 (7), WA s 14AC(2)); for a home built, the building contract plus the land's
 value, tested in place of `total_value` (Qld s 5(8), WA s 14AC(3)). A home
 bought for $20,000 and valued at $100,000 in Queensland gets $20,000.
-The tests hold it to the site page's 26 cases; see
+The tests hold it to the site page's 26 cases, except that the page refuses
+a contract made after the day it read the rules; see
 [calculation evidence](docs/calculation-evidence.md#first-home-owner-grant).
 
 ## Help to Buy
@@ -4822,7 +4825,9 @@ agreed one.
 `principal_residence`, `no_other_assistance`, `no_property_interest`,
 `costs_covered`, `sole_owners` and `participating_jurisdiction`. It refuses a
 deposit and contribution above the price and an `application_date` outside
-the year or after 26 November 2026, when the caps were read.
+the year. A date after 23 December 2026, when the caps and thresholds were last
+read, is calculated with a warning to check the Program Directions and Housing
+Australia's thresholds page.
 
 `help-to-buy-review` applies a 5-yearly review's income test (s 34: taxable
 income above the threshold for both `taxable_income`, the review year, and
@@ -4854,8 +4859,10 @@ Guarantee; `single_with_dependant`, `property_interest_allowed`,
 `no_relevant_interest` and `adult_citizen_or_resident` for a Family Home
 Guarantee) and each loan fact (`eligible_lender`, `owner_occupied`,
 `principal_and_interest`, `term_30_years`). It refuses an `issue_date` before
-1 October 2025 or after 26 November 2026, and, before 1 July 2026, a ratio of
-exactly 80% or the top, which 'between' did not settle. See
+1 October 2025 and, before 1 July 2026, a ratio of exactly 80% or the top,
+which 'between' did not settle. A date after 23 December 2026, when the caps
+were last read, is calculated with a warning to check the latest compilation.
+See
 [calculation evidence](docs/calculation-evidence.md#government-schemes).
 
 ## Age pension

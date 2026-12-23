@@ -6,7 +6,7 @@
 //! 26 cases of the site's grant page (ryanduguid.github.io
 //! `_data/calculator_cases.json`, `first-home-owner-grant`, checked 23
 //! November 2026, copied to `tests/data/first_home_owner_grant_page_cases.json`)
-//! and each First Home Owner Grant Act as read on 23 November 2026
+//! and each First Home Owner Grant Act as read on 23 December 2026
 //! (docs/calculation-evidence.md#first-home-owner-grant).
 use australian_tax_calculators::api;
 use serde_json::{Value, json};
@@ -100,7 +100,10 @@ fn the_page_cases_agree() {
     for row in rows {
         let input = from_page(&row["call"][0]);
         let name = row["case"].as_str().unwrap();
-        if row.get("refused").is_some() {
+        if name == "A contract after the day the rules were read is not covered" {
+            // The page refuses it; the command calculates and may warn.
+            assert_eq!(grant(&input).0, "10000.00", "{name}");
+        } else if row.get("refused").is_some() {
             assert!(
                 api::evaluate("first-home-owner-grant", &input).is_err(),
                 "{name}"
@@ -134,8 +137,8 @@ fn the_page_refusals_have_their_reasons() {
             "period.unsupported",
         ),
         (
-            case("nsw", "2026-11-23", "bought", 500_000, &[]),
-            "first_home_owner_grant.date_uncovered",
+            case("nsw", "2027-07-01", "bought", 500_000, &[]),
+            "period.unsupported",
         ),
         (
             case("nsw", "2026-08-01", "bought", 5_000, &[]),
@@ -161,10 +164,6 @@ fn the_messages_follow_the_page() {
             .message
     };
     assert_eq!(
-        refused(case("nsw", "2026-11-23", "bought", 500_000, &[])),
-        "Not computed: choose a contract date from 1 July 2025 to 22 November 2026, the day the grant rules were read."
-    );
-    assert_eq!(
         refused(case("nsw", "2026-08-01", "bought", 5_000, &[])),
         "Not computed: a value below the $10,000 grant; the New South Wales rule for that case was not confirmed."
     );
@@ -189,6 +188,50 @@ fn the_messages_follow_the_page() {
         )),
         "Not computed: a total value below the $30,000 grant cannot hold a building contract price of at least the grant."
     );
+}
+
+/// A contract made after the last read is calculated, with one more warning
+/// that names the day and the jurisdiction's page; on that day there is none.
+#[test]
+fn a_contract_after_the_last_read_warns_and_calculates() {
+    for (place, page) in [
+        ("nsw", "Revenue NSW, 'First Home Owner (New Homes) Grant'"),
+        (
+            "vic",
+            "SRO Victoria, 'Understanding the First Home Owner Grant'",
+        ),
+        (
+            "qld",
+            "Queensland Revenue Office, 'First home owner grant eligibility'",
+        ),
+        (
+            "wa",
+            "Department of Treasury and Finance, 'First home owner grant' (October 2026)",
+        ),
+        ("sa", "RevenueSA, 'Grant details'"),
+        ("tas", "SRO Tasmania, 'First Home Owner Grant eligibility'"),
+        ("act", "ACT Revenue Office, 'First Home Owner Grant'"),
+        ("nt", "NT Government, 'Buy or build a new home'"),
+    ] {
+        let on = |date: &str| {
+            let facts = ["nt_no_replacement", "tas_conditions"];
+            let mut input = case(place, date, "bought", 500_000, &facts);
+            if place == "wa" {
+                input["north_of_26th"] = json!(false);
+            }
+            run(&input)
+        };
+        let (read, after) = (on("2026-12-23"), on("2026-12-24"));
+        assert_eq!(read["source_checked"], "2026-12-23");
+        assert_eq!(read["warnings"], on("2026-08-01")["warnings"], "{place}");
+        assert_eq!(after["amounts"], read["amounts"], "{place}");
+        let mut warnings = read["warnings"].as_array().unwrap().clone();
+        warnings.push(json!(format!(
+            "2026-12-24 is after 2026-12-23, when the rules were last read: check {page} for a change since."
+        )));
+        assert_eq!(after["warnings"], json!(warnings), "{place}");
+        assert_eq!(on("2027-06-30")["amounts"], read["amounts"], "{place}");
+    }
 }
 
 /// Each jurisdiction's amount and cap at its edges, with the cap shown.
@@ -284,7 +327,7 @@ fn the_result_names_its_rule_and_residence() {
     assert!(tas["rule"].as_str().unwrap().contains("s 18M"));
 }
 
-/// Where an Act read on 23 November 2026 gives what the page does not.
+/// Where an Act read on 23 December 2026 gives what the page does not.
 #[test]
 fn the_acts_where_the_page_refuses_or_pays_nil() {
     let nt = |date, home, value| case("nt", date, home, value, &["nt_no_replacement"]);
@@ -538,7 +581,7 @@ fn refusals() {
 /// command's tables, or `None` where the command refuses: every jurisdiction,
 /// home and edge date, at each amount and cap and either side of them.
 fn oracle(place: &str, date: &str, home: &str, value: u64, north: bool) -> Option<u64> {
-    if !("2025-07-01"..="2026-11-22").contains(&date) {
+    if !("2025-07-01"..="2027-06-30").contains(&date) {
         return None;
     }
     let nt_window = place == "nt" && date <= "2025-09-30";
@@ -583,8 +626,8 @@ fn every_edge_agrees_with_the_oracle() {
         "2026-05-07",
         "2026-06-30",
         "2026-07-01",
-        "2026-11-22",
-        "2026-11-23",
+        "2027-06-30",
+        "2027-07-01",
     ];
     let mut values = vec![1, 1_000_000_000];
     for edge in [

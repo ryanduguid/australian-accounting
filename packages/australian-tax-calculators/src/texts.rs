@@ -457,7 +457,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     (
         "first_home_owner_grant",
-        "The first home owner grant in one of the 8 states and territories for a new home bought or built under a contract made from 1 July 2025 to 22 November 2026: the amount on the contract date, the value cap and the lesser-of-consideration rule each Act sets, from 4 eligibility facts the operator states and does not have tested; no grant for an established home except a Northern Territory contract from 1 July to 30 September 2025. Owner-builders, substantially renovated homes, exemptions, the Commissioner's discretions, transfer duty and other home buyer schemes are outside it.",
+        "The first home owner grant in one of the 8 states and territories for a new home bought or built under a contract made from 1 July 2025 to 30 June 2027 (one made after the rules were last read, source_checked, is calculated with a warning): the amount on the contract date, the value cap and the lesser-of-consideration rule each Act sets, from 4 eligibility facts the operator states and does not have tested; no grant for an established home except a Northern Territory contract from 1 July to 30 September 2025. Owner-builders, substantially renovated homes, exemptions, the Commissioner's discretions, transfer duty and other home buyer schemes are outside it.",
     ),
     (
         "salary_dividend",
@@ -705,7 +705,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     (
         "help_to_buy",
-        "Whether a Help to Buy arrangement's numbers meet the Help to Buy Program Directions 2025 (F2025L00682, made under the Help to Buy Act 2024 s 24) for an application made from 1 July 2025 to 26 November 2026: the purchase price within the area's price cap (ss 7 and 21(b)); the agreed percentage within 5% to 30% for an existing dwelling or 5% to 40% for a new home (s 16(1)); the Commonwealth's contribution, the agreed percentage of the purchase price in cents; the contribution and deposit together at least 20% of the lender's valuation (s 16(2)); a deposit of at least 2% of the price (s 17(f)(i)); taxable income on the latest notice of assessment, combined for joint applicants, no more than the single threshold ($100,000 in 2025-26, $103,000 in 2026-27) or, for a single parent or joint applicants, the joint threshold ($160,000, then $165,000) for the financial year of application (ss 8, 9 and 19); and, where the lender values the property below the price, the Commonwealth share percentage raised at settlement so the share is worth the contribution (s 25(3) item 1), rounded to 2 decimal places. The area, the agreed percentage (s 16(3)), Housing Australia's financial capacity judgement (s 20) and every other eligibility fact are the operator's statements. Excludes places and their allocation (Part 5 Division 2), construction progress payments (s 59), mortgage requirements (s 22) and later variations.",
+        "Whether a Help to Buy arrangement's numbers meet the Help to Buy Program Directions 2025 (F2025L00682, made under the Help to Buy Act 2024 s 24) for an application made from 1 July 2025 to 30 June 2027 (one made after the rules were last read, source_checked, is calculated with a warning): the purchase price within the area's price cap (ss 7 and 21(b)); the agreed percentage within 5% to 30% for an existing dwelling or 5% to 40% for a new home (s 16(1)); the Commonwealth's contribution, the agreed percentage of the purchase price in cents; the contribution and deposit together at least 20% of the lender's valuation (s 16(2)); a deposit of at least 2% of the price (s 17(f)(i)); taxable income on the latest notice of assessment, combined for joint applicants, no more than the single threshold ($100,000 in 2025-26, $103,000 in 2026-27) or, for a single parent or joint applicants, the joint threshold ($160,000, then $165,000) for the financial year of application (ss 8, 9 and 19); and, where the lender values the property below the price, the Commonwealth share percentage raised at settlement so the share is worth the contribution (s 25(3) item 1), rounded to 2 decimal places. The area, the agreed percentage (s 16(3)), Housing Australia's financial capacity judgement (s 20) and every other eligibility fact are the operator's statements. Excludes places and their allocation (Part 5 Division 2), construction progress payments (s 59), mortgage requirements (s 22) and later variations.",
     ),
     (
         "help_to_buy_review",
@@ -713,7 +713,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     (
         "home_guarantee",
-        "Whether a loan meets the price cap, loan-to-value ratio and borrower-count tests for a First Home Guarantee or Family Home Guarantee issued (approved, s 44(2)) from 1 October 2025 to 26 November 2026 under the Housing Australia Investment Mandate Direction 2018: the property's value no more than the price cap for its area (ss 29C(2)(g) and 29F(1), the caps from 1 October 2025 and, from 1 July 2026, the Northern Territory split into capital city $750,000 and other $600,000, s 46); a loan-to-value ratio above 80% and no more than 95% for a First Home Guarantee or 98% for a Family Home Guarantee (s 29C(2)(i) and (2B)(c)); and no more than 2 borrowers, or 1 for a Family Home Guarantee (s 29C(2)(b) and (2B)(a)). The deposit shown is the value less the loan. The area (capital city and regional centres, s 4A), the borrowers' eligibility (s 29D) and the loan's terms (s 29C(2)(a), (h), (j) and (k)) are the operator's statements. Excludes the New Home Guarantee and the closed Regional First Home Buyer Guarantee, the construction-loan requirements (ss 29CA and 29CB), refinancing (s 29C(4)) and the lender's own criteria (s 29C(1)(b)). Before 1 July 2026 the ratio band read 'between', so a ratio of exactly 80% or the top is refused for that period.",
+        "Whether a loan meets the price cap, loan-to-value ratio and borrower-count tests for a First Home Guarantee or Family Home Guarantee issued (approved, s 44(2)) from 1 October 2025 to 30 June 2027 (one issued after the rules were last read, source_checked, is calculated with a warning) under the Housing Australia Investment Mandate Direction 2018: the property's value no more than the price cap for its area (ss 29C(2)(g) and 29F(1), the caps from 1 October 2025 and, from 1 July 2026, the Northern Territory split into capital city $750,000 and other $600,000, s 46); a loan-to-value ratio above 80% and no more than 95% for a First Home Guarantee or 98% for a Family Home Guarantee (s 29C(2)(i) and (2B)(c)); and no more than 2 borrowers, or 1 for a Family Home Guarantee (s 29C(2)(b) and (2B)(a)). The deposit shown is the value less the loan. The area (capital city and regional centres, s 4A), the borrowers' eligibility (s 29D) and the loan's terms (s 29C(2)(a), (h), (j) and (k)) are the operator's statements. Excludes the New Home Guarantee and the closed Regional First Home Buyer Guarantee, the construction-loan requirements (ss 29CA and 29CB), refinancing (s 29C(4)) and the lender's own criteria (s 29C(1)(b)). Before 1 July 2026 the ratio band read 'between', so a ratio of exactly 80% or the top is refused for that period.",
     ),
     (
         "age_pension",
@@ -3484,7 +3484,7 @@ pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[
     (
         "first_home_owner_grant",
         &[
-            "The grant is paid only on an application the revenue office or an approved agent decides; confirm it with them before relying on it. The New South Wales rules rest on Revenue NSW's page: the Act could not be read on 23 November 2026.",
+            "The grant is paid only on an application the revenue office or an approved agent decides; confirm it with them before relying on it. The New South Wales rules rest on Revenue NSW's page: the Act could not be read on 23 December 2026.",
         ],
     ),
     (
@@ -3848,7 +3848,7 @@ pub const EXTRA_WARNINGS: &[(&str, &[&str])] = &[
     (
         "help_to_buy",
         &[
-            "Housing Australia decides each application and the agreed percentage; places are limited each year. The price caps are policy settings the Program Directions fix and the Government may change; they were read on 26 November 2026.",
+            "Housing Australia decides each application and the agreed percentage; places are limited each year. The price caps are policy settings the Program Directions fix and the Government may change; they were read on 23 December 2026.",
         ],
     ),
     (
@@ -5436,10 +5436,6 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "contract_date is not a YYYY-MM-DD date in the financial year given as year.",
     ),
     (
-        "first_home_owner_grant.date_uncovered",
-        "The contract date is before 1 July 2025 or after 22 November 2026, the day the grant rules were read.",
-    ),
-    (
         "first_home_owner_grant.fact_needed",
         "A fact the transaction needs is not stated: the building contract price for a home built without contract_price, or the Northern Territory or Tasmanian conditions.",
     ),
@@ -5949,10 +5945,6 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "application_date is not a YYYY-MM-DD date in the year.",
     ),
     (
-        "help_to_buy.date_uncovered",
-        "application_date is after 26 November 2026, the day the caps and thresholds were read.",
-    ),
-    (
         "help_to_buy.deposit_exceeds_price",
         "The deposit and the Commonwealth contribution together exceed the purchase price.",
     ),
@@ -6085,7 +6077,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "home_guarantee.date_uncovered",
-        "issue_date is outside 1 October 2025 to 26 November 2026.",
+        "issue_date is before 1 October 2025.",
     ),
     ("home_guarantee.facts_invalid", FACTS_NOT_BOOLEANS),
     (

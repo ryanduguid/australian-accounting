@@ -1450,13 +1450,13 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // 268 (1 October 2026); compilation 210 (1 July 2020) adds only the
         // cessation taxing point, applied before 1 July 2022.
         "ess_discount" => YEARS_2020_TO_2027.to_vec(),
-        // Contracts from 1 July 2025 to 22 November 2026, the day the
-        // site page's rules were read.
+        // Contracts from 1 July 2025 to 30 June 2027, the last commencement
+        // date SRO Tasmania publishes an amount for.
         "first_home_owner_grant" => vec!["2025-26", "2026-27"],
         // Help to Buy: the Program Directions from 14 June 2025 and the
-        // 2026-27 thresholds; applications to 26 November 2026, the day read.
+        // 2026-27 thresholds.
         "help_to_buy" | "help_to_buy_review" => vec!["2025-26", "2026-27"],
-        // Guarantees issued from 1 October 2025 to 26 November 2026.
+        // Guarantees issued from 1 October 2025.
         "home_guarantee" => vec!["2025-26", "2026-27"],
         // Days from 20 September 2025 to 19 March 2027.
         "age_pension" => vec!["2025-26", "2026-27"],
@@ -2158,16 +2158,16 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
             "ITAA 1997 Division 83A (ss 83A-10 to 83A-45, 83A-105 to 83A-125, 83A-305 to 83A-315 and 83A-330), compilation 268 (1 October 2026), against compilations 234 (1 July 2022), the same, and 210 (1 July 2020), with the cessation of employment taxing point; Act No. 8 of 2022 Sch 10 items 3, 6 and 9; Income Tax Assessment (1997 Act) Regulations 2021 ss 83A-315.01 to 83A-315.09 and 1000-1.02, compilation 16 (27 June 2026), the tables checked against the ATO legal database's copy; the ATO's ESS pages on unlisted rights (27 June 2022), the $1,000 reduction and the start-up concession (21 December 2015), deferred taxing points (6 April 2022) and forfeiture (17 September 2020), and question 12 of the 2025 return instructions (27 May 2025)",
         ),
         "first_home_owner_grant" => (
-            "2026-11-23",
-            "The First Home Owner Grant Acts of Victoria (version 053), Queensland (22 October 2026), Western Australia (22 October 2026), South Australia (4.12.2025), Tasmania (9 October 2026), the Northern Territory (1 July 2026) and the ACT (republication 37); Revenue NSW, SRO Victoria, QRO, DTF WA, RevenueSA, SRO Tasmania, NT Government and ACT Revenue Office pages; the site's grant page and its 26 cases (checked 23 November 2026)",
+            "2026-12-23",
+            "The First Home Owner Grant Acts of Victoria (version 053), Queensland (22 October 2026), Western Australia (22 October 2026), South Australia (4.12.2025), Tasmania (14 October 2026), the Northern Territory (1 July 2026) and the ACT (republication 37); Revenue NSW, SRO Victoria, QRO, DTF WA, RevenueSA, SRO Tasmania, NT Government and ACT Revenue Office pages; the site's grant page and its 26 cases (checked 23 November 2026)",
         ),
         "help_to_buy" | "help_to_buy_review" => (
-            "2026-11-26",
+            "2026-12-23",
             "Help to Buy Act 2024 compilation 1 (21 February 2025), s 24; Help to Buy Program Directions 2025 (F2025L00682) as made, in force from 14 June 2025 with no compilation or amending instrument on the register, ss 7 to 9, 16, 17, 19 to 21, 25, 34, 36, 37 and 43; Housing Australia's 'Help to Buy income and threshold updates 2026-27' page",
         ),
         "home_guarantee" => (
-            "2026-11-26",
-            "Housing Australia Investment Mandate Direction 2018, compilations 20 (from 7 February 2026, the text in force from 1 October 2025 to 30 June 2026) and 22 (18 July 2026), ss 4A, 28ZF, 29C, 29D, 29F, 44 and 46; the Investment Mandate Amendment (2026 Measures No. 2) Direction 2026 (F2026L00542) as made",
+            "2026-12-23",
+            "Housing Australia Investment Mandate Direction 2018, compilations 20 (from 7 February 2026, the text in force from 1 October 2025 to 30 June 2026) and 24 (28 November 2026, the same in these sections as compilation 22 of 18 July 2026), ss 4A, 28ZF, 29C, 29D, 29F, 44 and 46; the Investment Mandate Amendment (2026 Measures No. 2) Direction 2026 (F2026L00542) as made",
         ),
         "age_pension" => (
             "2026-11-27",
@@ -7489,7 +7489,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
         ],
         "first_home_owner_grant" => vec![
             ("jurisdiction", "nsw, vic, qld, wa, sa, tas, act or nt"),
-            ("contract_date", "date, YYYY-MM-DD, from 2025-07-01 to 2026-11-22 and within year: the date the contract to buy or build was made (the commencement date)"),
+            ("contract_date", "date, YYYY-MM-DD, within year: the date the contract to buy or build was made (the commencement date)"),
             ("home", "bought (a new home, including off the plan), built (under a comprehensive home building contract, including a house and land package) or established"),
             ("total_value", "AUD, whole dollars from 1 to 1,000,000,000, the value tested against the cap unless cap_value is given or, in vic, contract_price. For a home bought, the price, which is also the consideration that limits the grant. For a home built, the land and the building contract with its variations; there the consideration is the building contract alone (Qld schedule, WA s 14AB, s 13 in Vic, SA, Tas, ACT and NT; the NSW Act was not read), which contract_price gives or building_contract states is at least the grant, so the land never limits the grant"),
             ("facts", "object of booleans, each your statement, not tested: person (every applicant is a person aged 18 or over), citizen (an applicant is an Australian citizen or permanent resident), first_home (no applicant or spouse is excluded by the prior grant and ownership rules) and residence (the residence requirement will be met), all 4 required; building_contract (a home built: the contract price without the land is at least the grant); nt_no_replacement (nt: the contract replaces none signed before 1 October 2024); tas_conditions (tas: the completion and replacement conditions of s 18L or 18M)"),
@@ -7503,7 +7503,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
             ("lender_valuation", "AUD, whole dollars from 1: the participating lender's valuation of the property for settlement (ss 16(2) and 25(3))"),
             ("applicants", "single, single_parent or joint (s 19)"),
             ("taxable_income", "AUD, whole dollars from 0: taxable income on the most recent notice of assessment, the 2 applicants' combined for joint (s 19)"),
-            ("application_date", "date, YYYY-MM-DD, within year and no later than 2026-11-26: the day of application, whose financial year sets the threshold"),
+            ("application_date", "date, YYYY-MM-DD, within year: the day of application, whose financial year sets the threshold"),
             ("facts", "object of booleans, each your statement, not tested: citizen, financial_capacity, principal_residence, no_other_assistance, no_property_interest, costs_covered, sole_owners and participating_jurisdiction (ss 17 and 20; Act s 10), every one required true"),
         ],
         "help_to_buy_review" => vec![
@@ -7518,7 +7518,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
         "home_guarantee" => vec![
             ("stream", "first_home or family_home: the First Home Guarantee (s 29I) or the Family Home Guarantee (s 29IB)"),
             ("area", "nsw_capital_regional, nsw_other, vic_capital_regional, vic_other, qld_capital_regional, qld_other, wa_capital, wa_other, sa_capital, sa_other, tas_capital, tas_other, act, nt (before 1 July 2026), nt_capital or nt_other (from 1 July 2026), jervis_bay_norfolk or christmas_cocos: the s 29F(1) area the property is in, which you establish (s 4A)"),
-            ("issue_date", "date, YYYY-MM-DD, within year, from 2025-10-01 to 2026-11-26: the day Housing Australia approved the guarantee's issue (s 44(2)(a))"),
+            ("issue_date", "date, YYYY-MM-DD, within year, from 2025-10-01: the day Housing Australia approved the guarantee's issue (s 44(2)(a))"),
             ("property_value", "AUD above 0: the value of the residential property (s 29C(2)(g))"),
             ("loan_amount", "AUD: the loan amount, giving the loan-to-value ratio (s 29C(2)(i))"),
             ("borrowers", "integer from 1: the borrowers under the loan agreement"),

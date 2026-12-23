@@ -4,13 +4,13 @@
 
 //! `first_home_owner_grant`: the first home owner grant in one of the 8
 //! states and territories for a new home bought or built under a contract
-//! made from 1 July 2025 to 22 November 2026, as the site's grant page
+//! made from 1 July 2025 to 30 June 2027, as the site's grant page
 //! (ryanduguid.github.io `assets/first-home-owner-grant.mjs`, 22 November
-//! 2026) works it, with each First Home Owner Grant Act read on 23 November
-//! 2026: Vic version 053 ss 13 and 18; Qld as at 22 October 2026 ss 5, 15 and
-//! 20; WA as at 22 October 2026 ss 14AC, 14AD and 19; SA version 4.12.2025 ss 7 and
-//! 18; Tas as at 9 October 2026 ss 18, 18L and 18M; NT as in force at 1 July
-//! 2026 ss 13, 18 and 56; ACT republication 37 s 18. The NSW Act could not be
+//! 2026) works it, with each revenue office page and First Home Owner Grant
+//! Act but New South Wales's read again on 23 December 2026: Vic version 053
+//! ss 13 and 18; Qld as at 22 October 2026 ss 5, 15 and 20; WA as at
+//! 22 October 2026 ss 14AC, 14AD and 19; SA version 4.12.2025 ss 7 and 18; Tas
+//! as at 14 October 2026 ss 18, 18L and 18M; NT as in force at 1 July 2026 ss 13, 18 and 56; ACT republication 37 s 18. The NSW Act could not be
 //! read that day, so NSW rests on Revenue NSW's page. Where an Act differs
 //! from the page, the Act is followed: an NT established home bought from
 //! 1 July to 30 September 2025, and a Victorian, Western Australian or NT home
@@ -20,7 +20,10 @@
 use serde_json::{Value, json};
 
 use super::stated;
-use super::{Arg, Result, flag, int, money, refuse, result, scope, whole_dollars};
+use super::{
+    Arg, Result, flag, int, money, refuse, result, scope, source_quotes, warn_after_read,
+    whole_dollars,
+};
 use crate::dates;
 use crate::decimal::Decimal;
 
@@ -29,8 +32,6 @@ mod schemes;
 use schemes::{Rule, SCHEMES, Scheme};
 
 const KIND: &str = "first_home_owner_grant";
-const FIRST: &str = "2025-07-01";
-const LAST: &str = "2026-11-22";
 const NEW_ONLY: &str = "the grant is for a new home only";
 const LESSER: &str = "the grant cannot be more than the consideration";
 
@@ -133,27 +134,14 @@ fn home(given: &Arg) -> Result<Home> {
     }
 }
 
-/// The contract date, within `year` and the dates the rules were read for.
+/// The contract date, within `year`.
 fn contract_date(given: &Arg, year: &str) -> Result<String> {
     let start: i64 = year[..4].parse().unwrap_or_default();
     let within = |date: &str| {
         date >= format!("{start}-07-01").as_str() && date <= format!("{}-06-30", start + 1).as_str()
     };
     match given.text() {
-        Some(date) if dates::parse(date).is_some() && within(date) => {
-            if (FIRST..=LAST).contains(&date) {
-                Ok(date.to_owned())
-            } else {
-                refuse(
-                    "first_home_owner_grant.date_uncovered",
-                    format!(
-                        "Not computed: choose a contract date from {} to {}, the day the grant rules were read.",
-                        long_date(FIRST),
-                        long_date(LAST)
-                    ),
-                )
-            }
-        }
+        Some(date) if dates::parse(date).is_some() && within(date) => Ok(date.to_owned()),
         _ => refuse(
             "first_home_owner_grant.date_invalid",
             format!("contract_date must be a YYYY-MM-DD date in {year}."),
@@ -362,11 +350,12 @@ pub fn first_home_owner_grant(args: &FirstHomeOwnerGrantArgs) -> Result<Value> {
     )?;
     let mut out = result(KIND, &year, vec![("grant", worked.grant)], Vec::new())?;
     out["jurisdiction"] = json!(s.name);
-    out["contract_date"] = json!(date);
+    out["contract_date"] = json!(&date);
     out["cap"] = json!(worked.cap);
     out["reason"] = json!(worked.reason);
     out["residence_requirement"] = json!(s.residence);
     out["rule"] = json!(r.authority);
+    warn_after_read(&mut out, KIND, &date, source_quotes::page(KIND, s.code));
     Ok(out)
 }
 

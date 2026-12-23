@@ -6,24 +6,26 @@
 //! borrower tests for a First Home Guarantee or Family Home Guarantee under
 //! the Housing Australia Investment Mandate Direction 2018 Part 5, as
 //! compiled on 7 February 2026 (compilation 20, the text from 1 October 2025)
-//! and 18 July 2026 (compilation 22, the text from 1 July 2026), read on
-//! 26 November 2026: ss 4A, 29C, 29D and 29F, with the application rules in
-//! ss 44 and 46 (a guarantee is issued on the day Housing Australia approves
-//! it). The capital city and regional centre the property is in, and the
+//! and 28 November 2026 (compilation 24, the same text from 1 July 2026), read
+//! again on 23 December 2026: ss 4A, 29C, 29D and 29F, with the application
+//! rules in ss 44 and 46 (a guarantee is issued on the day Housing
+//! Australia approves it). The capital city and regional centre the property is in, and the
 //! borrower's eligibility, are stated facts.
 
 use serde_json::{Value, json};
 
 use super::help_to_buy::Test;
 use super::stated;
-use super::{Arg, Result, int, money, refuse, result, scope};
+use super::{Arg, Result, int, money, refuse, result, scope, warn_after_read};
 use crate::dates;
 use crate::decimal::{Decimal, Rounding};
 
 const KIND: &str = "home_guarantee";
 const FIRST: &str = "2025-10-01";
 const SPLIT: &str = "2026-07-01";
-const LAST: &str = "2026-11-26";
+/// The page a change to the caps or the ratio band would show on.
+const PAGE: &str =
+    "the latest compilation of the Housing Australia Investment Mandate Direction 2018";
 
 /// Section 29F(1) price caps: (code, area, cap from 1 October 2025, cap from
 /// 1 July 2026), 0 where the area is not an item on that day.
@@ -148,12 +150,12 @@ fn issue_date(given: &Arg, year: &str) -> Result<String> {
     let (first, last) = (format!("{start}-07-01"), format!("{}-06-30", start + 1));
     match given.text().filter(|t| dates::parse(t).is_some()) {
         Some(t) if first.as_str() <= t && t <= last.as_str() => {
-            if (FIRST..=LAST).contains(&t) {
+            if t >= FIRST {
                 Ok(t.to_owned())
             } else {
                 refuse(
                     "home_guarantee.date_uncovered",
-                    "Not computed: issue_date must be from 1 October 2025, when the current caps began, to 26 November 2026, the day they were read.",
+                    "Not computed: issue_date must be from 1 October 2025, when the current caps began.",
                 )
             }
         }
@@ -275,9 +277,10 @@ pub fn home_guarantee(args: &HomeGuaranteeArgs) -> Result<Value> {
     out["stream"] = json!(if family { "family_home" } else { "first_home" });
     out["area"] = json!(name);
     out["area_code"] = json!(code);
-    out["issue_date"] = json!(date);
+    out["issue_date"] = json!(&date);
     out["loan_to_value_ratio"] = json!(lvr.quantize(-2, Rounding::HalfUp)?.to_string());
     super::help_to_buy::set_conditions(&mut out, &tests);
+    warn_after_read(&mut out, KIND, &date, PAGE);
     Ok(out)
 }
 
