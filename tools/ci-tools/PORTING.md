@@ -69,7 +69,7 @@ Intended differences (a test in `tests/release.rs` pins each, except the refusal
 
 ## `ci-tools app-ci`
 
-Replaces `.github/ci/app_ci.py`: `select <app>`, `gate <app> [<app> ...]` and `mcp-python-matrix`, with the same arguments, environment variables (`GITHUB_EVENT_NAME`, `GITHUB_REF`, `CI_APP_SELECTED`, `CI_PATHS`, `RESULTS`), output lines, messages and exit codes. Each workflow step that ran the script now builds `tools/ci-tools` in a step of its own and runs the binary; a build failure fails the job, and a failed selection or gate fails closed as before. `select crates` lists the crates with module `crates`, the same list `ci-tools orphan-tests` reads, and `orphan-tests` takes the MCP matrix rows from `mcp_python_matrix`, so each has one source. The cases of the script's tests in `tests/test_ci_gates.py` are in `tests/app_ci.rs`, and its workflow wiring tests are in `tests/gate_wiring.rs`.
+Replaces `.github/ci/app_ci.py`: `select <app>`, `gate <app> [<app> ...]` and `mcp-python-matrix`, with the same arguments, environment variables (`GITHUB_EVENT_NAME`, `CI_APP_SELECTED`, `CI_PATHS`, `RESULTS`), output lines, messages and exit codes. Each workflow step that ran the script now builds `tools/ci-tools` in a step of its own and runs the binary; a build failure fails the job, and a failed selection or gate fails closed as before. `select crates` lists the crates with module `crates`, the same list `ci-tools orphan-tests` reads, and `orphan-tests` takes the MCP matrix rows from `mcp_python_matrix`, so each has one source. The cases of the script's tests in `tests/test_ci_gates.py` are in `tests/app_ci.rs`, and its workflow wiring tests are in `tests/gate_wiring.rs`.
 
 It replaces the earlier `ci-tools rust-crates` command too, which no workflow called: its `ci-matrix` and `parity` lines are part of `app-ci select crates`. `.github/ci/rust_crates.py` is deleted: the root tests' cases for its `crates()` and `linked()` are in `tests/rust_crates.rs`, and `tests/test_components.py` reads the manifests' `[package.metadata.ci] workflow` keys itself to leave out the crates ci.yml tests.
 
@@ -79,6 +79,8 @@ Replaces `.github/ci/select_package.py` in `ci-package.yml`: the same package na
 
 Intended differences, for both commands:
 
+- `mcp-python-matrix` no longer reads `GITHUB_REF`: a pull request gets the Linux rows, and every other event gets Windows and macOS too.
+- `select crates` treats the root documents and lock file, `server.json`, `.github/dependabot.yml`, `.github/assets/` and `.github/mutation-score/` as unrelated to every crate.
 - The usage line names `ci-tools app-ci` or `ci-tools select-package` rather than the script's path; the exit code is 2 as before.
 - Both read the checkout the binary was built from. `app_ci.py select` read the current folder; every workflow ran it from the checkout's root, which is the same folder.
 - Invalid JSON in `RESULTS` is refused with exit 1 as before, with serde_json's message rather than Python's. JSON that Python read and serde_json does not is now refused with exit 1 where Python's gate passed: `NaN`, `Infinity` or `-Infinity`, a lone surrogate escape such as `\ud800`, a number too large for a float such as `1e999`, and arrays or objects nested more than 128 deep. `toJSON(needs)` writes none of them.

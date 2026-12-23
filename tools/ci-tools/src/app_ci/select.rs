@@ -17,6 +17,19 @@ use crate::release::python::{is_space, splitlines, strip};
 
 /// Root Python tests and the tool workspaces, which none of the crates reads.
 const CRATE_UNRELATED_PREFIXES: [&str; 2] = ["tests/", "tools/"];
+/// Shared policy, listing and lock files that none of the crates reads.
+const CRATE_UNRELATED_FILES: [&str; 9] = [
+    "README.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "AGENTS.md",
+    "IMPORTS.md",
+    "llms.txt",
+    "server.json",
+    "uv.lock",
+    ".github/dependabot.yml",
+];
+const CRATE_UNRELATED_SHARED: [&str; 2] = [".github/assets/", ".github/mutation-score/"];
 const DEP_SECTIONS: [&str; 3] = ["dependencies", "dev-dependencies", "build-dependencies"];
 
 /// The crates and parity engines a pull request must check.
@@ -258,7 +271,7 @@ fn prefix(row: &Row) -> String {
 
 /// Directly changed crate names, or None when the paths fail closed: a path
 /// outside ci.yml's crates must be in a crate with its own workflow, the root
-/// tests or the tools.
+/// tests or the tools, or be a shared file known to affect no crate.
 fn direct_crates(
     paths: &[String],
     all_crates: &[Row],
@@ -273,7 +286,17 @@ fn direct_crates(
     unrelated.extend(CRATE_UNRELATED_PREFIXES.map(String::from));
     let mut direct = BTreeSet::new();
     for path in paths {
-        if !clean(path) || is_shared(path) {
+        if !clean(path) {
+            return None;
+        }
+        if CRATE_UNRELATED_FILES.contains(&path.as_str())
+            || CRATE_UNRELATED_SHARED
+                .iter()
+                .any(|prefix| path.starts_with(prefix))
+        {
+            continue;
+        }
+        if is_shared(path) {
             return None;
         }
         match ci_crates.iter().find(|row| path.starts_with(&prefix(row))) {

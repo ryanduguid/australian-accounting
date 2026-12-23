@@ -73,8 +73,8 @@ uv workspace. From a crate's directory, run `cargo fmt --check`,
 `cargo clippy --locked --all-targets --all-features -- -D warnings` and `cargo test --locked`.
 `cargo build --locked --release` builds the native command. Root `just test`
 and `just lint` include these checks; typecheck remains Python-only. CI calls
-`ci-rust.yml` once per crate on Ubuntu, Windows and macOS, from the anchor
-workflow (the adapter from its own workflow), and keeps each platform's binary for 7 days as the archive the crate's
+`ci-rust.yml` once per crate on Ubuntu and Windows, and on macOS too except on a pull
+request, from the anchor workflow (the adapter from its own workflow), and keeps each platform's binary for 7 days as the archive the crate's
 `[package.metadata.binstall]` names (the adapter has none: it is not released). On Ubuntu
 the tests run under `cargo llvm-cov` with the crate's floor from
 `.github/ci/rust_coverage_floors.json`, its measured line coverage rounded down; raise a
@@ -129,7 +129,7 @@ commands:
 |---|---|---|
 | Aus Accounting MCP | `apps/aus-accounting-mcp/` | `uv run --locked --extra dev pytest -q --cov=aus_accounting_mcp --cov-branch --cov-report=term-missing`; `uv run --locked --extra dev --with "pip-audit==2.10.1" pip-audit --local --strict`; `uv run --locked --extra dev ruff check aus_accounting_mcp tests`; `uv run --locked --extra dev pyright aus_accounting_mcp` |
 | LodgeiT calculator adapter (Rust) | `apps/lodgeit-calculator-adapter/` | `cargo fmt --check`; `cargo clippy --locked --all-targets -- -D warnings`; `cargo test --locked`. Its gates run from `.github/workflows/ci-lodgeit-adapter.yml`, not `ci.yml`. |
-| AU tax rates data (Rust) | `packages/au-tax-rates-data/` | `cargo fmt --check`; `cargo clippy --locked --all-targets -- -D warnings`; `cargo test --locked`; `cargo run --locked --release -- validate`. These run in the `au-tax-rates-data` job of `.github/workflows/ci.yml` on Ubuntu, Windows and macOS. The dataset is never released on its own. |
+| AU tax rates data (Rust) | `packages/au-tax-rates-data/` | `cargo fmt --check`; `cargo clippy --locked --all-targets -- -D warnings`; `cargo test --locked`; `cargo run --locked --release -- validate`. These run in the `au-tax-rates-data` job of `.github/workflows/ci.yml` on Ubuntu and Windows, and on macOS too except on a pull request. The dataset is never released on its own. |
 | Repository boundaries | `.` | `python -m unittest -v tests/test_boundaries.py tests/test_shared_blocks.py` |
 
 The hosted connector in `tools/aus-accounting-connector/`, live at
@@ -179,6 +179,25 @@ a pull request removes a job without adding a `# removed-jobs: <job>` comment, a
 start of a line, to that workflow (`release-policy check-gates`). Release callers select these aggregates as
 well as the named component jobs.
 
+A pull request runs fewer systems than any other event:
+
+| Jobs | Pull request | Push to `main`, weekly and manual runs |
+|---|---|---|
+| Crate and adapter checks (`check` in `ci-rust.yml`) | Ubuntu and Windows, for the crates selected | Ubuntu, Windows and macOS, for every crate |
+| `au-accounting` parity | Ubuntu, for the engines selected | Ubuntu, Windows and macOS, for every linked engine |
+| MCP application Python tests | Ubuntu on 3.14, and on 3.15 when the change affects the application | Ubuntu on 3.14 and 3.15, Windows and macOS on 3.14 |
+
+When a change needs macOS, or Windows for parity or the MCP application, run the whole
+workflow on its branch before merging. A manual run applies no path selection:
+
+```bash
+gh workflow run ci.yml --ref <branch>
+gh workflow run ci-lodgeit-adapter.yml --ref <branch>   # the adapter's crate checks
+```
+
+`boundaries.yml`, `joined-fixtures.yml`, `devcontainer.yml` and `llms.yml` also run
+weekly on `main`, so a change outside the repository that breaks one shows without a push.
+
 For engines with held files, the Python 3.14 test job filters its existing coverage
 data to those files and applies the 100% changed-line branch-coverage gate. The
 release callers require that test job; no second pytest run is needed.
@@ -221,9 +240,12 @@ release callers require that test job; no second pytest run is needed.
   successful selection and exactly the corresponding successful or skipped app jobs.
   Every main push and manual run executes all app checks, preserving release evidence.
 - The `crates` job selects the `rust` crate calls and `umbrella-parity` the same way.
-  A change to any crate the `rust` job checks, to shared policy and workspace files,
-  or to an unknown path runs them all. Only the other components' paths, root `tests/`
-  and `tools/` can skip them. Root pytest checks that those crates link only each other
+  A change to a crate runs it and the crates that link it. A change to a workflow,
+  `.github/ci/`, `pyproject.toml`, `justfile` or an unknown path runs them all. These
+  affect no crate: the other components' paths, root `tests/`, `tools/`, the root
+  `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `AGENTS.md`, `IMPORTS.md`, `llms.txt`,
+  `server.json` and `uv.lock`, `.github/dependabot.yml`, `.github/assets/` and
+  `.github/mutation-score/`. Root pytest checks that those crates link only each other
   by path. `tests-gates` holds each selection to its own jobs, and every main push and
   manual run executes all of them.
 - `devcontainer.yml`, `glama-badges.yml` and `readme-quick-start.yml` have no pull request
@@ -275,7 +297,7 @@ rule, only the fixture screen's own tests are allowlisted, and a new allowlist
 entry must reach `main` in its own pull request first.
 
 `joined-fixtures.yml` checks the close-to-forecast, quarter and WIP-to-cash examples
-on pull requests, pushes to `main` and manual runs, on Linux and Windows.
+on pull requests, pushes to `main`, weekly and manual runs, on Linux and Windows.
 It uses this repository's proposed
 checkout with full commit pins for Accounting Review Pipeline and OzFPA.
 Update companion pins deliberately when adopting compatible changes.
@@ -406,8 +428,10 @@ contribution branch, and no tag or release is created without explicit approval.
 The release caller names the component checks that must have succeeded for the
 exact release commit on `main`. It advances the policy SHA, `required-checks`
 and `actions: read` together. Skipped, missing, cancelled or failed checks block
-publication, including component tests skipped by a path filter. An aggregate
-gates job cannot replace those checks. Before tagging, choose a main-branch
+publication, including component tests skipped by a path filter. Every caller also
+requires `tests-gates`, `boundaries-gates`, `lodgeit-gates`, `public-fixtures-gates`
+and `codeql-gates`, so a failure on `main` in any job they hold blocks every release.
+An aggregate gates job cannot replace the component checks. Before tagging, choose a main-branch
 commit with successful component CI; a successful run for an older commit is
 not evidence for the release. Once the version bump is on `main`, every push to
 `main` runs that component until its tag exists, so `main`'s head carries the

@@ -72,7 +72,8 @@
 //!
 //! Matrices. Plain axes, include rows alone or the matrices ci.yml computes with
 //! `ci-tools app-ci select crates` and `app-ci mcp-python-matrix`; runs-on and a caller's with:
-//! values may name a row's values.
+//! values may name a row's values. An os axis may also be [`CHECK_OS`] or [`PARITY_OS`], read as
+//! all 3 systems: a pull request runs fewer, so a test only macOS runs is credited by main's run.
 //!
 //! A reusable workflow's steps run for each call of it (a job of a workflow that
 //! is not reusable itself, whose uses: names it and which can run), once for each
@@ -145,6 +146,10 @@ const PYTEST_SKIPPED: [&str; 10] = [
 const PYTEST_FIRST: [&str; 4] = ["pytest.toml", ".pytest.toml", "pytest.ini", ".pytest.ini"];
 const CRATE_MATRIX: &str = "${{ fromJSON(needs.crates.outputs.ci-matrix) }}";
 const PYTHON_MATRIX: &str = "${{ fromJSON(needs.changes.outputs.python-matrix) }}";
+/// ci-rust.yml's systems: a pull request leaves macOS to main.
+pub const CHECK_OS: &str = r#"${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}"#;
+/// The parity job's systems: a pull request leaves Windows and macOS to main.
+pub const PARITY_OS: &str = r#"${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}"#;
 /// runner.os on the GitHub-hosted images main's workflows use.
 const HOSTED: [(&str, &str); 3] = [
     ("ubuntu-latest", "Linux"),
