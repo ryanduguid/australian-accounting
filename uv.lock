@@ -72,7 +72,7 @@ wheels = [
 
 [[package]]
 name = "aus-accounting-mcp"
-version = "0.17.0"
+version = "0.17.1"
 source = { editable = "apps/aus-accounting-mcp" }
 dependencies = [
     { name = "ato-benchmark-compare" },
@@ -98,7 +98,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "ato-benchmark-compare", specifier = "==0.2.2" },
-    { name = "australian-tax-calculators", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')", specifier = ">=2.3.1,<2.4" },
+    { name = "australian-tax-calculators", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')", specifier = ">=2.3.2,<2.4" },
     { name = "build", marker = "extra == 'dev'", specifier = ">=1.6.1" },
     { name = "div7a-loan-review", specifier = "==0.3.2" },
     { name = "gst-review", specifier = "==0.1.0" },
