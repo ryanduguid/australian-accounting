@@ -232,6 +232,17 @@ def test_non_finite_rate_keeps_single_prefix_and_missing_file_raises_rates_error
         )
 
 
+def test_unresolved_days_match_the_canonical_calendar() -> None:
+    canonical = CHECK.PAYDAY_GIC_TABLE.with_name("business_days.json")
+    entries = json.loads(canonical.read_text(encoding="utf-8"))["unresolved_days"]
+    assert [
+        {"date": day.day.isoformat(), "name": day.name,
+         "jurisdictions": list(day.jurisdictions), "reason": reason}
+        for day, reason in payday.UNRESOLVED_DAYS
+    ] == [{key: entry[key] for key in ("date", "name", "jurisdictions", "reason")}
+          for entry in entries]
+
+
 def test_installed_check_payday_gic_guard(tmp_path: Path) -> None:
     assert CHECK.check_payday_gic(payday.GIC_RATES_FILE, CHECK.PAYDAY_GIC_TABLE) == "2027-03-31"
 

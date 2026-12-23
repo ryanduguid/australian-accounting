@@ -48,8 +48,9 @@ are the retired Python package; see Install for the releases after 1.4.0.
 
 ## Install
 
-These commands install 2.3.1. Keep calculators 2.3.0 with `aus-accounting-mcp`
-0.17.0. Keep calculators 2.2.0 with server 0.16.0, 2.1.3 with
+These commands install 2.3.2. `aus-accounting-mcp` 0.17.1 accepts 2.3.2 and later
+2.3 patches, and on x86-64 Windows and Linux with 64-bit Python it installs one
+itself. Keep calculators 2.3.0 with server 0.17.0, 2.2.0 with 0.16.0, 2.1.3 with
 0.15.1, 2.1.1 with 0.15.0 and 2.0.0 with 0.14.2.
 
 Each `australian-tax-calculators/v*` release on GitHub Releases carries the
@@ -60,13 +61,13 @@ Release Policy's installer, at its v0.5.0 commit, downloads one, verifies it and
 installs it in one command. On x86_64 Linux:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.3.1 --modify-path
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.3.2 --modify-path
 ```
 
 In PowerShell on x86_64 Windows:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.3.1 -ModifyPath
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.3.2 -ModifyPath
 ```
 
 It needs the [GitHub CLI](https://cli.github.com/) (`gh`), with no sign-in. It
@@ -89,10 +90,10 @@ Other platforms build from source, as under Build and check. `australian-tax-cal
 runs both commands each week, and with the archive or `SHA256SUMS` altered in
 transit, which they must refuse.
 
-The 2.3.1 release workflow also publishes the same 2
+The 2.3.2 release workflow also publishes the same 2
 executables, byte for byte, as wheels of the PyPI distribution
 `australian-tax-calculators` for x86_64 Linux and Windows, so
-`uvx australian-tax-calculators==2.3.1` or `pip install australian-tax-calculators==2.3.1`
+`uvx australian-tax-calculators==2.3.2` or `pip install australian-tax-calculators==2.3.2`
 installs the `australian-tax-calculators` command with the released SHA-256
 that the MCP source checkout checks. The job verifies the release's attestations and
 `SHA256SUMS` before it builds them. Build from source on other platforms.
@@ -110,7 +111,7 @@ echo '{"amount": "1100.00", "gst_inclusive": true, "scope_confirmed": true, "yea
 ```
 
 ```json
-{"ok":true,"engine":"australian-tax-calculators","engine_version":"2.3.1","calculation":"gst","period":"2025-26","amounts":{"gst":"100.00","exclusive":"1000.00","inclusive":"1100.00"},"rates":{"gst_rate":"0.10"},"scope":"One ordinary taxable supply at 10%, already classified by the operator. Excludes mixed supplies, exemptions, margin schemes, adjustments, tax invoice rounding across line items, input-credit entitlement and BAS preparation.","sources":["https://smallbusiness.taxsuperandyou.gov.au/goods-and-services-tax/fast-facts"],"source_checked":"2026-09-10","warnings":["Operator-confirmed facts and scope; eligibility is not independently verified.","Worksheet only, not advice, an assessment or a lodgment. Obtain human review."]}
+{"ok":true,"engine":"australian-tax-calculators","engine_version":"2.3.2","calculation":"gst","period":"2025-26","amounts":{"gst":"100.00","exclusive":"1000.00","inclusive":"1100.00"},"rates":{"gst_rate":"0.10"},"scope":"One ordinary taxable supply at 10%, already classified by the operator. Excludes mixed supplies, exemptions, margin schemes, adjustments, tax invoice rounding across line items, input-credit entitlement and BAS preparation.","sources":["https://smallbusiness.taxsuperandyou.gov.au/goods-and-services-tax/fast-facts"],"source_checked":"2026-09-10","warnings":["Operator-confirmed facts and scope; eligibility is not independently verified.","Worksheet only, not advice, an assessment or a lodgment. Obtain human review."]}
 ```
 
 Amounts come back as quoted decimal strings rather than numbers, so an amount

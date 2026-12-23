@@ -12,7 +12,7 @@ Each case states its `basis` and its `source`:
 | Basis | Cases | Where the expected values come from |
 | --- | --- | --- |
 | `authority` | 26 | 15 from the ATO's Schedule 1 (NAT 1004) withholding amounts sample data, weekly, fortnightly and monthly tables published on 17 June 2026; 8 from the ATO's Payday Super deadlines page or the Superannuation Guarantee (Administration) Act 1992; 3 from the ATO's Division 7A pages or s 109E of the Income Tax Assessment Act 1936 |
-| `self-pinned` | 6 | This server's own results, recorded when each case was written |
+| `self-pinned` | 7 | This server's own results, recorded when each case was written |
 
 The sample cases call `calculate_tax_worksheet` with `kind: payg_withholding`,
 `year: 2026-27`, the sample row's pay period and earnings, and one scale. Each
@@ -39,13 +39,15 @@ figure in `expect`, or dropping one the working settles, fails the test. A Payda
 verdict is worked only from a whole receipt counted by the as-at date. The test
 needs `worked` to exist; it does not read what the text says.
 
-The 6 self-pinned cases pin what a reviewer would rely on, and most of all what the
+The 7 self-pinned cases pin what a reviewer would rely on, and most of all what the
 server declines to conclude. Each `source` says why the case stays self-pinned and
 names the authority for any part that has one:
 
 - a fund-receipt date without an amount is `UNKNOWN`, not `ON_TIME`;
 - a fund receipt with a matched amount is `ON_TIME` under this server's own
   qualification that returned contributions were not assessed;
+- a payday whose due date turns on an unresolved 2026 holiday has no due date, only
+  possible ones, and is `UNKNOWN`;
 - a payday before 1 July 2026 is refused, because quarterly SG law applies;
 - a Division 7A year with no reviewed benchmark rate is `UNKNOWN`;
 - a `COMPLYING` gate rests on a reading of s 109N(1)(b) that conflicts with the

@@ -289,6 +289,17 @@ def _required_when(*conditions: dict[str, Any]) -> ConfigDict:
     )
 
 
+class UnresolvedDay(ResultObject):
+    date: DateText
+    name: Annotated[str, Field(description="Holiday name.")]
+    jurisdictions: Annotated[
+        list[str], Field(description="States and territories where the holiday falls.")
+    ]
+    reason: Annotated[
+        str, Field(description="Stable token for the question SGAA 1992 s 6(1) leaves open.")
+    ]
+
+
 @with_config(
     _required_when(
         {"verdict": {"const": "ON_TIME"}},
@@ -315,7 +326,38 @@ class PaydayAssessment(ResultObject):
     ]
     due: Annotated[
         DateText | None,
-        Field(description="Engine deadline, YYYY-MM-DD, or null when not applicable."),
+        Field(
+            description=(
+                "Engine deadline, YYYY-MM-DD; null when not applicable, or when status is "
+                "UNRESOLVED (read possible_dues)."
+            )
+        ),
+    ]
+    status: NotRequired[
+        Annotated[
+            Literal["UNRESOLVED"],
+            Field(
+                description=(
+                    "Status of the due date, not the verdict. Present only where an unresolved "
+                    "2026 holiday leaves more than one possible due date."
+                )
+            ),
+        ]
+    ]
+    possible_dues: NotRequired[
+        Annotated[
+            list[DateText],
+            Field(description="Possible due dates, earliest first; present with status."),
+        ]
+    ]
+    due_date_note: NotRequired[
+        Annotated[str, Field(description="Why no due date is given; present with status.")]
+    ]
+    unresolved_days: NotRequired[
+        Annotated[
+            list[UnresolvedDay],
+            Field(description="The holidays the due date turns on; present with status."),
+        ]
     ]
     pathway: Annotated[str, Field(description="Deadline pathway chosen by the engine.")]
     verdict: Annotated[

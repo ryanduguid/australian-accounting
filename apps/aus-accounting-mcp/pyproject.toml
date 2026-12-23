@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aus-accounting-mcp"
-version = "0.17.0"
+version = "0.17.1"
 description = "Local accounting reviews, 181 bounded tax and super worksheets and cited retrieval from your configured local Markdown folder. uvx from PyPI; not advice."
 readme = "README.md"
 requires-python = ">=3.14"
@@ -54,7 +54,7 @@ dependencies = [
     # requirement would stop the install everywhere else. A range, so that a patch
     # release reaches users without a server release; its floor is
     # CALCULATORS_VERSION in adapters/tax.py.
-    "australian-tax-calculators>=2.3.1,<2.4; (sys_platform == 'win32' and platform_machine == 'AMD64') or (sys_platform == 'linux' and platform_machine == 'x86_64')",
+    "australian-tax-calculators>=2.3.2,<2.4; (sys_platform == 'win32' and platform_machine == 'AMD64') or (sys_platform == 'linux' and platform_machine == 'x86_64')",
 ]
 
 [project.optional-dependencies]
