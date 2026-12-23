@@ -2,10 +2,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
+import sys
 from hashlib import sha256
 from pathlib import Path
+from types import SimpleNamespace
 
-from scripts.render_demo_image import proof_lines
+import pytest
 
 
 def test_committed_image_and_transcript_match_the_recorded_pair() -> None:
@@ -26,7 +28,12 @@ def test_committed_image_and_transcript_match_the_recorded_pair() -> None:
     assert len(image) < 100_000
 
 
-def test_static_proof_selects_both_checked_outcomes() -> None:
+def test_static_proof_selects_both_checked_outcomes(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The script needs Pillow only to draw, and the locked environment leaves it out.
+    pil = SimpleNamespace(Image=None, ImageDraw=None, ImageFont=None)
+    monkeypatch.setitem(sys.modules, "PIL", pil)
+    from scripts.render_demo_image import proof_lines
+
     root = Path(__file__).resolve().parents[1]
     lines = proof_lines(root / "docs" / "quick-proof.txt")
 
