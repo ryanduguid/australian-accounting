@@ -1,5 +1,23 @@
 # Changes
 
+## 2.3.3 - 2026-12-23
+
+### Added
+
+- PyPI wheels for Windows, macOS and Linux, each on x86-64 and ARM64.
+  `uvx australian-tax-calculators==2.3.3` runs this version. The wheels of 2.3.2
+  cover x86-64 Linux and Windows.
+
+### Fixed
+
+- `first-home-owner-grant` tests the Western Australian cap for a home built on
+  the greater of `total_value` and `cap_value`, not on `cap_value` alone, for
+  every contract date. The First Home Owner Grant Act 2000 (WA) counts the land
+  at the greater of the consideration paid for it and its unencumbered value
+  (s 14AC(2), from 22 October 2026 s 14AC(5)). South of the 26th
+  parallel, with `total_value` 820000 and `cap_value` 800000, the grant is nil. Queensland still tests `cap_value` alone
+  (s 5(8)). The warning for a grant worked without `cap_value` cites s 14AC.
+
 ## 2.3.2 - 2026-12-23
 
 ### Fixed

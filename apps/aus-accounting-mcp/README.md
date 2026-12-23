@@ -84,9 +84,10 @@ formula builds with the calculators formula, so name both. Then set your MCP cli
 
 To run another copy of the calculators, such as one built from
 [source](https://github.com/ryanduguid/australian-accounting/tree/main/packages/australian-tax-calculators),
-put it in a folder on `PATH` or give its absolute path in `AUS_TAX_CALCULATORS_BIN`. The
-server runs it only if its SHA-256 is that of a released executable; for one you built,
-set `AUS_TAX_CALCULATORS_SHA256` to its SHA-256. The
+give its absolute path in `AUS_TAX_CALCULATORS_BIN`. A copy in a folder on `PATH` is used
+only where none was installed with the server. The server runs a copy only if its SHA-256
+is that of a released executable; for one you built, set `AUS_TAX_CALCULATORS_SHA256` to
+its SHA-256. The
 [contributor guide](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/CONTRIBUTING.md#calculators-for-a-source-checkout)
 covers a source checkout and earlier server versions.
 

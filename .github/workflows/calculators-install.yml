@@ -49,7 +49,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # A release's own pull request names the version it prepares, which nobody can
+      # install yet. Scheduled and manual runs install it whatever the answer.
+      - name: Check whether the README's release is published
+        id: release
+        shell: bash
+        run: |
+          set -euo pipefail
+          package=packages/australian-tax-calculators
+          version="$(tr -d '[:space:]' < "$package/VERSION")"
+          tag="australian-tax-calculators/v$version"
+          grep -qF "ryanduguid/australian-accounting $tag" "$package/README.md" || exit 0
+          [[ "$GITHUB_EVENT_NAME" == pull_request || "$GITHUB_EVENT_NAME" == push ]] || exit 0
+          status="$(curl --proto '=https' --proto-redir '=https' -sSL --retry 3 -o /dev/null -w '%{http_code}' \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/SHA256SUMS")"
+          if [[ "$status" == 404 ]]; then
+            echo "Pending calculators release $version: nothing to install until it is published."
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Install from the README, then refuse altered downloads
+        if: steps.release.outputs.pending != 'true'
         run: bash .github/ci/check_calculators_install.sh
       # The MCP release and bundle verify the calculators release with the
       # version and signer the adapter records; fail here first if the published
@@ -92,6 +111,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # A release's own pull request names the version it prepares, which nobody can
+      # install yet. Scheduled and manual runs install it whatever the answer.
+      - name: Check whether the README's release is published
+        id: release
+        shell: bash
+        run: |
+          set -euo pipefail
+          package=packages/australian-tax-calculators
+          version="$(tr -d '[:space:]' < "$package/VERSION")"
+          tag="australian-tax-calculators/v$version"
+          grep -qF "ryanduguid/australian-accounting $tag" "$package/README.md" || exit 0
+          [[ "$GITHUB_EVENT_NAME" == pull_request || "$GITHUB_EVENT_NAME" == push ]] || exit 0
+          status="$(curl --proto '=https' --proto-redir '=https' -sSL --retry 3 -o /dev/null -w '%{http_code}' \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/SHA256SUMS")"
+          if [[ "$status" == 404 ]]; then
+            echo "Pending calculators release $version: nothing to install until it is published."
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Install from the README, then refuse altered downloads
+        if: steps.release.outputs.pending != 'true'
         shell: pwsh
         run: ./.github/ci/check_calculators_install.ps1

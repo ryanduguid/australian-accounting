@@ -395,8 +395,8 @@ const VALUED: [(&str, [&str; 2]); 3] = [
     (
         "wa",
         [
-            "the greater of the price and the property's unencumbered value on the contract date (First Home Owner Grant Act 2000 (WA) s 14AC(2))",
-            "the building contract plus the greater of the land's price and its unencumbered value (First Home Owner Grant Act 2000 (WA) s 14AC(3) and (5))",
+            "the greater of the price and the property's unencumbered value on the contract date (First Home Owner Grant Act 2000 (WA) s 14AC)",
+            "the building contract plus the greater of the land's price and its unencumbered value (First Home Owner Grant Act 2000 (WA) s 14AC)",
         ],
     ),
 ];
@@ -421,11 +421,12 @@ fn warn_unvalued(out: &mut Value, house: Home, tested: [&str; 2], cap: &str) {
 
 /// The value tested against the cap: for a home bought, the greater of the
 /// consideration and `cap_value` (NSW s 13B(1)(a), Qld s 5(6) and (7), WA
-/// s 14AC(2)); for a home built, `cap_value` in place of the land and contract
-/// total (Qld s 5(8), WA s 14AC(3)), in New South Wales the greater of the 2,
-/// as the land counts at the greater of its price and value (s 13B(2)), or in
-/// Victoria the contract price, the consideration s 13(1A) caps (s 13(7)(b));
-/// otherwise `total_value`.
+/// s 14AC); for a home built, `cap_value` in place of the land and contract
+/// total in Queensland (s 5(8)), in New South Wales and Western Australia the
+/// greater of the 2, as the land counts at the greater of its price and value
+/// (NSW s 13B(2); WA s 14AC(2), from 22 October 2026 s 14AC(5)), or in Victoria
+/// the contract price, the consideration s 13(1A) caps (s 13(7)(b)); otherwise
+/// `total_value`.
 fn tested(
     s: &Scheme,
     house: Home,
@@ -434,7 +435,7 @@ fn tested(
 ) -> Result<Decimal> {
     Ok(match (cap, price) {
         (_, Some(price)) if s.code == "vic" => price.clone(),
-        (Some(cap), _) if (house == Home::Built && s.code != "nsw") || cap.gt(dollars)? => cap,
+        (Some(cap), _) if (house == Home::Built && s.code == "qld") || cap.gt(dollars)? => cap,
         _ => dollars.clone(),
     })
 }

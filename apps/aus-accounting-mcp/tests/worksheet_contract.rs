@@ -60,7 +60,7 @@ fn payroll_group_requires_each_members_interstate_wages() {
     assert!(persons.contains("interstate_wages") && persons.contains("required for each member"));
     let reply = call(&facts);
     assert_eq!(reply["isError"], false);
-    assert_eq!(reply["structuredContent"]["engine_version"], "2.3.2");
+    assert_eq!(reply["structuredContent"]["engine_version"], "2.3.3");
     for i in [0, 1] {
         let person = &mut facts["persons"][i];
         assert_eq!(person["interstate_wages"], "0.00");
