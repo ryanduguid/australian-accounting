@@ -75,7 +75,7 @@ set.
 
 ## Copy rules
 
-- Lead with the one-command install (`uvx aus-accounting-mcp`).
+- Lead with the one-command install (`uvx aus-accounting-mcp@0.17.2`).
 - Name tools as jobs, not as the historical engine repositories.
 - Keep unsupported Division 7A refusals visible and label SBR fixtures synthetic.
 - Do not imply ATO, CA ANZ, or vendor endorsement.
