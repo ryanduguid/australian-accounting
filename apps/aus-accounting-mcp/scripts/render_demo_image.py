@@ -11,8 +11,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageDraw, ImageFont
-
 WIDTH = 1200
 HEIGHT = 720
 BACKGROUND = (0, 0, 0)
@@ -61,6 +59,9 @@ def proof_lines(transcript_path: Path) -> list[str]:
 
 
 def render_image(transcript_path: Path, output_path: Path) -> None:
+    # Not a locked dependency: `uv run --with Pillow==13.0.0` supplies it.
+    from PIL import Image, ImageDraw, ImageFont
+
     lines = proof_lines(transcript_path)
     if TOP_MARGIN + len(lines) * LINE_HEIGHT > HEIGHT - BOTTOM_MARGIN:
         raise ValueError("quick-proof summary does not fit the image")

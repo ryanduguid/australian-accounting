@@ -34,7 +34,7 @@ or datasets.
 """
 
 MEDIA_COMMAND = (
-    "uv run --locked --extra dev python scripts/render_demo_image.py "
+    "uv run --locked --with Pillow==13.0.0 python scripts/render_demo_image.py "
     "docs/quick-proof.txt docs/quick-proof.webp"
 )
 
@@ -151,7 +151,6 @@ def test_agents_pins_repository_backed_supplementary_commands_as_non_ci() -> Non
     assert 'dev = [' in pyproject
     assert '"build>=1.6.1"' in pyproject
     assert '"pytest>=8.0.0"' in pyproject
-    assert '"Pillow==13.0.0"' in pyproject
     assert 'aus-accounting-mcp-demo = "aus_accounting_mcp.demo:main"' in pyproject
     assert "uv run --locked aus-accounting-mcp-demo" in readme
     assert "docs/REFERENCE.md#demonstration-and-provenance" in readme

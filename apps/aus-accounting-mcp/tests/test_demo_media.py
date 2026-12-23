@@ -2,60 +2,28 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
+from hashlib import sha256
 from pathlib import Path
 
-from PIL import Image
-from scripts.render_demo_image import (
-    BACKGROUND,
-    BOTTOM_MARGIN,
-    FONT_SIZE,
-    FOREGROUND,
-    HEIGHT,
-    LEFT_MARGIN,
-    LINE_HEIGHT,
-    TOP_MARGIN,
-    WIDTH,
-    proof_lines,
-    render_image,
-)
+from scripts.render_demo_image import proof_lines
 
 
-def _decode(path: Path) -> tuple[str | None, tuple[int, int], int, bytes]:
-    with Image.open(path) as image:
-        return (
-            image.format,
-            image.size,
-            getattr(image, "n_frames", 1),
-            image.convert("RGB").tobytes(),
-        )
-
-
-def test_regenerated_static_proof_matches_committed_image(
-    tmp_path: Path,
-) -> None:
+def test_committed_image_and_transcript_match_the_recorded_pair() -> None:
     root = Path(__file__).resolve().parents[1]
-    generated = tmp_path / "quick-proof.webp"
-    transcript = root / "docs" / "quick-proof.txt"
+    image = (root / "docs" / "quick-proof.webp").read_bytes()
+    transcript = (root / "docs" / "quick-proof.txt").read_text(encoding="utf-8").encode()
+    record = next(
+        line
+        for line in (root / "docs" / "REFERENCE.md").read_text(encoding="utf-8").splitlines()
+        if line.startswith("| `docs/quick-proof.webp` |")
+    )
 
-    render_image(transcript, generated)
-    committed_path = root / "docs" / "quick-proof.webp"
-    committed = _decode(committed_path)
-
-    assert committed == _decode(generated)
-    image_format, size, frame_count, pixels = committed
-    assert image_format == "WEBP"
-    assert size == (WIDTH, HEIGHT) == (1200, 720)
-    assert frame_count == 1
-    assert BACKGROUND == (0, 0, 0)
-    assert FOREGROUND == (229, 228, 226)
-    assert LEFT_MARGIN == 40
-    assert TOP_MARGIN == 32
-    assert BOTTOM_MARGIN == 32
-    assert LINE_HEIGHT == 40
-    assert FONT_SIZE == 24
-    assert pixels[0:3] == bytes(BACKGROUND)
-    assert committed_path.stat().st_size < 100_000
-    assert committed_path.read_bytes() == generated.read_bytes()
+    # A changed transcript fails here until the image is regenerated and both
+    # digests are recorded again.
+    assert sha256(transcript).hexdigest() in record
+    assert sha256(image).hexdigest() in record
+    assert (image[:4], image[8:12]) == (b"RIFF", b"WEBP")
+    assert len(image) < 100_000
 
 
 def test_static_proof_selects_both_checked_outcomes() -> None:
