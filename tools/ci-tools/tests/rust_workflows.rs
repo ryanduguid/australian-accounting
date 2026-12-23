@@ -337,3 +337,18 @@ fn virustotal_follows_every_release_workflow() {
     }
     assert!(releases > 0);
 }
+
+#[test]
+fn only_workflows_main_runs_choose_systems_by_event() {
+    // The orphan check credits either list with all 3 systems, which a workflow
+    // that only pull requests start would never run, so no other file may use one.
+    let mut files = Vec::new();
+    for entry in std::fs::read_dir(repo().join(".github/workflows")).unwrap() {
+        let name = entry.unwrap().file_name().into_string().unwrap();
+        if workflow(&name).contains("fromJSON(github.event_name") {
+            files.push(name);
+        }
+    }
+    files.sort();
+    assert_eq!(files, ["ci-rust.yml", "ci.yml"]);
+}

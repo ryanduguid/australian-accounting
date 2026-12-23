@@ -15,6 +15,7 @@ on:
       - packages/div7a-loan-review/**
       - packages/payday-super-checker/**
       - tools/aus-accounting-connector/**
+      - .github/ci/audit_locks.sh
       - .github/workflows/aus-accounting-connector.yml
   workflow_dispatch:
   schedule:
@@ -58,6 +59,7 @@ jobs:
             packages/div7a-loan-review/**
             packages/payday-super-checker/**
             tools/aus-accounting-connector/**
+            .github/ci/audit_locks.sh
             .github/workflows/aus-accounting-connector.yml
         run: tools/ci-tools/target/debug/ci-tools app-ci select aus-accounting-connector >> "$GITHUB_OUTPUT"
 
@@ -126,6 +128,10 @@ jobs:
             if [ "$attempt" -lt 3 ]; then sleep 20; fi
           done
           exit 1
+      # Finds advisories that RustSec, which cargo-audit reads, does not list.
+      - name: Audit Cargo lock with OSV-Scanner
+        working-directory: ${{ matrix.crate }}
+        run: bash "$GITHUB_WORKSPACE/.github/ci/audit_locks.sh" Cargo.lock
 
   # Builds the Worker and its serve_until-expired twin, then runs both in local
   # workerd. Nothing here deploys or signs in: the dry run only packages.

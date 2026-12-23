@@ -86,7 +86,9 @@ or, on Windows, a network path opened as a file. The `umbrella-parity` job then 
 binaries; the adapter is not part of it. CodeQL and Dependabot
 include Cargo. Each crate's `cargo audit` fails a pull request or push on a vulnerability
 or an unsound or yanked crate; an unmaintained crate fails only the weekly scheduled run
-(Ryan's decision, 18 November 2026). All candidate builds have read-only permissions.
+(Ryan's decision, 18 November 2026). `.github/ci/audit_locks.sh` then checks the same
+`Cargo.lock` with OSV-Scanner, which lists advisories RustSec does not. All candidate
+builds have read-only permissions.
 
 A binary release uses Release Policy's `release-binary.yml`, which builds and attests
 Windows, macOS and Linux executables for x86-64 and ARM64. The Australian Tax
@@ -108,9 +110,14 @@ and `pytest --cov` read their scope from the engine's own `pyproject.toml` (`[to
 uv run --locked --extra dev ruff check .
 uv run --locked --extra dev pyright
 uv run --locked --extra dev pytest --cov --cov-branch --cov-report=term-missing --cov-report=xml
-uv run --locked --extra dev --with "pip-audit==2.10.1" pip-audit --local --strict
+bash ../../.github/ci/audit_locks.sh .
 uv run --locked --extra dev --python 3.14 python -m build
 ```
+
+`audit_locks.sh` runs a Python release's OSV-Scanner audit, at the Release Policy commit the
+release workflows pin, on the `uv.lock` the release audits and the component's own. It
+installs OSV-Scanner on x86-64 Linux; elsewhere, install the version its
+installer names and give its path in `OSV_SCANNER_BIN`.
 
 CI also checks that the engine's own `uv.lock` still resolves on its own. Inside the
 workspace `uv lock --check` validates the root lock, so run it from a copy of the engine
@@ -124,7 +131,7 @@ commands:
 
 | Component | Directory | Checks |
 |---|---|---|
-| Aus Accounting MCP | `apps/aus-accounting-mcp/` | `uv run --locked --extra dev pytest -q --cov=aus_accounting_mcp --cov-branch --cov-report=term-missing`; `uv run --locked --extra dev --with "pip-audit==2.10.1" pip-audit --local --strict`; `uv run --locked --extra dev ruff check aus_accounting_mcp tests`; `uv run --locked --extra dev pyright aus_accounting_mcp` |
+| Aus Accounting MCP | `apps/aus-accounting-mcp/` | `uv run --locked --extra dev pytest -q --cov=aus_accounting_mcp --cov-branch --cov-report=term-missing`; `bash ../../.github/ci/audit_locks.sh .`; `uv run --locked --extra dev ruff check aus_accounting_mcp tests`; `uv run --locked --extra dev pyright aus_accounting_mcp` |
 | LodgeiT calculator adapter (Rust) | `apps/lodgeit-calculator-adapter/` | `cargo fmt --check`; `cargo clippy --locked --all-targets -- -D warnings`; `cargo test --locked`. Its gates run from `.github/workflows/ci-lodgeit-adapter.yml`, not `ci.yml`. |
 | AU tax rates data (Rust) | `packages/au-tax-rates-data/` | `cargo fmt --check`; `cargo clippy --locked --all-targets -- -D warnings`; `cargo test --locked`; `cargo run --locked --release -- validate`. These run in the `au-tax-rates-data` job of `.github/workflows/ci.yml` on Ubuntu and Windows, and on macOS too except on a pull request. The dataset is never released on its own. |
 | Repository boundaries | `.` | `python -m unittest -v tests/test_boundaries.py tests/test_shared_blocks.py` |
@@ -203,7 +210,7 @@ release callers require that test job; no second pytest run is needed.
   the same definition `ryanduguid/accounting-review-pipeline` uses for its components: a
   check that the engine's own `uv.lock` resolves on its own, `ruff`, `pyright`, `pytest` with
   branch coverage on Python 3.14 and 3.15 (the floor and ceiling of the declared
-  `requires-python`), a `pip-audit` dependency audit, and a build of the distribution
+  `requires-python`), an OSV-Scanner dependency audit, and a build of the distribution
   followed by an install of the one built wheel into a clean environment, an import of
   the engine from it, and the engine's own wheel smoke script.
 - The path filter is applied inside each call, by `ci-tools select-package`, rather
@@ -262,6 +269,13 @@ release callers require that test job; no second pytest run is needed.
   credited target runs in any CI run in which the crediting job runs and passes.
   A failing step turns CI red, which puts it outside that scope only when
   `continue-on-error` is absent, so the check stops on `continue-on-error`.
+- The `ci-tools` tests refuse a `curl` or `wget` in a workflow, composite action or
+  `.github/ci/` file that can follow a redirect without `--proto '=https'` and
+  `--proto-redir '=https'`. Options read from a config file, an array or an unquoted
+  variable count as ones that may follow a redirect, so quote a variable that holds an
+  address. `wget` cannot be held to HTTPS, so it needs `--max-redirect=0`. The tests read
+  commands that name the program: they cannot see one run through a variable, an option
+  inside a quoted variable or a `.curlrc`.
 - Only root workflows run; component directories carry no workflow files.
 
 ## Rules

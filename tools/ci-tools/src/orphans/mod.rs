@@ -111,6 +111,7 @@ mod yaml;
 use context::*;
 use grammar::*;
 use python::*;
+pub use yaml::load_yaml;
 use yaml::*;
 
 pub(crate) use python::fnmatch;
