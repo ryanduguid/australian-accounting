@@ -19,6 +19,8 @@ The root command also accepts `au-accounting gst-review review-coding` and
 `au-accounting gst-review reconcile-bas`. `.github/workflows/release-gst-review.yml`
 publishes attested prebuilt binaries on GitHub Releases, in the layout the Cargo
 binstall metadata names.
+`pip install gst-review` installs this command from
+the final PyPI release, 1.2.1. Pin `gst-review==0.1.0` for the Python package.
 
 ## JSON boundary
 

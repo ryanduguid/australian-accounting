@@ -11,12 +11,12 @@ use ci_tools::release::{self, PYPI, System};
 
 fn main() -> ExitCode {
     // The arguments only choose a table, a date, the components to release, or
-    // the archive to wrap and where the wheel goes; each command checks them
+    // the archive to wrap, its digests and where the wheel goes; each command checks them
     // before it acts.
     // nosemgrep: rust.lang.security.args.args, rust.lang.security.args-os.args-os
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     if let Some((command, rest)) = args.split_first()
-        && command == "calculators-wheel"
+        && command == "release-wheel"
     {
         return ExitCode::from(ci_tools::wheel::run(rest, &mut stdout(), &mut stderr()));
     }

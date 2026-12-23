@@ -4,8 +4,8 @@ name: Release australian-tax-calculators
 # australian-tax-calculators/vX.Y.Z selects exactly this crate: the reusable
 # release-policy workflow binds the tag, the crate directory, VERSION, the
 # literal Cargo.toml version, the RELEASE_NOTES.md header, Cargo.lock and the
-# main commit before it builds the Linux and Windows executables, attests them
-# and publishes the immutable GitHub release. The wheels job then wraps those 2
+# main commit before it builds the Linux, macOS and Windows executables, attests
+# them and publishes the immutable GitHub release. The wheels job then wraps those 6
 # attested executables, byte for byte, in wheels of the PyPI distribution
 # australian-tax-calculators, and the pypi job publishes those wheels through
 # its trusted publisher without checking out or building anything. Nothing
@@ -51,8 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      sum-1: ${{ steps.digests.outputs.sum-1 }}
-      sum-2: ${{ steps.digests.outputs.sum-2 }}
+      sums: ${{ steps.digests.outputs.sums }}
     permissions:
       attestations: read # Verify the release assets' attestations.
       contents: read # Download the published release assets.
@@ -81,21 +80,20 @@ jobs:
           version="${GITHUB_REF_NAME#australian-tax-calculators/v}"
           policy="$(sed -n 's/.*release-binary\.yml@\([0-9a-f]\{40\}\)$/\1/p' .github/workflows/release-australian-tax-calculators.yml)"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$policy" =~ ^[0-9a-f]{40}$ ]]
-          archives=("australian-tax-calculators-$version-x86_64-unknown-linux-musl.tar.gz"
-                    "australian-tax-calculators-$version-x86_64-pc-windows-msvc.zip")
+          archives=("australian-tax-calculators-$version-"{x86_64,aarch64}-{unknown-linux-musl.tar.gz,apple-darwin.tar.gz,pc-windows-msvc.zip})
           pins=(--repo "$GITHUB_REPOSITORY" --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA"
                 --signer-workflow ryanduguid/release-policy/.github/workflows/release-binary.yml
                 --signer-digest "$policy")
           mkdir dist "$RUNNER_TEMP/assets"
           cd "$RUNNER_TEMP/assets"
           gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --pattern SHA256SUMS --pattern "${archives[0]}" --pattern "${archives[1]}"
+            --pattern SHA256SUMS "${archives[@]/#/--pattern=}"
           gh attestation verify SHA256SUMS "${pins[@]}"
           sha256sum --check --ignore-missing --strict SHA256SUMS
           for archive in "${archives[@]}"; do
             gh attestation verify "$archive" "${pins[@]}"
-            "$GITHUB_WORKSPACE/tools/ci-tools/target/release/ci-tools" calculators-wheel \
-              "$archive" "$GITHUB_WORKSPACE/dist"
+            "$GITHUB_WORKSPACE/tools/ci-tools/target/release/ci-tools" release-wheel \
+              "$archive" SHA256SUMS "$GITHUB_WORKSPACE/dist"
           done
 
       - name: Record the wheels' digests for the publish job
@@ -104,9 +102,8 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          mapfile -t sums < <(sha256sum -- *.whl | sort)
-          [[ ${#sums[@]} -eq 2 ]]
-          { echo "sum-1=${sums[0]}"; echo "sum-2=${sums[1]}"; } >> "$GITHUB_OUTPUT"
+          [[ "$(find . -name '*.whl' | wc -l)" -eq 6 ]]
+          { echo "sums<<SUMS"; sha256sum -- *.whl; echo SUMS; } >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -133,16 +130,14 @@ jobs:
 
       - name: Check the download holds exactly the wheels built
         env:
-          SUM_1: ${{ needs.wheels.outputs.sum-1 }}
-          SUM_2: ${{ needs.wheels.outputs.sum-2 }}
+          SUMS: ${{ needs.wheels.outputs.sums }}
         shell: bash
         run: |
           set -euo pipefail
-          line='^[0-9a-f]{64}  australian_tax_calculators-[0-9A-Za-z_.-]+\.whl$'
-          [[ "$SUM_1" =~ $line && "$SUM_2" =~ $line && "$SUM_1" != "$SUM_2" ]]
           cd dist
-          [[ "$(find . -mindepth 1 | wc -l)" -eq 2 ]]
-          { echo "$SUM_1"; echo "$SUM_2"; } | sha256sum --check --strict
+          line='^[0-9a-f]{64}  australian_tax_calculators-[0-9A-Za-z_.-]+\.whl$'
+          [[ "$(sort -u <<< "$SUMS" | grep -cE "$line")" -eq 6 && "$(find . -mindepth 1 | wc -l)" -eq 6 ]]
+          sha256sum --check --strict <<< "$SUMS"
 
       - name: Publish to PyPI via trusted publishing
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

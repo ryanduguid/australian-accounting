@@ -1,6 +1,16 @@
 # Changes
 
-## 1.0.2 (unreleased)
+## 1.0.3 (unreleased)
+
+This is the final PyPI release. `pip install ato-benchmark-compare` now installs the
+Rust program's `ato-benchmark-compare` command, from wheels that hold this release's
+executables for Windows, macOS and Linux on x86-64 and ARM64. Python 0.2.2 and
+earlier stay on PyPI for exact pins. New versions go to crates.io and GitHub
+Releases only.
+
+No calculation, check or option changes.
+
+## 1.0.2
 
 The Linux tests now check the operating system error on both glibc and musl.
 This patch replaces the unpublished 1.0.1 build. Benchmark tables, ratios

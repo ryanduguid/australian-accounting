@@ -1,3 +1,13 @@
+# v1.1.2
+
+This is the final PyPI release. `pip install solomons-sword` now installs the
+Rust program's `solomons-sword` command, from wheels that hold this release's
+executables for Windows, macOS and Linux on x86-64 and ARM64. Python 0.3.2 and
+earlier stay on PyPI for exact pins. New versions go to crates.io and GitHub
+Releases only.
+
+No calculation, check or option changes.
+
 # v1.1.1
 
 This patch replaces the unpublished 1.1.0 build. It retains the separate

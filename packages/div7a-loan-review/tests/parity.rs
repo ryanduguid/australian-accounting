@@ -553,9 +553,9 @@ fn the_reason_code_vocabulary_is_exactly_what_the_engine_emits() {
 #[test]
 fn the_version_wraps_like_help_text() {
     for (columns, expected) in [
-        ("14", "div7a-loan-\nreview 1.0.1\n"),
-        ("20", "div7a-loan-review\n1.0.1\n"),
-        ("80", "div7a-loan-review 1.0.1\n"),
+        ("14", "div7a-loan-\nreview 1.0.2\n"),
+        ("20", "div7a-loan-review\n1.0.2\n"),
+        ("80", "div7a-loan-review 1.0.2\n"),
     ] {
         let out = binary()
             .arg("--version")

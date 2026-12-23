@@ -1,5 +1,5 @@
 {
- "about": "Deliberate behaviour changes made after the Python 0.2.2 record in python-cases.json was frozen. tests/parity.rs replaces the listed answers by corpus index before comparing, so python-cases.json stays exactly as Python left it. Each change gives its reason and every case it alters. The optional evidence fields receipt_evidence, mvr_status and fund_error_ref joined the canonical mapping on 8 November 2026. They annotate a line and change no verdict, so they are not a change of their own here: every amended answer that prints the default mapping or a list of the valid fields carries them. On 17 December 2026 the Xero super profile in cases 1299, 1302, 1304, 1317, 1326, 450 gained Paid Date and dropped Super Payment Date. The AU demo exports show the latter even with no Paid Date. Only profile metadata changed in those answers. The 13 load-profiles digests here reflect the same two fields. Reversing those fields reproduces each prior digest and byte count.",
+ "about": "Deliberate behaviour changes made after the Python 0.2.2 record in python-cases.json was frozen. tests/parity.rs replaces the listed answers by corpus index before comparing, so python-cases.json stays exactly as Python left it. Each change gives its reason and every case it alters. The optional evidence fields receipt_evidence, mvr_status and fund_error_ref joined the canonical mapping on 8 November 2026. They annotate a line and change no verdict, so they are not a change of their own here: every amended answer that prints the default mapping or a list of the valid fields carries them. On 17 December 2026 the Xero super profile in cases 1299, 1302, 1304, 1317, 1326, 450 gained Paid Date and dropped Super Payment Date. The AU demo exports show the latter even with no Paid Date. Only profile metadata changed in those answers. The 13 load-profiles digests here reflect the same two fields. Reversing those fields reproduces each prior digest and byte count. On 23 December 2026 the summary's total stopped showing $0.00 where no line has a charge estimate. That changed 42 answers already amended here, recorded in place; the last change holds the others. Restoring the former 3 lines reproduces each prior digest and byte count.",
  "changes": [
   {
    "change": "Employment Hero Beam 'Reconciled' is not sent to the fund (26 October 2026). Beam reports Reconciled once it has cleared the employer's money, before 'Sent to fund' (yourpayroll Super Contributions Report; Reckon's Beam status guide), so a Reconciled row gets no remitted date. The profile then gained every other status the vendor lists (30 October 2026): 'Sent to fund with response' and manual 'Paid' are transmission evidence or the employer's assertion, so sent; 'Sent to fund with refund', 'Cancelled', 'Failed', 'Refunded', 'Not actioned' and 'Payment failed' do not establish remittance, so they get no date.",
@@ -11875,8 +11875,8 @@
     "2077": {
      "test": "generated",
      "expected": {
-      "fnv": "1ee3e7ccaae0fd26",
-      "len": 6294
+      "fnv": "82d37ebdbcfc66a1",
+      "len": 6199
      }
     },
     "2162": {
@@ -12107,8 +12107,8 @@
     "2724": {
      "test": "generated",
      "expected": {
-      "fnv": "19b4d94e99871f71",
-      "len": 5021
+      "fnv": "ceb538153be5911a",
+      "len": 4926
      }
     },
     "2785": {
@@ -16362,8 +16362,8 @@
     "3383": {
      "test": "generated",
      "expected": {
-      "fnv": "16f45a5cbd71c562",
-      "len": 6826
+      "fnv": "7f5a8619f889f3e5",
+      "len": 6731
      }
     },
     "3395": {
@@ -16620,8 +16620,8 @@
     "3805": {
      "test": "generated",
      "expected": {
-      "fnv": "b4345bc718eedfcd",
-      "len": 7107
+      "fnv": "5fbde8f20176996f",
+      "len": 7012
      }
     },
     "3806": {
@@ -16682,8 +16682,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "49594e1ffa6a4747",
-       "len": 9743
+       "fnv": "672f0b9206e20ba0",
+       "len": 9649
       },
       "stderr": ""
      },
@@ -16699,8 +16699,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "43a07b9f4061719f",
-       "len": 10280
+       "fnv": "97e9beda7031f7ba",
+       "len": 10186
       },
       "stderr": ""
      },
@@ -16879,8 +16879,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "df8c3cee18d01dc9",
-       "len": 9341
+       "fnv": "b98e2e8b04115134",
+       "len": 9247
       },
       "stderr": ""
      },
@@ -17084,8 +17084,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "51d5f894121e5010",
-       "len": 6534
+       "fnv": "af02d8dc0965dfba",
+       "len": 6440
       },
       "stderr": ""
      },
@@ -17187,8 +17187,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "3b8e938f117860da",
-       "len": 15145
+       "fnv": "30fdb6a12095db3b",
+       "len": 15051
       },
       "stderr": ""
      },
@@ -17392,8 +17392,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "4ab0a9f9c97943cf",
-       "len": 11251
+       "fnv": "f2a41691c6af6fc7",
+       "len": 11157
       },
       "stderr": ""
      },
@@ -17580,8 +17580,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "bf3a56b2e6fa34be",
-       "len": 11361
+       "fnv": "b4374e9493d067b1",
+       "len": 11267
       },
       "stderr": ""
      },
@@ -17623,8 +17623,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "1605acab9996aaa1",
-       "len": 7402
+       "fnv": "7390d567ffa00a44",
+       "len": 7308
       },
       "stderr": ""
      },
@@ -17768,8 +17768,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "b255bf70206ea5a4",
-       "len": 10158
+       "fnv": "65ebc9a1b1b3cd5b",
+       "len": 10064
       },
       "stderr": ""
      },
@@ -17845,8 +17845,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "94be4d590f731262",
-       "len": 7024
+       "fnv": "7f0017f9b9d490e1",
+       "len": 6930
       },
       "stderr": ""
      },
@@ -17905,8 +17905,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "1768ee2e46d7f20c",
-       "len": 14101
+       "fnv": "fd6dfe56e334913c",
+       "len": 14007
       },
       "stderr": ""
      },
@@ -17948,8 +17948,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "0aa74ba4e40523f1",
-       "len": 13171
+       "fnv": "38cb10111ae4e4fc",
+       "len": 13077
       },
       "stderr": ""
      },
@@ -17965,8 +17965,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "e9cc2223447ecd57",
-       "len": 14320
+       "fnv": "b7ba06850f7146e0",
+       "len": 14226
       },
       "stderr": ""
      },
@@ -18068,8 +18068,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "e9cc46766b54dfcd",
-       "len": 11406
+       "fnv": "ab7e8ec43d493420",
+       "len": 11312
       },
       "stderr": ""
      },
@@ -18350,8 +18350,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "7237fb99b4d4b152",
-       "len": 11563
+       "fnv": "e09a2ba5f2bb3065",
+       "len": 11469
       },
       "stderr": ""
      },
@@ -18367,8 +18367,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "3522483a996b98e8",
-       "len": 14228
+       "fnv": "30a050191c2669d1",
+       "len": 14134
       },
       "stderr": ""
      },
@@ -18530,8 +18530,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "6c8de33ac19a361f",
-       "len": 7533
+       "fnv": "6770d9a34cbde43e",
+       "len": 7439
       },
       "stderr": ""
      },
@@ -18701,8 +18701,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "bbe3a70c7dd0e3b5",
-       "len": 9322
+       "fnv": "30429ccf85052be7",
+       "len": 9228
       },
       "stderr": ""
      },
@@ -18718,8 +18718,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "eca70a988b8deeb1",
-       "len": 13079
+       "fnv": "ec13320a36c984fa",
+       "len": 12985
       },
       "stderr": ""
      },
@@ -18889,8 +18889,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "cbd499feed515888",
-       "len": 11452
+       "fnv": "ecfe5b1bc8ebb6bc",
+       "len": 11358
       },
       "stderr": ""
      },
@@ -18984,8 +18984,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "c7442a2eca3524fc",
-       "len": 10340
+       "fnv": "fce7e089074ab3a0",
+       "len": 10246
       },
       "stderr": ""
      },
@@ -19052,8 +19052,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "71bbba2c96b7b9e0",
-       "len": 8071
+       "fnv": "58629a4f9dbd0f9d",
+       "len": 7977
       },
       "stderr": ""
      },
@@ -19137,8 +19137,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "0c781e3301d0aa70",
-       "len": 5733
+       "fnv": "38a04bcd1b1cbac5",
+       "len": 5639
       },
       "stderr": ""
      },
@@ -19214,8 +19214,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "c7165447d89e61cd",
-       "len": 7012
+       "fnv": "1cbfbecf770863a3",
+       "len": 6918
       },
       "stderr": ""
      },
@@ -19342,8 +19342,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "24aad5d27146315f",
-       "len": 9946
+       "fnv": "01207b63a2c9ea7e",
+       "len": 9852
       },
       "stderr": ""
      },
@@ -19376,8 +19376,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "15188c03737b04e8",
-       "len": 14558
+       "fnv": "e1151a172efeb22c",
+       "len": 14464
       },
       "stderr": ""
      },
@@ -19461,8 +19461,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "4da3b754573f2460",
-       "len": 11891
+       "fnv": "ed41d6dd29ca56fc",
+       "len": 11797
       },
       "stderr": ""
      },
@@ -19495,8 +19495,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "642549f481c5b503",
-       "len": 7756
+       "fnv": "46d499b800357321",
+       "len": 7662
       },
       "stderr": ""
      },
@@ -19615,8 +19615,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "73626ddf237ee03a",
-       "len": 5879
+       "fnv": "83d4e4e62d69cbd3",
+       "len": 5785
       },
       "stderr": ""
      },
@@ -19854,8 +19854,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "c14ab781df08d958",
-       "len": 9806
+       "fnv": "c847aec319fa0b4c",
+       "len": 9712
       },
       "stderr": ""
      },
@@ -21913,8 +21913,8 @@
     "3324": {
      "test": "generated",
      "expected": {
-      "fnv": "770114ecb6153a1a",
-      "len": 3960
+      "fnv": "b3bc3c2ac81ffed1",
+      "len": 3865
      }
     },
     "3334": {
@@ -22002,8 +22002,8 @@
     "3578": {
      "test": "generated",
      "expected": {
-      "fnv": "70d90536195f7360",
-      "len": 3960
+      "fnv": "890de1ed8a689163",
+      "len": 3865
      }
     },
     "3610": {
@@ -22205,8 +22205,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "d71a156e1218ab78",
-       "len": 6009
+       "fnv": "a9d1e74d105dafce",
+       "len": 5915
       },
       "stderr": ""
      },
@@ -22239,8 +22239,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "ef0399859a4c1c99",
-       "len": 4246
+       "fnv": "9b69d87dff37dc1a",
+       "len": 4152
       },
       "stderr": ""
      },
@@ -22321,8 +22321,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "d6170cf67f7832eb",
-       "len": 6925
+       "fnv": "949c9d0a650c37a8",
+       "len": 6831
       },
       "stderr": ""
      },
@@ -22338,8 +22338,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "3a59e1762d7c22bc",
-       "len": 4076
+       "fnv": "ec6aaa6ad5252477",
+       "len": 3982
       },
       "stderr": ""
      },
@@ -22355,8 +22355,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "e20d81846b05de2b",
-       "len": 3925
+       "fnv": "5b014ea0836f981e",
+       "len": 3831
       },
       "stderr": ""
      },
@@ -22411,8 +22411,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "bd6a04dd3d9ad66c",
-       "len": 7502
+       "fnv": "d0b7e428a8b34948",
+       "len": 7408
       },
       "stderr": ""
      },
@@ -22640,6 +22640,25 @@
         ]
        ]
       }
+     }
+    }
+   }
+  },
+  {
+   "change": "The summary's total says that notional earnings and the SG charge estimate are not assessed when no line carries an estimate (23 December 2026). It showed $0.00, which reads as a nil charge.",
+   "cases": {
+    "2618": {
+     "test": "generated",
+     "expected": {
+      "fnv": "bcf59be10aa579a2",
+      "len": 5277
+     }
+    },
+    "3878": {
+     "test": "generated",
+     "expected": {
+      "fnv": "f93cb365ce811d29",
+      "len": 4081
      }
     }
    }

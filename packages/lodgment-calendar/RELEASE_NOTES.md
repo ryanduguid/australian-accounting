@@ -1,3 +1,13 @@
+# v1.0.3
+
+This is the final PyPI release. `pip install lodgment-calendar` now installs the
+Rust program's `lodgment-calendar` command, from wheels that hold this release's
+executables for Windows, macOS and Linux on x86-64 and ARM64. Python 0.2.0 and
+earlier stay on PyPI for exact pins. New versions go to crates.io and GitHub
+Releases only.
+
+No calculation, check or option changes.
+
 # v1.0.2
 
 The [23 December source check](https://github.com/ryanduguid/australian-accounting/blob/main/packages/lodgment-calendar/docs/primary-source-review-2026-10-20.md#source-check-23-december-2026)

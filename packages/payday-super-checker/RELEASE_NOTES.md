@@ -1,3 +1,15 @@
+# v1.0.2
+
+This is the final PyPI release. `pip install payday-super-checker` now installs the
+Rust program's `payday-super-check` command, from wheels that hold this release's
+executables for Windows, macOS and Linux on x86-64 and ARM64. Python 0.2.3 and
+earlier stay on PyPI for exact pins. New versions go to crates.io and GitHub
+Releases only.
+
+When no line in the summary's total has a published interest rate, the total now
+says that notional earnings and the SG charge estimate are not assessed. It
+showed them as $0.00.
+
 # v1.0.1
 
 This patch replaces the unpublished 1.0.0 build. Tests now check the

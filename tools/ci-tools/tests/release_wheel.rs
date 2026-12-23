@@ -2,14 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! `ci-tools calculators-wheel`, with the cases of the Python script it replaced.
+//! `ci-tools release-wheel`, with the cases of the Python script it replaced.
+
+mod common;
 
 use std::ffi::OsString;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::process::Command;
 
 use ci_tools::wheel::run;
+use flate2::read::DeflateDecoder;
 use flate2::write::{DeflateEncoder, GzEncoder};
 use flate2::{Compress, Compression, FlushCompress};
 use sha2::{Digest, Sha256};
@@ -19,13 +22,13 @@ const LINUX: &str = "australian-tax-calculators-1.2.3-x86_64-unknown-linux-musl.
 const WINDOWS: &str = "australian-tax-calculators-1.2.3-x86_64-pc-windows-msvc.zip";
 const LINUX_WHEEL: &str = "australian_tax_calculators-1.2.3-py3-none-manylinux_2_12_x86_64.manylinux2010_x86_64.musllinux_1_1_x86_64.whl";
 const WINDOWS_WHEEL: &str = "australian_tax_calculators-1.2.3-py3-none-win_amd64.whl";
-/// SHA-256 of the wheels `calculators_wheel.py` wrote (CPython 3.15.0 with
-/// zlib 1.3.2) for archives holding `executable()`, `LICENCE` and `NOTICE`.
-const LINUX_SHA256: &str = "462afb299e5579ed7f3b445300d8bb941d7be20cac7988eb5d93ebf1d563e385";
-const WINDOWS_SHA256: &str = "f8bd889a528d8d34832963fadd2f95d80d314b6e8ac86ef1f0b0df83805da1bb";
+/// SHA-256 of this command's wheels for archives holding `executable()`, `LICENCE`
+/// and `NOTICE`, so that a change to any byte of a wheel is deliberate.
+const LINUX_SHA256: &str = "519fba63157bc975aef7025c0c2f5f46fd45dba6f82e678a4355ff8dfed1cc27";
+const WINDOWS_SHA256: &str = "624879605d87d7f557d4f6f5f2ab6b4d24b0a0c0597f9603f489530e7941e81d";
 /// The Linux wheel with only the first 3 bytes of `NOTICE`.
 const SHORT_NOTICE_SHA256: &str =
-    "919d32ace9c4150e8baf6a079a11583800b00f1f61cb43826d28d674d0259e8b";
+    "333f6dfef48aadd1c61805ad280f84807fcf7d957b2ab1ccb31bf5e29bb442ee";
 const LICENCE: &[u8] = b"GNU AFFERO GENERAL PUBLIC LICENSE\nVersion 3\n";
 const NOTICE: &[u8] = b"Copyright 2026 Ryan Duguid\n";
 
@@ -210,17 +213,41 @@ impl Run {
     }
 }
 
-/// Runs the command on `archive` saved as `name`, with an empty `dist`.
+/// Runs the command on `archive` saved as `name`, listed with its own digest.
 fn wrap(name: &str, archive: &[u8]) -> Run {
+    wrap_listed(name, archive, &format!("{}  {name}\n", sha256(archive)))
+}
+
+/// Runs the command on `archive` saved as `name` beside a SHA256SUMS holding
+/// `sums`, with an empty `dist`.
+fn wrap_listed(name: &str, archive: &[u8], sums: &str) -> Run {
     let dir = tempfile::tempdir().unwrap();
     std::fs::create_dir(dir.path().join("dist")).unwrap();
-    let path = dir.path().join(name);
-    std::fs::write(&path, archive).unwrap();
-    let args = [
-        path.into_os_string(),
-        dir.path().join("dist").into_os_string(),
-    ];
+    std::fs::write(dir.path().join(name), archive).unwrap();
+    std::fs::write(dir.path().join("SHA256SUMS"), sums).unwrap();
+    let args = arguments(&dir, name, dir.path().join("dist"));
     run_with(&args, dir)
+}
+
+/// The command's arguments for the archive `name` in `dir`.
+fn arguments(dir: &TempDir, name: &str, out: PathBuf) -> [OsString; 3] {
+    [
+        dir.path().join(name).into(),
+        dir.path().join("SHA256SUMS").into(),
+        out.into(),
+    ]
+}
+
+/// Saves the Linux release archive and its SHA256SUMS in a new directory
+/// with an empty `dist`.
+fn linux_release() -> TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = targz(&release_tar());
+    std::fs::write(dir.path().join(LINUX), &archive).unwrap();
+    let sums = format!("{}  {LINUX}\n", sha256(&archive));
+    std::fs::write(dir.path().join("SHA256SUMS"), sums).unwrap();
+    std::fs::create_dir(dir.path().join("dist")).unwrap();
+    dir
 }
 
 fn run_with(args: &[OsString], dir: TempDir) -> Run {
@@ -242,7 +269,7 @@ fn refused(run: &Run, why: &str) {
 }
 
 #[test]
-fn writes_the_wheels_the_python_script_wrote() {
+fn writes_the_same_wheel_from_the_same_archive() {
     for (name, archive, wheel, digest) in [
         (LINUX, targz(&release_tar()), LINUX_WHEEL, LINUX_SHA256),
         (WINDOWS, zip(&release_zip()), WINDOWS_WHEEL, WINDOWS_SHA256),
@@ -256,6 +283,137 @@ fn writes_the_wheels_the_python_script_wrote() {
             "{name}"
         );
     }
+}
+
+/// Each file in a wheel this command wrote.
+fn wheel_files(wheel: &[u8]) -> Vec<(String, Vec<u8>)> {
+    let word = |at: usize| u32::from_le_bytes(wheel[at..at + 4].try_into().unwrap()) as usize;
+    let (mut files, mut at) = (Vec::new(), 0);
+    while wheel[at..].starts_with(b"PK\x03\x04") {
+        let name = at + 30..at + 30 + (word(at + 26) & 0xffff);
+        let packed = &wheel[name.end..name.end + word(at + 18)];
+        let mut data = Vec::new();
+        DeflateDecoder::new(packed).read_to_end(&mut data).unwrap();
+        files.push((String::from_utf8(wheel[name.clone()].into()).unwrap(), data));
+        at = name.end + packed.len();
+    }
+    files
+}
+
+/// Each project, its command and the last Python version of one PyPI retires.
+const PROJECTS: [(&str, &str, Option<&str>); 9] = [
+    (
+        "australian-tax-calculators",
+        "australian-tax-calculators",
+        None,
+    ),
+    ("payday-super-checker", "payday-super-check", Some("0.2.3")),
+    ("gst-review", "gst-review", Some("0.1.0")),
+    ("the-exchequer-tally", "the-exchequer-tally", Some("0.2.0")),
+    ("the-wip-tally", "wip-tally", Some("0.2.0")),
+    ("lodgment-calendar", "lodgment-calendar", Some("0.2.0")),
+    ("div7a-loan-review", "div7a-loan-review", Some("0.3.2")),
+    (
+        "ato-benchmark-compare",
+        "ato-benchmark-compare",
+        Some("0.2.2"),
+    ),
+    ("solomons-sword", "solomons-sword", Some("0.3.2")),
+];
+const TARGETS: [(&str, &str); 6] = [
+    (
+        "x86_64-unknown-linux-musl.tar.gz",
+        "manylinux_2_12_x86_64.manylinux2010_x86_64.musllinux_1_1_x86_64",
+    ),
+    (
+        "aarch64-unknown-linux-musl.tar.gz",
+        "manylinux_2_17_aarch64.manylinux2014_aarch64.musllinux_1_1_aarch64",
+    ),
+    ("x86_64-apple-darwin.tar.gz", "macosx_10_12_x86_64"),
+    ("aarch64-apple-darwin.tar.gz", "macosx_11_0_arm64"),
+    ("x86_64-pc-windows-msvc.zip", "win_amd64"),
+    ("aarch64-pc-windows-msvc.zip", "win_arm64"),
+];
+
+#[test]
+fn wraps_each_projects_executable_for_each_target() {
+    for (project, command, retired) in PROJECTS {
+        let mut pages = Vec::new();
+        for (target, tags) in TARGETS {
+            let (suffix, archive) = if target.ends_with(".zip") {
+                let mut members = release_zip();
+                members[0].name = format!("{command}.exe").into();
+                (".exe", zip(&members))
+            } else {
+                let mut members = release_tar();
+                members[0] = file(command, &executable());
+                ("", targz(&members))
+            };
+            let run = wrap(&format!("{project}-1.2.3-{target}"), &archive);
+            assert_eq!((run.code, run.err.as_str()), (0, ""), "{project} {target}");
+            let dist = project.replace('-', "_");
+            let wheel = run.wheel(&format!("{dist}-1.2.3-py3-none-{tags}.whl"));
+            let files = wheel_files(&std::fs::read(wheel).unwrap());
+            let script = format!("{dist}-1.2.3.data/scripts/{command}{suffix}");
+            assert_eq!(files[0], (script, executable()), "{project} {target}");
+            assert_eq!(files[1].0, format!("{dist}-1.2.3.dist-info/METADATA"));
+            for tag in tags.split('.') {
+                let line = format!("Tag: py3-none-{tag}\n");
+                assert!(String::from_utf8_lossy(&files[2].1).contains(&line));
+            }
+            pages.push(String::from_utf8(files[1].1.clone()).unwrap());
+        }
+        // PyPI shows the first uploaded wheel's page for the whole release.
+        assert!(pages.iter().all(|page| page == &pages[0]), "{project}");
+        page_says_what_it_installs(&pages[0], project, command, retired);
+    }
+}
+
+fn page_says_what_it_installs(page: &str, project: &str, command: &str, retired: Option<&str>) {
+    let manifest: toml::Table =
+        toml::from_str(&common::read(&format!("packages/{project}/Cargo.toml"))).unwrap();
+    let summary = manifest["package"]["description"].as_str().unwrap();
+    for line in [
+        format!("Name: {project}\nVersion: 1.2.3\nSummary: {summary}\n"),
+        "contains the Rust program, not Python code".into(),
+        format!("installs one command,\n`{command}`:"),
+        format!("\nuvx --from {project} {command} --version\n"),
+    ] {
+        assert!(page.contains(&line), "{project} lacks {line:?}:\n{page}");
+    }
+    let last = format!("**This is the final PyPI release of `{project}`.** New versions are on");
+    assert_eq!(page.contains(&last), retired.is_some(), "{project}");
+    if let Some(python) = retired {
+        for line in [
+            format!("(https://crates.io/crates/{project})"),
+            "(https://github.com/ryanduguid/australian-accounting/releases)".into(),
+            "are gone".into(),
+            format!("`{project}=={python}`"),
+        ] {
+            assert!(page.contains(&line), "{project} lacks {line:?}:\n{page}");
+        }
+    }
+}
+
+#[test]
+fn refuses_an_archive_without_its_listed_digest() {
+    let archive = targz(&release_tar());
+    let right = sha256(&archive);
+    let wrong = sha256(b"another archive");
+    let differs = "the archive does not have the SHA-256 in SHA256SUMS";
+    let unlisted = "SHA256SUMS does not list this archive exactly once";
+    for (sums, why) in [
+        (format!("{wrong}  {LINUX}\n"), differs),
+        (format!("{}  {LINUX}\n", &right[..63]), differs),
+        (format!("{wrong}  {WINDOWS}\n"), unlisted),
+        (format!("{right}  {LINUX}.sig\n"), unlisted),
+        (format!("{right}  {LINUX}\n{wrong}  {LINUX}\n"), unlisted),
+        (String::new(), unlisted),
+    ] {
+        refused(&wrap_listed(LINUX, &archive, &sums), why);
+    }
+    let others = format!("{wrong}  {WINDOWS}\n{right}  {LINUX}\n");
+    assert_eq!(wrap_listed(LINUX, &archive, &others).code, 0);
 }
 
 #[test]
@@ -380,14 +538,14 @@ fn reads_the_header_forms_python_read() {
 
 #[test]
 fn needs_an_archive_and_an_output_directory() {
-    for count in [0, 1, 3] {
+    for count in [0, 1, 2, 4] {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir(dir.path().join("dist")).unwrap();
         let args = vec![OsString::from(LINUX); count];
         let run = run_with(&args, dir);
         assert_eq!(
             run.err,
-            "usage: ci-tools calculators-wheel ARCHIVE OUT_DIR\n"
+            "usage: ci-tools release-wheel ARCHIVE SHA256SUMS OUT_DIR\n"
         );
         refused(&run, "usage");
     }
@@ -396,7 +554,11 @@ fn needs_an_archive_and_an_output_directory() {
 #[test]
 fn refuses_a_name_that_is_not_a_release_archive() {
     for name in [
-        "australian-tax-calculators-1.2.3-aarch64-apple-darwin.tar.gz",
+        "australian-tax-calculators-1.2.3-riscv64gc-unknown-linux-musl.tar.gz",
+        "payday-super-checker-1.2.3-x86_64-unknown-linux-gnu.tar.gz",
+        "payday-super-checker-1.2.3-aarch64-apple-darwin.zip",
+        "payday-super-check-1.2.3-aarch64-apple-darwin.tar.gz",
+        "payday-super-checker-1.2.3.tar.gz",
         "australian-tax-calculators-1.2-x86_64-pc-windows-msvc.zip",
         "australian-tax-calculators-1.2.3.4-x86_64-pc-windows-msvc.zip",
         "australian-tax-calculators-1..3-x86_64-pc-windows-msvc.zip",
@@ -414,20 +576,21 @@ fn refuses_a_name_that_is_not_a_release_archive() {
     for (path, name) in [(".", ""), ("..", ".."), ("dist/..", ".."), ("/", "")] {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir(dir.path().join("dist")).unwrap();
-        let run = run_with(&[path.into(), dir.path().join("dist").into()], dir);
+        let dist = dir.path().join("dist").into();
+        let run = run_with(&[path.into(), "SHA256SUMS".into(), dist], dir);
         refused(&run, &format!("not a release platform archive: {name}\n"));
     }
 }
 
 #[test]
 fn refuses_an_archive_it_cannot_read() {
-    let dir = tempfile::tempdir().unwrap();
-    std::fs::create_dir(dir.path().join("dist")).unwrap();
-    let args = [
-        dir.path().join(LINUX).into(),
-        dir.path().join("dist").into(),
-    ];
-    refused(&run_with(&args, dir), LINUX);
+    for (missing, held) in [(LINUX, "SHA256SUMS"), ("SHA256SUMS", LINUX)] {
+        let dir = linux_release();
+        std::fs::remove_file(dir.path().join(missing)).unwrap();
+        assert!(dir.path().join(held).exists());
+        let args = arguments(&dir, LINUX, dir.path().join("dist"));
+        refused(&run_with(&args, dir), missing);
+    }
     refused(&wrap(LINUX, b"not gzip"), "not a gzip file");
     refused(&wrap(LINUX, &gzip(b"")), "empty or truncated tar header");
     refused(
@@ -464,20 +627,14 @@ fn refuses_an_archive_without_each_member() {
 
 #[test]
 fn refuses_an_output_directory_it_cannot_write() {
-    let dir = tempfile::tempdir().unwrap();
-    let archive = dir.path().join(LINUX);
-    std::fs::write(&archive, targz(&release_tar())).unwrap();
-    std::fs::create_dir(dir.path().join("dist")).unwrap();
-    let missing = dir.path().join("missing");
-    let run = run_with(&[archive.clone().into(), missing.into()], dir);
-    refused(&run, "missing");
+    let dir = linux_release();
+    let args = arguments(&dir, LINUX, dir.path().join("missing"));
+    refused(&run_with(&args, dir), "missing");
     // An existing wheel is left as it was.
-    let dir = tempfile::tempdir().unwrap();
-    let archive = dir.path().join(LINUX);
-    std::fs::write(&archive, targz(&release_tar())).unwrap();
-    std::fs::create_dir(dir.path().join("dist")).unwrap();
+    let dir = linux_release();
     std::fs::write(dir.path().join("dist").join(LINUX_WHEEL), "kept").unwrap();
-    let run = run_with(&[archive.into(), dir.path().join("dist").into()], dir);
+    let args = arguments(&dir, LINUX, dir.path().join("dist"));
+    let run = run_with(&args, dir);
     assert_eq!((run.code, run.out.as_str()), (1, ""));
     assert!(run.err.contains(LINUX_WHEEL), "{}", run.err);
     assert_eq!(std::fs::read(run.wheel(LINUX_WHEEL)).unwrap(), b"kept");
@@ -485,12 +642,10 @@ fn refuses_an_output_directory_it_cannot_write() {
 
 #[test]
 fn writes_into_the_directory_python_normalised() {
-    let dir = tempfile::tempdir().unwrap();
-    std::fs::create_dir(dir.path().join("dist")).unwrap();
-    let archive = dir.path().join(LINUX);
-    std::fs::write(&archive, targz(&release_tar())).unwrap();
+    let dir = linux_release();
     let out = dir.path().join(".").join("dist").join(".");
-    let run = run_with(&[archive.into(), out.into()], dir);
+    let args = arguments(&dir, LINUX, out);
+    let run = run_with(&args, dir);
     assert_eq!(run.out, format!("{}\n", run.wheel(LINUX_WHEEL).display()));
 }
 
@@ -501,17 +656,16 @@ fn writes_into_the_directory_python_normalised() {
 #[test]
 fn prints_paths_as_rust_spells_them() {
     use std::os::unix::ffi::OsStringExt;
-    let dir = tempfile::tempdir().unwrap();
-    std::fs::create_dir(dir.path().join("dist")).unwrap();
-    let archive = dir.path().join(LINUX);
-    std::fs::write(&archive, targz(&release_tar())).unwrap();
+    let dir = linux_release();
     let out = format!("/{}", dir.path().join("dist").display());
-    let run = run_with(&[archive.into(), out.into()], dir);
+    let args = arguments(&dir, LINUX, out.into());
+    let run = run_with(&args, dir);
     assert_eq!(run.out, format!("{}\n", run.wheel(LINUX_WHEEL).display()));
     let dir = tempfile::tempdir().unwrap();
     std::fs::create_dir(dir.path().join("dist")).unwrap();
     let name = OsString::from_vec(b"archive-\xff.zip".to_vec());
-    let run = run_with(&[name, dir.path().join("dist").into()], dir);
+    let dist = dir.path().join("dist").into();
+    let run = run_with(&[name, "SHA256SUMS".into(), dist], dir);
     refused(
         &run,
         "not a release platform archive: archive-\u{fffd}.zip\n",
@@ -848,12 +1002,10 @@ fn refuses_an_empty_member_whose_data_is_missing() {
 
 #[test]
 fn the_command_runs_from_its_name() {
-    let dir = tempfile::tempdir().unwrap();
-    let archive = dir.path().join(LINUX);
-    std::fs::write(&archive, targz(&release_tar())).unwrap();
+    let dir = linux_release();
     let out = Command::new(env!("CARGO_BIN_EXE_ci-tools"))
-        .arg("calculators-wheel")
-        .args([archive.as_path(), dir.path()])
+        .arg("release-wheel")
+        .args(arguments(&dir, LINUX, dir.path().into()))
         .output()
         .unwrap();
     assert!(

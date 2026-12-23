@@ -40,6 +40,27 @@ fn write(dir: &Path, name: &str, rows: &str) -> String {
 }
 
 #[test]
+fn a_receipt_in_january_2027_is_priced_at_that_quarters_rate() {
+    // Due 10 December 2026: 21 days at 11.51% a year, then 15 at 11.93%, compounding daily.
+    let dir = scratch("january");
+    let header = HEADER.replace('\n', ",matched_amount\n");
+    let row = "E1,2026-12-01,1200.00,2027-01-14,2027-01-15,no,no,,no,1200.00\n";
+    std::fs::write(dir.join("pay.csv"), header + row).unwrap();
+    let (code, out, err) = run(
+        &dir,
+        &["pay.csv", "--as-at", "2027-01-20", "-o", "report.csv"],
+    );
+    assert_eq!((code, err.as_str()), (2, ""));
+    let daily = |rate: f64, days: i32| (1.0 + rate / 100.0 / 365.0).powi(days);
+    let interest = 1200.0 * (daily(11.51, 21) * daily(11.93, 15) - 1.0);
+    assert_eq!(format!("{interest:.2}"), "13.91");
+    assert!(
+        out.contains("notional earnings $13.91  experimental SG charge estimate $13.91 - $22.25"),
+        "{out}"
+    );
+}
+
+#[test]
 fn an_input_that_cannot_be_read_is_named() {
     let dir = scratch("unreadable");
     let folder = dir.join("pay.csv");

@@ -1,3 +1,12 @@
+# v1.2.1
+
+This is the final PyPI release. `pip install gst-review` now installs the
+Rust program's `gst-review` command, from wheels that hold this release's
+executables for Windows, macOS and Linux on x86-64 and ARM64. Python 0.1.0 stays
+on PyPI for exact pins. New versions go to crates.io and GitHub Releases only.
+
+No calculation, check or option changes.
+
 # v1.2.0
 
 `reconcile-bas` can now check the period start, time and value limits for

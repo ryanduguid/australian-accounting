@@ -95,7 +95,8 @@ executables, byte for byte, as wheels of the PyPI distribution
 `uvx australian-tax-calculators==2.3.1` or `pip install australian-tax-calculators==2.3.1`
 installs the `australian-tax-calculators` command with the released SHA-256
 that the MCP source checkout checks. The job verifies the release's attestations and
-`SHA256SUMS` before it builds them. Build from source on other platforms.
+`SHA256SUMS` before it builds them. Later releases also publish
+wheels for macOS and for ARM64 Linux and Windows.
 
 ## Use
 

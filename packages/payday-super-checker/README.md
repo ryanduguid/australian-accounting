@@ -24,7 +24,7 @@
 
 </div>
 
-Payday Super Checker 1.0.1 is a standalone Rust binary, command `payday-super-check`.
+Payday Super Checker 1.0.2 is a standalone Rust binary, command `payday-super-check`.
 It replaces the Python `payday-super-checker` 0.2.2 package and its `paydaysuper` import API.
 
 Check Australian super contributions against the payday-super deadlines and
@@ -43,7 +43,8 @@ on an `ON_TIME` result. See [release status](#release-status-and-examples).
 The `australian-accounting` repository contains the maintained source. The Rust
 binary keeps the `payday-super-check` command. It replaces the `paydaysuper`
 import package with [subcommands that read JSON from stdin](#json-api).
-PyPI still provides Python checker 0.2.3.
+The final PyPI release, 1.0.2, installs the Rust command. Python checker 0.2.3
+and earlier stay on PyPI for exact pins.
 
 Built by Ryan Duguid, a provisional member of Chartered Accountants ANZ.
 
@@ -54,7 +55,7 @@ Citation: [`CITATION.cff`](CITATION.cff).
 > **Known issues in 0.2.3 (23 December 2026).** For paydays in 3 ranges, Python checker 0.2.3 can
 > return `LATE` or `UNPAID` when the law does not settle whether a day is a business day.
 > The [hosted connector](https://duguid.com.au/works-with/claude/#quickstart) at
-> `https://duguid.com.au/mcp` and Rust checker 1.0.1 return `UNKNOWN` instead.
+> `https://duguid.com.au/mcp` and Rust checkers from 1.0.1 return `UNKNOWN` instead.
 >
 > | Unsettled day | Paydays affected | First contribution to a fund (20 business days) |
 > |---|---|---|
@@ -80,7 +81,7 @@ Citation: [`CITATION.cff`](CITATION.cff).
 
 ## Release status and examples
 
-This documentation describes Rust checker 1.0.1. The [changelog](CHANGELOG.md)
+This documentation describes Rust checker 1.0.2. The [changelog](CHANGELOG.md)
 records where its results differ from Python checker 0.2.2. See the
 [release notes](RELEASE_NOTES.md) for the receipt amount migration and workbook
 corrections. Check
@@ -90,7 +91,7 @@ for available distributions.
 
 `aus-accounting-mcp` 0.2.12 pins checker 0.1.9, 0.2.10 and 0.2.11 pin 0.1.8, 0.2.5 to 0.2.9 pin 0.1.7, and 0.2.4 pins 0.1.6,
 which assumes full receipt as described above. In this checkout the Rust MCP
-server links checker 1.0.1. The Python MCP server pins checker 0.2.3 from PyPI.
+server links checker 1.0.2. The Python MCP server pins checker 0.2.3 from PyPI.
 Check the installed engine version when comparing CLI and MCP results.
 
 The quick trial below pins release 0.2.3. The historical public evaluation
@@ -168,8 +169,9 @@ into the binary and nothing is fetched at run time.
 
 **Upgrade notice for the Python package.** `payday-super-checker` 0.1.3 to 0.2.2 treat Employment Hero's Beam status Reconciled as sent to the fund, which writes a remittance date for money Beam has cleared but not yet sent. Version 0.2.3 on PyPI corrects this and changes no other check; it needs Python 3.14 or later. Upgrade, and re-run any review of an Employment Hero export that contains Reconciled rows.
 
-`--version` prints `payday-super-check 1.0.1`. PyPI still provides the historical Python
-release; `pip install` does not install this binary. Use the synthetic CSV
+`--version` prints `payday-super-check 1.0.2`.
+`pip install payday-super-checker` installs this command from
+the final PyPI release, 1.0.2. Pin `payday-super-checker==0.2.3` for the Python package. Use the synthetic CSV
 above for a first run before preparing your own input.
 
 ## Before you run

@@ -1,6 +1,16 @@
 # Changes
 
-## 1.0.1 (unreleased)
+## 1.0.2 (unreleased)
+
+This is the final PyPI release. `pip install div7a-loan-review` now installs the
+Rust program's `div7a-loan-review` command, from wheels that hold this release's
+executables for Windows, macOS and Linux on x86-64 and ARM64. Python 0.3.2 and
+earlier stay on PyPI for exact pins. New versions go to crates.io and GitHub
+Releases only.
+
+No calculation, check or option changes.
+
+## 1.0.1
 
 The minimum yearly repayment now rounds an exact half cent up. The
 regression test includes the previous rounding error. This patch replaces

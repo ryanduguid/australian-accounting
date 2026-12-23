@@ -88,11 +88,14 @@ include Cargo. Each crate's `cargo audit` fails a pull request or push on a vuln
 or an unsound or yanked crate; an unmaintained crate fails only the weekly scheduled run
 (Ryan's decision, 18 November 2026). All candidate builds have read-only permissions.
 
-The former PyPI publishers of these engines are retired. A binary release adopts
-Release Policy's `release-binary.yml`, which builds and attests Windows and Linux
-executables, in a separate authorised release change. The Australian Tax Calculators'
-release workflow also wraps those 2 executables, byte for byte, in PyPI wheels in its
-`pypi` job. Other components retain their Python publishers.
+A binary release uses Release Policy's `release-binary.yml`, which builds and attests
+Windows, macOS and Linux executables for x86-64 and ARM64. The Australian Tax
+Calculators' release workflow also wraps those 6 executables, byte for byte, in PyPI
+wheels. The other 8 Rust projects do so for 1 tag only, their final PyPI release, which
+the `if` of the workflow's `wheels` job names; every later tag skips PyPI.
+`native-wheels.yml` builds those wheels with `ci-tools release-wheel`. If a final
+release stops after its tag is pushed, prepare the next patch version and change that
+`if` with it.
 
 ## Command routing
 
@@ -347,15 +350,15 @@ Registry through `publish-mcp.yml`.
 |---|---|---|---|---|
 | aus-accounting-mcp | `aus-accounting-mcp/vX.Y.Z` | `release-aus-accounting-mcp.yml` | `pyproject.toml` | `pypi-aus-accounting-mcp` |
 | lodgment-calendar (Python) | `lodgment-calendar/v0.Y.Z` | `release-lodgment-calendar.yml` | `pyproject.toml` | `pypi-lodgment-calendar` |
-| lodgment-calendar (Rust) | `lodgment-calendar/vX.Y.Z`, from v1 | `release-lodgment-calendar.yml` | `Cargo.toml` and `VERSION` | none |
-| the-exchequer-tally (Rust) | `the-exchequer-tally/vX.Y.Z` | `release-the-exchequer-tally.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
-| solomons-sword (Rust) | `solomons-sword/vX.Y.Z` | `release-solomons-sword.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
-| the-wip-tally (Rust) | `the-wip-tally/vX.Y.Z` | `release-the-wip-tally.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
+| lodgment-calendar (Rust) | `lodgment-calendar/vX.Y.Z`, from v1 | `release-lodgment-calendar.yml`, GitHub Releases, and PyPI wheels for v1.0.3 only | `Cargo.toml` and `VERSION` | `pypi-lodgment-calendar` |
+| the-exchequer-tally (Rust) | `the-exchequer-tally/vX.Y.Z` | `release-the-exchequer-tally.yml`, GitHub Releases, and PyPI wheels for v1.0.3 only | `Cargo.toml` and `VERSION` | `pypi-the-exchequer-tally` |
+| solomons-sword (Rust) | `solomons-sword/vX.Y.Z` | `release-solomons-sword.yml`, GitHub Releases, and PyPI wheels for v1.1.2 only | `Cargo.toml` and `VERSION` | `pypi-solomons-sword` |
+| the-wip-tally (Rust) | `the-wip-tally/vX.Y.Z` | `release-the-wip-tally.yml`, GitHub Releases, and PyPI wheels for v1.0.2 only | `Cargo.toml` and `VERSION` | `pypi-the-wip-tally` |
 | australian-tax-calculators (Rust) | `australian-tax-calculators/vX.Y.Z` | `release-australian-tax-calculators.yml`, GitHub Releases, then the release's own executables as PyPI wheels | `Cargo.toml` and `VERSION` | `pypi-australian-tax-calculators` |
-| div7a-loan-review (Rust) | `div7a-loan-review/vX.Y.Z` | `release-div7a-loan-review.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
-| ato-benchmark-compare (Rust) | `ato-benchmark-compare/vX.Y.Z` | `release-ato-benchmark-compare.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
-| payday-super-checker (Rust) | `payday-super-checker/vX.Y.Z` | `release-payday-super-checker.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
-| gst-review (Rust) | `gst-review/vX.Y.Z` | `release-gst-review.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
+| div7a-loan-review (Rust) | `div7a-loan-review/vX.Y.Z` | `release-div7a-loan-review.yml`, GitHub Releases, and PyPI wheels for v1.0.2 only | `Cargo.toml` and `VERSION` | `pypi-div7a-loan-review` |
+| ato-benchmark-compare (Rust) | `ato-benchmark-compare/vX.Y.Z` | `release-ato-benchmark-compare.yml`, GitHub Releases, and PyPI wheels for v1.0.3 only | `Cargo.toml` and `VERSION` | `pypi-ato-benchmark-compare` |
+| payday-super-checker (Rust) | `payday-super-checker/vX.Y.Z` | `release-payday-super-checker.yml`, GitHub Releases, and PyPI wheels for v1.0.2 only | `Cargo.toml` and `VERSION` | `pypi-payday-super-checker` |
+| gst-review (Rust) | `gst-review/vX.Y.Z` | `release-gst-review.yml`, GitHub Releases, and PyPI wheels for v1.2.1 only | `Cargo.toml` and `VERSION` | `pypi-gst-review` |
 
 Use the [native release procedure](packages/lodgment-calendar/NATIVE.md#release)
 for the Rust calendar. Tag and push Python releases with `just release <component>...`

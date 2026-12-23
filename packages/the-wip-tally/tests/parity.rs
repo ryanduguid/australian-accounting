@@ -638,7 +638,7 @@ fn the_version_wraps_like_help_text() {
         .output()
         .unwrap();
     let text = String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n");
-    assert_eq!(text, "wip-tally\n1.0.1\n");
+    assert_eq!(text, "wip-tally\n1.0.2\n");
 }
 
 #[test]

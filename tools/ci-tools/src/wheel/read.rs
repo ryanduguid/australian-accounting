@@ -7,7 +7,6 @@
 //! them).
 
 use std::io::Read;
-use std::path::Path;
 
 use flate2::read::MultiGzDecoder;
 use flate2::{Crc, Decompress, FlushDecompress, Status};
@@ -18,19 +17,18 @@ const END: &[u8] = b"PK\x05\x06";
 /// archive, which holds about 21 MB.
 const LIMIT: usize = 256 << 20;
 
-/// The data of each of `names` in `archive`, a .zip when `zip` is set and a
+/// The data of each of `names` in the archive `bytes`, a .zip when `zip` is set and a
 /// .tar.gz otherwise. A name held twice is refused (Python took the last).
-pub(super) fn members(archive: &Path, zip: bool, names: [&str; 3]) -> Result<[Vec<u8>; 3], String> {
-    let bytes = std::fs::read(archive).map_err(|why| why.to_string())?;
+pub(super) fn members(bytes: &[u8], zip: bool, names: [&str; 3]) -> Result<[Vec<u8>; 3], String> {
     let [a, b, c] = if zip {
-        let (entries, start) = directory(&bytes)?;
+        let (entries, start) = directory(bytes)?;
         names.map(|name| {
             let entry = only(&entries, name, |e| &e.name)?;
-            extract(&bytes, entry, &entries, start)
+            extract(bytes, entry, &entries, start)
         })
     } else {
         let mut tar = Vec::new();
-        MultiGzDecoder::new(&bytes[..])
+        MultiGzDecoder::new(bytes)
             .take(LIMIT as u64 + 1)
             .read_to_end(&mut tar)
             .map_err(|why| format!("not a gzip file: {why}"))?;

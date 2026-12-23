@@ -1,6 +1,6 @@
 # Company tax and franking checks
 
-The Exchequer Tally 1.0.2 is a standalone Rust binary. It replaces the Python
+The Exchequer Tally 1.0.3 is a standalone Rust binary. It replaces the Python
 `the-exchequer-tally` 0.2.0 package and its `edwinnixon` import API.
 
 ## Build and check
@@ -17,8 +17,9 @@ cargo test --locked
 The toolchain is pinned in `rust-toolchain.toml`. The executable is
 `target/release/the-exchequer-tally` (`.exe` on Windows). Add that directory to
 PATH or copy the executable to a directory on PATH. No Python runtime is needed.
-`--version` prints `the-exchequer-tally 1.0.2`. PyPI still provides the
-historical Python release; `pip install` does not install this binary.
+`--version` prints `the-exchequer-tally 1.0.3`.
+`pip install the-exchequer-tally` installs this command from
+the final PyPI release, 1.0.3. Pin `the-exchequer-tally==0.2.0` for the Python package.
 
 ## Original commands
 
@@ -188,10 +189,10 @@ and consume stdout, using the process exit status to distinguish refusal.
 
 Root `just test` and `just check` include Cargo. CI builds and tests on Ubuntu,
 Windows and macOS with read-only repository permissions; CodeQL includes Rust and
-Dependabot monitors this Cargo lock. CI retains native candidates. The former
-Python/PyPI publisher is retired. `.github/workflows/release-the-exchequer-tally.yml`
-builds and publishes attested x86-64 Linux (static musl) and Windows
-executables through `release-policy` on GitHub Releases.
+Dependabot monitors this Cargo lock. CI retains native candidates.
+`.github/workflows/release-the-exchequer-tally.yml` builds and publishes attested
+Linux (static musl), macOS and Windows executables through `release-policy` on
+GitHub Releases, and wraps those of 1.0.3 in wheels for the final PyPI release.
 
 The frozen Python corpus in `tests/data/` is replayed by Rust on all 3 platforms.
 [tests/BEHAVIOURS.md](tests/BEHAVIOURS.md) maps the original tests to these checks.
