@@ -1,5 +1,16 @@
 # Changes
 
+## 2.3.5 - 2026-12-24
+
+### Changed
+
+- `charity-check` answers with `ok: true` for check dates more than 31 days
+  after its copy of the ACNC register, which it refused. Each of those results
+  says what the copy showed on its date and adds `copy_age_days`,
+  `current_position`, always 'not assessed', and `register_url`, the ACNC
+  Charity Register. The refusal code `charity_check.snapshot_stale` is removed:
+  a program that stopped on it should stop where `current_position` is present.
+
 ## 2.3.4 - 2026-12-24
 
 ### Fixed

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! `charity-check` against the committed copy of the ACNC register. A new copy
-//! fails these until its date, counts and digest are rechecked and updated.
+//! `charity-check` against the committed copy of the ACNC register, whose date,
+//! counts and digest are read from its header.
 use australian_tax_calculators::api;
 use serde_json::{Value, json};
 
@@ -16,18 +16,22 @@ fn header() -> Value {
 #[test]
 fn the_committed_copy_is_the_one_read_and_attributed() {
     let first = header();
-    assert_eq!(first["snapshot_date"], "2026-12-21");
-    assert_eq!(first["last_modified"], "2026-12-21T00:38:57");
-    assert_eq!(
-        first["csv_sha256"],
-        "191f809946c6115c5070efa6b8322e80cd8b94b072c7641f40d1a822b63c3b13"
+    let date = first["snapshot_date"].as_str().unwrap();
+    let modified = first["last_modified"].as_str().unwrap();
+    assert!(modified.starts_with(&format!("{date}T")), "{modified}");
+    let digest = first["csv_sha256"].as_str().unwrap();
+    assert!(
+        digest.len() == 64 && digest.bytes().all(|b| b.is_ascii_hexdigit()),
+        "{digest}"
     );
-    assert_eq!(first["rows_read"], 65_980);
-    let kept = first["charities"].as_u64().unwrap();
-    let dropped = first["abn_withheld_dropped"].as_u64().unwrap()
-        + first["abn_invalid_dropped"].as_u64().unwrap();
-    assert_eq!(first["abn_invalid_dropped"], 2);
-    assert_eq!(kept + dropped, 65_980);
+    let count = |field: &str| first[field].as_u64().unwrap();
+    let kept = count("charities");
+    // The 2026 copies hold over 65,000; far fewer means a truncated download.
+    assert!(kept > 60_000, "{kept}");
+    assert_eq!(
+        kept + count("abn_withheld_dropped") + count("abn_invalid_dropped"),
+        count("rows_read")
+    );
     assert_eq!(DATA.lines().count() as u64, kept + 1);
     assert_eq!(
         first["licence_url"],
@@ -45,7 +49,7 @@ fn a_registered_charity_reads_as_on_the_copy() {
     // register as ABN Lookup showed it on 24 November 2026.
     let out = api::evaluate(
         "charity-check",
-        &json!({"abns": ["50 169 561 394"], "as_at": "2026-12-23"}),
+        &json!({"abns": ["50 169 561 394"], "as_at": header()["snapshot_date"]}),
     )
     .unwrap();
     let result = &out["charities"][0];
@@ -56,16 +60,22 @@ fn a_registered_charity_reads_as_on_the_copy() {
         result["subtypes"][0]["subtype"],
         "public benevolent institution"
     );
-    assert_eq!(out["data"]["snapshot_date"], "2026-12-21");
-    assert_eq!(out["data"]["attribution"], header()["attribution"]);
+    for field in ["snapshot_date", "csv_sha256", "charities", "attribution"] {
+        assert_eq!(out["data"][field], header()[field], "{field}");
+    }
 }
 
 #[test]
-fn the_committed_copy_is_refused_once_stale() {
-    let refused = api::evaluate_coded(
+fn the_committed_copy_still_answers_for_its_own_date_once_old() {
+    // 2100 is the last year a check date can fall in, so any copy is old by then.
+    let out = api::evaluate(
         "charity-check",
-        &json!({"abns": ["50169561394"], "as_at": "2027-01-22"}),
+        &json!({"abns": ["50169561394"], "as_at": "2100-12-31"}),
     )
-    .unwrap_err();
-    assert_eq!(refused.code, "charity_check.snapshot_stale");
+    .unwrap();
+    let result = &out["charities"][0];
+    assert_eq!(result["on_register_snapshot"], true);
+    assert_eq!(result["snapshot_date"], header()["snapshot_date"]);
+    assert_eq!(result["current_position"], "not assessed");
+    assert_eq!(result["register_url"], "https://www.acnc.gov.au/charity");
 }

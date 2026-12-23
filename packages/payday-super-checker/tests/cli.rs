@@ -60,6 +60,20 @@ fn a_receipt_in_january_2027_is_priced_at_that_quarters_rate() {
     );
 }
 
+#[test]
+fn a_may_2027_payday_past_the_last_gic_rate_shows_no_charge_total() {
+    let dir = scratch("may-2027");
+    write(&dir, "pay.csv", "E1,2027-05-06,1200.00,,,no,no,,no\n");
+    // No rate can be published yet for a line unpaid at this date.
+    let as_at = ["--as-at", "2028-12-01"];
+    let (code, out, err) = run(&dir, &["pay.csv", as_at[0], as_at[1], "-o", "report.csv"]);
+    assert_eq!((code, err.as_str()), (2, ""));
+    let total = "Total across 1 line(s): shortfall $1200.00; \
+                 notional earnings and SG charge estimate not assessed.";
+    assert!(out.contains(total), "{out}");
+    assert!(!out.contains("$0.00"), "{out}");
+}
+
 /// The review pack's and the evidence pack's sentence on the SG-charge range.
 fn pack_ranges(name: &str, rows: &str) -> [String; 2] {
     let dir = scratch(name);

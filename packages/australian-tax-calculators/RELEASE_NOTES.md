@@ -1,3 +1,23 @@
+# v2.3.5
+
+This patch, dated 24 December 2026, lets `charity-check` answer when its copy of
+the ACNC Charity Register is more than 31 days old. No amount changes in any
+worksheet.
+
+- **Older copies answer.** Past 31 days, each result says what the copy showed on
+  its date. It adds `copy_age_days`, `current_position`, always 'not assessed',
+  and `register_url`, the ACNC Charity Register. Results up to 31 days are
+  unchanged, and a check date before the copy is still refused.
+- **If your program relied on the refusal.** The code
+  `charity_check.snapshot_stale` is removed and those check dates return
+  `ok: true`. Stop where `current_position` is present instead.
+
+`aus-accounting-mcp` 0.17.2 accepts this version. Server 0.17.0 needs
+calculators 2.3.0.
+
+See the [changelog](https://github.com/ryanduguid/australian-accounting/blob/australian-tax-calculators/v2.3.5/packages/australian-tax-calculators/CHANGELOG.md).
+The PyPI wheels wrap the 6 attested executables from this release.
+
 # v2.3.4
 
 This patch, dated 24 December 2026, works payroll tax in Victoria, Queensland and

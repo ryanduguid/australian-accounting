@@ -61,21 +61,81 @@ fn an_abn_not_on_the_copy_is_not_called_unregistered() {
 }
 
 #[test]
-fn the_copy_answers_from_its_date_to_31_days_after() {
+fn a_copy_up_to_31_days_old_answers_without_an_age() {
     for day in ["2026-11-22", "2026-12-23"] {
-        assert!(
-            run(json!({"abns": ["42000000003"], "as_at": day})).is_ok(),
-            "{day}"
-        );
+        let out = run(json!({"abns": ["23000000004", "42000000003"], "as_at": day})).unwrap();
+        assert_eq!(out["warnings"].as_array().unwrap().len(), 2, "{day}");
+        for result in out["charities"].as_array().unwrap() {
+            for field in ["copy_age_days", "current_position", "register_url"] {
+                assert!(result.get(field).is_none(), "{day}: {field}");
+            }
+        }
     }
-    assert_eq!(
-        code(json!({"abns": ["42000000003"], "as_at": "2026-12-24"})),
-        "charity_check.snapshot_stale"
-    );
     assert_eq!(
         code(json!({"abns": ["42000000003"], "as_at": "2026-11-21"})),
         "charity_check.as_at_before_snapshot"
     );
+}
+
+/// From day 32 the copy still says what it showed on its date, and nothing
+/// about the current position.
+#[test]
+fn a_copy_over_31_days_old_shows_its_own_date_and_leaves_the_present_open() {
+    let abns = ["23000000004", "42000000003"];
+    for (day, age) in [("2026-12-24", 32), ("2027-11-22", 365)] {
+        let out = run(json!({"abns": abns, "as_at": day})).unwrap();
+        let warning = out["warnings"][0].as_str().unwrap();
+        for part in [
+            "2026-11-22",
+            &format!("{age} days"),
+            "not assessed",
+            REGISTER,
+        ] {
+            assert!(warning.contains(part), "{part}: {warning}");
+        }
+        for (result, on_copy) in out["charities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .zip([true, false])
+        {
+            assert_eq!(result["on_register_snapshot"], on_copy);
+            assert_eq!(result["snapshot_date"], "2026-11-22");
+            assert_eq!(result["copy_age_days"], age);
+            assert_eq!(result["current_position"], "not assessed");
+            assert_eq!(result["register_url"], REGISTER);
+        }
+        let on = &out["charities"][0];
+        assert_eq!(on["legal_name"], "EXAMPLE HEALTH CHARITY");
+        let unissued = ["23", "000", "000", "004"].join(" ");
+        assert_eq!(
+            on["finding"],
+            format!(
+                "ABN {unissued} (EXAMPLE HEALTH CHARITY) was on the ACNC register in the data of 2026-11-22, {age} days before {day}. The current position is not assessed: check the ACNC Charity Register, {REGISTER}."
+            )
+        );
+        let off = out["charities"][1]["finding"].as_str().unwrap();
+        assert!(off.contains("was not on the ACNC register in the data of 2026-11-22,"));
+        assert!(off.contains(&format!("does not establish that the entity is not a registered charity. The current position is not assessed: check the ACNC Charity Register, {REGISTER}.")));
+    }
+}
+
+/// No sentence of an answer about an entity says 'registered' without a date,
+/// except the one that says absence does not settle it.
+#[test]
+fn no_finding_says_registered_without_the_date() {
+    for day in ["2026-11-22", "2026-12-24"] {
+        let out = run(json!({"abns": ["23000000004", "42000000003"], "as_at": day})).unwrap();
+        for result in out["charities"].as_array().unwrap() {
+            let finding = result["finding"].as_str().unwrap();
+            let rest = finding.replace(
+                "does not establish that the entity is not a registered charity",
+                "",
+            );
+            assert!(finding.contains("in the data of 2026-11-22"), "{finding}");
+            assert!(!rest.contains("registered"), "{finding}");
+        }
+    }
 }
 
 #[test]
@@ -141,7 +201,8 @@ fn an_unsorted_copy_does_not_load() {
     parse_register(&swapped);
 }
 
-/// The committed copy answers on the day it is released and for 14 days after.
+/// The committed copy is at most 31 days old on the day it is released and for
+/// 14 days after.
 /// The release workflow's build runs this suite with `RELEASE_SOURCE_COMMIT`
 /// set, and the day is then the current date; elsewhere it is the copy's own
 /// date, so an ordinary pull request does not start failing as the copy ages.
@@ -152,8 +213,34 @@ fn a_released_copy_answers_for_14_more_days() {
     let copy = register();
     let day = release_day(&copy.snapshot_date);
     for as_at in [day, day + 14] {
-        if let Err(refused) = age_check(copy, &dates::format(as_at)) {
-            panic!("refresh the copy before a release: {}", refused.message);
-        }
+        let age = age_on(copy, &dates::format(as_at)).unwrap();
+        assert!(
+            age <= MAX_AGE_DAYS,
+            "refresh the copy before a release: it is {age} days old on {}",
+            dates::format(as_at)
+        );
+    }
+}
+
+/// The licence notice and the evidence name the copy the header describes, so
+/// a refresh that leaves either behind fails here.
+#[test]
+fn the_notice_and_evidence_name_the_committed_copy() {
+    let header = &register().header;
+    let text = |field: &str| header[field].as_str().unwrap();
+    let date = &register().snapshot_date;
+    let month: usize = date[5..7].parse().unwrap();
+    let day: u8 = date[8..].parse().unwrap();
+    let written = format!("{day} {} {}", dates::MONTHS[month - 1], &date[..4]);
+    let notice = include_str!("../../NOTICE").replace(['\r', '\n'], " ");
+    assert!(
+        notice
+            .replace("  ", " ")
+            .contains(&format!("Register of Australian charities of {written},")),
+        "NOTICE does not name {written}"
+    );
+    let evidence = include_str!("../../docs/calculation-evidence.md");
+    for field in ["csv_sha256", "last_modified"] {
+        assert!(evidence.contains(text(field)), "{field}: {}", text(field));
     }
 }
