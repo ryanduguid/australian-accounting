@@ -1,7 +1,15 @@
-## Unreleased
+# v0.17.1
 
-### Fixed
+## Fixed
 
+- `calc_payday_super_deadline`, `review_payday_super_contributions` and
+  `build_payday_super_evidence_pack` no longer give a firm `LATE` or `UNPAID`, a due date
+  or a charge where the due date turns on 28 September, 3 November, 24 December or
+  31 December 2026. SGAA 1992 s 6(1) does not settle whether those days are business days.
+  `due` is null and the row adds `status`, `possible_dues`, `due_date_note` and
+  `unresolved_days`. This covers paydays from 16 to 27 September, 23 October to 2 November
+  and 15 to 30 December 2026. For a first contribution to a fund it covers paydays from
+  28 August, 6 October and 26 November.
 - Installing the server with 64-bit Python on x86-64 Windows or Linux now installs
   `australian-tax-calculators` as a dependency, so the 181 tax and super worksheets run
   from `uvx`, `uv tool install` and virtual environments with no second program to install.
@@ -9,10 +17,15 @@
   32-bit Python on x86-64 Windows cannot install it, because PyPI holds no 32-bit wheel.
 - The server runs the calculators pip or uv installed with it before any on `PATH`, so a
   scripts folder that is not on `PATH` no longer matters.
-- Accepts calculators 2.3.1 and later 2.3 patches. An executable that pip or uv installed
+- Uses calculators 2.3.2 and accepts later 2.3 patches. An executable that pip or uv installed
   is checked against the SHA-256 in its wheel's `RECORD`, so a calculators patch release no
   longer stops every worksheet. Any other executable still needs a listed or named digest.
 - `get_data_freshness` reports the version of the calculators executable it read.
+
+## Unchanged
+
+- Retains `payday-super-checker` 0.2.3, `ato-benchmark-compare` 0.2.2,
+  `div7a-loan-review` 0.3.2, `gst-review` 0.1.0 and `lodgment-calendar` 0.2.0.
 
 # v0.17.0
 

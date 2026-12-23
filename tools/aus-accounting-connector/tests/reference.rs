@@ -4,7 +4,7 @@
 
 //! The reference `npm test` compares the built Worker with, byte for byte:
 //! this crate's own replies, computed natively from the engines in `packages/`,
-//! to the 32 conformance cases and the served tools' other calls, in both
+//! to the 33 conformance cases and the served tools' other calls, in both
 //! protocol eras. This test fails when `fixtures/reference.json` differs from
 //! the replies at this commit; record it again with
 //!   RECORD_REFERENCE=1 cargo test --locked --test reference

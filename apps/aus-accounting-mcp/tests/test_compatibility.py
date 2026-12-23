@@ -72,8 +72,7 @@ def test_compatibility_record_matches_published_server_and_engine_owned_fields()
     for engine in record["engines"]:
         name = engine["distribution"]
         if name == tax.CALCULATORS:
-            # The published 0.17.0 server uses 2.3.0. Source builds use the new binaries.
-            assert engine["version"] == "2.3.0"
+            assert engine["version"] == tax.CALCULATORS_VERSION
             version_file = root.parents[1] / "packages" / name / "VERSION"
             assert tax._accepts(version_file.read_text(encoding="utf-8").strip())
             assert len(tax.RELEASED_DIGESTS) == 2

@@ -16,25 +16,25 @@ worked example a source publishes to define a format, attributed where it is use
 
 ## Calculators for a source checkout
 
-Releases after 0.17.0 install the calculators as a dependency. The workspace leaves that
+From 0.17.1 the server installs the calculators as a dependency. The workspace leaves that
 wheel out, so a checkout runs the executable you supply. The suite builds it from
 `packages/australian-tax-calculators` when you supply none. To run the server from a
-checkout with a released executable, install 2.3.1 as below. The published 0.17.0 server
-refuses 2.3.1: keep calculators 2.3.0 with server 0.17.0, 2.2.0 with 0.16.0, 2.1.3 with
+checkout with a released executable, install 2.3.2 as below. The published 0.17.0 server
+refuses it: keep calculators 2.3.0 with server 0.17.0, 2.2.0 with 0.16.0, 2.1.3 with
 0.15.1, 2.1.1 with 0.15.0 and 2.0.0 with 0.14.2.
 
 On x86_64 Linux, the installer downloads the
-[australian-tax-calculators/v2.3.1 release](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.1),
+[australian-tax-calculators/v2.3.2 release](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.2),
 verifies it and adds its folder to `PATH`:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.3.1 --modify-path
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.3.2 --modify-path
 ```
 
 In PowerShell on x86_64 Windows:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.3.1 -ModifyPath
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.3.2 -ModifyPath
 ```
 
 Both need the [GitHub CLI](https://cli.github.com/), with no sign-in, and install nothing
@@ -75,9 +75,7 @@ demo output changes, then run the supplementary demo and media checks in `AGENTS
 ## Release handoff
 
 Do not publish from a contribution branch. In the release commit, set every README install
-pin and the release link beside the first one to the new version. The first release after
-0.17.0 also removes `--with` and its explanation from both READMEs' commands and from the
-Cursor link. The README is also the PyPI description. The release workflow checks the
+pin and the release link beside the first one to the new version. The README is also the PyPI description. The release workflow checks the
 install pins before building the wheel.
 After the CI gates and relevant supplementary checks pass, hand the reviewed
 commit to the existing release workflow. A version tag

@@ -40,6 +40,7 @@ from .adapters.payday import (
     DISCLAIMER as PAYDAY_DISCLAIMER,
     RETURNED_CONTRIBUTIONS_CAVEAT,
     SINGLE_CONTRIBUTION_CAVEAT,
+    UNRESOLVED_DAYS,
     load_gic,
 )
 
@@ -315,6 +316,9 @@ def payday_coverage() -> dict[str, Any]:
         "notes": [
             "Coverage is not a compliance verdict. Retain the assessment's caveats and "
             "horizon_verdicts, including uncertainty beyond the calendar coverage.",
+            "SGAA 1992 s 6(1) does not settle whether these days are business days: "
+            f"{', '.join(day.day.isoformat() for day, _ in UNRESOLVED_DAYS)}. Where a due date "
+            "turns on one, due is null, status is UNRESOLVED and possible_dues lists the dates.",
         ],
         "disclaimer": PAYDAY_DISCLAIMER,
     }

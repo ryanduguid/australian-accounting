@@ -256,7 +256,7 @@ def _case(case_id: str) -> dict:
 
 
 def test_fewer_cases_are_self_pinned_and_example_1_is_held() -> None:
-    assert Counter(case["basis"] for case in CASES) == {"authority": 26, "self-pinned": 6}
+    assert Counter(case["basis"] for case in CASES) == {"authority": 26, "self-pinned": 7}
     assert set(ATO_DUE_DATES) <= {case["id"] for case in WORKED_CASES}
 
 
