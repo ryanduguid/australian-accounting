@@ -1,3 +1,39 @@
+# v2.3.4
+
+This patch, dated 24 December 2026, rounds an exact half cent up where it follows
+a share, rate or ratio that recurs, such as a third or a seventh. An amount can
+change by 1 cent.
+
+Fixed:
+
+- **Payroll tax.** `payroll-tax`, `payroll-tax-group` and `payroll-tax-monthly`:
+  the deduction, the taxable amount and the tax.
+- **Thin capitalisation.** `thin-capitalisation`: the worldwide gearing debt and
+  worldwide capital amounts, the excess debt and the amount disallowed. The
+  allowed and disallowed amounts add to the debt deductions.
+- **Victorian first home duty.** `transfer-duty`: the duty and the concession
+  between $600,000 and $750,000, which add to the general duty.
+- **Franking.** `franking-account`: over-franking tax and the debit for
+  under-franking.
+- **Car fringe benefits.** `fbt-car-operating-cost`: the deemed depreciation and
+  the taxable value.
+- **Foreign resident withholding.** `foreign-resident-withholding`: each vendor's
+  amount.
+- **SMSF allocation.** `smsf-member-allocation`: each account's earnings and
+  earnings tax.
+- **Impairment.** `impairment-test`: value in use and each asset's loss.
+- **CPI indexation.** `cpi-indexation`: escalated and deflated amounts. An index
+  number in a rebased series can change by 0.1.
+- **Work expenses.** `work-expenses`: the year's business kilometres from a log
+  book, which can change by 0.01.
+
+`aus-accounting-mcp` 0.17.2 accepts this version. Server 0.17.0 needs
+calculators 2.3.0.
+
+See the [changelog](https://github.com/ryanduguid/australian-accounting/blob/australian-tax-calculators/v2.3.4/packages/australian-tax-calculators/CHANGELOG.md)
+for a worked figure. The PyPI wheels wrap the 6 attested executables from this
+release.
+
 # v2.3.3
 
 This patch adds PyPI wheels for macOS and ARM64, so each of the 6 platforms has
