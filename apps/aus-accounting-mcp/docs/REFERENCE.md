@@ -145,7 +145,7 @@ the command waits silently for an MCP client, which is expected.
 
 `aus-accounting-mcp doctor` prints the version, the periods each bundled dataset
 records and each retrieval folder with its row count. It arrived in 0.8.0, so run
-`uvx --from 'aus-accounting-mcp==0.17.2' aus-accounting-mcp doctor`; 0.7.1 and earlier do
+`uvx aus-accounting-mcp@0.17.2 doctor`; 0.7.1 and earlier do
 not have it. In a checkout, run `uv run aus-accounting-mcp doctor` from
 `apps/aus-accounting-mcp`. A folder that is not
 set is fine, because all 3 are optional. It exits 1 if a configured folder is broken:

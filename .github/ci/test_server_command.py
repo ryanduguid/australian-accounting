@@ -55,7 +55,7 @@ WITHHELD = "138.00"
 
 def readme_command() -> list[str]:
     """The server command both READMEs give, on its own line or after a client's ` -- `."""
-    given = [re.findall(rf"^(?:.* -- )?(uvx --from '{SERVER}==.*)$",
+    given = [re.findall(rf"^(?:.* -- )?(uvx {SERVER}@\S+)$",
                         path.read_text(encoding="utf-8"), re.M)
              for path in (ROOT / "README.md", APP / "README.md")]
     commands = {command for found in given for command in found}
@@ -142,8 +142,8 @@ def call(command: list[str], label: str, environment: dict[str, str]) -> None:
 class ServerCommand(unittest.TestCase):
     def test_the_readme_command_and_a_built_wheel_answer_a_worksheet(self) -> None:
         command = readme_command()
-        pin = command[command.index("--from") + 1]
-        version = pin.removeprefix(f"{SERVER}==")
+        version = command[1].removeprefix(f"{SERVER}@")
+        pin = f"{SERVER}=={version}"
         source = tomllib.loads((APP / "pyproject.toml").read_text(encoding="utf-8"))["project"]
         with tempfile.TemporaryDirectory() as folder:
             work = Path(folder)
@@ -155,11 +155,9 @@ class ServerCommand(unittest.TestCase):
                 if version != source["version"] or by_hand:
                     raise AssertionError(f"PyPI does not hold the README's {pin}")
                 print(f"PyPI does not hold {pin} yet: the wheel built here stands in for it")
-                command = [str(wheel) if part == pin else part for part in command]
-            requirements = [command[index + 1] for index, part in enumerate(command)
-                            if part in ("--from", "--with")]
-            resolve([f"{SERVER} @ {Path(part).as_uri()}" if part == str(wheel) else part
-                     for part in requirements], "the README command")
+                command = ["uvx", "--from", str(wheel), SERVER]
+                pin = f"{SERVER} @ {wheel.as_uri()}"
+            resolve([pin], "the README command")
             resolve([f"{SERVER} @ {wheel.as_uri()}"], "the built wheel")
 
             environment = {**os.environ, "UV_PYTHON": "3.14",
