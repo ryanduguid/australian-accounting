@@ -119,7 +119,8 @@ object on stdin.",
             "0.3.2",
             "The command has the same name and options as in 0.3.2. `myr` and `review` now
 refuse a remaining term longer than the loan's facts allow, from which 0.3.2 worked
-too low a repayment, and exit 2. The Python modules (`div7aloan`) are gone:
+too low a repayment, and exit 2. A repayment on exactly half a cent now rounds up,
+where 0.3.2 could give 1 cent less. The Python modules (`div7aloan`) are gone:
 `div7a-loan-review --api-help` lists the JSON subcommands that replace them.",
         ),
         retired(
@@ -129,7 +130,12 @@ too low a repayment, and exit 2. The Python modules (`div7aloan`) are gone:
             "0.2.2",
             "The command has the same name and options as in 0.2.2. The Python modules
 (`atobenchmark`) are gone: `ato-benchmark-compare --api-help` lists the JSON
-subcommands that replace them.",
+subcommands that replace them.
+
+A mapping row that matches no account in the export, or whose account has no
+readable amount, now leaves its whole bucket out. The ratios that need it are
+`not_supplied`, where 0.2.2 worked them from the remaining rows, and `compare` can
+exit 0 where 0.2.2 exited 2.",
         ),
         retired(
             "solomons-sword",

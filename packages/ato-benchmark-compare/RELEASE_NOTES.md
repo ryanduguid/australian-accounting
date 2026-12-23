@@ -9,8 +9,13 @@ install an old Python version without a warning.
 Python 0.2.2 and earlier stay on PyPI for exact pins. New versions go to crates.io
 and GitHub Releases only.
 
-No calculation, check or option changes since 1.0.2. The Python modules are gone;
-for changes from Python 0.2.2, see the earlier entries.
+No calculation, check or option changes since 1.0.2. The Python modules are gone.
+
+A mapping row that matches no account in the export, or whose account has no
+readable amount, leaves its whole bucket out. The ratios that need it are
+`not_supplied`, where Python 0.2.2 worked them from the remaining rows, and
+`compare` can exit 0 where 0.2.2 exited 2. See the earlier entries for the other
+changes from 0.2.2.
 
 # v1.0.2
 

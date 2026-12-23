@@ -11,8 +11,10 @@ install an old Python version without a warning.
 Python 0.2.2 and earlier stay on PyPI for exact pins. New versions go to crates.io
 and GitHub Releases only.
 
-No calculation, check or option changes since 1.0.2. The Python modules are gone;
-for changes from Python 0.2.2, see the earlier entries.
+No calculation, check or option changes since 1.0.2. The Python modules are gone.
+The main change from Python 0.2.2 is that a mapping row that matches no account, or
+whose account has no readable amount, leaves its whole bucket out. The earlier
+entries have the others.
 
 ## 1.0.2
 
@@ -32,8 +34,8 @@ import API. The `industries`, `show`, `buckets`, `map` and `compare` commands
 keep their flags, help, validation, text and JSON output, written files and exit
 codes. The former API functions are JSON stdin subcommands, documented in
 README.md. No benchmark figure, ratio rule, rounding, refusal or message is
-intentionally changed, apart from the nil confirmation under Documented
-divergences.
+intentionally changed, apart from the incomplete buckets and the nil confirmation
+under Documented divergences.
 
 ### Changed
 
@@ -91,6 +93,10 @@ the Python build tools, which moved to the repository root.
 
 ### Documented divergences
 
+- A mapping row that matches no account in the export, or whose account has no
+  readable amount, now leaves its whole bucket out. The ratios that need it are
+  `not_supplied`, where 0.2.2 worked them from the remaining rows, and `compare`
+  can exit 0 where 0.2.2 exited 2.
 - `--confirm-other-income-nil` no longer establishes other income when an account
   mapped to it has no readable amount.
 - Python imports, dataclasses, exception classes and package version lookup are
