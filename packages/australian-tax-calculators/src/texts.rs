@@ -1720,6 +1720,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://legislation.act.gov.au/DownloadFile/a/2004-4/current/PDF/2004-4.PDF",
             "https://www.legislation.act.gov.au/View/di/2026-152/current/html/2026-152.html",
             "https://nt.gov.au/property/land/buying-and-selling-land/land-taxes",
+            "https://www.revenue.nsw.gov.au/news-media-releases/preparing-for-land-tax-in-2027",
         ],
     ),
     (
@@ -3155,6 +3156,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://guides.dss.gov.au/social-security-guide/5/1/10/20",
             "https://www.servicesaustralia.gov.au/sites/default/files/2026-09/co029-2609.pdf",
             "https://www.servicesaustralia.gov.au/sites/default/files/2026-07/co029-2607.pdf",
+            "https://www.dss.gov.au/system/files/documents/2026-12/rates-list-1-january-2027-upload.pdf",
         ],
     ),
     (
@@ -3984,7 +3986,7 @@ pub const UNPUBLISHED_2027_28: &[(&str, &str)] = &[
     ),
     (
         "alcohol_excise",
-        "The excise duty rates for goods other than draught beer entered from 1 February 2027 had not been published when this worksheet was checked, so no 2027-28 rate is held.",
+        "The excise duty rates for goods other than draught beer entered from 1 February 2027 had not been published when this worksheet was checked, so 2027-28 is not worked. Draught beer's rates are held to 31 July 2027 only.",
     ),
     (
         "asic_fees",
