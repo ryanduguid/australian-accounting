@@ -204,8 +204,3 @@ under a component directory were inert after import (GitHub runs workflows only 
 root `.github/workflows/`) and were removed on 7 September 2026, together with the
 payday-super-checker release tool, its test and the release process notes that only that
 workflow used. The subtree merge commits above still hold them.
-
-the-exchequer-tally, solomons-sword and the-wip-tally have no PyPI project today. Their
-root callers are complete, but their `pypi-<component>` environments and trusted
-publishers do not exist until the owner creates them, so their `pypi` jobs cannot succeed
-before that separate step.
