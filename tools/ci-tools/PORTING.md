@@ -23,7 +23,7 @@ Intended differences, each pinned by a test in `tests/rate_expiry.rs`:
 
 ## `ci-tools release-wheel`
 
-Replaces `.github/ci/calculators_wheel.py`, which wrapped the calculators' x86-64 Linux and Windows archives only, and `ci-tools calculators-wheel`, its port. `release-wheel ARCHIVE SHA256SUMS OUT_DIR` takes any project that `src/wheel/projects.rs` lists and all 6 release targets. `release-australian-tax-calculators.yml` and `native-wheels.yml` run it on each attested release archive and hand the wheels to the caller's PyPI job as an artifact. That job, the only one holding the PyPI OIDC token, checks out and builds nothing: it checks that the download holds exactly the 6 wheels built (their SHA-256, passed as a job output), publishes them and reads their digests back from PyPI.
+Replaces `.github/ci/calculators_wheel.py`, which wrapped the calculators' x86-64 Linux and Windows archives only, and `ci-tools calculators-wheel`, its port. `release-wheel ARCHIVE SHA256SUMS OUT_DIR` takes any project that `src/wheel/projects.rs` lists and all 6 release targets. `release-australian-tax-calculators.yml` runs it on each attested release archive and hands the wheels to its PyPI job as an artifact. That job, the only one holding the PyPI OIDC token, checks out and builds nothing: it checks that the download holds exactly the 6 wheels built (their SHA-256, passed as a job output), publishes them and reads their digests back from PyPI.
 
 - The command refuses an archive that SHA256SUMS does not list exactly once, or lists with another SHA-256. The script left that check to the workflow.
 - The same printed path and exit codes: 0 with the wheel's path on stdout, 1 for anything else. A name refusal prints the same `not a release platform archive: <name>` line.
@@ -54,6 +54,7 @@ The parity run gave both the same scenarios through fake `git` and `gh` on PATH,
 Intended differences (a test in `tests/release.rs` pins each, except the refusal, wording and client bullets):
 
 - Where Python raised an exception and printed a traceback, the command prints one `release: ` line; the exit code (1) and the commands run before it are the same. That covers a pyproject that is not TOML or lacks `project`, `name` or `version`, a version that is not a string, a GitHub answer that is not JSON or lacks a key the script read, a value of a type the script could not use, output from `git` or `gh` that is not UTF-8, `git` or `gh` missing, and PyPI unreachable. After a tag is pushed, such a line also names the components left untagged, as every other refusal there does.
+- Every page of a run's jobs is read, where Python read only the first 100 jobs.
 - Help and usage errors are worded for `ci-tools release`; their exit codes (0 and 2) and the command lines that reach them are argparse's, and neither runs anything.
 - TOML 1.1 syntax in a pyproject (a `\e` escape, a trailing comma in an inline table) is read, as Python 3.15's `tomllib` reads it; under Python 3.14 the script failed on it. `just release` ran the script under the repository's `.python-version`, 3.15.
 - A GitHub answer holding `NaN` or `Infinity`, which Python's `json` read and GitHub's API does not send, is refused as not JSON.
@@ -69,7 +70,7 @@ Intended differences (a test in `tests/release.rs` pins each, except the refusal
 
 ## `ci-tools app-ci`
 
-Replaces `.github/ci/app_ci.py`: `select <app>`, `gate <app> [<app> ...]` and `mcp-python-matrix`, with the same arguments, environment variables (`GITHUB_EVENT_NAME`, `GITHUB_REF`, `CI_APP_SELECTED`, `CI_PATHS`, `RESULTS`), output lines, messages and exit codes. Each workflow step that ran the script now builds `tools/ci-tools` in a step of its own and runs the binary; a build failure fails the job, and a failed selection or gate fails closed as before. `select crates` lists the crates with module `crates`, the same list `ci-tools orphan-tests` reads, and `orphan-tests` takes the MCP matrix rows from `mcp_python_matrix`, so each has one source. The cases of the script's tests in `tests/test_ci_gates.py` are in `tests/app_ci.rs`, and its workflow wiring tests are in `tests/gate_wiring.rs`.
+Replaces `.github/ci/app_ci.py`: `select <app>`, `gate <app> [<app> ...]` and `mcp-python-matrix`, with the same arguments, environment variables (`GITHUB_EVENT_NAME`, `CI_APP_SELECTED`, `CI_PATHS`, `RESULTS`), output lines, messages and exit codes. Each workflow step that ran the script now builds `tools/ci-tools` in a step of its own and runs the binary; a build failure fails the job, and a failed selection or gate fails closed as before. `select crates` lists the crates with module `crates`, the same list `ci-tools orphan-tests` reads, and `orphan-tests` takes the MCP matrix rows from `mcp_python_matrix`, so each has one source. The cases of the script's tests in `tests/test_ci_gates.py` are in `tests/app_ci.rs`, and its workflow wiring tests are in `tests/gate_wiring.rs`.
 
 It replaces the earlier `ci-tools rust-crates` command too, which no workflow called: its `ci-matrix` and `parity` lines are part of `app-ci select crates`. `.github/ci/rust_crates.py` is deleted: the root tests' cases for its `crates()` and `linked()` are in `tests/rust_crates.rs`, and `tests/test_components.py` reads the manifests' `[package.metadata.ci] workflow` keys itself to leave out the crates ci.yml tests.
 
@@ -79,6 +80,8 @@ Replaces `.github/ci/select_package.py` in `ci-package.yml`: the same package na
 
 Intended differences, for both commands:
 
+- `mcp-python-matrix` no longer reads `GITHUB_REF`: a pull request gets the Linux rows, and every other event gets Windows and macOS too.
+- `select crates` treats the root documents and lock file, `server.json`, `.github/dependabot.yml`, `.github/assets/` and `.github/mutation-score/` as unrelated to every crate.
 - The usage line names `ci-tools app-ci` or `ci-tools select-package` rather than the script's path; the exit code is 2 as before.
 - Both read the checkout the binary was built from. `app_ci.py select` read the current folder; every workflow ran it from the checkout's root, which is the same folder.
 - Invalid JSON in `RESULTS` is refused with exit 1 as before, with serde_json's message rather than Python's. JSON that Python read and serde_json does not is now refused with exit 1 where Python's gate passed: `NaN`, `Infinity` or `-Infinity`, a lone surrogate escape such as `\ud800`, a number too large for a float such as `1e999`, and arrays or objects nested more than 128 deep. `toJSON(needs)` writes none of them.

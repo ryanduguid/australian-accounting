@@ -196,7 +196,10 @@ impl Fake {
                 runs.join(", ")
             ));
         }
-        if let Some(rest) = endpoint.strip_suffix("/jobs?per_page=100") {
+        if let Some((rest, page)) = endpoint.split_once("/jobs?per_page=100") {
+            let page: usize = page
+                .strip_prefix("&page=")
+                .map_or(1, |page| page.parse().unwrap());
             let Some((_, jobs)) = rest
                 .rsplit('/')
                 .next()
@@ -209,6 +212,8 @@ impl Fake {
             };
             let jobs: Vec<String> = jobs
                 .iter()
+                .skip((page - 1) * 100)
+                .take(100)
                 .map(|(name, conclusion)| match conclusion {
                     Some(c) => format!(
                         r#"{{"name": "{name}", "status": "completed", "conclusion": "{c}"}}"#
@@ -728,6 +733,26 @@ fn refuses_a_missing_required_job() {
 }
 
 #[test]
+fn reads_every_page_of_a_runs_jobs() {
+    let many = |f: &mut Fake| {
+        let others = (0..100).map(|n| (format!("other {n}"), Some("success".into())));
+        f.ci.get_mut(&101).unwrap().1.splice(0..0, others);
+    };
+    let mut fake = Fake::new();
+    many(&mut fake);
+    let (code, _, err) = release(&mut fake, &["--dry-run", "solomons-sword"]);
+    assert_eq!(code, 0, "{err}");
+    refuses(
+        |f| {
+            many(f);
+            f.ci.get_mut(&101).unwrap().1[101].1 = Some("failure".into());
+        },
+        "solomons-sword / test (3.14)' is failure in https://example.invalid/ci/101",
+        &["solomons-sword"],
+    );
+}
+
+#[test]
 fn refuses_without_a_push_run_of_a_required_workflow() {
     for event in ["pull_request", "schedule"] {
         refuses(
@@ -777,10 +802,13 @@ fn reads_the_required_checks_block_as_python_did() {
     assert_eq!(release(&mut fake, &["--dry-run", "solomons-sword"]).0, 0);
 }
 
-/// The checks each release caller requires: component jobs from successful
-/// main-branch runs, plus aggregates that require every job in their
-/// workflow to succeed; never a skip-tolerant aggregate gate. Review the list
-/// when a component's CI contract changes.
+/// The checks each release caller requires: its component jobs, plus the
+/// aggregate of each workflow branch protection requires. A release accepts
+/// only a push or manual run on main, where src/app_ci/gate.rs refuses a
+/// skipped selection, so tests-gates and lodgeit-gates pass only when every
+/// job they hold succeeded. A package's own ` / gates` job still tolerates
+/// skips on main, so it is never listed and the component jobs stay. Review
+/// the list when a component's CI contract changes.
 const REQUIRED: [(&str, &[&str]); 10] = [
     (
         "release-ato-benchmark-compare.yml",
@@ -794,6 +822,10 @@ const REQUIRED: [(&str, &[&str]); 10] = [
             ".github/workflows/boundaries.yml: ci-tools",
             ".github/workflows/codeql.yml: Analyze Rust",
             ".github/workflows/codeql.yml: codeql-gates",
+            ".github/workflows/ci.yml: tests-gates",
+            ".github/workflows/boundaries.yml: boundaries-gates",
+            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
+            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
         ],
     ),
     (
@@ -808,6 +840,10 @@ const REQUIRED: [(&str, &[&str]); 10] = [
             ".github/workflows/boundaries.yml: ci-tools",
             ".github/workflows/codeql.yml: Analyze Python",
             ".github/workflows/codeql.yml: codeql-gates",
+            ".github/workflows/ci.yml: tests-gates",
+            ".github/workflows/boundaries.yml: boundaries-gates",
+            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
+            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
         ],
     ),
     (
@@ -822,6 +858,10 @@ const REQUIRED: [(&str, &[&str]); 10] = [
             ".github/workflows/boundaries.yml: ci-tools",
             ".github/workflows/codeql.yml: Analyze Rust",
             ".github/workflows/codeql.yml: codeql-gates",
+            ".github/workflows/ci.yml: tests-gates",
+            ".github/workflows/boundaries.yml: boundaries-gates",
+            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
+            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
         ],
     ),
     (
@@ -836,6 +876,10 @@ const REQUIRED: [(&str, &[&str]); 10] = [
             ".github/workflows/boundaries.yml: ci-tools",
             ".github/workflows/codeql.yml: Analyze Rust",
             ".github/workflows/codeql.yml: codeql-gates",
+            ".github/workflows/ci.yml: tests-gates",
+            ".github/workflows/boundaries.yml: boundaries-gates",
+            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
+            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
         ],
     ),
     (
@@ -850,6 +894,10 @@ const REQUIRED: [(&str, &[&str]); 10] = [
             ".github/workflows/boundaries.yml: ci-tools",
             ".github/workflows/codeql.yml: Analyze Rust",
             ".github/workflows/codeql.yml: codeql-gates",
+            ".github/workflows/ci.yml: tests-gates",
+            ".github/workflows/boundaries.yml: boundaries-gates",
+            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
+            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
         ],
     ),
     (
@@ -864,6 +912,10 @@ const REQUIRED: [(&str, &[&str]); 10] = [
             ".github/workflows/boundaries.yml: ci-tools",
             ".github/workflows/codeql.yml: Analyze Python",
             ".github/workflows/codeql.yml: codeql-gates",
+            ".github/workflows/ci.yml: tests-gates",
+            ".github/workflows/boundaries.yml: boundaries-gates",
+            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
+            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
         ],
     ),
     (
@@ -878,6 +930,10 @@ const REQUIRED: [(&str, &[&str]); 10] = [
             ".github/workflows/boundaries.yml: ci-tools",
             ".github/workflows/codeql.yml: Analyze Rust",
             ".github/workflows/codeql.yml: codeql-gates",
+            ".github/workflows/ci.yml: tests-gates",
+            ".github/workflows/boundaries.yml: boundaries-gates",
+            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
+            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
         ],
     ),
     (
@@ -892,6 +948,10 @@ const REQUIRED: [(&str, &[&str]); 10] = [
             ".github/workflows/boundaries.yml: ci-tools",
             ".github/workflows/codeql.yml: Analyze Rust",
             ".github/workflows/codeql.yml: codeql-gates",
+            ".github/workflows/ci.yml: tests-gates",
+            ".github/workflows/boundaries.yml: boundaries-gates",
+            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
+            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
         ],
     ),
     (
@@ -906,6 +966,10 @@ const REQUIRED: [(&str, &[&str]); 10] = [
             ".github/workflows/boundaries.yml: ci-tools",
             ".github/workflows/codeql.yml: Analyze Rust",
             ".github/workflows/codeql.yml: codeql-gates",
+            ".github/workflows/ci.yml: tests-gates",
+            ".github/workflows/boundaries.yml: boundaries-gates",
+            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
+            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
         ],
     ),
     (
@@ -920,10 +984,14 @@ const REQUIRED: [(&str, &[&str]); 10] = [
             ".github/workflows/boundaries.yml: ci-tools",
             ".github/workflows/codeql.yml: Analyze Rust",
             ".github/workflows/codeql.yml: codeql-gates",
+            ".github/workflows/ci.yml: tests-gates",
+            ".github/workflows/boundaries.yml: boundaries-gates",
+            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
+            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
         ],
     ),
 ];
-const CALENDAR_NATIVE_CHECKS: [&str; 9] = [
+const CALENDAR_NATIVE_CHECKS: [&str; 13] = [
     ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
     ".github/workflows/ci.yml: rust lodgment-calendar / check (ubuntu-latest)",
     ".github/workflows/ci.yml: rust lodgment-calendar / check (windows-latest)",
@@ -933,6 +1001,10 @@ const CALENDAR_NATIVE_CHECKS: [&str; 9] = [
     ".github/workflows/boundaries.yml: ci-tools",
     ".github/workflows/codeql.yml: Analyze Rust",
     ".github/workflows/codeql.yml: codeql-gates",
+    ".github/workflows/ci.yml: tests-gates",
+    ".github/workflows/boundaries.yml: boundaries-gates",
+    ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
+    ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
 ];
 
 #[test]

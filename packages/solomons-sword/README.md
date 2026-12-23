@@ -217,8 +217,7 @@ No other component in this repository imports this engine. Root `just test` and
 with read-only repository permissions; CodeQL includes Rust and Dependabot monitors
 this Cargo lock. `.github/workflows/release-solomons-sword.yml` builds and
 publishes attested Linux (static musl), macOS and Windows executables through
-`release-policy` on GitHub Releases, and wraps those of 1.1.2 in wheels for the
-final PyPI release. `--version` prints `solomons-sword 1.1.2`.
+`release-policy` on GitHub Releases. `--version` prints `solomons-sword 1.1.2`.
 
 The frozen Python corpus in `tests/data/` is replayed by Rust on all 3 platforms.
 [tests/BEHAVIOURS.md](tests/BEHAVIOURS.md) maps the original tests to these checks.

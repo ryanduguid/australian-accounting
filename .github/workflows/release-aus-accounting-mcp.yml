@@ -6,8 +6,7 @@ name: Release aus-accounting-mcp
 # distribution identity, the RELEASE_NOTES.md header, the lockfile and the
 # main commit before it builds, attests and publishes the GitHub release.
 # The pypi job then publishes the exact attested distribution through this
-# component's own trusted publisher and environment, the same shape as the
-# six engine release workflows.
+# component's own trusted publisher and environment.
 
 on:
   push:
@@ -148,6 +147,10 @@ jobs:
         .github/workflows/boundaries.yml: ci-tools
         .github/workflows/codeql.yml: Analyze Python
         .github/workflows/codeql.yml: codeql-gates
+        .github/workflows/ci.yml: tests-gates
+        .github/workflows/boundaries.yml: boundaries-gates
+        .github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates
+        .github/workflows/joined-fixtures.yml: public-fixtures-gates
       source-directory: apps/aus-accounting-mcp
       tag-prefix: aus-accounting-mcp
       upload-dist-artifact: true

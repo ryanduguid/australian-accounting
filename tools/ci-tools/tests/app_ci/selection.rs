@@ -123,6 +123,33 @@ fn umbrella_changes_rebuild_all_linked_engines() {
 }
 
 #[test]
+fn files_no_crate_reads_select_only_the_crates_changed_with_them() {
+    let unrelated = [
+        "README.md",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "AGENTS.md",
+        "IMPORTS.md",
+        "llms.txt",
+        "server.json",
+        "uv.lock",
+        ".github/dependabot.yml",
+        ".github/assets/demo.svg",
+        ".github/mutation-score/Cargo.lock",
+    ];
+    let crate_file = "packages/solomons-sword/src/lib.rs";
+    let alone = select(&[crate_file]);
+    assert_eq!(packages(&alone), ["au-accounting", "solomons-sword"]);
+    for path in unrelated {
+        let none = select(&[path]);
+        assert!(!none.run && !none.parity_run, "{path}");
+        assert!(none.crates.is_empty(), "{path}");
+        assert_eq!(select(&[path, crate_file]), alone, "{path}");
+    }
+    assert!(!select(&unrelated).run);
+}
+
+#[test]
 fn shared_or_uncertain_changes_require_every_crate_and_full_parity() {
     let root = repo();
     let all_names: Vec<String> = crates(&root, true)
@@ -130,16 +157,26 @@ fn shared_or_uncertain_changes_require_every_crate_and_full_parity() {
         .iter()
         .map(|row| row[0].1.clone())
         .collect();
+    assert_eq!(all_names.len(), 12, "{all_names:?}");
     let linked_engines = linked(&root).unwrap();
     for paths in [
         &[][..],
         &[".github/workflows/ci.yml"],
         &[".github/ci/app_ci.py"],
-        &[SHARED_PATHS[0]],
+        &[".github/social-preview.md"],
+        &["pyproject.toml"],
+        &["justfile"],
+        &[".gitignore"],
         &["Cargo.toml"],
         &["Cargo.lock"],
         &["deny.toml"],
         &["docs/new.md"],
+        // Only the root files are unrelated, and no path that leaves its folder is.
+        &["docs/README.md"],
+        &["tools.toml"],
+        &[".github/assets"],
+        &[".github/assets/../workflows/ci.yml"],
+        &["README.md", ".github/workflows/ci.yml"],
         &["packages/solomons-sword/../gst-review/src/lib.rs"],
         &[""],
     ] {
@@ -382,7 +419,7 @@ fn unrelated_change_skips_only_on_pull_requests() {
 
 // These workflows dropped on.pull_request.paths for a changes job, so every
 // pull request reports their gate, and CI_PATHS must still select each path
-// the trigger filter selected.
+// the trigger filter selected. The first 2 also run the shared lock audit.
 const FORMER: [(&str, &[&str]); 5] = [
     (
         "aus-accounting-connector",
@@ -392,6 +429,7 @@ const FORMER: [(&str, &[&str]); 5] = [
             "apps/aus-accounting-mcp/conformance/cases.json",
             "packages/div7a-loan-review/src/api.rs",
             "tools/aus-accounting-connector/src/lib.rs",
+            ".github/ci/audit_locks.sh",
             ".github/workflows/aus-accounting-connector.yml",
         ],
     ),
@@ -400,6 +438,7 @@ const FORMER: [(&str, &[&str]); 5] = [
         &[
             "packages/australian-tax-calculators/src/api.rs",
             "tools/payg-withholding-npm/bin.mjs",
+            ".github/ci/audit_locks.sh",
             ".github/workflows/calculators-npm.yml",
         ],
     ),

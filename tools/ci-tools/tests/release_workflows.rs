@@ -14,7 +14,7 @@ use regex::Regex;
 
 const CALENDAR: &str = "release-lodgment-calendar.yml";
 const CONNECTOR: &str = "release-aus-accounting-connector.yml";
-const CONNECTOR_CHECKS: [&str; 9] = [
+const CONNECTOR_CHECKS: [&str; 13] = [
     ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
     ".github/workflows/aus-accounting-connector.yml: core",
     ".github/workflows/aus-accounting-connector.yml: dependency-audit (apps/aus-accounting-mcp/core)",
@@ -24,9 +24,13 @@ const CONNECTOR_CHECKS: [&str; 9] = [
     ".github/workflows/boundaries.yml: ci-tools",
     ".github/workflows/codeql.yml: Analyze Rust",
     ".github/workflows/codeql.yml: codeql-gates",
+    ".github/workflows/ci.yml: tests-gates",
+    ".github/workflows/boundaries.yml: boundaries-gates",
+    ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
+    ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
 ];
 const PAYG_NPM: &str = "release-payg-withholding-npm.yml";
-const PAYG_NPM_CHECKS: [&str; 7] = [
+const PAYG_NPM_CHECKS: [&str; 11] = [
     ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
     ".github/workflows/calculators-npm.yml: package",
     ".github/workflows/calculators-npm.yml: dependency-audit",
@@ -34,6 +38,10 @@ const PAYG_NPM_CHECKS: [&str; 7] = [
     ".github/workflows/boundaries.yml: ci-tools",
     ".github/workflows/codeql.yml: Analyze Rust",
     ".github/workflows/codeql.yml: codeql-gates",
+    ".github/workflows/ci.yml: tests-gates",
+    ".github/workflows/boundaries.yml: boundaries-gates",
+    ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
+    ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
 ];
 const MCP_RELEASE: &str = "release-aus-accounting-mcp.yml";
 
@@ -85,6 +93,10 @@ jobs:
         .github/workflows/boundaries.yml: ci-tools
         .github/workflows/codeql.yml: Analyze Rust
         .github/workflows/codeql.yml: codeql-gates
+        .github/workflows/ci.yml: tests-gates
+        .github/workflows/boundaries.yml: boundaries-gates
+        .github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates
+        .github/workflows/joined-fixtures.yml: public-fixtures-gates
       source-directory: packages/australian-tax-calculators
       tag-prefix: australian-tax-calculators
 
@@ -202,68 +214,8 @@ jobs:
           echo "PyPI does not list exactly the built wheels for $version" >&2
           exit 1
 "#;
-/// The jobs that publish a retiring project's final PyPI release, with
-/// `<name>`, `<dist>` and `<version>` for its own, and the calendar's job names
-/// written as the others'.
-const FINAL_PYPI_JOBS: &str = r#"
-  wheels:
-    needs: release
-    if: github.event_name == 'push' && github.ref == 'refs/tags/<name>/v<version>' # The final PyPI release.
-    permissions:
-      attestations: read # Verify the release assets' attestations.
-      contents: read # Download the published release assets.
-    uses: ./.github/workflows/native-wheels.yml
-    with:
-      component: <name>
-
-  pypi:
-    name: publish the wheels to PyPI
-    needs: wheels
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment:
-      name: pypi-<name>
-      url: https://pypi.org/p/<name>
-    permissions:
-      id-token: write # Mint the OIDC token PyPI Trusted Publishing verifies.
-    steps:
-      - uses: actions/download-artifact@<sha> # v<version>
-        with:
-          name: pypi-wheels
-          path: dist
-
-      - name: Check the download holds exactly the wheels built
-        env:
-          SUMS: ${{ needs.wheels.outputs.sums }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd dist
-          line='^[0-9a-f]{64}  <dist>-[0-9A-Za-z_.-]+\.whl$'
-          [[ "$(sort -u <<< "$SUMS" | grep -cE "$line")" -eq 6 && "$(find . -mindepth 1 | wc -l)" -eq 6 ]]
-          sha256sum --check --strict <<< "$SUMS"
-
-      - name: Publish to PyPI via trusted publishing
-        uses: pypa/gh-action-pypi-publish@<sha> # v<version>
-
-      - name: Read the published wheels back from PyPI
-        shell: bash
-        run: |
-          set -euo pipefail
-          version="${GITHUB_REF_NAME#<name>/v}"
-          (cd dist && sha256sum -- *.whl) | sort > built
-          for _ in $(seq 30); do
-            if curl -fsS "https://pypi.org/pypi/<name>/$version/json" -o pypi.json \
-              && jq -r '.urls[] | "\(.digests.sha256)  \(.filename)"' pypi.json | sort | diff built -; then
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "PyPI does not list exactly the built wheels for $version" >&2
-          exit 1
-"#;
-/// Each project whose final PyPI release wraps its Rust executables.
-const FINAL_PYPI: [&str; 8] = [
+/// The projects archived on PyPI, which release on GitHub only.
+const ARCHIVED_ON_PYPI: [&str; 8] = [
     "ato-benchmark-compare",
     "div7a-loan-review",
     "gst-review",
@@ -295,7 +247,6 @@ fn calendar_tags_select_one_release_family() {
     for job in [
         "\n  release:\n    if: startsWith(github.ref, 'refs/tags/lodgment-calendar/v0.')\n",
         "\n  native:\n    if: ${{ !startsWith(github.ref, 'refs/tags/lodgment-calendar/v0.') }}\n",
-        "\n  pypi:\n    name: publish to PyPI\n    needs: release\n",
     ] {
         assert!(text.contains(job), "{job}");
     }
@@ -469,57 +420,29 @@ fn the_calculators_release_workflow_is_the_reviewed_text() {
 }
 
 #[test]
-fn the_final_pypi_releases_publish_only_the_verified_wheels() {
-    // As above, each job is the reviewed text: the wheels come from the shared
-    // workflow, and the job with the PyPI token runs nothing from the repository.
-    let tag = Regex::new(r"(?m)^    if: github\.event_name == 'push' && github\.ref == 'refs/tags/([a-z0-9-]+)/v([0-9]+\.[0-9]+\.[0-9]+)' # The final PyPI release\.$").unwrap();
-    let pin = Regex::new(ACTION_PIN).unwrap();
-    for name in FINAL_PYPI {
+fn the_archived_projects_releases_ask_nothing_of_pypi() {
+    let job = Regex::new(r"(?m)^  ([a-z-]+):$").unwrap();
+    for name in ARCHIVED_ON_PYPI {
         let text = workflow(&format!("release-{name}.yml"));
-        let at = text.find("\n  wheels:\n").unwrap();
-        let mut jobs = text[at..].to_owned();
-        if name == "lodgment-calendar" {
-            jobs = jobs
-                .replacen("    needs: native\n", "    needs: release\n", 1)
-                .replacen("\n  pypi-wheels:\n", "\n  pypi:\n", 1);
-        }
-        let found = tag
-            .captures(&jobs)
-            .unwrap_or_else(|| panic!("{name}: no final tag"));
-        assert_eq!(&found[1], name);
-        // A tag for any other version is a green run that skips PyPI. Drop this for a
-        // project once its final PyPI release is out.
-        let version = read(&format!("packages/{name}/VERSION"));
-        assert_eq!(&found[2], version.trim(), "{name}: the final tag's version");
-        let reviewed = FINAL_PYPI_JOBS
-            .replace("<name>", name)
-            .replace("<dist>", &name.replace('-', "_"))
-            .replacen("/v<version>'", &format!("/v{}'", &found[2]), 1);
-        let pinned = pin.replace_all(&jobs, "${1}@<sha> # v<version>");
-        assert_eq!(pinned, reviewed, "{name}");
+        assert!(!text.to_lowercase().contains("pypi"), "{name}");
+        // Only a job that publishes elsewhere takes an environment or the distribution.
+        assert!(!text.contains("environment:"), "{name}");
+        assert!(!text.contains("upload-dist-artifact"), "{name}");
+        let (_, jobs) = text.split_once("\njobs:\n").unwrap();
+        let found: Vec<&str> = job
+            .captures_iter(jobs)
+            .map(|header| header.extract::<1>().1[0])
+            .collect();
+        let expected: &[&str] = match name {
+            "lodgment-calendar" => &["release", "native"],
+            _ => &["release"],
+        };
+        assert_eq!(found, expected, "{name}");
+        // Each job calls the release policy, which signs attestations with its token.
+        let policy = "\n    uses: ryanduguid/release-policy/";
+        assert_eq!(jobs.matches(policy).count(), found.len(), "{name}");
+        assert_eq!(text.matches("id-token:").count(), found.len(), "{name}");
     }
-}
-
-#[test]
-fn the_shared_wheels_job_verifies_each_archive_before_it_wraps_it() {
-    // PyPI trusts no reusable workflow, so this one never holds an OIDC token.
-    let text = workflow("native-wheels.yml");
-    assert!(!text.contains("id-token") && !text.contains("write"));
-    let mut from = 0;
-    for step in [
-        r#"gh attestation verify SHA256SUMS "${pins[@]}""#,
-        "sha256sum --check --ignore-missing --strict SHA256SUMS",
-        r#"gh attestation verify "$archive" "${pins[@]}""#,
-        "ci-tools\" release-wheel",
-        r#""$archive" SHA256SUMS "$GITHUB_WORKSPACE/dist""#,
-    ] {
-        from += text[from..].find(step).unwrap_or_else(|| panic!("{step}"));
-    }
-    // The calculators release keeps its own copy of these commands.
-    let commands = between(&text, "          pins=(", "      - uses: ");
-    assert!(CALCULATORS_RELEASE.contains(commands));
-    // Long enough to rerun a publish job that stopped part way.
-    assert!(text.contains("          retention-days: 7\n"));
 }
 
 /// The MCP release's published-pins job.

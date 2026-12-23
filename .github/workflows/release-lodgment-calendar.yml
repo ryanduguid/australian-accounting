@@ -1,13 +1,10 @@
 name: Release lodgment-calendar
 
-# Tags below v1 build the attested Python distribution and publish it to
-# PyPI. Tags from v1 use the attested Rust binary release, whose
-# crate-registry requires Cargo.toml's publish = ["crates-io"]; the crates.io
-# upload is a separate step (docs/crates-io.md). In either case, Release
-# Policy binds the component version, lockfile and checks on main. The wheels
-# and pypi-wheels jobs run for 1 tag only, the final PyPI release: they wrap
-# the 6 attested executables, byte for byte, in wheels and publish those
-# through PyPI's trusted publisher. Later tags skip both.
+# Tags below v1 use the attested Python release. Tags from v1 use the attested
+# Rust binary release, whose crate-registry requires Cargo.toml's
+# publish = ["crates-io"]; the crates.io upload is a separate step
+# (docs/crates-io.md). In either case, Release Policy binds the component
+# version, lockfile and checks on main.
 
 on:
   push:
@@ -41,9 +38,12 @@ jobs:
         .github/workflows/boundaries.yml: ci-tools
         .github/workflows/codeql.yml: Analyze Python
         .github/workflows/codeql.yml: codeql-gates
+        .github/workflows/ci.yml: tests-gates
+        .github/workflows/boundaries.yml: boundaries-gates
+        .github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates
+        .github/workflows/joined-fixtures.yml: public-fixtures-gates
       source-directory: packages/lodgment-calendar
       tag-prefix: lodgment-calendar
-      upload-dist-artifact: true
 
   native:
     if: ${{ !startsWith(github.ref, 'refs/tags/lodgment-calendar/v0.') }}
@@ -67,140 +67,9 @@ jobs:
         .github/workflows/boundaries.yml: ci-tools
         .github/workflows/codeql.yml: Analyze Rust
         .github/workflows/codeql.yml: codeql-gates
+        .github/workflows/ci.yml: tests-gates
+        .github/workflows/boundaries.yml: boundaries-gates
+        .github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates
+        .github/workflows/joined-fixtures.yml: public-fixtures-gates
       source-directory: packages/lodgment-calendar
       tag-prefix: lodgment-calendar
-
-  pypi:
-    name: publish to PyPI
-    needs: release
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment:
-      name: pypi-lodgment-calendar
-      url: https://pypi.org/p/lodgment-calendar
-    permissions:
-      actions: read # Inspect the exact artefact.
-      attestations: read # Read the package attestations.
-      contents: read # Read the pinned policy.
-      id-token: write # Mint the OIDC token PyPI Trusted Publishing verifies.
-    steps:
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14"
-      - name: Check out the policy that built the candidate
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ryanduguid/release-policy
-          ref: ${{ needs.release.outputs.policy-sha }}
-          path: policy
-          persist-credentials: false
-
-      - name: Verify artefact identity
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DIST_ID: ${{ needs.release.outputs.dist-id }}
-          DIST_DIGEST: ${{ needs.release.outputs.dist-digest }}
-          STEM: ${{ needs.release.outputs.stem }}
-          VERSION: ${{ needs.release.outputs.version }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ "$DIST_ID" =~ ^[1-9][0-9]*$ ]]
-          [[ "$DIST_DIGEST" =~ ^[0-9a-f]{64}$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$DIST_ID" > artifact.json
-          jq -e --argjson id "$DIST_ID" --arg digest "sha256:$DIST_DIGEST" \
-            --arg name "dist-$STEM-$VERSION" --argjson run "$GITHUB_RUN_ID" \
-            --arg sha "$GITHUB_SHA" \
-            '.id == $id and .digest == $digest and .name == $name
-             and .expired == false and .workflow_run.id == $run
-             and .workflow_run.head_sha == $sha' artifact.json >/dev/null
-
-      - name: Download the bound distribution
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          artifact-ids: ${{ needs.release.outputs.dist-id }}
-          path: candidate
-
-      - name: Verify candidate bytes and publication attestations
-        env:
-          GH_TOKEN: ${{ github.token }}
-          POLICY_SHA: ${{ needs.release.outputs.policy-sha }}
-          STEM: ${{ needs.release.outputs.stem }}
-          VERSION: ${{ needs.release.outputs.version }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          . policy/scripts/gates.sh
-          RELEASE_POLICY="$(release_policy_bin)"
-          "$RELEASE_POLICY" python-release verify-candidate \
-            --directory candidate --stem "$STEM" --version "$VERSION" \
-            --tag "$GITHUB_REF_NAME" --repository "$GITHUB_REPOSITORY" \
-            --commit "$GITHUB_SHA" --policy-sha "$POLICY_SHA" \
-            --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
-          mkdir dist
-          for file in "candidate/$STEM-$VERSION-py3-none-any.whl" "candidate/$STEM-$VERSION.tar.gz"; do
-            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" \
-              --source-digest "$GITHUB_SHA" --source-ref "$GITHUB_REF" \
-              --signer-workflow ryanduguid/release-policy/.github/workflows/release-python.yml \
-              --signer-digest "$POLICY_SHA"
-            cp "$file" dist/
-          done
-
-      - name: Publish to PyPI via trusted publishing
-        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
-
-  wheels:
-    needs: native
-    if: github.event_name == 'push' && github.ref == 'refs/tags/lodgment-calendar/v1.0.3' # The final PyPI release.
-    permissions:
-      attestations: read # Verify the release assets' attestations.
-      contents: read # Download the published release assets.
-    uses: ./.github/workflows/native-wheels.yml
-    with:
-      component: lodgment-calendar
-
-  pypi-wheels:
-    name: publish the wheels to PyPI
-    needs: wheels
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment:
-      name: pypi-lodgment-calendar
-      url: https://pypi.org/p/lodgment-calendar
-    permissions:
-      id-token: write # Mint the OIDC token PyPI Trusted Publishing verifies.
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: pypi-wheels
-          path: dist
-
-      - name: Check the download holds exactly the wheels built
-        env:
-          SUMS: ${{ needs.wheels.outputs.sums }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd dist
-          line='^[0-9a-f]{64}  lodgment_calendar-[0-9A-Za-z_.-]+\.whl$'
-          [[ "$(sort -u <<< "$SUMS" | grep -cE "$line")" -eq 6 && "$(find . -mindepth 1 | wc -l)" -eq 6 ]]
-          sha256sum --check --strict <<< "$SUMS"
-
-      - name: Publish to PyPI via trusted publishing
-        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
-
-      - name: Read the published wheels back from PyPI
-        shell: bash
-        run: |
-          set -euo pipefail
-          version="${GITHUB_REF_NAME#lodgment-calendar/v}"
-          (cd dist && sha256sum -- *.whl) | sort > built
-          for _ in $(seq 30); do
-            if curl -fsS "https://pypi.org/pypi/lodgment-calendar/$version/json" -o pypi.json \
-              && jq -r '.urls[] | "\(.digests.sha256)  \(.filename)"' pypi.json | sort | diff built -; then
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "PyPI does not list exactly the built wheels for $version" >&2
-          exit 1

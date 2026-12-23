@@ -73,8 +73,8 @@ uv workspace. From a crate's directory, run `cargo fmt --check`,
 `cargo clippy --locked --all-targets --all-features -- -D warnings` and `cargo test --locked`.
 `cargo build --locked --release` builds the native command. Root `just test`
 and `just lint` include these checks; typecheck remains Python-only. CI calls
-`ci-rust.yml` once per crate on Ubuntu, Windows and macOS, from the anchor
-workflow (the adapter from its own workflow), and keeps each platform's binary for 7 days as the archive the crate's
+`ci-rust.yml` once per crate on Ubuntu and Windows, and on macOS too except on a pull
+request, from the anchor workflow (the adapter from its own workflow), and keeps each platform's binary for 7 days as the archive the crate's
 `[package.metadata.binstall]` names (the adapter has none: it is not released). On Ubuntu
 the tests run under `cargo llvm-cov` with the crate's floor from
 `.github/ci/rust_coverage_floors.json`, its measured line coverage rounded down; raise a
@@ -86,16 +86,15 @@ or, on Windows, a network path opened as a file. The `umbrella-parity` job then 
 binaries; the adapter is not part of it. CodeQL and Dependabot
 include Cargo. Each crate's `cargo audit` fails a pull request or push on a vulnerability
 or an unsound or yanked crate; an unmaintained crate fails only the weekly scheduled run
-(Ryan's decision, 18 November 2026). All candidate builds have read-only permissions.
+(Ryan's decision, 18 November 2026). `.github/ci/audit_locks.sh` then checks the same
+`Cargo.lock` with OSV-Scanner, which lists advisories RustSec does not. All candidate
+builds have read-only permissions.
 
 A binary release uses Release Policy's `release-binary.yml`, which builds and attests
 Windows, macOS and Linux executables for x86-64 and ARM64. The Australian Tax
 Calculators' release workflow also wraps those 6 executables, byte for byte, in PyPI
-wheels. The other 8 Rust projects do so for 1 tag only, their final PyPI release, which
-the `if` of the workflow's `wheels` job names; every later tag skips PyPI.
-`native-wheels.yml` builds those wheels with `ci-tools release-wheel`. If a final
-release stops after its tag is pushed, prepare the next patch version and change that
-`if` with it.
+wheels with `ci-tools release-wheel`. The other 8 Rust projects are archived on PyPI,
+so their new versions go to GitHub Releases and crates.io only.
 
 ## Command routing
 
@@ -111,9 +110,14 @@ and `pytest --cov` read their scope from the engine's own `pyproject.toml` (`[to
 uv run --locked --extra dev ruff check .
 uv run --locked --extra dev pyright
 uv run --locked --extra dev pytest --cov --cov-branch --cov-report=term-missing --cov-report=xml
-uv run --locked --extra dev --with "pip-audit==2.10.1" pip-audit --local --strict
+bash ../../.github/ci/audit_locks.sh .
 uv run --locked --extra dev --python 3.14 python -m build
 ```
+
+`audit_locks.sh` runs a Python release's OSV-Scanner audit, at the Release Policy commit the
+release workflows pin, on the `uv.lock` the release audits and the component's own. It
+installs OSV-Scanner on x86-64 Linux; elsewhere, install the version its
+installer names and give its path in `OSV_SCANNER_BIN`.
 
 CI also checks that the engine's own `uv.lock` still resolves on its own. Inside the
 workspace `uv lock --check` validates the root lock, so run it from a copy of the engine
@@ -127,9 +131,9 @@ commands:
 
 | Component | Directory | Checks |
 |---|---|---|
-| Aus Accounting MCP | `apps/aus-accounting-mcp/` | `uv run --locked --extra dev pytest -q --cov=aus_accounting_mcp --cov-branch --cov-report=term-missing`; `uv run --locked --extra dev --with "pip-audit==2.10.1" pip-audit --local --strict`; `uv run --locked --extra dev ruff check aus_accounting_mcp tests`; `uv run --locked --extra dev pyright aus_accounting_mcp` |
+| Aus Accounting MCP | `apps/aus-accounting-mcp/` | `uv run --locked --extra dev pytest -q --cov=aus_accounting_mcp --cov-branch --cov-report=term-missing`; `bash ../../.github/ci/audit_locks.sh .`; `uv run --locked --extra dev ruff check aus_accounting_mcp tests`; `uv run --locked --extra dev pyright aus_accounting_mcp` |
 | LodgeiT calculator adapter (Rust) | `apps/lodgeit-calculator-adapter/` | `cargo fmt --check`; `cargo clippy --locked --all-targets -- -D warnings`; `cargo test --locked`. Its gates run from `.github/workflows/ci-lodgeit-adapter.yml`, not `ci.yml`. |
-| AU tax rates data (Rust) | `packages/au-tax-rates-data/` | `cargo fmt --check`; `cargo clippy --locked --all-targets -- -D warnings`; `cargo test --locked`; `cargo run --locked --release -- validate`. These run in the `au-tax-rates-data` job of `.github/workflows/ci.yml` on Ubuntu, Windows and macOS. The dataset is never released on its own. |
+| AU tax rates data (Rust) | `packages/au-tax-rates-data/` | `cargo fmt --check`; `cargo clippy --locked --all-targets -- -D warnings`; `cargo test --locked`; `cargo run --locked --release -- validate`. These run in the `au-tax-rates-data` job of `.github/workflows/ci.yml` on Ubuntu and Windows, and on macOS too except on a pull request. The dataset is never released on its own. |
 | Repository boundaries | `.` | `python -m unittest -v tests/test_boundaries.py tests/test_shared_blocks.py` |
 
 The hosted connector in `tools/aus-accounting-connector/`, live at
@@ -179,6 +183,25 @@ a pull request removes a job without adding a `# removed-jobs: <job>` comment, a
 start of a line, to that workflow (`release-policy check-gates`). Release callers select these aggregates as
 well as the named component jobs.
 
+A pull request runs fewer systems than any other event:
+
+| Jobs | Pull request | Push to `main`, weekly and manual runs |
+|---|---|---|
+| Crate and adapter checks (`check` in `ci-rust.yml`) | Ubuntu and Windows, for the crates selected | Ubuntu, Windows and macOS, for every crate |
+| `au-accounting` parity | Ubuntu, for the engines selected | Ubuntu, Windows and macOS, for every linked engine |
+| MCP application Python tests | Ubuntu on 3.14, and on 3.15 when the change affects the application | Ubuntu on 3.14 and 3.15, Windows and macOS on 3.14 |
+
+When a change needs macOS, or Windows for parity or the MCP application, run the whole
+workflow on its branch before merging. A manual run applies no path selection:
+
+```bash
+gh workflow run ci.yml --ref <branch>
+gh workflow run ci-lodgeit-adapter.yml --ref <branch>   # the adapter's crate checks
+```
+
+`boundaries.yml`, `joined-fixtures.yml`, `devcontainer.yml` and `llms.yml` also run
+weekly on `main`, so a change outside the repository that breaks one shows without a push.
+
 For engines with held files, the Python 3.14 test job filters its existing coverage
 data to those files and applies the 100% changed-line branch-coverage gate. The
 release callers require that test job; no second pytest run is needed.
@@ -187,7 +210,7 @@ release callers require that test job; no second pytest run is needed.
   the same definition `ryanduguid/accounting-review-pipeline` uses for its components: a
   check that the engine's own `uv.lock` resolves on its own, `ruff`, `pyright`, `pytest` with
   branch coverage on Python 3.14 and 3.15 (the floor and ceiling of the declared
-  `requires-python`), a `pip-audit` dependency audit, and a build of the distribution
+  `requires-python`), an OSV-Scanner dependency audit, and a build of the distribution
   followed by an install of the one built wheel into a clean environment, an import of
   the engine from it, and the engine's own wheel smoke script.
 - The path filter is applied inside each call, by `ci-tools select-package`, rather
@@ -221,9 +244,12 @@ release callers require that test job; no second pytest run is needed.
   successful selection and exactly the corresponding successful or skipped app jobs.
   Every main push and manual run executes all app checks, preserving release evidence.
 - The `crates` job selects the `rust` crate calls and `umbrella-parity` the same way.
-  A change to any crate the `rust` job checks, to shared policy and workspace files,
-  or to an unknown path runs them all. Only the other components' paths, root `tests/`
-  and `tools/` can skip them. Root pytest checks that those crates link only each other
+  A change to a crate runs it and the crates that link it. A change to a workflow,
+  `.github/ci/`, `pyproject.toml`, `justfile` or an unknown path runs them all. These
+  affect no crate: the other components' paths, root `tests/`, `tools/`, the root
+  `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `AGENTS.md`, `IMPORTS.md`, `llms.txt`,
+  `server.json` and `uv.lock`, `.github/dependabot.yml`, `.github/assets/` and
+  `.github/mutation-score/`. Root pytest checks that those crates link only each other
   by path. `tests-gates` holds each selection to its own jobs, and every main push and
   manual run executes all of them.
 - `devcontainer.yml`, `glama-badges.yml` and `readme-quick-start.yml` have no pull request
@@ -243,6 +269,13 @@ release callers require that test job; no second pytest run is needed.
   credited target runs in any CI run in which the crediting job runs and passes.
   A failing step turns CI red, which puts it outside that scope only when
   `continue-on-error` is absent, so the check stops on `continue-on-error`.
+- The `ci-tools` tests refuse a `curl` or `wget` in a workflow, composite action or
+  `.github/ci/` file that can follow a redirect without `--proto '=https'` and
+  `--proto-redir '=https'`. Options read from a config file, an array or an unquoted
+  variable count as ones that may follow a redirect, so quote a variable that holds an
+  address. `wget` cannot be held to HTTPS, so it needs `--max-redirect=0`. The tests read
+  commands that name the program: they cannot see one run through a variable, an option
+  inside a quoted variable or a `.curlrc`.
 - Only root workflows run; component directories carry no workflow files.
 
 ## Rules
@@ -275,7 +308,7 @@ rule, only the fixture screen's own tests are allowlisted, and a new allowlist
 entry must reach `main` in its own pull request first.
 
 `joined-fixtures.yml` checks the close-to-forecast, quarter and WIP-to-cash examples
-on pull requests, pushes to `main` and manual runs, on Linux and Windows.
+on pull requests, pushes to `main`, weekly and manual runs, on Linux and Windows.
 It uses this repository's proposed
 checkout with full commit pins for Accounting Review Pipeline and OzFPA.
 Update companion pins deliberately when adopting compatible changes.
@@ -349,24 +382,24 @@ directory and the normalised distribution name. The tag triggers only
 reusable workflow with that component's `source-directory` and `tag-prefix`. The policy
 checks the tag, the `main` commit, the clean tree, the component's `RELEASE_NOTES.md`
 header (`# vX.Y.Z` on the first line), the lockfile and the distribution identity, then
-builds, attests and publishes the GitHub release. Every Python component workflow then publishes the
-exact attested distribution to PyPI under the component's own `pypi-<component>`
-environment and trusted publisher. The MCP application additionally publishes to the MCP
-Registry through `publish-mcp.yml`.
+builds, attests and publishes the GitHub release. The MCP application's workflow then
+publishes the exact attested distribution to PyPI under its own
+`pypi-aus-accounting-mcp` environment and trusted publisher. The MCP application
+additionally publishes to the MCP Registry through `publish-mcp.yml`.
 
 | Component | Tag | Workflow | Version source | PyPI environment |
 |---|---|---|---|---|
 | aus-accounting-mcp | `aus-accounting-mcp/vX.Y.Z` | `release-aus-accounting-mcp.yml` | `pyproject.toml` | `pypi-aus-accounting-mcp` |
-| lodgment-calendar (Python) | `lodgment-calendar/v0.Y.Z` | `release-lodgment-calendar.yml` | `pyproject.toml` | `pypi-lodgment-calendar` |
-| lodgment-calendar (Rust) | `lodgment-calendar/vX.Y.Z`, from v1 | `release-lodgment-calendar.yml`, GitHub Releases, and PyPI wheels for v1.0.3 only | `Cargo.toml` and `VERSION` | `pypi-lodgment-calendar` |
-| the-exchequer-tally (Rust) | `the-exchequer-tally/vX.Y.Z` | `release-the-exchequer-tally.yml`, GitHub Releases, and PyPI wheels for v1.0.3 only | `Cargo.toml` and `VERSION` | `pypi-the-exchequer-tally` |
-| solomons-sword (Rust) | `solomons-sword/vX.Y.Z` | `release-solomons-sword.yml`, GitHub Releases, and PyPI wheels for v1.1.2 only | `Cargo.toml` and `VERSION` | `pypi-solomons-sword` |
-| the-wip-tally (Rust) | `the-wip-tally/vX.Y.Z` | `release-the-wip-tally.yml`, GitHub Releases, and PyPI wheels for v1.0.2 only | `Cargo.toml` and `VERSION` | `pypi-the-wip-tally` |
+| lodgment-calendar (Python) | `lodgment-calendar/v0.Y.Z` | `release-lodgment-calendar.yml`, GitHub Releases | `pyproject.toml` | none |
+| lodgment-calendar (Rust) | `lodgment-calendar/vX.Y.Z`, from v1 | `release-lodgment-calendar.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
+| the-exchequer-tally (Rust) | `the-exchequer-tally/vX.Y.Z` | `release-the-exchequer-tally.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
+| solomons-sword (Rust) | `solomons-sword/vX.Y.Z` | `release-solomons-sword.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
+| the-wip-tally (Rust) | `the-wip-tally/vX.Y.Z` | `release-the-wip-tally.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
 | australian-tax-calculators (Rust) | `australian-tax-calculators/vX.Y.Z` | `release-australian-tax-calculators.yml`, GitHub Releases, then the release's own executables as PyPI wheels | `Cargo.toml` and `VERSION` | `pypi-australian-tax-calculators` |
-| div7a-loan-review (Rust) | `div7a-loan-review/vX.Y.Z` | `release-div7a-loan-review.yml`, GitHub Releases, and PyPI wheels for v1.0.2 only | `Cargo.toml` and `VERSION` | `pypi-div7a-loan-review` |
-| ato-benchmark-compare (Rust) | `ato-benchmark-compare/vX.Y.Z` | `release-ato-benchmark-compare.yml`, GitHub Releases, and PyPI wheels for v1.0.3 only | `Cargo.toml` and `VERSION` | `pypi-ato-benchmark-compare` |
-| payday-super-checker (Rust) | `payday-super-checker/vX.Y.Z` | `release-payday-super-checker.yml`, GitHub Releases, and PyPI wheels for v1.0.2 only | `Cargo.toml` and `VERSION` | `pypi-payday-super-checker` |
-| gst-review (Rust) | `gst-review/vX.Y.Z` | `release-gst-review.yml`, GitHub Releases, and PyPI wheels for v1.2.1 only | `Cargo.toml` and `VERSION` | `pypi-gst-review` |
+| div7a-loan-review (Rust) | `div7a-loan-review/vX.Y.Z` | `release-div7a-loan-review.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
+| ato-benchmark-compare (Rust) | `ato-benchmark-compare/vX.Y.Z` | `release-ato-benchmark-compare.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
+| payday-super-checker (Rust) | `payday-super-checker/vX.Y.Z` | `release-payday-super-checker.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
+| gst-review (Rust) | `gst-review/vX.Y.Z` | `release-gst-review.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
 
 Use the [native release procedure](packages/lodgment-calendar/NATIVE.md#release)
 for the Rust calendar. Tag and push Python releases with `just release <component>...`
@@ -406,8 +439,10 @@ contribution branch, and no tag or release is created without explicit approval.
 The release caller names the component checks that must have succeeded for the
 exact release commit on `main`. It advances the policy SHA, `required-checks`
 and `actions: read` together. Skipped, missing, cancelled or failed checks block
-publication, including component tests skipped by a path filter. An aggregate
-gates job cannot replace those checks. Before tagging, choose a main-branch
+publication, including component tests skipped by a path filter. Every caller also
+requires `tests-gates`, `boundaries-gates`, `lodgeit-gates`, `public-fixtures-gates`
+and `codeql-gates`, so a failure on `main` in any job they hold blocks every release.
+An aggregate gates job cannot replace the component checks. Before tagging, choose a main-branch
 commit with successful component CI; a successful run for an older commit is
 not evidence for the release. Once the version bump is on `main`, every push to
 `main` runs that component until its tag exists, so `main`'s head carries the

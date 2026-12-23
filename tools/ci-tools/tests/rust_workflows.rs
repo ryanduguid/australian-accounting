@@ -8,6 +8,7 @@
 
 mod common;
 
+use ci_tools::orphans::{CHECK_OS, PARITY_OS};
 use common::{read, repo, workflow};
 use regex::Regex;
 
@@ -99,7 +100,6 @@ fn cargo_ci_security_and_publisher_boundary() {
     ] {
         assert!(text.contains(gate), "{gate}");
     }
-    assert!(text.contains("os: [ubuntu-latest, windows-latest, macos-latest]"));
     assert!(!text.contains("contents: write"));
     assert!(!text.contains("id-token: write"));
     assert!(workflow("codeql.yml").contains("language: rust"));
@@ -159,6 +159,32 @@ fn cargo_ci_security_and_publisher_boundary() {
             patch.is_match(toolchain["toolchain"]["channel"].as_str().unwrap()),
             "{name}"
         );
+    }
+}
+
+#[test]
+fn pull_requests_leave_the_slow_systems_to_main() {
+    let every = r#"'["ubuntu-latest", "windows-latest", "macos-latest"]'"#;
+    for (file, list, pull_request) in [
+        (
+            "ci-rust.yml",
+            CHECK_OS,
+            r#"'["ubuntu-latest", "windows-latest"]'"#,
+        ),
+        ("ci.yml", PARITY_OS, r#"'["ubuntu-latest"]'"#),
+    ] {
+        assert_eq!(
+            list,
+            format!(
+                "${{{{ fromJSON(github.event_name == 'pull_request' && {pull_request} || {every}) }}}}"
+            )
+        );
+        let text = workflow(file);
+        let axes: Vec<&str> = text
+            .lines()
+            .filter_map(|line| line.strip_prefix("        os: "))
+            .collect();
+        assert_eq!(axes, [list], "{file}");
     }
 }
 
@@ -310,4 +336,19 @@ fn virustotal_follows_every_release_workflow() {
         assert!(followed.contains(&format!("\n      - {name}\n")), "{file}");
     }
     assert!(releases > 0);
+}
+
+#[test]
+fn only_workflows_main_runs_choose_systems_by_event() {
+    // The orphan check credits either list with all 3 systems, which a workflow
+    // that only pull requests start would never run, so no other file may use one.
+    let mut files = Vec::new();
+    for entry in std::fs::read_dir(repo().join(".github/workflows")).unwrap() {
+        let name = entry.unwrap().file_name().into_string().unwrap();
+        if workflow(&name).contains("fromJSON(github.event_name") {
+            files.push(name);
+        }
+    }
+    files.sort();
+    assert_eq!(files, ["ci-rust.yml", "ci.yml"]);
 }
