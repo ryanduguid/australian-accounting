@@ -54,6 +54,7 @@ The parity run gave both the same scenarios through fake `git` and `gh` on PATH,
 Intended differences (a test in `tests/release.rs` pins each, except the refusal, wording and client bullets):
 
 - Where Python raised an exception and printed a traceback, the command prints one `release: ` line; the exit code (1) and the commands run before it are the same. That covers a pyproject that is not TOML or lacks `project`, `name` or `version`, a version that is not a string, a GitHub answer that is not JSON or lacks a key the script read, a value of a type the script could not use, output from `git` or `gh` that is not UTF-8, `git` or `gh` missing, and PyPI unreachable. After a tag is pushed, such a line also names the components left untagged, as every other refusal there does.
+- Every page of a run's jobs is read, where Python read only the first 100 jobs.
 - Help and usage errors are worded for `ci-tools release`; their exit codes (0 and 2) and the command lines that reach them are argparse's, and neither runs anything.
 - TOML 1.1 syntax in a pyproject (a `\e` escape, a trailing comma in an inline table) is read, as Python 3.15's `tomllib` reads it; under Python 3.14 the script failed on it. `just release` ran the script under the repository's `.python-version`, 3.15.
 - A GitHub answer holding `NaN` or `Infinity`, which Python's `json` read and GitHub's API does not send, is refused as not JSON.
