@@ -14,6 +14,7 @@ name: Release australian-tax-calculators
 on:
   push:
     tags: ["australian-tax-calculators/v*"]
+  workflow_dispatch: # A dry run, which publishes nothing.
 
 permissions:
   contents: read
@@ -32,6 +33,7 @@ jobs:
     uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@3c9de7be918bc9a37b90a9c2a16d028c4402bacf
     with:
       artifact-stem: australian-tax-calculators
+      dry-run: ${{ github.event_name == 'workflow_dispatch' }}
       required-checks: |
         .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
         .github/workflows/ci.yml: rust australian-tax-calculators / check (ubuntu-latest)
@@ -48,6 +50,7 @@ jobs:
   wheels:
     name: build the PyPI wheels
     needs: release
+    if: github.event_name == 'push' # A dry run releases nothing to wrap.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
