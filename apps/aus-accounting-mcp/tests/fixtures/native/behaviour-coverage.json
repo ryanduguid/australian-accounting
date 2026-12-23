@@ -17,7 +17,7 @@
     "tests/test_aus_accounting_mcp.py": "eba78ee38690a9e6bd5beef5945f37f09961bfc2f7502a32c9a3e9748a2a095d",
     "tests/test_cli.py": "279cd82e9a2fd72cba8612970676f3c9c49a90ee286476cfac1a263960f1d8fb",
     "tests/test_compatibility.py": "bdb235449a50eb6b9f4025e335afc5a1be7d005e001ff35b9bad7b37655233c6",
-    "tests/test_conformance_cases.py": "1fd1be33180132aa5e2dbf9a0d176beed1700eb0c643b0bd807c5b054b7985d4",
+    "tests/test_conformance_cases.py": "8a89151be734a5d7637588c5db836c99129c6c8c12bfe0121e97d97f575483e4",
     "tests/test_corpus.py": "ca93fb12c9a01550ca05bafd0eb62e2ee95af245fa12cc5f9a43222716d7da2c",
     "tests/test_data_freshness.py": "d92ac9b1674f7abdc856b91e6b928cc742955156a7794cc444c24ce6d56e6e0a",
     "tests/test_demo.py": "9d49ad69bcf1124d747fef5c71c0df29c9d2f7ac33aeaeecd339e33e98aab8b0",
@@ -802,7 +802,7 @@
     {
       "original": "tests/test_conformance_cases.py:74",
       "function": "test_conformance_case",
-      "source_sha256": "1fd1be33180132aa5e2dbf9a0d176beed1700eb0c643b0bd807c5b054b7985d4",
+      "source_sha256": "8a89151be734a5d7637588c5db836c99129c6c8c12bfe0121e97d97f575483e4",
       "status": "covered",
       "proofs": [
         "CONF"
@@ -811,7 +811,7 @@
     {
       "original": "tests/test_conformance_cases.py:225",
       "function": "test_cases_are_well_formed",
-      "source_sha256": "1fd1be33180132aa5e2dbf9a0d176beed1700eb0c643b0bd807c5b054b7985d4",
+      "source_sha256": "8a89151be734a5d7637588c5db836c99129c6c8c12bfe0121e97d97f575483e4",
       "status": "covered",
       "proofs": [
         "CONF"
@@ -820,7 +820,7 @@
     {
       "original": "tests/test_conformance_cases.py:392",
       "function": "test_the_resolver_reports_absent_paths",
-      "source_sha256": "1fd1be33180132aa5e2dbf9a0d176beed1700eb0c643b0bd807c5b054b7985d4",
+      "source_sha256": "8a89151be734a5d7637588c5db836c99129c6c8c12bfe0121e97d97f575483e4",
       "status": "adapted",
       "proofs": [
         "CONF"
@@ -3937,7 +3937,7 @@
     {
       "original": "tests/test_conformance_cases.py:241",
       "function": "test_a_case_without_a_valid_basis_or_source_is_rejected",
-      "source_sha256": "1fd1be33180132aa5e2dbf9a0d176beed1700eb0c643b0bd807c5b054b7985d4",
+      "source_sha256": "8a89151be734a5d7637588c5db836c99129c6c8c12bfe0121e97d97f575483e4",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -3946,7 +3946,7 @@
     {
       "original": "tests/test_conformance_cases.py:361",
       "function": "test_authority_cases_reproduce_the_ato_sample",
-      "source_sha256": "1fd1be33180132aa5e2dbf9a0d176beed1700eb0c643b0bd807c5b054b7985d4",
+      "source_sha256": "8a89151be734a5d7637588c5db836c99129c6c8c12bfe0121e97d97f575483e4",
       "status": "covered",
       "proofs": [
         "CONF"
@@ -4683,7 +4683,7 @@
     {
       "original": "tests/test_conformance_cases.py:257",
       "function": "test_fewer_cases_are_self_pinned_and_example_1_is_held",
-      "source_sha256": "1fd1be33180132aa5e2dbf9a0d176beed1700eb0c643b0bd807c5b054b7985d4",
+      "source_sha256": "8a89151be734a5d7637588c5db836c99129c6c8c12bfe0121e97d97f575483e4",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -4692,7 +4692,7 @@
     {
       "original": "tests/test_conformance_cases.py:263",
       "function": "test_a_worked_authority_case_holds_without_the_server",
-      "source_sha256": "1fd1be33180132aa5e2dbf9a0d176beed1700eb0c643b0bd807c5b054b7985d4",
+      "source_sha256": "8a89151be734a5d7637588c5db836c99129c6c8c12bfe0121e97d97f575483e4",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -4701,7 +4701,7 @@
     {
       "original": "tests/test_conformance_cases.py:279",
       "function": "test_a_changed_authority_figure_is_rejected",
-      "source_sha256": "1fd1be33180132aa5e2dbf9a0d176beed1700eb0c643b0bd807c5b054b7985d4",
+      "source_sha256": "8a89151be734a5d7637588c5db836c99129c6c8c12bfe0121e97d97f575483e4",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -4710,7 +4710,7 @@
     {
       "original": "tests/test_conformance_cases.py:291",
       "function": "test_a_supplied_remaining_term_is_the_statutory_one",
-      "source_sha256": "1fd1be33180132aa5e2dbf9a0d176beed1700eb0c643b0bd807c5b054b7985d4",
+      "source_sha256": "8a89151be734a5d7637588c5db836c99129c6c8c12bfe0121e97d97f575483e4",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -4719,7 +4719,7 @@
     {
       "original": "tests/test_conformance_cases.py:295",
       "function": "test_a_term_changed_with_its_figure_is_rejected",
-      "source_sha256": "1fd1be33180132aa5e2dbf9a0d176beed1700eb0c643b0bd807c5b054b7985d4",
+      "source_sha256": "8a89151be734a5d7637588c5db836c99129c6c8c12bfe0121e97d97f575483e4",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -4728,7 +4728,7 @@
     {
       "original": "tests/test_conformance_cases.py:315",
       "function": "test_a_worked_figure_must_be_expected",
-      "source_sha256": "1fd1be33180132aa5e2dbf9a0d176beed1700eb0c643b0bd807c5b054b7985d4",
+      "source_sha256": "8a89151be734a5d7637588c5db836c99129c6c8c12bfe0121e97d97f575483e4",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -4737,7 +4737,7 @@
     {
       "original": "tests/test_conformance_cases.py:323",
       "function": "test_an_empty_expect_is_rejected",
-      "source_sha256": "1fd1be33180132aa5e2dbf9a0d176beed1700eb0c643b0bd807c5b054b7985d4",
+      "source_sha256": "8a89151be734a5d7637588c5db836c99129c6c8c12bfe0121e97d97f575483e4",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -4746,7 +4746,7 @@
     {
       "original": "tests/test_conformance_cases.py:342",
       "function": "test_a_receipt_that_does_not_settle_the_line_has_no_verdict",
-      "source_sha256": "1fd1be33180132aa5e2dbf9a0d176beed1700eb0c643b0bd807c5b054b7985d4",
+      "source_sha256": "8a89151be734a5d7637588c5db836c99129c6c8c12bfe0121e97d97f575483e4",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"
@@ -4755,7 +4755,7 @@
     {
       "original": "tests/test_conformance_cases.py:349",
       "function": "test_an_authority_case_needs_a_citation_and_a_working",
-      "source_sha256": "1fd1be33180132aa5e2dbf9a0d176beed1700eb0c643b0bd807c5b054b7985d4",
+      "source_sha256": "8a89151be734a5d7637588c5db836c99129c6c8c12bfe0121e97d97f575483e4",
       "status": "retained-python-distribution",
       "proofs": [
         "PY"

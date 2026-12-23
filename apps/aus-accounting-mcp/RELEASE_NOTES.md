@@ -1,3 +1,15 @@
+## Unreleased
+
+### Fixed
+
+- `calc_payday_super_deadline`, `review_payday_super_contributions` and
+  `build_payday_super_evidence_pack` no longer give a firm `LATE` or `UNPAID`, a due date
+  or a charge where the due date turns on 28 September, 3 November, 24 December or
+  31 December 2026. SGAA 1992 s 6(1) does not settle whether those days are business days.
+  `due` is null and the row adds `status`, `possible_dues`, `due_date_note` and
+  `unresolved_days`. Recheck any `LATE` or `UNPAID` verdict from 0.17.0 or earlier for the
+  paydays listed in the README.
+
 # v0.17.0
 
 ## Changed

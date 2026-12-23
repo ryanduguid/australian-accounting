@@ -519,15 +519,40 @@ Each `ON_TIME` row in `calc_payday_super_deadline` and
 
 An `UNKNOWN` row that lists `ON_TIME` in `horizon_verdicts` carries both as well,
 because that candidate rests on the same assumption. The output schema requires the
-field in both cases. Branch on `code`. The verdict, `review_exit_code` and every figure
-are the engine's and do not change. No other row carries the field or the caveat.
+field in both cases. Branch on `code`. This limit changes no verdict, `review_exit_code`
+or figure. No other row carries the field or the caveat.
 Grouped review has no aggregate on-time statement, so its qualification is on each row.
+
+### Unresolved holidays
+
+SGAA 1992 s 6(1) does not settle whether 4 days in 2026 are business days: 28 September
+(King's Birthday, WA), 3 November (Melbourne Cup Day, Victoria), and 24 and 31 December
+(evening part-day holidays). The pinned checker 0.2.3 counts all 4 as business days, so
+this server runs it on each reading and withholds what the readings leave open.
+
+Where the due date differs between readings, `due`, `days_late` and every shortfall and
+charge figure are null, and the row adds these fields:
+
+| Field | Meaning |
+|---|---|
+| `status` | `UNRESOLVED`. It describes the due date, not the verdict |
+| `possible_dues` | Each possible due date, earliest first |
+| `due_date_note` | Why no due date is given |
+| `unresolved_days` | Each holiday the date turns on, with its `date`, `name`, `jurisdictions` and `reason` |
+
+The verdict is `UNKNOWN` unless the row is `ON_TIME` or `AT_RISK` on every reading. The
+first caveat gives the date by which the fund must receive the money to be on time on
+every reading. If the row is `LATE` on every reading, a caveat says so.
+
+Where the row's own due date is settled but s 18C(2) item 4 might extend it past one of
+these days, the row keeps `due`, and a caveat names the day the verdict turns on.
 
 ## Payday Super evidence pack
 
 `build_payday_super_evidence_pack` (from v0.2.5) accepts the same `contributions`
 and explicit `as_at` as grouped review. It delegates the assessment and all 4
-artefacts to the checker, apart from the returned-contributions limit below. There are no path arguments, fixture-path lookups,
+artefacts to the checker, apart from [unresolved holidays](#unresolved-holidays) and the
+returned-contributions limit below. There are no path arguments, fixture-path lookups,
 filesystem writes or network calls.
 
 The response includes `files` keyed by `report.csv`, `practitioner-review.md`,
@@ -545,7 +570,8 @@ without the response: `report.csv` in the `caveats` cell of each such row, befor
 checker hashes it; `exceptions.json` as a top-level `verdict_qualification`, also with
 `statement`; and `practitioner-review.md` and `decision-log.md` as a note above their
 first heading, ahead of the status line. These 4 additions come from this server, not
-the checker. Any other pack is exactly what the checker rendered.
+the checker. Any other pack is what the checker rendered from the rows, after any
+unresolved holiday was withheld.
 
 The default `response_detail="full"` includes the pack in both text and structured
 content for client compatibility. Hosts that read `structuredContent.files` can

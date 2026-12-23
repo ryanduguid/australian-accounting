@@ -134,7 +134,7 @@ def assert_unresolved(result: dict, *days: str) -> None:
     assert result["due"] is None
     assert result["status"] == "UNRESOLVED"
     assert len(dues) > 1 and dues == sorted(set(dues))
-    assert result["earliest_possible_due"] == dues[0]
+    assert "earliest_possible_due" not in result
     assert [result[name] for name in FIGURES] == [None] * len(FIGURES)
     if days:
         assert [day["date"] for day in result["unresolved_days"]] == list(days)
@@ -349,12 +349,14 @@ def test_a_settled_row_names_both_dates_where_a_caveat_turns_on_the_holiday():
     # Due 21 September on every reading; 20 business days end on 12 or 13 October.
     result = assess(payday("2026-09-10", **received("2026-09-25")), "2026-10-20")
     assert (result["verdict"], result["due"], result["days_late"]) == ("LATE", "2026-09-21", 4)
-    assert any("(due 2026-10-12 to 2026-10-13)" in caveat for caveat in result["caveats"])
+    assert any(caveat.endswith("(due 2026-10-12 to 2026-10-13, unresolved holiday window)")
+               for caveat in result["caveats"])
 
     # Only the later date reaches this receipt, so the caveat says what it rests on.
     result = assess(payday("2026-09-10", **received("2026-10-13")), "2026-10-20")
     assert (result["verdict"], result["due"], result["days_late"]) == ("LATE", "2026-09-21", 22)
-    assert any(caveat.endswith("(due 2026-10-13) (this depends on unresolved holidays)")
+    assert any(caveat.endswith("(due 2026-10-13) "
+                               "(this depends on whether 2026-09-28 is a public holiday)")
                for caveat in result["caveats"])
 
 
@@ -369,5 +371,86 @@ def test_a_settled_date_that_item_4_might_extend_past_an_unresolved_day_is_unkno
     assert rows[1]["due"] == "2026-12-08"
     assert [rows[1][name] for name in FIGURES] == [None] * len(FIGURES)
     assert any("extend this deadline to 2026-12-29" in caveat
-               and caveat.endswith("(this depends on unresolved holidays)")
+               and caveat.endswith("(this depends on whether 2026-12-24 is a public holiday)")
                for caveat in rows[1]["caveats"])
+
+
+def test_a_row_late_on_every_reading_says_so_and_keeps_the_first_contribution_hint():
+    late_anyway = "on the facts supplied this row is LATE on every reading"
+    result = assess(payday("2026-12-21", **received("2027-01-15")), "2027-02-01")
+    assert (result["verdict"], result["horizon_verdicts"]) == ("UNKNOWN", ["LATE", "LATE"])
+    assert_unresolved(result)
+    assert any(caveat.startswith(late_anyway) for caveat in result["caveats"])
+    assert any("set first_contribution_to_fund=yes and the line becomes on time "
+               "(due 2027-01-21 to 2027-01-25, unresolved holiday window)" in caveat
+               for caveat in result["caveats"])
+
+    between = assess(payday("2026-12-21", **received("2027-01-05")), "2027-02-01")
+    unpaid = assess(payday("2026-12-21"), "2027-02-01")
+    for row in (between, unpaid):
+        assert not any(late_anyway in caveat for caveat in row["caveats"])
+
+
+HALF = dict(remitted_amount="60.00", matched_amount="60.00")
+
+
+@pytest.mark.parametrize("facts", [
+    {}, received("2027-01-04") | HALF, received("2026-12-10") | HALF, received("2027-01-08"),
+])
+def test_a_deadline_that_may_have_passed_is_not_called_open(facts):
+    row = payday("2026-12-21", **facts)
+    open_text = "the deadline has not passed"
+    may_have_passed = "the deadline (2027-01-04 to 2027-01-06) may already have passed"
+    for as_at in ("2027-01-05", "2027-01-06"):
+        between = assess(row, as_at)
+        assert between["horizon_verdicts"] == ["UNPAID", "NOT_YET_DUE"]
+        assert any(caveat.endswith(may_have_passed) for caveat in between["caveats"])
+        assert open_text not in " ".join(between["caveats"])
+
+    on_the_first_date = " ".join(assess(row, "2027-01-04")["caveats"])
+    assert open_text in on_the_first_date and may_have_passed not in on_the_first_date
+
+
+@pytest.mark.parametrize(("as_at", "possible"), [("2026-10-08", True), ("2026-10-07", False)])
+def test_unpaid_is_named_where_a_receipt_between_the_dates_has_no_amount(as_at, possible):
+    row = payday("2026-09-04", received="2026-10-07") | {"first_to_fund": True}
+    result = assess(row, as_at)
+    assert (result["verdict"], result["horizon_verdicts"]) == ("UNKNOWN", ["LATE", "ON_TIME"])
+    assert result["possible_dues"] == ["2026-10-06", "2026-10-07"]
+    assert possible is any(
+        caveat.startswith("UNPAID is also possible") for caveat in result["caveats"])
+
+
+def test_a_part_paid_row_not_yet_due_on_any_reading_lists_no_candidates():
+    rows = review([
+        payday("2026-12-01", received="2027-01-05") | {"first_to_fund": True},
+        payday("2026-12-16", received="2026-12-17", matched_amount="60.00"),
+    ], "2026-12-21")
+    assert (rows[1]["verdict"], rows[1]["horizon_verdicts"]) == ("UNKNOWN", None)
+    assert rows[1]["possible_dues"] == ["2026-12-29", "2026-12-30"]
+
+
+@pytest.mark.parametrize(("qe_day", "asked", "not_asked"), [
+    ("2026-09-21", "a statewide holiday replaced locally", "an evening part-day holiday"),
+    ("2026-12-21", "an evening part-day holiday", "a statewide holiday replaced locally"),
+])
+def test_the_first_caveat_gives_only_the_question_the_row_turns_on(qe_day, asked, not_asked):
+    result = assess(payday(qe_day), qe_day)
+    caveat, dues = result["caveats"][0], result["possible_dues"]
+    assert asked in caveat and not_asked not in caveat
+    assert "aus-accounting-mcp withheld the due date and any charge" in caveat
+    assert "on its own counts each such day as a business day" in caveat
+    assert f"after {dues[0]} and by {dues[-1]}, the verdict turns on that reading" in caveat
+
+
+def test_the_schema_prompt_and_coverage_explain_an_open_due_date():
+    schemas = {tool.name: tool.output_schema for tool in asyncio.run(mcp.list_tools())}
+    for name in (SINGLE, GROUP):
+        text = json.dumps(schemas[name])
+        for added in ("status", "possible_dues", "due_date_note", "unresolved_days"):
+            assert f'"{added}": {{' in text
+        assert "or when status is UNRESOLVED (read possible_dues)" in text
+    prompt = asyncio.run(mcp.get_prompt("review_payday_super_contribution", {}))
+    assert "If due is null and status is UNRESOLVED, report possible_dues" in str(prompt)
+    coverage = asyncio.run(mcp.read_resource("aus-accounting://payday-coverage"))
+    assert "2026-09-28, 2026-11-03, 2026-12-24, 2026-12-31" in str(coverage)

@@ -921,7 +921,8 @@ def build_payday_super_evidence_pack(
 ) -> Annotated[CallToolResult, PaydayEvidencePack]:
     """Return report.csv, practitioner-review.md, exceptions.json and decision-log.md.
 
-    The engine owns all assessment and rendering. Returns UTF-8 file contents in
+    The engine assesses and renders; this server withholds what an unresolved 2026
+    holiday leaves open. Returns UTF-8 file contents in
     memory, with no file reads or writes for caller-supplied paths. Missing receipt
     evidence remains missing; all non-ON_TIME rows require human review. Returned
     contributions are not assessed: a row's returned_by_fund refuses the pack, and
@@ -1783,7 +1784,8 @@ def review_payday_super_contribution_prompt(as_at: str | None = None) -> str:
         "Establish sg_amount separately; this tool does not calculate entitlement.\n\n"
         "Report the verdict, the deadline and the pathway with the caveats attached, "
         "and treat the experimental SG-charge figures as exposure flags, not an ATO "
-        "assessment. Say so if the facts leave the verdict UNKNOWN."
+        "assessment. If due is null and status is UNRESOLVED, report possible_dues and "
+        "the first caveat. Say so if the facts leave the verdict UNKNOWN."
     )
 
 

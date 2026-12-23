@@ -331,10 +331,10 @@ record the expected output, limitations and asset source.
 
 ## Conformance cases
 
-[`conformance/cases.json`](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/conformance/cases.json) holds 32 calls. Fifteen PAYG
+[`conformance/cases.json`](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/conformance/cases.json) holds 33 calls. Fifteen PAYG
 withholding cases take their expected amounts from the ATO's published Schedule 1
 sample data, and 11 Payday Super and Division 7A cases take theirs from an ATO
-example or a section worked by hand (`basis: authority`). Six cases, including those
+example or a section worked by hand (`basis: authority`). Seven cases, including those
 it leaves `UNKNOWN` or refuses, pin this server's own results, each with its reason
 (`basis: self-pinned`). Another implementation can replay them; see
 [conformance/README.md](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/conformance/README.md).
