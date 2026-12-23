@@ -11,7 +11,7 @@
 //!
 //! ```sh
 //! cargo run --release --example acnc_register -- \
-//!   --last-modified 2026-11-22T17:39:55 --sha256 "$(sha256sum datadotgov_main.csv | cut -c1-64)" \
+//!   --last-modified 2026-12-21T00:38:57 --sha256 "$(sha256sum datadotgov_main.csv | cut -c1-64)" \
 //!   < datadotgov_main.csv > data/acnc-register.jsonl.new &&
 //!   mv data/acnc-register.jsonl.new data/acnc-register.jsonl
 //! ```

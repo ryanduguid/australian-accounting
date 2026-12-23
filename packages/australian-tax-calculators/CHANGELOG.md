@@ -27,9 +27,16 @@
   couple, not $1,190.20 and $897.20. The remote area allowance test of
   s 1064-H1(aa)(ii) compares with the rate without the election, the energy
   supplement included, even where both are true.
+- `charity-check` answers for check dates from 21 December 2026 to 21 January
+  2027. Its copy of the ACNC Register of Australian charities is now that of
+  21 December 2026, with 65,356 charities; the copy of 22 November 2026 refused
+  every check date after 23 December 2026. A check date before 21 December
+  2026 is refused with `charity_check.as_at_before_snapshot`.
 
 ### Changed
 
+- Each release stops if the copy of the ACNC register would stop answering
+  within 14 days.
 - `age-pension` works an s 1061VA election on days before 20 September 2026,
   which it refused, as the earlier minimum pension supplement amounts are now
   held.
