@@ -22,8 +22,8 @@ only the crate directories named, so each crate can be its own job.
 `uv sync` creates one `.venv` at the root and installs the Python components into it
 as editable workspace members. Australian Tax Calculators, Division 7A Loan
 Review, ATO Benchmark Compare, Payday Super Checker and GST Review are Rust crates;
-until the MCP server links them, the workspace installs their last Python
-releases, 0.2.0, 0.3.2, 0.2.2, 0.2.3 and 0.1.0, from PyPI.
+until the MCP server links them, the workspace installs the last Python
+releases of the last 4, 0.3.2, 0.2.2, 0.2.3 and 0.1.0, from PyPI.
 
 `just` is optional tooling; install it with `uv tool install rust-just`. The recipes
 are `setup`, `lint`, `typecheck`, `test` and `check` (the last 3 together). Each
@@ -283,17 +283,23 @@ checks the verdict and due date its **Output:** line states, then the exit 2 it
 promises without `--confirm-remittance-only`. It runs on README changes, pushes to
 `main` that change the README, manual runs and weekly, so a moved CSV or a pinned
 release that stops matching the README surfaces without a README edit.
+Its `server` job runs `.github/ci/check_server_command.py` on x86-64 Windows and Linux, macOS
+and ARM Linux. The README's MCP server command must resolve from wheels on 6 platforms and
+complete a `payg_withholding` worksheet over stdio, or name the missing executable where PyPI
+has no calculators wheel. A wheel built from the checkout must do the same through `uvx` and
+`uv tool install`. It also runs when the MCP application's `pyproject.toml` or tax adapter
+changes.
 
 `calculators-install.yml` runs the one-command install of the
 `australian-tax-calculators` release that its README's Install section gives (the
-MCP README must give the same commands) on Linux and Windows, with no GitHub
-sign-in, through `.github/ci/check_calculators_install.sh` and `.ps1`: the installed
+MCP application's `CONTRIBUTING.md` must give the same commands) on Linux and Windows,
+with no GitHub sign-in, through `.github/ci/check_calculators_install.sh` and `.ps1`: the installed
 executable must report the tag's version, and the same command with the archive or
 `SHA256SUMS` altered in transit must refuse and install nothing. It runs when those
-READMEs, scripts or the workflow change, on pushes to `main` that change them,
+documents, scripts or the workflow change, on pushes to `main` that change them,
 manually and weekly. It is not a required check and publishes nothing. Both
 checkers name the reviewed release-policy commit and refuse a README pinned to
-another, so a new installer pin changes both READMEs and both checkers.
+another, so a new installer pin changes both documents and both checkers.
 
 The existing [joined example driver](https://github.com/ryanduguid/accounting-review-pipeline/blob/3dcb5304f4c67c01de98b34638999b5f274d1810/packages/monthly-close-control-plane/docs/utility-workflows.md)
 checks both fabricated thirteen-week cash scenarios and retains REVIEW findings.

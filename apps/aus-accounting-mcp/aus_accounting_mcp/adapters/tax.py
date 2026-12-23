@@ -5,11 +5,14 @@
 """Validate worksheet facts and delegate all arithmetic to the calculators executable.
 
 The australian-tax-calculators binary is the absolute path in
-AUS_TAX_CALCULATORS_BIN, else the first in PATH's absolute folders. It is run only
-when its SHA-256 is that of a released executable or the one the operator names in
-AUS_TAX_CALCULATORS_SHA256 for a source build, and used only when `--version` names
-exactly the release this server was tested against. Without it the tax worksheets
-refuse with an install message and every other tool still works.
+AUS_TAX_CALCULATORS_BIN, else the one in the running interpreter's scripts folder,
+where installing this server puts it, else the first in PATH's absolute folders. It
+is run only when its SHA-256 is that of a released executable, the one pip or uv
+recorded when it installed the calculators beside this server, or the one the operator
+names in AUS_TAX_CALCULATORS_SHA256 for a source build. It is used only when
+`--version` names the release this server was tested against or a later patch of it.
+Without it the tax worksheets refuse with an install message and every other tool
+still works.
 """
 
 import hashlib
@@ -19,10 +22,13 @@ import re
 import shutil
 import stat
 import subprocess
+import sysconfig
 import tempfile
+from base64 import urlsafe_b64encode
 from collections.abc import Iterator
 from contextlib import contextmanager
 from decimal import Decimal, InvalidOperation
+from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 from time import sleep
 from typing import Any
@@ -33,14 +39,17 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..errors import InputError
 
 CALCULATORS = "australian-tax-calculators"
-#: The only calculators release this server accepts.
+#: The oldest calculators release this server accepts. It also accepts later patches of
+#: the same minor release. pyproject.toml's requirement states the same range.
 CALCULATORS_VERSION = "2.3.1"
 #: The release-policy commit whose release-binary.yml signed that release, as its
 #: attestations record it. Change it with CALCULATORS_VERSION, not with the
 #: calculators workflow's pin: a release keeps the signer it was cut with.
 CALCULATORS_SIGNER = "3c9de7be918bc9a37b90a9c2a16d028c4402bacf"
 #: SHA-256 of the executables in that release's x86_64 Linux and Windows archives,
-#: whose own digests its SHA256SUMS lists. Change them with CALCULATORS_VERSION.
+#: whose own digests its SHA256SUMS lists. Change them with CALCULATORS_VERSION. They
+#: admit a copy downloaded from that release; one that pip or uv installed is held to
+#: the digest in its wheel's RECORD instead, so a later patch needs no entry here.
 RELEASED_DIGESTS = frozenset({
     "16a9b429de6cbd0de169c6c1a1de95cabd73ebfa4651d7a112ed13232692b2d2",  # linux-musl
     "f64a8ce306097c7ec51ce429afe945f6b75501be2e1bad2e9a564513f9e98871",  # windows-msvc
@@ -48,12 +57,13 @@ RELEASED_DIGESTS = frozenset({
 BINARY_VARIABLE = "AUS_TAX_CALCULATORS_BIN"
 DIGEST_VARIABLE = "AUS_TAX_CALCULATORS_SHA256"
 INSTALL = (
-    f"The tax worksheets need the {CALCULATORS} {CALCULATORS_VERSION} executable from "
+    f"The tax worksheets need the {CALCULATORS} executable, {CALCULATORS_VERSION} or a "
+    "later patch of it. On x86-64 Windows and Linux, installing this server with uv or "
+    "pip installs it. On other platforms build it from "
     "https://github.com/ryanduguid/australian-accounting/releases/tag/"
-    f"{CALCULATORS}/v{CALCULATORS_VERSION}, verified as that release describes, on PATH "
-    f"or at the absolute path in {BINARY_VARIABLE}; for one built from source, also its "
-    f"SHA-256 in {DIGEST_VARIABLE}. Tell the user; retrying will not help until it is "
-    "installed. The other tools work without it."
+    f"{CALCULATORS}/v{CALCULATORS_VERSION}, put it on PATH or give its absolute path in "
+    f"{BINARY_VARIABLE}, and give its SHA-256 in {DIGEST_VARIABLE}. Tell the user; "
+    "retrying will not help until it is installed. The other tools work without it."
 )
 # A worksheet answers in milliseconds; this bounds a hung or wrong executable.
 TIMEOUT_SECONDS = 60
@@ -70,14 +80,17 @@ COPY_CHUNK_BYTES = 1024 * 1024
 
 
 class CalculatorsUnavailable(ToolError):
-    """The pinned calculators executable is missing, another version or broken."""
+    """An accepted calculators executable is missing, another version or broken."""
 
 
 def _executable() -> str | None:
-    """An absolute path: the operator's AUS_TAX_CALCULATORS_BIN, else PATH's first match.
+    """An absolute path: the operator's AUS_TAX_CALCULATORS_BIN, else the first match in
+    the interpreter's scripts folder, then PATH.
 
-    Never the working directory: shutil.which and Windows' own search try it first,
-    so only PATH's absolute folders are searched, each by an absolute name.
+    `uv tool install` and a virtual environment that is not activated leave the
+    scripts folder off PATH. Never the working directory: shutil.which and Windows'
+    own search try it first, so only absolute folders are searched, each by an
+    absolute name.
     """
     named = os.environ.get(BINARY_VARIABLE)
     if named:
@@ -85,7 +98,7 @@ def _executable() -> str | None:
             raise CalculatorsUnavailable(
                 f"{BINARY_VARIABLE} must be an absolute path, not {named!r}. {INSTALL}")
         return named
-    for folder in os.environ.get("PATH", "").split(os.pathsep):
+    for folder in (sysconfig.get_path("scripts"), *os.environ.get("PATH", "").split(os.pathsep)):
         if os.path.isabs(folder) and (found := shutil.which(os.path.join(folder, CALCULATORS))):
             return found
     return None
@@ -155,6 +168,21 @@ def _staging_directory() -> Iterator[Path]:
             directory.cleanup()
 
 
+def _recorded_at_install(digest: str) -> bool:
+    """Whether pip or uv recorded this SHA-256 when it installed the calculators here.
+
+    The installer checks the wheel against its RECORD, which lists the executable's
+    digest, so a changed executable fails. Whoever can rewrite RECORD can rewrite this
+    server too, so the record is as trustworthy as the code reading it.
+    """
+    try:
+        files = distribution(CALCULATORS).files
+    except PackageNotFoundError:
+        return False
+    recorded = urlsafe_b64encode(bytes.fromhex(digest)).decode().rstrip("=")
+    return any(file.hash is not None and file.hash.value == recorded for file in files or ())
+
+
 @contextmanager
 def _trusted(binary: str) -> Iterator[Path]:
     """Keep the digest-verified copy alive for the duration of its use."""
@@ -168,11 +196,12 @@ def _trusted(binary: str) -> Iterator[Path]:
             suffix = ".exe" if os.name == "nt" else ""
             staged = folder / f"{CALCULATORS}{suffix}"
             digest = _copy_executable(binary, staged)
-            if digest not in RELEASED_DIGESTS and digest != named:
+            if (digest not in RELEASED_DIGESTS and digest != named
+                    and not _recorded_at_install(digest)):
                 raise CalculatorsUnavailable(
                     f"{binary} has SHA-256 {digest}, which is neither a {CALCULATORS} "
-                    f"{CALCULATORS_VERSION} release executable nor named in {DIGEST_VARIABLE}. "
-                    f"{INSTALL}")
+                    f"{CALCULATORS_VERSION} release executable, the one installed with this "
+                    f"server nor named in {DIGEST_VARIABLE}. {INSTALL}")
             staged.chmod(0o700)
             yield staged
     except OSError as exc:
@@ -193,6 +222,15 @@ def reported_version() -> str | None:
     return version if reply.returncode == 0 and name == CALCULATORS and version else None
 
 
+def _accepts(version: str) -> bool:
+    """Whether this is CALCULATORS_VERSION or a later patch of the same minor release."""
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        return False
+    major, minor, patch = map(int, version.split("."))
+    own_major, own_minor, own_patch = map(int, CALCULATORS_VERSION.split("."))
+    return (major, minor) == (own_major, own_minor) and patch >= own_patch
+
+
 @contextmanager
 def _binary() -> Iterator[tuple[str, Path]]:
     binary = _executable()
@@ -200,10 +238,12 @@ def _binary() -> Iterator[tuple[str, Path]]:
         raise CalculatorsUnavailable(f"No {CALCULATORS} executable was found. {INSTALL}")
     with _trusted(binary) as staged:
         reply = _run(staged, binary, ["--version"])
-        if reply.returncode != 0 or reply.stdout != f"{CALCULATORS} {CALCULATORS_VERSION}\n":
+        name, _, version = reply.stdout.partition(" ")
+        if (reply.returncode != 0 or name != CALCULATORS
+                or not _accepts(version.removesuffix("\n"))):
             raise CalculatorsUnavailable(
                 f"{binary} --version answered {reply.stdout.strip()!r}, not "
-                f"'{CALCULATORS} {CALCULATORS_VERSION}'. {INSTALL}"
+                f"{CALCULATORS} {CALCULATORS_VERSION} or a later patch of it. {INSTALL}"
             )
         yield binary, staged
 

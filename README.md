@@ -32,10 +32,10 @@
 </div>
 
 ```bash
-claude mcp add --scope user aus-accounting -- uvx --from 'aus-accounting-mcp==0.17.0' aus-accounting-mcp
+claude mcp add --scope user aus-accounting -- uvx --from 'aus-accounting-mcp==0.17.0' --with "australian-tax-calculators==2.3.0; platform_machine == 'AMD64' or (platform_machine == 'x86_64' and sys_platform == 'linux')" aus-accounting-mcp
 ```
 
-That connects Claude Code. It needs Python 3.14+ and [uv](https://docs.astral.sh/uv/), and no API key. The tax worksheets also need the [australian-tax-calculators 2.3.0 executable](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.0) on `PATH` ([how](apps/aus-accounting-mcp/README.md#install)); every other tool works without it. For Claude Desktop, download the `.mcpb` file from the [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true) and open it with Claude Desktop. These installs run locally. For ChatGPT and Claude.ai, use the [hosted connector](tools/aus-accounting-connector/README.md#deployment-status) at https://duguid.com.au/mcp over Streamable HTTP. It offers 8 tools. Use only public or fictional data, and never send client records or identifying numbers. [Other clients](apps/aus-accounting-mcp/README.md#client-integration).
+That connects Claude Code. It needs Python 3.14+ and [uv](https://docs.astral.sh/uv/), and no API key. On x86-64 Windows and Linux it also installs the program that runs the tax worksheets. On macOS and ARM the worksheets refuse until you [add that program yourself](apps/aus-accounting-mcp/README.md#install); every other tool works. For Claude Desktop, download the `.mcpb` file from the [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true) and open it with Claude Desktop. These installs run locally. For ChatGPT and Claude.ai, use the [hosted connector](tools/aus-accounting-connector/README.md#deployment-status) at https://duguid.com.au/mcp over Streamable HTTP. It offers 8 tools. Use only public or fictional data, and never send client records or identifying numbers. [Other clients](apps/aus-accounting-mcp/README.md#client-integration).
 
 Australian Accounting is a set of local tax and payroll calculation engines and an
 MCP server for Australian accountants and bookkeepers, and the developers who build

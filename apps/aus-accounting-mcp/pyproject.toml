@@ -49,6 +49,12 @@ dependencies = [
     "div7a-loan-review==0.3.2",
     "gst-review==0.1.0",
     "lodgment-calendar==0.2.0",
+    # The tax worksheets' executable. PyPI holds no source distribution and wheels
+    # for these 2 platforms only (Linux with glibc or musl), so an unmarked
+    # requirement would stop the install everywhere else. A range, so that a patch
+    # release reaches users without a server release; its floor is
+    # CALCULATORS_VERSION in adapters/tax.py.
+    "australian-tax-calculators>=2.3.1,<2.4; (sys_platform == 'win32' and platform_machine == 'AMD64') or (sys_platform == 'linux' and platform_machine == 'x86_64')",
 ]
 
 [project.optional-dependencies]

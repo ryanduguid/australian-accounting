@@ -77,21 +77,21 @@ The listing identifies the distribution; it does not prove a client's installed 
 Requires Python 3.14+ and [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uvx --from 'aus-accounting-mcp==0.17.0' aus-accounting-mcp
+uvx --from 'aus-accounting-mcp==0.17.0' --with "australian-tax-calculators==2.3.0; platform_machine == 'AMD64' or (platform_machine == 'x86_64' and sys_platform == 'linux')" aus-accounting-mcp
 ```
 
 This selects the [0.17.0 release](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v0.17.0).
 The source checkout may be ahead of the published release. The pin selects the
 server version; it does not lock every transitive dependency.
 
-Tax worksheets need a second program beside server 0.17.0:
-[Australian Tax Calculators](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.0),
-at version 2.3.0 exactly. The command above does not install it. On x86-64 Windows or
-Linux, this command runs the server with it:
+The `--with` part adds the program that runs the tax worksheets,
+[Australian Tax Calculators](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.0)
+2.3.0, on x86-64 Windows and Linux. Server 0.17.0 accepts that version only. Later server
+releases install it themselves, so leave out `--with`. They also work with
+`uv tool install`, which cannot give server 0.17.0 the program.
 
-```bash
-uvx --from 'aus-accounting-mcp==0.17.0' --with 'australian-tax-calculators==2.3.0' aus-accounting-mcp
-```
+PyPI holds no calculators for macOS or ARM. The same command starts the server there and
+every other tool works, but the tax worksheets refuse and name the missing executable.
 
 On macOS or Linux, Homebrew builds the server with its own copy of the calculators:
 
@@ -103,37 +103,14 @@ Since version 6.0.0, Homebrew trusts only the formulae you name in full. The ser
 formula builds with the calculators formula, so name both. Then set your MCP client to run
 `aus-accounting-mcp`. See the [tap's README](https://github.com/ryanduguid/homebrew-tap#install).
 
-You can instead run `pip install australian-tax-calculators==2.3.0` on x86-64 Linux or
-Windows and make sure the executable is on `PATH` for the MCP client. `uv tool install`
-with the same `--with` option does not put it there. Keep calculators 2.2.0 with server 0.16.0,
-2.1.3 with server 0.15.1, 2.1.1 with server 0.15.0 and 2.0.0 with server 0.14.2.
+To run another copy of the calculators, such as one built from
+[source](https://github.com/ryanduguid/australian-accounting/tree/main/packages/australian-tax-calculators),
+put it in a folder on `PATH` or give its absolute path in `AUS_TAX_CALCULATORS_BIN`. The
+server runs it only if its SHA-256 is that of a released executable; for one you built,
+set `AUS_TAX_CALCULATORS_SHA256` to its SHA-256. The
+[contributor guide](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/CONTRIBUTING.md#calculators-for-a-source-checkout)
+covers a source checkout and earlier server versions.
 
-**Source checkout only.** The next 2 commands install calculators 2.3.1, which the
-published 0.17.0 server refuses. On x86_64 Linux, the installer downloads 2.3.1
-from the [australian-tax-calculators/v2.3.1 release](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.1),
-verifies it and adds its folder to `PATH`:
-
-```sh
-curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.3.1 --modify-path
-```
-
-In PowerShell on x86_64 Windows:
-
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.3.1 -ModifyPath
-```
-
-Both need the [GitHub CLI](https://cli.github.com/), with no sign-in, and install nothing
-unless the release's provenance and `SHA256SUMS` check out; the
-[calculators README](https://github.com/ryanduguid/australian-accounting/tree/main/packages/australian-tax-calculators#install) says
-what they check and where the executable goes. Restart your MCP client afterwards so it
-sees the new `PATH`. On Linux, a client started from a desktop menu does not read the
-shell startup file that sets it: give that client `AUS_TAX_CALCULATORS_BIN`, the
-executable's path in the folder the installer names. Other platforms build it from
-[source](https://github.com/ryanduguid/australian-accounting/tree/main/packages/australian-tax-calculators).
-You can instead put the executable in a folder on `PATH` yourself or give its absolute
-path in `AUS_TAX_CALCULATORS_BIN`. The server runs it only if its SHA-256 is that of a
-released executable; for one you built, set `AUS_TAX_CALCULATORS_SHA256` to its SHA-256.
 The server SHA-256 checks a private temporary copy and runs that copy for the version
 check and worksheet command. The server account's temporary folder must allow it to run
 executables. Without a usable executable the tax worksheets give an install message and
@@ -171,23 +148,22 @@ Copy Config File Path names):
   "mcpServers": {
     "aus-accounting": {
       "command": "uvx",
-      "args": ["--from", "aus-accounting-mcp==0.17.0", "aus-accounting-mcp"]
+      "args": [
+        "--from", "aus-accounting-mcp==0.17.0",
+        "--with", "australian-tax-calculators==2.3.0; platform_machine == 'AMD64' or (platform_machine == 'x86_64' and sys_platform == 'linux')",
+        "aus-accounting-mcp"
+      ]
     }
   }
 }
 ```
 
-These settings start the server without the tax worksheets. To include them on x86-64
-Windows or Linux, add `"--with", "australian-tax-calculators==2.3.0"` before the last item
-in `args`. In the terminal commands below, add
-`--with 'australian-tax-calculators==2.3.0'` before the last word.
-
-[Add to Cursor](https://cursor.com/en/install-mcp?name=aus-accounting&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJhdXMtYWNjb3VudGluZy1tY3A9PTAuMTcuMCIsImF1cy1hY2NvdW50aW5nLW1jcCJdfQ==),
+[Add to Cursor](https://cursor.com/en/install-mcp?name=aus-accounting&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJhdXMtYWNjb3VudGluZy1tY3A9PTAuMTcuMCIsIi0td2l0aCIsImF1c3RyYWxpYW4tdGF4LWNhbGN1bGF0b3JzPT0yLjMuMDsgcGxhdGZvcm1fbWFjaGluZSA9PSAnQU1ENjQnIG9yIChwbGF0Zm9ybV9tYWNoaW5lID09ICd4ODZfNjQnIGFuZCBzeXNfcGxhdGZvcm0gPT0gJ2xpbnV4JykiLCJhdXMtYWNjb3VudGluZy1tY3AiXX0=),
 or from a terminal:
 
 ```bash
-claude mcp add --scope user aus-accounting -- uvx --from 'aus-accounting-mcp==0.17.0' aus-accounting-mcp
-codex mcp add aus-accounting -- uvx --from 'aus-accounting-mcp==0.17.0' aus-accounting-mcp
+claude mcp add --scope user aus-accounting -- uvx --from 'aus-accounting-mcp==0.17.0' --with "australian-tax-calculators==2.3.0; platform_machine == 'AMD64' or (platform_machine == 'x86_64' and sys_platform == 'linux')" aus-accounting-mcp
+codex mcp add aus-accounting -- uvx --from 'aus-accounting-mcp==0.17.0' --with "australian-tax-calculators==2.3.0; platform_machine == 'AMD64' or (platform_machine == 'x86_64' and sys_platform == 'linux')" aus-accounting-mcp
 ```
 
 The [client setup guide](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/docs/REFERENCE.md#client-setup)

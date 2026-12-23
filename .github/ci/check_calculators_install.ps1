@@ -7,7 +7,7 @@
 # executable that answers --version with the tag's version. Then runs it twice
 # more with Invoke-WebRequest altering one download, the archive or its
 # SHA256SUMS digest, as a tampered mirror would: each must refuse and install
-# nothing. The MCP README must give the same command.
+# nothing. The MCP CONTRIBUTING.md must give the same command.
 #
 # usage: pwsh -File .github/ci/check_calculators_install.ps1
 $ErrorActionPreference = 'Stop'
@@ -22,8 +22,8 @@ if ($found.Count -ne 1) {
     throw "$readme gives $($found.Count) Windows install commands pinned to release-policy $pin, not 1"
 }
 $command = $found[0]
-if (@(Get-Content -LiteralPath 'apps/aus-accounting-mcp/README.md' | Where-Object { $_ -ceq $command }).Count -ne 1) {
-    throw "apps/aus-accounting-mcp/README.md does not give $readme's Windows install command"
+if (@(Get-Content -LiteralPath 'apps/aus-accounting-mcp/CONTRIBUTING.md' | Where-Object { $_ -ceq $command }).Count -ne 1) {
+    throw "apps/aus-accounting-mcp/CONTRIBUTING.md does not give $readme's Windows install command"
 }
 $version = ([regex]::Match($command, $pattern)).Groups['version'].Value
 
