@@ -18,6 +18,10 @@ pub(super) const SUBITEMS: [&str; 12] = [
     "1.1", "1.2", "1.5", "1.6", "1.10", "1.11", "1.15", "1.16", "2", "3.1", "3.2", "3.10",
 ];
 
+/// The draught beer subitems, whose rates s 6L freezes until the August 2027
+/// indexation.
+pub(super) const DRAUGHT: [&str; 3] = ["1.2", "1.6", "1.11"];
+
 /// One notice's rates and the days they apply to here.
 pub(super) struct Period {
     pub(super) from: i64,
@@ -29,6 +33,9 @@ pub(super) struct Period {
 pub(super) struct Rates {
     pub(super) read: String,
     pub(super) periods: Vec<Period>,
+    /// The days after the last period on which s 6L holds the [`DRAUGHT`]
+    /// rates, and only those, at the last period's.
+    draught: Option<Period>,
 }
 
 pub(super) fn rates() -> &'static Rates {
@@ -69,14 +76,41 @@ fn parse_rates(text: &str) -> Rates {
         .as_str()
         .expect("read date")
         .to_string();
-    Rates { read, periods }
+    let draught = data.get("draught_freeze").map(|freeze| {
+        let last = periods.last().expect("a period");
+        assert_eq!(freeze["subitems"], json!(DRAUGHT));
+        let (from, to) = (day(&freeze["from"]), day(&freeze["to"]));
+        assert!(last.to + 1 == from && from <= to, "{from}: contiguous");
+        Period {
+            from,
+            to,
+            notice: last.notice.clone(),
+            rates: last.rates.clone(),
+        }
+    });
+    Rates {
+        read,
+        periods,
+        draught,
+    }
 }
 
-/// The period whose rates apply on `day`, which lies in the held range.
+/// The last day a rate is held for `subitem`.
+pub(super) fn held_to(subitem: &str) -> i64 {
+    let all = rates();
+    match &all.draught {
+        Some(draught) if DRAUGHT.contains(&subitem) => draught.to,
+        _ => all.periods.last().expect("a period").to,
+    }
+}
+
+/// The period whose rates apply on `day`, no later than the subitem's
+/// [`held_to`].
 pub(super) fn period_on(day: i64) -> &'static Period {
     rates()
         .periods
         .iter()
+        .chain(&rates().draught)
         .find(|p| p.from <= day && day <= p.to)
         .expect("a day in the held range")
 }

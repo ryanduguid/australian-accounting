@@ -73,7 +73,7 @@ fn vacant_residential_land_tax_rises_with_each_liable_year() {
     ] {
         let changes =
             json!({"liable_previous_tax_year": previous, "liable_tax_year_before": before});
-        for year in ["2025", "2026"] {
+        for year in ["2025", "2026", "2027"] {
             let input = with(vacant(), changes.clone());
             let result = run(&with(input, json!({"year": year})));
             assert_eq!(amount(&result, "vrlt"), want);
@@ -214,6 +214,41 @@ fn windfall_gains_tax_aggregates_titles_and_ignores_falls() {
     assert_eq!(amount(&run(&wgt(&hundred)), "total"), "300000.00");
 }
 
+/// The State Revenue Office's current rates apply to the 2027 tax year: each
+/// tax gives 2026's amounts, and 2027 is 1 January to 31 December.
+#[test]
+fn the_2027_tax_year_has_the_2026_rates() {
+    let undeveloped = with(
+        vacant(),
+        json!({"residential_land": "undeveloped", "new_residential_concession": null,
+               "liable_previous_tax_year": null, "liable_tax_year_before": null}),
+    );
+    let cases = [
+        (undeveloped, "8000.00"),
+        (wgt(&[("900000", "1300000")]), "187500.00"),
+        (wgt(&[("900000", "1500000")]), "300000.00"),
+        (
+            json!({"tax": "commercial_industrial", "entry_date": "2024-07-01",
+                   "scope_confirmed": true}),
+            "0.00",
+        ),
+    ];
+    for (input, want) in cases {
+        for year in ["2026", "2027"] {
+            let result = run(&with(input.clone(), json!({"year": year})));
+            assert_eq!(amount(&result, "total"), want, "{year} {input}");
+            assert_eq!(result["period"], year);
+        }
+    }
+    let periods = api::evaluate("periods", &json!({"kind": "vic_property_taxes"})).unwrap();
+    for (i, year) in ["2025", "2026", "2027"].iter().enumerate() {
+        assert_eq!(periods[i]["id"], *year);
+        assert_eq!(periods[i]["basis"], "calendar year");
+        assert_eq!(periods[i]["start"], format!("{year}-01-01"));
+        assert_eq!(periods[i]["end"], format!("{year}-12-31"));
+    }
+}
+
 fn refused(cases: &[(Value, Value, &str)]) {
     for (base, changes, want) in cases {
         let input = with(base.clone(), changes.clone());
@@ -229,7 +264,7 @@ fn refuses_other_taxes_years_and_land() {
             json!({"tax": "land"}),
             "vic_property_taxes.tax_invalid",
         ),
-        (vacant(), json!({"year": "2027"}), "period.unsupported"),
+        (vacant(), json!({"year": "2028"}), "period.unsupported"),
         (vacant(), json!({"year": "2024"}), "period.unsupported"),
         (
             vacant(),

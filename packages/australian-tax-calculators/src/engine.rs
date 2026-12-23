@@ -7871,6 +7871,17 @@ pub fn periods(kind: &str) -> Value {
             }));
             continue;
         }
+        // Victorian and New South Wales land taxes are for a calendar year.
+        if year.len() == 4 {
+            out.push(json!({
+                "id": year,
+                "basis": "calendar year",
+                "start": format!("{year}-01-01"),
+                "end": format!("{year}-12-31"),
+                "arguments": { "year": year },
+            }));
+            continue;
+        }
         let start: i64 = year[..4].parse().expect("income year");
         // Overwriting a key keeps its position (`preserve_order`).
         let mut period = json!({
