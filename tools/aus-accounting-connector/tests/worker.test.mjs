@@ -42,7 +42,7 @@ test('the reference holds every conformance case and the served tools', () => {
   for (const era of [MODERN, LEGACY]) {
     const names = reference[era].calls.map(call => call.name);
     for (const item of cases) assert.ok(names.includes(item.id), item.id);
-    assert.equal(cases.length, 32);
+    assert.equal(cases.length, 33);
     assert.deepEqual([...new Set(reference[era].calls.map(call => call.tool))].sort(), [...SERVED].sort());
   }
 });
