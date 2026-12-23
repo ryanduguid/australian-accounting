@@ -300,7 +300,9 @@ with no GitHub sign-in, through `.github/ci/check_calculators_install.sh` and `.
 executable must report the tag's version, and the same command with the archive or
 `SHA256SUMS` altered in transit must refuse and install nothing. It runs when those
 documents, scripts or the workflow change, on pushes to `main` that change them,
-manually and weekly. It is not a required check and publishes nothing. Both
+manually and weekly. A pull request or push that names this checkout's own version
+passes without installing until that version is published. It is not a required check
+and publishes nothing. Both
 checkers name the reviewed release-policy commit and refuse a README pinned to
 another, so a new installer pin changes both documents and both checkers.
 
