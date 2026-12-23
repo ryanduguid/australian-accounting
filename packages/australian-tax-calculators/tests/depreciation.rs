@@ -267,3 +267,14 @@ fn inputs_beyond_the_proven_precision_are_refused() {
         refusal.message
     );
 }
+
+/// $3,357,555.67 x 307 / 365 / 9 x the use is $3,466.395 less about 3e-27, the
+/// closest a use within the digit limit comes to a half cent: it rounds down.
+#[test]
+fn an_amount_just_under_a_half_cent_rounds_down() {
+    let year = run(json!({
+        "cost": "3357555.67", "effective_life": "9", "days": 307,
+        "taxable_use": "0.011047190058621576971", "method": "prime_cost",
+    }));
+    assert_eq!(year["amounts"]["deduction"], "3466.39");
+}

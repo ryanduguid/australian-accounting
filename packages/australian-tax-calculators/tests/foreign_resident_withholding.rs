@@ -496,3 +496,15 @@ fn a_half_cent_of_a_recurring_share_rounds_up() {
     })));
     assert_eq!(result["amounts"]["amount_payable"], "9449.37");
 }
+
+/// $1,000.00 in 2025 at a varied rate a hair under 4.9995% is under $49.995.
+#[test]
+fn an_amount_just_under_a_half_cent_rounds_down() {
+    let notice = json!({"interest": "1", "document": "variation",
+                        "rate": "0.049994999999999999999999999999", "maximum_price": "800000.00"});
+    let result = run(&with(json!({
+        "acquisition_date": "2025-02-01", "market_value": "1000.00", "cost_base_first_element": "1000.00",
+        "sale_price": "1000.00", "vendors": [notice],
+    })));
+    assert_eq!(result["amounts"]["amount_payable"], "49.99");
+}
