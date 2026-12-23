@@ -112,7 +112,7 @@ set.
 - For future releases, push the namespaced tag `aus-accounting-mcp/vX.Y.Z`.
   `release-aus-accounting-mcp.yml` creates and attests the GitHub release, then its
   `pypi` job publishes the exact attested distribution through the
-  `pypi-aus-accounting-mcp` environment, the same shape as the engine workflows.
+  `pypi-aus-accounting-mcp` environment.
   PyPI's trusted publisher must name that workflow file and environment; change the
   publisher configuration together with the workflow, never one without the other.
 - Do not copy AGPL or proprietary-corpus language from other ATO MCP products.

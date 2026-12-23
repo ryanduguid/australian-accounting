@@ -494,7 +494,7 @@ fn claim_steps(
     for &p in order {
         let share = py_min(left.clone(), f.persons[p].taxable.clone())?;
         left = left.sub(&share)?;
-        less.push_str(&format!(" - {share}"));
+        less.push_str(&format!(" - {}", share.working_text()));
         shares.push(
             json!({"person": f.persons[p].id, "share": crate::engine::cents(share)?.to_string()}),
         );

@@ -4487,6 +4487,8 @@ This worksheet's evidence was read on 19 November 2026 from 9.45 pm to
 - Sections 203-35 and 203-50(2) (compilation 268, reread 23 December 2026)
   state no rounding. $750 franked with $128.57 after $1,500 franked with
   $160.71, at 30%, is $48.22 of over-franking tax (from $48.215).
+  $2,902,925.00 franked with $1,006,798.41 after $139,900.00 franked with
+  $50,385.98 is a debit of $38,710.68 for under-franking (from $38,710.675).
 - A private company case (opening $55,000, $181,714 of credits, FDT $123,286,
   offset $86,300.20) is worked by hand in the test; it follows the Library's
   Otage Pty Ltd example at ¶10-020, which could not be reread on

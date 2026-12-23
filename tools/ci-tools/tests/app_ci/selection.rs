@@ -419,7 +419,7 @@ fn unrelated_change_skips_only_on_pull_requests() {
 
 // These workflows dropped on.pull_request.paths for a changes job, so every
 // pull request reports their gate, and CI_PATHS must still select each path
-// the trigger filter selected.
+// the trigger filter selected. The first 2 also run the shared lock audit.
 const FORMER: [(&str, &[&str]); 5] = [
     (
         "aus-accounting-connector",
@@ -429,6 +429,7 @@ const FORMER: [(&str, &[&str]); 5] = [
             "apps/aus-accounting-mcp/conformance/cases.json",
             "packages/div7a-loan-review/src/api.rs",
             "tools/aus-accounting-connector/src/lib.rs",
+            ".github/ci/audit_locks.sh",
             ".github/workflows/aus-accounting-connector.yml",
         ],
     ),
@@ -437,6 +438,7 @@ const FORMER: [(&str, &[&str]); 5] = [
         &[
             "packages/australian-tax-calculators/src/api.rs",
             "tools/payg-withholding-npm/bin.mjs",
+            ".github/ci/audit_locks.sh",
             ".github/workflows/calculators-npm.yml",
         ],
     ),

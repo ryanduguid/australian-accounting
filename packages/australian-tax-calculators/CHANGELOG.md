@@ -42,21 +42,30 @@
     deduction, the taxable amount and the tax. $1,635,804 of Victorian wages in
     a month, with $330,000 and $155,000 a year estimated in Victoria and
     interstate, are taxed $76,586.51.
-  - `thin-capitalisation`: the worldwide gearing debt and worldwide capital
-    amounts, the excess debt and the amount disallowed. The allowed and
-    disallowed amounts add to the debt deductions.
+  - `thin-capitalisation`: the worldwide gearing debt amount, the excess debt
+    and the amount disallowed. The allowed and disallowed amounts add to the
+    debt deductions, so the allowed amount can be 1 cent lower.
   - `transfer-duty`: Victoria's first home duty and concession between $600,000
-    and $750,000, which add to the general duty.
-  - `franking-account`: over-franking tax and the debit for under-franking.
+    and $750,000. They add to the general duty, so the concession can be 1 cent
+    lower.
+  - `franking-account`: over-franking tax, the debit for under-franking and the
+    balances after it. The franking and benchmark percentages can change by 0.01.
+    The result says that a balance can differ by 1 cent from the rounded figures
+    it follows from.
   - `fbt-car-operating-cost`: the deemed depreciation and taxable value, for an
     effective life such as 12 years.
   - `foreign-resident-withholding`: each vendor's amount.
   - `smsf-member-allocation`: each account's earnings and earnings tax.
   - `impairment-test`: value in use and each asset's loss.
+  - `trade-in`: the termination value and the balancing adjustment worked from it.
+  - `gst-bad-debt`: the adjustment.
   - `cpi-indexation`: escalated and deflated amounts. An index number in a
     rebased series can change by 0.1.
   - `work-expenses`: the year's business kilometres from a log book, which can
     change by 0.01.
+- `derive` prints a number that comes out exact after such a share, rate or ratio
+  as that number, so each step of a working rounds to its own value: 76586.505,
+  not 76586.50499999999999999999999999999999998.
 
 ## 2.3.3 - 2026-12-23
 

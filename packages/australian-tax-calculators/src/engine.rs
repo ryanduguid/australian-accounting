@@ -240,12 +240,10 @@ pub(crate) fn whole_dollars(income: &Decimal, what: &str) -> Result<()> {
     Ok(())
 }
 
-/// `value` to the cent, half up. A quotient cut at 40 digits leaves an amount
-/// worked from it, within the input limits, out by less than 1e-24, so the first
-/// rounding, to 24 places, puts an exact half cent back where it was. It moves no
-/// other fraction with a denominator below 1e21: each is further from a half cent.
+/// `value` to the cent, an exact half cent up, though a quotient behind it was
+/// cut at 40 digits ([`Decimal::cents`]).
 fn cents(value: Decimal) -> Calc<Decimal> {
-    with_precision(64, || value.quantize(-24, Rounding::HalfEven))?.quantize(-2, Rounding::HalfUp)
+    value.cents()
 }
 
 /// `_result`: amounts rendered to cents half up, in a 40-digit context.
@@ -350,7 +348,8 @@ fn step(
         if name == "x" || tail.starts_with('(') {
             filled.push_str(name);
         } else {
-            filled.push_str(&values.next().expect("an operand for each name").to_string());
+            let operand = values.next().expect("an operand for each name");
+            filled.push_str(&operand.working_text());
         }
         rest = tail;
     }
@@ -431,7 +430,7 @@ fn derived_result(
                     json!({
                         "id": s.id,
                         "authority": s.authority,
-                        "working": format!("{} = {} = {}", s.formula, s.operands, s.value),
+                        "working": format!("{} = {} = {}", s.formula, s.operands, s.value.working_text()),
                         "value": out["amounts"][s.id.as_ref()],
                     })
                 })
@@ -1030,6 +1029,7 @@ fn failing(rows: &[Value]) -> Vec<Value> {
         .map(|row| row["condition"].clone())
         .collect()
 }
+
 /// The steps after a car's gross taxable value. The gross value is rounded to
 /// cents first: the recipient's payment is in cents, so this moves no taxable
 /// value and keeps the applied and excess parts adding up. The payment cannot

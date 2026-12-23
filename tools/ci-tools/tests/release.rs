@@ -196,7 +196,10 @@ impl Fake {
                 runs.join(", ")
             ));
         }
-        if let Some(rest) = endpoint.strip_suffix("/jobs?per_page=100") {
+        if let Some((rest, page)) = endpoint.split_once("/jobs?per_page=100") {
+            let page: usize = page
+                .strip_prefix("&page=")
+                .map_or(1, |page| page.parse().unwrap());
             let Some((_, jobs)) = rest
                 .rsplit('/')
                 .next()
@@ -209,6 +212,8 @@ impl Fake {
             };
             let jobs: Vec<String> = jobs
                 .iter()
+                .skip((page - 1) * 100)
+                .take(100)
                 .map(|(name, conclusion)| match conclusion {
                     Some(c) => format!(
                         r#"{{"name": "{name}", "status": "completed", "conclusion": "{c}"}}"#
@@ -723,6 +728,26 @@ fn refuses_a_missing_required_job() {
                 .push(("boundaries".into(), Some("success".into())))
         },
         "'.github/workflows/boundaries.yml: boundaries' matches 2 jobs",
+        &["solomons-sword"],
+    );
+}
+
+#[test]
+fn reads_every_page_of_a_runs_jobs() {
+    let many = |f: &mut Fake| {
+        let others = (0..100).map(|n| (format!("other {n}"), Some("success".into())));
+        f.ci.get_mut(&101).unwrap().1.splice(0..0, others);
+    };
+    let mut fake = Fake::new();
+    many(&mut fake);
+    let (code, _, err) = release(&mut fake, &["--dry-run", "solomons-sword"]);
+    assert_eq!(code, 0, "{err}");
+    refuses(
+        |f| {
+            many(f);
+            f.ci.get_mut(&101).unwrap().1[101].1 = Some("failure".into());
+        },
+        "solomons-sword / test (3.14)' is failure in https://example.invalid/ci/101",
         &["solomons-sword"],
     );
 }

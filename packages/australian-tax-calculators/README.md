@@ -138,7 +138,9 @@ Each command takes the original function's keyword arguments, in this order, as
 one JSON object. For amounts and ratios, pass a string of ASCII digits with an
 optional leading minus sign and optional decimal point followed by digits,
 such as `"1000.00"` or `"-0.50"`. Surrounding whitespace is allowed. Expand
-exponents and remove digit separators before sending a value. Flags are JSON
+exponents and remove digit separators before sending a value. An amount is
+worked to 120 digits before it is rounded to the cent, and a share, rate or life
+with more than 50 decimal places may not round exactly. Flags are JSON
 booleans and counts, ages, days, quarters and scales are JSON integers.
 `australian-tax-calculators --api-help` lists the commands.
 
@@ -363,7 +365,9 @@ Medicare Levy Act 1986, the A New Tax System (Medicare Levy Surcharge—Fringe
 Benefits) Act 1999 or the A New Tax System (Goods and Services Tax) Act 1999
 (GST Act), or of the Income Tax Assessment (1936 Act) Regulation 2015
 or Regulations 2025 for the seniors and pensioners tax offset. `working` is the
-formula, the same formula on the values it used and its unrounded result. Each
+formula, the same formula on the values it used and its unrounded result. A
+number that does not end within 40 digits is printed to 40 and carried at 120.
+Each
 name in a formula is an input, a rate in `result.rates` or an earlier step,
 whose unrounded result it carries; `x` multiplies, `/` divides, `+` and `-` add
 and subtract, brackets group, `min` takes the lower, `max` the higher, `cents`
@@ -2870,7 +2874,9 @@ label C, so give `commissioner_determination` only once the Commissioner has
 determined.
 
 Amounts are worked exactly and shown to the cent; the return's whole-dollar
-figures are not worked out. Consolidated groups, entities that cease to be
+figures are not worked out. Balances are worked before rounding, so a balance,
+including the closing balance, can differ by 1 cent from the rounded figures it
+follows from. Consolidated groups, entities that cease to be
 franking entities, New Zealand franking companies, pooled development funds,
 friendly societies, life insurance companies, exempting entities, late
 balancers, diverted profits tax and earlier non-resident years are outside it.

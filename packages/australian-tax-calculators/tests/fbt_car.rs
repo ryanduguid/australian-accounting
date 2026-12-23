@@ -493,3 +493,20 @@ fn a_half_cent_after_a_recurring_depreciation_rate_rounds_up() {
     })));
     assert_eq!(a["deemed_depreciation"], "73192.72");
 }
+
+/// $1.00 at a private use of 0.0049999999999999999999999999 is under half a cent.
+#[test]
+fn a_value_just_under_a_half_cent_rounds_down() {
+    let a = amounts(operating(json!({
+        "running_costs": "1.00", "depreciated_value": "0.00", "effective_life_years": "0",
+        "business_use": "0.9950000000000000000000000001", "employee_contribution": "0.00",
+        "statutory_formula_taxable_value": "900000.00",
+    })));
+    for key in [
+        "gross_taxable_value",
+        "taxable_value",
+        "reportable_taxable_value",
+    ] {
+        assert_eq!(a[key], "0.00", "{key}");
+    }
+}

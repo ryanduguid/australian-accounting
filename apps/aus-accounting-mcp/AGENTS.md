@@ -29,7 +29,7 @@ folder on `PATH`, as CI does, or give its absolute path in `AUS_TAX_CALCULATORS_
 
 ```bash
 uv run --locked --extra dev pytest -q --cov=aus_accounting_mcp --cov-branch --cov-report=term-missing
-uv run --locked --extra dev --with "pip-audit==2.10.1" pip-audit --local --strict
+bash ../../.github/ci/audit_locks.sh .
 uv run --locked --extra dev ruff check aus_accounting_mcp tests
 uv run --locked --extra dev pyright aus_accounting_mcp
 ```
