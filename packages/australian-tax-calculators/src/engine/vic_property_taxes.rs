@@ -2,14 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! `vic_property_taxes`: one of 3 Victorian taxes on land for the 2025 or
-//! 2026 tax year, on values the operator states. Vacant residential land tax
+//! `vic_property_taxes`: one of 3 Victorian taxes on land for the 2025, 2026
+//! or 2027 tax year, on values the operator states. Vacant residential land tax
 //! (Land Tax Act 2005 (Vic) Part 2 Division 6 and s 35(3)), the commercial and
 //! industrial property tax (Commercial and Industrial Property Tax Reform Act
-//! 2024 (Vic)), nil in both years with the land's earliest possible tax year,
+//! 2024 (Vic)), nil in each year with the land's earliest possible tax year,
 //! and windfall gains tax (Windfall Gains Tax Act 2021 (Vic)) on a rezoning in
-//! either year.
-//! Every figure was read on 23 and 24 November 2026;
+//! any of them.
+//! Every figure was read on 23 and 24 November 2026, and the revenue office's
+//! pages again for 2027 on 23 December 2026;
 //! docs/calculation-evidence.md#vic-property-taxes lists the versions.
 
 use serde_json::{Map, Value};
@@ -59,12 +60,12 @@ const VRLT_2025: [&str; 3] = [
     "Land Tax Act 2005 (Vic) ss 19(1A), 34A, 37A and 35(3)(b) as in force for 2025: 2% of the capital improved value, the land liable in the preceding tax year but not the one before",
     "Land Tax Act 2005 (Vic) ss 19(1A), 34A, 37A and 35(3)(c) as in force for 2025: 3% of the capital improved value, the land liable in the last 2 preceding tax years",
 ];
-const VRLT_2026: [&str; 3] = [
+const VRLT_FROM_2026: [&str; 3] = [
     "Land Tax Act 2005 (Vic) ss 19(1A), 34A, 37A and 35(3)(b)(i): 1% of the capital improved value, the land not liable in the preceding tax year",
     "Land Tax Act 2005 (Vic) ss 19(1A), 34A, 37A and 35(3)(b)(ii): 2% of the capital improved value, the land liable in the preceding tax year but not the one before",
     "Land Tax Act 2005 (Vic) ss 19(1A), 34A, 37A and 35(3)(b)(iii): 3% of the capital improved value, the land liable in the last 2 preceding tax years",
 ];
-const CIPT: &str = "Commercial and Industrial Property Tax Reform Act 2024 (Vic) ss 3 and 17: CIPT taxable land must, at midnight on the 31 December before the tax year, be tax reform scheme land no longer within its transition period of 10 years starting on its entry date, a period that excludes the entry date itself (Interpretation of Legislation Act 1984 (Vic) s 44(1)); an entry on or after 1 July 2024 (s 2) ends that period no earlier than 1 July 2034, so the tax is nil in 2025 and 2026";
+const CIPT: &str = "Commercial and Industrial Property Tax Reform Act 2024 (Vic) ss 3 and 17: CIPT taxable land must, at midnight on the 31 December before the tax year, be tax reform scheme land no longer within its transition period of 10 years starting on its entry date, a period that excludes the entry date itself (Interpretation of Legislation Act 1984 (Vic) s 44(1)); an entry on or after 1 July 2024 (s 2) ends that period no earlier than 1 July 2034, so the tax is nil in 2025, 2026 and 2027";
 const UPLIFT: &str = "Windfall Gains Tax Act 2021 (Vic) s 11: value uplift = CIV2 - CIV1, the title's capital improved value after the rezoning less before it";
 const TAXABLE: &str = "Windfall Gains Tax Act 2021 (Vic) ss 10 and 16(1) and (3): the taxable value uplift aggregated over the land the rezoning rezoned, negative uplifts ignored; no deductions are prescribed";
 const WGT: &str = "Windfall Gains Tax Act 2021 (Vic) s 9: nil to $100,000; 62.5% of the part over $100,000 below $500,000; 50% of the whole uplift from $500,000";
@@ -192,7 +193,11 @@ fn vrlt_rate(args: &VicPropertyTaxesArgs, year: &str) -> Result<(Decimal, &'stat
     };
     let previous = flag(previous, "liable_previous_tax_year")?;
     let before = flag(before, "liable_tax_year_before")?;
-    let cited = if year == "2025" { VRLT_2025 } else { VRLT_2026 };
+    let cited = if year == "2025" {
+        VRLT_2025
+    } else {
+        VRLT_FROM_2026
+    };
     Ok(match (previous, before) {
         (false, _) => (d("0.01"), cited[0]),
         (true, false) => (d("0.02"), cited[1]),

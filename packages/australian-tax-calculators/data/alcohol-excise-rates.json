@@ -14,6 +14,19 @@
   "values_equal": 336
  },
  "last_period_to": "The last notice applies from 3 August 2026 with no end. Rates are replaced on each indexation day, 1 February and 1 August, or on the fifth day after the CPI is published if later (Excise Tariff Act 1921 s 6A(5) and (10)), so the last period is held only to 31 January 2027. A change by an Excise Tariff alteration before then would not be in this file.",
+ "draught_freeze": {
+  "description": "Excise Tariff Act 1921 s 6L: the indexation factor for subitems 1.2, 1.6 and 1.11 is 1 on 1 February 2027, and their indexation resumes in August 2027, so the last period's rates for those 3 subitems are held from 1 February to 31 July 2027. No other subitem's rate is held after the last period. Remove this when the February 2027 notice, which restates those rates, is added to the periods.",
+  "subitems": [
+   "1.2",
+   "1.6",
+   "1.11"
+  ],
+  "from": "2027-02-01",
+  "to": "2027-07-31",
+  "url": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/excise-on-alcohol/excise-duty-rates-for-alcohol",
+  "updated": "2026-12-08",
+  "read": "2026-12-23"
+ },
  "subitems": [
   "1.1",
   "1.2",

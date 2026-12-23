@@ -335,6 +335,34 @@ fn jobseeker_payment_stops_at_the_published_income_limits() {
     assert_eq!(paid(&jsp("2026-09-19", "single", "0.00")), "817.50");
 }
 
+/// The Department of Social Services' 1 January 2027 rates list: $7.20 a
+/// fortnight single (from $7.00) and $3.60 partnered (from $3.50).
+#[test]
+fn pharmaceutical_allowance_is_indexed_on_1_january_2027() {
+    for (date, situation, allowance, total) in [
+        ("2026-12-31", "single", "7.00", "840.70"),
+        ("2027-01-01", "single", "7.20", "840.90"),
+        ("2027-03-19", "single", "7.20", "840.90"),
+        ("2026-12-31", "partnered", "3.50", "766.50"),
+        ("2027-01-01", "partnered", "3.60", "766.60"),
+    ] {
+        let mut facts = json!({"pharmaceutical_allowance": true});
+        if situation == "partnered" {
+            facts["partner"] = json!("not_receiving");
+        }
+        let input = with(jsp(date, situation, "0.00"), facts);
+        let result = run("jobseeker-payment", &input);
+        assert_eq!(result["amounts"]["rate"], total, "{date} {situation}");
+        assert_eq!(result["rates"]["pharmaceutical_allowance"], allowance);
+    }
+    let after = with(
+        jsp("2027-03-20", "single", "0.00"),
+        json!({"pharmaceutical_allowance": true}),
+    );
+    let refused = api::evaluate_coded("jobseeker-payment", &after).unwrap_err();
+    assert_eq!(refused.code, "jobseeker_payment.date_uncovered");
+}
+
 /// Social Security (Administration) Act 1999 s 43(4) and (5): with
 /// pharmaceutical allowance in it, a rate above nil is at least the allowance.
 #[test]
@@ -483,19 +511,6 @@ fn jobseeker_payment_refuses_what_it_cannot_work() {
     assert_eq!(
         refused(json!({"pharmaceutical_allowance": "yes"})),
         "input.flag_invalid"
-    );
-    // Pharmaceutical allowance is indexed on 1 January; the rest is not.
-    let january = json!({"date": "2027-01-01", "pharmaceutical_allowance": true});
-    assert_eq!(
-        refused(january),
-        "jobseeker_payment.pharmaceutical_uncovered"
-    );
-    assert_eq!(
-        paid(&with(
-            base.clone(),
-            json!({"date": "2026-12-31", "pharmaceutical_allowance": true})
-        )),
-        "840.70"
     );
     assert_eq!(
         paid(&with(base.clone(), json!({"date": "2027-03-19"}))),

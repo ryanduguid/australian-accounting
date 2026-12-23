@@ -1227,7 +1227,8 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // data/fuel-tax-credit-rates.json, 1 July 2022 to 31 January 2027.
         "fuel_tax_credits" => vec!["2022-23", "2023-24", "2024-25", "2025-26", "2026-27"],
         // The financial years holding the substituted rates bundled in
-        // data/alcohol-excise-rates.json, 1 July 2022 to 31 January 2027.
+        // data/alcohol-excise-rates.json, 1 July 2022 to 31 January 2027, and
+        // draught beer's to the end of 2026-27.
         "alcohol_excise" => vec!["2022-23", "2023-24", "2024-25", "2025-26", "2026-27"],
         // The page holds ASIC's amounts indexed from 1 July 2026 only.
         "asic_fees" => vec!["2026-27"],
@@ -1265,10 +1266,10 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // 2026 pointing to the s 40-291A choice from 2026-27. 2027-28 is refused:
         // Schedule 1 to that Act changes capital gains from 1 July 2027.
         "balancing_adjustment" => vec!["2024-25", "2025-26", "2026-27"],
-        // The 2025 and 2026 tax years, the 2 under the 1%, 2% and 3% vacant
+        // The 2025 to 2027 tax years, those under the 1%, 2% and 3% vacant
         // residential land tax rates; windfall gains tax on a rezoning in
-        // either year.
-        "vic_property_taxes" => vec!["2025", "2026"],
+        // any of them.
+        "vic_property_taxes" => vec!["2025", "2026", "2027"],
         // Dealings from 1 July 2023, after the transitional rebate rules for
         // 2017 and earlier vintages ended (WETR 2009/2; the ATO's QC22756
         // and QC22757); the rate and cap are set by the Act, not indexed.
@@ -1276,8 +1277,8 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // s 5 sets fixed rates; the temporary budget repair levy of s 6 ended
         // with 2016-17. The years are the other superannuation worksheets'.
         // Duty surcharges on transactions in 2026-27 and land tax surcharges
-        // for the 2026 (nsw, vic) or 2026-27 land tax year, read on 24
-        // November 2026.
+        // for the 2026 and 2027 (nsw, vic) or 2026-27 land tax year, read on
+        // 24 November and 23 December 2026.
         "foreign_purchaser_surcharge" => vec!["2026-27"],
         "dasp_tax" => vec!["2025-26", "2026-27", "2027-28"],
         // The years the map asks for; the untaxed plan cap for 2027-28 is not
@@ -1294,8 +1295,9 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // rates for imputation purposes.
         "franking_account" => vec!["2025-26", "2026-27"],
         // Each jurisdiction's land tax year current on 23 November 2026: the
-        // 2026 calendar year in nsw and vic, 2026-27 elsewhere.
-        "land_tax" => vec!["2026", "2026-27"],
+        // 2026 calendar year in nsw and vic, 2026-27 elsewhere; and 2027 in
+        // nsw and vic, read on 23 December 2026.
+        "land_tax" => vec!["2026", "2027", "2026-27"],
         // The 2026-27 rates and thresholds each revenue office published, read
         // on 19 November 2026.
         // Duty dates in 2026-27, under the scales in force or made on 24
@@ -1450,13 +1452,13 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // 268 (1 October 2026); compilation 210 (1 July 2020) adds only the
         // cessation taxing point, applied before 1 July 2022.
         "ess_discount" => YEARS_2020_TO_2027.to_vec(),
-        // Contracts from 1 July 2025 to 22 November 2026, the day the
-        // site page's rules were read.
+        // Contracts from 1 July 2025 to 30 June 2027, the last commencement
+        // date SRO Tasmania publishes an amount for.
         "first_home_owner_grant" => vec!["2025-26", "2026-27"],
         // Help to Buy: the Program Directions from 14 June 2025 and the
-        // 2026-27 thresholds; applications to 26 November 2026, the day read.
+        // 2026-27 thresholds.
         "help_to_buy" | "help_to_buy_review" => vec!["2025-26", "2026-27"],
-        // Guarantees issued from 1 October 2025 to 26 November 2026.
+        // Guarantees issued from 1 October 2025.
         "home_guarantee" => vec!["2025-26", "2026-27"],
         // Days from 20 September 2025 to 19 March 2027.
         "age_pension" => vec!["2025-26", "2026-27"],
@@ -1719,7 +1721,7 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
         "gst" => ("2026-09-10", "GST fast facts: Charging GST"),
         "alcohol_excise" => (
             "2026-11-22",
-            "Excise Tariff Act 1921 ss 6A and 6L and the Schedule (definitions, the note on non-commercial liquor, items 1 to 3), compilation 58 (1 July 2026), the Schedule's items 1 to 3 compared with compilations 54, 55 and 56; Excise Act 1901 ss 77FA and 78, compilation 69 (27 August 2026); Excise Regulation 2015 ss 8, 62 and 64 and Sch 1 cl 1(1) item 3 and cl 2(1) item 10, (2) to (4), compilation 6 (29 November 2025), compared with compilations 4 and 5; the Commissioner's Notices of Substituted Rates of Excise Duty No. 1 and 3 of 2022 to 2025 and No. 1 and 3 of 2026; the ATO's Historical Excise Rates workbook (data.gov.au, 1 September 2026); the ATO's Excise duty rates for alcohol (QC63605, 29 July 2026), Calculating alcohol excise duty (QC63603, 15 May 2023), Remission scheme for alcohol manufacturers (QC65935, 18 November 2026) and Excise guidelines for the alcohol industry chapter 6",
+            "Excise Tariff Act 1921 ss 6A and 6L and the Schedule (definitions, the note on non-commercial liquor, items 1 to 3), compilation 58 (1 July 2026), the Schedule's items 1 to 3 compared with compilations 54, 55 and 56; Excise Act 1901 ss 77FA and 78, compilation 69 (27 August 2026); Excise Regulation 2015 ss 8, 62 and 64 and Sch 1 cl 1(1) item 3 and cl 2(1) item 10, (2) to (4), compilation 6 (29 November 2025), compared with compilations 4 and 5; the Commissioner's Notices of Substituted Rates of Excise Duty No. 1 and 3 of 2022 to 2025 and No. 1 and 3 of 2026; the ATO's Historical Excise Rates workbook (data.gov.au, 1 September 2026); the ATO's Excise duty rates for alcohol (QC63605, 29 July 2026; for draught beer from 1 February 2027, as updated on 8 December 2026 and read on 23 December 2026), Calculating alcohol excise duty (QC63603, 15 May 2023), Remission scheme for alcohol manufacturers (QC65935, 18 November 2026) and Excise guidelines for the alcohol industry chapter 6",
         ),
         "asic_fees" => (
             "2026-11-24",
@@ -1771,7 +1773,7 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
         ),
         "foreign_purchaser_surcharge" => (
             "2026-11-24",
-            "Duties Act 1997 (NSW) s 104U (AustLII, as at 29 June 2026); Duties Act 2000 (Vic) s 28A (authorised version 141); Duties Act 2001 (Qld) s 244 (current as at 22 October 2026); Duties Act 2008 (WA) s 205O (AustLII); Stamp Duties Act 1923 (SA) s 72 (version 15.9.2026); Duties Act 2001 (Tas) ss 30C and 30E; DI2026-155 (ACT); Land Tax Act 2005 (Vic) Sch 1 Tables 1.6 and 4.5 (version 086); Land Tax Act 2010 (Qld) Schs 2 and 3; Land Tax Rating Act 2000 (Tas) ss 6A and 7; Land Tax Act 2004 (ACT) s 17E with DI2026-152; and each revenue office's surcharge pages, with Revenue NSW's surcharge land tax page for the 5% rate (the Land Tax Act 1956 (NSW) could not be read)",
+            "Duties Act 1997 (NSW) s 104U (AustLII, as at 29 June 2026); Duties Act 2000 (Vic) s 28A (authorised version 141); Duties Act 2001 (Qld) s 244 (current as at 22 October 2026); Duties Act 2008 (WA) s 205O (AustLII); Stamp Duties Act 1923 (SA) s 72 (version 15.9.2026); Duties Act 2001 (Tas) ss 30C and 30E; DI2026-155 (ACT); Land Tax Act 2005 (Vic) Sch 1 Tables 1.6 and 4.5 (version 086); Land Tax Act 2010 (Qld) Schs 2 and 3; Land Tax Rating Act 2000 (Tas) ss 6A and 7; Land Tax Act 2004 (ACT) s 17E with DI2026-152; and each revenue office's surcharge pages, with Revenue NSW's surcharge land tax page for the 5% rate (the Land Tax Act 1956 (NSW) could not be read); for the 2027 land tax year, that page and SRO Victoria's land tax current rates, read on 23 December 2026",
         ),
         "dasp_tax" => (
             "2026-11-19",
@@ -1779,7 +1781,7 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
         ),
         "land_tax" => (
             "2026-11-23",
-            "Land Tax Act 2005 (Vic) Sch 1 Tables 1.6, 3.6, 4.5 and 5.5 (authorised version 086, 1 May 2026); Land Tax Act 2010 (Qld) s 32 and Schs 1 to 3 (current reprint); Land Tax Act 2002 (WA) s 5 Table 11 (02-d0-04) and Metropolitan Region Improvement Tax Act 1959 (WA) s 3 Table 3 (04-a0-08); Land Tax Act 1936 (SA) ss 6 and 8A and Sch 1 (version 4.12.2025); Land Tax Rating Act 2000 (Tas) ss 6, 6A and 7 and Sch 1; Land Tax Act 2004 (ACT) ss 9 and 17E (republication 34) with DI2026-152 ss 6 and 7; Revenue NSW's thresholds and rates, trusts and surcharge land tax pages (the NSW Acts were not readable); and each revenue office's rates page",
+            "Land Tax Act 2005 (Vic) Sch 1 Tables 1.6, 3.6, 4.5 and 5.5 (authorised version 086, 1 May 2026); Land Tax Act 2010 (Qld) s 32 and Schs 1 to 3 (current reprint); Land Tax Act 2002 (WA) s 5 Table 11 (02-d0-04) and Metropolitan Region Improvement Tax Act 1959 (WA) s 3 Table 3 (04-a0-08); Land Tax Act 1936 (SA) ss 6 and 8A and Sch 1 (version 4.12.2025); Land Tax Rating Act 2000 (Tas) ss 6, 6A and 7 and Sch 1; Land Tax Act 2004 (ACT) ss 9 and 17E (republication 34) with DI2026-152 ss 6 and 7; Revenue NSW's thresholds and rates, trusts and surcharge land tax pages (the NSW Acts were not readable; read again, with 'Preparing for land tax in 2027' and SRO Victoria's current rates, for the 2027 land tax year on 23 December 2026); and each revenue office's rates page",
         ),
         "workers_compensation_premium" => (
             "2026-11-24",
@@ -1823,7 +1825,7 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
         ),
         "vic_property_taxes" => (
             "2026-11-24",
-            "Land Tax Act 2005 (Vic) ss 19(1A), 34A to 34C, 35(3), 37A, 88EA and 88EB (authorised version 086, 1 May 2026), with s 35(3) as substituted for 2025 by the State Taxation Acts and Other Acts Amendment Act 2023 (Vic) s 27A and that Act's commencement (s 2(3) and (4)); Commercial and Industrial Property Tax Reform Act 2024 (Vic) ss 2, 3, 7, 17, 19 and 22 (authorised version 004), with Interpretation of Legislation Act 1984 (Vic) s 44(1) and (6)(a) (authorised version 134); Windfall Gains Tax Act 2021 (Vic) ss 2, 3, 6 to 19 and 36 to 41 (authorised version 010), with no regulations prescribing deductions in force; SRO Victoria's pages on vacant residential land tax (current rates, 13 November 2026), the commercial and industrial property tax (29 September 2026) and windfall gains tax",
+            "Land Tax Act 2005 (Vic) ss 19(1A), 34A to 34C, 35(3), 37A, 88EA and 88EB (authorised version 086, 1 May 2026), with s 35(3) as substituted for 2025 by the State Taxation Acts and Other Acts Amendment Act 2023 (Vic) s 27A and that Act's commencement (s 2(3) and (4)); Commercial and Industrial Property Tax Reform Act 2024 (Vic) ss 2, 3, 7, 17, 19 and 22 (authorised version 004), with Interpretation of Legislation Act 1984 (Vic) s 44(1) and (6)(a) (authorised version 134); Windfall Gains Tax Act 2021 (Vic) ss 2, 3, 6 to 19 and 36 to 41 (authorised version 010), with no regulations prescribing deductions in force; SRO Victoria's pages on vacant residential land tax (current rates, 13 November 2026), the commercial and industrial property tax (29 September 2026) and windfall gains tax; for the 2027 tax year, its current rates and 'Understanding vacant residential land tax' pages and 'Understanding windfall gains tax', read on 23 December 2026",
         ),
         "wine_equalisation_tax" => (
             "2026-11-19",
@@ -2158,16 +2160,16 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
             "ITAA 1997 Division 83A (ss 83A-10 to 83A-45, 83A-105 to 83A-125, 83A-305 to 83A-315 and 83A-330), compilation 268 (1 October 2026), against compilations 234 (1 July 2022), the same, and 210 (1 July 2020), with the cessation of employment taxing point; Act No. 8 of 2022 Sch 10 items 3, 6 and 9; Income Tax Assessment (1997 Act) Regulations 2021 ss 83A-315.01 to 83A-315.09 and 1000-1.02, compilation 16 (27 June 2026), the tables checked against the ATO legal database's copy; the ATO's ESS pages on unlisted rights (27 June 2022), the $1,000 reduction and the start-up concession (21 December 2015), deferred taxing points (6 April 2022) and forfeiture (17 September 2020), and question 12 of the 2025 return instructions (27 May 2025)",
         ),
         "first_home_owner_grant" => (
-            "2026-11-23",
-            "The First Home Owner Grant Acts of Victoria (version 053), Queensland (22 October 2026), Western Australia (22 October 2026), South Australia (4.12.2025), Tasmania (9 October 2026), the Northern Territory (1 July 2026) and the ACT (republication 37); Revenue NSW, SRO Victoria, QRO, DTF WA, RevenueSA, SRO Tasmania, NT Government and ACT Revenue Office pages; the site's grant page and its 26 cases (checked 23 November 2026)",
+            "2026-12-23",
+            "The First Home Owner Grant Acts of New South Wales (current from 10 July 2026), Victoria (version 053), Queensland (22 October 2026), Western Australia (22 October 2026), South Australia (4.12.2025), Tasmania (14 October 2026), the Northern Territory (1 July 2026) and the ACT (republication 37); Revenue NSW, SRO Victoria, QRO, DTF WA, RevenueSA, SRO Tasmania, NT Government and ACT Revenue Office pages; the site's grant page and its 26 cases (checked 23 November 2026)",
         ),
         "help_to_buy" | "help_to_buy_review" => (
-            "2026-11-26",
-            "Help to Buy Act 2024 compilation 1 (21 February 2025), s 24; Help to Buy Program Directions 2025 (F2025L00682) as made, in force from 14 June 2025 with no compilation or amending instrument on the register, ss 7 to 9, 16, 17, 19 to 21, 25, 34, 36, 37 and 43; Housing Australia's 'Help to Buy income and threshold updates 2026-27' page",
+            "2026-12-23",
+            "Help to Buy Act 2024 compilation 1 (21 February 2025), s 24; Help to Buy Program Directions 2025 (F2025L00682) as made, in force from 14 June 2025 with no compilation or amending instrument on the register, ss 7 to 9, 16, 17, 19 to 21, 25, 34, 36, 37 and 43; Housing Australia's 'Help to Buy income and threshold updates 2026-27' page; firsthomebuyers.gov.au for the day applications opened",
         ),
         "home_guarantee" => (
-            "2026-11-26",
-            "Housing Australia Investment Mandate Direction 2018, compilations 20 (from 7 February 2026, the text in force from 1 October 2025 to 30 June 2026) and 22 (18 July 2026), ss 4A, 28ZF, 29C, 29D, 29F, 44 and 46; the Investment Mandate Amendment (2026 Measures No. 2) Direction 2026 (F2026L00542) as made",
+            "2026-12-23",
+            "Housing Australia Investment Mandate Direction 2018, compilations 20 (from 7 February 2026, the text in force from 1 October 2025 to 30 June 2026) and 24 (28 November 2026, the same in these sections as compilation 22 of 18 July 2026), ss 4A, 28ZF, 29C, 29D, 29F, 44 and 46; the Investment Mandate Amendment (2026 Measures No. 2) Direction 2026 (F2026L00542) as made",
         ),
         "age_pension" => (
             "2026-11-27",
@@ -2187,7 +2189,7 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
         ),
         "jobseeker_payment" => (
             "2026-11-26",
-            "Social Security Act 1991 compilation 234 (20 September 2026), s 1068 (Benefit Rate Calculator B) Modules A, B, C, D and G; Social Security (Administration) Act 1999 compilation 164 (19 September 2026), s 43(4) and (5) (read on 22 December 2026); DSS Social Security Guide 5.1.8.20 and 5.1.10.20; Services Australia's 'A guide to Australian Government payments' for 1 July to 19 September 2026 and 20 September to 31 December 2026 (JobSeeker Payment, Module D, Module I, Pharmaceutical Allowance)",
+            "Social Security Act 1991 compilation 234 (20 September 2026), s 1068 (Benefit Rate Calculator B) Modules A, B, C, D and G; Social Security (Administration) Act 1999 compilation 164 (19 September 2026), s 43(4) and (5) (read on 22 December 2026); DSS Social Security Guide 5.1.8.20 and 5.1.10.20; Services Australia's 'A guide to Australian Government payments' for 1 July to 19 September 2026 and 20 September to 31 December 2026 (JobSeeker Payment, Module D, Module I, Pharmaceutical Allowance); DSS 'Social Security Payment Parameters: 1 January 2027 indexation' (Pharmaceutical Allowance), read on 23 December 2026",
         ),
         "disability_support_pension" => (
             "2026-11-27",
@@ -4242,11 +4244,11 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "cap_value",
-                "AUD, whole dollars from 1 to 1,000,000,000, for qld and wa only, at least contract_price: the value the Act tests against the cap where it differs from total_value. For a home bought, the unencumbered value of the home and land at the contract date (Qld s 5(7), WA s 14AC(2)), tested with the price: the greater of the 2 is tested. For a home built, the consideration for the building contract plus the land's value (Qld s 5(8): its unencumbered value at the contract date; WA s 14AC(3)), tested in place of total_value. It never changes the consideration that limits the grant; without it total_value is tested",
+                "AUD, whole dollars from 1 to 1,000,000,000, for nsw, qld and wa only, at least contract_price: the value the Act tests against the cap where it differs from total_value. For a home bought, the unencumbered value of the home and land at the contract date (NSW s 13B(1)(a), Qld s 5(7), WA s 14AC(2)), tested with the price: the greater of the 2 is tested. For a home built, the consideration for the building contract plus the land's value (NSW s 13B(1)(b) and (2) and Qld s 5(8): its unencumbered value at the contract date; WA s 14AC(3)), tested in place of total_value, or in nsw with it, the greater of the 2. It never changes the consideration that limits the grant; without it total_value is tested, and a grant has a warning",
             ),
             (
                 "contract_price",
-                "AUD, whole dollars from 1 to 1,000,000,000, for a home built only, at most total_value: the total consideration payable for the building work under the comprehensive home building contract (in nt, the amount of it actually paid, s 18(1)(a)), the consideration that limits the grant (Qld s 20(1) and schedule 'consideration' (b), Vic s 18(1A) and s 13(7)(b), WA s 19(2CA) and s 14AB(b), SA, Tas and NT s 18(1) with s 13(7)(b) or (8)(b)): below the amount, the grant is the contract price; in vic it is also the value tested against the $750,000 cap (s 13(1A)). It replaces building_contract, which must not be stated with a price below the grant. A nsw price below the grant is refused: the NSW Act was not read. An owner builder has no contract price and is outside the command",
+                "AUD, whole dollars from 1 to 1,000,000,000, for a home built only, at most total_value: the total consideration payable for the building work under the comprehensive home building contract (in nt, the amount of it actually paid, s 18(1)(a)), the consideration that limits the grant (NSW s 18(4) and s 13(7)(b), Qld s 20(1) and schedule 'consideration' (b), Vic s 18(1A) and s 13(7)(b), WA s 19(2CA) and s 14AB(b), SA, Tas and NT s 18(1) with s 13(7)(b) or (8)(b)): below the amount, the grant is the contract price; in vic it is also the value tested against the $750,000 cap (s 13(1A)). It replaces building_contract, which must not be stated with a price below the grant. An owner builder has no contract price and is outside the command",
             ),
         ],
         "psi_test" => vec![
@@ -5891,7 +5893,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
         "gst" => vec![("amount", "AUD"), ("gst_inclusive", "boolean")],
         "alcohol_excise" => vec![(
             "lines",
-            "list of 1 to 1,000 objects, each with date (YYYY-MM-DD, the day the goods are entered for home consumption: the day of delivery under a periodic settlement permission, otherwise the day of payment; inside the financial year and from 1 July 2022 to 31 January 2027), product (beer, brandy, spirit for spirits not elsewhere included, or other_excisable_beverage, which includes a spirit beverage or RTD; wine, tobacco, fuel, concessional_spirit and non_commercial are refused), volume_litres (decimal string above 0, at most 4 decimal places, the dutiable volume at 20 degrees Celsius) and strength_percent (decimal string above 0 to 100, at most 3 decimal places, the alcoholic strength by volume at 20 degrees Celsius); for beer, container_litres (the individual container) with pressurised_system (boolean, required for a container of 8 to 48 litres: designed to connect to a pressurised gas or pump delivery system) unless brew_on_premises is true (produced for non-commercial purposes using commercial facilities, subitems 1.15 and 1.16); optionally labelled_strength_percent (Excise Act 1901 s 77FA: duty on it where higher; for goods entered unlabelled, the labelled strength of the same kind the manufacturer enters labelled, s 77FA(2)), remission (boolean: the goods meet Excise Regulation 2015 Sch 1 cl 2(1) item 10 (a), (b), (d) and (e)) and imported (boolean; true is refused)",
+            "list of 1 to 1,000 objects, each with date (YYYY-MM-DD, the day the goods are entered for home consumption: the day of delivery under a periodic settlement permission, otherwise the day of payment; inside the financial year and from 1 July 2022 to 31 January 2027, or to 30 June 2027 for draught beer, subitems 1.2, 1.6 and 1.11), product (beer, brandy, spirit for spirits not elsewhere included, or other_excisable_beverage, which includes a spirit beverage or RTD; wine, tobacco, fuel, concessional_spirit and non_commercial are refused), volume_litres (decimal string above 0, at most 4 decimal places, the dutiable volume at 20 degrees Celsius) and strength_percent (decimal string above 0 to 100, at most 3 decimal places, the alcoholic strength by volume at 20 degrees Celsius); for beer, container_litres (the individual container) with pressurised_system (boolean, required for a container of 8 to 48 litres: designed to connect to a pressurised gas or pump delivery system) unless brew_on_premises is true (produced for non-commercial purposes using commercial facilities, subitems 1.15 and 1.16); optionally labelled_strength_percent (Excise Act 1901 s 77FA: duty on it where higher; for goods entered unlabelled, the labelled strength of the same kind the manufacturer enters labelled, s 77FA(2)), remission (boolean: the goods meet Excise Regulation 2015 Sch 1 cl 2(1) item 10 (a), (b), (d) and (e)) and imported (boolean; true is refused)",
         )],
         "asic_fees" => vec![(
             "fee",
@@ -7489,9 +7491,9 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
         ],
         "first_home_owner_grant" => vec![
             ("jurisdiction", "nsw, vic, qld, wa, sa, tas, act or nt"),
-            ("contract_date", "date, YYYY-MM-DD, from 2025-07-01 to 2026-11-22 and within year: the date the contract to buy or build was made (the commencement date)"),
+            ("contract_date", "date, YYYY-MM-DD, within year: the date the contract to buy or build was made (the commencement date)"),
             ("home", "bought (a new home, including off the plan), built (under a comprehensive home building contract, including a house and land package) or established"),
-            ("total_value", "AUD, whole dollars from 1 to 1,000,000,000, the value tested against the cap unless cap_value is given or, in vic, contract_price. For a home bought, the price, which is also the consideration that limits the grant. For a home built, the land and the building contract with its variations; there the consideration is the building contract alone (Qld schedule, WA s 14AB, s 13 in Vic, SA, Tas, ACT and NT; the NSW Act was not read), which contract_price gives or building_contract states is at least the grant, so the land never limits the grant"),
+            ("total_value", "AUD, whole dollars from 1 to 1,000,000,000, the value tested against the cap unless cap_value is given or, in vic, contract_price. For a home bought, the price, which is also the consideration that limits the grant. For a home built, the land and the building contract with its variations; there the consideration is the building contract alone (Qld schedule, WA s 14AB, s 13 in NSW, Vic, SA, Tas, ACT and NT), which contract_price gives or building_contract states is at least the grant, so the land never limits the grant"),
             ("facts", "object of booleans, each your statement, not tested: person (every applicant is a person aged 18 or over), citizen (an applicant is an Australian citizen or permanent resident), first_home (no applicant or spouse is excluded by the prior grant and ownership rules) and residence (the residence requirement will be met), all 4 required; building_contract (a home built: the contract price without the land is at least the grant); nt_no_replacement (nt: the contract replaces none signed before 1 October 2024); tas_conditions (tas: the completion and replacement conditions of s 18L or 18M)"),
         ],
         "help_to_buy" => vec![
@@ -7503,7 +7505,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
             ("lender_valuation", "AUD, whole dollars from 1: the participating lender's valuation of the property for settlement (ss 16(2) and 25(3))"),
             ("applicants", "single, single_parent or joint (s 19)"),
             ("taxable_income", "AUD, whole dollars from 0: taxable income on the most recent notice of assessment, the 2 applicants' combined for joint (s 19)"),
-            ("application_date", "date, YYYY-MM-DD, within year and no later than 2026-11-26: the day of application, whose financial year sets the threshold"),
+            ("application_date", "date, YYYY-MM-DD, within year, from 2025-12-05, when applications opened: the day of application, whose financial year sets the threshold"),
             ("facts", "object of booleans, each your statement, not tested: citizen, financial_capacity, principal_residence, no_other_assistance, no_property_interest, costs_covered, sole_owners and participating_jurisdiction (ss 17 and 20; Act s 10), every one required true"),
         ],
         "help_to_buy_review" => vec![
@@ -7518,11 +7520,11 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
         "home_guarantee" => vec![
             ("stream", "first_home or family_home: the First Home Guarantee (s 29I) or the Family Home Guarantee (s 29IB)"),
             ("area", "nsw_capital_regional, nsw_other, vic_capital_regional, vic_other, qld_capital_regional, qld_other, wa_capital, wa_other, sa_capital, sa_other, tas_capital, tas_other, act, nt (before 1 July 2026), nt_capital or nt_other (from 1 July 2026), jervis_bay_norfolk or christmas_cocos: the s 29F(1) area the property is in, which you establish (s 4A)"),
-            ("issue_date", "date, YYYY-MM-DD, within year, from 2025-10-01 to 2026-11-26: the day Housing Australia approved the guarantee's issue (s 44(2)(a))"),
+            ("issue_date", "date, YYYY-MM-DD, within year, from 2025-10-01: the day Housing Australia approved the guarantee's issue (s 44(2)(a))"),
             ("property_value", "AUD above 0: the value of the residential property (s 29C(2)(g))"),
             ("loan_amount", "AUD: the loan amount, giving the loan-to-value ratio (s 29C(2)(i))"),
             ("borrowers", "integer from 1: the borrowers under the loan agreement"),
-            ("facts", "object of booleans, each your statement, not tested: for first_home no_property_10_years and adult_citizen_or_resident; for family_home single_with_dependant, property_interest_allowed, no_relevant_interest and adult_citizen_or_resident; for both eligible_lender, owner_occupied, principal_and_interest and term_30_years; every one required true"),
+            ("facts", "object of booleans, each your statement, not tested: for first_home no_property_10_years and adult_citizen_or_resident; for family_home single_with_dependant (which includes that the borrower will be the only registered owner), property_interest_allowed, no_relevant_interest and adult_citizen_or_resident; for both eligible_lender, owner_occupied, principal_and_interest and term_30_years; every one required true"),
         ],
         "age_pension" => vec![
             ("date", "date, YYYY-MM-DD, within year, from 2025-09-20 to 2027-03-19: the day the fortnightly rate is for"),
@@ -7560,7 +7562,7 @@ pub fn input_units(kind: &str) -> Vec<(&'static str, &'static str)> {
         "jobseeker_payment" => vec![
             ("date", "date, YYYY-MM-DD, within year, from 2026-07-01 to 2027-03-19: the day the fortnightly rate is for"),
             ("situation", "single, single_with_child, single_principal_carer, single_55_after_9_months, single_partial_capacity (0 to 14 hours) or partnered (Table B item 7; a member of an illness separated couple or with a partner in gaol, items 9 and 11, is not worked): the Table B family situation (point 1068-B1); a single principal carer's income reduction is 40% (point 1068-G17)"),
-            ("pharmaceutical_allowance", "boolean: the person qualifies for pharmaceutical allowance (Module D, Part 2.22); refused for days from 1 January 2027, after its indexation"),
+            ("pharmaceutical_allowance", "boolean: the person qualifies for pharmaceutical allowance (Module D, Part 2.22)"),
             ("ordinary_income", "AUD per fortnight: the person's ordinary income (s 8)"),
             ("partner", "none (single), not_receiving (a partner aged 22 or over receiving no social security payment) or pension (a partner receiving a social security pension, service pension, income support supplement or veteran payment)"),
             ("partner_income", "AUD per fortnight: the partner's ordinary income; 0.00 for a single person"),

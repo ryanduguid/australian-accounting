@@ -74,7 +74,7 @@ def test_compatibility_record_matches_published_server_and_engine_owned_fields()
         if name == tax.CALCULATORS:
             assert engine["version"] == tax.CALCULATORS_VERSION
             version_file = root.parents[1] / "packages" / name / "VERSION"
-            assert version_file.read_text(encoding="utf-8").strip() == tax.CALCULATORS_VERSION
+            assert tax._accepts(version_file.read_text(encoding="utf-8").strip())
             assert len(tax.RELEASED_DIGESTS) == 2
             for digest in tax.RELEASED_DIGESTS:
                 assert len(digest) == 64 and bytes.fromhex(digest).hex() == digest

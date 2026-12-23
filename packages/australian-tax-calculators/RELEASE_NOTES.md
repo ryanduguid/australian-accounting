@@ -1,3 +1,34 @@
+# v2.3.2
+
+This patch corrects the New South Wales first home owner grant, brings
+`charity-check` up to date and adds the rates that start in January and
+February 2027.
+
+- **New South Wales first home owner grant.** `first-home-owner-grant` tests the
+  cap on the greater of the price and the home's unencumbered value, as s 13B of
+  the First Home Owner Grant and Shared Equity Act 2000 (NSW) requires. A new
+  home bought for $590,000 and worth $650,000 gets no grant. `cap_value` takes
+  the value. A grant worked without it there, in Queensland or in Western
+  Australia has a warning.
+- **Charity register.** `charity-check` holds the ACNC register of 21 December
+  2026 and answers for check dates to 21 January 2027.
+- **Home buyer dates.** `first-home-owner-grant`, `help-to-buy` and
+  `home-guarantee` calculate for dates to 30 June 2027. A date after the rules
+  were last read, on 23 December 2026, has a warning that names the page to
+  check.
+- **Rates for 2027.** `land-tax` and `vic-property-taxes` take the 2027 tax year
+  in New South Wales and Victoria. `jobseeker-payment` holds pharmaceutical
+  allowance from 1 January 2027, and `alcohol-excise` holds draught beer rates to
+  30 June 2027.
+- **Pensions.** `age-pension`, `disability-support-pension` and `carer-payment`
+  apply the minimum rate to a part pension near the cut-out, and
+  `jobseeker-payment` the minimum where pharmaceutical allowance is in the rate.
+  `age-pension` leaves a quarterly energy supplement out of the fortnightly rate.
+
+See the [changelog](https://github.com/ryanduguid/australian-accounting/blob/australian-tax-calculators/v2.3.2/packages/australian-tax-calculators/CHANGELOG.md)
+for the legislation, figures and refusal codes. The PyPI wheels wrap the attested
+x86-64 Linux and Windows executables from this release.
+
 # v2.3.1
 
 This patch corrects cumulative allocations in thin capitalisation, rounding

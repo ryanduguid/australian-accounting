@@ -18,7 +18,9 @@
 //! Guide 5.1.8.20 and 5.1.10.20 and Services Australia's 'A guide to
 //! Australian Government payments' for 1 July to 19 September 2026 and 20
 //! September to 31 December 2026, read on 26 November 2026, for each day from
-//! 1 July 2026 to 19 March 2027.
+//! 1 July 2026 to 19 March 2027; pharmaceutical allowance from 1 January 2027
+//! is the Department's 'Social Security Payment Parameters: 1 January 2027
+//! indexation', read on 23 December 2026.
 
 use serde_json::{Value, json};
 
@@ -78,10 +80,12 @@ const RATES: [(&str, [&str; 3]); 2] = [
 const UNTIL: &str = "2027-03-19";
 /// The energy supplement per year by column (SS Guide 5.1.10.20), not indexed.
 const ENERGY: [&str; 3] = ["228.80", "247.00", "205.40"];
-/// Pharmaceutical allowance per fortnight, single then partnered, indexed on
-/// 1 January, so read only for days to [`PHARMACEUTICAL_UNTIL`].
-const PHARMACEUTICAL: [&str; 2] = ["7.00", "3.50"];
-const PHARMACEUTICAL_UNTIL: &str = "2026-12-31";
+/// Pharmaceutical allowance per fortnight, single then partnered, each from
+/// its date to the next (indexed on 1 January), the last to [`UNTIL`].
+const PHARMACEUTICAL: [(&str, [&str; 2]); 2] = [
+    ("2026-07-01", ["7.00", "3.50"]),
+    ("2027-01-01", ["7.20", "3.60"]),
+];
 
 /// The facts as the command passes them; see the README for each.
 pub struct JobseekerPaymentArgs<'a> {
@@ -168,12 +172,6 @@ pub fn jobseeker_payment(args: &JobseekerPaymentArgs) -> Result<Value> {
         );
     };
     let pharmaceutical = flag(args.pharmaceutical_allowance, "pharmaceutical_allowance")?;
-    if pharmaceutical && args.date.text() > Some(PHARMACEUTICAL_UNTIL) {
-        return refuse(
-            "jobseeker_payment.pharmaceutical_uncovered",
-            "Not computed: pharmaceutical allowance is indexed on 1 January and its rate was read for days to 31 December 2026 only.",
-        );
-    }
     let own = money(args.ordinary_income)?;
     let partner_income = money(args.partner_income)?;
     let status = partner(args.partner, column == 2, &partner_income)?;
@@ -183,7 +181,8 @@ pub fn jobseeker_payment(args: &JobseekerPaymentArgs) -> Result<Value> {
         mbr: d(rates[column]),
         energy: d(ENERGY[column]),
         pharmaceutical: if pharmaceutical {
-            d(PHARMACEUTICAL[usize::from(column == 2)])
+            let held = super::dated(args.date, &PHARMACEUTICAL, UNTIL).expect("a covered day");
+            d(held[usize::from(column == 2)])
         } else {
             int(0)
         },
