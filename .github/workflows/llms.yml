@@ -2,6 +2,9 @@ name: llms.txt
 
 on:
   workflow_dispatch:
+  schedule:
+    # Weekly, Sundays 23:37 UTC.
+    - cron: "37 23 * * 0"
   push:
     branches: [main]
   pull_request:

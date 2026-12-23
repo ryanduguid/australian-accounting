@@ -26,7 +26,7 @@ impl Check<'_> {
             }
             Some(Node::Str(matrix)) if matrix == PYTHON_MATRIX => Some(
                 // The scheduled run's rows, the widest the matrix gets.
-                crate::app_ci::mcp_python_matrix("schedule", "", true)
+                crate::app_ci::mcp_python_matrix("schedule", true)
                     .iter()
                     .map(|(os, python)| {
                         vec![
@@ -36,6 +36,17 @@ impl Check<'_> {
                     })
                     .collect(),
             ),
+            // Every system, as each event except a pull request runs.
+            Some(Node::Map(matrix))
+                if matches!(matrix.as_slice(), [(key, Node::Str(list))]
+                    if key == "os" && [CHECK_OS, PARITY_OS].contains(&list.as_str())) =>
+            {
+                Some(
+                    HOSTED
+                        .map(|(os, _)| vec![("os".into(), os.into())])
+                        .to_vec(),
+                )
+            }
             Some(Node::Map(matrix)) if matrix.len() == 1 && matrix[0].0 == "include" => {
                 include_rows(&matrix[0].1)
             }

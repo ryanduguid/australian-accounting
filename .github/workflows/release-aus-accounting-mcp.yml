@@ -148,6 +148,10 @@ jobs:
         .github/workflows/boundaries.yml: ci-tools
         .github/workflows/codeql.yml: Analyze Python
         .github/workflows/codeql.yml: codeql-gates
+        .github/workflows/ci.yml: tests-gates
+        .github/workflows/boundaries.yml: boundaries-gates
+        .github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates
+        .github/workflows/joined-fixtures.yml: public-fixtures-gates
       source-directory: apps/aus-accounting-mcp
       tag-prefix: aus-accounting-mcp
       upload-dist-artifact: true

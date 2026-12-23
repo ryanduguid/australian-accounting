@@ -188,8 +188,8 @@ fn crates_skip_only_for_known_paths_they_do_not_read() {
         .iter()
         .map(|row| format!("{}/{}/README.md", row[1].1, row[0].1))
         .collect();
-    paths.extend(SHARED_PATHS.iter().map(|path| (*path).to_owned()));
     paths.extend(strings(&[
+        "pyproject.toml",
         ".github/ci/app_ci.py",
         "Cargo.toml",
         ".cargo/config.toml",
@@ -374,25 +374,20 @@ fn app_cli(root: &Path, args: &[&str], raw: &str) -> (u8, String, String) {
 }
 
 #[test]
-fn the_mcp_matrix_keeps_coverage_and_limits_macos_runs() {
+fn the_mcp_matrix_leaves_windows_and_macos_to_other_events() {
     let blank = TempDir::new().unwrap();
-    let baseline = "{\"os\":\"ubuntu-latest\",\"python\":\"3.14\"},{\"os\":\"ubuntu-latest\",\"python\":\"3.15\"},{\"os\":\"windows-latest\",\"python\":\"3.14\"}";
-    for (event, git_ref, macos) in [
-        ("pull_request", "refs/pull/1/merge", false),
-        ("workflow_dispatch", "refs/heads/main", false),
-        ("push", "refs/heads/other", false),
-        ("push", "refs/heads/main", true),
-        ("schedule", "refs/heads/main", true),
+    let baseline = "{\"os\":\"ubuntu-latest\",\"python\":\"3.14\"},{\"os\":\"ubuntu-latest\",\"python\":\"3.15\"}";
+    let others = ",{\"os\":\"windows-latest\",\"python\":\"3.14\"},{\"os\":\"macos-latest\",\"python\":\"3.14\"}";
+    for (event, extra) in [
+        ("pull_request", ""),
+        ("workflow_dispatch", others),
+        ("push", others),
+        ("schedule", others),
     ] {
-        let extra = if macos {
-            ",{\"os\":\"macos-latest\",\"python\":\"3.14\"}"
-        } else {
-            ""
-        };
         let found = app(
             blank.path(),
             &["mcp-python-matrix"],
-            &[("GITHUB_EVENT_NAME", event), ("GITHUB_REF", git_ref)],
+            &[("GITHUB_EVENT_NAME", event)],
         );
         assert_eq!(
             found,

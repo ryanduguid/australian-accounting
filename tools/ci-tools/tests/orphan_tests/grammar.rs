@@ -313,3 +313,50 @@ fn workflow_inputs_and_matrices() {
         "outside the matrix grammar",
     );
 }
+
+/// The called workflow with this matrix, whose nested crate only macOS tests.
+fn on_macos(matrix: &str) -> String {
+    swap(
+        &swap(
+            CALLED,
+            LINUX,
+            &format!(
+                "    runs-on: ${{{{ matrix.os }}}}\n    strategy:\n      matrix:\n        {matrix}\n"
+            ),
+        ),
+        CONDITION,
+        "runner.os == 'macOS'",
+    )
+}
+
+#[test]
+fn an_event_os_list_is_every_system() {
+    for list in [orphans::CHECK_OS, orphans::PARITY_OS] {
+        let files = with(&[(RUST, on_macos(&format!("os: {list}")))]);
+        let listed = with(&[(
+            RUST,
+            on_macos("os: [ubuntu-latest, windows-latest, macos-latest]"),
+        )]);
+        assert_eq!(unrun(&files), unrun(&listed));
+        assert!(!unrun(&files).contains("crates/covered/wasm"));
+    }
+}
+
+#[test]
+fn any_other_os_expression_is_refused() {
+    let list = orphans::CHECK_OS;
+    for matrix in [
+        format!("os: {}", swap(list, "==", "!=")),
+        format!("os: {}", swap(list, "pull_request", "push")),
+        format!("os: {}", swap(list, ", \"macos-latest\"", "")),
+        "os: ${{ fromJSON(inputs.systems) }}".to_owned(),
+        format!("system: {list}"),
+        format!("os: {list}\n        tier: [full]"),
+    ] {
+        rejects(
+            &matrix,
+            &[(RUST, on_macos(&matrix))],
+            "outside the matrix grammar",
+        );
+    }
+}
