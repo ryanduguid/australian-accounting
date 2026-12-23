@@ -272,6 +272,9 @@ release callers require that test job; no second pytest run is needed.
   credited target runs in any CI run in which the crediting job runs and passes.
   A failing step turns CI red, which puts it outside that scope only when
   `continue-on-error` is absent, so the check stops on `continue-on-error`.
+- The `ci-tools` tests refuse a `curl` or `wget` in a workflow, composite action or
+  `.github/ci/` file that can follow a redirect without `--proto '=https'` and
+  `--proto-redir '=https'`.
 - Only root workflows run; component directories carry no workflow files.
 
 ## Rules
