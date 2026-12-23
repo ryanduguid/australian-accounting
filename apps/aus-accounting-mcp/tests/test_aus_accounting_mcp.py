@@ -8,6 +8,7 @@ import hashlib
 import importlib
 import json
 import re
+import shlex
 import tomllib
 from decimal import Decimal
 from pathlib import Path
@@ -994,18 +995,20 @@ def test_client_snippets_use_uvx_from_pypi() -> None:
     # The first code block under Install must be the exact pinned command.
     pin = re.search(
         r"## Install\n(?:(?!```).)*```bash\n"
-        r"uvx --from '(aus-accounting-mcp==[0-9]+\.[0-9]+\.[0-9]+)' aus-accounting-mcp\n```",
+        r"(uvx --from 'aus-accounting-mcp==[0-9]+\.[0-9]+\.[0-9]+'"
+        # Server 0.17.0 does not depend on the calculators.
+        r'(?: --with "australian-tax-calculators==[^"\n]+")? aus-accounting-mcp)\n```',
         readme,
         re.DOTALL,
     )
     assert pin is not None
-    readme_args = ["--from", pin.group(1), "aus-accounting-mcp"]
+    command = pin.group(1)
+    readme_args = shlex.split(command)[1:]
     readme_client = re.search(r"```json\n(.*?)\n```", readme, re.DOTALL)
     assert readme_client is not None
     assert json.loads(readme_client.group(1))["mcpServers"]["aus-accounting"] == {
         "command": "uvx", "args": readme_args,
     }
-    command = f"uvx --from '{pin.group(1)}' aus-accounting-mcp"
     assert f"claude mcp add --scope user aus-accounting -- {command}" in readme
     assert f"codex mcp add aus-accounting -- {command}" in readme
     assert f"git+{CANONICAL_REPOSITORY}" not in readme
@@ -1052,7 +1055,8 @@ def test_release_metadata_matches_the_candidate_version() -> None:
     # Current pins are recorded in the newest release or in its pending changes.
     unreleased, newest, *_ = re.split(r"(?m)^# v", release_notes)
     candidate_notes = unreleased + newest
-    pins = [pin.split("==") for pin in project["dependencies"] if "==" in pin]
+    requirements = [entry.split(";")[0] for entry in project["dependencies"]]
+    pins = [pin.split("==") for pin in requirements if "==" in pin]
     assert len(pins) == 5
     for name, version in pins:
         assert f"{name}` {version}" in candidate_notes

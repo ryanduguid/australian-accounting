@@ -277,6 +277,7 @@ def _worksheets() -> list[dict[str, Any]]:
             effective_periods=UNKNOWN, sources=UNKNOWN, retrieved=UNKNOWN,
             source_checked=UNKNOWN, provenance={},
         )]
+    version = tax.reported_version()
     return [
         {**_dataset(
             f"tax_worksheet:{kind}",
@@ -291,7 +292,7 @@ def _worksheets() -> list[dict[str, Any]]:
             retrieved=UNKNOWN,
             source_checked=_iso_or_unknown(entry.get("source_checked")),
             provenance={"source_passage": entry.get("source_passage", UNKNOWN)},
-        ), "engine_version": tax.CALCULATORS_VERSION}
+        ), "engine_version": version}
         for kind, entry in catalogue.items()
     ]
 
