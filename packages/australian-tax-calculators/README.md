@@ -48,7 +48,7 @@ are the retired Python package; see Install for the releases after 1.4.0.
 
 ## Install
 
-These commands install 2.3.2. `aus-accounting-mcp` 0.17.1 accepts 2.3.2 and later
+These commands install 2.3.2. `aus-accounting-mcp` 0.17.2 accepts 2.3.2 and later
 2.3 patches, and on x86-64 Windows and Linux with 64-bit Python it installs one
 itself. Keep calculators 2.3.0 with server 0.17.0, 2.2.0 with 0.16.0, 2.1.3 with
 0.15.1, 2.1.1 with 0.15.0 and 2.0.0 with 0.14.2.

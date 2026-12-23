@@ -1,4 +1,6 @@
-# v0.17.1
+# v0.17.2
+
+This release follows 0.17.0. Version 0.17.1 was not published.
 
 ## Fixed
 

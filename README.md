@@ -32,7 +32,7 @@
 </div>
 
 ```bash
-claude mcp add --scope user aus-accounting -- uvx --from 'aus-accounting-mcp==0.17.1' aus-accounting-mcp
+claude mcp add --scope user aus-accounting -- uvx --from 'aus-accounting-mcp==0.17.2' aus-accounting-mcp
 ```
 
 That connects Claude Code. It needs 64-bit Python 3.14+ and [uv](https://docs.astral.sh/uv/), and no API key. On x86-64 Windows and Linux it also installs the program that runs the tax worksheets. On macOS and ARM the worksheets refuse until you [add that program yourself](apps/aus-accounting-mcp/README.md#install); every other tool works. For Claude Desktop, download the `.mcpb` file from the [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true) and open it with Claude Desktop. These installs run locally. For ChatGPT and Claude.ai, use the [hosted connector](tools/aus-accounting-connector/README.md#deployment-status) at https://duguid.com.au/mcp over Streamable HTTP. It offers 8 tools. Use only public or fictional data, and never send client records or identifying numbers. [Other clients](apps/aus-accounting-mcp/README.md#client-integration).
@@ -151,7 +151,7 @@ For the MCP server, install 64-bit Python 3.14+ and [uv](https://docs.astral.sh/
 configure your MCP client to run:
 
 ```bash
-uvx --from 'aus-accounting-mcp==0.17.1' aus-accounting-mcp
+uvx --from 'aus-accounting-mcp==0.17.2' aus-accounting-mcp
 ```
 
 This starts a **local stdio server**; it waits for an MCP client rather than opening
@@ -160,13 +160,13 @@ the tools then use bundled data without network requests or record writes. The
 MCP host you connect it to is a separate boundary: it sends every tool argument
 and result to its model provider, so use fabricated data with a hosted model.
 
-The pin selects the 0.17.1 release, so a new release does not reach you on
+The pin selects the 0.17.2 release, so a new release does not reach you on
 its own. To move to a later release, replace the version in your client configuration
 with one from [PyPI](https://pypi.org/project/aus-accounting-mcp/);
 uvx downloads it, and later launches reuse the cached copy without a download until
 the uv cache is cleaned.
 
-That install command starts the published Python package (`aus-accounting-mcp` 0.17.1),
+That install command starts the published Python package (`aus-accounting-mcp` 0.17.2),
 which lists 6 policy and metadata resources. The unreleased native Rust MCP server in this
 repository exposes 8 fixed resources plus 2 resource templates serving 83 reviewed rate
 records and 181 worksheet schemas
