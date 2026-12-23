@@ -791,7 +791,7 @@
     {
       "original": "tests/test_compatibility.py:27",
       "function": "test_compatibility_record_matches_published_server_and_engine_owned_fields",
-      "source_sha256": "9c25ccd735e1966b5da93ac9fb4fc7ee7582185d91c8c708725610455333ce96",
+      "source_sha256": "aef91d4898709b5ab14539e94e2501d2b7874a377e00cf248a68f9dc6f567631",
       "status": "retained-python-distribution",
       "proofs": [
         "PY",

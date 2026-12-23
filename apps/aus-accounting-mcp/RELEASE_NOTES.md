@@ -22,6 +22,11 @@
   longer stops every worksheet. Any other executable still needs a listed or named digest.
 - `get_data_freshness` reports the version of the calculators executable it read.
 
+## Unchanged
+
+- Retains `payday-super-checker` 0.2.3, `ato-benchmark-compare` 0.2.2,
+  `div7a-loan-review` 0.3.2, `gst-review` 0.1.0 and `lodgment-calendar` 0.2.0.
+
 # v0.17.0
 
 ## Changed
