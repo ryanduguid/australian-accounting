@@ -32,7 +32,7 @@
 </div>
 
 ```bash
-claude mcp add --scope user aus-accounting -- uvx --from 'aus-accounting-mcp==0.17.2' aus-accounting-mcp
+claude mcp add --scope user aus-accounting -- uvx aus-accounting-mcp@0.17.2
 ```
 
 That connects Claude Code. It needs 64-bit Python 3.14+ and [uv](https://docs.astral.sh/uv/), and no API key. On x86-64 Windows and Linux it also installs the program that runs the tax worksheets. On macOS and ARM the worksheets refuse until you [add that program yourself](apps/aus-accounting-mcp/README.md#install); every other tool works. For Claude Desktop, download the `.mcpb` file from the [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true) and open it with Claude Desktop. These installs run locally. For ChatGPT and Claude.ai, use the [hosted connector](tools/aus-accounting-connector/README.md#deployment-status) at https://duguid.com.au/mcp over Streamable HTTP. It offers 8 tools. Use only public or fictional data, and never send client records or identifying numbers. [Other clients](apps/aus-accounting-mcp/README.md#client-integration).
@@ -151,7 +151,7 @@ For the MCP server, install 64-bit Python 3.14+ and [uv](https://docs.astral.sh/
 configure your MCP client to run:
 
 ```bash
-uvx --from 'aus-accounting-mcp==0.17.2' aus-accounting-mcp
+uvx aus-accounting-mcp@0.17.2
 ```
 
 This starts a **local stdio server**; it waits for an MCP client rather than opening

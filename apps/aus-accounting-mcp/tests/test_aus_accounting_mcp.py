@@ -1007,7 +1007,7 @@ def test_client_snippets_use_uvx_from_pypi() -> None:
     # The first code block under Install must be the exact pinned command.
     pin = re.search(
         r"## Install\n(?:(?!```).)*```bash\n"
-        r"(uvx --from 'aus-accounting-mcp==[0-9]+\.[0-9]+\.[0-9]+' aus-accounting-mcp)\n```",
+        r"(uvx aus-accounting-mcp@[0-9]+\.[0-9]+\.[0-9]+)\n```",
         readme,
         re.DOTALL,
     )

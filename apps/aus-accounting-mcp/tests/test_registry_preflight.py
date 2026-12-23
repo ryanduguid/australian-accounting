@@ -35,8 +35,8 @@ PYPROJECT = (
 )
 README = (
     f"Release `{NAME}==0.1.0` added worksheets.\n\n"
-    f"uvx --from '{NAME}=={VERSION}' {NAME}\n"
-    f'"args": ["--from", "{NAME}=={VERSION}", "{NAME}"]\n'
+    f"uvx {NAME}@{VERSION}\n"
+    f'"args": ["{NAME}@{VERSION}"]\n'
 )
 
 
@@ -187,7 +187,7 @@ def test_identity_and_version_mismatches_fail(
 @pytest.mark.parametrize(
     "readme, pins",
     [
-        (README.replace(f"{NAME}=={VERSION}'", f"{NAME}==9.9.8'"), "['9.9.8', '9.9.9']"),
+        (README.replace(f"{NAME}@{VERSION}\n", f"{NAME}@9.9.8\n"), "['9.9.8', '9.9.9']"),
         (README.replace(VERSION, "9.9.8"), "['9.9.8']"),
         (f"Release `{NAME}=={VERSION}` only.\n", "[]"),
     ],
