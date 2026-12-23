@@ -14,7 +14,7 @@ use regex::Regex;
 
 const CALENDAR: &str = "release-lodgment-calendar.yml";
 const CONNECTOR: &str = "release-aus-accounting-connector.yml";
-const CONNECTOR_CHECKS: [&str; 9] = [
+const CONNECTOR_CHECKS: [&str; 13] = [
     ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
     ".github/workflows/aus-accounting-connector.yml: core",
     ".github/workflows/aus-accounting-connector.yml: dependency-audit (apps/aus-accounting-mcp/core)",
@@ -24,9 +24,13 @@ const CONNECTOR_CHECKS: [&str; 9] = [
     ".github/workflows/boundaries.yml: ci-tools",
     ".github/workflows/codeql.yml: Analyze Rust",
     ".github/workflows/codeql.yml: codeql-gates",
+    ".github/workflows/ci.yml: tests-gates",
+    ".github/workflows/boundaries.yml: boundaries-gates",
+    ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
+    ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
 ];
 const PAYG_NPM: &str = "release-payg-withholding-npm.yml";
-const PAYG_NPM_CHECKS: [&str; 7] = [
+const PAYG_NPM_CHECKS: [&str; 11] = [
     ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
     ".github/workflows/calculators-npm.yml: package",
     ".github/workflows/calculators-npm.yml: dependency-audit",
@@ -34,6 +38,10 @@ const PAYG_NPM_CHECKS: [&str; 7] = [
     ".github/workflows/boundaries.yml: ci-tools",
     ".github/workflows/codeql.yml: Analyze Rust",
     ".github/workflows/codeql.yml: codeql-gates",
+    ".github/workflows/ci.yml: tests-gates",
+    ".github/workflows/boundaries.yml: boundaries-gates",
+    ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
+    ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
 ];
 const MCP_RELEASE: &str = "release-aus-accounting-mcp.yml";
 
@@ -85,6 +93,10 @@ jobs:
         .github/workflows/boundaries.yml: ci-tools
         .github/workflows/codeql.yml: Analyze Rust
         .github/workflows/codeql.yml: codeql-gates
+        .github/workflows/ci.yml: tests-gates
+        .github/workflows/boundaries.yml: boundaries-gates
+        .github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates
+        .github/workflows/joined-fixtures.yml: public-fixtures-gates
       source-directory: packages/australian-tax-calculators
       tag-prefix: australian-tax-calculators
 

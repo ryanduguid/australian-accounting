@@ -3,14 +3,17 @@ name: tests
 run-name: ${{ github.event_name == 'pull_request' && format('PR {0} {1} {2} {3}', github.event.number, github.base_ref, github.event.pull_request.base.sha, github.sha) || '' }}
 
 # The repository's anchor workflow. It carries no path filter, so the required
-# checks always report, and it runs the MCP application's own gates (ruff, pyright, pytest under branch coverage on Python 3.14 and 3.15 plus a Windows
-# leg, and a dependency audit, the same set ci-package.yml gives the engines),
+# checks always report, and it runs the MCP application's own gates (ruff, pyright, pytest under branch coverage on Python 3.14 and 3.15,
+# and a dependency audit, the same set ci-package.yml gives the engines),
 # one call of the reusable ci-package.yml for each Python engine under packages/,
 # and one call of ci-rust.yml for each Rust crate. Each ci-package.yml call applies
 # its own package's path filter to optional gates and always runs Linux tests.
 # A pull request runs only the crates affected by its changed paths (transitively
 # across local Cargo path dependencies) and scopes au-accounting parity to the
 # affected linked engines; shared or unknown changes and non-PR events run all.
+# The macOS crate checks, the Windows and macOS parity and the Windows and macOS
+# MCP tests run on every event except a pull request; start this workflow by hand
+# on a branch that needs them.
 
 on:
   workflow_dispatch:
@@ -183,7 +186,7 @@ jobs:
       source-directory: packages/${{ matrix.artifact-stem }}
       tag-prefix: ${{ matrix.artifact-stem }}
 
-  # Holds au-accounting to each engine's own command on every platform, using
+  # Holds au-accounting to each engine's own command on each platform, using
   # the native candidates the jobs above built from this commit.
   umbrella-parity:
     name: au-accounting parity (${{ matrix.os }})
@@ -192,7 +195,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # A pull request leaves Windows and macOS to main's push run. ci-tools
+        # orphan-tests reads only this exact expression.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     permissions:

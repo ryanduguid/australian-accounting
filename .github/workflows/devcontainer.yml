@@ -9,6 +9,9 @@ name: devcontainer
 
 on:
   workflow_dispatch:
+  schedule:
+    # Weekly, Sundays 23:27 UTC.
+    - cron: "27 23 * * 0"
   push:
     branches: [main]
   pull_request:

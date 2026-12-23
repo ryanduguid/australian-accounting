@@ -124,20 +124,16 @@ pub fn selector(selection: &str) -> &'static str {
     }
 }
 
-/// The MCP application's rows: always Linux coverage, and for relevant
-/// changes the full matrix, with macOS only on the schedule and main pushes.
-pub fn mcp_python_matrix(
-    event: &str,
-    git_ref: &str,
-    selected: bool,
-) -> Vec<(&'static str, &'static str)> {
+/// The MCP application's rows: always Linux coverage, for relevant changes
+/// both Python versions and, except on a pull request, Windows and macOS.
+pub fn mcp_python_matrix(event: &str, selected: bool) -> Vec<(&'static str, &'static str)> {
     let mut rows = vec![("ubuntu-latest", "3.14")];
     if !selected {
         return rows;
     }
-    rows.extend([("ubuntu-latest", "3.15"), ("windows-latest", "3.14")]);
-    if event == "schedule" || (event == "push" && git_ref == "refs/heads/main") {
-        rows.push(("macos-latest", "3.14"));
+    rows.push(("ubuntu-latest", "3.15"));
+    if event != "pull_request" {
+        rows.extend([("windows-latest", "3.14"), ("macos-latest", "3.14")]);
     }
     rows
 }
@@ -171,8 +167,7 @@ pub fn run(root: &Path, args: &[String], env: Env, out: &mut dyn Write, err: &mu
 
 fn matrix(event: &str, env: Env) -> String {
     let selected = env("CI_APP_SELECTED").as_deref() != Some("false");
-    let git_ref = env("GITHUB_REF").unwrap_or_default();
-    let rows: Vec<String> = mcp_python_matrix(event, &git_ref, selected)
+    let rows: Vec<String> = mcp_python_matrix(event, selected)
         .into_iter()
         .map(|(os, python)| {
             json_object(&[("os".into(), os.into()), ("python".into(), python.into())])

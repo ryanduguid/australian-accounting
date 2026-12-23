@@ -10,6 +10,9 @@ run-name: ${{ github.event_name == 'pull_request' && format('PR {0} {1} {2} {3}'
 
 on:
   workflow_dispatch:
+  schedule:
+    # Weekly, Sundays 23:07 UTC.
+    - cron: "7 23 * * 0"
   push:
     branches: [main]
   pull_request:

@@ -63,7 +63,7 @@ These are review prompts: a successful check does not establish that a value and
 
 After a real change, update the record, run `rates snapshot`, then `rates validate` and the tests, and commit.
 
-GitHub Actions runs `cargo fmt --check`, clippy, the tests and `rates validate` on Ubuntu, Windows and macOS for pull requests and pushes to `main` (the `au-tax-rates-data` job in `.github/workflows/ci.yml`). These checks use committed snapshots and do not fetch live ATO pages or tables, or refresh the data.
+GitHub Actions runs `cargo fmt --check`, clippy, the tests and `rates validate` on Ubuntu and Windows for pull requests, and on macOS too for pushes to `main` (the `au-tax-rates-data` job in `.github/workflows/ci.yml`). These checks use committed snapshots and do not fetch live ATO pages or tables, or refresh the data.
 
 ## The Rust port
 
