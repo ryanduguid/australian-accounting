@@ -4,6 +4,8 @@
 
 //! The projects whose released executables go to PyPI, and each one's page there.
 
+use std::sync::LazyLock;
+
 const REPOSITORY: &str = "https://github.com/ryanduguid/australian-accounting";
 
 pub(super) struct Project {
@@ -22,7 +24,7 @@ pub(super) struct Project {
 }
 
 /// A project whose final PyPI release replaces the Python version `python`.
-const fn retired(
+fn retired(
     name: &'static str,
     binary: &'static str,
     summary: &'static str,
@@ -39,27 +41,29 @@ const fn retired(
     }
 }
 
-pub(super) const PROJECTS: [Project; 9] = [
-    Project {
-        name: "australian-tax-calculators",
-        binary: "australian-tax-calculators",
-        summary: "Bounded Australian tax calculation worksheets with explicit scope and sources",
-        homepage: Some("https://duguid.com.au/tools/australian-tax-ai-agents/"),
-        notes: "Each worksheet is a subcommand that reads one JSON object on stdin and writes one
+pub(super) static PROJECTS: LazyLock<[Project; 9]> = LazyLock::new(|| {
+    [
+        Project {
+            name: "australian-tax-calculators",
+            binary: "australian-tax-calculators",
+            summary: "Bounded Australian tax calculation worksheets with explicit scope and sources",
+            homepage: Some("https://duguid.com.au/tools/australian-tax-ai-agents/"),
+            notes:
+                "Each worksheet is a subcommand that reads one JSON object on stdin and writes one
 JSON result on stdout, with its amounts, scope exclusions, official source URLs and
 engine version. It makes no network calls and writes no files.
 
 Versions 0.2.0 and earlier were a Python package with an `austaxcalc` import API.",
-        retired: None,
-    },
-    Project {
-        homepage: Some("https://duguid.com.au/tools/payday-super/"),
-        ..retired(
-            "payday-super-checker",
-            "payday-super-check",
-            "Experimental review aid for Australian payday-super deadlines and SG charge estimates",
-            "0.2.3",
-            "The command has the same name as in 0.2.3 and takes every option it took.
+            retired: None,
+        },
+        Project {
+            homepage: Some("https://duguid.com.au/tools/payday-super/"),
+            ..retired(
+                "payday-super-checker",
+                "payday-super-check",
+                "Experimental review aid for Australian payday-super deadlines and SG charge estimates",
+                "0.2.3",
+                "The command has the same name as in 0.2.3 and takes every option it took.
 `--events` is new. The Python modules (`paydaysuper`) are gone:
 `payday-super-check --api-help` lists the JSON subcommands that replace them.
 
@@ -69,74 +73,75 @@ remittance date from Xero's Super Payment Date column, and exits 2 when that lea
 the date blank. The interest table runs to 31 March 2027 (0.2.3's ends on
 31 December 2026). Later rates come only with newer versions on crates.io and
 GitHub Releases.",
-        )
-    },
-    retired(
-        "gst-review",
-        "gst-review",
-        "Review aids for Australian GST coding and BAS-to-ledger reconciliation",
-        "0.1.0",
-        "The command is new: 0.1.0 was a Python library without one. The Python modules
+            )
+        },
+        retired(
+            "gst-review",
+            "gst-review",
+            "Review aids for Australian GST coding and BAS-to-ledger reconciliation",
+            "0.1.0",
+            "The command is new: 0.1.0 was a Python library without one. The Python modules
 (`gstreview`) are gone. `gst-review review-coding` and `gst-review reconcile-bas`
 replace `review_coding` and `reconcile_bas`. Each reads one JSON object on stdin.",
-    ),
-    retired(
-        "the-exchequer-tally",
-        "the-exchequer-tally",
-        "Corporate tax, franking ledger and Division 203 benchmark review aids",
-        "0.2.0",
-        "The command has the same name and options as in 0.2.0. The Python modules
+        ),
+        retired(
+            "the-exchequer-tally",
+            "the-exchequer-tally",
+            "Corporate tax, franking ledger and Division 203 benchmark review aids",
+            "0.2.0",
+            "The command has the same name and options as in 0.2.0. The Python modules
 (`edwinnixon`) are gone: `the-exchequer-tally --api-help` lists the JSON
 subcommands that replace them.",
-    ),
-    retired(
-        "the-wip-tally",
-        "wip-tally",
-        "Deterministic AASB 15 construction WIP schedule and practitioner review pack",
-        "0.2.0",
-        "The command has the same name and options as in 0.2.0. The Python modules
+        ),
+        retired(
+            "the-wip-tally",
+            "wip-tally",
+            "Deterministic AASB 15 construction WIP schedule and practitioner review pack",
+            "0.2.0",
+            "The command has the same name and options as in 0.2.0. The Python modules
 (`wiptally`) are gone: `wip-tally --api-help` lists the JSON subcommands that
 replace them.",
-    ),
-    retired(
-        "lodgment-calendar",
-        "lodgment-calendar",
-        "Cited Australian lodgment program dates with explicit unknown facts",
-        "0.2.0",
-        "The command is new: 0.2.0 was a Python library without one. The Python modules
+        ),
+        retired(
+            "lodgment-calendar",
+            "lodgment-calendar",
+            "Cited Australian lodgment program dates with explicit unknown facts",
+            "0.2.0",
+            "The command is new: 0.2.0 was a Python library without one. The Python modules
 (`lodgmentcalendar`) are gone. `lodgment-calendar due-dates` and
 `lodgment-calendar to-ics` replace `due_dates` and `to_ics`. Each reads one JSON
 object on stdin.",
-    ),
-    retired(
-        "div7a-loan-review",
-        "div7a-loan-review",
-        "Experimental review aid for ITAA 1936 Division 7A complying loan terms and minimum yearly repayments",
-        "0.3.2",
-        "The command has the same name and options as in 0.3.2. `myr` and `review` now
+        ),
+        retired(
+            "div7a-loan-review",
+            "div7a-loan-review",
+            "Experimental review aid for ITAA 1936 Division 7A complying loan terms and minimum yearly repayments",
+            "0.3.2",
+            "The command has the same name and options as in 0.3.2. `myr` and `review` now
 refuse a remaining term longer than the loan's facts allow, from which 0.3.2 worked
 too low a repayment, and exit 2. The Python modules (`div7aloan`) are gone:
 `div7a-loan-review --api-help` lists the JSON subcommands that replace them.",
-    ),
-    retired(
-        "ato-benchmark-compare",
-        "ato-benchmark-compare",
-        "Compare profit and loss figures against the ATO small business benchmarks",
-        "0.2.2",
-        "The command has the same name and options as in 0.2.2. The Python modules
+        ),
+        retired(
+            "ato-benchmark-compare",
+            "ato-benchmark-compare",
+            "Compare profit and loss figures against the ATO small business benchmarks",
+            "0.2.2",
+            "The command has the same name and options as in 0.2.2. The Python modules
 (`atobenchmark`) are gone: `ato-benchmark-compare --api-help` lists the JSON
 subcommands that replace them.",
-    ),
-    retired(
-        "solomons-sword",
-        "solomons-sword",
-        "Division 6 trust allocation, s 100A risk zoning and s 99B review aids",
-        "0.3.2",
-        "The command has the same name and options as in 0.3.2. The Python modules
+        ),
+        retired(
+            "solomons-sword",
+            "solomons-sword",
+            "Division 6 trust allocation, s 100A risk zoning and s 99B review aids",
+            "0.3.2",
+            "The command has the same name and options as in 0.3.2. The Python modules
 (`louisgoldberg`) are gone: `solomons-sword --api-help` lists the JSON subcommands
 that replace them.",
-    ),
-];
+        ),
+    ]
+});
 
 /// The wheel's METADATA. It names no platform, as PyPI shows one page for all of a
 /// release's wheels.
