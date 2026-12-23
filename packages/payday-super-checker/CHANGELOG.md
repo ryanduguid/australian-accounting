@@ -14,7 +14,8 @@ and GitHub Releases only.
 When no late or unpaid line has a published interest rate, the summary's total and
 the range in `review-pack` and `evidence-pack` now say that the SG charge is not
 assessed. They showed $0.00. When only some lack a rate, the packs say how many
-rows the range leaves out.
+rows the range leaves out. With no `LATE` or `UNPAID` row, the packs give the
+number of `UNKNOWN` rows, if any, instead of a $0.00 range.
 
 Compared with Python 0.2.3:
 

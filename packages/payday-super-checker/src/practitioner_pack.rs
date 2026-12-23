@@ -622,6 +622,17 @@ fn exposure_range(snapshot: &ReportSnapshot) -> Result<String> {
                 .into(),
         );
     }
+    let unknown = snapshot
+        .rows
+        .iter()
+        .filter(|r| r.verdict == "UNKNOWN")
+        .count();
+    if assessed == 0 && unknown > 0 {
+        return Ok(format!(
+            "There are no LATE or UNPAID rows, so no experimental SG-charge range is shown. \
+             {unknown} UNKNOWN row(s) remain unresolved."
+        ));
+    }
     let mut text = format!(
         "The displayed experimental SG-charge range across LATE and UNPAID rows is \
          **{} to {}**. Reconcile it to the source \
