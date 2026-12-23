@@ -33,6 +33,11 @@ fn every_dependency_audit_job_runs_the_release_scanner() {
         assert!(format!("{}\n", &job[..end]).contains(call), "{name}");
         assert!(!text.contains("pip-audit"), "{name}");
     }
+    // ci.yml runs on every push; these 2 name the paths that start them.
+    for name in ["aus-accounting-connector.yml", "calculators-npm.yml"] {
+        let paths = "      - .github/ci/audit_locks.sh\n";
+        assert!(workflow(name).contains(paths), "{name}");
+    }
 }
 
 /// The script's exit status on a Cargo.lock when the scanner prints `found`

@@ -15,6 +15,7 @@ on:
     paths:
       - packages/australian-tax-calculators/**
       - tools/payg-withholding-npm/**
+      - .github/ci/audit_locks.sh
       - .github/workflows/calculators-npm.yml
   workflow_dispatch:
   schedule:
@@ -53,6 +54,7 @@ jobs:
           CI_PATHS: |
             packages/australian-tax-calculators/**
             tools/payg-withholding-npm/**
+            .github/ci/audit_locks.sh
             .github/workflows/calculators-npm.yml
         run: tools/ci-tools/target/debug/ci-tools app-ci select calculators-npm >> "$GITHUB_OUTPUT"
 
