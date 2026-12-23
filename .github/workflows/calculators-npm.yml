@@ -157,6 +157,10 @@ jobs:
             if [ "$attempt" -lt 3 ]; then sleep 20; fi
           done
           exit 1
+      # Finds advisories that RustSec, which cargo-audit reads, does not list.
+      - name: Audit Cargo lock with OSV-Scanner
+        working-directory: tools/payg-withholding-npm
+        run: bash "$GITHUB_WORKSPACE/.github/ci/audit_locks.sh" Cargo.lock
 
   # The package job's coverage report, uploaded when that job ran.
   codecov:

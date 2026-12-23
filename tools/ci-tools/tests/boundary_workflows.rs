@@ -119,7 +119,7 @@ fn every_engine_is_called_with_the_same_gates() {
         "uv run --locked --extra dev pyright\n",
         "uv run --locked --extra dev pytest\n",
         "--cov --cov-branch --cov-report=term-missing --cov-report=xml",
-        "pip-audit --local --strict",
+        "bash ../../.github/ci/audit_locks.sh .\n",
         "python -m build",
         r#"python: ["3.14", "3.15"]"#,
     ] {
