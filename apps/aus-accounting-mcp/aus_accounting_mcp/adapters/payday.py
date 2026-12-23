@@ -5,7 +5,9 @@
 """Adapter over payday-super-checker.
 
 This module does not compute deadlines, holidays or SG charge. It translates
-MCP arguments into ``paydaysuper.report.assess`` and serialises the result.
+MCP arguments into ``paydaysuper.report.assess`` and serialises the result. The
+published engine predates the 4 unresolved 2026 holidays, so each review runs on
+every reading of them and withholds what they leave open.
 Clearing-house latency is never invented. as_at is required. Transition
 allocation cannot be confirmed through this facade.
 """
@@ -15,6 +17,8 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Iterator
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -24,10 +28,10 @@ from typing import Any
 # paydaysuper.report only re-imports them, so Pyright rejects them there
 # against the published wheel.
 from paydaysuper import LAW_CONTENT_DATE, Result, __version__ as PAYDAY_VERSION, assess
-from paydaysuper.assess import ON_TIME
-from paydaysuper.calendar import load_calendar
+from paydaysuper.assess import EXPOSED, ON_TIME, UNKNOWN
+from paydaysuper.calendar import BusinessCalendar, Holiday, load_calendar
 from paydaysuper.csv_io import CsvError, cents, parse_date_text
-from paydaysuper.deadlines import ContribLine, PreRegimeError
+from paydaysuper.deadlines import ITEM4_ALIGNED, ContribLine, Deadline, PreRegimeError
 from paydaysuper.rates import RATE_CEILING, GicQuarter, GicTable, RatesError, TableSource
 from paydaysuper.report import rounded_figures
 from pydantic import BaseModel, ConfigDict, Field
@@ -219,6 +223,19 @@ def _serialise(result: Result, *, single: bool = True) -> dict[str, Any]:
     }
     if _relies_on_kept_receipts(result):
         serialised["verdict_qualification"] = dict(RETURNED_CONTRIBUTIONS_QUALIFICATION)
+    if isinstance(result.deadline, UnresolvedDeadline):
+        possible = [day.isoformat() for day in result.deadline.possible_dues]
+        serialised |= {
+            "status": "UNRESOLVED",
+            "possible_dues": possible,
+            "earliest_possible_due": possible[0],
+            "due_date_note": result.deadline.due_date_note,
+            "unresolved_days": [
+                {"date": holiday.day.isoformat(), "name": holiday.name,
+                 "jurisdictions": list(holiday.jurisdictions), "reason": reason}
+                for holiday, reason in result.deadline.unresolved_days
+            ],
+        }
     return serialised
 
 
@@ -316,6 +333,153 @@ def gic_document() -> dict[str, Any]:
     return _read_gic_table()[0]
 
 
+#: Copy of unresolved_days in packages/payday-super-checker/data/business_days.json,
+#: which the published 0.2.3 wheel predates: it counts all 4 as business days.
+#: tests/test_payday_gic_alignment.py holds this copy equal to the canonical list.
+UNRESOLVED_DAYS = (
+    (Holiday(date(2026, 9, 28), "King's Birthday", ("WA",), False),
+     "LOCAL_SUBSTITUTE_UNRESOLVED"),
+    (Holiday(date(2026, 11, 3), "Melbourne Cup Day", ("VIC",), False),
+     "LOCAL_SUBSTITUTE_UNRESOLVED"),
+    (Holiday(date(2026, 12, 24), "Christmas Eve evening", ("NT", "QLD", "SA"), False),
+     "PART_DAY_UNRESOLVED"),
+    (Holiday(date(2026, 12, 31), "New Year's Eve evening", ("NT", "SA"), False),
+     "PART_DAY_UNRESOLVED"),
+)
+NOT_YET_DUE = "NOT_YET_DUE"
+ISO_DATE = re.compile(r"(\d{4}-\d{2}-\d{2})")
+#: Engine texts about the charge, which an open due date withholds.
+CHARGE_TEXT = re.compile(
+    r"shortfall|notional earnings|GIC rate table|first_contribution_to_fund=yes"
+)
+
+
+@dataclass
+class UnresolvedDeadline(Deadline):
+    """A deadline that differs between readings of the unresolved days."""
+
+    possible_dues: list[date] = field(default_factory=list)
+    unresolved_days: list[tuple[Holiday, str]] = field(default_factory=list)
+    due_date_note: str = ""
+
+
+def _calendar_readings(calendar: BusinessCalendar) -> Iterator[BusinessCalendar]:
+    """The calendar on each reading of the unresolved days.
+
+    Bit i of a reading's position says that UNRESOLVED_DAYS[i] is a public holiday, so
+    the first reading has the earliest deadlines and the last has the latest.
+    """
+    for reading in range(1 << len(UNRESOLVED_DAYS)):
+        added = [day for i, (day, _) in enumerate(UNRESOLVED_DAYS) if reading >> i & 1]
+        yield BusinessCalendar(
+            [*calendar._holidays.values(), *added],
+            calendar.verified_from, calendar.verified_until, calendar.coverage_until,
+        )
+
+
+def _merge_texts(readings: list[list[str]]) -> list[str]:
+    """The last reading's texts, qualified where another reading words them differently."""
+    if all(texts == readings[-1] for texts in readings):
+        return list(readings[-1])
+    # Splitting on a captured date leaves the wording at even positions, dates at odd.
+    split = [[ISO_DATE.split(text) for text in texts] for texts in readings]
+    merged = []
+    for parts in split[-1]:
+        same = [[other for other in texts if other[::2] == parts[::2]] for texts in split]
+        alike = [other for others in same for other in others]
+        spans = [sorted({min(dates), max(dates)}) for dates in zip(*alike)]
+        text = "".join(" to ".join(span) for span in spans)
+        merged.append(text if all(same) else f"{text} (this depends on unresolved holidays)")
+    return merged
+
+
+def _combine(readings: list[Result], as_at: date) -> Result:
+    """Combine one row's result on every reading, as the native checker reports it.
+
+    A due date that differs is withheld with the days late and every figure measured
+    from it. A verdict survives only where every reading agrees and it carries no charge.
+    """
+    first, last = readings[0], readings[-1]
+    notes = _merge_texts([result.notes for result in readings])
+    caveats = _merge_texts([result.caveats for result in readings])
+    dues = sorted({r.deadline.due for r in readings if r.deadline.due is not None})
+    if len(dues) < 2:
+        return replace(last, notes=notes, caveats=caveats)
+
+    days = [
+        unresolved for i, unresolved in enumerate(UNRESOLVED_DAYS)
+        if any(result.deadline.due != readings[n | 1 << i].deadline.due
+               for n, result in enumerate(readings))
+    ]
+    holidays = "; ".join(
+        f"{day.day.isoformat()} ({day.name}, {'/'.join(day.jurisdictions)})" for day, _ in days
+    )
+    possible = ", ".join(due.isoformat() for due in dues)
+    span = f"{dues[0].isoformat()} to {dues[-1].isoformat()}"
+    withheld = [
+        "this deadline depends on unresolved holiday(s) "
+        f"{holidays}: SGAA 1992 s 6(1) does not settle whether an evening part-day holiday "
+        "is 'a day which is a public holiday' or whether a statewide holiday replaced "
+        "locally in part of a state is a public holiday 'for the whole of' that state. "
+        f"Possible due dates are {possible}; the fund must receive the contribution by "
+        f"{dues[0].isoformat()} to be on time on every reading"
+    ]
+    for text in caveats:
+        if CHARGE_TEXT.search(text):
+            continue
+        if text.startswith("the deadline passed on "):
+            text = text.replace(
+                f"the deadline passed on {span}", f"the possible deadlines ({span}) have passed"
+            )
+            text = re.sub(
+                r"\. Figures assume .*",
+                ", but SG charge figures are withheld because the exact due date is unresolved",
+                text,
+            )
+        elif dues[0] < as_at:
+            text = re.sub(
+                r"^this row records no SG amount, so there is nothing to assess\.(.*?)"
+                r"(?: \(this depends on unresolved holidays\))?$",
+                f"depending on unresolved holiday status, the deadline ({span}) may already "
+                r"have passed, and this row records no SG amount.\1",
+                text,
+            )
+        withheld.append(text)
+
+    pathways = {result.deadline.pathway for result in readings}
+    if len(pathways) == 1:
+        pathway = last.deadline.pathway
+    else:
+        pathway = ITEM4_ALIGNED if ITEM4_ALIGNED in pathways else "S18C_2_LATEST"
+    verdicts = {result.verdict for result in readings}
+    verdict = UNKNOWN if len(verdicts) > 1 or last.verdict in EXPOSED else last.verdict
+    horizon = None
+    if verdict == UNKNOWN:
+        worse = first.horizon_verdicts[0] if first.horizon_verdicts else first.verdict
+        better = last.horizon_verdicts[1] if last.horizon_verdicts else last.verdict
+        # The engine words a row that is not yet due as UNKNOWN with no candidates.
+        if (worse, better) != (UNKNOWN, UNKNOWN):
+            horizon = (
+                NOT_YET_DUE if worse == UNKNOWN else worse,
+                NOT_YET_DUE if better == UNKNOWN else better,
+            )
+    return Result(
+        last.line,
+        UnresolvedDeadline(
+            due=None, pathway=pathway, possible_dues=dues, unresolved_days=days,
+            due_date_note=(
+                f"No fixed due date emitted: depends on unresolved s 6(1) holiday(s) {holidays}. "
+                f"Possible due dates: {possible}."
+            ),
+        ),
+        verdict,
+        notes=[text for text in notes if not CHARGE_TEXT.search(text)],
+        caveats=withheld,
+        horizon_verdicts=horizon,
+        receipt_established=last.receipt_established,
+    )
+
+
 def _review(lines: list[ContribLine], as_at: str) -> tuple[date, list[Result], GicTable]:
     """Review the lines, and hand back the GIC table the review actually used.
 
@@ -329,13 +493,10 @@ def _review(lines: list[ContribLine], as_at: str) -> tuple[date, list[Result], G
         # what turns a rate table this engine cannot read into the adapter's
         # own error rather than a raw one from the engine's internals.
         gic = load_gic()
-        results = assess(
-            lines,
-            load_calendar(),
-            gic,
-            as_at_day,
-            transition_allocation_confirmed=False,
-        )
+        readings = [
+            assess(lines, calendar, gic, as_at_day, transition_allocation_confirmed=False)
+            for calendar in _calendar_readings(load_calendar())
+        ]
     except OverflowError as exc:
         raise InputError(
             "A date is too far in the future to work with. "
@@ -349,6 +510,7 @@ def _review(lines: list[ContribLine], as_at: str) -> tuple[date, list[Result], G
             "a human reconciliation of June-quarter balances; this MCP cannot confirm that",
         )
         raise InputError(message) from exc
+    results = [_combine(list(row), as_at_day) for row in zip(*readings, strict=True)]
     # On the engine's results, not its output, so report.csv carries the caveat
     # in the row and the pack's hashes bind the report as returned.
     for result in results:
