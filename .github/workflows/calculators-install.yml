@@ -61,7 +61,7 @@ jobs:
           tag="australian-tax-calculators/v$version"
           grep -qF "ryanduguid/australian-accounting $tag" "$package/README.md" || exit 0
           [[ "$GITHUB_EVENT_NAME" == pull_request || "$GITHUB_EVENT_NAME" == push ]] || exit 0
-          status="$(curl -sSL --retry 3 -o /dev/null -w '%{http_code}' \
+          status="$(curl --proto '=https' --proto-redir '=https' -sSL --retry 3 -o /dev/null -w '%{http_code}' \
             "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/SHA256SUMS")"
           if [[ "$status" == 404 ]]; then
             echo "Pending calculators release $version: nothing to install until it is published."
@@ -123,7 +123,7 @@ jobs:
           tag="australian-tax-calculators/v$version"
           grep -qF "ryanduguid/australian-accounting $tag" "$package/README.md" || exit 0
           [[ "$GITHUB_EVENT_NAME" == pull_request || "$GITHUB_EVENT_NAME" == push ]] || exit 0
-          status="$(curl -sSL --retry 3 -o /dev/null -w '%{http_code}' \
+          status="$(curl --proto '=https' --proto-redir '=https' -sSL --retry 3 -o /dev/null -w '%{http_code}' \
             "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/SHA256SUMS")"
           if [[ "$status" == 404 ]]; then
             echo "Pending calculators release $version: nothing to install until it is published."
