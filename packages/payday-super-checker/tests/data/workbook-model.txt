@@ -1308,7 +1308,7 @@ sheet Sources & Version | cell A7 text "GIC rates" | fmt="General"
 sheet Sources & Version | cell A8 text "No-install explainer" | fmt="General"
 sheet Sources & Version | cell A9 text "Disclaimer" | fmt="General"
 sheet Sources & Version | cell B1 text "Value" | fmt="General" font{name=Calibri sz=11 b color=#FFFFFF} fill{solid fgColor=#5C2D91}
-sheet Sources & Version | cell B2 text "1.0.1" | fmt="General"
+sheet Sources & Version | cell B2 text "1.0.2" | fmt="General"
 sheet Sources & Version | cell B4 text "Superannuation Guarantee (Administration) Act 1992 as amended by the Treasury Laws Amendment (Payday Superannuation) Act 2025 (No. 57 of 2025) and the Superannuation Guarantee Charge Amendment Act 2025 (No. 58 of 2025); Payday Superannuation Regulations 2026 (F2026L00133); F2026L00784; LCR 2026/1, 2026/2 and 2026/3" | fmt="General"
 sheet Sources & Version | cell B5 text "docs/primary-source-review-2026-08-15.md in the repository" | fmt="General"
 sheet Sources & Version | cell B6 text "Official whole-of-jurisdiction sources checked through 2027-08-31" | fmt="General"
@@ -1323,7 +1323,7 @@ sheet Sources & Version | view gridlines=1 zoom=100
 sheet Start Here | cell A1 text "Payday Super review: s 18C deadlines and the SG charge estimate" | fmt="General" font{name=Calibri sz=14 b color=#5C2D91}
 sheet Start Here | cell A10 text "Overall status" | fmt="General" font{name=Calibri sz=11 b}
 sheet Start Here | cell A11 formula "'Review Checks'!B16" | fmt="General" font{name=Calibri sz=14 b} fill{solid fgColor=#F3F1F6}
-sheet Start Here | cell A13 text "payday-super-checker workbook, engine 1.0.1. Macro-free. Not advice; see DISCLAIMER.md in the repository." | fmt="General"
+sheet Start Here | cell A13 text "payday-super-checker workbook, engine 1.0.2. Macro-free. Not advice; see DISCLAIMER.md in the repository." | fmt="General"
 sheet Start Here | cell A3 text "1. On Register, paste one contribution line per row over the example rows, in the twelve canonical columns the command line tool reads and the importer writes. Dates are real Excel dates; amounts are dollars; yes/no columns take yes, no or blank (no)." | fmt="General" align{vertical=top wrapText}
 sheet Start Here | cell A4 text "2. On Summary, set the as-at date (notional earnings on unpaid lines run to it), an assessment date if the ATO has assessed, and the two confirmations the command line tool asks for: LCR 2026/1 transition allocation and remittance-only review." | fmt="General" align{vertical=top wrapText}
 sheet Start Here | cell A5 text "3. Read the calculated columns on Register: pathway, final deadline, verdict (ON_TIME, AT_RISK, LATE, UNPAID, UNKNOWN, SKIPPED), the conservative outer outcomes where the facts cannot decide, days late, final shortfall after s 18D, notional earnings, the uplift range and the experimental SG charge estimate range." | fmt="General" align{vertical=top wrapText}

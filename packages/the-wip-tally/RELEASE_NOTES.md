@@ -1,3 +1,17 @@
+# v1.0.2
+
+This is the final PyPI release. `pip install the-wip-tally==1.0.2` installs the Rust
+program's `wip-tally` command, from wheels that hold this release's executables for
+Windows, macOS and Linux on x86-64 and ARM64. Keep the `==1.0.2`: on any other
+platform, a plain `pip install the-wip-tally` can install an old Python version
+without a warning.
+
+Python 0.2.0 and earlier stay on PyPI for exact pins. New versions go to crates.io
+and GitHub Releases only.
+
+No calculation, check or option changes since 1.0.1. The Python modules are gone;
+for changes from Python 0.2.0, see the earlier entries.
+
 # v1.0.1
 
 This patch replaces the unpublished 1.0.0 build. The AASB 15 references

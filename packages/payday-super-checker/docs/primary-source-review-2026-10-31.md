@@ -66,9 +66,10 @@ These are documented, and the checker does not guess them:
 
 - **A later contribution inside the 20 business days.** Where the fund kept part
   of the first contribution, a later receipt between the end of the usual period
-  and the 20th business day is outside LCR 2026/2 paragraph 54's on-time reading,
-  but the s 6(1) late period starts only after the 20th business day. Neither
-  source says what it is. The row is `UNKNOWN` between `LATE` and `ON_TIME`.
+  (or a later day that s 18C(2) item 4 gives) and the 20th business day is outside
+  LCR 2026/2 paragraph 54's on-time reading, but the s 6(1) late period starts only
+  after the 20th business day. Neither source says what it is. The row is `UNKNOWN`
+  between `LATE` and `ON_TIME`.
 - **Whether a partly kept amount is 'the first' contribution.** No source read
   addresses a partial return. Treating the kept part as first is an inference
   from reg 7.07G(4) and paragraph 54.

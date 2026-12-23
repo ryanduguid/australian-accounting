@@ -595,26 +595,55 @@ fn priority(verdict: &str) -> u8 {
     }
 }
 
-/// The displayed low and high SG-charge totals across LATE and UNPAID rows.
-fn exposure_totals(snapshot: &ReportSnapshot) -> Result<(Decimal, Decimal)> {
-    let exposed: Vec<&ReportRow> = snapshot
-        .rows
-        .iter()
-        .filter(|r| r.verdict == "LATE" || r.verdict == "UNPAID")
-        .collect();
+/// The displayed SG-charge range across LATE and UNPAID rows. A row without an
+/// estimate is outside it, so the text says so rather than showing a nil charge.
+fn exposure_range(snapshot: &ReportSnapshot) -> Result<String> {
     let mut total_low = Decimal::parse("0.00").expect("a literal");
     let mut total_high = total_low.clone();
-    for r in &exposed {
-        if let Some(v) = r.amount("sgc_estimate_low") {
-            total_low = total_low.add(v)?;
+    let (mut assessed, mut unassessed, mut unknown) = (0, 0, 0);
+    for row in &snapshot.rows {
+        let estimate = (
+            row.amount("sgc_estimate_low"),
+            row.amount("sgc_estimate_high"),
+        );
+        if let (Some(low), Some(high)) = estimate {
+            total_low = total_low.add(low)?;
+            total_high = total_high.add(high)?;
+            assessed += 1;
+        } else if row.verdict == "LATE" || row.verdict == "UNPAID" {
+            unassessed += 1;
+        } else if row.verdict == "UNKNOWN" {
+            unknown += 1;
         }
     }
-    for r in &exposed {
-        if let Some(v) = r.amount("sgc_estimate_high") {
-            total_high = total_high.add(v)?;
-        }
+    if assessed == 0 && unassessed > 0 {
+        return Ok(
+            "The experimental SG-charge range across LATE and UNPAID rows is \
+             **not assessed**: no such row carries an estimate. See those rows' \
+             notes in the source report."
+                .into(),
+        );
     }
-    Ok((total_low, total_high))
+    if assessed == 0 && unknown > 0 {
+        return Ok(format!(
+            "There are no LATE or UNPAID rows, so no experimental SG-charge range is shown. \
+             {unknown} UNKNOWN row(s) remain unresolved."
+        ));
+    }
+    let mut text = format!(
+        "The displayed experimental SG-charge range across LATE and UNPAID rows is \
+         **{} to {}**. Reconcile it to the source \
+         report; it is not an ATO assessment.",
+        dollars(&total_low),
+        dollars(&total_high)
+    );
+    if unassessed > 0 {
+        text.push_str(&format!(
+            " {unassessed} of those row(s) carry no estimate and are outside the \
+             range. See their notes in the source report."
+        ));
+    }
+    Ok(text)
 }
 
 fn summary_lines(snapshot: &ReportSnapshot) -> Vec<String> {
@@ -759,17 +788,11 @@ fn push_sign_off(lines: &mut Vec<String>, decision_log: bool) {
 
 /// Render a deterministic review index without employee identifiers.
 pub fn render_practitioner_pack(snapshot: &ReportSnapshot, decision_log: bool) -> Result<String> {
-    let (total_low, total_high) = exposure_totals(snapshot)?;
+    let range = exposure_range(snapshot)?;
     let mut lines = summary_lines(snapshot);
     lines.extend([
         String::new(),
-        format!(
-            "The displayed experimental SG-charge range across LATE and UNPAID rows is \
-             **{} to {}**. Reconcile it to the source \
-             report; it is not an ATO assessment.",
-            dollars(&total_low),
-            dollars(&total_high)
-        ),
+        range,
         String::new(),
         "## Review queue".into(),
         String::new(),

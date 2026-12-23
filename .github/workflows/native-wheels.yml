@@ -1,0 +1,90 @@
+name: Native wheels
+
+# The part the release workflows share: once a component's GitHub release is
+# published, wrap its 6 attested executables, byte for byte, in PyPI wheels. The
+# caller publishes them itself, as PyPI cannot trust a reusable workflow
+# (https://docs.pypi.org/trusted-publishers/troubleshooting/), and first checks
+# that it downloaded exactly the wheels whose SHA-256 sums this returns.
+
+on:
+  workflow_call:
+    inputs:
+      component:
+        description: The component, as its tag, its release workflow and PyPI name it
+        required: true
+        type: string
+    outputs:
+      sums:
+        description: The wheels' SHA-256 sums, as sha256sum prints them
+        value: ${{ jobs.build.outputs.sums }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build the PyPI wheels
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      sums: ${{ steps.digests.outputs.sums }}
+    permissions:
+      attestations: read # Verify the release assets' attestations.
+      contents: read # Download the published release assets.
+    steps:
+      - name: Check out the wheel command and the release-policy pin
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/ci-tools/
+            .github/workflows/
+          sparse-checkout-cone-mode: false
+
+      - name: Build the wheel command
+        working-directory: tools/ci-tools
+        run: |
+          rustup toolchain install 1.99 --profile minimal
+          cargo build --locked --release --quiet
+
+      - name: Wrap the attested release executables in wheels
+        env:
+          COMPONENT: ${{ inputs.component }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#"$COMPONENT"/v}"
+          policy="$(sed -n 's/.*release-binary\.yml@\([0-9a-f]\{40\}\)$/\1/p' ".github/workflows/release-$COMPONENT.yml")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$policy" =~ ^[0-9a-f]{40}$ ]]
+          archives=("$COMPONENT-$version-"{x86_64,aarch64}-{unknown-linux-musl.tar.gz,apple-darwin.tar.gz,pc-windows-msvc.zip})
+          pins=(--repo "$GITHUB_REPOSITORY" --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA"
+                --signer-workflow ryanduguid/release-policy/.github/workflows/release-binary.yml
+                --signer-digest "$policy")
+          mkdir dist "$RUNNER_TEMP/assets"
+          cd "$RUNNER_TEMP/assets"
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --pattern SHA256SUMS "${archives[@]/#/--pattern=}"
+          gh attestation verify SHA256SUMS "${pins[@]}"
+          sha256sum --check --ignore-missing --strict SHA256SUMS
+          for archive in "${archives[@]}"; do
+            gh attestation verify "$archive" "${pins[@]}"
+            "$GITHUB_WORKSPACE/tools/ci-tools/target/release/ci-tools" release-wheel \
+              "$archive" SHA256SUMS "$GITHUB_WORKSPACE/dist"
+          done
+
+      - name: Record the wheels' digests for the publish job
+        id: digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          [[ "$(find . -name '*.whl' | wc -l)" -eq 6 ]]
+          { echo "sums<<SUMS"; sha256sum -- *.whl; echo SUMS; } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pypi-wheels
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

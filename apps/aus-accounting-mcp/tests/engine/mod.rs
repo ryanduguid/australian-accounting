@@ -302,9 +302,25 @@ const HINT_BEFORE: &str =
     "If it is a new starter or a fund switch, set first_contribution_to_fund=yes";
 const HINT_AFTER: &str = "If it is the first after employment starts or recommences (including rehiring a worker under a new arrangement), or after a fund switch, set first_contribution_to_fund=yes";
 
+/// 23 December 2026: a review pack with no estimate for any late or unpaid row says that
+/// the range is not assessed. Python showed a nil charge.
+const RANGE_BEFORE: &str = "The displayed experimental SG-charge range across LATE and UNPAID rows is **$0.00 to $0.00**. Reconcile it to the source report; it is not an ATO assessment.";
+const RANGE_AFTER: &str = "The experimental SG-charge range across LATE and UNPAID rows is **not assessed**: no such row carries an estimate. See those rows' notes in the source report.";
+/// With no late or unpaid row it counts the UNKNOWN rows. Each such frozen pack has 1.
+const RANGE_UNKNOWN: &str = "There are no LATE or UNPAID rows, so no experimental SG-charge range is shown. 1 UNKNOWN row(s) remain unresolved.";
+
 /// Frozen payday text, as the linked engine words it (including Q3 2026-27 GIC provenance).
 pub fn payday_hint(text: &str) -> String {
-    gic_q3_2026_27_text(&text.replace(HINT_BEFORE, HINT_AFTER))
+    let mut text = text.replace(HINT_BEFORE, HINT_AFTER);
+    if ["| LATE | not displayed |", "| UNPAID | not displayed |"]
+        .iter()
+        .any(|row| text.contains(row))
+    {
+        text = text.replace(RANGE_BEFORE, RANGE_AFTER);
+    } else if text.contains("| UNKNOWN | 1 |") {
+        text = text.replace(RANGE_BEFORE, RANGE_UNKNOWN);
+    }
+    gic_q3_2026_27_text(&text)
 }
 
 /// Q3 2026-27 GIC (11.93% p.a., 1 January to 31 March 2027, checked 11 December 2026) text delta.

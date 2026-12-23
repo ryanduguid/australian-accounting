@@ -5,9 +5,9 @@
 ## Package overview
 - **Repository**: https://github.com/ryanduguid/australian-accounting/tree/main/packages/lodgment-calendar
 - **Distribution**: `lodgment-calendar`
-- **Install**: `pip install lodgment-calendar` (published on PyPI; Python 3.14 or later).
+- **Install**: `pip install lodgment-calendar==0.2.0` (Python 3.14 or later). PyPI's final release, 1.0.3, holds the Rust `lodgment-calendar` command instead.
 - **Import package**: `lodgmentcalendar`
-- **CLI command**: none; library only.
+- **CLI command**: `lodgment-calendar` (Rust, 1.0.3); none in 0.2.0.
 - **Domain**: compliance due dates for BAS and IAS periods in 2026-27, 2025-26 income tax returns and the 2027 FBT return.
 - **Primary sources**: ato.gov.au pages for the 2026–27 registered agent and BAS agent lodgment programs, BAS and IAS due dates, self-lodger return dates and FBT returns.
 

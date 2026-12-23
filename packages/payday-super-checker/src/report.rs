@@ -409,24 +409,34 @@ pub fn console_summary(results: &[Assessed], facts: &SummaryFacts) -> Result<Str
             .filter(|r| r.sgc_high.is_some())
             .collect();
         lines.push(String::new());
-        lines.push(format!(
-            "  Total across {} line(s): shortfall ${}, notional earnings ${},",
+        let shortfall = format!(
+            "  Total across {} line(s): shortfall ${}",
             exposed.len(),
-            money(Some(&total(&exposed, "shortfall")?))?,
-            money(Some(&total(&estimated, "nec")?))?
-        ));
-        lines.push(format!(
-            "  experimental estimated SG charge ${} - ${}.",
-            money(Some(&total(&estimated, "low")?))?,
-            money(Some(&total(&estimated, "high")?))?
-        ));
-        let unassessed = exposed.len() - estimated.len();
-        if unassessed > 0 {
+            money(Some(&total(&exposed, "shortfall")?))?
+        );
+        if estimated.is_empty() {
             lines.push(format!(
-                "  {unassessed} of those line(s) carry no charge estimate, so the \
-                 notional earnings and SG charge totals cover the rest. See those \
-                 rows' notes."
+                "{shortfall}; notional earnings and SG charge estimate not assessed."
             ));
+            lines.push("  No line carries a charge estimate. See the rows' notes.".into());
+        } else {
+            lines.push(format!(
+                "{shortfall}, notional earnings ${},",
+                money(Some(&total(&estimated, "nec")?))?
+            ));
+            lines.push(format!(
+                "  experimental estimated SG charge ${} - ${}.",
+                money(Some(&total(&estimated, "low")?))?,
+                money(Some(&total(&estimated, "high")?))?
+            ));
+            let unassessed = exposed.len() - estimated.len();
+            if unassessed > 0 {
+                lines.push(format!(
+                    "  {unassessed} of those line(s) carry no charge estimate, so the \
+                     notional earnings and SG charge totals cover the rest. See those \
+                     rows' notes."
+                ));
+            }
         }
         lines.push(String::new());
     }
@@ -841,6 +851,33 @@ mod tests {
         nan.sgc_high = Some(dec("NaN"));
         let err = summary(&[nan, complete()], "2026-08-02").unwrap_err();
         assert_eq!(err.message(), "[<class 'decimal.InvalidOperation'>]");
+    }
+
+    #[test]
+    fn a_total_without_an_available_rate_shows_no_charge_figure() {
+        let mut unrated = complete();
+        (
+            unrated.nec,
+            unrated.uplift,
+            unrated.sgc_low,
+            unrated.sgc_high,
+        ) = (None, None, None, None);
+        let text = summary(&[unrated.clone()], "2026-08-02").unwrap();
+        assert!(
+            text.contains(
+                "  Total across 1 line(s): shortfall $100.00; notional earnings and SG charge \
+                 estimate not assessed.\n  No line carries a charge estimate."
+            ),
+            "{text}"
+        );
+        assert!(!text.contains("$0.00"), "{text}");
+        // One line with an estimate is enough to give the totals, less the other.
+        let text = summary(&[unrated, complete()], "2026-08-02").unwrap();
+        assert!(
+            text.contains("shortfall $200.00, notional earnings $1.00,"),
+            "{text}"
+        );
+        assert!(text.contains("  1 of those line(s) carry no charge estimate"));
     }
 
     #[test]

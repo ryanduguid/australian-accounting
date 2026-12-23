@@ -21,7 +21,8 @@ def test_published_distribution_uses_the_project_identity() -> None:
 
     assert version("lodgment-calendar") == lodgmentcalendar.__version__ == "0.2.0"
     assert f'version = "{lodgmentcalendar.__version__}"' in pyproject
-    assert f"version: {lodgmentcalendar.__version__}\n" in citation
+    # CITATION.cff cites the current release, which is the Rust program's.
+    assert f"version: {(ROOT / 'VERSION').read_text(encoding='utf-8').strip()}\n" in citation
     assert 'name = "lodgment-calendar"' in pyproject
     assert "[project.scripts]" not in pyproject
     assert 'name = "lodgment-calendar"' in lockfile
@@ -29,7 +30,7 @@ def test_published_distribution_uses_the_project_identity() -> None:
                     "llms.txt", "uv.lock", "docs"):
         assert shipped in manifest
     assert "**Package lifecycle:** published." in readme
-    assert "pip install lodgment-calendar" in readme
+    assert f"pip install lodgment-calendar=={lodgmentcalendar.__version__}" in readme
     assert "not yet released" not in readme.lower()
     assert "release-lodgment-calendar.yml" in release_notes
     assert f"# v{lodgmentcalendar.__version__}" in release_notes.splitlines()

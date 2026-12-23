@@ -45,8 +45,8 @@ const CALCULATORS_RELEASE: &str = r#"name: Release australian-tax-calculators
 # australian-tax-calculators/vX.Y.Z selects exactly this crate: the reusable
 # release-policy workflow binds the tag, the crate directory, VERSION, the
 # literal Cargo.toml version, the RELEASE_NOTES.md header, Cargo.lock and the
-# main commit before it builds the Linux and Windows executables, attests them
-# and publishes the immutable GitHub release. The wheels job then wraps those 2
+# main commit before it builds the Linux, macOS and Windows executables, attests
+# them and publishes the immutable GitHub release. The wheels job then wraps those 6
 # attested executables, byte for byte, in wheels of the PyPI distribution
 # australian-tax-calculators, and the pypi job publishes those wheels through
 # its trusted publisher without checking out or building anything. Nothing
@@ -92,8 +92,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      sum-1: ${{ steps.digests.outputs.sum-1 }}
-      sum-2: ${{ steps.digests.outputs.sum-2 }}
+      sums: ${{ steps.digests.outputs.sums }}
     permissions:
       attestations: read # Verify the release assets' attestations.
       contents: read # Download the published release assets.
@@ -122,21 +121,20 @@ jobs:
           version="${GITHUB_REF_NAME#australian-tax-calculators/v}"
           policy="$(sed -n 's/.*release-binary\.yml@\([0-9a-f]\{40\}\)$/\1/p' .github/workflows/release-australian-tax-calculators.yml)"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$policy" =~ ^[0-9a-f]{40}$ ]]
-          archives=("australian-tax-calculators-$version-x86_64-unknown-linux-musl.tar.gz"
-                    "australian-tax-calculators-$version-x86_64-pc-windows-msvc.zip")
+          archives=("australian-tax-calculators-$version-"{x86_64,aarch64}-{unknown-linux-musl.tar.gz,apple-darwin.tar.gz,pc-windows-msvc.zip})
           pins=(--repo "$GITHUB_REPOSITORY" --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA"
                 --signer-workflow ryanduguid/release-policy/.github/workflows/release-binary.yml
                 --signer-digest "$policy")
           mkdir dist "$RUNNER_TEMP/assets"
           cd "$RUNNER_TEMP/assets"
           gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --pattern SHA256SUMS --pattern "${archives[0]}" --pattern "${archives[1]}"
+            --pattern SHA256SUMS "${archives[@]/#/--pattern=}"
           gh attestation verify SHA256SUMS "${pins[@]}"
           sha256sum --check --ignore-missing --strict SHA256SUMS
           for archive in "${archives[@]}"; do
             gh attestation verify "$archive" "${pins[@]}"
-            "$GITHUB_WORKSPACE/tools/ci-tools/target/release/ci-tools" calculators-wheel \
-              "$archive" "$GITHUB_WORKSPACE/dist"
+            "$GITHUB_WORKSPACE/tools/ci-tools/target/release/ci-tools" release-wheel \
+              "$archive" SHA256SUMS "$GITHUB_WORKSPACE/dist"
           done
 
       - name: Record the wheels' digests for the publish job
@@ -145,16 +143,15 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          mapfile -t sums < <(sha256sum -- *.whl | sort)
-          [[ ${#sums[@]} -eq 2 ]]
-          { echo "sum-1=${sums[0]}"; echo "sum-2=${sums[1]}"; } >> "$GITHUB_OUTPUT"
+          [[ "$(find . -name '*.whl' | wc -l)" -eq 6 ]]
+          { echo "sums<<SUMS"; sha256sum -- *.whl; echo SUMS; } >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@<sha> # v<version>
         with:
           name: pypi-wheels
           path: dist/
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
 
   pypi:
     name: publish to PyPI
@@ -174,16 +171,14 @@ jobs:
 
       - name: Check the download holds exactly the wheels built
         env:
-          SUM_1: ${{ needs.wheels.outputs.sum-1 }}
-          SUM_2: ${{ needs.wheels.outputs.sum-2 }}
+          SUMS: ${{ needs.wheels.outputs.sums }}
         shell: bash
         run: |
           set -euo pipefail
-          line='^[0-9a-f]{64}  australian_tax_calculators-[0-9A-Za-z_.-]+\.whl$'
-          [[ "$SUM_1" =~ $line && "$SUM_2" =~ $line && "$SUM_1" != "$SUM_2" ]]
           cd dist
-          [[ "$(find . -mindepth 1 | wc -l)" -eq 2 ]]
-          { echo "$SUM_1"; echo "$SUM_2"; } | sha256sum --check --strict
+          line='^[0-9a-f]{64}  australian_tax_calculators-[0-9A-Za-z_.-]+\.whl$'
+          [[ "$(sort -u <<< "$SUMS" | grep -cE "$line")" -eq 6 && "$(find . -mindepth 1 | wc -l)" -eq 6 ]]
+          sha256sum --check --strict <<< "$SUMS"
 
       - name: Publish to PyPI via trusted publishing
         uses: pypa/gh-action-pypi-publish@<sha> # v<version>
@@ -204,6 +199,77 @@ jobs:
           echo "PyPI does not list exactly the built wheels for $version" >&2
           exit 1
 "#;
+/// The jobs that publish a retiring project's final PyPI release, with
+/// `<name>`, `<dist>` and `<version>` for its own, and the calendar's job names
+/// written as the others'.
+const FINAL_PYPI_JOBS: &str = r#"
+  wheels:
+    needs: release
+    if: github.ref == 'refs/tags/<name>/v<version>' # The final PyPI release.
+    permissions:
+      attestations: read # Verify the release assets' attestations.
+      contents: read # Download the published release assets.
+    uses: ./.github/workflows/native-wheels.yml
+    with:
+      component: <name>
+
+  pypi:
+    name: publish the wheels to PyPI
+    needs: wheels
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi-<name>
+      url: https://pypi.org/p/<name>
+    permissions:
+      id-token: write # Mint the OIDC token PyPI Trusted Publishing verifies.
+    steps:
+      - uses: actions/download-artifact@<sha> # v<version>
+        with:
+          name: pypi-wheels
+          path: dist
+
+      - name: Check the download holds exactly the wheels built
+        env:
+          SUMS: ${{ needs.wheels.outputs.sums }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          line='^[0-9a-f]{64}  <dist>-[0-9A-Za-z_.-]+\.whl$'
+          [[ "$(sort -u <<< "$SUMS" | grep -cE "$line")" -eq 6 && "$(find . -mindepth 1 | wc -l)" -eq 6 ]]
+          sha256sum --check --strict <<< "$SUMS"
+
+      - name: Publish to PyPI via trusted publishing
+        uses: pypa/gh-action-pypi-publish@<sha> # v<version>
+
+      - name: Read the published wheels back from PyPI
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#<name>/v}"
+          (cd dist && sha256sum -- *.whl) | sort > built
+          for _ in $(seq 30); do
+            if curl -fsS "https://pypi.org/pypi/<name>/$version/json" -o pypi.json \
+              && jq -r '.urls[] | "\(.digests.sha256)  \(.filename)"' pypi.json | sort | diff built -; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "PyPI does not list exactly the built wheels for $version" >&2
+          exit 1
+"#;
+/// Each project whose final PyPI release wraps its Rust executables.
+const FINAL_PYPI: [&str; 8] = [
+    "ato-benchmark-compare",
+    "div7a-loan-review",
+    "gst-review",
+    "lodgment-calendar",
+    "payday-super-checker",
+    "solomons-sword",
+    "the-exchequer-tally",
+    "the-wip-tally",
+];
 /// The only form Dependabot rewrites: a full commit SHA and its version comment.
 const ACTION_PIN: &str = r"(?m)^( *(?:- )?uses: [^\s@]+)@[0-9a-f]{40} # v[0-9]+(?:\.[0-9]+)*$";
 
@@ -397,6 +463,60 @@ fn the_calculators_release_workflow_is_the_reviewed_text() {
             actual.get(line)
         );
     }
+}
+
+#[test]
+fn the_final_pypi_releases_publish_only_the_verified_wheels() {
+    // As above, each job is the reviewed text: the wheels come from the shared
+    // workflow, and the job with the PyPI token runs nothing from the repository.
+    let tag = Regex::new(r"(?m)^    if: github\.ref == 'refs/tags/([a-z0-9-]+)/v([0-9]+\.[0-9]+\.[0-9]+)' # The final PyPI release\.$").unwrap();
+    let pin = Regex::new(ACTION_PIN).unwrap();
+    for name in FINAL_PYPI {
+        let text = workflow(&format!("release-{name}.yml"));
+        let at = text.find("\n  wheels:\n").unwrap();
+        let mut jobs = text[at..].to_owned();
+        if name == "lodgment-calendar" {
+            jobs = jobs
+                .replacen("    needs: native\n", "    needs: release\n", 1)
+                .replacen("\n  pypi-wheels:\n", "\n  pypi:\n", 1);
+        }
+        let found = tag
+            .captures(&jobs)
+            .unwrap_or_else(|| panic!("{name}: no final tag"));
+        assert_eq!(&found[1], name);
+        // A tag for any other version is a green run that skips PyPI. Drop this for a
+        // project once its final PyPI release is out.
+        let version = read(&format!("packages/{name}/VERSION"));
+        assert_eq!(&found[2], version.trim(), "{name}: the final tag's version");
+        let reviewed = FINAL_PYPI_JOBS
+            .replace("<name>", name)
+            .replace("<dist>", &name.replace('-', "_"))
+            .replacen("/v<version>'", &format!("/v{}'", &found[2]), 1);
+        let pinned = pin.replace_all(&jobs, "${1}@<sha> # v<version>");
+        assert_eq!(pinned, reviewed, "{name}");
+    }
+}
+
+#[test]
+fn the_shared_wheels_job_verifies_each_archive_before_it_wraps_it() {
+    // PyPI trusts no reusable workflow, so this one never holds an OIDC token.
+    let text = workflow("native-wheels.yml");
+    assert!(!text.contains("id-token") && !text.contains("write"));
+    let mut from = 0;
+    for step in [
+        r#"gh attestation verify SHA256SUMS "${pins[@]}""#,
+        "sha256sum --check --ignore-missing --strict SHA256SUMS",
+        r#"gh attestation verify "$archive" "${pins[@]}""#,
+        "ci-tools\" release-wheel",
+        r#""$archive" SHA256SUMS "$GITHUB_WORKSPACE/dist""#,
+    ] {
+        from += text[from..].find(step).unwrap_or_else(|| panic!("{step}"));
+    }
+    // The calculators release keeps its own copy of these commands.
+    let commands = between(&text, "          pins=(", "      - uses: ");
+    assert!(CALCULATORS_RELEASE.contains(commands));
+    // Long enough to rerun a publish job that stopped part way.
+    assert!(text.contains("          retention-days: 7\n"));
 }
 
 /// The MCP release's published-pins job.

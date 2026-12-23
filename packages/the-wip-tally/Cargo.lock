@@ -270,7 +270,7 @@ dependencies = [
 
 [[package]]
 name = "the-wip-tally"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "jiff",
  "libc",

@@ -755,7 +755,7 @@ sheet Sources & Version | cell A8 text "Rates reviewed on" | fmt="General"
 sheet Sources & Version | cell A9 text "Rates explainer" | fmt="General"
 sheet Sources & Version | cell B1 text "Value" | fmt="General" font{name=Calibri sz=11 b color=#FFFFFF} fill{solid fgColor=#5C2D91}
 sheet Sources & Version | cell B10 text "Experimental review aid. Not a Division 7A determination, not an ATO assessment, and not tax, legal or financial advice." | fmt="General"
-sheet Sources & Version | cell B2 text "1.0.1" | fmt="General"
+sheet Sources & Version | cell B2 text "1.0.2" | fmt="General"
 sheet Sources & Version | cell B4 text "Income Tax Assessment Act 1936 (Cth) Part III Division 7A, C1936A00027, compilation in force 1 July 2026: s 109D, 109E, 109N, 109P, 109R" | fmt="General"
 sheet Sources & Version | cell B5 text "https://www.legislation.gov.au/C1936A00027/2026-07-01/text" | fmt="General"
 sheet Sources & Version | cell B6 text "RBA statistical table F5 Indicator Lending Rates, series FILRHLBVS, May figure for each year of income (s 109N(2))" | fmt="General"
@@ -770,7 +770,7 @@ sheet Sources & Version | view gridlines=1 zoom=100
 sheet Start Here | cell A1 text "Division 7A loan review: s 109N terms and s 109E minimum yearly repayment" | fmt="General" font{name=Calibri sz=14 b color=#5C2D91}
 sheet Start Here | cell A10 text "Overall status" | fmt="General" font{name=Calibri sz=11 b}
 sheet Start Here | cell A11 formula "'Review Checks'!B10" | fmt="General" font{name=Calibri sz=14 b} fill{solid fgColor=#F3F1F6}
-sheet Start Here | cell A13 text "div7a-loan-review workbook, engine 1.0.1. Macro-free. Not advice; see DISCLAIMER.md in the repository." | fmt="General"
+sheet Start Here | cell A13 text "div7a-loan-review workbook, engine 1.0.2. Macro-free. Not advice; see DISCLAIMER.md in the repository." | fmt="General"
 sheet Start Here | cell A3 text "1. On Register, paste one amalgamated loan per row over the example rows, using the same columns as the CSV the command line tool reads. Booleans are true, false or unknown; a blank is unknown. Rates are fractions (8.77 per cent is 0.0877). Years are written 2026-27." | fmt="General" align{vertical=top wrapText}
 sheet Start Here | cell A4 text "2. On Summary, choose the year of income to review. The s 109N gate reads each loan's benchmark from the year the loan was made; the repayment uses the chosen year's rate." | fmt="General" align{vertical=top wrapText}
 sheet Start Here | cell A5 text "3. Read the calculated columns on Register: each s 109N(1) limb, the gate verdict, the s 109E(6) repayment, the shortfall and the experimental exposure. REFUSED and UNKNOWN are answers, never a number; the reason column says why." | fmt="General" align{vertical=top wrapText}

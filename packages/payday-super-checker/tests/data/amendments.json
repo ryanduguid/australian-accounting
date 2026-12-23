@@ -1,5 +1,5 @@
 {
- "about": "Deliberate behaviour changes made after the Python 0.2.2 record in python-cases.json was frozen. tests/parity.rs replaces the listed answers by corpus index before comparing, so python-cases.json stays exactly as Python left it. Each change gives its reason and every case it alters. The optional evidence fields receipt_evidence, mvr_status and fund_error_ref joined the canonical mapping on 8 November 2026. They annotate a line and change no verdict, so they are not a change of their own here: every amended answer that prints the default mapping or a list of the valid fields carries them. On 17 December 2026 the Xero super profile in cases 1299, 1302, 1304, 1317, 1326, 450 gained Paid Date and dropped Super Payment Date. The AU demo exports show the latter even with no Paid Date. Only profile metadata changed in those answers. The 13 load-profiles digests here reflect the same two fields. Reversing those fields reproduces each prior digest and byte count.",
+ "about": "Deliberate behaviour changes made after the Python 0.2.2 record in python-cases.json was frozen. tests/parity.rs replaces the listed answers by corpus index before comparing, so python-cases.json stays exactly as Python left it. Each change gives its reason and every case it alters. The optional evidence fields receipt_evidence, mvr_status and fund_error_ref joined the canonical mapping on 8 November 2026. They annotate a line and change no verdict, so they are not a change of their own here: every amended answer that prints the default mapping or a list of the valid fields carries them. On 17 December 2026 the Xero super profile in cases 1299, 1302, 1304, 1317, 1326, 450 gained Paid Date and dropped Super Payment Date. The AU demo exports show the latter even with no Paid Date. Only profile metadata changed in those answers. The 13 load-profiles digests here reflect the same two fields. Reversing those fields reproduces each prior digest and byte count. On 23 December 2026 the summary's total stopped showing $0.00 where no line has a charge estimate. That changed 42 answers already amended here, recorded in place; the third last change holds the others. Restoring the former 3 lines reproduces each prior digest and byte count. The same day the evidence pack's review stopped showing such a range as $0.00 to $0.00. That changed 23 answers already amended here, recorded in place, and the second last change holds the other. Restoring the former sentence reproduces each prior digest and byte count.",
  "changes": [
   {
    "change": "Employment Hero Beam 'Reconciled' is not sent to the fund (26 October 2026). Beam reports Reconciled once it has cleared the employer's money, before 'Sent to fund' (yourpayroll Super Contributions Report; Reckon's Beam status guide), so a Reconciled row gets no remitted date. The profile then gained every other status the vendor lists (30 October 2026): 'Sent to fund with response' and manual 'Paid' are transmission evidence or the employer's assertion, so sent; 'Sent to fund with refund', 'Cancelled', 'Failed', 'Refunded', 'Not actioned' and 'Payment failed' do not establish remittance, so they get no date.",
@@ -11854,8 +11854,8 @@
     "1970": {
      "test": "generated",
      "expected": {
-      "fnv": "bde3d60749627f65",
-      "len": 20753
+      "fnv": "ee5f91c992231985",
+      "len": 20754
      }
     },
     "2006": {
@@ -11875,8 +11875,8 @@
     "2077": {
      "test": "generated",
      "expected": {
-      "fnv": "1ee3e7ccaae0fd26",
-      "len": 6294
+      "fnv": "82d37ebdbcfc66a1",
+      "len": 6199
      }
     },
     "2162": {
@@ -12093,8 +12093,8 @@
     "2690": {
      "test": "generated",
      "expected": {
-      "fnv": "ab64f0e1534cb3b6",
-      "len": 30695
+      "fnv": "806f4abcf8d83906",
+      "len": 30696
      }
     },
     "2701": {
@@ -12107,8 +12107,8 @@
     "2724": {
      "test": "generated",
      "expected": {
-      "fnv": "19b4d94e99871f71",
-      "len": 5021
+      "fnv": "ceb538153be5911a",
+      "len": 4926
      }
     },
     "2785": {
@@ -12490,8 +12490,8 @@
        "len": 4946
       },
       "pack/practitioner-review.md": {
-       "fnv": "878fdf50afc1a5bf",
-       "len": 5500
+       "fnv": "fec24d47051231cf",
+       "len": 5501
       },
       "pack/report.csv": {
        "fnv": "2faa4adfa54489ac",
@@ -14824,7 +14824,7 @@
    }
   },
   {
-   "change": "Mark 2026-09-28 (WA King's Birthday), 2026-11-03 (Melbourne Cup Day), 2026-12-24 (Christmas Eve evening) and 2026-12-31 (New Year's Eve evening) as unresolved under SGAA 1992 s 6(1) rather than settled business days. Generated paydays whose deadline windows are shifted by one or more of those 4 dates refuse fixed single due dates (`due: null`, `status: UNRESOLVED`, `possible_dues`), fail closed to UNKNOWN when outcomes or lateness depend on the unresolved day, and withhold SGC and shortfall estimates. Where a generated case also fell under an earlier schema/behaviour amendment, its superseded entry moved here so each case index appears once.",
+   "change": "Mark 2026-09-28 (WA King's Birthday), 2026-11-03 (Melbourne Cup Day), 2026-12-24 (Christmas Eve evening) and 2026-12-31 (New Year's Eve evening) as unresolved under SGAA 1992 s 6(1) rather than settled business days. Generated paydays whose deadline windows are shifted by one or more of those 4 dates refuse fixed single due dates (`due: null`, `status: UNRESOLVED`, `possible_dues`), fail closed to UNKNOWN when outcomes or lateness depend on the unresolved day, and withhold SGC and shortfall estimates. Where a generated case also fell under an earlier schema/behaviour amendment, its superseded entry moved here so each case index appears once. Row 7 of case 4156 was then left LATE from a firm due date. It is UNKNOWN from 23 December 2026, because 2026-09-28 decides whether the 9 September contribution, received on 11 October, was on time and so extends it (s 18C(2) item 4).",
    "cases": {
     "1512": {
      "test": "generated",
@@ -15370,8 +15370,8 @@
     "2233": {
      "test": "generated",
      "expected": {
-      "fnv": "b4f1f0a1718c0578",
-      "len": 22032
+      "fnv": "7b2190a506762d26",
+      "len": 22033
      }
     },
     "2243": {
@@ -15645,8 +15645,8 @@
     "2447": {
      "test": "generated",
      "expected": {
-      "fnv": "229f18f0eb665fcf",
-      "len": 33002
+      "fnv": "cbc54133200d482f",
+      "len": 33003
      }
     },
     "2461": {
@@ -15680,8 +15680,8 @@
     "2568": {
      "test": "generated",
      "expected": {
-      "fnv": "c915c6ca9d4ff138",
-      "len": 10026
+      "fnv": "5118c03c6c1bedb4",
+      "len": 9983
      }
     },
     "2569": {
@@ -16160,8 +16160,8 @@
     "3026": {
      "test": "generated",
      "expected": {
-      "fnv": "7b4290945a1b2775",
-      "len": 23843
+      "fnv": "80a7b5016c55847b",
+      "len": 23844
      }
     },
     "3037": {
@@ -16174,8 +16174,8 @@
     "3038": {
      "test": "generated",
      "expected": {
-      "fnv": "d7e6d33e14cc02e7",
-      "len": 21203
+      "fnv": "f06ea8f0b862aec9",
+      "len": 21204
      }
     },
     "3063": {
@@ -16215,8 +16215,8 @@
     "3109": {
      "test": "generated",
      "expected": {
-      "fnv": "18ec5c1d2f1ad6c0",
-      "len": 18862
+      "fnv": "668d63f8cdf4ca3b",
+      "len": 18819
      }
     },
     "3111": {
@@ -16273,15 +16273,15 @@
     "3121": {
      "test": "generated",
      "expected": {
-      "fnv": "ea2a11c96eb28297",
-      "len": 12805
+      "fnv": "1bfeb3e34752d0ca",
+      "len": 12762
      }
     },
     "3143": {
      "test": "generated",
      "expected": {
-      "fnv": "1cfb27598b4067b1",
-      "len": 23759
+      "fnv": "72b3d4ff967267ce",
+      "len": 23860
      }
     },
     "3144": {
@@ -16362,8 +16362,8 @@
     "3383": {
      "test": "generated",
      "expected": {
-      "fnv": "16f45a5cbd71c562",
-      "len": 6826
+      "fnv": "7f5a8619f889f3e5",
+      "len": 6731
      }
     },
     "3395": {
@@ -16620,8 +16620,8 @@
     "3805": {
      "test": "generated",
      "expected": {
-      "fnv": "b4345bc718eedfcd",
-      "len": 7107
+      "fnv": "5fbde8f20176996f",
+      "len": 7012
      }
     },
     "3806": {
@@ -16682,8 +16682,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "49594e1ffa6a4747",
-       "len": 9743
+       "fnv": "672f0b9206e20ba0",
+       "len": 9649
       },
       "stderr": ""
      },
@@ -16699,8 +16699,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "43a07b9f4061719f",
-       "len": 10280
+       "fnv": "97e9beda7031f7ba",
+       "len": 10186
       },
       "stderr": ""
      },
@@ -16754,8 +16754,8 @@
        "len": 9985
       },
       "pack/practitioner-review.md": {
-       "fnv": "545f947e852ec6d3",
-       "len": 8581
+       "fnv": "3a01e08b5760712d",
+       "len": 8682
       },
       "pack/report.csv": {
        "fnv": "f6830ee252fd047a",
@@ -16865,8 +16865,8 @@
        "len": 4540
       },
       "OUT.CSV/practitioner-review.md": {
-       "fnv": "5e45704546733a66",
-       "len": 5212
+       "fnv": "1bf273d18aae3ea6",
+       "len": 5213
       },
       "OUT.CSV/report.csv": {
        "fnv": "b220be2097986162",
@@ -16879,8 +16879,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "df8c3cee18d01dc9",
-       "len": 9341
+       "fnv": "b98e2e8b04115134",
+       "len": 9247
       },
       "stderr": ""
      },
@@ -16959,8 +16959,8 @@
        "len": 6443
       },
       "pack/practitioner-review.md": {
-       "fnv": "c876d87e37d490f8",
-       "len": 6140
+       "fnv": "3f0149d8de5e1b58",
+       "len": 6141
       },
       "pack/report.csv": {
        "fnv": "e274290b257c9fe1",
@@ -17084,8 +17084,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "51d5f894121e5010",
-       "len": 6534
+       "fnv": "af02d8dc0965dfba",
+       "len": 6440
       },
       "stderr": ""
      },
@@ -17113,8 +17113,8 @@
        "len": 10621
       },
       "pack/practitioner-review.md": {
-       "fnv": "aa15d68b6dc76470",
-       "len": 9488
+       "fnv": "fa64bd8debc4cc50",
+       "len": 9489
       },
       "pack/report.csv": {
        "fnv": "9ec7457dbc1a9f90",
@@ -17187,8 +17187,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "3b8e938f117860da",
-       "len": 15145
+       "fnv": "30fdb6a12095db3b",
+       "len": 15051
       },
       "stderr": ""
      },
@@ -17216,8 +17216,8 @@
        "len": 2731
       },
       "pack/practitioner-review.md": {
-       "fnv": "f04002de28adaaaa",
-       "len": 3664
+       "fnv": "8be4801f35105a6a",
+       "len": 3765
       },
       "pack/report.csv": {
        "fnv": "d07ba54c65b786f1",
@@ -17327,8 +17327,8 @@
        "len": 2526
       },
       "pack/practitioner-review.md": {
-       "fnv": "2973e412b81daffb",
-       "len": 3627
+       "fnv": "5b9c37efeaa22ff9",
+       "len": 3584
       },
       "pack/report.csv": {
        "fnv": "5d6cfc0cc2a6f197",
@@ -17392,8 +17392,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "4ab0a9f9c97943cf",
-       "len": 11251
+       "fnv": "f2a41691c6af6fc7",
+       "len": 11157
       },
       "stderr": ""
      },
@@ -17532,19 +17532,19 @@
      },
      "written": {
       "pack/decision-log.md": {
-       "fnv": "6399aebd8edaf851",
+       "fnv": "87e6dcd624988ec0",
        "len": 1483
       },
       "pack/exceptions.json": {
-       "fnv": "258d2540f1c6c2ec",
-       "len": 7031
+       "fnv": "2566ea8267ff71e2",
+       "len": 7049
       },
       "pack/practitioner-review.md": {
-       "fnv": "9bd1dd5157cdf95d",
-       "len": 5964
+       "fnv": "8ce8c3de4fe0ab9d",
+       "len": 6226
       },
       "pack/report.csv": {
-       "fnv": "3a02df58e47502ea",
+       "fnv": "a71f9269c473ff43",
        "len": 5660
       }
      }
@@ -17580,8 +17580,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "bf3a56b2e6fa34be",
-       "len": 11361
+       "fnv": "b4374e9493d067b1",
+       "len": 11267
       },
       "stderr": ""
      },
@@ -17623,8 +17623,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "1605acab9996aaa1",
-       "len": 7402
+       "fnv": "7390d567ffa00a44",
+       "len": 7308
       },
       "stderr": ""
      },
@@ -17768,8 +17768,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "b255bf70206ea5a4",
-       "len": 10158
+       "fnv": "65ebc9a1b1b3cd5b",
+       "len": 10064
       },
       "stderr": ""
      },
@@ -17845,8 +17845,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "94be4d590f731262",
-       "len": 7024
+       "fnv": "7f0017f9b9d490e1",
+       "len": 6930
       },
       "stderr": ""
      },
@@ -17891,8 +17891,8 @@
        "len": 12134
       },
       "pack/practitioner-review.md": {
-       "fnv": "51667767db39c255",
-       "len": 9147
+       "fnv": "38f4224cc6f163cc",
+       "len": 9105
       },
       "pack/report.csv": {
        "fnv": "3f67ea7827a00de1",
@@ -17905,8 +17905,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "1768ee2e46d7f20c",
-       "len": 14101
+       "fnv": "fd6dfe56e334913c",
+       "len": 14007
       },
       "stderr": ""
      },
@@ -17934,8 +17934,8 @@
        "len": 7777
       },
       "pack/practitioner-review.md": {
-       "fnv": "0676a1a6ed644bd3",
-       "len": 7188
+       "fnv": "7da46dd78d7d5640",
+       "len": 7289
       },
       "pack/report.csv": {
        "fnv": "9cd28885aafb0fea",
@@ -17948,8 +17948,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "0aa74ba4e40523f1",
-       "len": 13171
+       "fnv": "38cb10111ae4e4fc",
+       "len": 13077
       },
       "stderr": ""
      },
@@ -17965,8 +17965,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "e9cc2223447ecd57",
-       "len": 14320
+       "fnv": "b7ba06850f7146e0",
+       "len": 14226
       },
       "stderr": ""
      },
@@ -18068,8 +18068,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "e9cc46766b54dfcd",
-       "len": 11406
+       "fnv": "ab7e8ec43d493420",
+       "len": 11312
       },
       "stderr": ""
      },
@@ -18097,8 +18097,8 @@
        "len": 11362
       },
       "pack/practitioner-review.md": {
-       "fnv": "385402223a4bcb3c",
-       "len": 9846
+       "fnv": "8da86eb79fa97b99",
+       "len": 9947
       },
       "pack/report.csv": {
        "fnv": "e98703bcdb53a297",
@@ -18174,8 +18174,8 @@
        "len": 9999
       },
       "pack/practitioner-review.md": {
-       "fnv": "a9d27b7dbe491044",
-       "len": 8987
+       "fnv": "b588048645cdad64",
+       "len": 8988
       },
       "pack/report.csv": {
        "fnv": "b2c13bcc9f3932ea",
@@ -18350,8 +18350,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "7237fb99b4d4b152",
-       "len": 11563
+       "fnv": "e09a2ba5f2bb3065",
+       "len": 11469
       },
       "stderr": ""
      },
@@ -18367,8 +18367,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "3522483a996b98e8",
-       "len": 14228
+       "fnv": "30a050191c2669d1",
+       "len": 14134
       },
       "stderr": ""
      },
@@ -18422,8 +18422,8 @@
        "len": 4760
       },
       "pack/practitioner-review.md": {
-       "fnv": "aa1a94d0b204edaa",
-       "len": 5235
+       "fnv": "d5983e8707a7b668",
+       "len": 5236
       },
       "pack/report.csv": {
        "fnv": "965a2c0887ebaf5d",
@@ -18530,8 +18530,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "6c8de33ac19a361f",
-       "len": 7533
+       "fnv": "6770d9a34cbde43e",
+       "len": 7439
       },
       "stderr": ""
      },
@@ -18670,8 +18670,8 @@
        "len": 3455
       },
       "pack/practitioner-review.md": {
-       "fnv": "c7137cbad8e01b5c",
-       "len": 4222
+       "fnv": "b76ae96b6fc41f5d",
+       "len": 4179
       },
       "pack/report.csv": {
        "fnv": "af64772b0f8f0cf4",
@@ -18701,8 +18701,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "bbe3a70c7dd0e3b5",
-       "len": 9322
+       "fnv": "30429ccf85052be7",
+       "len": 9228
       },
       "stderr": ""
      },
@@ -18718,8 +18718,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "eca70a988b8deeb1",
-       "len": 13079
+       "fnv": "ec13320a36c984fa",
+       "len": 12985
       },
       "stderr": ""
      },
@@ -18858,8 +18858,8 @@
        "len": 8834
       },
       "pack/practitioner-review.md": {
-       "fnv": "329973dc39ad3dbc",
-       "len": 7799
+       "fnv": "4c31f7ebefec83d2",
+       "len": 7800
       },
       "pack/report.csv": {
        "fnv": "fab782d6a4380a59",
@@ -18889,8 +18889,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "cbd499feed515888",
-       "len": 11452
+       "fnv": "ecfe5b1bc8ebb6bc",
+       "len": 11358
       },
       "stderr": ""
      },
@@ -18918,8 +18918,8 @@
        "len": 5141
       },
       "pack/practitioner-review.md": {
-       "fnv": "7df2b73b63c5fdcd",
-       "len": 5568
+       "fnv": "a0d3584f9deccce7",
+       "len": 5569
       },
       "pack/report.csv": {
        "fnv": "1f93331dc9dc7a4e",
@@ -18944,8 +18944,8 @@
        "len": 14156
       },
       "pack/practitioner-review.md": {
-       "fnv": "d3accdaf734ac344",
-       "len": 11460
+       "fnv": "f574da05810e7a66",
+       "len": 11461
       },
       "pack/report.csv": {
        "fnv": "84218025cec90d2b",
@@ -18984,8 +18984,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "c7442a2eca3524fc",
-       "len": 10340
+       "fnv": "fce7e089074ab3a0",
+       "len": 10246
       },
       "stderr": ""
      },
@@ -19052,8 +19052,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "71bbba2c96b7b9e0",
-       "len": 8071
+       "fnv": "58629a4f9dbd0f9d",
+       "len": 7977
       },
       "stderr": ""
      },
@@ -19137,8 +19137,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "0c781e3301d0aa70",
-       "len": 5733
+       "fnv": "38a04bcd1b1cbac5",
+       "len": 5639
       },
       "stderr": ""
      },
@@ -19183,8 +19183,8 @@
        "len": 2757
       },
       "pack/practitioner-review.md": {
-       "fnv": "eb7ecdf16906dc3c",
-       "len": 3776
+       "fnv": "4baacff3c433f6df",
+       "len": 3733
       },
       "pack/report.csv": {
        "fnv": "999983507e44c542",
@@ -19214,8 +19214,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "c7165447d89e61cd",
-       "len": 7012
+       "fnv": "1cbfbecf770863a3",
+       "len": 6918
       },
       "stderr": ""
      },
@@ -19342,8 +19342,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "24aad5d27146315f",
-       "len": 9946
+       "fnv": "01207b63a2c9ea7e",
+       "len": 9852
       },
       "stderr": ""
      },
@@ -19376,8 +19376,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "15188c03737b04e8",
-       "len": 14558
+       "fnv": "e1151a172efeb22c",
+       "len": 14464
       },
       "stderr": ""
      },
@@ -19461,8 +19461,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "4da3b754573f2460",
-       "len": 11891
+       "fnv": "ed41d6dd29ca56fc",
+       "len": 11797
       },
       "stderr": ""
      },
@@ -19495,8 +19495,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "642549f481c5b503",
-       "len": 7756
+       "fnv": "46d499b800357321",
+       "len": 7662
       },
       "stderr": ""
      },
@@ -19615,8 +19615,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "73626ddf237ee03a",
-       "len": 5879
+       "fnv": "83d4e4e62d69cbd3",
+       "len": 5785
       },
       "stderr": ""
      },
@@ -19854,8 +19854,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "c14ab781df08d958",
-       "len": 9806
+       "fnv": "c847aec319fa0b4c",
+       "len": 9712
       },
       "stderr": ""
      },
@@ -20178,8 +20178,8 @@
        "len": 1090
       },
       "pack/practitioner-review.md": {
-       "fnv": "6574d8b8bc4fe06e",
-       "len": 2708
+       "fnv": "3332a8f26a933ec9",
+       "len": 2665
       },
       "pack/report.csv": {
        "fnv": "60983560c3fa72d0",
@@ -21406,8 +21406,8 @@
        "len": 1343
       },
       "pack/practitioner-review.md": {
-       "fnv": "97d92f6904847e41",
-       "len": 2966
+       "fnv": "70254e4f3b2d7f56",
+       "len": 2923
       },
       "pack/report.csv": {
        "fnv": "17d67d3969b8b7c8",
@@ -21787,8 +21787,8 @@
     "2843": {
      "test": "generated",
      "expected": {
-      "fnv": "e377be9d6e66ad24",
-      "len": 17140
+      "fnv": "5898c197616b9aee",
+      "len": 17141
      }
     },
     "2866": {
@@ -21800,8 +21800,8 @@
     "2881": {
      "test": "generated",
      "expected": {
-      "fnv": "14ff2e875c4cce44",
-      "len": 9012
+      "fnv": "2019cdaa4171d6e4",
+      "len": 9013
      }
     },
     "2892": {
@@ -21913,8 +21913,8 @@
     "3324": {
      "test": "generated",
      "expected": {
-      "fnv": "770114ecb6153a1a",
-      "len": 3960
+      "fnv": "b3bc3c2ac81ffed1",
+      "len": 3865
      }
     },
     "3334": {
@@ -22002,8 +22002,8 @@
     "3578": {
      "test": "generated",
      "expected": {
-      "fnv": "70d90536195f7360",
-      "len": 3960
+      "fnv": "890de1ed8a689163",
+      "len": 3865
      }
     },
     "3610": {
@@ -22096,8 +22096,8 @@
        "len": 2403
       },
       "pack/practitioner-review.md": {
-       "fnv": "2a496a25ca8ce55a",
-       "len": 3583
+       "fnv": "71280a1c62353f9c",
+       "len": 3584
       },
       "pack/report.csv": {
        "fnv": "5ec0e0efc507dbac",
@@ -22117,8 +22117,8 @@
        "len": 2016
       },
       "out.txt/practitioner-review.md": {
-       "fnv": "ff8c8e9e794e5aef",
-       "len": 3089
+       "fnv": "349101267e5ab891",
+       "len": 3046
       },
       "out.txt/report.csv": {
        "fnv": "3cc82b588a5dbba3",
@@ -22147,8 +22147,8 @@
        "len": 3059
       },
       "pack/practitioner-review.md": {
-       "fnv": "22cf391b5e87c6d7",
-       "len": 3651
+       "fnv": "e75a426c9eca7960",
+       "len": 3608
       },
       "pack/report.csv": {
        "fnv": "6ffe8f4391829395",
@@ -22205,8 +22205,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "d71a156e1218ab78",
-       "len": 6009
+       "fnv": "a9d1e74d105dafce",
+       "len": 5915
       },
       "stderr": ""
      },
@@ -22239,8 +22239,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "ef0399859a4c1c99",
-       "len": 4246
+       "fnv": "9b69d87dff37dc1a",
+       "len": 4152
       },
       "stderr": ""
      },
@@ -22321,8 +22321,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "d6170cf67f7832eb",
-       "len": 6925
+       "fnv": "949c9d0a650c37a8",
+       "len": 6831
       },
       "stderr": ""
      },
@@ -22338,8 +22338,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "3a59e1762d7c22bc",
-       "len": 4076
+       "fnv": "ec6aaa6ad5252477",
+       "len": 3982
       },
       "stderr": ""
      },
@@ -22355,8 +22355,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "e20d81846b05de2b",
-       "len": 3925
+       "fnv": "5b014ea0836f981e",
+       "len": 3831
       },
       "stderr": ""
      },
@@ -22411,8 +22411,8 @@
      "expected": {
       "code": 2,
       "stdout": {
-       "fnv": "bd6a04dd3d9ad66c",
-       "len": 7502
+       "fnv": "d0b7e428a8b34948",
+       "len": 7408
       },
       "stderr": ""
      },
@@ -22639,6 +22639,201 @@
          "Paid Date"
         ]
        ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "change": "The summary's total says that notional earnings and the SG charge estimate are not assessed when no line carries an estimate (23 December 2026). It showed $0.00, which reads as a nil charge.",
+   "cases": {
+    "2618": {
+     "test": "generated",
+     "expected": {
+      "fnv": "bcf59be10aa579a2",
+      "len": 5277
+     }
+    },
+    "3878": {
+     "test": "generated",
+     "expected": {
+      "fnv": "f93cb365ce811d29",
+      "len": 4081
+     }
+    }
+   }
+  },
+  {
+   "change": "The evidence pack's review says that the SG-charge range is not assessed when no LATE or UNPAID row carries an estimate, and counts the rows outside the range when only some do (23 December 2026). It showed $0.00 to $0.00, which reads as a nil charge.",
+   "cases": {
+    "2999": {
+     "test": "generated",
+     "expected": {
+      "fnv": "a33e8920abbb7c3d",
+      "len": 13933
+     }
+    }
+   }
+  },
+  {
+   "change": "The evidence pack's review gives the number of UNKNOWN rows, and no SG-charge range, when no row is LATE or UNPAID and none carries an estimate (23 December 2026). It showed $0.00 to $0.00, which reads as a nil charge. That changed 11 answers already amended here, recorded in place. Restoring the former sentence reproduces each prior digest and byte count.",
+   "cases": {
+    "1475": {
+     "test": "review",
+     "expected": {
+      "fnv": "9053456769a87765",
+      "len": 6269
+     }
+    },
+    "1524": {
+     "test": "generated",
+     "expected": {
+      "fnv": "0c7eabb3b97428a2",
+      "len": 8656
+     }
+    },
+    "1526": {
+     "test": "generated",
+     "expected": {
+      "fnv": "a8f25cea0814df8d",
+      "len": 8810
+     }
+    },
+    "1763": {
+     "test": "generated",
+     "expected": {
+      "fnv": "3418b4f849da8a29",
+      "len": 11482
+     }
+    },
+    "1835": {
+     "test": "generated",
+     "expected": {
+      "fnv": "b6bbc218c5e7f031",
+      "len": 6760
+     }
+    },
+    "2028": {
+     "test": "generated",
+     "expected": {
+      "fnv": "38e10d86eeef79c4",
+      "len": 6696
+     }
+    },
+    "2099": {
+     "test": "generated",
+     "expected": {
+      "fnv": "896b02ce4408d10e",
+      "len": 10035
+     }
+    },
+    "2606": {
+     "test": "generated",
+     "expected": {
+      "fnv": "c6243540c601b73d",
+      "len": 10930
+     }
+    },
+    "2725": {
+     "test": "generated",
+     "expected": {
+      "fnv": "94e8dd5e24aa587b",
+      "len": 12512
+     }
+    },
+    "3145": {
+     "test": "generated",
+     "expected": {
+      "fnv": "13a749cf137f3b1e",
+      "len": 10081
+     }
+    },
+    "3253": {
+     "test": "generated",
+     "expected": {
+      "fnv": "e8647cfb7677e2f2",
+      "len": 9837
+     }
+    },
+    "3360": {
+     "test": "generated",
+     "expected": {
+      "fnv": "b2463506035fed48",
+      "len": 6997
+     }
+    },
+    "3398": {
+     "test": "generated",
+     "expected": {
+      "fnv": "1f648bfef65ac78d",
+      "len": 17127
+     }
+    },
+    "3635": {
+     "test": "generated",
+     "expected": {
+      "fnv": "4509c5f966e82b9a",
+      "len": 20664
+     }
+    },
+    "3804": {
+     "test": "generated",
+     "expected": {
+      "fnv": "7bd14e4b44e94b82",
+      "len": 9532
+     }
+    },
+    "3921": {
+     "test": "generated",
+     "written": {
+      "practitioner-review.md": {
+       "fnv": "3ab76a95284f70cd",
+       "len": 2881
+      }
+     }
+    },
+    "4051": {
+     "test": "generated",
+     "written": {
+      "practitioner-review.md": {
+       "fnv": "1b03b7086928752e",
+       "len": 2881
+      }
+     }
+    },
+    "4341": {
+     "test": "generated",
+     "written": {
+      "practitioner-review.md": {
+       "fnv": "0ad19947c1b51de2",
+       "len": 3472
+      }
+     }
+    },
+    "4531": {
+     "test": "generated",
+     "written": {
+      "practitioner-review.md": {
+       "fnv": "9ba1d83fe5207191",
+       "len": 4266
+      }
+     }
+    },
+    "4831": {
+     "test": "generated",
+     "written": {
+      "practitioner-review.md": {
+       "fnv": "b537bc5084afb16f",
+       "len": 3214
+      }
+     }
+    },
+    "4841": {
+     "test": "generated",
+     "written": {
+      "practitioner-review.md": {
+       "fnv": "4545a7225ce3e5a3",
+       "len": 4817
       }
      }
     }

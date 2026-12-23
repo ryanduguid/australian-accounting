@@ -539,6 +539,31 @@ fn only_the_first_eligible_contribution_has_the_20_business_days() {
     assert_eq!(after.field(0, "days_late"), "1");
 }
 
+/// Item 4 compares the usual period, which ends on 17 August, with the 26 August due
+/// day of the earlier payday. It is not limited to the first contribution.
+#[test]
+fn an_earlier_contribution_extends_a_second_receipt_inside_the_20_business_days() {
+    let earlier = "E1,2026-08-03,120.00,,2026-08-05,no,yes,2026-08-17,no,,120.00,,no\n";
+    let second = |on: &str| {
+        with_events(
+            &format!("{earlier}{FIRST_ORIGINAL}"),
+            &format!("{RETURN_PART}{KEPT_PART}{}", resent(on, "40.00")),
+            "2026-09-20",
+        )
+    };
+    let extended = second("2026-08-26");
+    assert_eq!(extended.field(0, "due_date"), "2026-08-26");
+    assert_eq!(extended.field(1, "due_date"), "2026-09-03");
+    assert_eq!(extended.field(1, "verdict"), "ON_TIME");
+
+    let past = second("2026-08-27");
+    assert_unresolved(&past, 1, "LATE or ON_TIME");
+    assert!(
+        past.field(1, "caveats")
+            .contains("on time only to 2026-08-26")
+    );
+}
+
 #[test]
 fn late_notification_changes_no_figure() {
     let events = |told: &str| {

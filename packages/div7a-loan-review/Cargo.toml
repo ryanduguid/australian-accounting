@@ -1,6 +1,6 @@
 [package]
 name = "div7a-loan-review"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2024"
 rust-version = "1.99"
 description = "Experimental review aid for ITAA 1936 Division 7A complying loan terms and minimum yearly repayments"

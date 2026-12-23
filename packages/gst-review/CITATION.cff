@@ -4,7 +4,7 @@ authors:
   - family-names: Duguid
     given-names: Ryan
 title: "gst-review: Australian GST coding review and BAS-to-ledger reconciliation. Review aid, not a determination."
-version: 1.2.0
+version: 1.2.1
 url: "https://github.com/ryanduguid/australian-accounting/tree/main/packages/gst-review"
 repository-code: "https://github.com/ryanduguid/australian-accounting/tree/main/packages/gst-review"
 license: AGPL-3.0-or-later

@@ -1,3 +1,29 @@
+# v1.0.2
+
+This is the final PyPI release. `pip install payday-super-checker==1.0.2` installs
+the Rust program's `payday-super-check` command, from wheels that hold this
+release's executables for Windows, macOS and Linux on x86-64 and ARM64. Keep the
+`==1.0.2`: on any other platform, a plain `pip install payday-super-checker` can
+install an old Python version without a warning.
+
+Python 0.2.3 and earlier stay on PyPI for exact pins. New versions go to crates.io
+and GitHub Releases only.
+
+When no late or unpaid line has a published interest rate, the summary's total and
+the range in `review-pack` and `evidence-pack` now say that the SG charge is not
+assessed. They showed $0.00. When only some lack a rate, the packs say how many
+rows the range leaves out.
+
+Compared with Python 0.2.3:
+
+- Paydays that turn on 28 September, 3 November, 24 December or 31 December 2026
+  are now `UNKNOWN`, where 0.2.3 could say `LATE` or `UNPAID`.
+- `import` no longer takes a remittance date from Xero's Super Payment Date
+  column, and exits 2 when that leaves the date blank.
+- The interest table runs to 31 March 2027 (0.2.3's ends on 31 December 2026).
+  Later rates come only with newer versions on crates.io and GitHub Releases.
+- The Python modules are gone. The earlier entries give the other changes.
+
 # v1.0.1
 
 This patch replaces the unpublished 1.0.0 build. Tests now check the

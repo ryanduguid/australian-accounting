@@ -24,8 +24,8 @@
 
 </div>
 
-Payday Super Checker 1.0.1 is a standalone Rust binary, command `payday-super-check`.
-It replaces the Python `payday-super-checker` 0.2.2 package and its `paydaysuper` import API.
+Payday Super Checker 1.0.2 is a standalone Rust binary, command `payday-super-check`.
+It replaces the Python `payday-super-checker` package, last released as 0.2.3, and its `paydaysuper` import API.
 
 Check Australian super contributions against the payday-super deadlines and
 produce an experimental SG-charge estimate for lines that the supplied facts
@@ -43,7 +43,8 @@ on an `ON_TIME` result. See [release status](#release-status-and-examples).
 The `australian-accounting` repository contains the maintained source. The Rust
 binary keeps the `payday-super-check` command. It replaces the `paydaysuper`
 import package with [subcommands that read JSON from stdin](#json-api).
-PyPI still provides Python checker 0.2.3.
+The final PyPI release, 1.0.2, installs the Rust command. Python checker 0.2.3
+and earlier stay on PyPI for exact pins.
 
 Built by Ryan Duguid, a provisional member of Chartered Accountants ANZ.
 
@@ -51,36 +52,9 @@ No-install explainer: [When is payday super actually due](https://duguid.com.au/
 
 Citation: [`CITATION.cff`](CITATION.cff).
 
-> **Known issues in 0.2.3 (23 December 2026).** For paydays in 3 ranges, Python checker 0.2.3 can
-> return `LATE` or `UNPAID` when the law does not settle whether a day is a business day.
-> The [hosted connector](https://duguid.com.au/works-with/claude/#quickstart) at
-> `https://duguid.com.au/mcp` and Rust checker 1.0.1 return `UNKNOWN` instead.
->
-> | Unsettled day | Paydays affected | First contribution to a fund (20 business days) |
-> |---|---|---|
-> | 28 September 2026 | 16 to 27 September | 28 August to 27 September |
-> | 3 November 2026 | 23 October to 2 November | 6 October to 2 November |
-> | 24 and 31 December 2026 | 15 to 30 December | 26 November to 30 December |
->
-> Invented examples: for payday 16 September with fund receipt on 29 September, and payday
-> 21 December with fund receipt on 5 January, 0.2.3 says `LATE` and the hosted connector says
-> `UNKNOWN`. A contribution received well after the due date 0.2.3 gives can still be late.
->
-> - Treat a `LATE` or `UNPAID` verdict for a payday in the table as unresolved. Recheck it
->   with the hosted connector, using an invented amount. Do this too if you have already
->   acted on a verdict for an August to November payday.
-> - For paydays from 15 to 30 December (from 26 November for a first contribution), plan for the fund to receive super by the due date
->   0.2.3 gives. It is the earliest possible due date.
->
-> The interest table in 0.2.3 ends on 31 December 2026. If a row's interest runs into
-> January 2027, it keeps its verdict and days late but gets no charge estimate until a new
-> release. The row's note says the ATO has published no rate. That is out of date: the ATO's
-> [rate for January to March 2027](https://www.ato.gov.au/tax-rates-and-codes/general-interest-charge-rates)
-> is 11.93%. `--allow-stale-gic` uses the old 11.51% rate instead.
-
 ## Release status and examples
 
-This documentation describes Rust checker 1.0.1. The [changelog](CHANGELOG.md)
+This documentation describes Rust checker 1.0.2. The [changelog](CHANGELOG.md)
 records where its results differ from Python checker 0.2.2. See the
 [release notes](RELEASE_NOTES.md) for the receipt amount migration and workbook
 corrections. Check
@@ -90,7 +64,7 @@ for available distributions.
 
 `aus-accounting-mcp` 0.2.12 pins checker 0.1.9, 0.2.10 and 0.2.11 pin 0.1.8, 0.2.5 to 0.2.9 pin 0.1.7, and 0.2.4 pins 0.1.6,
 which assumes full receipt as described above. In this checkout the Rust MCP
-server links checker 1.0.1. The Python MCP server pins checker 0.2.3 from PyPI.
+server links checker 1.0.2. The Python MCP server pins checker 0.2.3 from PyPI.
 Check the installed engine version when comparing CLI and MCP results.
 
 The quick trial below pins release 0.2.3. The historical public evaluation
@@ -168,8 +142,11 @@ into the binary and nothing is fetched at run time.
 
 **Upgrade notice for the Python package.** `payday-super-checker` 0.1.3 to 0.2.2 treat Employment Hero's Beam status Reconciled as sent to the fund, which writes a remittance date for money Beam has cleared but not yet sent. Version 0.2.3 on PyPI corrects this and changes no other check; it needs Python 3.14 or later. Upgrade, and re-run any review of an Employment Hero export that contains Reconciled rows.
 
-`--version` prints `payday-super-check 1.0.1`. PyPI still provides the historical Python
-release; `pip install` does not install this binary. Use the synthetic CSV
+`--version` prints `payday-super-check 1.0.2`.
+`pip install payday-super-checker==1.0.2` installs this command from
+the final PyPI release. Keep the `==1.0.2`: on a platform without a wheel, a plain
+`pip install payday-super-checker` can install an old Python version without a warning.
+Pin `payday-super-checker==0.2.3` for the Python package. Use the synthetic CSV
 above for a first run before preparing your own input.
 
 ## Before you run
@@ -348,7 +325,7 @@ The checker walks the kept receipts in date order against the original deadline:
 | A late receipt before `--assessment-date` is allocated only on or after that date | `UNKNOWN` between `UNPAID` and `LATE`, with the final shortfall and estimates withheld, because the s 18D reduction is not shown |
 | Kept receipts do not cover the SG amount, before or after the deadline | `UNKNOWN`, exit 2, no exposure. After the deadline, a caveat states the s 18C base shortfall that applies if the events are complete |
 | A return came more than 3 business days after the receipt it names | `UNKNOWN`, exit 2, no exposure: it is not shown to be a rejection or a refund under reg 7.07G(3), so confirm it with the fund |
-| A later receipt falls inside 20 business days, but the fund kept part of the first contribution | `UNKNOWN` between `LATE` and `ON_TIME` |
+| A later receipt falls inside 20 business days, but the fund kept part of the first contribution | `UNKNOWN` between `LATE` and `ON_TIME`, or `ON_TIME` where an earlier on-time contribution was due on or after that receipt (s 18C(2) item 4) |
 
 A receipt shows that money arrived, not that the fund could allocate it, and the
 employer may not see when that happens (LCR 2026/2 paragraphs 19 and 20). So on a
