@@ -337,7 +337,9 @@ pub fn first_home_owner_grant(args: &FirstHomeOwnerGrantArgs) -> Result<Value> {
     let north = north(s, args.optional[0])?;
     let cap = cap_value(s, args.optional[1])?;
     let price = contract_price(house, (&dollars, cap.as_ref()), args.optional[2])?;
-    let unvalued = s.code == "nsw" && cap.is_none();
+    let unvalued = VALUED
+        .iter()
+        .find(|(code, _)| *code == s.code && cap.is_none());
     let tested = tested(s, house, (&dollars, price.as_ref()), cap)?;
     // Every scheme has a rule from 1 July 2025 or earlier.
     let r = s
@@ -353,7 +355,7 @@ pub fn first_home_owner_grant(args: &FirstHomeOwnerGrantArgs) -> Result<Value> {
         north,
         &stated,
     )?;
-    let unvalued = unvalued && !worked.grant.is_zero();
+    let unvalued = unvalued.filter(|_| !worked.grant.is_zero());
     let mut out = result(KIND, &year, vec![("grant", worked.grant)], Vec::new())?;
     out["jurisdiction"] = json!(s.name);
     out["contract_date"] = json!(&date);
@@ -361,8 +363,8 @@ pub fn first_home_owner_grant(args: &FirstHomeOwnerGrantArgs) -> Result<Value> {
     out["reason"] = json!(worked.reason);
     out["residence_requirement"] = json!(s.residence);
     out["rule"] = json!(r.authority);
-    if unvalued {
-        warn_unvalued(&mut out, house);
+    if let Some((_, tested)) = unvalued {
+        warn_unvalued(&mut out, house, *tested, &worked.cap);
     }
     let page = match s.code {
         "wa" => WA_PAGE,
@@ -372,23 +374,48 @@ pub fn first_home_owner_grant(args: &FirstHomeOwnerGrantArgs) -> Result<Value> {
     Ok(out)
 }
 
-/// Warns that a New South Wales grant was worked without the value s 13B
-/// tests against the cap.
-fn warn_unvalued(out: &mut Value, house: Home) {
-    let (tested, limit) = if house == Home::Built {
-        (
-            "the building contract plus the greater of the land's price and its unencumbered value on the contract date (First Home Owner Grant and Shared Equity Act 2000 (NSW) s 13B(1)(b) and (2))",
-            "that total is over $750,000",
-        )
-    } else {
-        (
+/// What the cap applies to, bought then built, in each Act that tests an
+/// unencumbered value: NSW s 13B, Qld s 5(6) to (8) and WA s 14AC. The other
+/// jurisdictions cap the consideration (Victoria) or have no cap.
+const VALUED: [(&str, [&str; 2]); 3] = [
+    (
+        "nsw",
+        [
             "the greater of the price and the property's unencumbered value on the contract date (First Home Owner Grant and Shared Equity Act 2000 (NSW) s 13B(1)(a))",
-            "that value is over $600,000",
-        )
+            "the building contract plus the greater of the land's price and its unencumbered value on the contract date (First Home Owner Grant and Shared Equity Act 2000 (NSW) s 13B(1)(b) and (2))",
+        ],
+    ),
+    (
+        "qld",
+        [
+            "the greater of the price and the unencumbered value of the home and land on the contract date (First Home Owner Grant and Other Home Owner Grants Act 2000 (Qld) s 5(6) and (7))",
+            "the building contract plus the land's unencumbered value on the contract date (First Home Owner Grant and Other Home Owner Grants Act 2000 (Qld) s 5(8))",
+        ],
+    ),
+    (
+        "wa",
+        [
+            "the greater of the price and the property's unencumbered value on the contract date (First Home Owner Grant Act 2000 (WA) s 14AC(2))",
+            "the building contract plus the greater of the land's price and its unencumbered value (First Home Owner Grant Act 2000 (WA) s 14AC(3) and (5))",
+        ],
+    ),
+];
+
+/// Warns that a grant was worked without the value [`VALUED`] tests against
+/// `cap`.
+fn warn_unvalued(out: &mut Value, house: Home, tested: [&str; 2], cap: &str) {
+    let (tested, what) = if house == Home::Built {
+        (tested[1], "total")
+    } else {
+        (tested[0], "value")
+    };
+    let limit = match cap.strip_prefix("up to ") {
+        Some(most) => format!("over {most}"),
+        None => format!("{} or more", cap.trim_start_matches("under ")),
     };
     let warnings = out["warnings"].as_array_mut().expect("warnings");
     warnings.push(json!(format!(
-        "cap_value was not given, so the cap was tested on total_value alone. It applies to {tested}: no grant is payable if {limit}."
+        "cap_value was not given, so the cap was tested on total_value alone. It applies to {tested}: no grant is payable if that {what} is {limit}."
     )));
 }
 

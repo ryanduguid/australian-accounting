@@ -551,7 +551,7 @@ DI2026-157).
 | PAYG instalments | 2025-26 and 2026-27; one quarterly instalment of a payer of 4 a year, by the T7 amount, a varied amount, T1 x T2 or a varied rate; no monthly, 2-a-year or annual instalments, multi-rate trustee or consolidated group; no GDP adjustment, GIC on a low variation or due date |
 | Minors income | 2024-25 to 2026-27; one individual's own return, full-year resident or prescribed non-resident; established excepted person facts, excepted income and trust share parts; basic income tax, no special income component or offsets |
 | PSI test | 2020-21 to 2026-27; one individual's PSI with the operator's answers to each test; no s 87-40 for an agent on 75% or more commission; a determination not decided |
-| Help to Buy | Applications dated 1 July 2025 to 30 June 2027 and reviews in 2025-26 and 2026-27; one arrangement for an existing dwelling or new home, with Housing Australia's judgements, the lender's valuation and the eligibility facts stated; no s 18 exception decided, no events other than the 5-yearly review |
+| Help to Buy | Applications dated 5 December 2025 to 30 June 2027 and reviews in 2025-26 and 2026-27; one arrangement for an existing dwelling or new home, with Housing Australia's judgements, the lender's valuation and the eligibility facts stated; no s 18 exception decided, no events other than the 5-yearly review |
 | Home Guarantee Scheme | Guarantees issued 1 October 2025 to 30 June 2027; First Home Guarantee and Family Home Guarantee only; the area, lender and borrower eligibility stated; no place count, lender's credit decision or Regional First Home Buyer or New Home Guarantee |
 | Age pension | Each day from 20 September 2025 to 19 March 2027; Pension Rate Calculator A for a single person or both members of a pensioner couple, not blind, no transitional rate, no rent assistance, no work bonus, income stream or gifting rules applied to the stated figures |
 | Family tax benefit Part A | 2025-26 and 2026-27; a whole year's rate for a family with every child in its full care, no maintenance, rent assistance, newborn supplement or multiple birth allowance, and the immunisation and health check requirements met |
@@ -4796,8 +4796,8 @@ building contract plus the land's value, tested in place of `total_value` (Qld
 s 5(8), WA s 14AC(3)) or, in New South Wales, with it, as the land counts at
 the greater of its price and its unencumbered value (s 13B(1)(b) and (2)). A
 New South Wales home bought for $590,000 and valued at $650,000 gets nothing,
-and a grant worked there without `cap_value` carries a warning. A Queensland
-home bought for $20,000 and valued at $100,000 gets $20,000.
+and a Queensland home bought for $20,000 and valued at $100,000 gets $20,000. A
+grant worked in those 3 states without `cap_value` carries a warning.
 The tests hold it to the site page's 26 cases, except 2 the page refuses: a
 contract made after the day it read the rules, and a New South Wales home
 bought for less than the grant; see

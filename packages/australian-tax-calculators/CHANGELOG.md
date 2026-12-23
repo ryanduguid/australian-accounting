@@ -54,8 +54,11 @@
   grant worked without it now has a warning. Before, a home bought for $590,000
   and worth $650,000 was shown a $10,000 grant with no warning; none is payable.
 - `first-home-owner-grant` pays a New South Wales home bought or built for less
-  than $10,000 its consideration (s 18(4)), which it refused, and says that only
-  1 of joint applicants must meet the residence requirement there (s 12(6)).
+  than $10,000 its consideration (s 18(4)), which it refused, and says that at
+  least 1 joint applicant must meet the residence requirement there (s 12(6)).
+- `first-home-owner-grant` warns where a Queensland or Western Australian grant
+  is worked without `cap_value`, as those caps also apply to the unencumbered
+  value (Qld s 5(6) to (8), WA s 14AC(2), (3) and (5)).
 - `help-to-buy` refuses an `application_date` before 5 December 2025, when
   applications opened.
 - `home-guarantee` says that a Family Home Guarantee borrower must be the only

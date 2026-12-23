@@ -487,17 +487,26 @@ fn the_nsw_cap_tests_the_greater_of_the_price_and_the_value() {
     );
 }
 
+/// The warning that `input` gives no `cap_value`, if its result has one.
+fn unvalued(input: &Value) -> Option<String> {
+    let out = run(input);
+    let mut warnings = out["warnings"].as_array().unwrap().iter();
+    let found = warnings.find_map(|w| w.as_str().filter(|w| w.contains("cap_value")));
+    found.map(str::to_owned)
+}
+
 /// A New South Wales grant worked without the value its cap tests says so; a
-/// nil result and the other jurisdictions do not.
+/// nil result and the jurisdictions that test no value do not: Victoria caps
+/// the consideration (s 13(1A)), and the others have no cap.
 #[test]
 fn a_nsw_grant_without_the_value_warns() {
     let warned = |place: &str, home: &str, value| {
-        let input = case(place, "2026-08-01", home, value, &["building_contract"]);
-        let warnings = run(&input)["warnings"].as_array().unwrap().clone();
-        warnings
-            .iter()
-            .map(|w| w.as_str().unwrap().to_owned())
-            .find(|w| w.contains("cap_value"))
+        let facts = match place {
+            "nt" => &["building_contract", "nt_no_replacement"][..],
+            "tas" => &["building_contract", "tas_conditions"],
+            _ => &["building_contract"],
+        };
+        unvalued(&case(place, "2026-08-01", home, value, facts))
     };
     assert_eq!(
         warned("nsw", "bought", 590_000).unwrap(),
@@ -511,9 +520,56 @@ fn a_nsw_grant_without_the_value_warns() {
         ("nsw", "bought", 600_001),
         ("nsw", "established", 500_000),
         ("vic", "bought", 500_000),
+        ("sa", "bought", 500_000),
+        ("tas", "bought", 500_000),
+        ("act", "bought", 500_000),
+        ("nt", "bought", 500_000),
     ] {
         assert_eq!(warned(place, home, value), None, "{place} {home}");
     }
+}
+
+/// So does a Queensland grant (s 5(6) to (8)).
+#[test]
+fn a_qld_grant_without_the_value_warns() {
+    let qld = |home, value| case("qld", "2026-08-01", home, value, &["building_contract"]);
+    assert_eq!(
+        unvalued(&qld("bought", 740_000)).unwrap(),
+        "cap_value was not given, so the cap was tested on total_value alone. It applies to the greater of the price and the unencumbered value of the home and land on the contract date (First Home Owner Grant and Other Home Owner Grants Act 2000 (Qld) s 5(6) and (7)): no grant is payable if that value is $750,000 or more."
+    );
+    assert_eq!(
+        unvalued(&qld("built", 740_000)).unwrap(),
+        "cap_value was not given, so the cap was tested on total_value alone. It applies to the building contract plus the land's unencumbered value on the contract date (First Home Owner Grant and Other Home Owner Grants Act 2000 (Qld) s 5(8)): no grant is payable if that total is $750,000 or more."
+    );
+    assert_eq!(unvalued(&qld("bought", 750_000)), None);
+    let valued = with(qld("bought", 740_000), json!({"cap_value": "745000"}));
+    assert_eq!(unvalued(&valued), None);
+}
+
+/// So does a Western Australian grant (s 14AC(2), (3) and (5)), at the cap for
+/// the contract date and the home's location.
+#[test]
+fn a_wa_grant_without_the_value_warns() {
+    let wa = |date, home, north: bool| {
+        let input = case("wa", date, home, 740_000, &["building_contract"]);
+        with(input, json!({"north_of_26th": north}))
+    };
+    let bought = |date, north| unvalued(&wa(date, "bought", north)).unwrap();
+    assert_eq!(
+        bought("2026-08-01", false),
+        "cap_value was not given, so the cap was tested on total_value alone. It applies to the greater of the price and the property's unencumbered value on the contract date (First Home Owner Grant Act 2000 (WA) s 14AC(2)): no grant is payable if that value is over $800,000."
+    );
+    assert!(bought("2026-05-06", false).ends_with("is over $750,000."));
+    assert!(bought("2026-08-01", true).ends_with("is over $1,000,000."));
+    assert_eq!(
+        unvalued(&wa("2026-08-01", "built", false)).unwrap(),
+        "cap_value was not given, so the cap was tested on total_value alone. It applies to the building contract plus the greater of the land's price and its unencumbered value (First Home Owner Grant Act 2000 (WA) s 14AC(3) and (5)): no grant is payable if that total is over $800,000."
+    );
+    let valued = with(
+        wa("2026-08-01", "bought", false),
+        json!({"cap_value": "745000"}),
+    );
+    assert_eq!(unvalued(&valued), None);
 }
 
 #[test]

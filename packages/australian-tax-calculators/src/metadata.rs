@@ -4244,7 +4244,7 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "cap_value",
-                "AUD, whole dollars from 1 to 1,000,000,000, for nsw, qld and wa only, at least contract_price: the value the Act tests against the cap where it differs from total_value. For a home bought, the unencumbered value of the home and land at the contract date (NSW s 13B(1)(a), Qld s 5(7), WA s 14AC(2)), tested with the price: the greater of the 2 is tested. For a home built, the consideration for the building contract plus the land's value (NSW s 13B(1)(b) and (2) and Qld s 5(8): its unencumbered value at the contract date; WA s 14AC(3)), tested in place of total_value, or in nsw with it, the greater of the 2. It never changes the consideration that limits the grant; without it total_value is tested, and an nsw grant has a warning",
+                "AUD, whole dollars from 1 to 1,000,000,000, for nsw, qld and wa only, at least contract_price: the value the Act tests against the cap where it differs from total_value. For a home bought, the unencumbered value of the home and land at the contract date (NSW s 13B(1)(a), Qld s 5(7), WA s 14AC(2)), tested with the price: the greater of the 2 is tested. For a home built, the consideration for the building contract plus the land's value (NSW s 13B(1)(b) and (2) and Qld s 5(8): its unencumbered value at the contract date; WA s 14AC(3)), tested in place of total_value, or in nsw with it, the greater of the 2. It never changes the consideration that limits the grant; without it total_value is tested, and a grant has a warning",
             ),
             (
                 "contract_price",

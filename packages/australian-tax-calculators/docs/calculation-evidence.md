@@ -6231,7 +6231,8 @@ time that day, in the version current from 10 July 2026
 
 Revenue NSW's page mentions only the purchase price for a home bought, so the
 Act's greater-of test is followed and a grant worked without `cap_value` has a
-warning. Western Australia's fact sheet is a fixed document, so the warning for
+warning. So does one in Queensland (s 5(6) to (8)) and Western Australia
+(s 14AC(2), (3) and (5)), whose Acts also test an unencumbered value. Western Australia's fact sheet is a fixed document, so the warning for
 a later contract date names the wa.gov.au page 'About the first home owner
 grant', which gave the same caps that day. SRO Tasmania publishes amounts for
 commencement dates to 30 June 2027 and the NT Act (s 18(3E)) to 30 September
