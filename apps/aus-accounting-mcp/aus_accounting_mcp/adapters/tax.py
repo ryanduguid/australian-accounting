@@ -40,7 +40,7 @@ from ..errors import InputError
 CALCULATORS = "australian-tax-calculators"
 #: The oldest calculators release this server accepts. It also accepts later patches of
 #: the same minor release. pyproject.toml's requirement states the same range.
-CALCULATORS_VERSION = "2.3.1"
+CALCULATORS_VERSION = "2.3.2"
 #: The release-policy commit whose release-binary.yml signed that release, as its
 #: attestations record it. Change it with CALCULATORS_VERSION, not with the
 #: calculators workflow's pin: a release keeps the signer it was cut with.

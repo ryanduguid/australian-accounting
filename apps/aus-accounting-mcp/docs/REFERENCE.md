@@ -54,14 +54,14 @@ The example is fabricated, is not a lodgement or Division 7A determination, and 
 
 Name mapping: public name Aus Accounting MCP; repository australian-accounting; Python distribution aus-accounting-mcp; stdio MCP executable aus-accounting-mcp; demonstration executable aus-accounting-mcp-demo; MCP Registry identity io.github.ryanduguid/aus-accounting.
 
-Release and compatibility references: [CI](https://github.com/ryanduguid/australian-accounting/actions/workflows/ci.yml), [v0.17.0 release](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v0.17.0), [PyPI 0.17.0](https://pypi.org/project/aus-accounting-mcp/0.17.0/), [MCP Registry 0.17.0](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.ryanduguid%2Faus-accounting/versions/0.17.0), and [compatibility.json](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/compatibility.json). Treat a version as published only after its target resolves and matches the compatibility record. The record links each engine's maintained source and release. The runtime `law_content_date` and `source` fields stay engine-owned.
+Release and compatibility references: [CI](https://github.com/ryanduguid/australian-accounting/actions/workflows/ci.yml), [v0.17.1 release](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v0.17.1), [PyPI 0.17.1](https://pypi.org/project/aus-accounting-mcp/0.17.1/), [MCP Registry 0.17.1](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.ryanduguid%2Faus-accounting/versions/0.17.1), and [compatibility.json](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/compatibility.json). Treat a version as published only after its target resolves and matches the compatibility record. The record links each engine's maintained source and release. The runtime `law_content_date` and `source` fields stay engine-owned.
 
 ## Client setup
 
-Server 0.17.0 does not install the tax calculators, so the commands in this section start
-it without the tax worksheets. Use the command under
+On x86-64 Windows and Linux, the commands in this section also install the program that
+runs the tax worksheets. On macOS and ARM those worksheets refuse until you add it, as
 [Install](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/README.md#install)
-to include them. Later releases install them on x86-64 Windows and Linux.
+explains.
 
 **Standard config** works with hosts that run a local stdio MCP server:
 
@@ -145,7 +145,7 @@ the command waits silently for an MCP client, which is expected.
 
 `aus-accounting-mcp doctor` prints the version, the periods each bundled dataset
 records and each retrieval folder with its row count. It arrived in 0.8.0, so run
-`uvx --from 'aus-accounting-mcp==0.17.0' aus-accounting-mcp doctor`; 0.7.1 and earlier do
+`uvx --from 'aus-accounting-mcp==0.17.1' aus-accounting-mcp doctor`; 0.7.1 and earlier do
 not have it. In a checkout, run `uv run aus-accounting-mcp doctor` from
 `apps/aus-accounting-mcp`. A folder that is not
 set is fine, because all 3 are optional. It exits 1 if a configured folder is broken:
@@ -232,7 +232,7 @@ its online services for digital service providers or on request
 ([Obtaining member TFNs](https://www.ato.gov.au/tax-and-super-professionals/for-superannuation-professionals/apra-regulated-funds/managing-member-benefits/taxation-of-member-super-benefits/tax-file-numbers-and-super-contributions/obtaining-member-tfns);
 section 9 of the [TFN declaration reporting specification 4.0.3](https://softwaredevelopers.ato.gov.au/TFNspecification);
 both read on 15 November 2026), so no published source fixes the check this server would run.
-Release 0.17.0 does not screen input for TFNs. In the unreleased native server, the 5 search
+Release 0.17.1 does not screen input for TFNs. In the unreleased native server, the 5 search
 and definition tools refuse a query that looks like it holds one, using a check-digit pattern
 with no published source.
 

@@ -19,8 +19,7 @@ use regex::Regex;
 fn root_readme_install_command_matches_application_readme() {
     let re = Regex::new(concat!(
         r"claude mcp add --scope user aus-accounting -- ",
-        r"uvx --from 'aus-accounting-mcp==[0-9.]+'",
-        r#"(?: --with "australian-tax-calculators==[^"\n]+")? aus-accounting-mcp"#,
+        r"uvx --from 'aus-accounting-mcp==[0-9.]+' aus-accounting-mcp",
     ))
     .expect("valid install-command regex");
     let root_readme = common::read("README.md");
