@@ -164,20 +164,18 @@ fn release(name: &str, version: &str) -> String {
     format!("{REPOSITORY}/releases/tag/{name}/v{version}")
 }
 
-/// Which platforms have a wheel, and what to use on the others.
-fn platforms(project: &Project) -> String {
+/// Which platforms have a wheel, why to pin the version and what to use elsewhere.
+fn platforms(project: &Project, version: &str) -> String {
+    let name = project.name;
     let elsewhere = match project.retired {
-        Some(_) => format!(
-            "use `cargo install --locked {}` or build from source",
-            project.name
-        ),
+        Some(_) => format!("use `cargo install --locked {name}` or build from source"),
         None => "build from source".to_owned(),
     };
     format!(
         "There are wheels for Windows, macOS (10.12 or later on x86-64, 11 or later on ARM64)
-and Linux, each on x86-64 and ARM64. On any other platform, or with a 32-bit Python,
-{elsewhere}. Without a wheel that fits, pip may
-install an older Python version instead."
+and Linux, each on x86-64 and ARM64. Keep the `=={version}`: on any other platform, or
+with a 32-bit Python, a plain `pip install {name}` can install an old
+Python version without a warning. There, {elsewhere}."
     )
 }
 
@@ -190,8 +188,7 @@ fn page(project: &Project, version: &str) -> String {
         notes,
         ..
     } = project;
-    let release = release(name, version);
-    let platforms = platforms(project);
+    let (release, platforms) = (release(name, version), platforms(project, version));
     let (moved, old) = match project.retired {
         Some(python) => (
             format!(
@@ -214,10 +211,11 @@ which gets no more fixes."
 {moved}{summary}.
 
 This package contains the Rust program, not Python code. It installs one command,
-`{binary}`:
+`{binary}`. Install it with pip, or run it with uvx without installing it:
 
 ```sh
-uvx --from {name} {binary} --version
+pip install {name}=={version}
+uvx --from {name}=={version} {binary} --version
 ```
 
 {notes}{old}

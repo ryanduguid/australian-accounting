@@ -18,8 +18,10 @@ The toolchain is pinned in `rust-toolchain.toml`. The executable is
 `target/release/the-exchequer-tally` (`.exe` on Windows). Add that directory to
 PATH or copy the executable to a directory on PATH. No Python runtime is needed.
 `--version` prints `the-exchequer-tally 1.0.3`.
-`pip install the-exchequer-tally` installs this command from
-the final PyPI release, 1.0.3. Pin `the-exchequer-tally==0.2.0` for the Python package.
+`pip install the-exchequer-tally==1.0.3` installs this command from
+the final PyPI release. Keep the `==1.0.3`: on a platform without a wheel, a plain
+`pip install the-exchequer-tally` can install an old Python version without a warning.
+Pin `the-exchequer-tally==0.2.0` for the Python package.
 
 ## Original commands
 

@@ -24,11 +24,11 @@ const LINUX_WHEEL: &str = "australian_tax_calculators-1.2.3-py3-none-manylinux20
 const WINDOWS_WHEEL: &str = "australian_tax_calculators-1.2.3-py3-none-win_amd64.whl";
 /// SHA-256 of this command's wheels for archives holding `executable()`, `LICENCE`
 /// and `NOTICE`, so that a change to any byte of a wheel is deliberate.
-const LINUX_SHA256: &str = "7b05b13dded3b442998fa36528e6c1a22d573c5f3f0d727e66236cc80d750a06";
-const WINDOWS_SHA256: &str = "16e69a59c41aa64550aa1f835f8bec3e351cf09e7d4ae4c09810a1b7061ee22b";
+const LINUX_SHA256: &str = "6f0cc1fdc31a45e03726eb92b19b71c9766efe377fcf691513500e030deaf3c4";
+const WINDOWS_SHA256: &str = "13e8587ac7598d5f6cd9c9de5a2e1709dc2b90506d0c1edf144ea39af885e58e";
 /// The Linux wheel with only the first 3 bytes of `NOTICE`.
 const SHORT_NOTICE_SHA256: &str =
-    "653738bdfbc60ee12924ff0436f32c8b3a4980f86de67eafab0b50bcd82eb171";
+    "1d27683db240b870589be16f3cbf615a376d794dac21ebc44a0e20fff19563a5";
 const LICENCE: &[u8] = b"GNU AFFERO GENERAL PUBLIC LICENSE\nVersion 3\n";
 const NOTICE: &[u8] = b"Copyright 2026 Ryan Duguid\n";
 
@@ -377,11 +377,13 @@ fn page_says_what_it_installs(page: &str, project: &str, command: &str, retired:
     for line in [
         format!("Name: {project}\nVersion: 1.2.3\nSummary: {summary}\n"),
         "contains the Rust program, not Python code".into(),
-        format!("installs one command,\n`{command}`:"),
-        format!("\nuvx --from {project} {command} --version\n"),
+        format!("installs one command,\n`{command}`. Install it"),
+        format!(
+            "\npip install {project}==1.2.3\nuvx --from {project}==1.2.3 {command} --version\n"
+        ),
         "wheels for Windows, macOS (10.12 or".into(),
-        "or with a 32-bit Python,\n".into(),
-        "pip may\ninstall an older Python version instead".into(),
+        "Keep the `==1.2.3`: on any other platform, or\nwith a 32-bit Python".into(),
+        format!("a plain `pip install {project}` can install an old\nPython version without"),
     ] {
         assert!(page.contains(&line), "{project} lacks {line:?}:\n{page}");
     }
@@ -398,6 +400,55 @@ fn page_says_what_it_installs(page: &str, project: &str, command: &str, retired:
             assert!(page.contains(&line), "{project} lacks {line:?}:\n{page}");
         }
     }
+}
+
+/// Every install command in `text` for `project` that pins none of `versions`,
+/// except the plain one that the text warns about.
+fn unpinned(text: &str, project: &str, versions: &[&str]) -> Vec<String> {
+    let installers = r"\b(?:pip3? install|uvx|uv tool (?:install|run)|pipx (?:install|run))\b";
+    let command = format!(r#"(a\s+plain\s+`)?{installers}[^`]*?\b{project}\b([^\s`'"]*)"#);
+    regex::Regex::new(&command)
+        .unwrap()
+        .captures_iter(text)
+        .filter(|found| found.get(1).is_none())
+        .filter(|found| !versions.iter().any(|v| found[2] == format!("=={v}")))
+        .map(|found| found[0].to_owned())
+        .collect()
+}
+
+/// On a platform without a wheel, a plain `pip install` takes the old Python version.
+#[test]
+fn install_commands_pin_the_final_pypi_version() {
+    let mut faults = Vec::new();
+    for (project, command, retired) in PROJECTS {
+        let Some(python) = retired else { continue };
+        let read = |file: &str| common::read(&format!("packages/{project}/{file}"));
+        let version = read("VERSION").trim().to_owned();
+        let mut members = release_tar();
+        members[0] = file(command, &executable());
+        let (target, tags) = TARGETS[0];
+        let run = wrap(&format!("{project}-{version}-{target}"), &targz(&members));
+        let dist = project.replace('-', "_");
+        let wheel = run.wheel(&format!("{dist}-{version}-py3-none-{tags}.whl"));
+        let page = String::from_utf8(wheel_files(&std::fs::read(wheel).unwrap())[1].1.clone());
+        let notes = read("RELEASE_NOTES.md");
+        let newest = notes.split("\n# v").next().unwrap();
+        // The README also has commands for the last Python version.
+        for (place, text, versions) in [
+            ("PyPI page", page.unwrap().as_str(), &[version.as_str()][..]),
+            ("release note", newest, &[&version]),
+            ("README", &read("README.md"), &[&version, python]),
+        ] {
+            let pinned = format!("pip install {project}=={version}");
+            if !text.contains(&pinned) {
+                faults.push(format!("{project} {place} lacks {pinned:?}"));
+            }
+            for found in unpinned(text, project, versions) {
+                faults.push(format!("{project} {place}: {found:?}"));
+            }
+        }
+    }
+    assert!(faults.is_empty(), "{}", faults.join("\n"));
 }
 
 #[test]

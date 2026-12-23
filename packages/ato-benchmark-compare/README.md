@@ -92,8 +92,10 @@ PATH or copy the executable to a directory on PATH. No Python runtime is needed.
 The benchmark data is compiled into the binary and nothing is fetched at run time.
 
 `--version` prints `ato-benchmark-compare 1.0.3`.
-`pip install ato-benchmark-compare` installs this command from
-the final PyPI release, 1.0.3. Pin `ato-benchmark-compare==0.2.2` for the Python package.
+`pip install ato-benchmark-compare==1.0.3` installs this command from
+the final PyPI release. Keep the `==1.0.3`: on a platform without a wheel, a plain
+`pip install ato-benchmark-compare` can install an old Python version without a warning.
+Pin `ato-benchmark-compare==0.2.2` for the Python package.
 
 ## Use it
 

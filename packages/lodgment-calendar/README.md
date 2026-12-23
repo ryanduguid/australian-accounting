@@ -15,8 +15,10 @@ remains the supported library whilst the MCP consumer is being ported. The examp
 describe that library. The Rust 1.0.3 command runs independently of Python.
 
 **Package lifecycle:** published. Install the Python library from PyPI with
-`pip install lodgment-calendar==0.2.0`. The final PyPI release, 1.0.3, holds the Rust
-program instead; see [release notes](RELEASE_NOTES.md).
+`pip install lodgment-calendar==0.2.0`. The final PyPI release holds the Rust
+program instead: `pip install lodgment-calendar==1.0.3`. Keep the `==1.0.3`: on a platform
+without a wheel, a plain `pip install lodgment-calendar` can install an old Python version
+without a warning. See [release notes](RELEASE_NOTES.md).
 
 It is a preparation aid. It reads the facts you pass, contacts no service, calls no ATO
 API and lodges nothing.

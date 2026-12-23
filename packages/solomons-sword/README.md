@@ -30,8 +30,10 @@ cargo test --locked
 The toolchain is pinned in `rust-toolchain.toml`. The executable is
 `target/release/solomons-sword` (`.exe` on Windows). Add that directory to PATH
 or copy the executable to a directory on PATH. No Python runtime is needed.
-`pip install solomons-sword` installs this command from
-the final PyPI release, 1.1.2. Pin `solomons-sword==0.3.2` for the Python package.
+`pip install solomons-sword==1.1.2` installs this command from
+the final PyPI release. Keep the `==1.1.2`: on a platform without a wheel, a plain
+`pip install solomons-sword` can install an old Python version without a warning.
+Pin `solomons-sword==0.3.2` for the Python package.
 
 ## What it checks
 

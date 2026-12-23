@@ -282,8 +282,10 @@ The toolchain is pinned in `rust-toolchain.toml`. The executable is
 `target/release/div7a-loan-review` (`.exe` on Windows); add that directory to
 PATH or copy the executable to a directory on PATH. No Python runtime is needed.
 `--version` prints `div7a-loan-review 1.0.2`.
-`pip install div7a-loan-review` installs this command from
-the final PyPI release, 1.0.2. Pin `div7a-loan-review==0.3.2` for the Python package.
+`pip install div7a-loan-review==1.0.2` installs this command from
+the final PyPI release. Keep the `==1.0.2`: on a platform without a wheel, a plain
+`pip install div7a-loan-review` can install an old Python version without a warning.
+Pin `div7a-loan-review==0.3.2` for the Python package.
 
 ## Use
 

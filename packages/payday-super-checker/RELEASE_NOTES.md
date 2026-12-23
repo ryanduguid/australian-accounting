@@ -1,10 +1,13 @@
 # v1.0.2
 
-This is the final PyPI release. `pip install payday-super-checker` now installs the
-Rust program's `payday-super-check` command, from wheels that hold this release's
-executables for Windows, macOS and Linux on x86-64 and ARM64. Python 0.2.3 and
-earlier stay on PyPI for exact pins. New versions go to crates.io and GitHub
-Releases only.
+This is the final PyPI release. `pip install payday-super-checker==1.0.2` installs
+the Rust program's `payday-super-check` command, from wheels that hold this
+release's executables for Windows, macOS and Linux on x86-64 and ARM64. Keep the
+`==1.0.2`: on any other platform, a plain `pip install payday-super-checker` can
+install an old Python version without a warning.
+
+Python 0.2.3 and earlier stay on PyPI for exact pins. New versions go to crates.io
+and GitHub Releases only.
 
 When no late or unpaid line has a published interest rate, the summary's total and
 the range in `review-pack` and `evidence-pack` now say that the SG charge is not
