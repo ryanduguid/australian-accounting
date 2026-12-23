@@ -300,25 +300,18 @@ fn wheel_files(wheel: &[u8]) -> Vec<(String, Vec<u8>)> {
     files
 }
 
-/// Each project, its command and the last Python version of one PyPI retires.
-const PROJECTS: [(&str, &str, Option<&str>); 9] = [
-    (
-        "australian-tax-calculators",
-        "australian-tax-calculators",
-        None,
-    ),
-    ("payday-super-checker", "payday-super-check", Some("0.2.3")),
-    ("gst-review", "gst-review", Some("0.1.0")),
-    ("the-exchequer-tally", "the-exchequer-tally", Some("0.2.0")),
-    ("the-wip-tally", "wip-tally", Some("0.2.0")),
-    ("lodgment-calendar", "lodgment-calendar", Some("0.2.0")),
-    ("div7a-loan-review", "div7a-loan-review", Some("0.3.2")),
-    (
-        "ato-benchmark-compare",
-        "ato-benchmark-compare",
-        Some("0.2.2"),
-    ),
-    ("solomons-sword", "solomons-sword", Some("0.3.2")),
+/// Each project and its command.
+const PROJECTS: [(&str, &str); 1] = [("australian-tax-calculators", "australian-tax-calculators")];
+/// Each project archived on PyPI, its final version there and its last Python one.
+const ARCHIVED: [(&str, &str, &str); 8] = [
+    ("payday-super-checker", "1.0.2", "0.2.3"),
+    ("gst-review", "1.2.1", "0.1.0"),
+    ("the-exchequer-tally", "1.0.3", "0.2.0"),
+    ("the-wip-tally", "1.0.2", "0.2.0"),
+    ("lodgment-calendar", "1.0.3", "0.2.0"),
+    ("div7a-loan-review", "1.0.2", "0.3.2"),
+    ("ato-benchmark-compare", "1.0.3", "0.2.2"),
+    ("solomons-sword", "1.1.2", "0.3.2"),
 ];
 const TARGETS: [(&str, &str); 6] = [
     (
@@ -337,7 +330,7 @@ const TARGETS: [(&str, &str); 6] = [
 
 #[test]
 fn wraps_each_projects_executable_for_each_target() {
-    for (project, command, retired) in PROJECTS {
+    for (project, command) in PROJECTS {
         let mut pages = Vec::new();
         for (target, tags) in TARGETS {
             let (suffix, archive) = if target.ends_with(".zip") {
@@ -366,11 +359,11 @@ fn wraps_each_projects_executable_for_each_target() {
         }
         // PyPI shows the first uploaded wheel's page for the whole release.
         assert!(pages.iter().all(|page| page == &pages[0]), "{project}");
-        page_says_what_it_installs(&pages[0], project, command, retired);
+        page_says_what_it_installs(&pages[0], project, command);
     }
 }
 
-fn page_says_what_it_installs(page: &str, project: &str, command: &str, retired: Option<&str>) {
+fn page_says_what_it_installs(page: &str, project: &str, command: &str) {
     let manifest: toml::Table =
         toml::from_str(&common::read(&format!("packages/{project}/Cargo.toml"))).unwrap();
     let summary = manifest["package"]["description"].as_str().unwrap();
@@ -386,19 +379,6 @@ fn page_says_what_it_installs(page: &str, project: &str, command: &str, retired:
         format!("a plain `pip install {project}` can install an old\nPython version without"),
     ] {
         assert!(page.contains(&line), "{project} lacks {line:?}:\n{page}");
-    }
-    let last = format!("**This is the final PyPI release of `{project}`.** New versions are on");
-    assert_eq!(page.contains(&last), retired.is_some(), "{project}");
-    if let Some(python) = retired {
-        for line in [
-            format!("(https://crates.io/crates/{project})"),
-            "(https://github.com/ryanduguid/australian-accounting/releases)".into(),
-            "are gone".into(),
-            format!("`{project}=={python}`"),
-            format!("use `cargo install --locked {project}`"),
-        ] {
-            assert!(page.contains(&line), "{project} lacks {line:?}:\n{page}");
-        }
     }
 }
 
@@ -418,34 +398,16 @@ fn unpinned(text: &str, project: &str, versions: &[&str]) -> Vec<String> {
 
 /// On a platform without a wheel, a plain `pip install` takes the old Python version.
 #[test]
-fn install_commands_pin_the_final_pypi_version() {
+fn readme_install_commands_pin_a_version_pypi_holds() {
     let mut faults = Vec::new();
-    for (project, command, retired) in PROJECTS {
-        let Some(python) = retired else { continue };
-        let read = |file: &str| common::read(&format!("packages/{project}/{file}"));
-        let version = read("VERSION").trim().to_owned();
-        let mut members = release_tar();
-        members[0] = file(command, &executable());
-        let (target, tags) = TARGETS[0];
-        let run = wrap(&format!("{project}-{version}-{target}"), &targz(&members));
-        let dist = project.replace('-', "_");
-        let wheel = run.wheel(&format!("{dist}-{version}-py3-none-{tags}.whl"));
-        let page = String::from_utf8(wheel_files(&std::fs::read(wheel).unwrap())[1].1.clone());
-        let notes = read("RELEASE_NOTES.md");
-        let newest = notes.split("\n# v").next().unwrap();
-        // The README also has commands for the last Python version.
-        for (place, text, versions) in [
-            ("PyPI page", page.unwrap().as_str(), &[version.as_str()][..]),
-            ("release note", newest, &[&version]),
-            ("README", &read("README.md"), &[&version, python]),
-        ] {
-            let pinned = format!("pip install {project}=={version}");
-            if !text.contains(&pinned) {
-                faults.push(format!("{project} {place} lacks {pinned:?}"));
-            }
-            for found in unpinned(text, project, versions) {
-                faults.push(format!("{project} {place}: {found:?}"));
-            }
+    for (project, last, python) in ARCHIVED {
+        let readme = common::read(&format!("packages/{project}/README.md"));
+        let pinned = format!("pip install {project}=={last}");
+        if !readme.contains(&pinned) {
+            faults.push(format!("{project} README lacks {pinned:?}"));
+        }
+        for found in unpinned(&readme, project, &[last, python]) {
+            faults.push(format!("{project} README: {found:?}"));
         }
     }
     assert!(faults.is_empty(), "{}", faults.join("\n"));
@@ -611,10 +573,10 @@ fn needs_an_archive_and_an_output_directory() {
 fn refuses_a_name_that_is_not_a_release_archive() {
     for name in [
         "australian-tax-calculators-1.2.3-riscv64gc-unknown-linux-musl.tar.gz",
-        "payday-super-checker-1.2.3-x86_64-unknown-linux-gnu.tar.gz",
-        "payday-super-checker-1.2.3-aarch64-apple-darwin.zip",
-        "payday-super-check-1.2.3-aarch64-apple-darwin.tar.gz",
-        "payday-super-checker-1.2.3.tar.gz",
+        "australian-tax-calculators-1.2.3-x86_64-unknown-linux-gnu.tar.gz",
+        "australian-tax-calculators-1.2.3-aarch64-apple-darwin.zip",
+        "australian-tax-calculators-1.2.3.tar.gz",
+        "payday-super-checker-1.2.3-aarch64-apple-darwin.tar.gz",
         "australian-tax-calculators-1.2-x86_64-pc-windows-msvc.zip",
         "australian-tax-calculators-1.2.3.4-x86_64-pc-windows-msvc.zip",
         "australian-tax-calculators-1..3-x86_64-pc-windows-msvc.zip",
