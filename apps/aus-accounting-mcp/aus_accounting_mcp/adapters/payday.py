@@ -28,7 +28,7 @@ from typing import Any
 # paydaysuper.report only re-imports them, so Pyright rejects them there
 # against the published wheel.
 from paydaysuper import LAW_CONTENT_DATE, Result, __version__ as PAYDAY_VERSION, assess
-from paydaysuper.assess import EXPOSED, LATE, ON_TIME, UNKNOWN, UNPAID
+from paydaysuper.assess import EXPOSED, ON_TIME, UNKNOWN, UNPAID
 from paydaysuper.calendar import BusinessCalendar, Holiday, load_calendar
 from paydaysuper.csv_io import CsvError, cents, parse_date_text
 from paydaysuper.deadlines import ITEM4_ALIGNED, ContribLine, Deadline, PreRegimeError
@@ -356,8 +356,8 @@ OPEN_QUESTIONS = {
         "'for the whole of' that state"
     ),
 }
-LATE_ON_EVERY_READING = (
-    "on the facts supplied this row is LATE on every reading; only the due date, days late "
+SAME_ON_EVERY_READING = (
+    "on the facts supplied this row is {verdict} on every reading; only the due date, days late "
     "and charge are open"
 )
 UNPAID_ALSO_POSSIBLE = (
@@ -467,6 +467,10 @@ def _open_text(text: str, dues: list[date], as_at: date) -> str:
             ", but SG charge figures are withheld because the exact due date is unresolved",
             text,
         )
+    text = text.replace(
+        "The deadline shown is the latest one proved",
+        "The possible due dates are the latest ones proved",
+    )
     if dues[0] >= as_at:
         return text
     text = re.sub(
@@ -479,6 +483,27 @@ def _open_text(text: str, dues: list[date], as_at: date) -> str:
         r"have passed, and this row records no SG amount.\1",
         text,
     )
+
+
+def _out_of_cycle_text(text: str, readings: list[Result], dues: list[date]) -> str:
+    """The missing-flag caveat, restated where the readings word it differently."""
+    lead, flag, rest = text.partition("the out-of-cycle flag is not set")
+    if not flag or "(this depends on" not in rest:
+        return text
+    # With the flag set, item 2 gives the due date wherever it is the later one.
+    flagged = {
+        max(day for day in (r.deadline.due, r.deadline.item2_due) if day) for r in readings
+    }
+    used = f"the deadline ({dues[0].isoformat()} to {dues[-1].isoformat()}) was used"
+    if flagged == set(dues):
+        effect = ". Setting out_of_cycle=yes would leave the same possible due dates"
+    else:
+        span = " to ".join(day.isoformat() for day in sorted({min(flagged), max(flagged)}))
+        effect = (
+            ". If this payday is out of cycle, set out_of_cycle=yes and the deadline "
+            f"becomes {span}"
+        )
+    return f"{lead}{flag}, so {used}{effect} (s 18C(2) items 1, 2 and 4)"
 
 
 def _open_verdict(readings: list[Result]) -> tuple[str, tuple[str, str] | None, list[str]]:
@@ -494,8 +519,8 @@ def _open_verdict(readings: list[Result]) -> tuple[str, tuple[str, str] | None, 
         NOT_YET_DUE if worse == UNKNOWN else worse,
         NOT_YET_DUE if better == UNKNOWN else better,
     )
-    if verdicts == {LATE}:
-        return UNKNOWN, horizon, [LATE_ON_EVERY_READING]
+    if len(verdicts) == 1 and last.verdict in EXPOSED:
+        return UNKNOWN, horizon, [SAME_ON_EVERY_READING.format(verdict=last.verdict)]
     candidates = {v for r in readings for v in (r.verdict, *(r.horizon_verdicts or ()))}
     extra = [UNPAID_ALSO_POSSIBLE] if UNPAID in candidates - set(horizon) else []
     return UNKNOWN, None if set(horizon) == {NOT_YET_DUE} else horizon, extra
@@ -526,7 +551,10 @@ def _combine(readings: list[Result], as_at: date) -> Result:
         notes=[text for text in notes if not CHARGE_TEXT.search(text)],
         caveats=[
             _open_caveat(dues, days, holidays),
-            *(_open_text(text, dues, as_at) for text in caveats if not CHARGE_TEXT.search(text)),
+            *(
+                _open_text(_out_of_cycle_text(text, readings, dues), dues, as_at)
+                for text in caveats if not CHARGE_TEXT.search(text)
+            ),
             *extra,
         ],
         horizon_verdicts=horizon,

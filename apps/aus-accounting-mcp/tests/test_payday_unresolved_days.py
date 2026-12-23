@@ -394,6 +394,58 @@ def test_a_row_late_on_every_reading_says_so_and_keeps_the_first_contribution_hi
 HALF = dict(remitted_amount="60.00", matched_amount="60.00")
 
 
+@pytest.mark.parametrize("facts", [{}, received("2026-09-30") | HALF])
+def test_a_row_unpaid_on_every_reading_says_so(facts):
+    row = payday("2026-09-21", **facts)
+    after, between = assess(row, "2026-11-01"), assess(row, "2026-10-02")
+    unpaid_anyway = "on the facts supplied this row is UNPAID on every reading"
+    assert after["horizon_verdicts"] == ["UNPAID", "UNPAID"]
+    assert any(caveat.startswith(unpaid_anyway) for caveat in after["caveats"])
+    assert not any(unpaid_anyway in caveat for caveat in between["caveats"])
+
+
+@pytest.mark.parametrize(("qe_day", "facts", "due", "flagged", "claim"), [
+    # The flag settles the row.
+    ("2026-09-08", {"first_to_fund": True, "next_standard_qe_day": "2026-09-29"},
+     "2026-10-08 to 2026-10-09", ["2026-10-09"], "the deadline becomes 2026-10-09 "),
+    # The flag moves the deadline on every reading.
+    ("2026-09-21", {"next_standard_qe_day": "2026-10-20"},
+     "2026-10-01 to 2026-10-02", ["2026-10-29"], "the deadline becomes 2026-10-29 "),
+    # The flag moves it on no reading.
+    ("2026-09-18", {"first_to_fund": True, "next_standard_qe_day": "2026-09-21"},
+     "2026-10-20 to 2026-10-21", ["2026-10-20", "2026-10-21"], "would not change it"),
+])
+def test_the_out_of_cycle_caveat_says_what_the_flag_does(qe_day, facts, due, flagged, claim):
+    row = payday(qe_day, **received("2026-10-09")) | facts
+    [caveat] = [caveat for caveat in assess(row, "2026-11-01")["caveats"]
+                if "out-of-cycle flag is not set" in caveat]
+    assert due in caveat and claim in caveat
+    result = assess(row | {"out_of_cycle": True}, "2026-11-01")
+    assert (result.get("possible_dues") or [result["due"]]) == flagged
+
+
+def test_the_out_of_cycle_caveat_covers_a_flag_that_leaves_the_same_dates():
+    # Each date comes from item 4 on some readings and from item 2 on others.
+    first = payday("2026-12-09", **received("2027-01-08") | HALF) | {"first_to_fund": True}
+    second = payday("2026-12-31", next_standard_qe_day="2027-01-03")
+    for flag in (False, True):
+        row = review([first, second | {"out_of_cycle": flag}], "2027-01-17")[1]
+        assert row["possible_dues"] == ["2027-01-12", "2027-01-13"]
+        assert flag is not any("the deadline (2027-01-12 to 2027-01-13) was used. Setting "
+                               "out_of_cycle=yes would leave the same possible due dates" in caveat
+                               for caveat in row["caveats"])
+
+
+def test_an_open_row_that_item_4_might_extend_does_not_claim_to_show_a_deadline():
+    rows = review([
+        payday("2026-09-24", first_to_fund=True), payday("2026-09-26"),
+    ], "2026-10-24")
+    assert_unresolved(rows[1])
+    text = " ".join(rows[1]["caveats"])
+    assert "could extend this deadline" in text and "deadline shown" not in text
+    assert "The possible due dates are the latest ones proved by the supplied facts" in text
+
+
 @pytest.mark.parametrize("facts", [
     {}, received("2027-01-04") | HALF, received("2026-12-10") | HALF, received("2027-01-08"),
 ])

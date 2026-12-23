@@ -547,7 +547,7 @@ charge figure are null, and the row adds these fields:
 
 The verdict is `UNKNOWN` unless the row is `ON_TIME` or `AT_RISK` on every reading. The
 first caveat gives the date by which the fund must receive the money to be on time on
-every reading. If the row is `LATE` on every reading, a caveat says so.
+every reading. If the row is `LATE` or `UNPAID` on every reading, a caveat says so.
 
 Where the row's own due date is settled but s 18C(2) item 4 might extend it past one of
 these days, the row keeps `due`, and a caveat names the day the verdict turns on.
