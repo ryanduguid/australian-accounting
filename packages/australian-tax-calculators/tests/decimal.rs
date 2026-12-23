@@ -5,7 +5,7 @@
 //! `decimal`'s special values, signals and edge rounding, each expected value
 //! as CPython's `decimal` module gives it under the default context.
 
-use australian_tax_calculators::decimal::{Decimal, Rounding, Signal};
+use australian_tax_calculators::decimal::{Calc, Decimal, Rounding, Signal, with_precision};
 
 fn d(text: &str) -> Decimal {
     Decimal::parse(text).expect("valid decimal text")
@@ -208,4 +208,34 @@ fn a_trapped_signal_as_an_engine_error_reads_as_python_names_it() {
         assert_eq!(error.to_string(), shown);
         assert_eq!(error.code(), code);
     }
+}
+
+/// `cents` of the working `f` in the worksheets' 40-digit context.
+fn cents(f: impl FnOnce() -> Calc<Decimal>) -> String {
+    with_precision(40, || f()?.cents()).unwrap().to_string()
+}
+
+#[test]
+fn cents_round_an_exact_half_up_after_a_cut_quotient() {
+    // 0.07 / 3 x 16.5 is 0.385, which 40 digits leave just under.
+    let share = || d("0.07").div(&d("3"));
+    let cut = with_precision(40, || {
+        share()?.mul(&d("16.5"))?.quantize(-2, Rounding::HalfUp)
+    });
+    assert_eq!(cut.unwrap().to_string(), "0.38");
+    assert_eq!(cents(|| share()?.mul(&d("16.5"))), "0.39");
+    assert_eq!(cents(|| share()?.mul(&d("-16.5"))), "-0.39");
+    assert_eq!(cents(|| d("1").sub(&share()?.mul(&d("16.5"))?)), "0.62");
+    // A sign flipped at the default 28 digits keeps the 40-digit working.
+    let flipped = with_precision(40, || share()?.mul(&d("16.5"))).and_then(|v| v.neg());
+    assert_eq!(flipped.unwrap().cents().unwrap().to_string(), "-0.39");
+}
+
+#[test]
+fn cents_move_nothing_that_is_not_a_half_cent() {
+    // Exact, and cut, amounts a hair under half a cent.
+    assert_eq!(cents(|| Ok(d("0.0049999999999999999999999999"))), "0.00");
+    let near = || d("0.01499999999999999999999999999999997").div(&d("7"));
+    assert_eq!(cents(|| near()?.mul(&d("7"))), "0.01");
+    assert_eq!(d("sNaN").cents().unwrap_err(), Signal::InvalidOperation);
 }

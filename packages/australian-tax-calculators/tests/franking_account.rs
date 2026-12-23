@@ -710,3 +710,17 @@ fn a_half_cent_of_over_franking_tax_rounds_up() {
     ]}));
     assert_eq!(amount(&r, "over_franking_tax"), "48.21");
 }
+
+/// s 203-50(2) below the benchmark: $2,902,925.00 franked with $1,006,798.41
+/// after $139,900.00 with $50,385.98 is $50,385.98 x 20.75 - $1,006,798.41,
+/// $38,710.675, under. $2,000,000 less the debits is $904,104.935.
+#[test]
+fn a_half_cent_of_under_franking_debit_rounds_up() {
+    let r = run(json!({"opening_balance": "2000000.00", "distributions": [
+        dist("2025-08-01", "139900.00", "50385.98"),
+        dist("2025-09-01", "2902925.00", "1006798.41"),
+    ]}));
+    assert_eq!(r["distributions"][1]["under_franking_debit"], "38710.68");
+    assert_eq!(amount(&r, "debits"), "1095895.07");
+    assert_eq!(amount(&r, "closing_balance"), "904104.94");
+}
