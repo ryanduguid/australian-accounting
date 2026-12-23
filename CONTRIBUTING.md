@@ -391,6 +391,11 @@ before the last tag's run is under way stops the remaining releases. Once a run 
 job, a merge stops it only if it changes that component's source directory or its release
 workflow. A stopped version cannot be reused, because a pushed tag cannot be deleted.
 
+`weekly-release-rehearsal.yml` dry-runs each Rust binary release on `main` every week,
+and by hand, one at a time. A dry run builds, tests and attests every platform's
+executables and publishes nothing. The rehearsal fails with a list of the releases that
+did not pass. When you add a binary release, add its workflow to that list.
+
 Nothing publishes from a
 contribution branch, and no tag or release is created without explicit approval.
 

@@ -15,6 +15,7 @@ name: Release the-wip-tally
 on:
   push:
     tags: ["the-wip-tally/v*"]
+  workflow_dispatch: # A dry run, which publishes nothing.
 
 permissions:
   contents: read
@@ -35,6 +36,7 @@ jobs:
       artifact-stem: the-wip-tally
       binary: wip-tally
       crate-registry: crates-io
+      dry-run: ${{ github.event_name == 'workflow_dispatch' }}
       required-checks: |
         .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
         .github/workflows/ci.yml: rust the-wip-tally / check (ubuntu-latest)

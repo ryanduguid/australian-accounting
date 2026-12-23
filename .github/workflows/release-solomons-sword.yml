@@ -15,6 +15,7 @@ name: Release solomons-sword
 on:
   push:
     tags: ["solomons-sword/v*"]
+  workflow_dispatch: # A dry run, which publishes nothing.
 
 permissions:
   contents: read
@@ -34,6 +35,7 @@ jobs:
     with:
       artifact-stem: solomons-sword
       crate-registry: crates-io
+      dry-run: ${{ github.event_name == 'workflow_dispatch' }}
       required-checks: |
         .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
         .github/workflows/ci.yml: rust solomons-sword / check (ubuntu-latest)

@@ -12,6 +12,7 @@ name: Release lodgment-calendar
 on:
   push:
     tags: ["lodgment-calendar/v*"]
+  workflow_dispatch: # A dry run, which publishes nothing.
 
 permissions:
   contents: read
@@ -55,6 +56,7 @@ jobs:
     with:
       artifact-stem: lodgment-calendar
       crate-registry: crates-io
+      dry-run: ${{ github.event_name == 'workflow_dispatch' }}
       required-checks: |
         .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
         .github/workflows/ci.yml: rust lodgment-calendar / check (ubuntu-latest)
