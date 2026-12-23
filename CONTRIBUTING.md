@@ -274,7 +274,11 @@ release callers require that test job; no second pytest run is needed.
   `continue-on-error` is absent, so the check stops on `continue-on-error`.
 - The `ci-tools` tests refuse a `curl` or `wget` in a workflow, composite action or
   `.github/ci/` file that can follow a redirect without `--proto '=https'` and
-  `--proto-redir '=https'`.
+  `--proto-redir '=https'`. Options read from a config file, an array or an unquoted
+  variable count as ones that may follow a redirect, so quote a variable that holds an
+  address. `wget` cannot be held to HTTPS, so it needs `--max-redirect=0`. The tests read
+  commands that name the program: they cannot see one run through a variable, an option
+  inside a quoted variable or a `.curlrc`.
 - Only root workflows run; component directories carry no workflow files.
 
 ## Rules

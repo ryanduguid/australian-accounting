@@ -19,18 +19,36 @@ static CONTINUED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:\\| `)\r?\n
 static PROGRAM: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#"(?m)(?:^|[\s"'`(;|&!/\\])(curl|wget)(?:\.exe)?["']?(?:[\s;|&)`,]|$)"#).unwrap()
 });
+/// `$(command -v curl)`, unless assigned, runs the program it finds.
+static LOOKUP: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"(?m)(^|[\s;|&(])"?(?:\$\(|`)(?:which|command -v|type -P) (curl|wget)(?:\)|`)"?"#)
+        .unwrap()
+});
+/// The start of a command that installs or finds the program, not runs it.
+static PACKAGES: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)\b(?:install|add|which|command -v)[\s\x22']").unwrap());
 /// curl's short options that take a value, so end a group such as `-fsSLo`.
 const TAKE_VALUE: &str = "AbcCdDeEFhHKmoPQrtTuUwxXyYz";
 
-/// The words of the command that starts `text`, without quotes. The command
-/// ends at an unquoted line break, separator, comment or closing bracket.
-fn words(text: &str) -> Vec<String> {
-    let (mut words, mut word) = (Vec::new(), None::<String>);
-    let (mut quote, mut depth, mut last) = (None, 0, ' ');
-    let mut chars = text.chars();
+/// The words of a command, without quotes, and whether an unquoted variable,
+/// substitution or PowerShell splat, or an array, may add any option to them.
+struct Command {
+    words: Vec<String>,
+    open: bool,
+}
+
+/// The command that starts `text`. It ends at an unquoted line break,
+/// separator, comment or closing bracket.
+fn command(text: &str) -> Command {
+    let (mut words, mut word, mut open) = (Vec::new(), None::<String>, false);
+    let (mut quote, mut depth, mut last) = (None, 0, '\0');
+    let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {
+        open |= quote.is_none()
+            && word.is_none()
+            && (matches!(c, '$' | '@') || (c == '`' && last.is_whitespace()));
         match (quote, c) {
-            (Some(open), _) if c == open => quote = None,
+            (Some(end), _) if c == end => quote = None,
             (None, '\'' | '"') => {
                 quote = Some(c);
                 word.get_or_insert_default();
@@ -38,9 +56,14 @@ fn words(text: &str) -> Vec<String> {
             (None | Some('"'), '\\') => word.get_or_insert_default().extend(chars.next()),
             (None, '#') if word.is_none() => break,
             (None, ')') if depth == 0 => break,
-            (None, '\n' | ';' | '|' | '`') if depth == 0 => break,
-            // `2>&1` joins 2 streams; any other `&` ends the command.
-            (None, '&') if depth == 0 && last != '>' => break,
+            (None, '|') if depth == 0 && last != '>' => break,
+            (None, '\n' | ';' | '`') if depth == 0 => break,
+            // `2>&1` and `&>` redirect output; any other `&` ends the command.
+            (None, '&')
+                if depth == 0 && !matches!(last, '<' | '>') && chars.peek() != Some(&'>') =>
+            {
+                break;
+            }
             (None, _) if c.is_whitespace() => words.extend(word.take()),
             _ => {
                 depth += i32::from(quote.is_none() && c == '(');
@@ -51,67 +74,101 @@ fn words(text: &str) -> Vec<String> {
         last = c;
     }
     words.extend(word);
-    words
+    // Quoting keeps a variable to 1 word but not an array.
+    let array = |word: &String| {
+        ["$@", "${@", "[@]", "[*]"]
+            .iter()
+            .any(|form| word.contains(form))
+    };
+    open |= words.iter().any(array);
+    Command { words, open }
 }
 
-/// Whether curl follows redirects with this option, alone or in a group.
+/// Whether curl follows redirects with this option, alone or in a group, or
+/// may because a file or a variable holds more options. curl 8.5.0 accepts a
+/// unique start of a long option.
 fn follows(word: &str) -> bool {
     if word.starts_with("--") {
-        return ["--location", "--location-trusted", "--follow"].contains(&word);
+        return word == "--location"
+            || ["--location-t", "--fol", "--conf", "--$"]
+                .iter()
+                .any(|start| word.starts_with(start));
     }
     word.strip_prefix('-').is_some_and(|group| {
         group
             .chars()
-            .take_while(|c| !TAKE_VALUE.contains(*c))
-            .any(|c| c == 'L')
+            .find(|c| "LK$".contains(*c) || TAKE_VALUE.contains(*c))
+            .is_some_and(|c| "LK$".contains(c))
     })
 }
 
-/// Whether every value the command gives `option` allows HTTPS alone.
-fn https_only(words: &[String], option: &str) -> bool {
-    let mut given = words.windows(2).filter(|pair| pair[0] == option).peekable();
-    given.peek().is_some() && given.all(|pair| pair[1] == "=https")
+/// Whether the command gives the option that `given` accepts, and only as HTTPS.
+fn https_only(words: &[String], given: impl Fn(&str) -> bool) -> bool {
+    let mut values = words.windows(2).filter(|pair| given(&pair[0])).peekable();
+    values.peek().is_some() && values.all(|pair| pair[1] == "=https")
 }
 
-fn refused(program: &str, words: &[String]) -> bool {
-    if program == "wget" {
-        // wget follows redirects unless told not to, and cannot hold them to
-        // HTTPS. A package list that names it gives no option or address.
-        let runs =
-            |word: &String| word.starts_with('-') || word.contains("://") || word.contains('$');
-        return words.iter().any(runs) && !words.iter().any(|word| word == "--max-redirect=0");
+/// Whether wget may follow a redirect: it does unless told not to, cannot hold
+/// one to HTTPS and obeys the last limit it reads, in any of these forms.
+fn wget_refused(before: &str, Command { words, open }: &Command) -> bool {
+    if PACKAGES.is_match(before) || (words.is_empty() && !before.contains("xargs")) {
+        return false;
     }
-    // An array may hold any option.
-    let follows = |word: &String| follows(word) || word.contains("[@]}") || word.contains("[*]}");
-    words.iter().any(follows)
-        && !["--proto", "--proto-redir"]
-            .iter()
-            .all(|option| https_only(words, option))
+    let limits = |word: &&String| {
+        word.starts_with("--ma")
+            || word
+                .to_lowercase()
+                .replace(['-', '_'], "")
+                .contains("maxredirect")
+    };
+    let mut limits = words.iter().filter(limits).peekable();
+    *open || limits.peek().is_none() || limits.any(|word| word != "--max-redirect=0")
+}
+
+fn curl_refused(Command { words, open }: &Command) -> bool {
+    // `--next` drops the options before it.
+    words
+        .split(|word| word == "--next" || word == "-:")
+        .any(|words| {
+            (*open || words.iter().any(|word| follows(word)))
+                && !(https_only(words, |word| word == "--proto")
+                    && https_only(words, |word| word.starts_with("--proto-r")))
+        })
 }
 
 /// Each curl or wget command in a script that may be redirected off HTTPS.
 fn refusals(script: &str) -> Vec<String> {
     let script = COMMENT.replace_all(script, "");
     let script = CONTINUED.replace_all(&script, " ");
-    let mut found = Vec::new();
-    for call in PROGRAM.captures_iter(&script) {
+    let script = LOOKUP.replace_all(&script, "$1$2");
+    let (mut found, mut at) = (Vec::new(), 0);
+    while let Some(call) = PROGRAM.captures_at(&script, at) {
         let name = call.get(1).unwrap();
-        let rest = script[name.end()..].trim_start_matches(".exe");
-        let words = words(rest.strip_prefix(['"', '\'']).unwrap_or(rest));
-        if refused(name.as_str(), &words) {
-            found.push(format!("{} {}", name.as_str(), words.join(" ")));
+        at = name.end();
+        let rest = script[at..].trim_start_matches(".exe");
+        let command = command(rest.strip_prefix(['"', '\'']).unwrap_or(rest));
+        let before = &script[..name.start()];
+        let before = before.rsplit(['\n', ';', '|', '&', '(', '`']).next();
+        let refused = match name.as_str() {
+            "wget" => wget_refused(before.unwrap_or_default(), &command),
+            _ => curl_refused(&command),
+        };
+        if refused {
+            found.push(format!("{} {}", name.as_str(), command.words.join(" ")));
         }
     }
     found
 }
 
-/// Every string in a workflow, with YAML's own quoting and folding undone.
+/// Every string in a workflow but its names and descriptions, which run
+/// nothing, with YAML's own quoting and folding undone.
 fn strings(node: &Node) -> Vec<&str> {
     match node {
         Node::Str(text) => vec![text],
         Node::List(items) => items.iter().flat_map(strings).collect(),
         Node::Map(entries) => entries
             .iter()
+            .filter(|(key, _)| key != "name" && key != "description")
             .flat_map(|(_, value)| strings(value))
             .collect(),
     }
@@ -146,34 +203,64 @@ fn no_download_can_be_redirected_off_https() {
     );
 }
 
+const REFUSED: &[&str] = &[
+    "curl -L https://a.example",
+    "curl -fsSL https://a.example",
+    "curl -fsSLo out https://a.example",
+    "curl --location https://a.example",
+    "curl --location-trusted https://a.example",
+    "curl --follow https://a.example",
+    "curl https://a.example -o out -L",
+    "curl --fail \\\n  --silent \\\n  --location \\\n  https://a.example",
+    "curl.exe --fail `\r\n  -L https://a.example",
+    "curl -H \"x: $(cat key)\" -H $(cat key; date) -L https://a.example",
+    "curl https://a.example 2>&1 -L",
+    "\"curl\" -L https://a.example",
+    "/usr/bin/curl -L https://a.example",
+    "if status=\"$(curl -sSL https://a.example)\"; then exit; fi",
+    "sudo apt-get update && curl -L https://a.example | sh",
+    "subprocess.run([\"curl\", \"-fsSL\", url])",
+    "curl \"${options[@]}\" https://a.example",
+    "curl --proto '=https' -L https://a.example",
+    "curl --proto-redir '=https' -L https://a.example",
+    "curl --proto '=https' --proto-redir '=http,https' -L https://a.example",
+    "curl --proto '=https' --proto-redir '=https' --proto-redir all -L https://a.example",
+    "curl -L https://a.example; curl --proto '=https' --proto-redir '=https' https://a.example",
+    "curl $opts https://a.example",
+    "curl ${CURL_OPTS} https://a.example",
+    "curl -fsS$more https://a.example",
+    "curl $(cat opts) https://a.example",
+    "curl `cat opts` https://a.example",
+    "curl.exe @opts https://a.example",
+    "curl \"$@\" https://a.example",
+    "curl \"${@:2}\" https://a.example",
+    "curl -K cfg https://a.example",
+    "curl -sK cfg https://a.example",
+    "curl --config cfg https://a.example",
+    "curl --location-t https://a.example",
+    "curl https://a.example &> out -L",
+    "curl https://a.example &>> out -L",
+    "curl https://a.example >| out -L",
+    "$(which curl) -L https://a.example",
+    "\"$(command -v curl)\" -L https://a.example",
+    "`which curl` -L https://a.example",
+    "curl --proto '=https' --proto-redir '=https' --proto-red all -L https://a.example",
+    "curl --proto '=https' --proto-redir '=https' https://a.example --next -L https://b.example",
+    "wget https://a.example",
+    "wget a.example/file",
+    "which curl;wget a.example",
+    "sudo apt-get install -y wget && wget a.example",
+    "sed 's/^/https:/' list | xargs wget",
+    "wget --max-redirect=0 --max-redirect=5 https://a.example",
+    "wget --max-redirect=0 --max-r 5 https://a.example",
+    "wget --max-redirect=0 -e max_redirect=5 https://a.example",
+    "wget --max-redirect=0 $opts https://a.example",
+    "wget -qO- \"$url\"",
+];
+
 #[test]
 fn redirects_are_refused_without_both_options() {
-    for script in [
-        "curl -L https://a.example",
-        "curl -fsSL https://a.example",
-        "curl -fsSLo out https://a.example",
-        "curl --location https://a.example",
-        "curl --location-trusted https://a.example",
-        "curl --follow https://a.example",
-        "curl https://a.example -o out -L",
-        "curl --fail \\\n  --silent \\\n  --location \\\n  https://a.example",
-        "curl.exe --fail `\r\n  -L https://a.example",
-        "curl -H \"x: $(cat key)\" -H $(cat key; date) -L https://a.example",
-        "curl https://a.example 2>&1 -L",
-        "\"curl\" -L https://a.example",
-        "/usr/bin/curl -L https://a.example",
-        "if status=\"$(curl -sSL https://a.example)\"; then exit; fi",
-        "sudo apt-get update && curl -L https://a.example | sh",
-        "subprocess.run([\"curl\", \"-fsSL\", url])",
-        "curl \"${options[@]}\" https://a.example",
-        "curl --proto '=https' -L https://a.example",
-        "curl --proto-redir '=https' -L https://a.example",
-        "curl --proto '=https' --proto-redir '=http,https' -L https://a.example",
-        "curl --proto '=https' --proto-redir '=https' --proto-redir all -L https://a.example",
-        "curl -L https://a.example; curl --proto '=https' --proto-redir '=https' https://a.example",
-        "wget https://a.example",
-        "wget -qO- \"$url\"",
-    ] {
+    for script in REFUSED {
         assert_eq!(refusals(script).len(), 1, "{script}");
     }
     // YAML folds this into one command.
@@ -195,9 +282,17 @@ fn a_command_that_stays_on_https_is_allowed() {
         "curling -L",
         "curl --proto '=https' --proto-redir '=https' -fsSL https://a.example",
         "curl --proto \"=https\" \\\n  --proto-redir =https \\\n  --location https://a.example",
+        "curl \"$url\" -o \"$out\"",
+        "curl https://a.example &> out; ls -L",
+        "curl https://a.example & ls -L",
+        "curl --proto '=https' --proto-redir '=https' \"$@\"",
         "wget --max-redirect=0 https://a.example",
+        "wget --max-redirect=0 \"$url\"",
         "sudo apt-get install wget ca-certificates",
+        "if ! command -v wget > /dev/null; then exit 1; fi",
     ] {
         assert_eq!(refusals(script), Vec::<String>::new(), "{script}");
     }
+    let named = load_yaml("name: Fetch it with wget first\nrun: ls\n").unwrap();
+    assert_eq!(strings(&named).into_iter().flat_map(refusals).count(), 0);
 }
