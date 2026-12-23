@@ -14,6 +14,8 @@
 //!
 //! Exceptional-circumstances determinations (item 3) are not modelled.
 
+use std::collections::BTreeMap;
+
 use crate::calendar::{BusinessCalendar, UnresolvedDay};
 use crate::csv_io::zero;
 use crate::decimal::Decimal;
@@ -125,6 +127,12 @@ pub struct Deadline {
     pub own_due: Option<Date>,
     pub item2_due: Option<Date>,
     pub possible_item4_due: Option<Date>,
+    /// The earliest latest due day an evidenced earlier contribution gives under
+    /// item 4, whether or not it moves the row's own deadline.
+    pub(crate) item4_floor: Option<Date>,
+    /// The latest due day an earlier contribution, evidenced or not, could give
+    /// under item 4 on any reading of the unresolved days.
+    pub(crate) item4_ceiling: Option<Date>,
     pub possible_dues: Vec<Date>,
     pub unresolved_days: Vec<UnresolvedDay>,
     pub status: String,
@@ -153,6 +161,8 @@ impl Deadline {
             own_due: None,
             item2_due: None,
             possible_item4_due: None,
+            item4_floor: None,
+            item4_ceiling: None,
             possible_dues,
             unresolved_days: Vec::new(),
             status,
@@ -741,6 +751,8 @@ pub fn apply_item4(pairs: &mut [(ContribLine, Deadline)], as_at: Option<Date>) -
                     .expect("non-skipped lines have candidates");
                 let row_max = dl.latest_due().expect("earliest implies latest");
 
+                dl.item4_floor = confirmed_possible.first().copied();
+                dl.item4_ceiling = possible_latest;
                 if !confirmed_possible.is_empty() {
                     let c_floor = confirmed_possible[0];
                     let c_ceil = *confirmed_possible.last().expect("non-empty");
@@ -821,6 +833,201 @@ pub fn apply_item4(pairs: &mut [(ContribLine, Deadline)], as_at: Option<Date>) -
         }
     }
     Ok(())
+}
+
+/// What one settled reading of the unresolved days makes of a row's deadline.
+struct ReadDue {
+    due: Date,
+    possible_item4: Option<Date>,
+    item4_ceiling: Option<Date>,
+    pathway: String,
+}
+
+/// Align later paydays under SGAA s 18C(2) item 4 on every settled reading of the
+/// unresolved days.
+///
+/// Item 4 needs an earlier contribution that 'was applied under subsection (1)', so
+/// was received in time. Where an unresolved day decides that, it also decides the
+/// later deadline, which is then left unresolved instead of unextended.
+pub fn align_deadlines(
+    pairs: &mut [(ContribLine, Deadline)],
+    cal: &BusinessCalendar,
+    as_at: Date,
+) -> Result<()> {
+    let mut grouped: crate::Groups<usize> = crate::Groups::default();
+    for (i, (line, dl)) in pairs.iter().enumerate() {
+        if !dl.possible_dues.is_empty() {
+            grouped.push(line.employee_id.clone(), i);
+        }
+    }
+    let mut calendars = BTreeMap::new();
+    let mut read = Vec::new();
+    for (_, items) in grouped.entries {
+        let linked = linked_rows(pairs, items);
+        let days = open_days(pairs, &linked, cal);
+        if days.len() > 16 {
+            return Err(Failure::Value(format!(
+                "row {}: too many unresolved holidays ({}) in linked deadline windows",
+                pairs[linked[0]].0.row,
+                days.len()
+            )));
+        }
+        if !days.is_empty() {
+            let readings = read_deadlines(pairs, &linked, &days, cal, &mut calendars, as_at)?;
+            read.push((linked, days, readings));
+        }
+    }
+    apply_item4(pairs, Some(as_at))?;
+    for (linked, days, readings) in &read {
+        for (k, &i) in linked.iter().enumerate() {
+            let row: Vec<&ReadDue> = readings.iter().map(|rows| &rows[k]).collect();
+            combine_readings(&mut pairs[i].1, &row, days);
+        }
+    }
+    Ok(())
+}
+
+/// One employee's rows whose own deadline can outlast that of a later payday, or of a
+/// second receipt for it, and those later paydays, in payday order.
+fn linked_rows(pairs: &[(ContribLine, Deadline)], mut items: Vec<usize>) -> Vec<usize> {
+    items.sort_by_key(|&i| (pairs[i].0.qe_day, pairs[i].0.row));
+    let own = |i: usize| {
+        let (line, dl) = &pairs[i];
+        // Item 1 extends only the first receipt, so item 4 can extend a second one
+        // inside the row's own deadline.
+        let earliest = if line.first_to_fund && !line.events.is_empty() {
+            Some(line.qe_day)
+        } else {
+            dl.earliest_due()
+        };
+        (earliest, dl.latest_due())
+    };
+    let mut linked = vec![false; items.len()];
+    let mut before = None;
+    for (k, &i) in items.iter().enumerate() {
+        let (earliest, latest) = own(i);
+        linked[k] = before > earliest;
+        before = before.max(latest);
+    }
+    let mut after = Some(py::MAX_DATE);
+    for (k, &i) in items.iter().enumerate().rev() {
+        let (earliest, latest) = own(i);
+        linked[k] |= latest > after;
+        after = after.min(earliest);
+    }
+    let mut keep = linked.into_iter();
+    items.retain(|_| keep.next() == Some(true));
+    items
+}
+
+/// The unresolved weekdays that can move these rows' deadlines, or decide whether a
+/// return on them is shown to be a rejection.
+fn open_days(
+    pairs: &[(ContribLine, Deadline)],
+    linked: &[usize],
+    cal: &BusinessCalendar,
+) -> Vec<UnresolvedDay> {
+    let mut days = BTreeMap::new();
+    for &i in linked {
+        let (line, dl) = &pairs[i];
+        let mut windows = vec![(line.qe_day, dl.latest_due().unwrap_or(line.qe_day))];
+        for event in &line.events {
+            if let EventKind::Returned {
+                receipt: Some(receipt),
+                ..
+            } = event.kind
+            {
+                windows.push((receipt, event.date));
+            }
+        }
+        for (start, end) in windows {
+            days.extend(
+                cal.unresolved_in_range(start, end)
+                    .into_iter()
+                    .map(|u| (u.day, u)),
+            );
+        }
+    }
+    days.into_values().collect()
+}
+
+/// The linked rows' deadlines on each reading. Bit n of a reading's position says
+/// that day n is a public holiday.
+fn read_deadlines(
+    pairs: &[(ContribLine, Deadline)],
+    linked: &[usize],
+    days: &[UnresolvedDay],
+    cal: &BusinessCalendar,
+    calendars: &mut BTreeMap<Vec<Date>, BusinessCalendar>,
+    as_at: Date,
+) -> Result<Vec<Vec<ReadDue>>> {
+    let mut readings = Vec::with_capacity(1usize << days.len());
+    for mask in 0..(1usize << days.len()) {
+        let held: Vec<&UnresolvedDay> = days
+            .iter()
+            .enumerate()
+            .filter(|(n, _)| (mask >> n) & 1 == 1)
+            .map(|(_, u)| u)
+            .collect();
+        let reading = calendars
+            .entry(held.iter().map(|u| u.day).collect())
+            .or_insert_with(|| cal.settled(&held));
+        let mut rows = Vec::with_capacity(linked.len());
+        for &i in linked {
+            let mut line = pairs[i].0.clone();
+            line.return_not_shown = !returned::returns_not_shown(&line, reading)?.is_empty();
+            let dl = compute_due(&line, reading)?;
+            rows.push((line, dl));
+        }
+        apply_item4(&mut rows, Some(as_at))?;
+        readings.push(
+            rows.iter()
+                .map(|(_, dl)| ReadDue {
+                    due: dl.due.expect("a settled calendar gives 1 due date"),
+                    possible_item4: dl.possible_item4_due,
+                    item4_ceiling: dl.item4_ceiling,
+                    pathway: dl.pathway.clone(),
+                })
+                .collect(),
+        );
+    }
+    Ok(readings)
+}
+
+/// Leave a deadline unresolved where the readings disagree on it.
+fn combine_readings(dl: &mut Deadline, readings: &[&ReadDue], days: &[UnresolvedDay]) {
+    dl.possible_item4_due = readings.iter().filter_map(|r| r.possible_item4).max();
+    dl.item4_ceiling = readings.iter().filter_map(|r| r.item4_ceiling).max();
+    let mut dues: Vec<Date> = readings.iter().map(|r| r.due).collect();
+    dues.sort();
+    dues.dedup();
+    if dues.len() == 1 {
+        return;
+    }
+    let causal: Vec<UnresolvedDay> = days
+        .iter()
+        .enumerate()
+        .filter(|(n, _)| (0..readings.len()).any(|m| readings[m].due != readings[m | (1 << n)].due))
+        .map(|(_, u)| u.clone())
+        .collect();
+    if dl.possible_dues != dues || dl.unresolved_days != causal {
+        dl.own_due = dl.own_due.or(dl.due);
+        dl.unresolved_days.clear();
+        set_item4_unresolved(dl, dues, &causal);
+    }
+    let pathway = &readings[0].pathway;
+    if readings.iter().all(|r| r.pathway == *pathway) {
+        dl.pathway.clone_from(pathway);
+        return;
+    }
+    dl.pathway = LATEST_APPLICABLE.into();
+    if readings.iter().any(|r| r.pathway == ITEM4_ALIGNED) {
+        dl.caveats.push(
+            "an earlier contribution extends this deadline (s 18C(2) item 4) on some readings \
+             of the unresolved holiday(s) and not on others"
+                .into(),
+        );
+    }
 }
 
 /// Attach calendar caveats to the final due date.

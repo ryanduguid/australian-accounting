@@ -8,7 +8,7 @@ use crate::calendar::BusinessCalendar;
 use crate::csv_io::{cents, dmax, dmin, money, remitted_credit, zero};
 use crate::deadlines::{
     ContribLine, Deadline, EventKind, ITEM4_ALIGNED, REGIME_START, SKIP_DB, USUAL_7BD,
-    annotate_calendar_risk, annotate_missing_flag, apply_item4, compute_due,
+    align_deadlines, annotate_calendar_risk, annotate_missing_flag, compute_due,
     earliest_prepayment_day, receipt_amount_cap, receipt_amount_evidenced,
 };
 use crate::decimal::Decimal;
@@ -368,7 +368,7 @@ pub fn assess(
         let dl = compute_due(&line, cal)?;
         pairs.push((line, dl));
     }
-    apply_item4(&mut pairs, Some(as_at))?;
+    align_deadlines(&mut pairs, cal, as_at)?;
     annotate_missing_flag(&mut pairs);
     annotate_calendar_risk(&mut pairs, cal);
 
@@ -589,6 +589,30 @@ fn item4_open(facts: &Facts, as_at: Date) -> bool {
     facts.item4_uncertain && facts.possible_item4_due.is_some_and(|p| as_at <= p)
 }
 
+/// The best outcome of a receipt that an unresolved holiday can make late, saying
+/// so where only an unproved earlier contribution leaves the payday not yet due.
+fn better_outcome(
+    result: &mut Assessed,
+    as_at: Date,
+    facts: &Facts,
+    can_be_timely: bool,
+) -> &'static str {
+    if !can_be_timely {
+        return LATE;
+    }
+    if facts.receipt_covers_all {
+        return ON_TIME;
+    }
+    if result.deadline.latest_due() >= Some(as_at) {
+        return NOT_YET_DUE;
+    }
+    if item4_open(facts, as_at) {
+        result.caveats.push(facts.item4_unknown.clone());
+        return NOT_YET_DUE;
+    }
+    UNPAID
+}
+
 /// (on-time receipt credit, stale pre-payment, finished).
 #[expect(
     clippy::too_many_lines,
@@ -785,17 +809,7 @@ fn assess_received(
         return Ok((on_time, stale_prepayment, true));
     } else if due_unresolved && settled > due_min {
         result.verdict = UNKNOWN.into();
-        let better = if settled <= due_max {
-            if facts.receipt_covers_all {
-                ON_TIME
-            } else if as_at <= due_max {
-                NOT_YET_DUE
-            } else {
-                UNPAID
-            }
-        } else {
-            LATE
-        };
+        let better = better_outcome(result, as_at, facts, settled <= due_max);
         result.horizon_verdicts = verdicts(LATE, better);
         return Ok((on_time, stale_prepayment, true));
     } else if settled <= due_min {
@@ -1230,6 +1244,9 @@ fn later_contribution_due(
     let outcomes = cal.add_business_days_scenarios(paid, 7)?;
     let own_min = outcomes.possible[0];
     let own_max = *outcomes.possible.last().expect("at least one candidate");
+    let floor = deadline.item4_floor.unwrap_or(own_min);
+    let ceiling = deadline.item4_ceiling.unwrap_or(own_max);
+    let (own_min, own_max) = (own_min.max(floor), own_max.max(ceiling));
     Ok(if deadline.pathway == ITEM4_ALIGNED {
         (own_min.max(due_min), own_max.max(due_max))
     } else {
@@ -1756,7 +1773,7 @@ fn decide_covered(
     }
     if tally.undecided {
         result.verdict = UNKNOWN.into();
-        result.horizon_verdicts = verdicts(LATE, ON_TIME);
+        result.horizon_verdicts = verdicts(LATE, if tally.any_late { LATE } else { ON_TIME });
         return Ok(());
     }
     if terms.due_unresolved && tally.any_late {

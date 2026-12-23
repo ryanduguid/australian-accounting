@@ -600,7 +600,7 @@ fn priority(verdict: &str) -> u8 {
 fn exposure_range(snapshot: &ReportSnapshot) -> Result<String> {
     let mut total_low = Decimal::parse("0.00").expect("a literal");
     let mut total_high = total_low.clone();
-    let (mut assessed, mut unassessed) = (0, 0);
+    let (mut assessed, mut unassessed, mut unknown) = (0, 0, 0);
     for row in &snapshot.rows {
         let estimate = (
             row.amount("sgc_estimate_low"),
@@ -612,6 +612,8 @@ fn exposure_range(snapshot: &ReportSnapshot) -> Result<String> {
             assessed += 1;
         } else if row.verdict == "LATE" || row.verdict == "UNPAID" {
             unassessed += 1;
+        } else if row.verdict == "UNKNOWN" {
+            unknown += 1;
         }
     }
     if assessed == 0 && unassessed > 0 {
@@ -621,6 +623,12 @@ fn exposure_range(snapshot: &ReportSnapshot) -> Result<String> {
              notes in the source report."
                 .into(),
         );
+    }
+    if assessed == 0 && unknown > 0 {
+        return Ok(format!(
+            "There are no LATE or UNPAID rows, so no experimental SG-charge range is shown. \
+             {unknown} UNKNOWN row(s) remain unresolved."
+        ));
     }
     let mut text = format!(
         "The displayed experimental SG-charge range across LATE and UNPAID rows is \

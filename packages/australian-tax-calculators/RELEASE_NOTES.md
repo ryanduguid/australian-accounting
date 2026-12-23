@@ -14,7 +14,7 @@ built.
   south of the 26th parallel for $820,000 in total gets no grant, even where the
   land's unencumbered value brings the total to $800,000.
 
-`aus-accounting-mcp` 0.17.1 accepts this version. Server 0.17.0 needs
+`aus-accounting-mcp` 0.17.2 accepts this version. Server 0.17.0 needs
 calculators 2.3.0.
 
 See the [changelog](https://github.com/ryanduguid/australian-accounting/blob/australian-tax-calculators/v2.3.3/packages/australian-tax-calculators/CHANGELOG.md)

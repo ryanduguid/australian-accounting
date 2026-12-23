@@ -18,7 +18,6 @@ from xml.etree import ElementTree
 import pytest
 from atobenchmark.mapping import BUCKETS
 from atobenchmark.ratios import compute
-from PIL import Image
 
 from aus_accounting_mcp.server import (
     calc_payday_super_deadline,
@@ -47,8 +46,6 @@ def test_proof_package_surface_is_versioned_and_keeps_stdio_separate() -> None:
         "aus-accounting-mcp": "aus_accounting_mcp.cli:main",
         "aus-accounting-mcp-demo": "aus_accounting_mcp.demo:main",
     }
-    dev_dependencies = project["optional-dependencies"]["dev"]
-    assert "Pillow==13.0.0" in dev_dependencies
 
 
 def test_pypi_facets_are_declared_without_contradicting_the_licence_field() -> None:
@@ -1144,9 +1141,9 @@ def test_repository_social_preview_has_current_name_dimensions_and_provenance() 
     assert source.findtext("{http://www.w3.org/2000/svg}title") == "australian-accounting"
     assert (source.attrib["width"], source.attrib["height"]) == ("1280", "640")
     preview = root / "social-preview.png"
-    with Image.open(preview) as image:
-        assert image.format == "PNG"
-        assert image.size == (1280, 640)
+    header = preview.read_bytes()[:24]
+    assert header[:8] == b"\x89PNG\r\n\x1a\n"
+    assert (int.from_bytes(header[16:20]), int.from_bytes(header[20:24])) == (1280, 640)
     provenance = (root / "social-preview.md").read_text(encoding="utf-8")
     assert hashlib.sha256(preview.read_bytes()).hexdigest() in provenance
 

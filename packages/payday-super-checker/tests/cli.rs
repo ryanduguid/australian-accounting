@@ -100,6 +100,14 @@ fn a_pack_never_shows_an_unassessed_charge_as_nil() {
         assert!(text.contains("is **$1.80 to $2.88**."), "{text}");
         assert!(text.ends_with("it is not an ATO assessment."), "{text}");
     }
+    let unknown = "E4,2026-09-16,500.00,,2026-09-29,no,no,,no,500.00\n";
+    for text in pack_ranges("range-unknown", &format!("{unknown}{on_time}")) {
+        assert_eq!(
+            text,
+            "There are no LATE or UNPAID rows, so no experimental SG-charge range is shown. \
+             1 UNKNOWN row(s) remain unresolved."
+        );
+    }
     for text in pack_ranges("range-nil", on_time) {
         assert!(text.contains("is **$0.00 to $0.00**."), "{text}");
         assert!(text.ends_with("it is not an ATO assessment."), "{text}");

@@ -14,7 +14,8 @@ and GitHub Releases only.
 When no late or unpaid line has a published interest rate, the summary's total and
 the range in `review-pack` and `evidence-pack` now say that the SG charge is not
 assessed. They showed $0.00. When only some lack a rate, the packs say how many
-rows the range leaves out.
+rows the range leaves out. With no `LATE` or `UNPAID` row, the packs give the
+number of `UNKNOWN` rows, if any, instead of a $0.00 range.
 
 Compared with Python 0.2.3:
 
@@ -25,6 +26,34 @@ Compared with Python 0.2.3:
 - The interest table runs to 31 March 2027 (0.2.3's ends on 31 December 2026).
   Later rates come only with newer versions on crates.io and GitHub Releases.
 - The Python modules are gone. The earlier entries give the other changes.
+
+Compared with Rust 1.0.1:
+
+- A payday linked to an earlier contribution is now `UNKNOWN`, with each possible
+  due date and no days late or charge, where an unresolved holiday decides whether
+  that contribution was on time (SGAA 1992 s 18C(2) item 4). The exceptions are a
+  payday received in time on every reading, and one remitted in time on every reading
+  with no receipt recorded. 1.0.1 could give a firm `UNPAID` or `LATE`, due date and
+  charge. For example, with a first contribution for 28 August 2026 received on 29
+  September, the 31 August payday is now due on 9 or 29 September. The possible due
+  dates of linked paydays are also exact where they combine 2 deadlines that depend
+  on the same holiday.
+- Item 4 now also extends a second receipt on a first-contribution row. Where an
+  earlier on-time contribution had a later due day than the row's usual period, a
+  second receipt by that day is `ON_TIME`. 1.0.1 gave `UNKNOWN` unless the due day
+  was also later than the row's own 20 business days.
+- A second receipt that is on time on only some readings of an unresolved holiday is
+  now `UNKNOWN`, where 1.0.1 could say `ON_TIME`. An example is a first contribution
+  for 22 December 2026 received on 8 January 2027, then one for 23 December received
+  on 20 and 25 January.
+- Where the reason for an undecided second receipt gives the earliest day item 4 could
+  allow, it now gives the latest day too. A part-paid row can still be `ON_TIME` until
+  that day.
+- An `UNKNOWN` row with no returns, whose receipts cover the whole amount but whose
+  second receipt is late on every reading, gives `LATE` as its only possible result.
+- A linked payday names only the unresolved holidays that change its due date.
+- A part-paid row can still be `NOT_YET_DUE` where an earlier contribution without
+  evidence could extend its deadline beyond the as-at date.
 
 ## 1.0.1
 
