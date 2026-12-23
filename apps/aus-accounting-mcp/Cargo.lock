@@ -57,7 +57,7 @@ dependencies = [
 
 [[package]]
 name = "australian-tax-calculators"
-version = "2.3.4"
+version = "2.3.5"
 dependencies = [
  "num-bigint",
  "num-integer",

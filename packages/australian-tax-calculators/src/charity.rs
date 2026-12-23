@@ -6,7 +6,8 @@
 //! Register of Australian charities, with its registration date and subtypes.
 //! The data is `data/acnc-register.jsonl`, built from the dataset by
 //! `examples/acnc_register.rs`; its first line records the copy it came from.
-//! A copy more than `MAX_AGE_DAYS` older than the check date is refused.
+//! Where that copy is more than `MAX_AGE_DAYS` older than the check date, the
+//! answer gives its age and says the current position is not assessed.
 use crate::api::{Refusal, refusal};
 use crate::dates;
 use crate::dgr::abn_digits;
@@ -20,6 +21,8 @@ const MAX_ABNS: usize = 10_000;
 /// this has missed at least 4 updates.
 const MAX_AGE_DAYS: i64 = 31;
 
+/// The ACNC's own search of the current register, read on 24 December 2026.
+const REGISTER: &str = "https://www.acnc.gov.au/charity";
 const DATASET: &str = "https://data.gov.au/data/dataset/acnc-register";
 const USER_NOTES: &str = "https://data.gov.au/data/dataset/b050b242-4487-4306-abf5-07ca073e5594/resource/8687e783-a9de-4431-a8fc-d677bc475c03/download/acnc-registered-charities-dataset-user-notes-dec-2024.pdf";
 const ACNC_ACT: &str = "https://www.legislation.gov.au/C2012A00168/latest/text";
@@ -53,6 +56,11 @@ const LIMITS: [&str; 5] = [
     "Registration with the ACNC is one condition of the income tax exemption for a charity; ITAA 1997 Division 50 sets the others, so this result does not settle exemption.",
     "Registration is not DGR endorsement: use dgr-check for a recipient's DGR entries.",
     "The registration date records when ACNC registration took effect. It can differ from the founding date. Charities already registered for tax concessions when the ACNC began have 3 December 2012 recorded automatically (user notes paras 16 to 18).",
+];
+
+const WARNINGS: [&str; 2] = [
+    "ACNC registration does not by itself settle income tax exemption or DGR status; this result never calls an entity exempt or eligible.",
+    "Worksheet only, not advice, an assessment or a lodgment. Obtain human review.",
 ];
 
 pub(crate) struct Register {
@@ -166,15 +174,17 @@ fn read_input(v: &Value) -> Result<(Vec<String>, String), Refusal> {
     }
 }
 
-/// The last check date the copy answers for.
+/// The last check date the copy answers for without a 'not assessed' note.
 fn stale_after(register: &Register) -> String {
     dates::format(dates::parse(&register.snapshot_date).expect("a checked date") + MAX_AGE_DAYS)
 }
 
-/// Refuses a check date the copy cannot answer for.
-fn age_check(register: &Register, as_at: &str) -> Result<(), Refusal> {
+/// The copy's age in days on `as_at`; a check date before the copy is refused.
+fn age_on(register: &Register, as_at: &str) -> Result<i64, Refusal> {
     let snapshot = &register.snapshot_date;
-    if as_at < snapshot.as_str() {
+    let day = |date: &str| dates::parse(date).expect("a checked date");
+    let age = day(as_at) - day(snapshot);
+    if age < 0 {
         return refusal(
             "charity_check.as_at_before_snapshot",
             format!(
@@ -182,16 +192,7 @@ fn age_check(register: &Register, as_at: &str) -> Result<(), Refusal> {
             ),
         );
     }
-    let last = stale_after(register);
-    if as_at > last.as_str() {
-        return refusal(
-            "charity_check.snapshot_stale",
-            format!(
-                "the data date, {snapshot}, is more than {MAX_AGE_DAYS} days before as_at {as_at} (the last date it answers for is {last}); rebuild data/acnc-register.jsonl from the current dataset with examples/acnc_register.rs, or check the ACNC Charity Register"
-            ),
-        );
-    }
-    Ok(())
+    Ok(age)
 }
 
 fn subtypes(items: &[usize]) -> Value {
@@ -201,16 +202,35 @@ fn subtypes(items: &[usize]) -> Value {
         .collect()
 }
 
-/// One ABN's reading of the copy.
-fn lookup(register: &Register, at: usize, abn: &str) -> Value {
+/// One ABN's reading of the copy; `old` is its age where that is over
+/// `MAX_AGE_DAYS`, with the check date.
+fn lookup(register: &Register, at: usize, abn: &str, old: Option<(i64, &str)>) -> Value {
     let date = &register.snapshot_date;
+    let (verb, when, now, absent) = match old {
+        Some((age, as_at)) => {
+            let now = format!(
+                " The current position is not assessed: check the ACNC Charity Register, {REGISTER}."
+            );
+            let absent = format!(".{now}");
+            (
+                "was",
+                format!("{date}, {age} days before {as_at}"),
+                now,
+                absent,
+            )
+        }
+        None => {
+            let absent = ": check the ACNC Charity Register.".to_string();
+            ("is", date.clone(), String::new(), absent)
+        }
+    };
     let spaced = format!("{} {} {} {}", &abn[..2], &abn[2..5], &abn[5..8], &abn[8..]);
     let mut out = match register.entries.binary_search_by(|e| e.0.as_str().cmp(abn)) {
         Ok(found) => {
             let (_, name, registered, items) = &register.entries[found];
             json!({
                 "on_register_snapshot": true,
-                "finding": format!("ABN {spaced} ({name}) is on the ACNC register in the data of {date}."),
+                "finding": format!("ABN {spaced} ({name}) {verb} on the ACNC register in the data of {when}.{now}"),
                 "legal_name": name,
                 "registration_date": registered,
                 "subtypes": subtypes(items),
@@ -218,7 +238,7 @@ fn lookup(register: &Register, at: usize, abn: &str) -> Value {
         }
         Err(_) => json!({
             "on_register_snapshot": false,
-            "finding": format!("ABN {spaced} is not on the ACNC register in the data of {date}. That does not establish that the entity is not a registered charity: check the ACNC Charity Register."),
+            "finding": format!("ABN {spaced} {verb} not on the ACNC register in the data of {when}. That does not establish that the entity is not a registered charity{absent}"),
         }),
     };
     let object = out.as_object_mut().expect("an object");
@@ -226,6 +246,11 @@ fn lookup(register: &Register, at: usize, abn: &str) -> Value {
     object.insert("abn".into(), json!(abn));
     object.insert("snapshot_date".into(), json!(date));
     object.insert("limits".into(), json!(LIMITS));
+    if let Some((age, _)) = old {
+        object.insert("copy_age_days".into(), json!(age));
+        object.insert("current_position".into(), json!("not assessed"));
+        object.insert("register_url".into(), json!(REGISTER));
+    }
     out
 }
 
@@ -237,13 +262,19 @@ pub fn check(v: &Value) -> Result<Value, Refusal> {
 
 pub(crate) fn check_with(register: &Register, v: &Value) -> Result<Value, Refusal> {
     let (abns, as_at) = read_input(v)?;
-    age_check(register, &as_at)?;
+    let age = age_on(register, &as_at)?;
+    let old = (age > MAX_AGE_DAYS).then_some((age, as_at.as_str()));
     let results: Vec<Value> = abns
         .iter()
         .enumerate()
-        .map(|(at, abn)| lookup(register, at, abn))
+        .map(|(at, abn)| lookup(register, at, abn, old))
         .collect();
     let header = &register.header;
+    let snapshot = &register.snapshot_date;
+    let mut warnings: Vec<String> = Vec::from(WARNINGS.map(String::from));
+    if old.is_some() {
+        warnings.insert(0, format!("The register copy is of {snapshot}, {age} days before as_at {as_at}. It shows that date only; the current position is not assessed. Check the ACNC Charity Register, {REGISTER}."));
+    }
     Ok(json!({
         "ok": true,
         "engine": "australian-tax-calculators",
@@ -255,7 +286,7 @@ pub(crate) fn check_with(register: &Register, v: &Value) -> Result<Value, Refusa
             "source_url": DATASET,
             "resource_url": header["resource_url"],
             "last_modified": header["last_modified"],
-            "snapshot_date": register.snapshot_date,
+            "snapshot_date": snapshot,
             "answers_until": stale_after(register),
             "csv_sha256": header["csv_sha256"],
             "charities": register.entries.len(),
@@ -270,10 +301,7 @@ pub(crate) fn check_with(register: &Register, v: &Value) -> Result<Value, Refusa
         "limits": LIMITS,
         "sources": SOURCES,
         "source_checked": "2026-11-24",
-        "warnings": [
-            "ACNC registration does not by itself settle income tax exemption or DGR status; this result never calls an entity exempt or eligible.",
-            "Worksheet only, not advice, an assessment or a lodgment. Obtain human review.",
-        ],
+        "warnings": warnings,
     }))
 }
 

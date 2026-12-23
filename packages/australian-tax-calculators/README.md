@@ -48,7 +48,7 @@ are the retired Python package; see Install for the releases after 1.4.0.
 
 ## Install
 
-These commands install 2.3.4. `aus-accounting-mcp` 0.17.2 accepts 2.3.2 and later
+These commands install 2.3.5. `aus-accounting-mcp` 0.17.2 accepts 2.3.2 and later
 2.3 patches, and on x86-64 Windows and Linux with 64-bit Python it installs one
 itself. Keep calculators 2.3.0 with server 0.17.0, 2.2.0 with 0.16.0, 2.1.3 with
 0.15.1, 2.1.1 with 0.15.0 and 2.0.0 with 0.14.2.
@@ -61,13 +61,13 @@ Release Policy's installer, at its v0.5.0 commit, downloads one, verifies it and
 installs it in one command. On x86_64 Linux:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.3.4 --modify-path
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.3.5 --modify-path
 ```
 
 In PowerShell on x86_64 Windows:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.3.4 -ModifyPath
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.3.5 -ModifyPath
 ```
 
 It needs the [GitHub CLI](https://cli.github.com/) (`gh`), with no sign-in. It
@@ -93,8 +93,8 @@ transit, which they must refuse.
 From 2.3.3, each release workflow also publishes those 6 executables, byte for
 byte, as wheels of the PyPI distribution `australian-tax-calculators`, for
 Windows, macOS and Linux on x86_64 and ARM64. On any of them,
-`uvx australian-tax-calculators==2.3.4` runs the `australian-tax-calculators`
-command and `pip install australian-tax-calculators==2.3.4` installs it. The
+`uvx australian-tax-calculators==2.3.5` runs the `australian-tax-calculators`
+command and `pip install australian-tax-calculators==2.3.5` installs it. The
 wheels of 2.0.0 to 2.3.2 are for x86_64 Linux and Windows only. The job verifies
 the release's attestations and `SHA256SUMS` before it builds them. Where a
 version has no wheel for your platform, build from source.
@@ -112,7 +112,7 @@ echo '{"amount": "1100.00", "gst_inclusive": true, "scope_confirmed": true, "yea
 ```
 
 ```json
-{"ok":true,"engine":"australian-tax-calculators","engine_version":"2.3.4","calculation":"gst","period":"2025-26","amounts":{"gst":"100.00","exclusive":"1000.00","inclusive":"1100.00"},"rates":{"gst_rate":"0.10"},"scope":"One ordinary taxable supply at 10%, already classified by the operator. Excludes mixed supplies, exemptions, margin schemes, adjustments, tax invoice rounding across line items, input-credit entitlement and BAS preparation.","sources":["https://smallbusiness.taxsuperandyou.gov.au/goods-and-services-tax/fast-facts"],"source_checked":"2026-09-10","warnings":["Operator-confirmed facts and scope; eligibility is not independently verified.","Worksheet only, not advice, an assessment or a lodgment. Obtain human review."]}
+{"ok":true,"engine":"australian-tax-calculators","engine_version":"2.3.5","calculation":"gst","period":"2025-26","amounts":{"gst":"100.00","exclusive":"1000.00","inclusive":"1100.00"},"rates":{"gst_rate":"0.10"},"scope":"One ordinary taxable supply at 10%, already classified by the operator. Excludes mixed supplies, exemptions, margin schemes, adjustments, tax invoice rounding across line items, input-credit entitlement and BAS preparation.","sources":["https://smallbusiness.taxsuperandyou.gov.au/goods-and-services-tax/fast-facts"],"source_checked":"2026-09-10","warnings":["Operator-confirmed facts and scope; eligibility is not independently verified.","Worksheet only, not advice, an assessment or a lodgment. Obtain human review."]}
 ```
 
 Amounts come back as quoted decimal strings rather than numbers, so an amount
@@ -7147,10 +7147,18 @@ concessions when it began. The lookup omits charity size. See the
 [comparison method](docs/calculation-evidence.md#charity-check) before matching a
 weekly register entry to an Annual Information Statement.
 
-The copy answers for `as_at` from its date to 31 days after
-(`data.answers_until`); the dataset is weekly. An earlier `as_at` is refused
-with `charity_check.as_at_before_snapshot` and a later one with
-`charity_check.snapshot_stale`.
+The dataset is weekly. An `as_at` before the copy's date is refused with
+`charity_check.as_at_before_snapshot`. Up to 31 days after it
+(`data.answers_until`), the result is as above. On a later `as_at` each result
+still says what the copy showed on its date, and adds:
+
+- `copy_age_days`, the days from the copy's date to `as_at`
+- `current_position`, always `"not assessed"`
+- `register_url`, the [ACNC Charity Register](https://www.acnc.gov.au/charity),
+  which shows the current position
+
+The finding and the first of the `warnings` say the same. A program that needs
+the position on `as_at` should stop where `current_position` is present.
 
 `data` carries the attribution the CC BY 3.0 AU licence asks for: the source,
 the copyright, the licence and its URL, and the changes made.
@@ -7158,11 +7166,11 @@ the copyright, the licence and its URL, and the changes made.
 To refresh it, download `datadotgov_main.csv` from the
 [dataset page](https://data.gov.au/data/dataset/acnc-register), note the
 resource's last-modified time, and run the command in
-`examples/acnc_register.rs`'s comment from this directory. Then run `cargo
-test`: `tests/charity_check.rs` pins the copy's date, counts and digest, so it
-fails until they are updated with this section, `NOTICE`, the calculation
-evidence and the changelog. Do not commit the raw CSV. A release stops where
-the copy would stop answering within 14 days.
+`examples/acnc_register.rs`'s comment from this directory. Then update
+`NOTICE`, the calculation evidence and the changelog, and run `cargo test`. The
+tests read the copy's date, counts and digest from its first line, and fail
+until `NOTICE` and the evidence name that copy. Do not commit the raw CSV. A
+release stops where the copy would be more than 31 days old within 14 days.
 
 ## Worksheet discovery
 
