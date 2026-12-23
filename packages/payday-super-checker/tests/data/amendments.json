@@ -1,5 +1,5 @@
 {
- "about": "Deliberate behaviour changes made after the Python 0.2.2 record in python-cases.json was frozen. tests/parity.rs replaces the listed answers by corpus index before comparing, so python-cases.json stays exactly as Python left it. Each change gives its reason and every case it alters. The optional evidence fields receipt_evidence, mvr_status and fund_error_ref joined the canonical mapping on 8 November 2026. They annotate a line and change no verdict, so they are not a change of their own here: every amended answer that prints the default mapping or a list of the valid fields carries them. On 17 December 2026 the Xero super profile in cases 1299, 1302, 1304, 1317, 1326, 450 gained Paid Date and dropped Super Payment Date. The AU demo exports show the latter even with no Paid Date. Only profile metadata changed in those answers. The 13 load-profiles digests here reflect the same two fields. Reversing those fields reproduces each prior digest and byte count. On 23 December 2026 the summary's total stopped showing $0.00 where no line has a charge estimate. That changed 42 answers already amended here, recorded in place; the last change holds the others. Restoring the former 3 lines reproduces each prior digest and byte count.",
+ "about": "Deliberate behaviour changes made after the Python 0.2.2 record in python-cases.json was frozen. tests/parity.rs replaces the listed answers by corpus index before comparing, so python-cases.json stays exactly as Python left it. Each change gives its reason and every case it alters. The optional evidence fields receipt_evidence, mvr_status and fund_error_ref joined the canonical mapping on 8 November 2026. They annotate a line and change no verdict, so they are not a change of their own here: every amended answer that prints the default mapping or a list of the valid fields carries them. On 17 December 2026 the Xero super profile in cases 1299, 1302, 1304, 1317, 1326, 450 gained Paid Date and dropped Super Payment Date. The AU demo exports show the latter even with no Paid Date. Only profile metadata changed in those answers. The 13 load-profiles digests here reflect the same two fields. Reversing those fields reproduces each prior digest and byte count. On 23 December 2026 the summary's total stopped showing $0.00 where no line has a charge estimate. That changed 42 answers already amended here, recorded in place; the second last change holds the others. Restoring the former 3 lines reproduces each prior digest and byte count. The same day the evidence pack's review stopped showing such a range as $0.00 to $0.00. That changed 23 answers already amended here, recorded in place, and the last change holds the other. Restoring the former sentence reproduces each prior digest and byte count.",
  "changes": [
   {
    "change": "Employment Hero Beam 'Reconciled' is not sent to the fund (26 October 2026). Beam reports Reconciled once it has cleared the employer's money, before 'Sent to fund' (yourpayroll Super Contributions Report; Reckon's Beam status guide), so a Reconciled row gets no remitted date. The profile then gained every other status the vendor lists (30 October 2026): 'Sent to fund with response' and manual 'Paid' are transmission evidence or the employer's assertion, so sent; 'Sent to fund with refund', 'Cancelled', 'Failed', 'Refunded', 'Not actioned' and 'Payment failed' do not establish remittance, so they get no date.",
@@ -11854,8 +11854,8 @@
     "1970": {
      "test": "generated",
      "expected": {
-      "fnv": "bde3d60749627f65",
-      "len": 20753
+      "fnv": "ee5f91c992231985",
+      "len": 20754
      }
     },
     "2006": {
@@ -12093,8 +12093,8 @@
     "2690": {
      "test": "generated",
      "expected": {
-      "fnv": "ab64f0e1534cb3b6",
-      "len": 30695
+      "fnv": "806f4abcf8d83906",
+      "len": 30696
      }
     },
     "2701": {
@@ -12490,8 +12490,8 @@
        "len": 4946
       },
       "pack/practitioner-review.md": {
-       "fnv": "878fdf50afc1a5bf",
-       "len": 5500
+       "fnv": "fec24d47051231cf",
+       "len": 5501
       },
       "pack/report.csv": {
        "fnv": "2faa4adfa54489ac",
@@ -15370,8 +15370,8 @@
     "2233": {
      "test": "generated",
      "expected": {
-      "fnv": "b4f1f0a1718c0578",
-      "len": 22032
+      "fnv": "7b2190a506762d26",
+      "len": 22033
      }
     },
     "2243": {
@@ -15645,8 +15645,8 @@
     "2447": {
      "test": "generated",
      "expected": {
-      "fnv": "229f18f0eb665fcf",
-      "len": 33002
+      "fnv": "cbc54133200d482f",
+      "len": 33003
      }
     },
     "2461": {
@@ -16160,8 +16160,8 @@
     "3026": {
      "test": "generated",
      "expected": {
-      "fnv": "7b4290945a1b2775",
-      "len": 23843
+      "fnv": "80a7b5016c55847b",
+      "len": 23844
      }
     },
     "3037": {
@@ -16174,8 +16174,8 @@
     "3038": {
      "test": "generated",
      "expected": {
-      "fnv": "d7e6d33e14cc02e7",
-      "len": 21203
+      "fnv": "f06ea8f0b862aec9",
+      "len": 21204
      }
     },
     "3063": {
@@ -16280,8 +16280,8 @@
     "3143": {
      "test": "generated",
      "expected": {
-      "fnv": "1cfb27598b4067b1",
-      "len": 23759
+      "fnv": "72b3d4ff967267ce",
+      "len": 23860
      }
     },
     "3144": {
@@ -16754,8 +16754,8 @@
        "len": 9985
       },
       "pack/practitioner-review.md": {
-       "fnv": "545f947e852ec6d3",
-       "len": 8581
+       "fnv": "3a01e08b5760712d",
+       "len": 8682
       },
       "pack/report.csv": {
        "fnv": "f6830ee252fd047a",
@@ -16865,8 +16865,8 @@
        "len": 4540
       },
       "OUT.CSV/practitioner-review.md": {
-       "fnv": "5e45704546733a66",
-       "len": 5212
+       "fnv": "1bf273d18aae3ea6",
+       "len": 5213
       },
       "OUT.CSV/report.csv": {
        "fnv": "b220be2097986162",
@@ -16959,8 +16959,8 @@
        "len": 6443
       },
       "pack/practitioner-review.md": {
-       "fnv": "c876d87e37d490f8",
-       "len": 6140
+       "fnv": "3f0149d8de5e1b58",
+       "len": 6141
       },
       "pack/report.csv": {
        "fnv": "e274290b257c9fe1",
@@ -17113,8 +17113,8 @@
        "len": 10621
       },
       "pack/practitioner-review.md": {
-       "fnv": "aa15d68b6dc76470",
-       "len": 9488
+       "fnv": "fa64bd8debc4cc50",
+       "len": 9489
       },
       "pack/report.csv": {
        "fnv": "9ec7457dbc1a9f90",
@@ -17216,8 +17216,8 @@
        "len": 2731
       },
       "pack/practitioner-review.md": {
-       "fnv": "f04002de28adaaaa",
-       "len": 3664
+       "fnv": "8be4801f35105a6a",
+       "len": 3765
       },
       "pack/report.csv": {
        "fnv": "d07ba54c65b786f1",
@@ -17934,8 +17934,8 @@
        "len": 7777
       },
       "pack/practitioner-review.md": {
-       "fnv": "0676a1a6ed644bd3",
-       "len": 7188
+       "fnv": "7da46dd78d7d5640",
+       "len": 7289
       },
       "pack/report.csv": {
        "fnv": "9cd28885aafb0fea",
@@ -18097,8 +18097,8 @@
        "len": 11362
       },
       "pack/practitioner-review.md": {
-       "fnv": "385402223a4bcb3c",
-       "len": 9846
+       "fnv": "8da86eb79fa97b99",
+       "len": 9947
       },
       "pack/report.csv": {
        "fnv": "e98703bcdb53a297",
@@ -18174,8 +18174,8 @@
        "len": 9999
       },
       "pack/practitioner-review.md": {
-       "fnv": "a9d27b7dbe491044",
-       "len": 8987
+       "fnv": "b588048645cdad64",
+       "len": 8988
       },
       "pack/report.csv": {
        "fnv": "b2c13bcc9f3932ea",
@@ -18422,8 +18422,8 @@
        "len": 4760
       },
       "pack/practitioner-review.md": {
-       "fnv": "aa1a94d0b204edaa",
-       "len": 5235
+       "fnv": "d5983e8707a7b668",
+       "len": 5236
       },
       "pack/report.csv": {
        "fnv": "965a2c0887ebaf5d",
@@ -18858,8 +18858,8 @@
        "len": 8834
       },
       "pack/practitioner-review.md": {
-       "fnv": "329973dc39ad3dbc",
-       "len": 7799
+       "fnv": "4c31f7ebefec83d2",
+       "len": 7800
       },
       "pack/report.csv": {
        "fnv": "fab782d6a4380a59",
@@ -18918,8 +18918,8 @@
        "len": 5141
       },
       "pack/practitioner-review.md": {
-       "fnv": "7df2b73b63c5fdcd",
-       "len": 5568
+       "fnv": "a0d3584f9deccce7",
+       "len": 5569
       },
       "pack/report.csv": {
        "fnv": "1f93331dc9dc7a4e",
@@ -18944,8 +18944,8 @@
        "len": 14156
       },
       "pack/practitioner-review.md": {
-       "fnv": "d3accdaf734ac344",
-       "len": 11460
+       "fnv": "f574da05810e7a66",
+       "len": 11461
       },
       "pack/report.csv": {
        "fnv": "84218025cec90d2b",
@@ -21787,8 +21787,8 @@
     "2843": {
      "test": "generated",
      "expected": {
-      "fnv": "e377be9d6e66ad24",
-      "len": 17140
+      "fnv": "5898c197616b9aee",
+      "len": 17141
      }
     },
     "2866": {
@@ -21800,8 +21800,8 @@
     "2881": {
      "test": "generated",
      "expected": {
-      "fnv": "14ff2e875c4cce44",
-      "len": 9012
+      "fnv": "2019cdaa4171d6e4",
+      "len": 9013
      }
     },
     "2892": {
@@ -22096,8 +22096,8 @@
        "len": 2403
       },
       "pack/practitioner-review.md": {
-       "fnv": "2a496a25ca8ce55a",
-       "len": 3583
+       "fnv": "71280a1c62353f9c",
+       "len": 3584
       },
       "pack/report.csv": {
        "fnv": "5ec0e0efc507dbac",
@@ -22659,6 +22659,18 @@
      "expected": {
       "fnv": "f93cb365ce811d29",
       "len": 4081
+     }
+    }
+   }
+  },
+  {
+   "change": "The evidence pack's review says that the SG-charge range is not assessed when no LATE or UNPAID row carries an estimate, and counts the rows outside the range when only some do (23 December 2026). It showed $0.00 to $0.00, which reads as a nil charge.",
+   "cases": {
+    "2999": {
+     "test": "generated",
+     "expected": {
+      "fnv": "a33e8920abbb7c3d",
+      "len": 13933
      }
     }
    }

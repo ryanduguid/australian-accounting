@@ -42,16 +42,17 @@ struct Platform {
 
 // The Linux executables are static (musl), so they need no particular C library:
 // each takes the oldest glibc tag its architecture has, and a musl tag. The macOS
-// tags are the oldest versions the executables' load commands allow.
+// tags are the oldest versions the executables' load commands allow. PEP 425 asks
+// for a compressed tag set in sorted order.
 const PLATFORMS: [Platform; 6] = [
     Platform {
         archive: "x86_64-unknown-linux-musl.tar.gz",
-        tags: "manylinux_2_12_x86_64.manylinux2010_x86_64.musllinux_1_1_x86_64",
+        tags: "manylinux2010_x86_64.manylinux_2_12_x86_64.musllinux_1_1_x86_64",
         suffix: "",
     },
     Platform {
         archive: "aarch64-unknown-linux-musl.tar.gz",
-        tags: "manylinux_2_17_aarch64.manylinux2014_aarch64.musllinux_1_1_aarch64",
+        tags: "manylinux2014_aarch64.manylinux_2_17_aarch64.musllinux_1_1_aarch64",
         suffix: "",
     },
     Platform {
@@ -117,12 +118,6 @@ fn build(archive: &Path, sums: &Path, dir: &Path) -> Result<PathBuf, String> {
         [&command, "LICENSE", "NOTICE"],
     )
     .map_err(|why| refuse(archive, why))?;
-    let mut wheel_file =
-        "Wheel-Version: 1.0\nGenerator: ci-tools release-wheel\nRoot-Is-Purelib: false\n"
-            .to_owned();
-    for tag in platform.tags.split('.') {
-        wheel_file += &format!("Tag: py3-none-{tag}\n");
-    }
     let mut files = vec![
         (script, executable, 0o100_755),
         (
@@ -130,7 +125,7 @@ fn build(archive: &Path, sums: &Path, dir: &Path) -> Result<PathBuf, String> {
             projects::metadata(project, version).into_bytes(),
             0o100_644,
         ),
-        (format!("{info}/WHEEL"), wheel_file.into_bytes(), 0o100_644),
+        (format!("{info}/WHEEL"), wheel_file(platform), 0o100_644),
         (format!("{info}/licenses/LICENSE"), licence, 0o100_644),
         (format!("{info}/licenses/NOTICE"), notice, 0o100_644),
     ];
@@ -151,6 +146,17 @@ fn build(archive: &Path, sums: &Path, dir: &Path) -> Result<PathBuf, String> {
         .and_then(|mut file| file.write_all(&bytes))
         .map_err(|why| format!("ci-tools: {}: {why}", wheel.display()))?;
     Ok(wheel)
+}
+
+/// The wheel's WHEEL file, with a line for each of the platform's tags.
+fn wheel_file(platform: &Platform) -> Vec<u8> {
+    let mut text =
+        "Wheel-Version: 1.0\nGenerator: ci-tools release-wheel\nRoot-Is-Purelib: false\n"
+            .to_owned();
+    for tag in platform.tags.split('.') {
+        text += &format!("Tag: py3-none-{tag}\n");
+    }
+    text.into_bytes()
 }
 
 /// The last component of `path` as Python's `Path.name` gives it.

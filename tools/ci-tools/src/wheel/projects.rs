@@ -40,7 +40,14 @@ Versions 0.2.0 and earlier were a Python package with an `austaxcalc` import API
         homepage: "https://duguid.com.au/tools/payday-super/",
         notes: "The command has the same name as in 0.2.3 and takes every option it took.
 `--events` is new. The Python modules (`paydaysuper`) are gone:
-`payday-super-check --api-help` lists the JSON subcommands that replace them.",
+`payday-super-check --api-help` lists the JSON subcommands that replace them.
+
+Paydays that turn on 28 September, 3 November, 24 December or 31 December 2026 are
+now `UNKNOWN`, where 0.2.3 could say `LATE` or `UNPAID`. `import` no longer takes a
+remittance date from Xero's Super Payment Date column, and exits 2 when that leaves
+the date blank. The interest table runs to 31 March 2027 (0.2.3's ends on
+31 December 2026). Later rates come only with newer versions on crates.io and
+GitHub Releases.",
         retired: Some("0.2.3"),
     },
     Project {
@@ -68,10 +75,9 @@ subcommands that replace them.",
         binary: "wip-tally",
         summary: "Deterministic AASB 15 construction WIP schedule and practitioner review pack",
         homepage: "https://github.com/ryanduguid/australian-accounting/tree/main/packages/the-wip-tally",
-        notes: "The command has the same name and options as in 0.2.0. Without `--as-at`,
-`wip-tally review-pack` now uses the schedule's own date before today's. The
-Python modules (`wiptally`) are gone: `wip-tally --api-help` lists the JSON
-subcommands that replace them.",
+        notes: "The command has the same name and options as in 0.2.0. The Python modules
+(`wiptally`) are gone: `wip-tally --api-help` lists the JSON subcommands that
+replace them.",
         retired: Some("0.2.0"),
     },
     Project {
@@ -92,7 +98,7 @@ object on stdin.",
         homepage: "https://github.com/ryanduguid/australian-accounting/tree/main/packages/div7a-loan-review",
         notes: "The command has the same name and options as in 0.3.2. `myr` and `review` now
 refuse a remaining term longer than the loan's facts allow, from which 0.3.2 worked
-too low a repayment. The Python modules (`div7aloan`) are gone:
+too low a repayment, and exit 2. The Python modules (`div7aloan`) are gone:
 `div7a-loan-review --api-help` lists the JSON subcommands that replace them.",
         retired: Some("0.3.2"),
     },
@@ -168,7 +174,7 @@ fn page(project: &Project, version: &str) -> String {
         ..
     } = project;
     let release = release(name, version);
-    let (moved, old) = match project.retired {
+    let (moved, old, elsewhere) = match project.retired {
         Some(python) => (
             format!(
                 "**This is the final PyPI release of `{name}`.** New versions are on
@@ -181,8 +187,9 @@ fn page(project: &Project, version: &str) -> String {
                 "\n\nCode that imports the Python modules must pin `{name}=={python}`,
 which gets no more fixes."
             ),
+            format!("use `cargo install --locked {name}` or build from source"),
         ),
-        None => Default::default(),
+        None => (String::new(), String::new(), "build from source".to_owned()),
     };
     format!(
         "# {name}
@@ -199,8 +206,13 @@ uvx --from {name} {binary} --version
 {notes}{old}
 
 Each wheel holds, unchanged, one executable attested in the GitHub release
-[{name}/v{version}]({release}): Windows, macOS or
-Linux, on x86-64 or ARM64. The [README]({REPOSITORY}/tree/main/packages/{name})
+[{name}/v{version}]({release}).
+There are wheels for Windows, macOS (10.12 or later on x86-64, 11 or later on ARM64)
+and Linux, each on x86-64 and ARM64. On any other platform, or with a 32-bit Python,
+{elsewhere}. Without a wheel that fits, pip may
+install an older Python version instead.
+
+The [README]({REPOSITORY}/tree/main/packages/{name})
 gives the inputs, limits and build.
 "
     )

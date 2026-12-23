@@ -60,6 +60,52 @@ fn a_receipt_in_january_2027_is_priced_at_that_quarters_rate() {
     );
 }
 
+/// The review pack's and the evidence pack's sentence on the SG-charge range.
+fn pack_ranges(name: &str, rows: &str) -> [String; 2] {
+    let dir = scratch(name);
+    let header = HEADER.replace('\n', ",matched_amount\n");
+    std::fs::write(dir.join("pay.csv"), header + rows).unwrap();
+    // No rate can be published yet for a line unpaid at this date.
+    let as_at = ["--as-at", "2028-12-01"];
+    let check = ["pay.csv", as_at[0], as_at[1], "-o", "report.csv"];
+    run(&dir, &check);
+    run(&dir, &["review-pack", "report.csv", "-o", "review.md"]);
+    let evidence = ["evidence-pack", "pay.csv", as_at[0], as_at[1], "-o", "pack"];
+    run(&dir, &evidence);
+    ["review.md", "pack/practitioner-review.md"].map(|file| {
+        let text = std::fs::read_to_string(dir.join(file)).unwrap();
+        let line = text
+            .lines()
+            .find(|l| l.contains("SG-charge range"))
+            .unwrap();
+        line.to_owned()
+    })
+}
+
+#[test]
+fn a_pack_never_shows_an_unassessed_charge_as_nil() {
+    let unpaid = "E1,2027-01-05,1200.00,,,no,no,,no,\n";
+    let late = "E2,2027-01-05,500.00,2027-01-22,2027-01-25,no,no,,no,500.00\n";
+    let on_time = "E3,2027-01-05,500.00,2027-01-06,2027-01-07,no,no,,no,500.00\n";
+    for text in pack_ranges("range-none", &format!("{unpaid}{on_time}")) {
+        assert!(text.contains("is **not assessed**: no such row"), "{text}");
+        assert!(!text.contains('$'), "{text}");
+    }
+    for text in pack_ranges("range-some", &format!("{unpaid}{late}")) {
+        assert!(text.contains("is **$1.80 to $2.88**."), "{text}");
+        let outside = "1 of those row(s) carry no estimate and are outside the range.";
+        assert!(text.contains(outside), "{text}");
+    }
+    for text in pack_ranges("range-all", late) {
+        assert!(text.contains("is **$1.80 to $2.88**."), "{text}");
+        assert!(text.ends_with("it is not an ATO assessment."), "{text}");
+    }
+    for text in pack_ranges("range-nil", on_time) {
+        assert!(text.contains("is **$0.00 to $0.00**."), "{text}");
+        assert!(text.ends_with("it is not an ATO assessment."), "{text}");
+    }
+}
+
 #[test]
 fn an_input_that_cannot_be_read_is_named() {
     let dir = scratch("unreadable");

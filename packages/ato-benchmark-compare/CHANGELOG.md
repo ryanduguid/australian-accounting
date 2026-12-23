@@ -8,7 +8,8 @@ executables for Windows, macOS and Linux on x86-64 and ARM64. Python 0.2.2 and
 earlier stay on PyPI for exact pins. New versions go to crates.io and GitHub
 Releases only.
 
-No calculation, check or option changes.
+No calculation, check or option changes since 1.0.2. The Python modules are gone;
+for changes from Python 0.2.2, see the earlier entries.
 
 ## 1.0.2
 
@@ -28,7 +29,8 @@ import API. The `industries`, `show`, `buckets`, `map` and `compare` commands
 keep their flags, help, validation, text and JSON output, written files and exit
 codes. The former API functions are JSON stdin subcommands, documented in
 README.md. No benchmark figure, ratio rule, rounding, refusal or message is
-intentionally changed.
+intentionally changed, apart from the nil confirmation under Documented
+divergences.
 
 ### Changed
 
@@ -86,6 +88,8 @@ the Python build tools, which moved to the repository root.
 
 ### Documented divergences
 
+- `--confirm-other-income-nil` no longer establishes other income when an account
+  mapped to it has no readable amount.
 - Python imports, dataclasses, exception classes and package version lookup are
   removed. `--version` reports the Cargo version, 1.0.0; Python 0.2.2 reported
   `0.2.2`.

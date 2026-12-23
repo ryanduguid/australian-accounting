@@ -22,7 +22,8 @@ The one tag that each workflow's `wheels` job names also publishes the project's
 final PyPI release, with no approval step after the tag. That page sends readers to
 crates.io, so upload the same version there as well. If a final release
 stops after its tag is pushed, prepare the next patch version and change that job's
-`if` with it.
+`if` with it. Push each tag in its own command, check that its run has started, and
+merge nothing to main until the last run is past its first job.
 
 See the [calendar release requirements](../packages/lodgment-calendar/RELEASING.md)
 before creating a native `lodgment-calendar` release tag.

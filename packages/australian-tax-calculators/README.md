@@ -53,7 +53,7 @@ These commands install 2.3.1. Keep calculators 2.3.0 with `aus-accounting-mcp`
 0.15.1, 2.1.1 with 0.15.0 and 2.0.0 with 0.14.2.
 
 Each `australian-tax-calculators/v*` release on GitHub Releases carries the
-executable for x86_64 Linux (static, musl) and x86_64 Windows, built and
+executables for Windows, macOS and Linux (static, musl) on x86_64 and ARM64, built and
 attested by Release Policy's
 [`release-binary.yml`](https://github.com/ryanduguid/release-policy/blob/main/docs/binary-consumers.md).
 Release Policy's installer, at its v0.5.0 commit, downloads one, verifies it and
@@ -89,13 +89,14 @@ Other platforms build from source, as under Build and check. `australian-tax-cal
 runs both commands each week, and with the archive or `SHA256SUMS` altered in
 transit, which they must refuse.
 
-The 2.3.1 release workflow also publishes the same 2
-executables, byte for byte, as wheels of the PyPI distribution
-`australian-tax-calculators` for x86_64 Linux and Windows, so
+From 2.3.2, each release workflow also publishes those 6 executables, byte for
+byte, as wheels of the PyPI distribution `australian-tax-calculators`. The 2.3.1
+wheels are for x86_64 Linux and Windows only. There,
 `uvx australian-tax-calculators==2.3.1` or `pip install australian-tax-calculators==2.3.1`
 installs the `australian-tax-calculators` command with the released SHA-256
 that the MCP source checkout checks. The job verifies the release's attestations and
-`SHA256SUMS` before it builds them. Build from source on other platforms.
+`SHA256SUMS` before it builds them. Where a version has no wheel for your platform,
+build from source.
 
 ## Use
 

@@ -6,12 +6,13 @@ registered tax and BAS agents. Each date carries its rule, the ATO page it comes
 the date that page was checked. A date that depends on a fact you did not supply, or that
 the ATO pages leave open, comes back `UNKNOWN` with the missing condition named.
 
-The native Rust candidate provides standalone `lodgment-calendar due-dates` and
-`lodgment-calendar bas-checklist` commands and a JSON library API. See [the native interface and checks](NATIVE.md).
+For the command that PyPI 1.0.3 installs, read [the native interface and checks](NATIVE.md).
+It is a standalone Rust program with `lodgment-calendar due-dates` and
+`lodgment-calendar bas-checklist` commands and a JSON library API.
 
 The published Python distribution `lodgment-calendar` 0.2.0, import package `lodgmentcalendar`,
 remains the supported library whilst the MCP consumer is being ported. The examples below
-describe that library. The Rust 1.0.3 candidate runs independently of Python.
+describe that library. The Rust 1.0.3 command runs independently of Python.
 
 **Package lifecycle:** published. Install the Python library from PyPI with
 `pip install lodgment-calendar==0.2.0`. The final PyPI release, 1.0.3, holds the Rust

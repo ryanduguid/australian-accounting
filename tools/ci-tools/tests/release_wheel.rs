@@ -20,15 +20,15 @@ use tempfile::TempDir;
 
 const LINUX: &str = "australian-tax-calculators-1.2.3-x86_64-unknown-linux-musl.tar.gz";
 const WINDOWS: &str = "australian-tax-calculators-1.2.3-x86_64-pc-windows-msvc.zip";
-const LINUX_WHEEL: &str = "australian_tax_calculators-1.2.3-py3-none-manylinux_2_12_x86_64.manylinux2010_x86_64.musllinux_1_1_x86_64.whl";
+const LINUX_WHEEL: &str = "australian_tax_calculators-1.2.3-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.musllinux_1_1_x86_64.whl";
 const WINDOWS_WHEEL: &str = "australian_tax_calculators-1.2.3-py3-none-win_amd64.whl";
 /// SHA-256 of this command's wheels for archives holding `executable()`, `LICENCE`
 /// and `NOTICE`, so that a change to any byte of a wheel is deliberate.
-const LINUX_SHA256: &str = "519fba63157bc975aef7025c0c2f5f46fd45dba6f82e678a4355ff8dfed1cc27";
-const WINDOWS_SHA256: &str = "624879605d87d7f557d4f6f5f2ab6b4d24b0a0c0597f9603f489530e7941e81d";
+const LINUX_SHA256: &str = "7b05b13dded3b442998fa36528e6c1a22d573c5f3f0d727e66236cc80d750a06";
+const WINDOWS_SHA256: &str = "16e69a59c41aa64550aa1f835f8bec3e351cf09e7d4ae4c09810a1b7061ee22b";
 /// The Linux wheel with only the first 3 bytes of `NOTICE`.
 const SHORT_NOTICE_SHA256: &str =
-    "333f6dfef48aadd1c61805ad280f84807fcf7d957b2ab1ccb31bf5e29bb442ee";
+    "653738bdfbc60ee12924ff0436f32c8b3a4980f86de67eafab0b50bcd82eb171";
 const LICENCE: &[u8] = b"GNU AFFERO GENERAL PUBLIC LICENSE\nVersion 3\n";
 const NOTICE: &[u8] = b"Copyright 2026 Ryan Duguid\n";
 
@@ -323,11 +323,11 @@ const PROJECTS: [(&str, &str, Option<&str>); 9] = [
 const TARGETS: [(&str, &str); 6] = [
     (
         "x86_64-unknown-linux-musl.tar.gz",
-        "manylinux_2_12_x86_64.manylinux2010_x86_64.musllinux_1_1_x86_64",
+        "manylinux2010_x86_64.manylinux_2_12_x86_64.musllinux_1_1_x86_64",
     ),
     (
         "aarch64-unknown-linux-musl.tar.gz",
-        "manylinux_2_17_aarch64.manylinux2014_aarch64.musllinux_1_1_aarch64",
+        "manylinux2014_aarch64.manylinux_2_17_aarch64.musllinux_1_1_aarch64",
     ),
     ("x86_64-apple-darwin.tar.gz", "macosx_10_12_x86_64"),
     ("aarch64-apple-darwin.tar.gz", "macosx_11_0_arm64"),
@@ -357,6 +357,7 @@ fn wraps_each_projects_executable_for_each_target() {
             let script = format!("{dist}-1.2.3.data/scripts/{command}{suffix}");
             assert_eq!(files[0], (script, executable()), "{project} {target}");
             assert_eq!(files[1].0, format!("{dist}-1.2.3.dist-info/METADATA"));
+            assert!(tags.split('.').is_sorted(), "PEP 425: {tags}");
             for tag in tags.split('.') {
                 let line = format!("Tag: py3-none-{tag}\n");
                 assert!(String::from_utf8_lossy(&files[2].1).contains(&line));
@@ -378,6 +379,9 @@ fn page_says_what_it_installs(page: &str, project: &str, command: &str, retired:
         "contains the Rust program, not Python code".into(),
         format!("installs one command,\n`{command}`:"),
         format!("\nuvx --from {project} {command} --version\n"),
+        "wheels for Windows, macOS (10.12 or".into(),
+        "or with a 32-bit Python,\n".into(),
+        "pip may\ninstall an older Python version instead".into(),
     ] {
         assert!(page.contains(&line), "{project} lacks {line:?}:\n{page}");
     }
@@ -389,6 +393,7 @@ fn page_says_what_it_installs(page: &str, project: &str, command: &str, retired:
             "(https://github.com/ryanduguid/australian-accounting/releases)".into(),
             "are gone".into(),
             format!("`{project}=={python}`"),
+            format!("use `cargo install --locked {project}`"),
         ] {
             assert!(page.contains(&line), "{project} lacks {line:?}:\n{page}");
         }

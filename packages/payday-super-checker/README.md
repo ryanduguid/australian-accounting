@@ -74,8 +74,9 @@ Citation: [`CITATION.cff`](CITATION.cff).
 >   0.2.3 gives. It is the earliest possible due date.
 >
 > The interest table in 0.2.3 ends on 31 December 2026. If a row's interest runs into
-> January 2027, it keeps its verdict and days late but gets no charge estimate until a new
-> release. The row's note says the ATO has published no rate. That is out of date: the ATO's
+> January 2027, it keeps its verdict and days late but gets no charge estimate. Rust checkers
+> from 1.0.1 have the January to March 2027 rate. The 0.2.3 row's note says the ATO has
+> published no rate. That is out of date: the ATO's
 > [rate for January to March 2027](https://www.ato.gov.au/tax-rates-and-codes/general-interest-charge-rates)
 > is 11.93%. `--allow-stale-gic` uses the old 11.51% rate instead.
 

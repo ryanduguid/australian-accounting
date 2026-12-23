@@ -8,7 +8,8 @@ executables for Windows, macOS and Linux on x86-64 and ARM64. Python 0.3.2 and
 earlier stay on PyPI for exact pins. New versions go to crates.io and GitHub
 Releases only.
 
-No calculation, check or option changes.
+No calculation, check or option changes since 1.1.1. The Python modules are gone;
+for changes from Python 0.3.2, see the earlier entries.
 
 ## 1.1.1
 

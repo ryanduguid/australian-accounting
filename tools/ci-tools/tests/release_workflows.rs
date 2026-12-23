@@ -151,7 +151,7 @@ jobs:
           name: pypi-wheels
           path: dist/
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
 
   pypi:
     name: publish to PyPI
@@ -484,6 +484,10 @@ fn the_final_pypi_releases_publish_only_the_verified_wheels() {
             .captures(&jobs)
             .unwrap_or_else(|| panic!("{name}: no final tag"));
         assert_eq!(&found[1], name);
+        // A tag for any other version is a green run that skips PyPI. Drop this for a
+        // project once its final PyPI release is out.
+        let version = read(&format!("packages/{name}/VERSION"));
+        assert_eq!(&found[2], version.trim(), "{name}: the final tag's version");
         let reviewed = FINAL_PYPI_JOBS
             .replace("<name>", name)
             .replace("<dist>", &name.replace('-', "_"))
@@ -511,6 +515,8 @@ fn the_shared_wheels_job_verifies_each_archive_before_it_wraps_it() {
     // The calculators release keeps its own copy of these commands.
     let commands = between(&text, "          pins=(", "      - uses: ");
     assert!(CALCULATORS_RELEASE.contains(commands));
+    // Long enough to rerun a publish job that stopped part way.
+    assert!(text.contains("          retention-days: 7\n"));
 }
 
 /// The MCP release's published-pins job.
