@@ -164,6 +164,23 @@ fn release(name: &str, version: &str) -> String {
     format!("{REPOSITORY}/releases/tag/{name}/v{version}")
 }
 
+/// Which platforms have a wheel, and what to use on the others.
+fn platforms(project: &Project) -> String {
+    let elsewhere = match project.retired {
+        Some(_) => format!(
+            "use `cargo install --locked {}` or build from source",
+            project.name
+        ),
+        None => "build from source".to_owned(),
+    };
+    format!(
+        "There are wheels for Windows, macOS (10.12 or later on x86-64, 11 or later on ARM64)
+and Linux, each on x86-64 and ARM64. On any other platform, or with a 32-bit Python,
+{elsewhere}. Without a wheel that fits, pip may
+install an older Python version instead."
+    )
+}
+
 /// The project's page on PyPI.
 fn page(project: &Project, version: &str) -> String {
     let Project {
@@ -174,7 +191,8 @@ fn page(project: &Project, version: &str) -> String {
         ..
     } = project;
     let release = release(name, version);
-    let (moved, old, elsewhere) = match project.retired {
+    let platforms = platforms(project);
+    let (moved, old) = match project.retired {
         Some(python) => (
             format!(
                 "**This is the final PyPI release of `{name}`.** New versions are on
@@ -187,9 +205,8 @@ fn page(project: &Project, version: &str) -> String {
                 "\n\nCode that imports the Python modules must pin `{name}=={python}`,
 which gets no more fixes."
             ),
-            format!("use `cargo install --locked {name}` or build from source"),
         ),
-        None => (String::new(), String::new(), "build from source".to_owned()),
+        None => Default::default(),
     };
     format!(
         "# {name}
@@ -207,10 +224,7 @@ uvx --from {name} {binary} --version
 
 Each wheel holds, unchanged, one executable attested in the GitHub release
 [{name}/v{version}]({release}).
-There are wheels for Windows, macOS (10.12 or later on x86-64, 11 or later on ARM64)
-and Linux, each on x86-64 and ARM64. On any other platform, or with a 32-bit Python,
-{elsewhere}. Without a wheel that fits, pip may
-install an older Python version instead.
+{platforms}
 
 The [README]({REPOSITORY}/tree/main/packages/{name})
 gives the inputs, limits and build.
