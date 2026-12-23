@@ -283,7 +283,7 @@ checks the verdict and due date its **Output:** line states, then the exit 2 it
 promises without `--confirm-remittance-only`. It runs on README changes, pushes to
 `main` that change the README, manual runs and weekly, so a moved CSV or a pinned
 release that stops matching the README surfaces without a README edit.
-Its `server` job runs `.github/ci/check_server_command.py` on x86-64 Windows and Linux, macOS
+Its `server` job runs `.github/ci/test_server_command.py` on x86-64 Windows and Linux, macOS
 and ARM Linux. The README's MCP server command must resolve from wheels on 6 platforms and
 complete a `payg_withholding` worksheet over stdio, or name the missing executable where PyPI
 has no calculators wheel. A wheel built from the checkout must do the same through `uvx` and

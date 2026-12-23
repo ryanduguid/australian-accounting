@@ -19,7 +19,7 @@ on:
     paths:
       - "README.md"
       - ".github/workflows/readme-quick-start.yml"
-      - ".github/ci/check_server_command.py"
+      - ".github/ci/test_server_command.py"
       - "apps/aus-accounting-mcp/pyproject.toml"
       - "apps/aus-accounting-mcp/aus_accounting_mcp/adapters/tax.py"
   pull_request:
@@ -59,7 +59,7 @@ jobs:
           CI_PATHS: |
             README.md
             .github/workflows/readme-quick-start.yml
-            .github/ci/check_server_command.py
+            .github/ci/test_server_command.py
             apps/aus-accounting-mcp/pyproject.toml
             apps/aus-accounting-mcp/aus_accounting_mcp/adapters/tax.py
         run: tools/ci-tools/target/debug/ci-tools app-ci select readme-quick-start >> "$GITHUB_OUTPUT"
@@ -143,7 +143,8 @@ jobs:
           version: "0.14.0"
           enable-cache: false
       - name: Complete one worksheet with the README's server command
-        run: python .github/ci/check_server_command.py
+        working-directory: .github/ci
+        run: python -m unittest -v test_server_command.py
 
   readme-quick-start-gates:
     needs: [changes, server, trial]
