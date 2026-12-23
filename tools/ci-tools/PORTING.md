@@ -23,7 +23,7 @@ Intended differences, each pinned by a test in `tests/rate_expiry.rs`:
 
 ## `ci-tools release-wheel`
 
-Replaces `.github/ci/calculators_wheel.py`, which wrapped the calculators' x86-64 Linux and Windows archives only, and `ci-tools calculators-wheel`, its port. `release-wheel ARCHIVE SHA256SUMS OUT_DIR` takes any project that `src/wheel/projects.rs` lists and all 6 release targets. `release-australian-tax-calculators.yml` and `native-wheels.yml` run it on each attested release archive and hand the wheels to the caller's PyPI job as an artifact. That job, the only one holding the PyPI OIDC token, checks out and builds nothing: it checks that the download holds exactly the 6 wheels built (their SHA-256, passed as a job output), publishes them and reads their digests back from PyPI.
+Replaces `.github/ci/calculators_wheel.py`, which wrapped the calculators' x86-64 Linux and Windows archives only, and `ci-tools calculators-wheel`, its port. `release-wheel ARCHIVE SHA256SUMS OUT_DIR` takes any project that `src/wheel/projects.rs` lists and all 6 release targets. `release-australian-tax-calculators.yml` runs it on each attested release archive and hands the wheels to its PyPI job as an artifact. That job, the only one holding the PyPI OIDC token, checks out and builds nothing: it checks that the download holds exactly the 6 wheels built (their SHA-256, passed as a job output), publishes them and reads their digests back from PyPI.
 
 - The command refuses an archive that SHA256SUMS does not list exactly once, or lists with another SHA-256. The script left that check to the workflow.
 - The same printed path and exit codes: 0 with the wheel's path on stdout, 1 for anything else. A name refusal prints the same `not a release platform archive: <name>` line.

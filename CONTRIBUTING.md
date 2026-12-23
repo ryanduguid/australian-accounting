@@ -91,9 +91,8 @@ or an unsound or yanked crate; an unmaintained crate fails only the weekly sched
 A binary release uses Release Policy's `release-binary.yml`, which builds and attests
 Windows, macOS and Linux executables for x86-64 and ARM64. The Australian Tax
 Calculators' release workflow also wraps those 6 executables, byte for byte, in PyPI
-wheels with `ci-tools release-wheel`. `native-wheels.yml` holds the same steps for
-another release workflow to call; none calls it yet. The other 8 Rust projects are
-archived on PyPI, so their new versions go to GitHub Releases and crates.io only.
+wheels with `ci-tools release-wheel`. The other 8 Rust projects are archived on PyPI,
+so their new versions go to GitHub Releases and crates.io only.
 
 ## Command routing
 

@@ -445,28 +445,6 @@ fn the_archived_projects_releases_ask_nothing_of_pypi() {
     }
 }
 
-#[test]
-fn the_shared_wheels_job_verifies_each_archive_before_it_wraps_it() {
-    // PyPI trusts no reusable workflow, so this one never holds an OIDC token.
-    let text = workflow("native-wheels.yml");
-    assert!(!text.contains("id-token") && !text.contains("write"));
-    let mut from = 0;
-    for step in [
-        r#"gh attestation verify SHA256SUMS "${pins[@]}""#,
-        "sha256sum --check --ignore-missing --strict SHA256SUMS",
-        r#"gh attestation verify "$archive" "${pins[@]}""#,
-        "ci-tools\" release-wheel",
-        r#""$archive" SHA256SUMS "$GITHUB_WORKSPACE/dist""#,
-    ] {
-        from += text[from..].find(step).unwrap_or_else(|| panic!("{step}"));
-    }
-    // The calculators release keeps its own copy of these commands.
-    let commands = between(&text, "          pins=(", "      - uses: ");
-    assert!(CALCULATORS_RELEASE.contains(commands));
-    // Long enough to rerun a publish job that stopped part way.
-    assert!(text.contains("          retention-days: 7\n"));
-}
-
 /// The MCP release's published-pins job.
 fn published_pins(text: &str) -> &str {
     between(text, "\n  published-pins:\n", "\n  release:\n")
