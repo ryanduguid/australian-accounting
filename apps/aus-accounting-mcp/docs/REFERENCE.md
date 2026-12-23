@@ -54,14 +54,14 @@ The example is fabricated, is not a lodgement or Division 7A determination, and 
 
 Name mapping: public name Aus Accounting MCP; repository australian-accounting; Python distribution aus-accounting-mcp; stdio MCP executable aus-accounting-mcp; demonstration executable aus-accounting-mcp-demo; MCP Registry identity io.github.ryanduguid/aus-accounting.
 
-Release and compatibility references: [CI](https://github.com/ryanduguid/australian-accounting/actions/workflows/ci.yml), [v0.17.0 release](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v0.17.0), [PyPI 0.17.0](https://pypi.org/project/aus-accounting-mcp/0.17.0/), [MCP Registry 0.17.0](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.ryanduguid%2Faus-accounting/versions/0.17.0), and [compatibility.json](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/compatibility.json). Treat a version as published only after its target resolves and matches the compatibility record. The record links each engine's maintained source and release. The runtime `law_content_date` and `source` fields stay engine-owned.
+Release and compatibility references: [CI](https://github.com/ryanduguid/australian-accounting/actions/workflows/ci.yml), [v0.17.1 release](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v0.17.1), [PyPI 0.17.1](https://pypi.org/project/aus-accounting-mcp/0.17.1/), [MCP Registry 0.17.1](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.ryanduguid%2Faus-accounting/versions/0.17.1), and [compatibility.json](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/compatibility.json). Treat a version as published only after its target resolves and matches the compatibility record. The record links each engine's maintained source and release. The runtime `law_content_date` and `source` fields stay engine-owned.
 
 ## Client setup
 
-Server 0.17.0 does not install the tax calculators, so the commands in this section start
-it without the tax worksheets. Use the command under
+On x86-64 Windows and Linux, the commands in this section also install the program that
+runs the tax worksheets. On macOS and ARM those worksheets refuse until you add it, as
 [Install](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/README.md#install)
-to include them. Later releases install them on x86-64 Windows and Linux.
+explains.
 
 **Standard config** works with hosts that run a local stdio MCP server:
 
@@ -145,7 +145,7 @@ the command waits silently for an MCP client, which is expected.
 
 `aus-accounting-mcp doctor` prints the version, the periods each bundled dataset
 records and each retrieval folder with its row count. It arrived in 0.8.0, so run
-`uvx --from 'aus-accounting-mcp==0.17.0' aus-accounting-mcp doctor`; 0.7.1 and earlier do
+`uvx --from 'aus-accounting-mcp==0.17.1' aus-accounting-mcp doctor`; 0.7.1 and earlier do
 not have it. In a checkout, run `uv run aus-accounting-mcp doctor` from
 `apps/aus-accounting-mcp`. A folder that is not
 set is fine, because all 3 are optional. It exits 1 if a configured folder is broken:
@@ -232,7 +232,7 @@ its online services for digital service providers or on request
 ([Obtaining member TFNs](https://www.ato.gov.au/tax-and-super-professionals/for-superannuation-professionals/apra-regulated-funds/managing-member-benefits/taxation-of-member-super-benefits/tax-file-numbers-and-super-contributions/obtaining-member-tfns);
 section 9 of the [TFN declaration reporting specification 4.0.3](https://softwaredevelopers.ato.gov.au/TFNspecification);
 both read on 15 November 2026), so no published source fixes the check this server would run.
-Release 0.17.0 does not screen input for TFNs. In the unreleased native server, the 5 search
+Release 0.17.1 does not screen input for TFNs. In the unreleased native server, the 5 search
 and definition tools refuse a query that looks like it holds one, using a check-digit pattern
 with no published source.
 
@@ -524,15 +524,40 @@ Each `ON_TIME` row in `calc_payday_super_deadline` and
 
 An `UNKNOWN` row that lists `ON_TIME` in `horizon_verdicts` carries both as well,
 because that candidate rests on the same assumption. The output schema requires the
-field in both cases. Branch on `code`. The verdict, `review_exit_code` and every figure
-are the engine's and do not change. No other row carries the field or the caveat.
+field in both cases. Branch on `code`. This limit changes no verdict, `review_exit_code`
+or figure. No other row carries the field or the caveat.
 Grouped review has no aggregate on-time statement, so its qualification is on each row.
+
+### Unresolved holidays
+
+SGAA 1992 s 6(1) does not settle whether 4 days in 2026 are business days: 28 September
+(King's Birthday, WA), 3 November (Melbourne Cup Day, Victoria), and 24 and 31 December
+(evening part-day holidays). The pinned checker 0.2.3 counts all 4 as business days, so
+this server runs it on each reading and withholds what the readings leave open.
+
+Where the due date differs between readings, `due`, `days_late` and every shortfall and
+charge figure are null, and the row adds these fields:
+
+| Field | Meaning |
+|---|---|
+| `status` | `UNRESOLVED`. It describes the due date, not the verdict |
+| `possible_dues` | Each possible due date, earliest first |
+| `due_date_note` | Why no due date is given |
+| `unresolved_days` | Each holiday the date turns on, with its `date`, `name`, `jurisdictions` and `reason` |
+
+The verdict is `UNKNOWN` unless the row is `ON_TIME` or `AT_RISK` on every reading. The
+first caveat gives the date by which the fund must receive the money to be on time on
+every reading. If the row is `LATE` or `UNPAID` on every reading, a caveat says so.
+
+Where the row's own due date is settled but s 18C(2) item 4 might extend it past one of
+these days, the row keeps `due`, and a caveat names the day the verdict turns on.
 
 ## Payday Super evidence pack
 
 `build_payday_super_evidence_pack` (from v0.2.5) accepts the same `contributions`
 and explicit `as_at` as grouped review. It delegates the assessment and all 4
-artefacts to the checker, apart from the returned-contributions limit below. There are no path arguments, fixture-path lookups,
+artefacts to the checker, apart from [unresolved holidays](#unresolved-holidays) and the
+returned-contributions limit below. There are no path arguments, fixture-path lookups,
 filesystem writes or network calls.
 
 The response includes `files` keyed by `report.csv`, `practitioner-review.md`,
@@ -550,7 +575,8 @@ without the response: `report.csv` in the `caveats` cell of each such row, befor
 checker hashes it; `exceptions.json` as a top-level `verdict_qualification`, also with
 `statement`; and `practitioner-review.md` and `decision-log.md` as a note above their
 first heading, ahead of the status line. These 4 additions come from this server, not
-the checker. Any other pack is exactly what the checker rendered.
+the checker. Any other pack is what the checker rendered from the rows, after any
+unresolved holiday was withheld.
 
 The default `response_detail="full"` includes the pack in both text and structured
 content for client compatibility. Hosts that read `structuredContent.files` can

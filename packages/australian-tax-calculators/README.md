@@ -3,8 +3,8 @@
 Australian Tax Calculators is a standalone Rust binary with a JSON
 stdin interface. It replaces the Python `austaxcalc` import API. The MCP
 server through 0.9.0 used the 0.2.0 Python package from PyPI. Later versions
-run the calculator executable and require the exact version they were
-tested against. The native MCP build in this repository links this crate.
+run the calculator executable. Through 0.17.0 they require the exact version
+they were tested against. The native MCP build in this repository links this crate.
 The [release handoff](../../apps/aus-accounting-mcp/docs/worksheet-release.md)
 keeps the calculator release and MCP integration separate.
 
@@ -48,10 +48,10 @@ are the retired Python package; see Install for the releases after 1.4.0.
 
 ## Install
 
-These commands install 2.3.3. `aus-accounting-mcp` 0.17.1 accepts calculators
-2.3.2 and later 2.3 patches, and server 0.17.0 needs 2.3.0. Keep calculators
-2.2.0 with server 0.16.0, 2.1.3 with 0.15.1, 2.1.1 with 0.15.0 and 2.0.0 with
-0.14.2.
+These commands install 2.3.3. `aus-accounting-mcp` 0.17.1 accepts 2.3.2 and later
+2.3 patches, and on x86-64 Windows and Linux with 64-bit Python it installs one
+itself. Keep calculators 2.3.0 with server 0.17.0, 2.2.0 with 0.16.0, 2.1.3 with
+0.15.1, 2.1.1 with 0.15.0 and 2.0.0 with 0.14.2.
 
 Each `australian-tax-calculators/v*` release on GitHub Releases carries the
 executables for Windows, macOS and Linux (static, musl) on x86_64 and ARM64, built and
@@ -95,9 +95,9 @@ byte, as wheels of the PyPI distribution `australian-tax-calculators`, for
 Windows, macOS and Linux on x86_64 and ARM64. On any of them,
 `uvx australian-tax-calculators==2.3.3` runs the `australian-tax-calculators`
 command and `pip install australian-tax-calculators==2.3.3` installs it. The
-wheels of 2.3.2 and earlier are for x86_64 Linux and Windows only. The job
-verifies the release's attestations and `SHA256SUMS` before it builds them. Where a version has no wheel for your platform,
-build from source.
+wheels of 2.0.0 to 2.3.2 are for x86_64 Linux and Windows only. The job verifies
+the release's attestations and `SHA256SUMS` before it builds them. Where a
+version has no wheel for your platform, build from source.
 
 ## Use
 

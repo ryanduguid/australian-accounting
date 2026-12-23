@@ -14,8 +14,8 @@
   the greater of `total_value` and `cap_value`, not on `cap_value` alone, for
   every contract date. The First Home Owner Grant Act 2000 (WA) counts the land
   at the greater of the consideration paid for it and its unencumbered value
-  (s 14AC(2), from 22 October 2026 s 14AC(5)). With `total_value` 820000 and
-  `cap_value` 800000 the grant is nil. Queensland still tests `cap_value` alone
+  (s 14AC(2), from 22 October 2026 s 14AC(5)). South of the 26th
+  parallel, with `total_value` 820000 and `cap_value` 800000, the grant is nil. Queensland still tests `cap_value` alone
   (s 5(8)). The warning for a grant worked without `cap_value` cites s 14AC.
 
 ## 2.3.2 - 2026-12-23

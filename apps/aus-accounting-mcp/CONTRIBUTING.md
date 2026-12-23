@@ -16,7 +16,7 @@ worked example a source publishes to define a format, attributed where it is use
 
 ## Calculators for a source checkout
 
-Releases after 0.17.0 install the calculators as a dependency. The workspace leaves that
+From 0.17.1 the server installs the calculators as a dependency. The workspace leaves that
 wheel out, so a checkout runs the executable you supply. The suite builds it from
 `packages/australian-tax-calculators` when you supply none. To run the server from a
 checkout with a released executable, install 2.3.3 as below and give the executable's
@@ -76,9 +76,7 @@ demo output changes, then run the supplementary demo and media checks in `AGENTS
 ## Release handoff
 
 Do not publish from a contribution branch. In the release commit, set every README install
-pin and the release link beside the first one to the new version. The first release after
-0.17.0 also removes `--with` and its explanation from both READMEs' commands and from the
-Cursor link. The README is also the PyPI description. The release workflow checks the
+pin and the release link beside the first one to the new version. The README is also the PyPI description. The release workflow checks the
 install pins before building the wheel.
 After the CI gates and relevant supplementary checks pass, hand the reviewed
 commit to the existing release workflow. A version tag

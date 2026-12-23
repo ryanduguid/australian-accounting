@@ -93,7 +93,7 @@ cargo test --locked
 cargo build --locked --release --target wasm32-unknown-unknown
 ```
 
-`cargo test` replays the 32 cases in [`../conformance/cases.json`](../conformance/cases.json)
+`cargo test` replays the 33 cases in [`../conformance/cases.json`](../conformance/cases.json)
 through `call`, and [`tests/validation.rs`](tests/validation.rs) compares the
 argument refusals with the Python server's, recorded in
 `tests/fixtures/python-refusals.json`.

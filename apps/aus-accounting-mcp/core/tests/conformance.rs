@@ -12,7 +12,7 @@ fn current_language_neutral_conformance_cases_execute_through_the_dispatcher() {
         serde_json::from_str(include_str!("../../conformance/cases.json")).unwrap();
     assert_eq!(contract["schema_version"], 2);
     let cases = contract["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 32);
+    assert_eq!(cases.len(), 33);
     let mut ids = BTreeSet::new();
     for case in cases {
         assert!(ids.insert(case["id"].as_str().unwrap()));
