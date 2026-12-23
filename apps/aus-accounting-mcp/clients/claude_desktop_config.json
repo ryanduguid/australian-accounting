@@ -2,7 +2,7 @@
   "mcpServers": {
     "aus-accounting": {
       "command": "uvx",
-      "args": ["aus-accounting-mcp"]
+      "args": ["aus-accounting-mcp@0.17.2"]
     }
   }
 }

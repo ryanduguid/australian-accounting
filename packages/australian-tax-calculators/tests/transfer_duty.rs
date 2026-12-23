@@ -230,6 +230,21 @@ fn victoria_rounds_to_the_dollar() {
     }
 }
 
+/// $31,230 x 2,675 / 150,000 is $556.935 and $32,022 x 15,875 / 150,000 is
+/// $3,388.995: a half cent rounds up, and the concession is the rest of the
+/// general duty.
+#[test]
+fn a_half_cent_of_victorias_concessional_duty_rounds_up() {
+    for (value, want) in [
+        ("602675", ["31230.00", "556.94", "30673.06"]),
+        ("615875", ["32022.00", "3389.00", "28633.00"]),
+    ] {
+        let r = run(&input("vic", value, "first_home_established"));
+        let got = ["general_duty", "duty", "concession"].map(|key| amount(&r, key));
+        assert_eq!(got, want, "{value}");
+    }
+}
+
 /// The Queensland Revenue Office's examples; s 91 matches its home concession
 /// table at each band's top; s 92A has no cap.
 #[test]

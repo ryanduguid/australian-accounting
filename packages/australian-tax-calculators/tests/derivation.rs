@@ -717,6 +717,71 @@ fn cases() -> Vec<(&'static str, Value)> {
                    "group_member": false, "employed_all_year": true,
                    "year": "2026-27", "scope_confirmed": true}),
         ),
+        // The cents a formula disregards: South Australia's year, a Victorian
+        // and a Queensland month, a Victorian month whose surcharge is cents
+        // below nil, a Victorian group, a Queensland group whose wages cap its
+        // deduction and Queensland's levies on the year.
+        (
+            "payroll-tax",
+            json!({"jurisdiction": "sa", "taxable_wages": "1200000.99",
+                   "australian_wages": "1600000.98",
+                   "group_member": false, "employed_all_year": true,
+                   "year": "2026-27", "scope_confirmed": true}),
+        ),
+        (
+            "payroll-tax",
+            json!({"jurisdiction": "qld", "taxable_wages": "80000000.99",
+                   "australian_wages": "149999999.98",
+                   "group_member": false, "employed_all_year": true,
+                   "year": "2026-27", "scope_confirmed": true}),
+        ),
+        (
+            "payroll-tax-monthly",
+            json!({"jurisdiction": "vic", "month": "2026-11", "taxable_wages": "20000000.99",
+                   "interstate_wages": "1.99", "estimated_taxable_wages": "60000000.99",
+                   "estimated_interstate_wages": "61000000.99", "regional_employer": false,
+                   "group_member": false, "employed_all_year": true,
+                   "year": "2026-27", "scope_confirmed": true}),
+        ),
+        (
+            "payroll-tax-monthly",
+            json!({"jurisdiction": "qld", "month": "2026-11", "taxable_wages": "300000.99",
+                   "interstate_wages": "100000.99", "estimated_taxable_wages": "1000000.99",
+                   "estimated_interstate_wages": "2000000.99", "regional_employer": false,
+                   "group_member": false, "employed_all_year": true,
+                   "year": "2026-27", "scope_confirmed": true}),
+        ),
+        (
+            "payroll-tax-monthly",
+            json!({"jurisdiction": "vic", "month": "2026-11", "taxable_wages": "416666.99",
+                   "interstate_wages": "1.00", "estimated_taxable_wages": "10000000.00",
+                   "estimated_interstate_wages": "10000000.00", "regional_employer": false,
+                   "group_member": false, "employed_all_year": true,
+                   "year": "2026-27", "scope_confirmed": true}),
+        ),
+        (
+            "payroll-tax-group",
+            json!({"jurisdiction": "qld", "employer": "A",
+                   "persons": [
+                       {"id": "A", "taxable_wages": "200000.99", "interstate_wages": "0.00"},
+                       {"id": "B", "taxable_wages": "500000.99", "interstate_wages": "0.00"},
+                   ],
+                   "related_bodies_corporate": [["A", "B"]],
+                   "designated_group_employers": ["A"], "excess_deduction_order": ["B"],
+                   "employed_all_year": true,
+                   "year": "2026-27", "scope_confirmed": true}),
+        ),
+        (
+            "payroll-tax-group",
+            json!({"jurisdiction": "vic", "employer": "A",
+                   "persons": [
+                       {"id": "A", "taxable_wages": "2000000.99", "interstate_wages": "1000000.99"},
+                       {"id": "B", "taxable_wages": "500000.99", "interstate_wages": "0.00"},
+                   ],
+                   "related_bodies_corporate": [["A", "B"]],
+                   "designated_group_employers": ["A"], "employed_all_year": true,
+                   "year": "2026-27", "scope_confirmed": true}),
+        ),
         (
             "payroll-tax-monthly",
             json!({"jurisdiction": "tas", "month": "2026-07", "taxable_wages": "200000.00",
@@ -1524,7 +1589,122 @@ fn cases() -> Vec<(&'static str, Value)> {
                    "year": "2026-27", "scope_confirmed": true}),
         ));
     }
+    cases.extend(half_cents());
     cases
+}
+
+/// (command, step, its unrounded result as printed, facts) where a number the
+/// 40-digit precision cut ends on an exact half cent, or `cents` rounds one
+/// inside the step: 1 or 2 for each worksheet that can give one.
+const HALF_CENTS: [(&str, &str, &str, &str); 10] = [
+    (
+        "fbt-car-operating-cost",
+        "gross_taxable_value",
+        "5261.52",
+        r#""running_costs": "8346.68", "lease_charges": "0.00", "depreciated_value": "36350.00",
+           "effective_life_years": "12", "days_held": 365, "business_use": "0.7",
+           "employee_contribution": "0.00", "statutory_formula_taxable_value": "900000.00",
+           "electric_car_exempt": false, "year_ended": 2026"#,
+    ),
+    (
+        "fbt-car-operating-cost",
+        "deemed_depreciation",
+        "73192.715",
+        r#""running_costs": "5200.00", "lease_charges": "0.00", "depreciated_value": "146385.43",
+           "effective_life_years": "2.4", "days_held": 219, "business_use": "0.7",
+           "employee_contribution": "0.00", "statutory_formula_taxable_value": "900000.00",
+           "electric_car_exempt": false, "year_ended": 2026"#,
+    ),
+    (
+        "payroll-tax",
+        "payroll_tax",
+        "7310.875",
+        r#""jurisdiction": "nsw", "taxable_wages": "204500.00", "australian_wages": "3488000.00",
+           "group_member": false, "employed_all_year": true, "year": "2026-27""#,
+    ),
+    (
+        "payroll-tax-monthly",
+        "payroll_tax",
+        "7460.715",
+        r#""jurisdiction": "act", "month": "2026-08", "taxable_wages": "169942.69",
+           "interstate_wages": "50000.00", "estimated_taxable_wages": "528000.00",
+           "estimated_interstate_wages": "768000.00", "group_member": false,
+           "employed_all_year": true, "year": "2026-27""#,
+    ),
+    (
+        "work-expenses",
+        "business_kilometres",
+        "970.125",
+        r#""method": "car_log_book", "reimbursed": false, "allowance_received": false,
+           "owned_or_leased": true, "total_kilometres": "5694", "car_expenses": "17275.33",
+           "log_book_year": "2025-26", "log_book_representative": true, "log_book":
+           {"period_start": "2025-08-01", "period_end": "2025-10-23", "odometer_start": "10000",
+           "odometer_end": "11168", "journeys": [{"start": "2025-08-04", "end": "2025-08-05",
+           "odometer_start": "10100", "odometer_end": "10299", "purpose": "Site inspections"}]},
+           "year": "2025-26""#,
+    ),
+    (
+        "gst-bad-debt",
+        "decreasing_adjustment",
+        "60.025",
+        r#""party": "supplier", "event": "written_off", "amount": "1200.50",
+           "taxable_or_creditable": true, "cash_basis": false, "special_rule": "none",
+           "attributed": true, "taxable_proportion": "0.55", "year": "2025-26""#,
+    ),
+    (
+        "transfer-duty",
+        "duty",
+        "556.94",
+        r#""jurisdiction": "vic", "dutiable_value": "602675", "buyer": "first_home_established",
+           "residential": true, "year": "2026-27""#,
+    ),
+    (
+        "depreciation",
+        "deduction",
+        "10.0650",
+        r#""cost": "110.00", "effective_life": "4", "days": 183, "taxable_use": "0.73", "method":
+           "prime_cost", "year": "2025-26""#,
+    ),
+    (
+        "trade-in",
+        "termination_value",
+        "47980.125",
+        r#""cost": "69674.00", "asset": "car", "car_limit": {"limit": "69674.00",
+           "second_element_cost": "0.00", "cost_ignoring_car_limit": "80000.00"}, "years":
+           [{"income_year": "2024-25", "decline_in_value": "45000.00", "method": "log_book",
+           "deduction": "9000.00", "days_held": 365}, {"income_year": "2025-26",
+           "decline_in_value": "0.00", "method": "log_book", "deduction": "0.00", "days_held": 1}],
+           "trade_in_allowance": "60000.00", "trade_in_taxable": true, "adjusted_input_tax_credit":
+           "5700.50", "full_input_tax_credit": "6334.00", "replacement_price": "11000.00",
+           "replacement_asset": "other", "replacement_creditable_acquisition": false,
+           "arms_length": true, "involuntary_disposal": false, "year": "2025-26""#,
+    ),
+    (
+        "thin-capitalisation",
+        "total_disallowed_amount",
+        "32.23",
+        r#""test": "maximum_allowable_debt", "entity_class": "outward_investing_financial_entity",
+           "plantation_forestry_entity": false, "special_purpose_entity": false,
+           "outward_investor_only": false, "associate_inclusive_debt_deductions": "50000000.00",
+           "debt_deductions": [{"label": "Loan", "amount": "164.08"}], "whole_year": true,
+           "inward_investment_vehicle": false, "average_debt_capital": "192000000.00",
+           "average_associate_entity_debt": "0.00", "average_controlled_foreign_entity_debt":
+           "0.00", "average_borrowed_securities_amount": "0.00", "average_cost_free_debt_capital":
+           "0.00", "average_assets": "180000000.00", "average_excluded_equity_interests": "0.00",
+           "average_associate_entity_equity": "0.00", "average_controlled_foreign_entity_equity":
+           "0.00", "average_non_debt_liabilities": "0.00", "average_zero_capital_amount": "0.00",
+           "average_associate_entity_excess_amount": "0.00", "average_on_lent_amount": "0.00",
+           "average_worldwide_debt": "12000000.00", "average_worldwide_equity": "2000000.00",
+           "year": "2025-26""#,
+    ),
+];
+
+fn half_cents() -> impl Iterator<Item = (&'static str, Value)> {
+    HALF_CENTS.iter().map(|&(command, _, _, facts)| {
+        let mut input: Value = serde_json::from_str(&format!("{{{facts}}}")).unwrap();
+        input["scope_confirmed"] = json!(true);
+        (command, input)
+    })
 }
 
 /// The `nth` case of `command` in `cases()`, counting from 0.
@@ -1943,9 +2123,11 @@ fn dec(text: &str) -> Decimal {
 }
 
 /// Evaluates operand tokens in the worksheets' 40-digit context: `x` and `/`
-/// before `+` and `-`, each left to right.
+/// before `+` and `-`, each left to right. A number that an earlier step's
+/// working ends in stands for that step's recomputed value, all its digits kept.
 struct Evaluator<'a> {
     tokens: &'a [Token],
+    recomputed: &'a [(String, Decimal)],
     at: usize,
 }
 
@@ -1996,7 +2178,11 @@ impl Evaluator<'_> {
     )]
     fn factor(&mut self) -> Decimal {
         match self.next().cloned() {
-            Some(Token::Number(text)) => dec(&text),
+            Some(Token::Number(text)) => self
+                .recomputed
+                .iter()
+                .find(|(printed, _)| *printed == text)
+                .map_or_else(|| dec(&text), |(_, value)| value.clone()),
             Some(Token::Symbol('(')) => {
                 let value = self.sum();
                 assert_eq!(self.next(), Some(&Token::Symbol(')')));
@@ -2013,7 +2199,7 @@ impl Evaluator<'_> {
                 match (name.as_str(), &args[..]) {
                     ("min", [a, b]) => if b.lt(a).unwrap() { b } else { a }.clone(),
                     ("max", [a, b]) => if b.gt(a).unwrap() { b } else { a }.clone(),
-                    ("cents", [a]) => a.quantize(-2, Rounding::HalfUp).unwrap(),
+                    ("cents", [a]) => a.cents().unwrap(),
                     ("cents_down", [a]) => a.quantize(-2, Rounding::Down).unwrap(),
                     ("dollars", [a]) => a.quantize(0, Rounding::HalfUp).unwrap(),
                     ("floor", [a]) => a.quantize(0, Rounding::Down).unwrap(),
@@ -2061,10 +2247,11 @@ impl Evaluator<'_> {
     }
 }
 
-fn evaluate(operands: &[Token]) -> Decimal {
+fn evaluate(operands: &[Token], recomputed: &[(String, Decimal)]) -> Decimal {
     with_precision(40, || {
         let mut evaluator = Evaluator {
             tokens: operands,
+            recomputed,
             at: 0,
         };
         let value = evaluator.sum();
@@ -2074,7 +2261,7 @@ fn evaluate(operands: &[Token]) -> Decimal {
 }
 
 /// The value a formula's name stands for: an earlier step's exact value, a
-/// rate, or an input as given.
+/// rate, or an input as given, itself or in the log book.
 fn named(name: &str, earlier: &[(String, String)], doc: &Value) -> Option<String> {
     if let Some((_, exact)) = earlier.iter().rev().find(|(id, _)| id == name) {
         return Some(exact.clone());
@@ -2082,7 +2269,8 @@ fn named(name: &str, earlier: &[(String, String)], doc: &Value) -> Option<String
     if let Some(rate) = doc["result"]["rates"][name].as_str() {
         return Some(rate.to_string());
     }
-    match &doc["input"][name] {
+    let input = &doc["input"];
+    match input.get(name).unwrap_or(&input["log_book"][name]) {
         Value::Object(payment) if name == "employee_contribution" => {
             payment.get("capped_total")?.as_str().map(str::to_owned)
         }
@@ -2090,6 +2278,18 @@ fn named(name: &str, earlier: &[(String, String)], doc: &Value) -> Option<String
         Value::Number(n) => Some(n.to_string()),
         _ => None,
     }
+}
+
+/// The 1 rate a working uses that can recur, as printed and as worked: a car's
+/// depreciation rate, 2 over its effective life.
+fn recurring_rate(doc: &Value) -> Vec<(String, Decimal)> {
+    let printed = doc["result"]["rates"]["depreciation_rate"].as_str();
+    let life = doc["input"]["effective_life_years"].as_str();
+    let rate = life.and_then(|life| with_precision(40, || dec("2").div(&dec(life))).ok());
+    let pair = printed.map(str::to_string).zip(rate);
+    pair.into_iter()
+        .filter(|(printed, rate)| *printed == rate.to_string())
+        .collect()
 }
 
 /// What a reader checking `doc` from its steps alone would find wrong; empty
@@ -2108,6 +2308,7 @@ fn problems(doc: &Value) -> Vec<String> {
         found.push(format!("steps {ids:?} do not match amounts {keys:?}"));
     }
     let mut earlier: Vec<(String, String)> = Vec::new();
+    let mut values = recurring_rate(doc);
     for step in steps {
         let id = step["id"].as_str().unwrap();
         if step["authority"].as_str().is_none_or(str::is_empty) {
@@ -2148,10 +2349,12 @@ fn problems(doc: &Value) -> Vec<String> {
                 }
             }
         }
-        let recomputed = evaluate(&operands).to_string();
-        if recomputed != exact {
-            found.push(format!("{id}: the operands give {recomputed}, not {exact}"));
+        let recomputed = evaluate(&operands, &values);
+        let printed = recomputed.working_text();
+        if printed != exact {
+            found.push(format!("{id}: the operands give {printed}, not {exact}"));
         }
+        values.push((exact.to_string(), recomputed));
         let cents = dec(exact)
             .quantize(-2, Rounding::HalfUp)
             .unwrap()
@@ -2229,6 +2432,15 @@ fn every_derived_amount_is_recomputed_from_its_working() {
         assert_eq!(doc["calculation"], command.replace('-', "_"));
         let found = problems(&doc);
         assert!(found.is_empty(), "{command} {input}: {found:#?}");
+    }
+}
+
+#[test]
+fn a_half_cent_after_a_cut_number_is_printed_as_it_rounds() {
+    for ((command, input), (_, id, printed, _)) in half_cents().zip(HALF_CENTS) {
+        let doc = derive(command, &input);
+        let working = step_of(&doc, id)["working"].as_str().unwrap();
+        assert!(working.ends_with(&format!(" = {printed}")), "{working}");
     }
 }
 

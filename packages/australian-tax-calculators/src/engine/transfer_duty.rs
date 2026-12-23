@@ -14,8 +14,8 @@
 use serde_json::Value;
 
 use super::{
-    Arg, Result, Step, d, derived_result, flag, int, money, precise, rate, refuse, scope, step,
-    whole_dollars,
+    Arg, Result, Step, cents, d, derived_result, flag, int, money, precise, rate, refuse, scope,
+    step, whole_dollars,
 };
 use crate::decimal::{Decimal, Rounding as Round};
 
@@ -365,7 +365,8 @@ fn bounded(
     }
 }
 
-/// Victoria's s 57JA share of the general duty.
+/// Victoria's s 57JA share of the general duty, to the cent, so that it and the
+/// concession add to the duty.
 fn share(
     authority: &'static str,
     value: &Decimal,
@@ -381,9 +382,10 @@ fn share(
         .sub(&from)?
         .div(&to.sub(&from)?)?
         .mul(&general.value)?;
-    let formula = "(dutiable_value - first_home_exempt_to) / (first_home_limit - first_home_exempt_to) x general_duty";
+    let formula = "cents((dutiable_value - first_home_exempt_to) / (first_home_limit - first_home_exempt_to) x general_duty)";
     let operands = [value, &from, &to, &from, &general.value];
-    Ok(vec![step("duty", authority, formula, &operands, amount)])
+    let duty = step("duty", authority, formula, &operands, cents(amount)?);
+    Ok(vec![duty])
 }
 
 /// Western Australia's first home owner rate for every $100 or part over the

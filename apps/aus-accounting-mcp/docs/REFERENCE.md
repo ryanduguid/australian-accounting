@@ -71,7 +71,7 @@ explains.
     "aus-accounting": {
       "command": "uvx",
       "args": [
-        "aus-accounting-mcp"
+        "aus-accounting-mcp@0.17.2"
       ]
     }
   }
@@ -82,7 +82,7 @@ Ready-made copies live in [`clients/`](https://github.com/ryanduguid/australian-
 
 ### Cursor
 
-[![Add to Cursor](https://img.shields.io/badge/Cursor-Add%20MCP-black?style=flat&labelColor=000000&color=66023C)](https://cursor.com/en/install-mcp?name=aus-accounting&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJhdXMtYWNjb3VudGluZy1tY3AiXX0=)
+[![Add to Cursor](https://img.shields.io/badge/Cursor-Add%20MCP-black?style=flat&labelColor=000000&color=66023C)](https://cursor.com/en/install-mcp?name=aus-accounting&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJhdXMtYWNjb3VudGluZy1tY3BAMC4xNy4yIl19)
 
 Or drop the standard config into `~/.cursor/mcp.json`.
 
@@ -93,7 +93,7 @@ Paste the standard config into `claude_desktop_config.json` (`%APPDATA%\Claude\`
 ### Claude Code
 
 ```bash
-claude mcp add --scope user aus-accounting -- uvx aus-accounting-mcp
+claude mcp add --scope user aus-accounting -- uvx aus-accounting-mcp@0.17.2
 ```
 
 `--scope user` makes the server available in every project; leave it out to add it
@@ -102,23 +102,23 @@ to the current project only.
 ### Codex
 
 ```bash
-codex mcp add aus-accounting -- uvx aus-accounting-mcp
+codex mcp add aus-accounting -- uvx aus-accounting-mcp@0.17.2
 ```
 
 ### Gemini CLI
 
 ```bash
-gemini mcp add -s user aus-accounting uvx aus-accounting-mcp
+gemini mcp add -s user aus-accounting uvx aus-accounting-mcp@0.17.2
 ```
 
 ### VS Code
 
-[![Install in VS Code](https://img.shields.io/badge/VS%20Code-Install%20MCP-0098FF?style=flat&labelColor=000000&color=66023C)](https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522aus-accounting%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522aus-accounting-mcp%2522%255D%257D)
+[![Install in VS Code](https://img.shields.io/badge/VS%20Code-Install%20MCP-0098FF?style=flat&labelColor=000000&color=66023C)](https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522aus-accounting%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522aus-accounting-mcp%25400.17.2%2522%255D%257D)
 
 Or from a terminal:
 
 ```bash
-code --add-mcp "{\"name\":\"aus-accounting\",\"command\":\"uvx\",\"args\":[\"aus-accounting-mcp\"]}"
+code --add-mcp "{\"name\":\"aus-accounting\",\"command\":\"uvx\",\"args\":[\"aus-accounting-mcp@0.17.2\"]}"
 ```
 
 ### Windsurf
@@ -139,13 +139,13 @@ stay on your machine.
 
 ### Checking the installation
 
-`uvx aus-accounting-mcp --version` prints the installed version and
-`uvx aus-accounting-mcp --help` names the optional folders. Run with no arguments,
+`uvx aus-accounting-mcp@0.17.2 --version` prints the installed version and
+`uvx aus-accounting-mcp@0.17.2 --help` names the optional folders. Run with no arguments,
 the command waits silently for an MCP client, which is expected.
 
 `aus-accounting-mcp doctor` prints the version, the periods each bundled dataset
 records and each retrieval folder with its row count. It arrived in 0.8.0, so run
-`uvx --from 'aus-accounting-mcp==0.17.2' aus-accounting-mcp doctor`; 0.7.1 and earlier do
+`uvx aus-accounting-mcp@0.17.2 doctor`; 0.7.1 and earlier do
 not have it. In a checkout, run `uv run aus-accounting-mcp doctor` from
 `apps/aus-accounting-mcp`. A folder that is not
 set is fine, because all 3 are optional. It exits 1 if a configured folder is broken:
@@ -159,8 +159,8 @@ A period it prints is what the release records, not that a figure is current.
 ### Upgrading
 
 `uvx` keeps using the version it first downloaded, so a new release does not reach
-you on its own. To upgrade, name the release in your client configuration, for example
-`aus-accounting-mcp==<version>`; uvx downloads it, and later launches reuse the cached
+you on its own. To upgrade, change the version named in your client configuration, as in
+`aus-accounting-mcp@<version>`; uvx downloads it, and later launches reuse the cached
 copy without a download until the uv cache is cleaned.
 
 ## Tool reference

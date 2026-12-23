@@ -296,12 +296,15 @@ fn escalate_or_deflate(a: &CpiIndexationArgs, year: &str, mode: &str) -> Result<
     let base_idx = positive_decimal(a.base_index, "base_index", 4, "1e9")?;
     let target_idx = positive_decimal(a.target_index, "target_index", 4, "1e9")?;
     let (factor, adjusted, change, pct) = precise(|| {
-        let ratio = if mode == "escalate" {
-            target_idx.div(&base_idx)?
+        let (to, from) = if mode == "escalate" {
+            (&target_idx, &base_idx)
         } else {
-            base_idx.div(&target_idx)?
+            (&base_idx, &target_idx)
         };
-        let adj = amount.mul(&ratio)?.quantize(-2, Rounding::HalfUp)?;
+        let ratio = to.div(from)?;
+        // Divide last: the ratio is cut at 40 digits, which can take an exact
+        // half cent below it.
+        let adj = amount.mul(to)?.div(from)?.quantize(-2, Rounding::HalfUp)?;
         let diff = adj.sub(&amount)?;
         let pct_chg = ratio.sub(&int(1))?.quantize(-6, Rounding::HalfUp)?;
         Ok((ratio.quantize(-6, Rounding::HalfUp)?, adj, diff, pct_chg))
@@ -346,7 +349,8 @@ fn rebase_series(a: &CpiIndexationArgs, year: &str) -> Result<Value> {
         let mut out = Vec::with_capacity(items.len());
         for val in &items {
             out.push(
-                val.mul(&factor)?
+                val.mul(&target)?
+                    .div(base_val)?
                     .quantize(-1, Rounding::HalfUp)?
                     .to_string(),
             );

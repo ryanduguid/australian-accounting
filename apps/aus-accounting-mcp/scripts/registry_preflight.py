@@ -97,8 +97,8 @@ def registry_package(server: dict[str, object], name: str, version: str) -> tupl
 
 
 def readme_pins(readme: str, name: str, version: str) -> None:
-    """Quoted install pins must all select the version being published."""
-    pins = set(re.findall(rf"""['"]{re.escape(name)}==([^'"]+)['"]""", readme))
+    """Install pins must all select the version being published."""
+    pins = set(re.findall(rf"{re.escape(name)}@([0-9][0-9.]*[0-9])", readme))
     if pins != {version}:
         raise PreflightError(f"README install pins {sorted(pins)} != pyproject {version!r}")
 

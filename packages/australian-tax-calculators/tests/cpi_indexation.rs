@@ -350,3 +350,25 @@ fn escalate_rebase_and_fisher_refusals() {
         assert_eq!(code(&input), expected, "{input}");
     }
 }
+
+/// $154.95 x 148 / 120 is $191.105, though 148 / 120 recurs, and 89.955 is
+/// 99.95 where 90 is 100.
+#[test]
+fn a_half_after_a_recurring_ratio_rounds_up() {
+    for (mode, base, target) in [
+        ("escalate", "120.00", "148.00"),
+        ("deflate", "148.00", "120.00"),
+    ] {
+        let out = eval(&json!({
+            "year": "2026-27", "scope_confirmed": true, "mode": mode,
+            "amount": "154.95", "base_index": base, "target_index": target,
+        }));
+        assert_eq!(out["amounts"]["adjusted_amount"], "191.11", "{mode}");
+        assert_eq!(out["amounts"]["change_amount"], "36.16", "{mode}");
+    }
+    let out = eval(&json!({
+        "year": "2026-27", "scope_confirmed": true, "mode": "rebase",
+        "series": ["90", "89.955"], "base_position": 1,
+    }));
+    assert_eq!(out["rebased_series"], json!(["100.0", "100.0"]));
+}

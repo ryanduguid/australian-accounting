@@ -85,12 +85,12 @@
         "period": "2026-27",
         "amounts": {
           "clause_5_amount": "83333.00",
-          "deduction": "19166.50",
-          "taxable_amount": "150833.50",
-          "payroll_tax": "7315.42",
+          "deduction": "19166.00",
+          "taxable_amount": "150834.00",
+          "payroll_tax": "7315.45",
           "mental_health_and_wellbeing_surcharge": "0.00",
           "covid_19_debt_temporary_surcharge": "0.00",
-          "total": "7315.42"
+          "total": "7315.45"
         },
         "rates": {
           "base_deductible_amount": "83333",
@@ -148,14 +148,14 @@
         "calculation": "payroll_tax_monthly",
         "period": "2026-27",
         "amounts": {
-          "primary_periodic_threshold": "833333.33",
-          "additional_periodic_threshold": "8333333.33",
-          "deduction": "101163.29",
-          "taxable_amount": "57357.71",
-          "payroll_tax": "2724.49",
+          "primary_periodic_threshold": "833333.00",
+          "additional_periodic_threshold": "8333333.00",
+          "deduction": "101163.00",
+          "taxable_amount": "57358.00",
+          "payroll_tax": "2724.51",
           "mental_health_levy_primary": "0.00",
           "mental_health_levy_additional": "0.00",
-          "total": "2724.49"
+          "total": "2724.51"
         },
         "rates": {
           "maximum_monthly_deduction": "108333",
@@ -213,12 +213,12 @@
         "amounts": {
           "primary_periodic_threshold": "625000.00",
           "additional_periodic_threshold": "6250000.00",
-          "deduction": "74999.71",
-          "taxable_amount": "312524.29",
-          "payroll_tax": "14844.90",
+          "deduction": "74999.00",
+          "taxable_amount": "312525.00",
+          "payroll_tax": "14844.94",
           "mental_health_levy_primary": "0.00",
           "mental_health_levy_additional": "0.00",
-          "total": "14844.90"
+          "total": "14844.94"
         },
         "rates": {
           "maximum_monthly_deduction": "108333",
@@ -989,12 +989,12 @@
         "period": "2026-27",
         "amounts": {
           "australian_deduction": "1271428.57",
-          "deduction": "1271428.57",
-          "taxable_amount": "228571.43",
-          "payroll_tax": "10857.14",
+          "deduction": "1271428.00",
+          "taxable_amount": "228572.00",
+          "payroll_tax": "10857.17",
           "mental_health_levy_primary": "0.00",
           "mental_health_levy_additional": "0.00",
-          "total": "10857.14"
+          "total": "10857.17"
         },
         "rates": {
           "threshold": "1300000",
@@ -1060,12 +1060,12 @@
         "period": "2026-27",
         "amounts": {
           "australian_deduction": "1057142.86",
-          "deduction": "317142.86",
-          "taxable_amount": "582857.14",
-          "payroll_tax": "27685.71",
+          "deduction": "317142.00",
+          "taxable_amount": "582858.00",
+          "payroll_tax": "27685.76",
           "mental_health_levy_primary": "0.00",
           "mental_health_levy_additional": "0.00",
-          "total": "27685.71"
+          "total": "27685.76"
         },
         "rates": {
           "threshold": "1300000",
@@ -1953,14 +1953,14 @@
         "period": "2026-27",
         "amounts": {
           "australian_deduction": "885714.29",
-          "deduction": "885714.29",
-          "taxable_amount": "3314285.71",
-          "payroll_tax": "157428.57",
+          "deduction": "885714.00",
+          "taxable_amount": "3314286.00",
+          "payroll_tax": "157428.59",
           "mental_health_levy_primary": "0.00",
           "mental_health_levy_additional": "0.00",
-          "total": "157428.57",
+          "total": "157428.59",
           "periodic_tax": "50000.00",
-          "adjustment_payable": "107428.57",
+          "adjustment_payable": "107428.59",
           "adjustment_refund": "0.00",
           "annual_levy_amount": "0.00",
           "periodic_levy": "1000.00",
@@ -2033,15 +2033,15 @@
         "period": "2026-27",
         "amounts": {
           "australian_deduction": "885714.29",
-          "deduction": "885714.29",
-          "taxable_amount": "3314285.71",
-          "payroll_tax": "157428.57",
+          "deduction": "885714.00",
+          "taxable_amount": "3314286.00",
+          "payroll_tax": "157428.59",
           "mental_health_levy_primary": "0.00",
           "mental_health_levy_additional": "0.00",
-          "total": "157428.57",
+          "total": "157428.59",
           "periodic_tax": "500000.00",
           "adjustment_payable": "0.00",
-          "adjustment_refund": "342571.43",
+          "adjustment_refund": "342571.41",
           "annual_levy_amount": "0.00",
           "periodic_levy": "1000.00",
           "levy_adjustment_payable": "0.00",

@@ -240,6 +240,12 @@ pub(crate) fn whole_dollars(income: &Decimal, what: &str) -> Result<()> {
     Ok(())
 }
 
+/// `value` to the cent, an exact half cent up, though a quotient behind it was
+/// cut at 40 digits ([`Decimal::cents`]).
+fn cents(value: Decimal) -> Calc<Decimal> {
+    value.cents()
+}
+
 /// `_result`: amounts rendered to cents half up, in a 40-digit context.
 fn result(
     kind: &str,
@@ -249,7 +255,7 @@ fn result(
 ) -> Result<Value> {
     let mut rendered = Map::new();
     for (key, value) in amounts {
-        let cents = with_precision(WORKING_PRECISION, || value.quantize(-2, Rounding::HalfUp))?;
+        let cents = with_precision(WORKING_PRECISION, || cents(value))?;
         rendered.insert(key.to_string(), json!(cents.to_string()));
     }
     let rates: Map<String, Value> = rates.into_iter().map(|(k, v)| (k, json!(v))).collect();
@@ -342,7 +348,8 @@ fn step(
         if name == "x" || tail.starts_with('(') {
             filled.push_str(name);
         } else {
-            filled.push_str(&values.next().expect("an operand for each name").to_string());
+            let operand = values.next().expect("an operand for each name");
+            filled.push_str(&operand.working_text());
         }
         rest = tail;
     }
@@ -423,7 +430,7 @@ fn derived_result(
                     json!({
                         "id": s.id,
                         "authority": s.authority,
-                        "working": format!("{} = {} = {}", s.formula, s.operands, s.value),
+                        "working": format!("{} = {} = {}", s.formula, s.operands, s.value.working_text()),
                         "value": out["amounts"][s.id.as_ref()],
                     })
                 })
@@ -1021,10 +1028,6 @@ fn failing(rows: &[Value]) -> Vec<Value> {
         .filter(|row| row["met"] == json!(false))
         .map(|row| row["condition"].clone())
         .collect()
-}
-
-fn cents(value: Decimal) -> Calc<Decimal> {
-    value.quantize(-2, Rounding::HalfUp)
 }
 
 /// The steps after a car's gross taxable value. The gross value is rounded to

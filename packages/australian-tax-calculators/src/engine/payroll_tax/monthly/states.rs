@@ -3,22 +3,25 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 //! Each jurisdiction's monthly deduction, rate and any surcharge or levy, as
-//! its Act's monthly provisions read on 26 November 2026.
+//! its Act's monthly provisions read on 26 November 2026. In Victoria and South
+//! Australia an amount a formula gives loses its cents (Vic Sch 2 cl 23, SA Sch
+//! 2 cl 21), except the tax itself, which each revenue office's worked examples
+//! give to the cent.
 
 use super::{Month, nil, taxed};
 
 pub(super) const SHARED: &str = "(estimated_taxable_wages + estimated_interstate_wages)";
 use crate::decimal::Decimal;
-use crate::engine::payroll_tax::Worked;
+use crate::engine::payroll_tax::{Worked, whole};
 use crate::engine::{Result, Step, d, int, py_max, py_min, rate, refuse, step};
 
-const VIC_LOCAL: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 5(1) and (1A), authorised version 041 (in force from 1 May 2026), read on 26 November 2026: for a month without interstate wages, the lesser of BDA - (ETW - APT) / 12 x PR (nil if below nil) and BDA, where BDA is $83,333 (cl 1A, a month from 1 July 2025), APT $3,000,000 and PR 50% (Sch 1 cl 1) and ETW the estimated taxable wages for the year";
-const VIC_LIMIT: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 5(1) and (1A): BDA - (ETW - APT) / 12 x PR (nil if below nil), and not more than BDA; cl 6(4) caps the deduction claimed at this amount";
-const VIC_CLAIM: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 6(3), (3A) and (4): for a month with interstate wages, the lesser of [BDA x ETW / (ETW + EIW)] - [ETW - APT x ETW / (ETW + EIW)] x 1/12 x PR (nil if below nil) and BDA x ETW / (ETW + EIW), and not more than the cl 5(1) amount; the deductible amount the employer claims by notice under cl 6(2)";
-const VIC_STATED: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 6(1): the deductible amount is the amount in the employer's most recent notice under cl 6(2), or in the Commissioner's determination under cl 6(5) while one is in force, as stated";
-const VIC_CAP: &str = "stated_deduction cannot be more than the cl 5(1) amount for the month (Payroll Tax Act 2007 (Vic) Sch 2 cl 6(4) and (5)).";
-const VIC_RATE: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 4(1) and (2) ((TW - D) x R + S + T) and cl 2(h): 4.85%, or 1.2125% for a regional employer (s 3A)";
-const VIC_SURCHARGE: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 4(3) (a month without interstate wages: nil to $833,333 of the month's taxable wages, (TW - 833,333) x 0.5% to $8,333,333, then TW x 1% - 45,833) or cl 4(4) (a month with interstate wages: nil while ETW + EIW is not more than $10 million, then [TW - ETW x 833,333 / (ETW + EIW)] x 0.5%, and above $100 million TW x 1% - [ETW x 833,333 + ETW x 8,333,333] / (ETW + EIW) x 0.5%): the mental health and wellbeing surcharge, S";
+const VIC_LOCAL: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 5(1) and (1A), authorised version 041 (in force from 1 May 2026), read on 26 November 2026: for a month without interstate wages, the lesser of BDA - (ETW - APT) / 12 x PR (nil if below nil) and BDA, where BDA is $83,333 (cl 1A, a month from 1 July 2025), APT $3,000,000 and PR 50% (Sch 1 cl 1) and ETW the estimated taxable wages for the year, its cents dropped (cl 23)";
+const VIC_LIMIT: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 5(1) and (1A): BDA - (ETW - APT) / 12 x PR (nil if below nil), and not more than BDA, its cents dropped (cl 23); cl 6(4) caps the deduction claimed at this amount";
+const VIC_CLAIM: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 6(3), (3A) and (4): for a month with interstate wages, the lesser of [BDA x ETW / (ETW + EIW)] - [ETW - APT x ETW / (ETW + EIW)] x 1/12 x PR (nil if below nil) and BDA x ETW / (ETW + EIW), and not more than the cl 5(1) amount; its cents dropped (cl 23); the deductible amount the employer claims by notice under cl 6(2)";
+const VIC_STATED: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 6(1): the deductible amount is the amount in the employer's most recent notice under cl 6(2), or in the Commissioner's determination under cl 6(5) while one is in force, as stated, without the cents cl 4(1)'s formula disregards (cl 23)";
+const VIC_CAP: &str = "stated_deduction cannot be more than the cl 5(1) amount for the month, each without its cents (Payroll Tax Act 2007 (Vic) Sch 2 cl 6(4) and (5) and cl 23).";
+const VIC_RATE: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 4(1) and (2) ((TW - D) x R + S + T) and cl 2(h): 4.85%, or 1.2125% for a regional employer (s 3A). The tax keeps its cents, as in the State Revenue Office's worked example of $404.17 ('Interstate wages and nexus provisions', updated 22 October 2026, read on 24 December 2026)";
+const VIC_SURCHARGE: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 4(3) (a month without interstate wages: nil to $833,333 of the month's taxable wages, (TW - 833,333) x 0.5% to $8,333,333, then TW x 1% - 45,833) or cl 4(4) (a month with interstate wages: nil while ETW + EIW is not more than $10 million, then [TW - ETW x 833,333 / (ETW + EIW)] x 0.5%, and above $100 million TW x 1% - [ETW x 833,333 + ETW x 8,333,333] / (ETW + EIW) x 0.5%): the mental health and wellbeing surcharge, S, its cents dropped (cl 23)";
 const VIC_COVID: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 1B: the COVID-19 debt temporary payroll tax surcharge, T, equal to S for a financial year from 1 July 2023 to 30 June 2033";
 
 /// The stated deduction as the month's deduction, citing `authority`, when
@@ -46,7 +49,7 @@ fn vic_limit(m: &Month, authority: &'static str, id: &'static str) -> Result<Ste
     let [bda, apt, pr] = ["83333", "3000000", "0.5"].map(d);
     let fall = m.etw.sub(&apt)?.div(&int(12))?.mul(&pr)?;
     let value = py_min(bda.clone(), py_max(int(0), bda.sub(&fall)?)?)?;
-    Ok(step(
+    whole(step(
         id,
         authority,
         "min(base_deductible_amount, max(0, base_deductible_amount - (estimated_taxable_wages - phase_out_threshold) / 12 x phase_out_rate))",
@@ -83,7 +86,7 @@ fn vic_claim(m: &Month, limit: &Step) -> Result<Step> {
         o[0],
         o[1],
     ];
-    Ok(step("deduction", VIC_CLAIM, &formula, &operands, value))
+    whole(step("deduction", VIC_CLAIM, &formula, &operands, value))
 }
 
 const VIC_S: &str = "mental_health_and_wellbeing_surcharge";
@@ -112,7 +115,7 @@ fn vic_local_surcharge(m: &Month) -> Result<Surcharge> {
 /// nil.
 fn vic_interstate_surcharge(m: &Month) -> Result<Surcharge> {
     let [first, second, half] = ["833333", "8333333", "0.005"].map(d);
-    let total = m.estimated()?;
+    let total = &m.paid;
     if !total.gt(&d("10000000"))? {
         return Ok(None);
     }
@@ -138,17 +141,22 @@ fn vic_surcharge(m: &Month) -> Result<Step> {
     } else {
         vic_interstate_surcharge(m)?
     };
-    let Some((formula, operands, value)) = worked else {
+    let Some((mut formula, operands, mut value)) = worked else {
         return Ok(nil(VIC_S, VIC_SURCHARGE));
     };
+    if value.lt(&int(0))? && value.gt(&int(-1))? {
+        // Less than $1 below nil is cents alone, which cl 23 disregards.
+        formula = format!("max(0, {formula})");
+        value = int(0);
+    }
     if value.lt(&int(0))? {
         return refuse(
             "payroll_tax_monthly.surcharge_negative",
-            "The month's taxable wages are below the employer's share of the surcharge threshold, so Payroll Tax Act 2007 (Vic) Sch 2 cl 4(4)'s formula gives less than nil, and the clause does not say how a negative surcharge is treated.",
+            "The month's taxable wages are below the employer's share of the surcharge threshold, so Payroll Tax Act 2007 (Vic) Sch 2 cl 4(4)'s formula gives $1 or more below nil, and the clause does not say how a negative surcharge is treated.",
         );
     }
     let operands: Vec<&Decimal> = operands.iter().collect();
-    Ok(step(VIC_S, VIC_SURCHARGE, &formula, &operands, value))
+    whole(step(VIC_S, VIC_SURCHARGE, &formula, &operands, value))
 }
 
 pub(super) fn vic(m: &Month) -> Result<Worked> {
@@ -156,8 +164,12 @@ pub(super) fn vic(m: &Month) -> Result<Worked> {
         vic_limit(m, VIC_LOCAL, "deduction")?
     } else {
         let limit = vic_limit(m, VIC_LIMIT, "clause_5_amount")?;
-        let cap = Some((&limit.value, VIC_CAP));
-        let claim = match stated_deduction(m, VIC_STATED, cap)? {
+        let stated = stated_deduction(m, VIC_STATED, None)?;
+        let claim = match stated.map(whole).transpose()? {
+            // The cap has lost its cents, so the amount held to it has too.
+            Some(stated) if stated.value.gt(&limit.value)? => {
+                return refuse("payroll_tax_monthly.deduction_above_cap", VIC_CAP);
+            }
             Some(stated) => stated,
             None => vic_claim(m, &limit)?,
         };
@@ -246,12 +258,12 @@ pub(super) fn wa(m: &Month) -> Result<Worked> {
     })
 }
 
-const SA_DEDUCTION: &str = "Payroll Tax Act 2009 (SA) Sch 2 cl 6(3) and (4), version 31.3.2026, read on 26 November 2026: D = T / (T + I) x the prescribed amount, $50,000 (cl 2), T and I the estimated taxable and interstate wages for the year; the deductible amount the employer claims by notice under cl 6(2)";
-const SA_STATED: &str = "Payroll Tax Act 2009 (SA) Sch 2 cl 6(1): the deductible amount is the amount in the employer's most recent notice under cl 6(2), or in the Commissioner's determination under cl 6(5) while one is in force, as stated";
+const SA_DEDUCTION: &str = "Payroll Tax Act 2009 (SA) Sch 2 cl 6(3) and (4), version 31.3.2026, read on 26 November 2026: D = T / (T + I) x the prescribed amount, $50,000 (cl 2), T and I the estimated taxable and interstate wages for the year; its cents dropped (cl 21); the deductible amount the employer claims by notice under cl 6(2)";
+const SA_STATED: &str = "Payroll Tax Act 2009 (SA) Sch 2 cl 6(1): the deductible amount is the amount in the employer's most recent notice under cl 6(2), or in the Commissioner's determination under cl 6(5) while one is in force, as stated, without the cents cl 5(1)'s formula disregards (cl 21)";
 const SA_CAP: &str = "stated_deduction cannot be more than the prescribed amount, $50,000 (Payroll Tax Act 2009 (SA) Sch 2 cll 2, 6(4) and 6(5)).";
-const SA_NIL: &str = "Payroll Tax Act 2009 (SA) Sch 2 cl 5(1a)(b) sets a rate only when the total annualised relevant wages (the year's estimated taxable and interstate wages, cl 5(1b)) are more than $1,500,000, and Sch 1 cl 4 imposes no tax for a year at or below the threshold: nil";
+const SA_NIL: &str = "Payroll Tax Act 2009 (SA) Sch 2 cl 5(1a)(b) sets a rate only when the total annualised relevant wages (the year's estimated taxable and interstate wages, cl 5(1b), without their cents, cl 21) are more than $1,500,000, and Sch 1 cl 4 imposes no tax for a year at or below the threshold: nil";
 const SA_PHASED: &str = "Payroll Tax Act 2009 (SA) Sch 2 cl 5(1) and (1a)(b)(i): R = (TARW - $1,500,000) / $200,000 x 4.95% when the total annualised relevant wages are more than $1,500,000 and not more than $1,700,000";
-const SA_FULL: &str = "Payroll Tax Act 2009 (SA) Sch 2 cl 5(1) and (1a)(b)(ii): 4.95% when the total annualised relevant wages are more than $1,700,000";
+const SA_FULL: &str = "Payroll Tax Act 2009 (SA) Sch 2 cl 5(1) and (1a)(b)(ii): 4.95% when the total annualised relevant wages are more than $1,700,000. The tax keeps its cents, as in RevenueSA's worked example of $1,361.25 ('2026-27 Guide to Legislation - Payroll Tax', read on 24 December 2026)";
 
 pub(super) fn sa(m: &Month) -> Result<Worked> {
     let [prescribed, threshold, full_from, full] = ["50000", "1500000", "1700000", "0.0495"].map(d);
@@ -259,8 +271,8 @@ pub(super) fn sa(m: &Month) -> Result<Worked> {
     let formula = format!("estimated_taxable_wages / {SHARED} x prescribed_amount");
     let operands = [&m.etw, &m.etw, &m.eiw, &prescribed];
     let deduction = match stated_deduction(m, SA_STATED, Some((&prescribed, SA_CAP)))? {
-        Some(stated) => stated,
-        None => step("deduction", SA_DEDUCTION, &formula, &operands, value),
+        Some(stated) => whole(stated)?,
+        None => whole(step("deduction", SA_DEDUCTION, &formula, &operands, value))?,
     };
     let tarw = m.estimated()?;
     let (authority, applied) = if !tarw.gt(&threshold)? {

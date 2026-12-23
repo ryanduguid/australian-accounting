@@ -8,6 +8,9 @@
 //! ROUND_HALF_EVEN, Emax 999999, Emin -999999, clamp 0 (precision settable per
 //! thread, as `localcontext` sets it), and traps on
 //! InvalidOperation, DivisionByZero and Overflow.
+//!
+//! Beyond Python's module, a result cut to the precision keeps the same working
+//! at 120 digits beside it, which only `cents` and `working_text` read.
 
 use std::cmp::Ordering;
 
@@ -19,6 +22,10 @@ use crate::pytext;
 
 const EMAX: i128 = 999_999;
 const EMIN: i128 = -999_999;
+/// The digits kept beside a result that the context's precision cut.
+const WHOLE: i128 = 120;
+/// The most digits a working prints of a number settled from its 120.
+const PRINTED: usize = 40;
 
 thread_local! {
     /// The context precision: 28 by default, as `decimal.getcontext().prec`.
@@ -73,6 +80,8 @@ pub struct Decimal {
     digits: String,
     exp: i128,
     kind: Kind,
+    /// The value worked at `WHOLE` digits, where the precision cut this one.
+    whole: Option<Box<Decimal>>,
 }
 
 /// A signal that the default context traps and Python raises as an exception.
@@ -125,6 +134,7 @@ fn finite(negative: bool, digits: String, exp: i128) -> Decimal {
         digits,
         exp,
         kind: Kind::Finite,
+        whole: None,
     }
 }
 
@@ -134,10 +144,82 @@ fn infinity(negative: bool) -> Decimal {
         digits: "0".into(),
         exp: 0,
         kind: Kind::Infinite,
+        whole: None,
     }
 }
 
 impl Decimal {
+    /// The value at up to `WHOLE` digits: itself where nothing cut it.
+    fn whole(&self) -> &Decimal {
+        self.whole.as_deref().unwrap_or(self)
+    }
+
+    /// This result of `operands`, with `work` on them at `WHOLE` digits beside
+    /// it where it or an operand was cut.
+    fn keep(
+        mut self,
+        operands: [&Decimal; 2],
+        work: impl FnOnce(&Decimal, &Decimal) -> Calc<Decimal>,
+    ) -> Decimal {
+        let [a, b] = operands;
+        let cut = a.whole.is_some() || b.whole.is_some() || self.digits.len() as i128 >= prec();
+        self.whole = if cut && prec() < WHOLE {
+            with_precision(WHOLE, || work(a.whole(), b.whole()))
+                .ok()
+                .filter(|whole| whole.order(&self) != Ordering::Equal)
+                .map(Box::new)
+        } else {
+            None
+        };
+        self
+    }
+
+    /// The value with its sign flipped, uncut.
+    fn flipped(&self) -> Decimal {
+        let mut out = self.clone();
+        out.negative = !out.negative;
+        if let Some(whole) = &mut out.whole {
+            whole.negative = !whole.negative;
+        }
+        out
+    }
+
+    /// The 120 digits behind a value that the precision cut, settled at 60
+    /// places: that puts an exact number back where the cut took it from.
+    fn settled(&self) -> Option<Calc<Decimal>> {
+        let whole = self.whole.as_ref()?;
+        Some(with_precision(WHOLE, || {
+            whole.quantize(-60, Rounding::HalfEven)
+        }))
+    }
+
+    /// The value to the cent, half up. A value that the precision cut is settled
+    /// first, which moves only an amount within 5e-61 of a half cent.
+    pub fn cents(&self) -> Calc<Decimal> {
+        let shown = self.quantize(-2, Rounding::HalfUp)?;
+        let Some(settled) = self.settled() else {
+            return Ok(shown);
+        };
+        let settled = with_precision(WHOLE, || settled?.quantize(-2, Rounding::HalfUp))?;
+        Ok(if settled.equals(&shown)? {
+            shown
+        } else {
+            settled
+        })
+    }
+
+    /// The value as a working prints it: a value that the precision cut is
+    /// printed settled, as `cents` reads it, where that takes at most 40 digits.
+    pub fn working_text(&self) -> String {
+        match self.settled() {
+            Some(Ok(settled)) if settled.digits.trim_end_matches('0').len() <= PRINTED => {
+                let text = settled.fixed_format();
+                text.trim_end_matches('0').trim_end_matches('.').to_string()
+            }
+            _ => self.to_sci_string(),
+        }
+    }
+
     /// `Decimal(text)` with CPython's exact string conversion.
     pub fn parse(text: &str) -> Calc<Decimal> {
         let stripped = pytext::strip(text);
@@ -246,12 +328,15 @@ impl Decimal {
             return Ok(infinity(!self.negative));
         }
         let negative = !self.is_zero() && !self.negative;
-        fix(
-            Decimal {
-                negative,
-                ..self.clone()
-            },
-            Rounding::HalfEven,
+        let flipped = self.flipped();
+        let answer = Decimal {
+            negative,
+            ..flipped.clone()
+        };
+        Ok(
+            fix(answer, Rounding::HalfEven)?.keep([&flipped, &flipped], |whole, _| {
+                fix(whole.clone(), Rounding::HalfEven)
+            }),
         )
     }
 
@@ -268,7 +353,7 @@ impl Decimal {
             }
             return Ok(other.clone());
         }
-        add(self, other)
+        Ok(add(self, other)?.keep([self, other], add))
     }
 
     pub fn sub(&self, other: &Decimal) -> Calc<Decimal> {
@@ -279,11 +364,7 @@ impl Decimal {
             return Ok(nan);
         }
         // `__sub__` is `__add__(other.copy_negate())`.
-        let negated = Decimal {
-            negative: !other.negative,
-            ..other.clone()
-        };
-        self.add(&negated)
+        self.add(&other.flipped())
     }
 
     pub fn mul(&self, other: &Decimal) -> Calc<Decimal> {
@@ -297,15 +378,7 @@ impl Decimal {
             }
             return Ok(infinity(negative));
         }
-        let exp = self.exp + other.exp;
-        if self.is_zero() || other.is_zero() {
-            return fix(finite(negative, "0".into(), exp), Rounding::HalfEven);
-        }
-        let product = big(&self.digits) * big(&other.digits);
-        fix(
-            finite(negative, product.to_string(), exp),
-            Rounding::HalfEven,
-        )
+        Ok(mul(self, other)?.keep([self, other], mul))
     }
 
     pub fn div(&self, other: &Decimal) -> Calc<Decimal> {
@@ -322,39 +395,7 @@ impl Decimal {
             }
             return Ok(finite(negative, "0".into(), etiny()));
         }
-        if other.is_zero() {
-            return Err(if self.is_zero() {
-                Signal::InvalidOperation
-            } else {
-                Signal::DivisionByZero
-            });
-        }
-        if self.is_zero() {
-            return fix(
-                finite(negative, "0".into(), self.exp - other.exp),
-                Rounding::HalfEven,
-            );
-        }
-        let shift = other.digits.len() as i128 - self.digits.len() as i128 + prec() + 1;
-        let mut exp = self.exp - other.exp - shift;
-        let (mut coeff, remainder) = if shift >= 0 {
-            (big(&self.digits) * ten_pow(shift as usize)).div_rem(&big(&other.digits))
-        } else {
-            big(&self.digits).div_rem(&(big(&other.digits) * ten_pow((-shift) as usize)))
-        };
-        if !remainder.is_zero() {
-            if (&coeff % 5u32).is_zero() {
-                coeff += 1u32;
-            }
-        } else {
-            let ideal = self.exp - other.exp;
-            let ten = BigUint::from(10u32);
-            while exp < ideal && (&coeff % &ten).is_zero() {
-                coeff /= &ten;
-                exp += 1;
-            }
-        }
-        fix(finite(negative, coeff.to_string(), exp), Rounding::HalfEven)
+        Ok(div(self, other)?.keep([self, other], div))
     }
 
     /// `self.quantize(Decimal(f"1E{exp}"), rounding=rounding)`.
@@ -645,6 +686,7 @@ fn special_value(negative: bool, lower: &str) -> Option<Option<Decimal>> {
         digits: "0".into(),
         exp: 0,
         kind,
+        whole: None,
     };
     if lower == "inf" || lower == "infinity" {
         return Some(Some(special(Kind::Infinite)));
@@ -839,6 +881,51 @@ fn add(a: &Decimal, b: &Decimal) -> Calc<Decimal> {
         finite(big_negative, result.to_string(), tmp.exp),
         Rounding::HalfEven,
     )
+}
+
+fn mul(a: &Decimal, b: &Decimal) -> Calc<Decimal> {
+    let (negative, exp) = (a.negative ^ b.negative, a.exp + b.exp);
+    if a.is_zero() || b.is_zero() {
+        return fix(finite(negative, "0".into(), exp), Rounding::HalfEven);
+    }
+    let product = big(&a.digits) * big(&b.digits);
+    fix(
+        finite(negative, product.to_string(), exp),
+        Rounding::HalfEven,
+    )
+}
+
+fn div(a: &Decimal, b: &Decimal) -> Calc<Decimal> {
+    let (negative, ideal) = (a.negative ^ b.negative, a.exp - b.exp);
+    if b.is_zero() {
+        return Err(if a.is_zero() {
+            Signal::InvalidOperation
+        } else {
+            Signal::DivisionByZero
+        });
+    }
+    if a.is_zero() {
+        return fix(finite(negative, "0".into(), ideal), Rounding::HalfEven);
+    }
+    let shift = b.digits.len() as i128 - a.digits.len() as i128 + prec() + 1;
+    let mut exp = ideal - shift;
+    let (mut coeff, remainder) = if shift >= 0 {
+        (big(&a.digits) * ten_pow(shift as usize)).div_rem(&big(&b.digits))
+    } else {
+        big(&a.digits).div_rem(&(big(&b.digits) * ten_pow((-shift) as usize)))
+    };
+    if !remainder.is_zero() {
+        if (&coeff % 5u32).is_zero() {
+            coeff += 1u32;
+        }
+    } else {
+        let ten = BigUint::from(10u32);
+        while exp < ideal && (&coeff % &ten).is_zero() {
+            coeff /= &ten;
+            exp += 1;
+        }
+    }
+    fix(finite(negative, coeff.to_string(), exp), Rounding::HalfEven)
 }
 
 impl std::fmt::Display for Decimal {

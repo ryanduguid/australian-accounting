@@ -12,7 +12,7 @@ import shlex
 import tomllib
 from decimal import Decimal
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 from xml.etree import ElementTree
 
 import pytest
@@ -979,9 +979,24 @@ def test_synthetic_sbr_fixtures_are_labelled() -> None:
     assert bas["gst_labels"]["1A_gst_on_sales"] == "10000.00"
 
 
+def test_every_uvx_command_names_the_version_in_server_json() -> None:
+    root = Path(__file__).resolve().parents[1]
+    version = json.loads((root / "server.json").read_text(encoding="utf-8"))["version"]
+    documents = ("README.md", "docs/REFERENCE.md", "docs/DISCOVERY.md")
+    for path in [*(root / name for name in documents), *(root / "clients").glob("*.json")]:
+        # The install links hold the same command, percent-encoded twice or in base64.
+        text = unquote(unquote(path.read_text(encoding="utf-8")))
+        for config in re.findall(r"config=([\w=-]+)", text):
+            text += base64.urlsafe_b64decode(config).decode("utf-8")
+        pins = re.findall(
+            r"\buvx(?:\W|args\b|from\b)+aus-accounting-mcp(?:(?:@|==)([\d.]*\d))?", text
+        )
+        assert pins and set(pins) == {version}, f"{path.name}: {pins}"
+
+
 def test_client_snippets_use_uvx_from_pypi() -> None:
     root = Path(__file__).resolve().parents[1]
-    expected_args = ["aus-accounting-mcp"]
+    expected_args = [f"aus-accounting-mcp@{VERSION}"]
     for name in ("cursor_mcp.json", "claude_desktop_config.json", "antigravity_config.json"):
         payload = json.loads((root / "clients" / name).read_text(encoding="utf-8"))
         server = payload["mcpServers"]["aus-accounting"]
@@ -992,7 +1007,7 @@ def test_client_snippets_use_uvx_from_pypi() -> None:
     # The first code block under Install must be the exact pinned command.
     pin = re.search(
         r"## Install\n(?:(?!```).)*```bash\n"
-        r"(uvx --from 'aus-accounting-mcp==[0-9]+\.[0-9]+\.[0-9]+' aus-accounting-mcp)\n```",
+        r"(uvx aus-accounting-mcp@[0-9]+\.[0-9]+\.[0-9]+)\n```",
         readme,
         re.DOTALL,
     )

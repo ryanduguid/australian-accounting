@@ -70,7 +70,8 @@ fn revenue_nsw_published_examples_and_part_year_refusal() {
 /// deduction phase-out at 50% between $3M and $5M ($4.2M -> $400k deduction),
 /// regional employer rate (1.2125%, Payroll Tax Act 2007 (Vic) s 3A), and
 /// interstate Mental Health & Wellbeing + COVID-19 Debt surcharges example 2
-/// ($80M VIC / $150M AU -> $506,666.67 each, $4,893,333.34 total).
+/// ($80M VIC / $150M AU -> $506,666 each once Sch 2 cl 23 drops the cents,
+/// $4,893,332 total).
 #[test]
 fn sro_victoria_phase_out_regional_and_interstate_surcharges() {
     let phase = payroll("vic", "4200000.00", "4200000.00", json!({}));
@@ -89,18 +90,19 @@ fn sro_victoria_phase_out_regional_and_interstate_surcharges() {
     assert_eq!(surcharges["amounts"]["deduction"], "0.00");
     assert_eq!(
         surcharges["amounts"]["mental_health_and_wellbeing_surcharge"],
-        "506666.67"
+        "506666.00"
     );
     assert_eq!(
         surcharges["amounts"]["covid_19_debt_temporary_surcharge"],
-        "506666.67"
+        "506666.00"
     );
-    assert_eq!(surcharges["amounts"]["total"], "4893333.34");
+    assert_eq!(surcharges["amounts"]["total"], "4893332.00");
 }
 
 /// Queensland Revenue Office published annual deduction example (2026-27,
 /// https://qro.qld.gov.au/payroll-tax/liability/deductions/):
-/// $1,356,789 QLD / $1,789,776 AU -> $932,459.64 deduction and $20,155.64 tax;
+/// $1,356,789 QLD / $1,789,776 AU -> $932,459 deduction (s 95 drops the cents)
+/// and $20,155.68 tax;
 /// plus synthetic statutory-rate verification of the Mental Health Levy tiers
 /// above $10M (0.25% primary = $275,000) and $100M (0.50% additional = $100,000)
 /// on $120M QLD wages, and confirmation that `regional_employer` is refused for
@@ -108,8 +110,8 @@ fn sro_victoria_phase_out_regional_and_interstate_surcharges() {
 #[test]
 fn qro_queensland_deduction_mental_health_levy_and_regional_boundary() {
     let qld_interstate = payroll("qld", "1356789.00", "1789776.00", json!({}));
-    assert_eq!(qld_interstate["amounts"]["deduction"], "932459.64");
-    assert_eq!(qld_interstate["amounts"]["payroll_tax"], "20155.64");
+    assert_eq!(qld_interstate["amounts"]["deduction"], "932459.00");
+    assert_eq!(qld_interstate["amounts"]["payroll_tax"], "20155.68");
 
     let qld_levy = payroll("qld", "120000000.00", "120000000.00", json!({}));
     assert_eq!(

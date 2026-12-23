@@ -362,3 +362,41 @@ fn a_non_controlling_interest_without_goodwill_and_goodwill_alone() {
     i["non_controlling_interest"] = json!("yes");
     assert_eq!(code(&i), "input.flag_invalid");
 }
+
+/// At 20%, the present values of $2,839.57, $4,734.48 and a terminal value of
+/// $1,419.96 recur and add to $6,640.225.
+#[test]
+fn a_half_cent_value_in_use_rounds_up() {
+    let mut i = input(
+        json!(["2839.57", "4734.48"]),
+        "0.2",
+        json!([asset("Plant", "20000.00", false)]),
+    );
+    i["terminal_value"] = json!("1419.96");
+    assert_eq!(amount(&run(&i), "value_in_use"), "6640.23");
+}
+
+/// The first 3 of 4 assets bear $322.26 x 9,900 / 10,800, $295.405, of a loss
+/// whose every share recurs.
+#[test]
+fn a_half_cent_of_the_loss_shared_so_far_rounds_up() {
+    let mut i = input(
+        json!(["0.00"]),
+        "0.1",
+        json!([
+            asset("A", "500.00", false),
+            asset("B", "3400.00", false),
+            asset("C", "6000.00", false),
+            asset("D", "900.00", false)
+        ]),
+    );
+    i["fair_value_less_costs_of_disposal"] = json!("10477.74");
+    let r = run(&i);
+    let losses: Vec<&str> = r["assets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| a["impairment_loss"].as_str().unwrap())
+        .collect();
+    assert_eq!(losses, ["14.92", "101.45", "179.04", "26.85"]);
+}

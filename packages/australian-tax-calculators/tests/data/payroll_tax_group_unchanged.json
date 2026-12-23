@@ -783,9 +783,9 @@
           "interstate_wages": "0.00",
           "australian_wages": "4000000.00",
           "australian_deduction": "914285.71",
-          "deduction": "914285.71",
-          "group_deduction": "914285.71",
-          "dge_deduction": "914285.71",
+          "deduction": "914285.00",
+          "group_deduction": "914285.00",
+          "dge_deduction": "914285.00",
           "excess_deduction": "0.00",
           "excess_unshared": "0.00"
         },
@@ -1057,9 +1057,9 @@
           "interstate_wages": "2000000.00",
           "australian_wages": "4000000.00",
           "australian_deduction": "914285.71",
-          "deduction": "457142.86",
-          "group_deduction": "457142.86",
-          "dge_deduction": "457142.86",
+          "deduction": "457142.00",
+          "group_deduction": "457142.00",
+          "dge_deduction": "457142.00",
           "excess_deduction": "0.00",
           "excess_unshared": "0.00"
         },
@@ -1145,7 +1145,7 @@
           "interstate_wages": "0.00",
           "australian_wages": "1500000.00",
           "australian_deduction": "1271428.57",
-          "deduction": "1271428.57",
+          "deduction": "1271428.00",
           "group_deduction": "0.00"
         },
         "rates": {
@@ -3106,10 +3106,10 @@
           "interstate_wages": "0.00",
           "australian_wages": "1400000.00",
           "australian_deduction": "1285714.29",
-          "deduction": "1285714.29",
-          "group_deduction": "1285714.29",
+          "deduction": "1285714.00",
+          "group_deduction": "1285714.00",
           "dge_deduction": "1000000.00",
-          "excess_deduction": "285714.29",
+          "excess_deduction": "285714.00",
           "excess_unshared": "0.00"
         },
         "rates": {
@@ -3156,7 +3156,7 @@
         "excess_shares": [
           {
             "person": "B",
-            "share": "285714.29"
+            "share": "285714.00"
           }
         ]
       }

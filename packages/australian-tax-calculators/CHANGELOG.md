@@ -1,5 +1,66 @@
 # Changes
 
+## 2.3.4 - 2026-12-24
+
+### Fixed
+
+- `payroll-tax`, `payroll-tax-group` and `payroll-tax-monthly` drop the cents
+  that Victoria's, Queensland's and South Australia's Acts disregard in a
+  formula (Payroll Tax Act 2007 (Vic) Sch 2 cl 23, Payroll Tax Act 1971 (Qld)
+  s 95, Payroll Tax Act 2009 (SA) Sch 2 cl 21):
+  - Taxable, interstate and estimated wages count in whole dollars. South
+    Australian wages of $2,000,000.99 are taxed $69,300.00, and $1,500,000.99
+    nothing.
+  - Victoria's and Queensland's shared deductions, South Australia's monthly
+    deduction, Victoria's surcharges and Queensland's levies and levy
+    thresholds are in whole dollars. An answer can change on whole dollar
+    wages: $1,356,789 of $1,789,776 in Queensland has a deduction of $932,459
+    and tax of $20,155.68, and $80 million of $150 million in Victoria bears
+    surcharges of $506,666 each.
+  - The payroll tax keeps its cents, as in the revenue offices' examples. In
+    Queensland it also counts the cents of the wages above the deduction.
+  - Where wages have cents, a `whole_` amount and step shows each figure without
+    them and cites the provision. `payroll-tax-group` shows the group's
+    taxable, interstate and Australian wages as paid, then
+    `whole_taxable_wages` and `whole_australian_wages`.
+  - A Queensland group whose taxable wages are less than the formula's
+    deduction still deducts those wages in full, cents and all.
+  - A South Australian group with $1,500,000 of wages and some cents has no
+    member liable, as the Act sets no rate for it.
+  - `payroll-tax-monthly` refuses a year's estimated taxable wages under $1 in
+    these 3 States. In Victoria it compares a stated deduction with its cap in
+    whole dollars, and gives a surcharge less than $1 below nil as nil.
+  - This changes no answer in the other 5 jurisdictions.
+- An exact half cent rounds up where it follows a share, rate or ratio that
+  recurs, such as a third or a seventh. An amount can change by 1 cent:
+  - `payroll-tax` and `payroll-tax-monthly`: the deduction, the taxable amount
+    and the tax. $204,500 of $3,488,000 of wages in New South Wales is taxed
+    $7,310.88.
+  - `thin-capitalisation`: the worldwide gearing debt amount, the excess debt
+    and the amount disallowed. The allowed and disallowed amounts add to the
+    debt deductions, so the allowed amount can be 1 cent lower.
+  - `transfer-duty`: Victoria's first home duty and concession between $600,000
+    and $750,000. They add to the general duty, so the concession can be 1 cent
+    lower.
+  - `franking-account`: over-franking tax, the debit for under-franking and the
+    balances after it. The franking and benchmark percentages can change by 0.01.
+    The result says that a balance can differ by 1 cent from the rounded figures
+    it follows from.
+  - `fbt-car-operating-cost`: the deemed depreciation and taxable value, for an
+    effective life such as 12 years.
+  - `foreign-resident-withholding`: each vendor's amount.
+  - `smsf-member-allocation`: each account's earnings and earnings tax.
+  - `impairment-test`: value in use and each asset's loss.
+  - `trade-in`: the termination value and the balancing adjustment worked from it.
+  - `gst-bad-debt`: the adjustment.
+  - `cpi-indexation`: escalated and deflated amounts. An index number in a
+    rebased series can change by 0.1.
+  - `work-expenses`: the year's business kilometres from a log book, which can
+    change by 0.01.
+- `derive` prints a number that comes out exact after such a share, rate or ratio
+  as that number, so each step of a working rounds to its own value: 7460.715,
+  not 7460.714999999999999999999999999999999999.
+
 ## 2.3.3 - 2026-12-23
 
 ### Added

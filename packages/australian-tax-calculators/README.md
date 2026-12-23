@@ -48,7 +48,7 @@ are the retired Python package; see Install for the releases after 1.4.0.
 
 ## Install
 
-These commands install 2.3.3. `aus-accounting-mcp` 0.17.2 accepts 2.3.2 and later
+These commands install 2.3.4. `aus-accounting-mcp` 0.17.2 accepts 2.3.2 and later
 2.3 patches, and on x86-64 Windows and Linux with 64-bit Python it installs one
 itself. Keep calculators 2.3.0 with server 0.17.0, 2.2.0 with 0.16.0, 2.1.3 with
 0.15.1, 2.1.1 with 0.15.0 and 2.0.0 with 0.14.2.
@@ -61,13 +61,13 @@ Release Policy's installer, at its v0.5.0 commit, downloads one, verifies it and
 installs it in one command. On x86_64 Linux:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.3.3 --modify-path
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.3.4 --modify-path
 ```
 
 In PowerShell on x86_64 Windows:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.3.3 -ModifyPath
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.3.4 -ModifyPath
 ```
 
 It needs the [GitHub CLI](https://cli.github.com/) (`gh`), with no sign-in. It
@@ -93,8 +93,8 @@ transit, which they must refuse.
 From 2.3.3, each release workflow also publishes those 6 executables, byte for
 byte, as wheels of the PyPI distribution `australian-tax-calculators`, for
 Windows, macOS and Linux on x86_64 and ARM64. On any of them,
-`uvx australian-tax-calculators==2.3.3` runs the `australian-tax-calculators`
-command and `pip install australian-tax-calculators==2.3.3` installs it. The
+`uvx australian-tax-calculators==2.3.4` runs the `australian-tax-calculators`
+command and `pip install australian-tax-calculators==2.3.4` installs it. The
 wheels of 2.0.0 to 2.3.2 are for x86_64 Linux and Windows only. The job verifies
 the release's attestations and `SHA256SUMS` before it builds them. Where a
 version has no wheel for your platform, build from source.
@@ -112,7 +112,7 @@ echo '{"amount": "1100.00", "gst_inclusive": true, "scope_confirmed": true, "yea
 ```
 
 ```json
-{"ok":true,"engine":"australian-tax-calculators","engine_version":"2.3.3","calculation":"gst","period":"2025-26","amounts":{"gst":"100.00","exclusive":"1000.00","inclusive":"1100.00"},"rates":{"gst_rate":"0.10"},"scope":"One ordinary taxable supply at 10%, already classified by the operator. Excludes mixed supplies, exemptions, margin schemes, adjustments, tax invoice rounding across line items, input-credit entitlement and BAS preparation.","sources":["https://smallbusiness.taxsuperandyou.gov.au/goods-and-services-tax/fast-facts"],"source_checked":"2026-09-10","warnings":["Operator-confirmed facts and scope; eligibility is not independently verified.","Worksheet only, not advice, an assessment or a lodgment. Obtain human review."]}
+{"ok":true,"engine":"australian-tax-calculators","engine_version":"2.3.4","calculation":"gst","period":"2025-26","amounts":{"gst":"100.00","exclusive":"1000.00","inclusive":"1100.00"},"rates":{"gst_rate":"0.10"},"scope":"One ordinary taxable supply at 10%, already classified by the operator. Excludes mixed supplies, exemptions, margin schemes, adjustments, tax invoice rounding across line items, input-credit entitlement and BAS preparation.","sources":["https://smallbusiness.taxsuperandyou.gov.au/goods-and-services-tax/fast-facts"],"source_checked":"2026-09-10","warnings":["Operator-confirmed facts and scope; eligibility is not independently verified.","Worksheet only, not advice, an assessment or a lodgment. Obtain human review."]}
 ```
 
 Amounts come back as quoted decimal strings rather than numbers, so an amount
@@ -138,7 +138,9 @@ Each command takes the original function's keyword arguments, in this order, as
 one JSON object. For amounts and ratios, pass a string of ASCII digits with an
 optional leading minus sign and optional decimal point followed by digits,
 such as `"1000.00"` or `"-0.50"`. Surrounding whitespace is allowed. Expand
-exponents and remove digit separators before sending a value. Flags are JSON
+exponents and remove digit separators before sending a value. An amount is
+worked to at least 28 digits before it is rounded to the cent, so a share, rate
+or life with dozens of decimal places may not round exactly. Flags are JSON
 booleans and counts, ages, days, quarters and scales are JSON integers.
 `australian-tax-calculators --api-help` lists the commands.
 
@@ -363,7 +365,9 @@ Medicare Levy Act 1986, the A New Tax System (Medicare Levy Surcharge—Fringe
 Benefits) Act 1999 or the A New Tax System (Goods and Services Tax) Act 1999
 (GST Act), or of the Income Tax Assessment (1936 Act) Regulation 2015
 or Regulations 2025 for the seniors and pensioners tax offset. `working` is the
-formula, the same formula on the values it used and its unrounded result. Each
+formula, the same formula on the values it used and its unrounded result. A
+number that does not end within 40 digits is printed to 40 and carried at 120.
+Each
 name in a formula is an input, a rate in `result.rates` or an earlier step,
 whose unrounded result it carries; `x` multiplies, `/` divides, `+` and `-` add
 and subtract, brackets group, `min` takes the lower, `max` the higher, `cents`
@@ -375,8 +379,8 @@ reductions are worked times family income and divided by it once, so the
 working carries `x family_income` and `/ family_income`. `value` is the amount, the
 result rounded half up to cents. The worksheet records each step beside its
 arithmetic and renders its amounts from the steps, so a step cannot differ from
-its amount; `tests/derivation.rs` recomputes every amount from its working
-alone. A refused input gets the
+its amount; `tests/derivation.rs` recomputes every amount from the steps and the
+input, carrying a cut number at full length. A refused input gets the
 command's own refusal, any other command is refused as
 `derivation.unsupported`, and a key other than `command` and `input` as
 `input.field_unknown`. `payg-gross-up` is not derived: its gross pay is the one
@@ -2870,7 +2874,9 @@ label C, so give `commissioner_determination` only once the Commissioner has
 determined.
 
 Amounts are worked exactly and shown to the cent; the return's whole-dollar
-figures are not worked out. Consolidated groups, entities that cease to be
+figures are not worked out. Balances are worked before rounding, so a balance,
+including the closing balance, can differ by 1 cent from the rounded figures it
+follows from. Consolidated groups, entities that cease to be
 franking entities, New Zealand franking companies, pooled development funds,
 friendly societies, life insurance companies, exempting entities, late
 balancers, diverted profits tax and earlier non-resident years are outside it.
@@ -3101,6 +3107,21 @@ Queensland adds the mental health levy, 0.25% of its share above $10 million
 and another 0.5% above $100 million. Each surcharge or levy is its own step,
 and `total` adds every amount to the cent. With no wages every step is nil.
 
+Victoria's, Queensland's and South Australia's Acts disregard the cents of an
+amount in a formula, so those worksheets drop them, never rounding up (Vic
+Sch 2 cl 23, Qld s 95, SA Sch 2 cl 21). The taxable wages and the interstate
+wages each lose their cents before a formula takes them: $2,000,000.99 counts
+as $2,000,000, and South Australian wages of $1,500,000.99 are taxed nothing.
+What a formula gives loses its cents too: Victoria's and Queensland's shared
+deduction and each surcharge or levy. A Queensland deduction that would be more
+than the taxable wages is those wages, cents and all. South Australia's deduction is part of
+the tax formula itself, so its own cents stay. The payroll tax keeps its cents
+in every jurisdiction. In Queensland it also counts the cents of the wages
+above the deduction, as the Act takes 1 from the other in words, not in a
+formula. Where the wages have cents, `whole_taxable_wages` and
+`whole_australian_wages` show what was dropped and cite the provision. The
+other 5 jurisdictions' Acts have no such rule, so their cents stay.
+
 It refuses a member of a group, whose threshold, rate and any surcharge or
 levy are tested on the group's wages and only one member claims the deduction,
 and an employer that paid wages for only part of the year, whose threshold
@@ -3152,7 +3173,14 @@ bodies corporate), an entity and a corporation whose traced voting interest
 and smaller groups into larger ones. The group is formed again without any
 excluded person and its links; an exclusion of a related body corporate of
 another member is refused (in Queensland, of one outside the excluded set). The group's deduction is `payroll_tax`'s deduction for
-2026-27 worked on the group's taxable and interstate wages. Only the
+2026-27 worked on the group's taxable and interstate wages. In Victoria,
+Queensland and South Australia each of those totals loses its cents once the
+members' wages are added (Vic Sch 2 cl 23, Qld s 95, SA Sch 2 cl 21):
+`taxable_wages`, `interstate_wages` and `australian_wages` show the wages as
+paid, and `whole_taxable_wages` and `whole_australian_wages` what is left where
+they had cents. The group deduction loses its cents in Victoria and Queensland
+too, except that a Queensland deduction that would be more than the group's
+taxable wages is those wages, cents and all. Only the
 designated group employer claims it; with none, no member does, except in
 Western Australia, where the Act gives it to the group. In Queensland a
 deduction above the employer's own wages is shared with the members in the
@@ -3162,8 +3190,10 @@ and refused when no order is stated; elsewhere such a case is refused.
 In every jurisdiction but Queensland and Western Australia a group with a
 designated group employer whose taxable and interstate wages are not more
 than the threshold has no member liable (`members_liable` is `false`; Vic, NSW,
-SA and NT Sch 1 cl 8, Tas Sch 1 cl 9, ACT Sch 1 s 1.8); with no designated
-group employer every member pays on its own wages. Above Tasmania's $2,000,000 top bracket threshold the
+SA and NT Sch 1 cl 8, Tas Sch 1 cl 9, ACT Sch 1 s 1.8). That test takes the
+wages as paid, but in South Australia no member is liable until they are over
+the threshold in whole dollars, as cl 9(4) and (5) set no rate before then. With
+no designated group employer every member pays on its own wages. Above Tasmania's $2,000,000 top bracket threshold the
 designated group employer also deducts that threshold's share from its wages
 taxed at the higher rate (`top_bracket_deduction`, Sch 1 cl 9B(2)), refused
 when its wages are less. A Northern Territory group above its threshold with a
@@ -3192,7 +3222,8 @@ worked). It takes:
 
 - `jurisdiction` and `month` (`2026-07` to `2027-06`);
 - `taxable_wages` and `interstate_wages` paid or payable in the month;
-- `estimated_taxable_wages` (more than nil) and `estimated_interstate_wages`,
+- `estimated_taxable_wages` (more than nil; at least $1 in Victoria, Queensland
+  and South Australia) and `estimated_interstate_wages`,
   the employer's estimates for the year;
 - `group_member` and `employed_all_year`, flags that must be `false` and
   `true`;
@@ -3217,12 +3248,23 @@ worked). It takes:
 | ACT | $145,833.33, shared by the estimate with interstate wages (Sch 2 ss 2.3 and 2.4; DI2026-151 s 5(b)) | DI2026-151 Table 2 by the month's total wages: 6.75% to 8.75% |
 | Northern Territory | The stated amount, at most $2,500,000 / 12 (Sch 2 cll 6 and 7) | 5.5% (s 7A(1)) |
 
+In Victoria, Queensland and South Australia the month's taxable wages and the
+year's estimates lose their cents before a formula takes them, and so does
+what each formula gives: the deduction, each surcharge or levy and
+Queensland's levy thresholds (Vic Sch 2 cl 23, Qld s 95, SA Sch 2 cl 21). A
+stated amount loses its cents where a formula takes it, which Queensland's
+stated deduction is not; Victoria's is compared with its cap (Sch 2 cl 6(4))
+once each has lost its cents. A Victorian surcharge that its formula puts less
+than $1 below nil is nil. The payroll tax keeps its cents, and in Queensland
+counts those of the wages above the deduction (s 20(1)). A
+`whole_` step shows each wage or estimate that had cents.
+
 Refused: a member of a group, an employer paying wages for only part of the
 year, June in Queensland (its last periodic return period, worked by the
 annual return) and in New South Wales (incorporated into the annual return),
 a Queensland regional employer, a New South Wales or Tasmanian employer with
 interstate wages (Sch 2 cl 3 of each Act annualises only the taxable wages), a Victorian month whose
-cl 4(4) surcharge formula gives less than nil, a Western Australian
+cl 4(4) surcharge formula gives $1 or more below nil, a Western Australian
 nomination above the month's wages (s 15 does not say how a negative
 difference is treated), an ACT month whose total wages Table 2 gives no rate
 for, a stated deduction above its Act's cap, and a Northern Territory month

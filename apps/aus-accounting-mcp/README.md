@@ -57,7 +57,7 @@ The listing identifies the distribution; it does not prove a client's installed 
 Requires 64-bit Python 3.14+ and [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uvx --from 'aus-accounting-mcp==0.17.2' aus-accounting-mcp
+uvx aus-accounting-mcp@0.17.2
 ```
 
 This selects the [0.17.2 release](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v0.17.2).
@@ -128,21 +128,18 @@ Copy Config File Path names):
   "mcpServers": {
     "aus-accounting": {
       "command": "uvx",
-      "args": [
-        "--from", "aus-accounting-mcp==0.17.2",
-        "aus-accounting-mcp"
-      ]
+      "args": ["aus-accounting-mcp@0.17.2"]
     }
   }
 }
 ```
 
-[Add to Cursor](https://cursor.com/en/install-mcp?name=aus-accounting&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJhdXMtYWNjb3VudGluZy1tY3A9PTAuMTcuMiIsImF1cy1hY2NvdW50aW5nLW1jcCJdfQ==),
+[Add to Cursor](https://cursor.com/en/install-mcp?name=aus-accounting&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJhdXMtYWNjb3VudGluZy1tY3BAMC4xNy4yIl19),
 or from a terminal:
 
 ```bash
-claude mcp add --scope user aus-accounting -- uvx --from 'aus-accounting-mcp==0.17.2' aus-accounting-mcp
-codex mcp add aus-accounting -- uvx --from 'aus-accounting-mcp==0.17.2' aus-accounting-mcp
+claude mcp add --scope user aus-accounting -- uvx aus-accounting-mcp@0.17.2
+codex mcp add aus-accounting -- uvx aus-accounting-mcp@0.17.2
 ```
 
 The [client setup guide](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/docs/REFERENCE.md#client-setup)

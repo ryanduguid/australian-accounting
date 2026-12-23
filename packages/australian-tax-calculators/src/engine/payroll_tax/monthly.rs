@@ -11,11 +11,14 @@
 //! 2026; the Payroll Tax Act 2007 (NSW) was read at AustLII (consolidation as
 //! at 22 October 2026) on 27 November 2026, as legislation.nsw.gov.au served a
 //! Cloudflare challenge. docs/calculation-evidence.md#payroll-tax-monthly
-//! lists the versions.
+//! lists the versions. Victoria's, Queensland's and South Australia's formulas
+//! take and give whole dollars (`super::whole_dollars`).
 
 use serde_json::Value;
 
-use super::{TAS_HIGHER, TAS_LOWER, Worked, totalled};
+use super::{
+    TAS_HIGHER, TAS_LOWER, Worked, cents_clause, floor, in_formula, name_whole, totalled, whole,
+};
 use crate::decimal::Decimal;
 use crate::engine::trade_in::when;
 use crate::engine::{
@@ -52,8 +55,12 @@ pub struct PayrollTaxMonthlyArgs<'a> {
 /// One month's facts: the month's taxable (`tw`) and interstate (`iw`)
 /// wages, the year's estimated taxable (`etw`) and interstate (`eiw`) wages,
 /// the days in the month, any stated deduction and, in Queensland, any
-/// determined primary and additional periodic thresholds.
+/// determined primary and additional periodic thresholds. `tw`, `etw` and
+/// `eiw` are as the Act's formulas take them; `taxed` is the wages the rate
+/// applies to, and `paid` the estimated taxable and interstate wages as stated.
 struct Month {
+    taxed: Decimal,
+    paid: Decimal,
     tw: Decimal,
     iw: Decimal,
     etw: Decimal,
@@ -87,8 +94,8 @@ fn taxed(
     deduction: Step,
     (authority, applied): (&'static str, &Decimal),
 ) -> Result<Vec<Step>> {
-    let rest = py_max(int(0), m.tw.sub(&deduction.value)?)?;
-    let operands = [&m.tw, &deduction.value];
+    let rest = py_max(int(0), m.taxed.sub(&deduction.value)?)?;
+    let operands = [&m.taxed, &deduction.value];
     let taxable = step(
         "taxable_amount",
         TAXABLE,
@@ -268,10 +275,10 @@ fn facts(args: &PayrollTaxMonthlyArgs, place: &str, days: i64) -> Result<Month> 
     ]
     .map(money);
     let [tw, iw, etw, eiw] = [tw?, iw?, etw?, eiw?];
-    if etw.is_zero() {
+    if in_formula(place, &etw)?.is_zero() {
         return refuse(
             "payroll_tax_monthly.estimate_invalid",
-            "estimated_taxable_wages must be more than nil: each Act shares the deduction, or sets the rate, on the year's estimated wages.",
+            "estimated_taxable_wages must be more than nil, and in Victoria, Queensland and South Australia at least $1, as their formulas disregard cents: each Act shares the deduction, or sets the rate, on the year's estimated wages.",
         );
     }
     let (regional, previous) = flags(args, place, iw.is_zero())?;
@@ -283,6 +290,8 @@ fn facts(args: &PayrollTaxMonthlyArgs, place: &str, days: i64) -> Result<Month> 
     };
     let stated = stated(args, place == "nt" || wa_interstate, notified)?;
     Ok(Month {
+        taxed: tw.clone(),
+        paid: etw.add(&eiw)?,
         tw,
         iw,
         etw,
@@ -293,6 +302,59 @@ fn facts(args: &PayrollTaxMonthlyArgs, place: &str, days: i64) -> Result<Month> 
         regional,
         previous,
     })
+}
+
+/// Where the Act drops cents, takes them off the wages its formulas use, with
+/// a step for each amount that had any. Queensland's rate applies to the wages
+/// less the deduction outside a formula (s 20(1)(b)), so `taxed` keeps its
+/// cents there, and its formulas take the estimated taxable and interstate
+/// wages as 1 total (ss 17, 43C and 43D), whose cents are dropped once.
+fn drop_cents(place: &str, m: &mut Month) -> Result<Vec<Step>> {
+    let Some(clause) = cents_clause(place) else {
+        return Ok(Vec::new());
+    };
+    let interstate = if place == "qld" {
+        let total = "floor(estimated_taxable_wages + estimated_interstate_wages)";
+        step(
+            "whole_estimated_interstate_wages",
+            clause,
+            &format!("{total} - floor(estimated_taxable_wages)"),
+            &[&m.etw, &m.eiw, &m.etw],
+            floor(&m.paid)?.sub(&floor(&m.etw)?)?,
+        )
+    } else {
+        whole(step(
+            "whole_estimated_interstate_wages",
+            clause,
+            "estimated_interstate_wages",
+            &[&m.eiw],
+            m.eiw.clone(),
+        ))?
+    };
+    let dropped = |id: &'static str, name: &str, amount: &Decimal| {
+        whole(step(id, clause, name, &[amount], amount.clone()))
+    };
+    let taxable = dropped("whole_taxable_wages", "taxable_wages", &m.tw)?;
+    let estimated = dropped(
+        "whole_estimated_taxable_wages",
+        "estimated_taxable_wages",
+        &m.etw,
+    )?;
+    let mut steps = Vec::new();
+    for (amount, s) in [
+        (&mut m.tw, taxable),
+        (&mut m.etw, estimated),
+        (&mut m.eiw, interstate),
+    ] {
+        if !s.value.equals(amount)? {
+            *amount = s.value.clone();
+            steps.push(s);
+        }
+    }
+    if place != "qld" {
+        m.taxed = m.tw.clone();
+    }
+    Ok(steps)
 }
 
 const TAS_YEAR: &str = "Payroll Tax Act 2008 (Tas) Sch 2 cl 3(b): the year's taxable wages are taken to be the month's multiplied by the days in the financial year (365 in 2026-27) over the days the return relates to, and cl 3(a): wages are taken to be paid all year";
@@ -414,8 +476,9 @@ pub fn payroll_tax_monthly(args: &PayrollTaxMonthlyArgs) -> Result<Value> {
     let place = place(args.jurisdiction.text())?;
     let (number, days) = month_days(args.month.text())?;
     refuse_unsupported(args, place, number)?;
-    let m = facts(args, place, days)?;
-    let worked = precise(|| {
+    let mut m = facts(args, place, days)?;
+    let mut steps = drop_cents(place, &mut m)?;
+    let mut worked = precise(|| {
         let worked = match place {
             "nsw" => nsw(&m),
             "vic" => vic(&m),
@@ -428,5 +491,7 @@ pub fn payroll_tax_monthly(args: &PayrollTaxMonthlyArgs) -> Result<Value> {
         }?;
         totalled(worked, MONTH_TOTAL)
     })?;
-    derived_result(KIND, &year, worked.steps, worked.rates)
+    name_whole(&mut worked.steps, &steps);
+    steps.extend(worked.steps);
+    derived_result(KIND, &year, steps, worked.rates)
 }

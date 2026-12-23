@@ -243,8 +243,9 @@ fn victoria_works_the_deduction_on_the_groups_wages() {
 }
 
 /// QRO, 'Payroll tax deductions': only the DGE claims, and an excess goes to
-/// a nominated member. $1,300,000 - $100,000 / 7 = $1,285,714.29; the DGE's
-/// $1,000,000 of wages leaves $285,714.29 for B (ss 45, 48(2)).
+/// a nominated member. $1,300,000 - $100,000 / 7 = $1,285,714.29, whose cents
+/// s 95 drops; the DGE's $1,000,000 of wages leaves $285,714 for B (ss 45,
+/// 48(2)).
 #[test]
 fn queensland_shares_the_excess_deduction_in_order() {
     let persons = wages(&[("A", "1000000.00"), ("B", "400000.00")]);
@@ -255,13 +256,13 @@ fn queensland_shares_the_excess_deduction_in_order() {
     );
     let v = with(v, "designated_group_employers", json!(["A"]));
     let shared = run(&with(v.clone(), "excess_deduction_order", json!(["B"])));
-    assert_eq!(amount(&shared, "group_deduction"), "1285714.29");
+    assert_eq!(amount(&shared, "group_deduction"), "1285714.00");
     assert_eq!(amount(&shared, "dge_deduction"), "1000000.00");
-    assert_eq!(amount(&shared, "excess_deduction"), "285714.29");
+    assert_eq!(amount(&shared, "excess_deduction"), "285714.00");
     assert_eq!(amount(&shared, "excess_unshared"), "0.00");
     assert_eq!(
         shared["excess_shares"],
-        json!([{"person": "B", "share": "285714.29"}])
+        json!([{"person": "B", "share": "285714.00"}])
     );
     // With no order stated the commissioner may determine one (s 47).
     assert_eq!(code(&v), "payroll_tax_group.excess_unnominated");
@@ -289,7 +290,7 @@ fn queensland_shares_the_excess_deduction_in_order() {
         capped["excess_shares"],
         json!([{"person": "B", "share": "200000.00"}])
     );
-    assert_eq!(amount(&capped, "excess_unshared"), "85714.29");
+    assert_eq!(amount(&capped, "excess_unshared"), "85714.00");
     let none = run(&with(v, "designated_group_employers", json!([])));
     assert_eq!(amount(&none, "group_deduction"), "0.00");
 }
@@ -428,7 +429,8 @@ fn tasmania_works_both_thresholds() {
 /// cl 8 and Payroll Tax Act 2011 (ACT) Sch 1 s 1.8, read on 30 November 2026:
 /// a group with a designated group employer whose taxable and interstate
 /// wages are not more than TA ($1,000,000, $1,500,000 and $1,750,000) has no
-/// member liable. A cent over, the group deduction applies again.
+/// member liable. A cent over, the group deduction applies again; in South
+/// Australia a dollar over, as cl 9(4) sets the rate on whole dollars.
 #[test]
 fn victoria_south_australia_and_the_act_free_a_group_under_its_threshold() {
     let dge = json!(["A"]);
@@ -457,7 +459,7 @@ fn victoria_south_australia_and_the_act_free_a_group_under_its_threshold() {
         let over = pair(place, a, b, "0", dge.clone());
         assert_eq!(code(&over), "payroll_tax_group.dge_wages_below_deduction");
     }
-    let over = run(&pair("sa", "1000000.01", "500000.00", "0", dge.clone()));
+    let over = run(&pair("sa", "1000001.00", "500000.00", "0", dge.clone()));
     assert_eq!(amount(&over, "group_deduction"), "600000.00");
     assert_eq!(over["members_liable"], true);
     // With no designated group employer each member pays on its own wages.
@@ -491,7 +493,7 @@ fn the_nil_clause_needs_every_members_interstate_wages() {
         "2000000.00",
         dge.clone(),
     ));
-    assert_eq!(amount(&stated, "group_deduction"), "310344.83");
+    assert_eq!(amount(&stated, "group_deduction"), "310344.00");
     assert_eq!(stated["members_liable"], true);
     let nil = run(&pair("vic", "500000.00", "400000.00", "0", dge.clone()));
     assert_eq!(nil["members_liable"], false);
@@ -540,7 +542,7 @@ fn interstate_wages_must_be_stated() {
             "600000.00",
             "300000.00",
             "Payroll Tax Act 1971 (Qld) s 33",
-            "98062.95",
+            "98062.00",
             Value::Null,
         ),
         (

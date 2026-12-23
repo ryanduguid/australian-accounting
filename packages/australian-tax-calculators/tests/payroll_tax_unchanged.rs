@@ -8,6 +8,9 @@
 //! other jurisdiction, and New South Wales's annual results, as main gave them
 //! at 4df634bb before the change. The engine version, scope, sources and
 //! reconciliation warning can differ.
+//! On 24 December 2026 the Victorian and Queensland amounts whose deductions or
+//! levy thresholds had cents were reworked without them (Payroll Tax Act 2007
+//! (Vic) Sch 2 cl 23, Payroll Tax Act 1971 (Qld) s 95).
 //! Every employer here is fabricated.
 use australian_tax_calculators::api;
 use serde_json::{Value, json};

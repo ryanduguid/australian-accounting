@@ -15,7 +15,7 @@
 use serde_json::{Map, Value, json};
 
 use super::{Arg, Result, d, flag, money, precise, refuse, result, scope, signed_money};
-use crate::decimal::{Calc, Decimal, Rounding};
+use crate::decimal::{Calc, Decimal};
 
 const KIND: &str = "impairment_test";
 const MOST_YEARS: usize = 50;
@@ -43,7 +43,7 @@ struct Asset {
 }
 
 fn cents(v: &Decimal) -> Calc<Decimal> {
-    v.quantize(-2, Rounding::HalfUp)
+    super::cents(v.clone())
 }
 
 fn text_amount(v: Option<&Value>, signed: bool) -> Option<Decimal> {

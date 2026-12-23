@@ -521,3 +521,15 @@ fn a_log_book_and_diary_must_be_well_formed() {
         "total_kilometres must be above 0 (s 28-90(3))."
     );
 }
+
+/// 199 of the log book's 1,168 km recurs, but on 5,694 km it is 970.125 km.
+#[test]
+fn a_half_after_a_recurring_log_book_share_rounds_up() {
+    let mut book = log(84);
+    book["odometer_end"] = json!("11168");
+    book["journeys"] = json!([book["journeys"][0].clone()]);
+    book["journeys"][0]["odometer_end"] = json!("10299");
+    let mut claim = from_log(book);
+    claim["total_kilometres"] = json!("5694");
+    assert_eq!(amount(&run(&claim), "business_kilometres"), "970.13");
+}

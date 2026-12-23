@@ -401,3 +401,21 @@ fn losses_and_tax_below_nil_are_refused() {
     assert_eq!(field(&r, 0, "closing_balance"), "0.00");
     assert_eq!(r["amounts"]["closing_balances"], "0.00");
 }
+
+/// 2 accounts alike share $16,844.47 as $8,422.235 each, though each weighted
+/// balance recurs.
+#[test]
+fn a_half_cent_share_rounds_up() {
+    let account = |label: &str| {
+        json!({"label": label, "kind": "accumulation", "opening_balance": "35000.00",
+               "transactions": [tx("2025-07-31", "non_concessional_contribution", "20000.00")]})
+    };
+    let r = run(&input(
+        json!([account("A"), account("B")]),
+        "16844.47",
+        "0.00",
+    ));
+    assert_eq!(field(&r, 0, "weighted_balance"), "53356.16");
+    assert_eq!(field(&r, 0, "earnings"), "8422.24");
+    assert_eq!(field(&r, 1, "earnings"), "8422.23");
+}
