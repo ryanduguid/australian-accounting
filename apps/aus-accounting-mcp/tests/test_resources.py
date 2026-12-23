@@ -191,7 +191,7 @@ def test_component_versions_resource_preserves_identity_and_published_pins() -> 
     for engine in record["engines"]:
         if engine["distribution"] == tax.CALCULATORS:
             assert engine["version"] == "2.3.0"  # Published executable pin.
-            assert not any(pin.startswith(tax.CALCULATORS) for pin in requirements)
+            assert any(pin.startswith(f"{tax.CALCULATORS}<") for pin in requirements)
         else:
             assert f"{engine['distribution']}=={engine['version']}" in requirements
 

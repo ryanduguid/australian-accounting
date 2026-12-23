@@ -58,6 +58,11 @@ Release and compatibility references: [CI](https://github.com/ryanduguid/austral
 
 ## Client setup
 
+Server 0.17.0 does not install the tax calculators, so the commands in this section start
+it without the tax worksheets. Use the command under
+[Install](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/README.md#install)
+to include them. Later releases install them on x86-64 Windows and Linux.
+
 **Standard config** works with hosts that run a local stdio MCP server:
 
 ```json

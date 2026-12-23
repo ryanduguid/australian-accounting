@@ -31,7 +31,11 @@ lodgment-calendar = { workspace = true }
 # Rust crates outside the workspace. Until the MCP server links them directly,
 # it takes each engine's last Python release from PyPI (0.3.2, 0.2.2 and
 # 0.2.3), whose engine code the crates' parity corpora pin. It runs the
-# australian-tax-calculators executable instead of a Python release.
+# australian-tax-calculators executable instead of a Python release. The
+# workspace leaves that executable's PyPI wheel out, so the suite runs the one
+# built from this checkout; the application's own lock and published wheel keep it.
+[tool.uv]
+exclude-dependencies = ["australian-tax-calculators"]
 
 # The shared toolchain for running every component's checks from one
 # environment. Components keep their own `dev` extras, which remain the

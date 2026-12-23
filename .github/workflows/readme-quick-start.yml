@@ -2,10 +2,12 @@ name: readme-quick-start
 
 # Follows README.md's "Try one contribution" as a reader would: download the
 # linked synthetic CSV, then run the README's uvx command in an empty directory
-# outside the checkout. The weekly run catches a moved CSV or a pinned release
-# that no longer behaves as the README says, which no README change would show.
+# outside the checkout. The server job runs the README's MCP server command, and a
+# wheel built from this checkout, to one tax worksheet over stdio. The weekly run
+# catches a moved CSV or a pinned release that no longer behaves as the README
+# says, which no README change would show.
 # Every pull request runs the workflow so readme-quick-start-gates always
-# reports; the changes job skips trial when none of its paths changed.
+# reports; the changes job skips the others when none of its paths changed.
 
 on:
   workflow_dispatch:
@@ -17,6 +19,9 @@ on:
     paths:
       - "README.md"
       - ".github/workflows/readme-quick-start.yml"
+      - ".github/ci/test_server_command.py"
+      - "apps/aus-accounting-mcp/pyproject.toml"
+      - "apps/aus-accounting-mcp/aus_accounting_mcp/adapters/tax.py"
   pull_request:
 
 permissions:
@@ -50,10 +55,13 @@ jobs:
         run: cargo build --locked --quiet
       - id: select
         env:
-          # The former pull_request trigger paths.
+          # The former pull_request trigger paths, then what the server job runs.
           CI_PATHS: |
             README.md
             .github/workflows/readme-quick-start.yml
+            .github/ci/test_server_command.py
+            apps/aus-accounting-mcp/pyproject.toml
+            apps/aus-accounting-mcp/aus_accounting_mcp/adapters/tax.py
         run: tools/ci-tools/target/debug/ci-tools app-ci select readme-quick-start >> "$GITHUB_OUTPUT"
 
   trial:
@@ -110,8 +118,36 @@ jobs:
           test "$status" -eq 2
           grep -Eq "(^|[[:space:]])${verdict}: 1([[:space:]]|$)" unconfirmed.out
 
+  server:
+    needs: changes
+    if: needs.changes.result == 'success' && needs.changes.outputs.run == 'true'
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # PyPI has calculators wheels for the first 2 only.
+        os: [ubuntu-latest, windows-latest, macos-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          # uv 0.13.5's --python-platform gives Windows the wrong platform_machine.
+          version: "0.14.0"
+          enable-cache: false
+      - name: Complete one worksheet with the README's server command
+        working-directory: .github/ci
+        run: python -m unittest -v test_server_command.py
+
   readme-quick-start-gates:
-    needs: [changes, trial]
+    needs: [changes, server, trial]
     if: always()
     permissions:
       contents: read

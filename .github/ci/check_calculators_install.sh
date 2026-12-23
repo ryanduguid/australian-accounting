@@ -7,8 +7,8 @@
 # fresh home with no GitHub sign-in: it must install an executable that
 # answers --version with the tag's version. Then runs it twice more with a
 # curl that alters one download, the archive or its SHA256SUMS digest, as a
-# tampered mirror would: each must refuse and install nothing. The MCP README
-# must give the same command.
+# tampered mirror would: each must refuse and install nothing. The MCP
+# CONTRIBUTING.md must give the same command.
 #
 # usage: bash .github/ci/check_calculators_install.sh
 set -euo pipefail
@@ -22,8 +22,8 @@ pattern="^curl --proto '=https' --tlsv1\.2 -fsSL https://raw\.githubusercontent\
 command=$(grep -E "$pattern" "$readme") \
   || { echo "$readme gives no install command pinned to release-policy $pin" >&2; exit 1; }
 [ "$(printf '%s\n' "$command" | wc -l)" -eq 1 ] || { echo "$readme gives more than one install command" >&2; exit 1; }
-grep -qxF -- "$command" apps/aus-accounting-mcp/README.md \
-  || { echo "apps/aus-accounting-mcp/README.md does not give $readme's install command" >&2; exit 1; }
+grep -qxF -- "$command" apps/aus-accounting-mcp/CONTRIBUTING.md \
+  || { echo "apps/aus-accounting-mcp/CONTRIBUTING.md does not give $readme's install command" >&2; exit 1; }
 version=$(printf '%s\n' "$command" | sed -E 's|.* australian-tax-calculators/v([0-9.]+) .*|\1|')
 
 work=$(mktemp -d)
