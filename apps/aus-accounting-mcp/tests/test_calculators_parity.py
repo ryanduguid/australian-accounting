@@ -37,9 +37,10 @@ from mcp.server.mcpserver.exceptions import ToolError
 from aus_accounting_mcp import freshness, resources
 from aus_accounting_mcp.adapters import tax
 from aus_accounting_mcp.server import mcp
+from calculators_version import EXPECTED
 
 _TEXT = (Path(__file__).parent / "calculators_0_2_0_oracle.json").read_text(encoding="utf-8")
-ORACLE = json.loads(_TEXT.replace("<calculators version>", tax.CALCULATORS_VERSION))
+ORACLE = json.loads(_TEXT.replace("<calculators version>", EXPECTED))
 CALLS = ORACLE["calculate_tax_worksheet"]
 # Result metadata a kind may change, as the changelog records.
 METADATA = {"sources", "source_checked"}

@@ -6,24 +6,25 @@
 //! borrower tests for a First Home Guarantee or Family Home Guarantee under
 //! the Housing Australia Investment Mandate Direction 2018 Part 5, as
 //! compiled on 7 February 2026 (compilation 20, the text from 1 October 2025)
-//! and 18 July 2026 (compilation 22, the text from 1 July 2026), read on
-//! 26 November 2026: ss 4A, 29C, 29D and 29F, with the application rules in
-//! ss 44 and 46 (a guarantee is issued on the day Housing Australia approves
-//! it). The capital city and regional centre the property is in, and the
-//! borrower's eligibility, are stated facts.
+//! and 28 November 2026 (compilation 24, the same text from 1 July 2026), read
+//! again on 23 December 2026: ss 4A, 29C, 29D and 29F, with the application
+//! rules in ss 44 and 46 (a guarantee is issued on the day Housing
+//! Australia approves it). The capital city and regional centre the property
+//! is in, and the borrower's eligibility, are stated facts.
 
 use serde_json::{Value, json};
 
 use super::help_to_buy::Test;
 use super::stated;
-use super::{Arg, Result, int, money, refuse, result, scope};
-use crate::dates;
+use super::{Arg, Result, date_in_year, int, money, refuse, result, scope, warn_after_read};
 use crate::decimal::{Decimal, Rounding};
 
 const KIND: &str = "home_guarantee";
 const FIRST: &str = "2025-10-01";
 const SPLIT: &str = "2026-07-01";
-const LAST: &str = "2026-11-26";
+/// The page a change to the caps or the ratio band would show on.
+const PAGE: &str =
+    "the latest compilation of the Housing Australia Investment Mandate Direction 2018";
 
 /// Section 29F(1) price caps: (code, area, cap from 1 October 2025, cap from
 /// 1 July 2026), 0 where the area is not an item on that day.
@@ -96,7 +97,7 @@ const FIRST_FACTS: [(&str, &str); 2] = [
 const FAMILY_FACTS: [(&str, &str); 4] = [
     (
         "single_with_dependant",
-        "the borrower is single and a parent or legal guardian of at least one dependent child (s 29D(3)(d), (e), (3A)(e), (f))",
+        "the borrower is single, a parent or legal guardian of at least one dependent child (s 29D(3)(d), (e), (3A)(e), (f)) and will be the only registered owner of the property (s 29C(2B)(a))",
     ),
     (
         "property_interest_allowed",
@@ -144,20 +145,13 @@ pub struct HomeGuaranteeArgs<'a> {
 }
 
 fn issue_date(given: &Arg, year: &str) -> Result<String> {
-    let start: i64 = year[..4].parse().unwrap_or_default();
-    let (first, last) = (format!("{start}-07-01"), format!("{}-06-30", start + 1));
-    match given.text().filter(|t| dates::parse(t).is_some()) {
-        Some(t) if first.as_str() <= t && t <= last.as_str() => {
-            if (FIRST..=LAST).contains(&t) {
-                Ok(t.to_owned())
-            } else {
-                refuse(
-                    "home_guarantee.date_uncovered",
-                    "Not computed: issue_date must be from 1 October 2025, when the current caps began, to 26 November 2026, the day they were read.",
-                )
-            }
-        }
-        _ => refuse(
+    match date_in_year(given, year) {
+        Some(t) if t >= FIRST => Ok(t.to_owned()),
+        Some(_) => refuse(
+            "home_guarantee.date_uncovered",
+            "Not computed: issue_date must be from 1 October 2025, when the current caps began.",
+        ),
+        None => refuse(
             "home_guarantee.date_invalid",
             format!("issue_date must be a YYYY-MM-DD date in {year}."),
         ),
@@ -275,16 +269,17 @@ pub fn home_guarantee(args: &HomeGuaranteeArgs) -> Result<Value> {
     out["stream"] = json!(if family { "family_home" } else { "first_home" });
     out["area"] = json!(name);
     out["area_code"] = json!(code);
-    out["issue_date"] = json!(date);
+    out["issue_date"] = json!(&date);
     out["loan_to_value_ratio"] = json!(lvr.quantize(-2, Rounding::HalfUp)?.to_string());
     super::help_to_buy::set_conditions(&mut out, &tests);
+    warn_after_read(&mut out, KIND, &date, PAGE);
     Ok(out)
 }
 
 fn conditions(family: bool, borrowers: i64, within: bool, in_band: bool) -> Vec<Test> {
     let (borrower_rule, ratio_rule) = if family {
         (
-            "s 29C(2B)(a): a single borrower",
+            "s 29C(2B)(a): a single borrower, who will be the only registered owner of the property",
             "s 29C(2B)(c): a loan-to-value ratio above 80% and no more than 98%",
         )
     } else {

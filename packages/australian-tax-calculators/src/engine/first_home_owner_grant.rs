@@ -4,23 +4,28 @@
 
 //! `first_home_owner_grant`: the first home owner grant in one of the 8
 //! states and territories for a new home bought or built under a contract
-//! made from 1 July 2025 to 22 November 2026, as the site's grant page
+//! made from 1 July 2025 to 30 June 2027, as the site's grant page
 //! (ryanduguid.github.io `assets/first-home-owner-grant.mjs`, 22 November
-//! 2026) works it, with each First Home Owner Grant Act read on 23 November
-//! 2026: Vic version 053 ss 13 and 18; Qld as at 22 October 2026 ss 5, 15 and
-//! 20; WA as at 22 October 2026 ss 14AC, 14AD and 19; SA version 4.12.2025 ss 7 and
-//! 18; Tas as at 9 October 2026 ss 18, 18L and 18M; NT as in force at 1 July
-//! 2026 ss 13, 18 and 56; ACT republication 37 s 18. The NSW Act could not be
-//! read that day, so NSW rests on Revenue NSW's page. Where an Act differs
-//! from the page, the Act is followed: an NT established home bought from
-//! 1 July to 30 September 2025, and a Victorian, Western Australian or NT home
-//! bought for less than the grant. The eligibility facts are the operator's
-//! answers: the worksheet does not test them.
+//! 2026) works it, with each revenue office page and First Home Owner Grant
+//! Act read on 23 December 2026: NSW (the First Home Owner Grant and Shared
+//! Equity Act 2000) as current from 10 July 2026 ss 12, 13 to 13B and 18; Vic
+//! version 053 ss 13 and 18; Qld as at 22 October 2026 ss 5, 15 and 20; WA as
+//! at 22 October 2026 ss 14AC, 14AD and 19; SA version 4.12.2025 ss 7 and 18;
+//! Tas as at 14 October 2026 ss 18, 18L and 18M; NT as in force at 1 July 2026
+//! ss 13, 18 and 56; ACT republication 37 s 18. Where an Act differs from the
+//! page, the Act is followed: an NT established home bought from 1 July to
+//! 30 September 2025; a New South Wales, Victorian, Western Australian or NT
+//! home bought for less than the grant; and the value the New South Wales cap
+//! tests. The eligibility facts are the operator's answers: the worksheet does
+//! not test them.
 
 use serde_json::{Value, json};
 
 use super::stated;
-use super::{Arg, Result, flag, int, money, refuse, result, scope, whole_dollars};
+use super::{
+    Arg, Result, date_in_year, flag, int, money, refuse, result, scope, source_quotes,
+    warn_after_read, whole_dollars,
+};
 use crate::dates;
 use crate::decimal::Decimal;
 
@@ -29,14 +34,16 @@ mod schemes;
 use schemes::{Rule, SCHEMES, Scheme};
 
 const KIND: &str = "first_home_owner_grant";
-const FIRST: &str = "2025-07-01";
-const LAST: &str = "2026-11-22";
 const NEW_ONLY: &str = "the grant is for a new home only";
 const LESSER: &str = "the grant cannot be more than the consideration";
 
+/// The page a change to Western Australia's rules would show on: the fact
+/// sheet quoted is a fixed document.
+const WA_PAGE: &str = "Department of Treasury and Finance, 'About the first home owner grant'";
+
 /// The inputs taken only in some cases: Western Australia's location, the
-/// value Queensland and Western Australia test against their caps where it
-/// is not the consideration, and a home built's contract price.
+/// value New South Wales, Queensland and Western Australia test against their
+/// caps where it is not the consideration, and a home built's contract price.
 pub const FHOG_OPTIONAL: [&str; 3] = ["north_of_26th", "cap_value", "contract_price"];
 
 /// The 4 facts every grant needs, then the facts some transactions need.
@@ -133,28 +140,11 @@ fn home(given: &Arg) -> Result<Home> {
     }
 }
 
-/// The contract date, within `year` and the dates the rules were read for.
+/// The contract date, within `year`.
 fn contract_date(given: &Arg, year: &str) -> Result<String> {
-    let start: i64 = year[..4].parse().unwrap_or_default();
-    let within = |date: &str| {
-        date >= format!("{start}-07-01").as_str() && date <= format!("{}-06-30", start + 1).as_str()
-    };
-    match given.text() {
-        Some(date) if dates::parse(date).is_some() && within(date) => {
-            if (FIRST..=LAST).contains(&date) {
-                Ok(date.to_owned())
-            } else {
-                refuse(
-                    "first_home_owner_grant.date_uncovered",
-                    format!(
-                        "Not computed: choose a contract date from {} to {}, the day the grant rules were read.",
-                        long_date(FIRST),
-                        long_date(LAST)
-                    ),
-                )
-            }
-        }
-        _ => refuse(
+    match date_in_year(given, year) {
+        Some(date) => Ok(date.to_owned()),
+        None => refuse(
             "first_home_owner_grant.date_invalid",
             format!("contract_date must be a YYYY-MM-DD date in {year}."),
         ),
@@ -213,15 +203,17 @@ fn value(given: &Arg, name: &str) -> Result<Decimal> {
     Ok(dollars)
 }
 
-/// The value Queensland (s 5(7) and (8)) and Western Australia (s 14AC)
-/// test against the cap where it differs from the consideration: taken
-/// there and refused elsewhere.
+/// The value New South Wales (s 13B), Queensland (s 5(7) and (8)) and Western
+/// Australia (s 14AC) test against the cap where it differs from the
+/// consideration: taken there and refused elsewhere.
 fn cap_value(s: &Scheme, given: Option<&Arg>) -> Result<Option<Decimal>> {
     match given {
-        Some(given) if matches!(s.code, "qld" | "wa") => value(given, "cap_value").map(Some),
+        Some(given) if matches!(s.code, "nsw" | "qld" | "wa") => {
+            value(given, "cap_value").map(Some)
+        }
         Some(_) => refuse(
             "input.field_unknown",
-            "cap_value is an input only for Queensland and Western Australia",
+            "cap_value is an input only for New South Wales, Queensland and Western Australia",
         ),
         None => Ok(None),
     }
@@ -244,7 +236,7 @@ fn north(s: &Scheme, given: Option<&Arg>) -> Result<Option<bool>> {
 }
 
 /// A home built's contract price, the consideration for the building work
-/// (Qld schedule 'consideration' (b), WA s 14AB(b), Vic, SA and Tas
+/// (Qld schedule 'consideration' (b), WA s 14AB(b), NSW, Vic, SA and Tas
 /// s 13(7)(b), ACT s 13(6)(b), NT s 13(8)(b)): taken only for a home built,
 /// and never more than `total_value` or `cap_value`, which both include it.
 fn contract_price(
@@ -345,6 +337,9 @@ pub fn first_home_owner_grant(args: &FirstHomeOwnerGrantArgs) -> Result<Value> {
     let north = north(s, args.optional[0])?;
     let cap = cap_value(s, args.optional[1])?;
     let price = contract_price(house, (&dollars, cap.as_ref()), args.optional[2])?;
+    let unvalued = VALUED
+        .iter()
+        .find(|(code, _)| *code == s.code && cap.is_none());
     let tested = tested(s, house, (&dollars, price.as_ref()), cap)?;
     // Every scheme has a rule from 1 July 2025 or earlier.
     let r = s
@@ -360,21 +355,77 @@ pub fn first_home_owner_grant(args: &FirstHomeOwnerGrantArgs) -> Result<Value> {
         north,
         &stated,
     )?;
+    let unvalued = unvalued.filter(|_| !worked.grant.is_zero());
     let mut out = result(KIND, &year, vec![("grant", worked.grant)], Vec::new())?;
     out["jurisdiction"] = json!(s.name);
-    out["contract_date"] = json!(date);
+    out["contract_date"] = json!(&date);
     out["cap"] = json!(worked.cap);
     out["reason"] = json!(worked.reason);
     out["residence_requirement"] = json!(s.residence);
     out["rule"] = json!(r.authority);
+    if let Some((_, tested)) = unvalued {
+        warn_unvalued(&mut out, house, *tested, &worked.cap);
+    }
+    let page = match s.code {
+        "wa" => WA_PAGE,
+        code => source_quotes::page(KIND, code),
+    };
+    warn_after_read(&mut out, KIND, &date, page);
     Ok(out)
 }
 
+/// What the cap applies to, bought then built, in each Act that tests an
+/// unencumbered value: NSW s 13B, Qld s 5(6) to (8) and WA s 14AC. The other
+/// jurisdictions cap the consideration (Victoria) or have no cap.
+const VALUED: [(&str, [&str; 2]); 3] = [
+    (
+        "nsw",
+        [
+            "the greater of the price and the property's unencumbered value on the contract date (First Home Owner Grant and Shared Equity Act 2000 (NSW) s 13B(1)(a))",
+            "the building contract plus the greater of the land's price and its unencumbered value on the contract date (First Home Owner Grant and Shared Equity Act 2000 (NSW) s 13B(1)(b) and (2))",
+        ],
+    ),
+    (
+        "qld",
+        [
+            "the greater of the price and the unencumbered value of the home and land on the contract date (First Home Owner Grant and Other Home Owner Grants Act 2000 (Qld) s 5(6) and (7))",
+            "the building contract plus the land's unencumbered value on the contract date (First Home Owner Grant and Other Home Owner Grants Act 2000 (Qld) s 5(8))",
+        ],
+    ),
+    (
+        "wa",
+        [
+            "the greater of the price and the property's unencumbered value on the contract date (First Home Owner Grant Act 2000 (WA) s 14AC(2))",
+            "the building contract plus the greater of the land's price and its unencumbered value (First Home Owner Grant Act 2000 (WA) s 14AC(3) and (5))",
+        ],
+    ),
+];
+
+/// Warns that a grant was worked without the value [`VALUED`] tests against
+/// `cap`.
+fn warn_unvalued(out: &mut Value, house: Home, tested: [&str; 2], cap: &str) {
+    let (tested, what) = if house == Home::Built {
+        (tested[1], "total")
+    } else {
+        (tested[0], "value")
+    };
+    let limit = match cap.strip_prefix("up to ") {
+        Some(most) => format!("over {most}"),
+        None => format!("{} or more", cap.trim_start_matches("under ")),
+    };
+    let warnings = out["warnings"].as_array_mut().expect("warnings");
+    warnings.push(json!(format!(
+        "cap_value was not given, so the cap was tested on total_value alone. It applies to {tested}: no grant is payable if that {what} is {limit}."
+    )));
+}
+
 /// The value tested against the cap: for a home bought, the greater of the
-/// consideration and `cap_value` (Qld s 5(6) and (7), WA s 14AC(2)); for a
-/// home built, `cap_value` in place of the land and contract total (Qld
-/// s 5(8), WA s 14AC(3)), or in Victoria the contract price, the
-/// consideration s 13(1A) caps (s 13(7)(b)); otherwise `total_value`.
+/// consideration and `cap_value` (NSW s 13B(1)(a), Qld s 5(6) and (7), WA
+/// s 14AC(2)); for a home built, `cap_value` in place of the land and contract
+/// total (Qld s 5(8), WA s 14AC(3)), in New South Wales the greater of the 2,
+/// as the land counts at the greater of its price and value (s 13B(2)), or in
+/// Victoria the contract price, the consideration s 13(1A) caps (s 13(7)(b));
+/// otherwise `total_value`.
 fn tested(
     s: &Scheme,
     house: Home,
@@ -383,7 +434,7 @@ fn tested(
 ) -> Result<Decimal> {
     Ok(match (cap, price) {
         (_, Some(price)) if s.code == "vic" => price.clone(),
-        (Some(cap), _) if house == Home::Built || cap.gt(dollars)? => cap,
+        (Some(cap), _) if (house == Home::Built && s.code != "nsw") || cap.gt(dollars)? => cap,
         _ => dollars.clone(),
     })
 }
@@ -431,8 +482,8 @@ fn work(
     // The consideration: a home built's contract price, which without
     // `contract_price` is known only to be at least the amount.
     match price {
-        Some(price) => below_amount(s, (price, false), amount, &cap),
-        None => below_amount(s, (dollars, house == Home::Built), amount, &cap),
+        Some(price) => below_amount((price, false), amount, &cap),
+        None => below_amount((dollars, house == Home::Built), amount, &cap),
     }
 }
 
@@ -453,12 +504,7 @@ fn over_cap(s: &Scheme, house: Home, priced: bool, cap: &str) -> Result<Grant> {
 
 /// The pair is the consideration, or for a home built without its contract
 /// price the land and contract total, flagged true.
-fn below_amount(
-    s: &Scheme,
-    (dollars, unpriced): (&Decimal, bool),
-    amount: i64,
-    cap: &str,
-) -> Result<Grant> {
+fn below_amount((dollars, unpriced): (&Decimal, bool), amount: i64, cap: &str) -> Result<Grant> {
     if !dollars.lt(&int(amount))? {
         return Ok(grant(int(amount), cap, ""));
     }
@@ -468,16 +514,6 @@ fn below_amount(
             format!(
                 "Not computed: a total value below the {} grant cannot hold a building contract price of at least the grant.",
                 whole(amount)
-            ),
-        );
-    }
-    if !s.lesser {
-        return refuse(
-            "first_home_owner_grant.below_grant",
-            format!(
-                "Not computed: a value below the {} grant; the {} rule for that case was not confirmed.",
-                whole(amount),
-                s.name
             ),
         );
     }

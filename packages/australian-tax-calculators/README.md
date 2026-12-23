@@ -251,7 +251,7 @@ booleans and counts, ages, days, quarters and scales are JSON integers.
 | `prepayments` | `taxpayer`, `individual`, `business_expenditure`, `chose_82kzmd`, `expenditure`, `incurred`, `service_start`, `service_end`, `agreement_date`, `exclusion`, `tax_shelter`, `year`, `scope_confirmed`; see [Prepayments](#prepayments) |
 | `non-commercial-losses` | `activity`, `assessable_income`, `deductions`, `brought_forward`, `part_year`, `earlier_years`, `real_property_value`, `other_assets_value`, `taxable_income`, `business_losses`, `assessable_fhss_released_amount`, `reportable_fringe_benefits`, `reportable_super_contributions`, `total_net_investment_loss`, `net_exempt_income`, `year`, `scope_confirmed`; `assessable_income_estimate` for a part year and `other_income` for an excepted activity; see [Non-commercial losses](#non-commercial-losses) |
 | `minors-income` | `taxable_income`, `residency`, `under_18_on_30_june`, `excepted_person`, `excepted_income`, `trust_shares`, `other_assessable_income`, `deductions_exclusive`, `deductions_related`, `apportionable_deductions`, `special_income_component`, `year`, `scope_confirmed`; `full_time_occupation` or `dependent_on_relatives` for some grounds; see [Minors income](#minors-income) |
-| `first-home-owner-grant` | `jurisdiction`, `contract_date`, `home`, `total_value`, `facts`, `year`, `scope_confirmed`; in Western Australia, `north_of_26th`; in Queensland and Western Australia, optionally `cap_value`; for a home built, optionally `contract_price`; see [First home owner grant](#first-home-owner-grant) |
+| `first-home-owner-grant` | `jurisdiction`, `contract_date`, `home`, `total_value`, `facts`, `year`, `scope_confirmed`; in Western Australia, `north_of_26th`; in New South Wales, Queensland and Western Australia, optionally `cap_value`; for a home built, optionally `contract_price`; see [First home owner grant](#first-home-owner-grant) |
 | `help-to-buy` | `area`, `property`, `purchase_price`, `agreed_percentage`, `deposit`, `lender_valuation`, `applicants`, `taxable_income`, `application_date`, `facts`, `year`, `scope_confirmed`; see [Help to Buy](#help-to-buy) |
 | `help-to-buy-review` | `applicants`, `taxable_income`, `previous_taxable_income`, `share_percentage`, `property_value`, `capacity_to_repay`, `repayment_triggers_lmi`, `year`, `scope_confirmed`; see [Help to Buy](#help-to-buy) |
 | `home-guarantee` | `stream`, `area`, `issue_date`, `property_value`, `loan_amount`, `borrowers`, `facts`, `year`, `scope_confirmed`; see [Home Guarantee Scheme](#home-guarantee-scheme) |
@@ -483,19 +483,19 @@ DI2026-157).
 | CGT parcels | Contracts in 2025-26 and 2026-27, before Act No. 49 of 2026's changes; parcels of shares or units acquired after 21 September 1999 with established cost base elements; first in, first out or selected |
 | CGT cost base adjustments | Events from 1 July 2018 to 2026-27; G1, E4 and AMIT amounts as established, and the Coles (2018) and Endeavour (2021) demergers from their class rulings; parcels from 20 September 1985, unindexed, and no company parcel from before 22 September 1999 |
 | Trade-in | 2025-26 and 2026-27, at the car limits of $69,674 and $69,883; one depreciating asset traded in at arm's length for a replacement first held and used that year; established GST status, credits, allowance and price |
-| Foreign purchaser surcharge | Duty surcharges on transactions in 2026-27 and land tax surcharges for the 2026 land tax year in New South Wales and Victoria and 2026-27 elsewhere; established foreign status, use and values; no exemptions, refunds or FIRB fees |
+| Foreign purchaser surcharge | Duty surcharges on transactions in 2026-27 and land tax surcharges for the 2026 or 2027 land tax year in New South Wales and Victoria (the rates are the same) and 2026-27 elsewhere; established foreign status, use and values; no exemptions, refunds or FIRB fees |
 | DASP tax | Payments in 2025-26 to 2027-28; one departing Australia superannuation payment's established components, at the ordinary or working holiday maker rates; no excess untaxed roll-over amount |
 | Super benefit tax | Payments in 2020-21 to 2026-27; one superannuation lump sum from a complying plan to a member, a death benefits dependant or a non-dependant; the low rate cap only to 2023-24, as nobody is between preservation age and 60 from 1 July 2024; no income streams, roll-overs or Medicare levy |
 | Super withholding | Payments from 13 October 2020 to 30 June 2027 (2020-21 to 2026-27); Schedule 12 only: superannuation lump sums and roll-overs, not income streams |
 | Transfer duty | Transactions from 1 July 2026 to 30 June 2027 (2026-27), at the rates and concessions in force on 24 November 2026; an established dutiable value and, for a first home buyer, established eligibility; no other concession, exemption or surcharge |
 | Payroll tax | 2026-27; one employer outside a group that pays wages all year in one state or territory; established taxable and Australian wages and, in Victoria, regional status; before exemptions, rebates, discounts and caps |
-| Land tax | The 2026 land tax year in New South Wales and Victoria and 2026-27 in Queensland, Western Australia, South Australia, Tasmania and the ACT; one owner's established total taxable value after exemptions, trust or general rates, foreign or absentee status and surcharge value; no grouping, joint ownership or single holding assessments |
+| Land tax | The 2026 and 2027 land tax years in New South Wales and Victoria and 2026-27 in Queensland, Western Australia, South Australia, Tasmania and the ACT; one owner's established total taxable value after exemptions, trust or general rates, foreign or absentee status and surcharge value; no grouping, joint ownership or single holding assessments |
 | Workers compensation premium | 2026-27; one employer's policy in one scheme: a small employer in New South Wales, a new or small employer in Victoria, a policy commencing in 2026-27 in Queensland, ReturnToWorkSA's formula in South Australia and the insurer's rate elsewhere; established wages, rate and each scheme's facts; no group members in the 4 public schemes |
 | Motor vehicle duty | 2026-27, duty dates in the year; one passenger vehicle at an established dutiable value in whole dollars; before exemptions, concessions and refunds |
 | Insurance duty | 2026-27, contracts effected or renewed in the year; one general insurance premium in an established class, apportioned to the jurisdiction; before exemptions |
 | Business capital expenditure | 2020-21 to 2027-28, items incurred from 1 July 2020 under s 40-880 as amended by Act No 92 of 2020; each item's established capital nature, business, taxable purpose extent, start-up facts and exclusions |
-| Alcohol excise | 2022-23 to 2026-27, goods entered for home consumption from 1 July 2022 to 31 January 2027 at the Commissioner's 10 notices of substituted rates; established product, volume, strength, container, entry day and remission conditions other than the cap |
-| Victorian property taxes | The 2025 and 2026 tax years; vacant residential land tax on one established vacant parcel's capital improved value, the commercial and industrial property tax's earliest possible year (nil in both years) and windfall gains tax on one rezoning's established values; no exemptions, deferral or interest |
+| Alcohol excise | 2022-23 to 2026-27, goods entered for home consumption from 1 July 2022 to 31 January 2027 (draught beer to 30 June 2027) at the Commissioner's 10 notices of substituted rates; established product, volume, strength, container, entry day and remission conditions other than the cap |
+| Victorian property taxes | The 2025, 2026 and 2027 tax years; vacant residential land tax on one established vacant parcel's capital improved value, the commercial and industrial property tax's earliest possible year (nil in all 3 years) and windfall gains tax on one rezoning's established values; no exemptions, deferral or interest |
 | ASIC fees | 2026-27; ASIC's standard fee for a company registration, name reservation, annual review or business name, or the late fee for a due and received date the operator gives in 2026-27; no public holidays, waivers or refunds |
 | Wine equalisation tax | Dealings in 2023-24 to 2027-28, after the 1 July 2023 end of the transitional rebate rules; the rebate cap of $350,000 to 2025-26 and $400,000 from 2026-27; established dealings, quotes, rebate conditions and earlier claims |
 | FBT | Years ended 31 March 2026 and 2027; established type 1 and type 2 taxable values, ordinary employer |
@@ -552,8 +552,8 @@ DI2026-157).
 | PAYG instalments | 2025-26 and 2026-27; one quarterly instalment of a payer of 4 a year, by the T7 amount, a varied amount, T1 x T2 or a varied rate; no monthly, 2-a-year or annual instalments, multi-rate trustee or consolidated group; no GDP adjustment, GIC on a low variation or due date |
 | Minors income | 2024-25 to 2026-27; one individual's own return, full-year resident or prescribed non-resident; established excepted person facts, excepted income and trust share parts; basic income tax, no special income component or offsets |
 | PSI test | 2020-21 to 2026-27; one individual's PSI with the operator's answers to each test; no s 87-40 for an agent on 75% or more commission; a determination not decided |
-| Help to Buy | Applications dated 1 July 2025 to 26 November 2026 and reviews in 2025-26 and 2026-27; one arrangement for an existing dwelling or new home, with Housing Australia's judgements, the lender's valuation and the eligibility facts stated; no s 18 exception decided, no events other than the 5-yearly review |
-| Home Guarantee Scheme | Guarantees issued 1 October 2025 to 26 November 2026; First Home Guarantee and Family Home Guarantee only; the area, lender and borrower eligibility stated; no place count, lender's credit decision or Regional First Home Buyer or New Home Guarantee |
+| Help to Buy | Applications dated 5 December 2025 to 30 June 2027 and reviews in 2025-26 and 2026-27; one arrangement for an existing dwelling or new home, with Housing Australia's judgements, the lender's valuation and the eligibility facts stated; no s 18 exception decided, no events other than the 5-yearly review |
+| Home Guarantee Scheme | Guarantees issued 1 October 2025 to 30 June 2027; First Home Guarantee and Family Home Guarantee only; the area, lender and borrower eligibility stated; no place count, lender's credit decision or Regional First Home Buyer or New Home Guarantee |
 | Age pension | Each day from 20 September 2025 to 19 March 2027; Pension Rate Calculator A for a single person or both members of a pensioner couple, not blind, no transitional rate, no rent assistance, no work bonus, income stream or gifting rules applied to the stated figures |
 | Family tax benefit Part A | 2025-26 and 2026-27; a whole year's rate for a family with every child in its full care, no maintenance, rent assistance, newborn supplement or multiple birth allowance, and the immunisation and health check requirements met |
 | Family tax benefit Part B | 2025-26 and 2026-27; a whole year's rate for a family with every child in its full care, no parental leave pay, the general method (not clause 29A) and, for a youngest child of 16 to 18, senior secondary school |
@@ -1692,8 +1692,8 @@ are out of scope. See
 
 ## Victorian property taxes
 
-`vic-property-taxes` works out one of 3 Victorian taxes on land for the 2025 or
-2026 tax year, chosen by `tax`, on values the operator states:
+`vic-property-taxes` works out one of 3 Victorian taxes on land for the 2025,
+2026 or 2027 tax year, chosen by `tax`, on values the operator states:
 
 - `vacant_residential_land`: vacant residential land tax on one parcel's
   `capital_improved_value` (Land Tax Act 2005 (Vic) ss 19(1A), 34A, 35(3) and
@@ -1703,7 +1703,7 @@ are out of scope. See
   (`new_residential_concession`, from 2026: it needs an s 88EA exemption in a
   preceding year, and s 88EA began on 1 January 2025). Otherwise
   `liable_previous_tax_year` and `liable_tax_year_before` set 1%, 2% or 3%
-  (s 35(3), numbered (a) to (c) for 2025 and (b)(i) to (iii) for 2026).
+  (s 35(3), numbered (a) to (c) for 2025 and (b)(i) to (iii) from 2026).
 - `commercial_industrial`: the commercial and industrial property tax
   (Commercial and Industrial Property Tax Reform Act 2024 (Vic)). Land can be
   taxed from the year after its 10-year transition period ends; the period
@@ -1784,7 +1784,8 @@ Division 17 are the producer's to establish. See
 
 `alcohol-excise` works out the excise duty on beer, spirits and other
 excisable beverages manufactured in Australia and entered for home
-consumption from 1 July 2022 to 31 January 2027, one financial year a call,
+consumption from 1 July 2022 to 31 January 2027, or to 30 June 2027 for
+draught beer (subitems 1.2, 1.6 and 1.11), one financial year a call,
 with the remission for alcohol manufacturers and its yearly cap. Each line in
 `lines` has the `date` the goods are entered (the day of delivery under a
 periodic settlement permission, otherwise the day of payment), a `product`
@@ -1805,7 +1806,8 @@ litres of alcohol are truncated to one decimal place and whose duty is
 truncated to the cent, as the ATO's examples show. The rate is the one the
 Commissioner gave notice of under s 6A(9) for the day, held in
 [`data/alcohol-excise-rates.json`](data/alcohol-excise-rates.json) with each
-notice, including the draught beer freeze of s 6L.
+notice. Section 6L freezes the draught beer rates until August 2027, so those
+are held after the February 2027 indexation and the others are not.
 
 A line marked `remission` states that the manufacturer meets Excise
 Regulation 2015 Sch 1 cl 2(1) item 10's conditions other than the cap. The
@@ -1821,7 +1823,7 @@ amount as a refund of that duty (cl 2(2)). `net_duty` is the duty less it.
 It refuses wine (use `wine-equalisation-tax`), tobacco, fuel, the free spirit
 subitems 3.5 to 3.8, non-commercial liquor, imported goods, beverages of
 1.15% or less, a label that would change the subitem, and dates outside the
-year or after 31 January 2027. Licences, approvals, quotas, measurement under
+year or after 31 January 2027 other than for draught beer. Licences, approvals, quotas, measurement under
 the determinations, other remissions and refunds are the manufacturer's to
 establish. See
 [calculation evidence](docs/calculation-evidence.md#alcohol-excise).
@@ -2952,7 +2954,8 @@ does. It takes:
 
 - `jurisdiction`: `nsw`, `vic`, `qld`, `wa`, `sa`, `tas` or `act` (the
   Northern Territory has no land tax);
-- `year`: `2026` in New South Wales and Victoria, whose land tax year is the
+- `year`: `2026` or `2027` in New South Wales and Victoria, whose land tax
+  year is the
   calendar year, and `2026-27` elsewhere;
 - `taxable_value`: the total taxable value of the owner's land in whole
   dollars, after exemptions;
@@ -4741,8 +4744,10 @@ tells a donor whether a recipient is shown as a DGR; see
 
 `first_home_owner_grant` gives the first home owner grant in one of the 8
 states and territories for a new home bought or built under a contract made
-from 1 July 2025 to 22 November 2026, as the site's first home owner grant
-page works it, with each First Home Owner Grant Act read on 23 November 2026:
+from 1 July 2025 to 30 June 2027, as the site's first home owner grant
+page works it, with each revenue office page and First Home Owner Grant Act
+read on 23 December 2026 (a later contract date is calculated with a warning
+that names that day and the revenue office's page):
 
 1. the operator states the 4 eligibility facts every grant needs (each
    applicant a person aged 18 or over, a citizen or permanent resident among
@@ -4761,38 +4766,42 @@ page works it, with each First Home Owner Grant Act read on 23 November 2026:
    $750,000 south of the 26th parallel to 6 May 2026, $800,000 from 7 May
    2026, and $1,000,000 north; no cap in South Australia, Tasmania and the
    Northern Territory;
-5. the lesser of the consideration and the amount where the Act read says
-   so (all but New South Wales, whose Act could not be read that day).
+5. the lesser of the consideration and the amount, as each Act says.
 
 A home built's optional `contract_price` is its consideration, the total
 payable for the building work: below the amount, the grant is the contract
 price (in the Northern Territory, enter the amount actually paid, s 18(1)(a)),
-and in Victoria it is the value the $750,000 cap tests. A New South Wales
-contract price below $10,000 is refused, as its Act could not be read.
-It refuses a home built with neither `contract_price` nor the fact that its
-building contract price is at least the grant, a total value below the grant
-for a home built without `contract_price` or in New South Wales, a Victorian
-home built over $750,000 in total without `contract_price` (the Act caps the
-building work alone, s 13(1A) and (7)(b)), a Northern Territory or
-Tasmanian contract without its conditions, and a Western Australian home
-without its location. Owner-builders, substantially renovated homes,
-exemptions, the Commissioner's discretions and transfer duty are outside it.
-`total_value` is, for a home bought, the price: the consideration, which
+and in Victoria it is the value the $750,000 cap tests. It refuses a home built
+with neither `contract_price` nor the fact that its building contract price is
+at least the grant, a total value below the grant for a home built without
+`contract_price`, a Victorian home built over $750,000 in total without
+`contract_price` (the Act caps the building work alone, s 13(1A) and (7)(b)), a
+Northern Territory or Tasmanian contract without its conditions, and a Western
+Australian home without its location. Owner-builders, substantially renovated
+homes, exemptions, the Commissioner's discretions and transfer duty are outside
+it. `total_value` is, for a home bought, the price: the consideration, which
 limits the grant. For a home built it is the land and the building contract
-with its variations, but the consideration is the building contract alone
-(Qld schedule 'consideration' (b), WA s 14AB(b), Vic, SA and Tas s 13(7)(b),
-ACT s 13(6)(b), NT s 13(8)(b); the New South Wales Act could not be
-read); `contract_price` gives it, or `building_contract` states that it is at
-least the grant, so the land never limits a built home's grant.
+with its variations, but the consideration is the building contract alone (Qld
+schedule 'consideration' (b), WA s 14AB(b), NSW, Vic, SA and Tas s 13(7)(b),
+ACT s 13(6)(b), NT s 13(8)(b)); `contract_price` gives it, or
+`building_contract` states that it is at least the grant, so the land never
+limits a built home's grant.
+
 `total_value` is the value tested against the cap, except that in Victoria
-`contract_price` is, and in Queensland and
-Western Australia `cap_value` (at least `contract_price`) gives the value the Act tests where it differs:
-for a home bought, the unencumbered value of the home and land at the
-contract date, tested with the price (the greater of the 2; Qld s 5(6) and
-(7), WA s 14AC(2)); for a home built, the building contract plus the land's
-value, tested in place of `total_value` (Qld s 5(8), WA s 14AC(3)). A home
-bought for $20,000 and valued at $100,000 in Queensland gets $20,000.
-The tests hold it to the site page's 26 cases; see
+`contract_price` is, and in New South Wales, Queensland and Western Australia
+`cap_value` (at least `contract_price`) gives the value the Act tests where it
+differs. For a home bought that is the unencumbered value of the home and land
+at the contract date, tested with the price: the greater of the 2 counts (NSW
+s 13B(1)(a), Qld s 5(6) and (7), WA s 14AC(2)). For a home built it is the
+building contract plus the land's value, tested in place of `total_value` (Qld
+s 5(8), WA s 14AC(3)) or, in New South Wales, with it, as the land counts at
+the greater of its price and its unencumbered value (s 13B(1)(b) and (2)). A
+New South Wales home bought for $590,000 and valued at $650,000 gets nothing,
+and a Queensland home bought for $20,000 and valued at $100,000 gets $20,000. A
+grant worked in those 3 states without `cap_value` carries a warning.
+The tests hold it to the site page's 26 cases, except 2 the page refuses: a
+contract made after the day it read the rules, and a New South Wales home
+bought for less than the grant; see
 [calculation evidence](docs/calculation-evidence.md#first-home-owner-grant).
 
 ## Help to Buy
@@ -4818,12 +4827,14 @@ settlement (s 25(3) item 1): `share_percentage_if_increased` gives that
 percentage, which Housing Australia may adopt, and `share_percentage` the
 agreed one.
 
-`facts` must state every eligibility fact true: `citizen`,
-`financial_capacity` (Housing Australia's belief under s 20),
-`principal_residence`, `no_other_assistance`, `no_property_interest`,
-`costs_covered`, `sole_owners` and `participating_jurisdiction`. It refuses a
-deposit and contribution above the price and an `application_date` outside
-the year or after 26 November 2026, when the caps were read.
+`facts` must state every eligibility fact true: `citizen`, `financial_capacity`
+(Housing Australia's belief under s 20), `principal_residence`,
+`no_other_assistance`, `no_property_interest`, `costs_covered`, `sole_owners`
+and `participating_jurisdiction`. It refuses a deposit and contribution above
+the price and an `application_date` outside the year or before 5 December 2025,
+when applications opened. A date after 23 December 2026, when the caps and
+thresholds were last read, is calculated with a warning to check the Program
+Directions and Housing Australia's thresholds page.
 
 `help-to-buy-review` applies a 5-yearly review's income test (s 34: taxable
 income above the threshold for both `taxable_income`, the review year, and
@@ -4851,12 +4862,14 @@ Family Home Guarantee). `area` is one of the s 29F(1) items as for
 the one in force on `issue_date`, the day Housing Australia issues the
 guarantee (ss 44 and 46). `facts` must state each borrower fact true
 (`no_property_10_years` and `adult_citizen_or_resident` for a First Home
-Guarantee; `single_with_dependant`, `property_interest_allowed`,
+Guarantee; `single_with_dependant`, which includes that the borrower will be
+the only registered owner (s 29C(2B)(a)), `property_interest_allowed`,
 `no_relevant_interest` and `adult_citizen_or_resident` for a Family Home
 Guarantee) and each loan fact (`eligible_lender`, `owner_occupied`,
 `principal_and_interest`, `term_30_years`). It refuses an `issue_date` before
-1 October 2025 or after 26 November 2026, and, before 1 July 2026, a ratio of
-exactly 80% or the top, which 'between' did not settle. See
+1 October 2025 and, before 1 July 2026, a ratio of exactly 80% or the top,
+which 'between' did not settle. A date after 23 December 2026, when the caps
+were last read, is calculated with a warning to check the latest compilation. See
 [calculation evidence](docs/calculation-evidence.md#government-schemes).
 
 ## Age pension
@@ -4969,8 +4982,9 @@ Where pharmaceutical allowance is in the rate, a rate above nil is at least the
 allowance (Social Security (Administration) Act 1999 s 43(4) and (5)), and
 `rate_before_minimum` shows the rate it replaces. The rates are the Social
 Security Guide's and Services Australia's for each period from 1 July 2026 to
-19 March 2027, and it refuses dates outside them; pharmaceutical allowance,
-indexed on 1 January, is refused from 1 January 2027. The working credit is out
+19 March 2027, and it refuses dates outside them; pharmaceutical allowance is
+$7.00 a fortnight single and $3.50 partnered to 31 December 2026, and $7.20 and
+$3.60 from 1 January 2027. The working credit is out
 of scope and left out, as are rent assistance (see `rent-assistance`), the
 assets test, waiting periods, compensation, the exempt principal carer rate and
 a partner on a benefit or under 22. `facts` must state `qualified`,
@@ -7069,7 +7083,7 @@ Act 2012 s 25-5(5), items 1 to 14) the copy shows. It takes `abns`, 1 to 10,000
 ABNs read as `dgr-check` reads them, and `as_at`, the date of the check:
 
 ```json
-{"abns": ["50 169 561 394"], "as_at": "2026-11-24"}
+{"abns": ["50 169 561 394"], "as_at": "2026-12-23"}
 ```
 
 Each result gives `on_register_snapshot`. When true it adds `legal_name`,
@@ -7100,8 +7114,9 @@ To refresh it, download `datadotgov_main.csv` from the
 resource's last-modified time, and run the command in
 `examples/acnc_register.rs`'s comment from this directory. Then run `cargo
 test`: `tests/charity_check.rs` pins the copy's date, counts and digest, so it
-fails until they are updated with this section, `NOTICE` and the changelog. Do
-not commit the raw CSV.
+fails until they are updated with this section, `NOTICE`, the calculation
+evidence and the changelog. Do not commit the raw CSV. A release stops where
+the copy would stop answering within 14 days.
 
 ## Worksheet discovery
 

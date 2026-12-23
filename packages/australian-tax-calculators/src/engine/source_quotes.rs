@@ -68,6 +68,16 @@ fn select(kind: &str, pick: Option<(&str, &str)>) -> Vec<Value> {
         .collect()
 }
 
+/// The page the last passage of worksheet `kind` for jurisdiction `place` is
+/// quoted from: the revenue office's, which follows any Act.
+pub(super) fn page(kind: &str, place: &str) -> &'static str {
+    quotes()
+        .iter()
+        .rfind(|q| q["kind"] == kind && q["jurisdiction"] == place)
+        .and_then(|q| q["source"].as_str())
+        .expect("a quoted page")
+}
+
 /// Every quoted passage of worksheet `kind`, for its catalogue entry, or
 /// `None` for a worksheet without them.
 pub(crate) fn catalogue(kind: &str) -> Option<Value> {
