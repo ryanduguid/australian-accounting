@@ -9,6 +9,10 @@
   contribution for 28 August 2026 received on 29 September, the 31 August payday is
   now due on 9 or 29 September. The possible due dates of linked paydays are also
   exact where they combine 2 deadlines that depend on the same holiday.
+- Item 4 now also extends a second receipt on a first-contribution row. Where an
+  earlier on-time contribution had a later due day than the row's usual period, a
+  second receipt by that day is `ON_TIME`. 1.0.1 gave `UNKNOWN` unless the due day
+  was also later than the row's own 20 business days.
 
 ## 1.0.1 (unreleased)
 

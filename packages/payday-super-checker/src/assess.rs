@@ -1230,6 +1230,8 @@ fn later_contribution_due(
     let outcomes = cal.add_business_days_scenarios(paid, 7)?;
     let own_min = outcomes.possible[0];
     let own_max = *outcomes.possible.last().expect("at least one candidate");
+    let floor = deadline.item4_floor.unwrap_or(own_min);
+    let (own_min, own_max) = (own_min.max(floor), own_max.max(floor));
     Ok(if deadline.pathway == ITEM4_ALIGNED {
         (own_min.max(due_min), own_max.max(due_max))
     } else {

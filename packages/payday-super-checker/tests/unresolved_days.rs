@@ -748,23 +748,92 @@ fn a_receipt_on_time_or_late_on_every_reading_keeps_a_firm_result() {
 /// days only if 28 September is a holiday, so only then does the kept amount count.
 #[test]
 fn a_return_whose_3_business_days_are_open_leaves_the_linked_payday_unresolved() {
-    let mut first = later_payday("2026-08-31", 2);
+    // The payday of 27 August is due on 24 September, before the open day.
+    for (first_day, later_day) in [("2026-08-31", "2026-09-01"), ("2026-08-27", "2026-08-31")] {
+        let mut first = later_payday(first_day, 2);
+        first["first_to_fund"] = json!(true);
+        first["events"] = json!([
+            {"event": "received", "event_date": "2026-09-24", "amount": "1000.00"},
+            {"event": "returned", "event_date": "2026-10-01", "amount": "400.00",
+             "receipt_date": "2026-09-24"},
+            {"event": "allocated", "event_date": "2026-09-24", "amount": "600.00",
+             "receipt_date": "2026-09-24"},
+        ]);
+        let lines = json!([first, later_payday(later_day, 3)]);
+        let row = &assess(lines.clone(), "2026-11-28")[1];
+        let [business, holiday] = [false, true]
+            .map(|day| assess_settled(&lines, "2026-11-28", day)[1]["deadline"]["due"].clone());
+        assert_ne!(business, holiday);
+        assert_eq!(row["verdict"], "UNKNOWN", "{row}");
+        assert_eq!(row["deadline"]["possible_dues"], json!([business, holiday]));
+    }
+}
+
+/// The open days move both deadlines alike, so item 4 extends neither.
+#[test]
+fn a_deadline_item_4_extends_on_no_reading_is_not_said_to_be_extended() {
+    for (first_day, on, later_day, possible) in [
+        (
+            "2026-12-22",
+            "2026-12-29",
+            "2026-12-23",
+            json!(["2027-01-06", "2027-01-07", "2027-01-08"]),
+        ),
+        (
+            "2026-09-18",
+            "2026-09-22",
+            "2026-09-19",
+            json!(["2026-09-30", "2026-10-01"]),
+        ),
+    ] {
+        let lines = json!([received(payday(first_day), on), payday(later_day)]);
+        let row = &assess(lines, "2027-01-20")[1];
+        assert_eq!(row["verdict"], "UNKNOWN", "{row}");
+        assert_eq!(row["deadline"]["possible_dues"], possible, "{row}");
+        assert_eq!(row["deadline"]["pathway"], "USUAL_7BD", "{row}");
+        assert!(!row["caveats"].to_string().contains("item 4"), "{row}");
+    }
+
+    // Item 1 or 2 decides this earlier deadline, depending on the reading.
+    let mut earlier = payday("2026-12-23");
+    earlier["first_to_fund"] = json!(true);
+    earlier["out_of_cycle"] = json!(true);
+    earlier["next_standard_qe_day"] = json!("2027-01-15");
+    let row = &assess(json!([earlier, payday("2026-12-24")]), "2027-02-15")[0];
+    assert_eq!(row["deadline"]["pathway"], "S18C_2_LATEST", "{row}");
+    assert!(!row["caveats"].to_string().contains("item 4"), "{row}");
+}
+
+/// The first receipt, on 15 January, is on time only if both evenings are holidays.
+/// The later payday is due on 5 or 6 January otherwise, and never on 7 January.
+#[test]
+fn an_unresolved_linked_payday_lists_only_dates_a_reading_gives() {
+    let mut first = received(payday("2026-12-13"), "2027-01-15");
+    first["first_to_fund"] = json!(true);
+    let row = &assess(json!([first, payday("2026-12-22")]), "2027-02-01")[1];
+    assert_eq!(
+        row["deadline"]["possible_dues"],
+        json!(["2027-01-05", "2027-01-06", "2027-01-15"]),
+        "{row}"
+    );
+}
+
+/// If 28 September is a business day the first payday was due on 8 October, as the
+/// later one is. If it is a holiday the return is a rejection, so nothing is left to
+/// extend the later payday. Neither reading extends it to 9 October.
+#[test]
+fn a_possible_extension_that_no_reading_gives_is_dropped() {
+    let mut first = later_payday("2026-09-08", 2);
     first["first_to_fund"] = json!(true);
     first["events"] = json!([
         {"event": "received", "event_date": "2026-09-24", "amount": "1000.00"},
-        {"event": "returned", "event_date": "2026-10-01", "amount": "400.00",
-         "receipt_date": "2026-09-24"},
-        {"event": "allocated", "event_date": "2026-09-24", "amount": "600.00",
+        {"event": "returned", "event_date": "2026-10-01", "amount": "1000.00",
          "receipt_date": "2026-09-24"},
     ]);
-    let lines = json!([first, later_payday("2026-09-01", 3)]);
-    let row = &assess(lines.clone(), "2026-11-28")[1];
-    let due = |holiday| assess_settled(&lines, "2026-11-28", holiday)[1]["deadline"]["due"].clone();
-    assert_eq!(row["verdict"], "UNKNOWN", "{row}");
-    assert_eq!(
-        row["deadline"]["possible_dues"],
-        json!([due(false), due(true)])
-    );
+    let row = &assess(json!([first, later_payday("2026-09-28", 3)]), "2026-11-28")[1];
+    assert_eq!(row["verdict"], "UNPAID", "{row}");
+    assert_eq!(row["deadline"]["due"], "2026-10-08", "{row}");
+    assert!(row["deadline"]["possible_item4_due"].is_null(), "{row}");
 }
 
 /// Chains of 4 linked paydays: out of cycle, part paid, no amount and 2 receipts.

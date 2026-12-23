@@ -127,6 +127,9 @@ pub struct Deadline {
     pub own_due: Option<Date>,
     pub item2_due: Option<Date>,
     pub possible_item4_due: Option<Date>,
+    /// The earliest latest due day an evidenced earlier contribution gives under
+    /// item 4, whether or not it moves the row's own deadline.
+    pub(crate) item4_floor: Option<Date>,
     pub possible_dues: Vec<Date>,
     pub unresolved_days: Vec<UnresolvedDay>,
     pub status: String,
@@ -155,6 +158,7 @@ impl Deadline {
             own_due: None,
             item2_due: None,
             possible_item4_due: None,
+            item4_floor: None,
             possible_dues,
             unresolved_days: Vec::new(),
             status,
@@ -743,6 +747,7 @@ pub fn apply_item4(pairs: &mut [(ContribLine, Deadline)], as_at: Option<Date>) -
                     .expect("non-skipped lines have candidates");
                 let row_max = dl.latest_due().expect("earliest implies latest");
 
+                dl.item4_floor = confirmed_possible.first().copied();
                 if !confirmed_possible.is_empty() {
                     let c_floor = confirmed_possible[0];
                     let c_ceil = *confirmed_possible.last().expect("non-empty");
@@ -829,7 +834,7 @@ pub fn apply_item4(pairs: &mut [(ContribLine, Deadline)], as_at: Option<Date>) -
 struct ReadDue {
     due: Date,
     possible_item4: Option<Date>,
-    aligned: bool,
+    pathway: String,
 }
 
 /// Align later paydays under SGAA s 18C(2) item 4 on every settled reading of the
@@ -964,7 +969,7 @@ fn read_deadlines(
                 .map(|(_, dl)| ReadDue {
                     due: dl.due.expect("a settled calendar gives 1 due date"),
                     possible_item4: dl.possible_item4_due,
-                    aligned: dl.pathway == ITEM4_ALIGNED,
+                    pathway: dl.pathway.clone(),
                 })
                 .collect(),
         );
@@ -994,8 +999,13 @@ fn combine_readings(dl: &mut Deadline, readings: &[&ReadDue], days: &[Unresolved
         dl.unresolved_days.clear();
         set_item4_unresolved(dl, dues, &causal);
     }
-    if dl.pathway == ITEM4_ALIGNED && !readings.iter().all(|r| r.aligned) {
-        dl.pathway = LATEST_APPLICABLE.into();
+    let pathway = &readings[0].pathway;
+    if readings.iter().all(|r| r.pathway == *pathway) {
+        dl.pathway.clone_from(pathway);
+        return;
+    }
+    dl.pathway = LATEST_APPLICABLE.into();
+    if readings.iter().any(|r| r.pathway == ITEM4_ALIGNED) {
         dl.caveats.push(
             "an earlier contribution extends this deadline (s 18C(2) item 4) on some readings \
              of the unresolved holiday(s) and not on others"
