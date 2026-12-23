@@ -3,7 +3,8 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 //! Each jurisdiction's land tax scales as its Act or revenue office states
-//! them, read on 23 November 2026 (docs/calculation-evidence.md#land-tax).
+//! them, read on 23 November 2026, New South Wales's again on 23 December 2026
+//! (docs/calculation-evidence.md#land-tax).
 
 /// Values from `from` up to the next band's `from` pay `base` plus `rate` of
 /// the value over `over`: per dollar, or for a per-$100 scale for every $100
@@ -44,7 +45,8 @@ pub(super) enum Payable {
 
 pub(super) struct Place {
     pub code: &'static str,
-    pub year: &'static str,
+    /// The land tax years its scales are held for.
+    pub years: &'static [&'static str],
     pub fixed: Option<&'static str>,
     pub general: Scale,
     pub trust: Option<Scale>,
@@ -73,13 +75,13 @@ const fn scale(authority: &'static str, bands: &'static [Band]) -> Scale {
     }
 }
 
-const NSW_GENERAL: &str = "Revenue NSW, 'Land tax thresholds and rates' (last updated 16 March 2026): for the 2024 land tax year onwards, more than $1,075,000 but less than $6,571,000, $100 + 1.6% of the land value above $1,075,000; more than $6,571,000, $88,036 + 2% above $6,571,000, read on 23 November 2026";
-const NSW_TRUST: &str = "Revenue NSW, 'How trusts are assessed': a special trust does not receive the threshold and is taxed at a flat 1.6% up to the premium threshold, then 2% on the value above $6,571,000, read on 23 November 2026";
-const NSW_SURCHARGE: &str = "Revenue NSW, 'What is surcharge land tax' (last updated 8 April 2026): 5% of the land value of the residential land a foreign person owns, from the 2025 land tax year, with no threshold, read on 23 November 2026";
+const NSW_GENERAL: &str = "Revenue NSW, 'Land tax thresholds and rates' (last updated 16 December 2026): for the 2024 land tax year onwards, more than $1,075,000 but less than $6,571,000, $100 + 1.6% of the land value above $1,075,000; more than $6,571,000, $88,036 + 2% above $6,571,000, read on 23 December 2026";
+const NSW_TRUST: &str = "Revenue NSW, 'How trusts are assessed': a special trust does not receive the threshold and is taxed at a flat 1.6% up to the premium threshold, then 2% on the value above $6,571,000, read on 23 December 2026";
+const NSW_SURCHARGE: &str = "Revenue NSW, 'What is surcharge land tax' (last updated 17 December 2026): 5% of the land value of the residential land a foreign person owns, from the 2025 land tax year, with no threshold, read on 23 December 2026";
 
 const NSW: Place = Place {
     code: "nsw",
-    year: "2026",
+    years: &["2026", "2027"],
     fixed: None,
     general: scale(
         NSW_GENERAL,
@@ -108,7 +110,7 @@ const VIC_ABSENTEE_TRUST: &str = "Land Tax Act 2005 (Vic) Sch 1 cl 5.5 and Table
 
 const VIC: Place = Place {
     code: "vic",
-    year: "2026",
+    years: &["2026", "2027"],
     fixed: None,
     general: scale(
         VIC_GENERAL,
@@ -177,7 +179,7 @@ const QLD_SURCHARGE: &str = "Land Tax Act 2010 (Qld) s 32(1)(b)(ii) and (c)(ii) 
 
 const QLD: Place = Place {
     code: "qld",
-    year: "2026-27",
+    years: &["2026-27"],
     fixed: None,
     general: scale(
         QLD_GENERAL,
@@ -221,7 +223,7 @@ const WA_GENERAL: &str = "Land Tax Act 2002 (WA) s 5 Table 11, land tax rates fo
 
 const WA: Place = Place {
     code: "wa",
-    year: "2026-27",
+    years: &["2026-27"],
     fixed: None,
     general: scale(
         WA_GENERAL,
@@ -252,7 +254,7 @@ const SA_TRUST: &str = "Land Tax Act 1936 (SA) s 8A(1a) and Sch 1 Pt 3 cl 5 (ver
 
 const SA: Place = Place {
     code: "sa",
-    year: "2026-27",
+    years: &["2026-27"],
     fixed: None,
     general: Scale {
         authority: SA_GENERAL,
@@ -287,7 +289,7 @@ const TAS_SURCHARGE: &str = "Land Tax Rating Act 2000 (Tas) s 6A(2): foreign inv
 
 const TAS: Place = Place {
     code: "tas",
-    year: "2026-27",
+    years: &["2026-27"],
     fixed: None,
     general: scale(
         TAS_GENERAL,
@@ -308,7 +310,7 @@ const ACT_SURCHARGE: &str = "Land Tax Act 2004 (ACT) s 17E(3)(b), AUV x P, with 
 
 const ACT: Place = Place {
     code: "act",
-    year: "2026-27",
+    years: &["2026-27"],
     fixed: Some("1778"),
     general: scale(
         ACT_GENERAL,

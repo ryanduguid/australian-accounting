@@ -4,6 +4,19 @@
 
 ### Fixed
 
+- `land-tax` takes the 2027 land tax year in New South Wales and Victoria, and
+  `vic-property-taxes` the 2027 tax year, which they refused. The rates are
+  those of 2026. `foreign-purchaser-surcharge` states that its land tax
+  surcharges in those 2 states cover 2026 or 2027.
+- `jobseeker-payment` works pharmaceutical allowance from 1 January 2027, which
+  it refused, at $7.20 a fortnight single and $3.60 partnered.
+  `jobseeker_payment.pharmaceutical_uncovered` is gone.
+- `alcohol-excise` works draught beer (subitems 1.2, 1.6 and 1.11) from 1
+  February to 30 June 2027, as the Excise Tariff Act 1921 s 6L freezes its rates
+  until August 2027. Every other product is still refused from 1 February 2027,
+  as its rates are not published. Results add `draught_beer_rates_to`.
+- `periods` and `worksheet-catalogue` give the calendar tax years of `land_tax`
+  and `vic_property_taxes` as 1 January to 31 December, not 1 July to 30 June.
 - `age-pension`, `disability-support-pension` and `carer-payment` raise a rate
   above nil to the minimum daily rate of s 43(5AA) and (5AB) of the Social
   Security (Administration) Act 1999, the minimum pension supplement amount

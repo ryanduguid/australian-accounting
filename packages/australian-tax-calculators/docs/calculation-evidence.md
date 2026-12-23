@@ -1509,13 +1509,24 @@ November 2026:
 - Planning and Environment Act 1987 (Vic), authorised version 168: Part 9B is
   the growth areas infrastructure contribution, not windfall gains tax.
 
+The 2027 tax year was added on 23 December 2026, when these were read. No rate
+changes: the State Revenue Office's
+[Vacant residential land tax (current rates)](https://www.sro.vic.gov.au/about-us/rates-and-statistics/current-rates/vacant-residential-land-tax-current-rates)
+(updated 15 December 2026: 1%, 2% and 3%; 1% for undeveloped land and new unsold
+residential land), 'Understanding vacant residential land tax' ('if your
+property was vacant in 2026, you may need to pay VRLT in 2027') and
+[Understanding windfall gains tax](https://www.sro.vic.gov.au/owning-property/windfall-gains-tax/understanding-windfall-gains-tax)
+(updated 22 October 2026: 62.5% and 50%). The rates pages state current rates
+without naming 2027. Versions 086, 010 and 004 of the 3 Acts were still the
+versions in force; amendments not yet commenced were not searched.
+
 | Case | Expected | Source |
 | --- | --- | --- |
 | Windfall gains tax on a $400,000 uplift | $187,500.00 | SRO example |
 | Windfall gains tax on a $600,000 uplift | $300,000.00 | SRO example |
 | Uplifts of $100,000, $100,001, $499,999 and $500,000 | nil, $0.63, $249,999.38, $250,000.00 | s 9 |
 | Titles up $300,000 and $150,000 and down $50,000 | $450,000 taxable, $218,750.00 | ss 9, 16(3) |
-| Entry 1 July 2024 and 1 August 2034 | earliest possible tax years 2035 and 2045, nil in 2025 and 2026 | SRO; s 3 |
+| Entry 1 July 2024 and 1 August 2034 | earliest possible tax years 2035 and 2045, nil in 2025 to 2027 | SRO; s 3 |
 | Entry 1 January 2025 | period ends 1 January 2035, earliest possible tax year 2036 | s 3; ILA s 44(1) |
 | Entry 28 February 2026 | period ends 28 February 2036, earliest possible tax year 2037 | s 3; ILA s 44(1)/(6) |
 | Entry 31 December 2024 | refused: the period ends at the midnight that fixes liability | s 3; ILA s 44(6)(a) |
@@ -1586,6 +1597,14 @@ July 2026). The ATO's 'Calculating alcohol excise duty' (QC63603), 'Remission
 scheme for alcohol manufacturers' (QC65935, 18 November 2026) and chapter 6
 of the Excise guidelines for the alcohol industry were read the same day.
 
+Draught beer's rates from 1 February 2027 were added on 23 December 2026.
+Section 6L(1)(d) sets the indexation factor for subitems 1.2, 1.6 and 1.11 to 1
+on that day (compilation 58, still the latest), and the ATO's
+[Excise duty rates for alcohol](https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/excise-on-alcohol/excise-duty-rates-for-alcohol)
+(last updated 8 December 2026) says their indexation 'will resume in August
+2027', so $10.57, $33.11 and $43.39 are held to 31 July 2027. The page has no
+February 2027 rate for any other subitem, and those are refused.
+
 Truncating the litres of alcohol to one decimal place is the option the
 guidelines give for the excise return ('may be truncated'); the command
 takes it, as the ATO's examples do. Section 77FA does not say which
@@ -1605,6 +1624,7 @@ the cent; the ATO's example shows whole dollars.
 | 3 days of brandy, 2,356.79 LAL | Examples 6K and 6L | One line, 2,356.7 LAL |
 | Every subitem on each period's first and last day | Notices No. 1 and 3, 2022 to 2026 | 10 LAL x each rate |
 | Draught beer from 3 February 2025 to 2026 | Excise Tariff Act s 6L | 1.11 stays $43.39 |
+| Draught beer on 31 January, 1 February and 30 June 2027 | Excise Tariff Act s 6L | $10.57, $33.11 and $43.39; packaged beer refused from 1 February |
 | A licence from 30 October 2026 | QC65935 | Cap $267,397.26 |
 | Remission lines over the cap in 2025-26 and 2026-27 | Excise Regulation 2015 item 10(c)(i) | $350,000; $400,000 |
 
@@ -2838,6 +2858,19 @@ from 23:15 to 23:35 AEDT:
   the Taxation Administration (Amounts Payable—Land Tax) Determination 2026
   (DI2026-152), ss 4 to 7.
 - NT Government, 'Property taxes': no land tax in the Northern Territory.
+
+The 2027 land tax year in New South Wales and Victoria was added on 23
+December 2026, when these were read. No rate or threshold changes:
+
+- Revenue NSW, [Preparing for land tax in 2027](https://www.revenue.nsw.gov.au/news-media-releases/preparing-for-land-tax-in-2027)
+  (16 November 2026): thresholds of $1,075,000 and $6,571,000 for 2027;
+  'Land tax thresholds and rates' (last updated 16 December 2026: '2024
+  onwards', $100 + 1.6% and $88,036 + 2%); 'How trusts are assessed' (17
+  December 2026: 1.6%, then 2%); 'What is surcharge land tax' (17 December
+  2026: '2025 onwards', 5%).
+- State Revenue Office, [Land tax (current rates)](https://www.sro.vic.gov.au/about-us/rates-and-statistics/current-rates/land-tax-current-rates):
+  'The rates shown apply for the 2024–2033 land tax years', the same 4 tables.
+  Version 086 of the Land Tax Act 2005 (Vic) was still the version in force.
 
 Read on 24 November 2026 after review: Land Tax Act 2005 (Vic) s 46IA
 (version 086: a fixed or unit trust's absentee surcharge is on its absentee
@@ -6357,7 +6390,10 @@ Added on 26 November 2026, when these were read:
   Act 1999 (compilation 164), under which a rate above nil that includes
   pharmaceutical allowance is at least the allowance.
   Pharmaceutical allowance is indexed on 1 January (the guides' indexation
-  dates), so it is refused for days from 1 January 2027.
+  dates). Its rates from 1 January 2027, $7.20 a fortnight single (from $7.00)
+  and $3.60 partnered (from $3.50), are the Department of Social Services'
+  [Social Security Payment Parameters: 1 January 2027 indexation](https://www.dss.gov.au/system/files/documents/2026-12/rates-list-1-january-2027-upload.pdf),
+  read on 23 December 2026.
 - Disability support pension and carer payment, added on 27 November 2026:
   the Social Security Act 1991 s 1064(1) and (2), Modules A, BA, C, E, F and
   G, and ss 1065 and 1066A for what they exclude (compilation 234); Social

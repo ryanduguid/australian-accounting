@@ -482,19 +482,19 @@ DI2026-157).
 | CGT parcels | Contracts in 2025-26 and 2026-27, before Act No. 49 of 2026's changes; parcels of shares or units acquired after 21 September 1999 with established cost base elements; first in, first out or selected |
 | CGT cost base adjustments | Events from 1 July 2018 to 2026-27; G1, E4 and AMIT amounts as established, and the Coles (2018) and Endeavour (2021) demergers from their class rulings; parcels from 20 September 1985, unindexed, and no company parcel from before 22 September 1999 |
 | Trade-in | 2025-26 and 2026-27, at the car limits of $69,674 and $69,883; one depreciating asset traded in at arm's length for a replacement first held and used that year; established GST status, credits, allowance and price |
-| Foreign purchaser surcharge | Duty surcharges on transactions in 2026-27 and land tax surcharges for the 2026 land tax year in New South Wales and Victoria and 2026-27 elsewhere; established foreign status, use and values; no exemptions, refunds or FIRB fees |
+| Foreign purchaser surcharge | Duty surcharges on transactions in 2026-27 and land tax surcharges for the 2026 or 2027 land tax year in New South Wales and Victoria (the rates are the same) and 2026-27 elsewhere; established foreign status, use and values; no exemptions, refunds or FIRB fees |
 | DASP tax | Payments in 2025-26 to 2027-28; one departing Australia superannuation payment's established components, at the ordinary or working holiday maker rates; no excess untaxed roll-over amount |
 | Super benefit tax | Payments in 2020-21 to 2026-27; one superannuation lump sum from a complying plan to a member, a death benefits dependant or a non-dependant; the low rate cap only to 2023-24, as nobody is between preservation age and 60 from 1 July 2024; no income streams, roll-overs or Medicare levy |
 | Super withholding | Payments from 13 October 2020 to 30 June 2027 (2020-21 to 2026-27); Schedule 12 only: superannuation lump sums and roll-overs, not income streams |
 | Transfer duty | Transactions from 1 July 2026 to 30 June 2027 (2026-27), at the rates and concessions in force on 24 November 2026; an established dutiable value and, for a first home buyer, established eligibility; no other concession, exemption or surcharge |
 | Payroll tax | 2026-27; one employer outside a group that pays wages all year in one state or territory; established taxable and Australian wages and, in Victoria, regional status; before exemptions, rebates, discounts and caps |
-| Land tax | The 2026 land tax year in New South Wales and Victoria and 2026-27 in Queensland, Western Australia, South Australia, Tasmania and the ACT; one owner's established total taxable value after exemptions, trust or general rates, foreign or absentee status and surcharge value; no grouping, joint ownership or single holding assessments |
+| Land tax | The 2026 and 2027 land tax years in New South Wales and Victoria and 2026-27 in Queensland, Western Australia, South Australia, Tasmania and the ACT; one owner's established total taxable value after exemptions, trust or general rates, foreign or absentee status and surcharge value; no grouping, joint ownership or single holding assessments |
 | Workers compensation premium | 2026-27; one employer's policy in one scheme: a small employer in New South Wales, a new or small employer in Victoria, a policy commencing in 2026-27 in Queensland, ReturnToWorkSA's formula in South Australia and the insurer's rate elsewhere; established wages, rate and each scheme's facts; no group members in the 4 public schemes |
 | Motor vehicle duty | 2026-27, duty dates in the year; one passenger vehicle at an established dutiable value in whole dollars; before exemptions, concessions and refunds |
 | Insurance duty | 2026-27, contracts effected or renewed in the year; one general insurance premium in an established class, apportioned to the jurisdiction; before exemptions |
 | Business capital expenditure | 2020-21 to 2027-28, items incurred from 1 July 2020 under s 40-880 as amended by Act No 92 of 2020; each item's established capital nature, business, taxable purpose extent, start-up facts and exclusions |
-| Alcohol excise | 2022-23 to 2026-27, goods entered for home consumption from 1 July 2022 to 31 January 2027 at the Commissioner's 10 notices of substituted rates; established product, volume, strength, container, entry day and remission conditions other than the cap |
-| Victorian property taxes | The 2025 and 2026 tax years; vacant residential land tax on one established vacant parcel's capital improved value, the commercial and industrial property tax's earliest possible year (nil in both years) and windfall gains tax on one rezoning's established values; no exemptions, deferral or interest |
+| Alcohol excise | 2022-23 to 2026-27, goods entered for home consumption from 1 July 2022 to 31 January 2027 (draught beer to 30 June 2027) at the Commissioner's 10 notices of substituted rates; established product, volume, strength, container, entry day and remission conditions other than the cap |
+| Victorian property taxes | The 2025, 2026 and 2027 tax years; vacant residential land tax on one established vacant parcel's capital improved value, the commercial and industrial property tax's earliest possible year (nil in all 3 years) and windfall gains tax on one rezoning's established values; no exemptions, deferral or interest |
 | ASIC fees | 2026-27; ASIC's standard fee for a company registration, name reservation, annual review or business name, or the late fee for a due and received date the operator gives in 2026-27; no public holidays, waivers or refunds |
 | Wine equalisation tax | Dealings in 2023-24 to 2027-28, after the 1 July 2023 end of the transitional rebate rules; the rebate cap of $350,000 to 2025-26 and $400,000 from 2026-27; established dealings, quotes, rebate conditions and earlier claims |
 | FBT | Years ended 31 March 2026 and 2027; established type 1 and type 2 taxable values, ordinary employer |
@@ -1691,8 +1691,8 @@ are out of scope. See
 
 ## Victorian property taxes
 
-`vic-property-taxes` works out one of 3 Victorian taxes on land for the 2025 or
-2026 tax year, chosen by `tax`, on values the operator states:
+`vic-property-taxes` works out one of 3 Victorian taxes on land for the 2025,
+2026 or 2027 tax year, chosen by `tax`, on values the operator states:
 
 - `vacant_residential_land`: vacant residential land tax on one parcel's
   `capital_improved_value` (Land Tax Act 2005 (Vic) ss 19(1A), 34A, 35(3) and
@@ -1702,7 +1702,7 @@ are out of scope. See
   (`new_residential_concession`, from 2026: it needs an s 88EA exemption in a
   preceding year, and s 88EA began on 1 January 2025). Otherwise
   `liable_previous_tax_year` and `liable_tax_year_before` set 1%, 2% or 3%
-  (s 35(3), numbered (a) to (c) for 2025 and (b)(i) to (iii) for 2026).
+  (s 35(3), numbered (a) to (c) for 2025 and (b)(i) to (iii) from 2026).
 - `commercial_industrial`: the commercial and industrial property tax
   (Commercial and Industrial Property Tax Reform Act 2024 (Vic)). Land can be
   taxed from the year after its 10-year transition period ends; the period
@@ -1783,7 +1783,8 @@ Division 17 are the producer's to establish. See
 
 `alcohol-excise` works out the excise duty on beer, spirits and other
 excisable beverages manufactured in Australia and entered for home
-consumption from 1 July 2022 to 31 January 2027, one financial year a call,
+consumption from 1 July 2022 to 31 January 2027, or to 30 June 2027 for
+draught beer (subitems 1.2, 1.6 and 1.11), one financial year a call,
 with the remission for alcohol manufacturers and its yearly cap. Each line in
 `lines` has the `date` the goods are entered (the day of delivery under a
 periodic settlement permission, otherwise the day of payment), a `product`
@@ -1804,7 +1805,8 @@ litres of alcohol are truncated to one decimal place and whose duty is
 truncated to the cent, as the ATO's examples show. The rate is the one the
 Commissioner gave notice of under s 6A(9) for the day, held in
 [`data/alcohol-excise-rates.json`](data/alcohol-excise-rates.json) with each
-notice, including the draught beer freeze of s 6L.
+notice. Section 6L freezes the draught beer rates until August 2027, so those
+are held after the February 2027 indexation and the others are not.
 
 A line marked `remission` states that the manufacturer meets Excise
 Regulation 2015 Sch 1 cl 2(1) item 10's conditions other than the cap. The
@@ -1820,7 +1822,7 @@ amount as a refund of that duty (cl 2(2)). `net_duty` is the duty less it.
 It refuses wine (use `wine-equalisation-tax`), tobacco, fuel, the free spirit
 subitems 3.5 to 3.8, non-commercial liquor, imported goods, beverages of
 1.15% or less, a label that would change the subitem, and dates outside the
-year or after 31 January 2027. Licences, approvals, quotas, measurement under
+year or after 31 January 2027 other than for draught beer. Licences, approvals, quotas, measurement under
 the determinations, other remissions and refunds are the manufacturer's to
 establish. See
 [calculation evidence](docs/calculation-evidence.md#alcohol-excise).
@@ -2951,7 +2953,8 @@ does. It takes:
 
 - `jurisdiction`: `nsw`, `vic`, `qld`, `wa`, `sa`, `tas` or `act` (the
   Northern Territory has no land tax);
-- `year`: `2026` in New South Wales and Victoria, whose land tax year is the
+- `year`: `2026` or `2027` in New South Wales and Victoria, whose land tax
+  year is the
   calendar year, and `2026-27` elsewhere;
 - `taxable_value`: the total taxable value of the owner's land in whole
   dollars, after exemptions;
@@ -4978,8 +4981,9 @@ Where pharmaceutical allowance is in the rate, a rate above nil is at least the
 allowance (Social Security (Administration) Act 1999 s 43(4) and (5)), and
 `rate_before_minimum` shows the rate it replaces. The rates are the Social
 Security Guide's and Services Australia's for each period from 1 July 2026 to
-19 March 2027, and it refuses dates outside them; pharmaceutical allowance,
-indexed on 1 January, is refused from 1 January 2027. The working credit is out
+19 March 2027, and it refuses dates outside them; pharmaceutical allowance is
+$7.00 a fortnight single and $3.50 partnered to 31 December 2026, and $7.20 and
+$3.60 from 1 January 2027. The working credit is out
 of scope and left out, as are rent assistance (see `rent-assistance`), the
 assets test, waiting periods, compensation, the exempt principal carer rate and
 a partner on a benefit or under 22. `facts` must state `qualified`,

@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 mod input;
 mod rates;
 use input::{Line, parse_line};
-use rates::{Period, SUBITEMS, period_json, period_on, rate_of, rates};
+use rates::{DRAUGHT, Period, SUBITEMS, held_to, period_json, period_on, rate_of, rates};
 
 use super::{Arg, Result, date_arg, flag, int, money, rate, refuse, result, scope};
 use crate::dates;
@@ -145,7 +145,7 @@ fn work_return_line(g: &ReturnLine) -> Result<(Value, Decimal)> {
         .quantize(-2, Rounding::Down)?;
     let mut authority = vec![RATE, RETURN_LINE];
     let frozen = dates::parse("2025-08-01").expect("date");
-    if matches!(g.subitem, "1.2" | "1.6" | "1.11") && g.periods.iter().any(|p| p.from >= frozen) {
+    if DRAUGHT.contains(&g.subitem) && g.periods.iter().any(|p| p.from >= frozen) {
         authority.push(FREEZE);
     }
     let out = json!({
@@ -202,16 +202,16 @@ pub fn alcohol_excise(args: &AlcoholExciseArgs) -> Result<Value> {
 }
 
 fn held_rates() -> Vec<(String, String)> {
-    let last = rates().periods.last().expect("a period").to;
     vec![
         rate("rates_read", &rates().read),
         rate("rates_from", "2022-07-01"),
-        rate("rates_to", dates::format(last)),
+        rate("rates_to", dates::format(held_to(SUBITEMS[0]))),
+        rate("draught_beer_rates_to", dates::format(held_to(DRAUGHT[0]))),
     ]
 }
 
 /// The checked lines, each inside the financial year and on or before the
-/// last day a rate is held for.
+/// last day a rate is held for its subitem.
 fn read_lines(given: &Arg, bounds: (i64, i64), year: &str) -> Result<Vec<Line>> {
     let Arg::Json(Value::Array(items)) = given else {
         return refuse(
@@ -230,7 +230,6 @@ fn read_lines(given: &Arg, bounds: (i64, i64), year: &str) -> Result<Vec<Line>> 
         .enumerate()
         .map(|(i, v)| parse_line(v, i + 1))
         .collect::<Result<_>>()?;
-    let last = rates().periods.last().expect("a period").to;
     for (i, line) in lines.iter().enumerate() {
         if line.date < bounds.0 || line.date > bounds.1 {
             return refuse(
@@ -241,12 +240,14 @@ fn read_lines(given: &Arg, bounds: (i64, i64), year: &str) -> Result<Vec<Line>> 
                 ),
             );
         }
+        let last = held_to(line.subitem);
         if line.date > last {
             return refuse(
                 "alcohol_excise.rate_unpublished",
                 format!(
-                    "line {}: no rate is held for goods entered after {}; the rates are replaced on the February 2027 indexation day (Excise Tariff Act 1921 s 6A) and had not been published when this was checked on {}.",
+                    "line {}: no rate is held for goods of subitem {} entered after {}; the rates other than draught beer's are replaced on the February 2027 indexation day (Excise Tariff Act 1921 s 6A) and had not been published when this was checked on {}.",
                     i + 1,
+                    line.subitem,
                     dates::format(last),
                     rates().read
                 ),
