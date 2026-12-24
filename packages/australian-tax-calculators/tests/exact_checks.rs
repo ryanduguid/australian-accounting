@@ -602,7 +602,6 @@ fn lessee_leases_match_exact_present_values() {
                 "seed {seed} {key}: {facts}"
             );
         }
-        let rows = out["schedule"].as_array().unwrap();
         let shown = interest_column(&out);
         let expected: Vec<_> = interest.iter().map(cents).collect();
         assert_eq!(shown, expected, "seed {seed}: {facts}");
