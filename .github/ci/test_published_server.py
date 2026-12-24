@@ -9,7 +9,8 @@ usage, in .github/ci:
 
 Sends the same calls over stdio to aus-accounting-mcp 0.17.2 from PyPI and to the native
 executable. Any figure, verdict, date, refusal or word that differs fails, unless
-DIFFERENCES or WORDING below lists it with a reason. An entry that no reply needs fails too.
+DIFFERENCES, VARIES or WORDING below lists it with a reason. An entry that no reply needs
+fails too.
 Where the native server changes an answer on purpose, list the change here. All facts and
 retrieval folders are fabricated.
 """
@@ -41,54 +42,76 @@ REFUSES = "refuse_div7a"
 PAYDAY = r"(calc_payday_super_deadline|review_payday_super_contributions" \
          r"|build_payday_super_evidence_pack)"
 
-#: Tool, place in the reply and reason: these may differ. Nothing else may, WORDING aside.
+ANY = r".*"
+#: Tool, place in the reply, the published value, the native one and why they may differ.
+#: Values are JSON text, or absent. Nothing else may differ, VARIES and WORDING aside.
 DIFFERENCES = (
-    (r".*", r".*/engine_version|/server/version", "each server reports its own versions"),
-    (r".*", r"/error", "error wording; whether the call fails must still agree"),
-    (r"get_data_freshness", r"/datasets/\d+/provenance/coverage_note", "source wording"),
-    (r"get_data_freshness|get_lodgment_due_dates", r".*/source_checked",
-     "the native calendar's sources were read again on 23 December 2026"),
-    (r"review_gst_coding", r"/counts/supplier_abn_invalid",
-     "a count of invalid supplier ABNs that only the native server gives"),
+    (r".*", r".*/engine_version|/server/version", ANY, ANY, "each server reports its own versions"),
+    (r".*", r"/error", ANY, ANY, "error wording; whether the call fails must still agree"),
+    (r"get_data_freshness", r"/datasets/\d+/provenance/coverage_note", ANY, ANY, "source wording"),
+    # Dataset 187 is the lodgment program. Every other dataset's date must agree.
+    (r"get_data_freshness|get_lodgment_due_dates",
+     r"/datasets/187/source_checked|(/obligations/\d+)?/source_checked",
+     r'"2026-10-31"', r'"2026-12-23"',
+     "the native lodgment calendar's sources were read again on 23 December 2026"),
+    (r"review_gst_coding", r"/counts/supplier_abn_invalid", r"absent", r"0",
+     "a count only the native server gives, always 0 as the tool takes no supplier ABN"),
 )
 #: Tool, pattern, replacement and reason, applied to every string in both replies.
-WORDING = (
-    (r".*", r"(aus_accounting_mcp/payday_|paydaysuper/data/|div7aloan/data/)(?=\w+\.(json|csv))",
-     "data/", "the path of a rate table inside each program"),
+VARIES = (
     (PAYDAY, r"payday-super-checker (0\.2\.3|1\.0\.2)\b", "payday-super-checker",
      "each server reports its own versions"),
     (r"build_payday_super_evidence_pack", r"\b[0-9a-f]{64}\b", "digest",
      "the digest of a report that names those versions"),
-    (PAYDAY, r"If it is a new starter or a fund switch,|If it is the first after employment starts "
-             r"or recommences \(including rehiring a worker under a new arrangement\), or after a "
-             r"fund switch,", "If it is the first,", "which contributions are the first to a fund"),
-    (PAYDAY, r"facts (or the law )?do not (settle|establish) the statutory test",
-     "facts do not settle the statutory test", "disclaimer wording"),
+)
+RANGE = r"The displayed experimental SG-charge range across LATE and UNPAID rows is " \
+        r"\*\*\$0\.00 to \$0\.00\*\*\. Reconcile it to the source report; it is not an ATO " \
+        r"assessment\."
+#: Tool, pattern, replacement and reason. Each turns the published words into the native ones.
+#: The native reply is never changed, so any date or number in it must still agree.
+WORDING = (
+    (r".*", r"(aus_accounting_mcp/payday_|paydaysuper/data/|div7aloan/data/)(?=\w+\.(json|csv))",
+     "data/", "the path of a rate table inside each program"),
+    (PAYDAY, r"If it is a new starter or a fund switch,",
+     "If it is the first after employment starts or recommences (including rehiring a worker "
+     "under a new arrangement), or after a fund switch,",
+     "which contributions are the first to a fund"),
+    (PAYDAY, r"facts or the law do not settle the statutory test",
+     "facts do not establish the statutory test", "disclaimer wording"),
     (PAYDAY, r"whether (an evening part-day holiday is 'a day which is a public holiday'"
              r"|a statewide holiday replaced locally in part of a state is a public holiday 'for "
-             r"the whole of' that state)( or whether a statewide holiday [^|]*? that state)?",
-     "whether the day counts", "both servers name each day; the native one gives both readings"),
-    (PAYDAY, r"; (the fund must receive the contribution by [^|]*? confirm it with the ATO or an "
-             r"adviser|apply --holidays-override if confirmed)", "",
+             r"the whole of' that state)",
+     "whether an evening part-day holiday is 'a day which is a public holiday' or whether a "
+     "statewide holiday replaced locally in part of a state is a public holiday 'for the whole "
+     "of' that state", "both servers name each day; the native one gives both readings"),
+    (PAYDAY, r"; the fund must receive the contribution by [^|]*? confirm it with the ATO or an "
+             r"adviser", "; apply --holidays-override if confirmed",
      "what to do about a due date that the law leaves open; possible_dues must still agree"),
-    (PAYDAY, r" \\*\| on the facts supplied this row is (LATE|UNPAID) on every reading; only the due "
-             r"date, days late and charge are open", "",
-     "a note only the published server adds; both give the verdict UNKNOWN"),
-    (PAYDAY, r" \\*\| this assumes the contribution is not the first to this fund\. If it is the "
-             r"first, set first_contribution_to_fund=yes and [^|]*?, unresolved holiday window\)", "",
-     "a hint only the published server adds to an unsettled row that is late on every reading"),
-    (PAYDAY, r"(because the receipt amount is not evidenced, )?UNPAID is also possible: that is the "
-             r"outcome if the( fund)? receipt cover(s|ed) only part of the SG amount and the actual "
-             r"deadline falls on or after the receipt date but (on or )?before the as-at date",
-     "UNPAID is also possible", "caveat wording"),
+    (PAYDAY, r"UNPAID is also possible: that is the outcome if the fund receipt covers only part "
+             r"of the SG amount and the actual deadline falls on or after the receipt date but "
+             r"before",
+     "because the receipt amount is not evidenced, UNPAID is also possible: that is the outcome "
+     "if the receipt covered only part of the SG amount and the actual deadline falls on or after "
+     "the receipt date but on or before", "caveat wording"),
     (r"build_payday_super_evidence_pack",
-     r"The displayed experimental SG-charge range across LATE and UNPAID rows is "
-     r"\*\*\$0\.00 to \$0\.00\*\*\. Reconcile it to the source report; it is not an ATO assessment\."
-     r"|The experimental SG-charge range across LATE and UNPAID rows is \*\*not assessed\*\*: no "
-     r"such row carries an estimate\. See those rows' notes in the source report\."
-     r"|There are no LATE or UNPAID rows, so no experimental SG-charge range is shown\."
-     r"( \d+ UNKNOWN row\(s\) remain unresolved\.)?",
-     "No charge range.", "a pack with no estimated row says so instead of showing $0.00"),
+     r"(\| LATE \| 0 \|\\n\| UNPAID \| 0 \|\\n\| UNKNOWN \| ([1-9]\d*) \|\\n\| SKIPPED \| \d+ "
+     r"\|\\n\\n)" + RANGE,
+     r"\1There are no LATE or UNPAID rows, so no experimental SG-charge range is shown. "
+     r"\2 UNKNOWN row(s) remain unresolved.",
+     "a pack whose only open rows are UNKNOWN says so, with the count from its own table"),
+    (r"build_payday_super_evidence_pack",
+     r"(\| LATE \| (?!0 \|\\n\| UNPAID \| 0 \|)\d+ \|\\n\| UNPAID \| \d+ \|\\n\| UNKNOWN \| \d+ "
+     r"\|\\n\| SKIPPED \| \d+ \|\\n\\n)" + RANGE,
+     r"\1The experimental SG-charge range across LATE and UNPAID rows is **not assessed**: no such "
+     r"row carries an estimate. See those rows' notes in the source report.",
+     "a pack with no estimated row says so instead of showing $0.00"),
+    (PAYDAY, r" \\*\| on the facts supplied this row is (LATE|UNPAID) on every reading; only the "
+             r"due date, days late and charge are open", "",
+     "a note only the published server adds; both give the verdict UNKNOWN"),
+    # Last, so that it applies only where the native reply has no such hint.
+    (PAYDAY, r" \\*\| this assumes the contribution is not the first to this fund\. If it is the "
+             r"first [^|]*?, unresolved holiday window\)", "",
+     "a hint the native server leaves off an unsettled row that is late on every reading"),
 )
 
 Call = tuple[str, dict[str, Any]]
@@ -251,15 +274,19 @@ def differences(tool: str, published: dict[str, Any], native: dict[str, Any],
         # JSON text, so that 1, 1.0, "1" and true stay different.
         old, new = (json.dumps(side[path], ensure_ascii=False) if path in side else "absent"
                     for side in sides)
-        for tools, pattern, replacement, _ in WORDING:
+        for entry in (*VARIES, *WORDING):
+            tools, pattern, replacement, _ = entry
             if old != new and re.fullmatch(tools, tool):
-                changed = [re.sub(pattern, replacement, text) for text in (old, new)]
-                used[pattern] += changed != [old, new]
-                old, new = changed
+                before = old, new
+                old = re.sub(pattern, replacement, old)
+                if entry in VARIES:
+                    new = re.sub(pattern, replacement, new)
+                used[pattern] += before != (old, new)
         if old == new:
             continue
-        allowed = [place for tools, place, _ in DIFFERENCES
-                   if re.fullmatch(tools, tool) and re.fullmatch(place, path)]
+        allowed = [place for tools, place, was, now, _ in DIFFERENCES
+                   if re.fullmatch(tools, tool) and re.fullmatch(place, path)
+                   and re.fullmatch(was, old) and re.fullmatch(now, new)]
         used.update(allowed)
         if not allowed:
             same = next((at for at, (a, b) in enumerate(zip(old, new)) if a != b), 0)
@@ -301,7 +328,7 @@ class PublishedServer(unittest.TestCase):
         calls = [*recorded_calls(load(FIXTURES / "adapter-contracts.json")),
                  *recorded_calls(load(FIXTURES / "return-and-format.json")),
                  *((case["tool"], case["arguments"]) for case in cls.cases),
-                 *paydays(), *LOOKUPS]
+                 *LOOKUPS]
         cls.tools, cls.catalogues, cls.replies = [], [], []
         faulthandler.dump_traceback_later(SECONDS, exit=True)
         for command in (PUBLISHED, native):
@@ -314,7 +341,8 @@ class PublishedServer(unittest.TestCase):
                     cls.catalogues.append(
                         json.loads(scope["contents"][0]["text"])["calculation_worksheets"])
                     if command is PUBLISHED:
-                        calls += worksheets(cls.catalogues[0])
+                        cls.examples = [*paydays(), *worksheets(cls.catalogues[0])]
+                        calls += cls.examples
                         cls.calls = list({json.dumps(call): call for call in calls}.values())
                     cls.replies.append([
                         server.ask("tools/call", {"name": name, "arguments": arguments})
@@ -334,7 +362,7 @@ class PublishedServer(unittest.TestCase):
         if found:
             self.fail(f"{len(found)} differences:\n" + "\n".join(found[:40]))
         self.assertEqual(self.catalogues[0], self.catalogues[1])
-        listed = [entry[1] for entry in (*DIFFERENCES, *WORDING)]
+        listed = [entry[1] for entry in (*DIFFERENCES, *VARIES, *WORDING)]
         self.assertEqual([entry for entry in listed if not used[entry]], [], "unused entries")
         print(f"{len(self.calls)} calls agree")
 
@@ -345,6 +373,14 @@ class PublishedServer(unittest.TestCase):
                                if gave_a_result(reply))
             self.assertEqual(set(self.tools[0]) - set(answered) - {REFUSES}, set())
         print({name: answered[name] for name in self.tools[0]})
+
+    def test_every_payday_and_worksheet_example_gave_a_result(self) -> None:
+        for replies in self.replies:
+            by_call = {json.dumps(call): reply
+                       for call, reply in zip(self.calls, replies, strict=True)}
+            refused = [call for call in self.examples
+                       if not gave_a_result(by_call[json.dumps(call)])]
+            self.assertEqual(refused, [])
 
     def test_the_conformance_cases_hold_for_both(self) -> None:
         for replies in self.replies:
@@ -372,6 +408,37 @@ class PublishedServer(unittest.TestCase):
                 self.assertTrue(found.startswith(f"{pointer}: published \"{value}\""), found)
         [found] = differences(case["tool"], {**published, "isError": True}, native, Counter())
         self.assertTrue(found.startswith("isError"), found)
+
+    def test_a_change_beside_an_allowed_difference_fails(self) -> None:
+        for tool, pattern, replacement in (
+            (PAYDAY, r"\(due [-0-9]+ to [-0-9]+, unresolved",
+             "(due 2099-01-01 to 2099-01-02, unresolved"),
+            (PAYDAY, r"(Possible due dates are )[-0-9]+", r"\g<1>2099-01-01"),
+            (r"build_payday_super_evidence_pack", r"\d+( UNKNOWN row)", r"77\1"),
+            (r"build_payday_super_evidence_pack",
+             r"There are no LATE or UNPAID rows.*?unresolved\.",
+             "The experimental SG-charge range across LATE and UNPAID rows is **not assessed**: no "
+             "such row carries an estimate. See those rows' notes in the source report."),
+            (r"get_data_freshness|get_lodgment_due_dates", r"(source_checked\W+)[-0-9]+",
+             r"\g<1>1999-01-01"),
+            (r"review_gst_coding", r"(supplier_abn_invalid\W+)0", r"\g<1>99"),
+        ):
+            with self.subTest(pattern=pattern):
+                self.assertGreater(self.changed_replies(tool, pattern, replacement), 0)
+
+    def changed_replies(self, tool: str, pattern: str, replacement: str) -> int:
+        """Change each native reply that matches, and require every changed place to be found."""
+        changed_replies = 0
+        for (name, _), published, native in zip(self.calls, *self.replies, strict=True):
+            changed = json.loads(re.sub(pattern, replacement, json.dumps(native)))
+            if native.get("isError") or changed == native or not re.fullmatch(tool, name):
+                continue
+            changed_replies += 1
+            before, after = (dict(leaves(content(reply))) for reply in (native, changed))
+            found = differences(name, published, changed, Counter())
+            self.assertEqual({place.split(": ")[0] for place in found},
+                             {path for path in after if after[path] != before[path]})
+        return changed_replies
 
 
 if __name__ == "__main__":
