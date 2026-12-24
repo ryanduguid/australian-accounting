@@ -372,7 +372,9 @@ class FakePublished(FakeGitHub):
         return super().__call__(url)
 
 
-def test_readback_checks_published_identity_without_changing_the_default(tmp_path: Path) -> None:
+def test_readback_checks_published_identity_without_changing_the_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     published = FakePublished()
     root = write_tree(tmp_path, published.document)
     assert len(preflight.run(root, published)) == 5
@@ -384,6 +386,7 @@ def test_readback_checks_published_identity_without_changing_the_default(tmp_pat
     assert published.urls[-1].endswith(
         "?search=io.github.ryanduguid%2Faus-accounting&version=latest"
     )
+    monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
     assert preflight.main(root, published, readback=True) == 0
 
 
