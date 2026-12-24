@@ -169,7 +169,7 @@ fn stated(
 /// only at a high rate over a long term, is refused.
 fn absorb(agreement: &mut Agreement, rate: &Decimal) -> Result<(Decimal, Decimal)> {
     let left = agreement.residual(rate)?.quantize(-16, Rounding::HalfUp)?;
-    let adjustment = left.cents()?;
+    let adjustment = crate::engine::deferred_tax::plain(left.cents()?)?;
     let last = agreement.term() as usize;
     let level = &agreement.regime.due[last];
     let final_instalment = level.add(&adjustment)?;

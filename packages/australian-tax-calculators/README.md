@@ -2555,9 +2555,9 @@ rate is the one the payments imply, found as `hire_purchase_schedule` finds
 it. Given `annual_rate`, for monthly or weekly instalments in arrears only,
 the rate a period is `annual_rate / 12` (or `/ 52`), the result adds
 `instalment` (the level instalment at that rate, rounded half up to the cent)
-and `final_adjustment` (the balance that rounding leaves, added to the last
-instalment), and the rates are `monthly_rate` (or `weekly_rate`) and
-`nominal_annual_rate`.
+and `final_adjustment` (the balance that rounding leaves, to the cent with
+exact halves away from nil, added to the last instalment), and the rates are
+`monthly_rate` (or `weekly_rate`) and `nominal_annual_rate`.
 
 Each period's interest is the balance owing times the rate for the period,
 the actuarial method TR 93/16 accepts, shown as `hire_purchase_schedule`
