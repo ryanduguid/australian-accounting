@@ -40,9 +40,7 @@ The listing identifies the distribution; it does not prove a client's installed 
   The catalogue also includes the main residence exemption, borrowing expenses
   and the Division 296 estimate.
 - **GST and BAS:** give each coded bank line a review state against supplied GST
-  registration dates. Compare each activity statement label with the ledger, payroll
-  totals and the statement's own sums, for a period and the year to date, and list every
-  comparison with a grade.
+  registration dates and compare lodged BAS label figures with ledger lines per period.
 - **Lodgment and identifiers:** list ATO 2026-27 lodgment program due dates and test
   ABN and ACN check digits. A valid check digit proves neither ABR nor GST registration.
 - **Reviewed rates:** look up an ATO rate or threshold by record id and date, with its
@@ -169,7 +167,7 @@ Ask in plain English. Each of these fabricated requests resolves to one tool cal
 | `review_div7a_loan` | Review s 109N terms and s 109E minimum yearly repayments for one supplied amalgamated loan. |
 | `refuse_div7a` | Explain unsupported Division 7A matters. Call without arguments. |
 | `review_gst_coding` | Give each coded bank line a review state against supplied GST registration dates. |
-| `reconcile_bas` | Compare lodged activity statement figures with the ledger and payroll per period and for the year to date, optionally as graded checks. |
+| `reconcile_bas` | Compare lodged BAS label figures with ledger lines per period. |
 | `get_lodgment_due_dates` | List ATO 2026-27 lodgment program due dates for BAS, IAS and income tax returns, self-lodged or through an agent, with `UNKNOWN` where a fact is missing. |
 | `validate_abn` | Test an ABN against ABN Lookup's published check digit arithmetic. A valid check digit proves neither ABR nor GST registration. |
 | `validate_acn` | Test an ACN against ASIC's published check digit arithmetic. A valid check digit proves neither ABR nor GST registration. |
