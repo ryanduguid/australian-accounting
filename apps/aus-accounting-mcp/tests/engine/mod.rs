@@ -229,7 +229,39 @@ pub fn worksheet_tool() -> Value {
         "installed australian-tax-calculators executable",
         "linked australian-tax-calculators engine"
     ).replace("Every number\nis a string in plain decimal notation, such as 1234.56; money_format in the\ncatalogue states each kind's money bounds.","Send decimal\namounts as plain strings such as 1234.56. Send a PAYG scale as a JSON\ninteger such as 2. The server refuses 2.0, 2e0, strings and booleans.\nRead each kind's inputs and money_format in the catalogue.\nCheck the engine version, periods, sources and warnings before using a result."));
+    untitled(&mut tool);
     tool
+}
+
+/// Python's recorded schemas carry the generated titles that this server drops.
+pub fn untitled(tool: &mut Value) {
+    for schema in ["inputSchema", "outputSchema"] {
+        aus_accounting_mcp::contracts::drop_schema_titles(&mut tool[schema]);
+    }
+}
+
+/// The same for the schemas printed in a recorded definitions document.
+fn untitled_definitions(text: &str) -> String {
+    let mut parts = text.split(" schema:\n\n");
+    let mut result = parts.next().unwrap().to_owned();
+    for part in parts {
+        let (schema, rest) = part.split_once("\n}").unwrap();
+        let mut schema = serde_json::from_str(&format!("{schema}\n}}")).unwrap();
+        aus_accounting_mcp::contracts::drop_schema_titles(&mut schema);
+        result.push_str(" schema:\n\n");
+        for c in serde_json::to_string_pretty(&schema).unwrap().chars() {
+            if c.is_ascii() {
+                result.push(c);
+            } else {
+                // The document escapes these as Python's json.dumps does.
+                for unit in c.encode_utf16(&mut [0; 2]) {
+                    result.push_str(&format!("\\u{unit:04x}"));
+                }
+            }
+        }
+        result.push_str(rest);
+    }
+    result
 }
 
 pub fn guidance(text: &str) -> String {
@@ -264,7 +296,7 @@ pub fn current_definitions(original: &str) -> String {
         );
         text.replace_range(start..end, &replacement);
     }
-    text
+    untitled_definitions(&text)
 }
 
 pub fn update_scope(scope: &mut Value) {

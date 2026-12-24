@@ -138,6 +138,18 @@ fn initialization_guidance_and_shared_public_identity_follow_discovery() {
     assert_eq!(info["serverInfo"]["version"], aus_accounting_mcp::VERSION);
 }
 
+/// Every client loads the whole tool list into its model's context. Raise the limit only
+/// for a new tool or fact that is worth the space.
+#[test]
+fn the_tool_list_stays_within_its_size_limit() {
+    const LIMIT: usize = 216_389;
+    let size = contracts::CATALOGUE["tools"].to_string().len();
+    assert!(size <= LIMIT, "{size} bytes, over the limit of {LIMIT}");
+    let paragraph = &contracts::tool("read_ato_ruling").unwrap()["outputSchema"]["$defs"]["RulingParagraph"]
+        ["properties"];
+    assert!(paragraph["title"].is_object());
+}
+
 #[test]
 fn benchmark_prompt_names_current_required_inputs_and_expense_condition() {
     let prompt = prompts::get("compare_ato_benchmarks", None).unwrap();

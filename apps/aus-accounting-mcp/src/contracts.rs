@@ -35,6 +35,11 @@ pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
         serde_json::from_str(include_str!("../data/return-and-format-tools.json"))
             .expect("Python 0.14.2 return and format tools");
     tools.extend(added);
+    for tool in tools.iter_mut() {
+        for schema in ["inputSchema", "outputSchema"] {
+            drop_schema_titles(&mut tool[schema]);
+        }
+    }
     let freshness = tools
         .iter_mut()
         .find(|tool| tool["name"] == "get_data_freshness")
@@ -66,6 +71,21 @@ pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
     ));
     catalogue
 });
+
+/// Drops the generated title of each schema, which only repeats the name above it.
+/// A property that is itself called title holds a schema, not text, so it stays.
+pub fn drop_schema_titles(node: &mut Value) {
+    match node {
+        Value::Object(fields) => {
+            if fields.get("title").is_some_and(Value::is_string) {
+                fields.shift_remove("title");
+            }
+            fields.values_mut().for_each(drop_schema_titles);
+        }
+        Value::Array(items) => items.iter_mut().for_each(drop_schema_titles),
+        _ => {}
+    }
+}
 
 /// The native checklist and calendar share their entity, channel and fact vocabulary.
 fn bas_checklist_input(input: &Value) -> Value {

@@ -23,6 +23,10 @@ fn call_err(args: Value) -> String {
     reply["content"][0]["text"].as_str().unwrap().to_owned()
 }
 
+/// ATO, 'Payment deadlines for Payday Super' (last updated 29 September 2026, read
+/// 24 December 2026), Example 1: 'within 7 business days of 30 July 2026, which is
+/// 11 August 2026', because the Northern Territory's Picnic Day is not a business day.
+/// <https://www.ato.gov.au/businesses-and-organisations/super-for-employers/paying-super-on-payday/payment-deadlines-for-payday-super>
 #[test]
 fn ato_worked_example_add_and_count_skip_nt_picnic_day() {
     let added = call_ok(json!({
