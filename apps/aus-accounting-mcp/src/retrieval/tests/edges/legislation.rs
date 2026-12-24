@@ -243,6 +243,26 @@ fn write_sections<'a>(
     fs::write(dir.join("sections.jsonl"), rows).unwrap();
 }
 
+#[test]
+fn cited_by_reads_a_very_long_list_of_sections() {
+    let tree = relation_tree("cited-by-long-list");
+    let act = json!("Synthetic Levy Act 2099");
+    let rate = json!("Rate.");
+    let repeals = json!(format!(
+        "Repeal sections 1{} and 5-10.",
+        ", 1".repeat(20_000)
+    ));
+    let sections = [("5-10", &rate), ("9-1", &repeals)];
+    write_sections(&tree.0, "C9999A00001", &act, sections.into_iter());
+    let res = corpus::evaluate(
+        &edge_context(tree.0.clone()),
+        "find_citing_provisions",
+        &json!({"row_id": section_id("C9999A00001", 1, "5-10"), "limit": 20, "in_force_only": true}),
+    )
+    .unwrap();
+    assert_eq!(res["cited_by"][0]["section"], "9-1");
+}
+
 /// The case table `tests/test_citing_provisions.py` also reads: ranges, lists and single
 /// sections give the same citing provisions in both servers.
 #[test]

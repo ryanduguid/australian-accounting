@@ -8,8 +8,14 @@
 //! `(?=...)` and `(?!...)`, single-width lookbehind `(?<=...)`, `|`, greedy,
 //! lazy and possessive `? * + {m} {m,n}`, `^`, `$` and `\b`. Patterns are
 //! compiled once from string literals; a bad pattern is a programming error.
+//!
+//! Do not add a pattern with one of these, which can differ from Python: a repeat whose
+//! body can match nothing, or a group inside a possessive repeat or a lookbehind. Nor one
+//! with a repeat inside a repeat that can split the same text in many ways, such as
+//! `(?:(?:a|b|ab)*,)*`, which takes exponential time.
 
 use std::cell::RefCell;
+use std::sync::Arc;
 
 use crate::pytext;
 use crate::unitables::{SIMPLE_LOWER, WORD};
@@ -122,7 +128,7 @@ pub struct Regex {
 
 /// Group spans of one match, in code points.
 pub struct Captures {
-    text: Vec<u32>,
+    text: Arc<[u32]>,
     spans: Vec<Option<(usize, usize)>>,
     names: Vec<(String, usize)>,
     pub end: usize,
@@ -148,6 +154,15 @@ impl Captures {
 
 type Groups = Vec<Option<(usize, usize)>>;
 type Spans = RefCell<Groups>;
+
+/// A place reached in a repeat: after `count` iterations, with the groups they set.
+struct Step {
+    at: usize,
+    count: usize,
+    groups: Groups,
+    /// Whether every further iteration from here has been tried.
+    tried_more: bool,
+}
 
 struct Parser<'a> {
     chars: Vec<char>,
@@ -501,7 +516,7 @@ impl Regex {
                 min,
                 max,
                 mode,
-            } => self.repeat(node, *min, *max, *mode, text, at, 0, spans, k),
+            } => self.repeat(node, *min, *max, *mode, text, at, spans, k),
         }
     }
 
@@ -534,13 +549,10 @@ impl Regex {
         mode: Mode,
         text: &[u32],
         at: usize,
-        count: usize,
         spans: &Spans,
         k: &mut dyn FnMut(usize) -> bool,
     ) -> bool {
-        if count == 0
-            && let Some(step) = self.single(node)
-        {
+        if let Some(step) = self.single(node) {
             // One character per iteration: count the run, then try ends
             // without recursing once per character.
             let mut run = 0;
@@ -576,70 +588,51 @@ impl Regex {
             }
             return n >= min && k(pos);
         }
-        if count == 0 && Self::deterministic(node) {
-            // Each iteration has one possible end, so collect the ends in a
-            // loop, then offer them in backtracking order: a long run such as
-            // "1,000,000,..." no longer recurses once per iteration.
-            let mut ends = vec![at];
-            while max.is_none_or(|m| ends.len() <= m) {
-                let pos = *ends.last().unwrap();
-                let mut found = None;
-                self.m(node, text, pos, spans, &mut |end| {
-                    found = Some(end);
-                    true
+        // Search depth first with a list of steps, not by recursion, so that a long run in
+        // the text cannot exhaust the stack.
+        let saved = spans.borrow().clone();
+        let mut steps = vec![Step {
+            at,
+            count: 0,
+            groups: saved.clone(),
+            tried_more: false,
+        }];
+        while let Some(step) = steps.pop() {
+            spans.borrow_mut().clone_from(&step.groups);
+            let may_stop = step.tried_more || mode == Mode::Lazy;
+            if may_stop && step.count >= min && k(step.at) {
+                return true;
+            }
+            if step.tried_more {
+                continue;
+            }
+            let (pos, count) = (step.at, step.count);
+            if mode == Mode::Greedy {
+                steps.push(Step {
+                    tried_more: true,
+                    ..step
                 });
-                match found {
-                    Some(end) if end != pos => ends.push(end),
-                    _ => break,
-                }
             }
-            if ends.len() <= min {
-                return false;
-            }
-            let mut tries = ends[min..].iter();
-            return match mode {
-                Mode::Greedy => tries.rev().any(|&end| k(end)),
-                _ => tries.any(|&end| k(end)),
-            };
-        }
-        let can_more = max.is_none_or(|m| count < m);
-        let more = |k: &mut dyn FnMut(usize) -> bool| {
-            can_more
-                && self.m(node, text, at, spans, &mut |end| {
+            if max.is_none_or(|m| count < m) {
+                let first = steps.len();
+                self.m(node, text, pos, spans, &mut |end| {
                     // An empty iteration cannot make progress; stop it looping.
-                    end != at && self.repeat(node, min, max, mode, text, end, count + 1, spans, k)
-                })
-        };
-        if count < min {
-            return more(k);
+                    if end != pos {
+                        steps.push(Step {
+                            at: end,
+                            count: count + 1,
+                            groups: spans.borrow().clone(),
+                            tried_more: false,
+                        });
+                    }
+                    false
+                });
+                // The last step pushed is the next one taken.
+                steps[first..].reverse();
+            }
         }
-        match mode {
-            Mode::Greedy => more(k) || k(at),
-            _ => k(at) || more(k),
-        }
-    }
-
-    /// Whether `node` can end in at most one place from any start.
-    fn deterministic(node: &Node) -> bool {
-        match node {
-            Node::Char(_)
-            | Node::Any
-            | Node::Class(..)
-            | Node::Start
-            | Node::End
-            | Node::Boundary(_)
-            | Node::Behind(_)
-            | Node::Ahead(..) => true,
-            Node::Seq(items) => items.iter().all(Self::deterministic),
-            Node::Group(_, inner) => Self::deterministic(inner),
-            Node::Alt(_) => false,
-            Node::Repeat {
-                node,
-                min,
-                max,
-                mode,
-            } => *mode == Mode::Possessive || (*max == Some(*min) && Self::deterministic(node)),
-        }
+        *spans.borrow_mut() = saved;
+        false
     }
 
     /// A node that always consumes exactly one character, as a predicate.
@@ -683,7 +676,7 @@ impl Regex {
         let cps = Self::code_points(text);
         let (end, spans) = self.match_at(&cps, 0)?;
         Some(Captures {
-            text: cps,
+            text: cps.into(),
             spans,
             names: self.names.clone(),
             end,
@@ -710,7 +703,7 @@ impl Regex {
 
     /// `pattern.sub(function, text)`: each match replaced by `f` of its groups.
     pub fn sub_with(&self, text: &str, f: impl Fn(&Captures) -> String) -> String {
-        let cps = Self::code_points(text);
+        let cps: Arc<[u32]> = Self::code_points(text).into();
         let mut out = String::new();
         let mut at = 0;
         let mut copied = 0;
@@ -721,7 +714,7 @@ impl Regex {
                         pytext::push_code_point(&mut out, cp);
                     }
                     let captures = Captures {
-                        text: cps.clone(),
+                        text: Arc::clone(&cps),
                         spans,
                         names: self.names.clone(),
                         end,
@@ -818,6 +811,37 @@ mod tests {
         assert_eq!((m.group(1), m.end), (Some("ab".into()), 5));
         let m = Regex::python(r"(?!(a)b)\w").captures("ac").unwrap();
         assert_eq!((m.group(1), m.end), (None, 1));
+    }
+
+    #[test]
+    fn a_long_run_does_not_exhaust_the_stack() {
+        let list =
+            Regex::python(r"(?P<labels>\d+(?:\.\d+)*(?:(?:,\s*|\s+and\s+)\d+(?:\.\d+)*)*)(?!\w)");
+        let text = format!("1{} and 2x", ", 1.1".repeat(20_000));
+        let m = list.captures(&text).unwrap();
+        // The last item runs into a letter, so the match gives it back.
+        assert_eq!(m.end, text.len() - " and 2x".len());
+        assert_eq!(m.name("labels").unwrap().len(), m.end);
+        let lazy = Regex::python(r"(?:a|bc)*?d");
+        assert!(lazy.fullmatch(&format!("{}d", "abc".repeat(20_000))));
+        assert!(!lazy.fullmatch(&"abc".repeat(20_000)));
+    }
+
+    #[test]
+    fn a_repeat_skips_an_iteration_that_takes_nothing() {
+        assert!(Regex::python(r"(?:\b|a)*c").fullmatch("aac"));
+    }
+
+    #[test]
+    fn a_repeat_that_gives_back_restores_its_groups() {
+        let m = Regex::python(r"(?:ab|a){1,2}").captures("ababab");
+        assert_eq!(m.unwrap().end, 4, "the maximum decides");
+        let m = Regex::python(r"(?:(a)|(b)|ab)*b").captures("aab").unwrap();
+        assert_eq!((m.group(1), m.group(2), m.end), (Some("a".into()), None, 3));
+        let m = Regex::python(r"(?:(ab)|a){1,2}(b?)c|(\w+)")
+            .captures("abab")
+            .unwrap();
+        assert_eq!((m.group(1), m.group(3)), (None, Some("abab".into())));
     }
 
     #[test]

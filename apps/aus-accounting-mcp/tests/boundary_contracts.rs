@@ -5,7 +5,10 @@
 //! Negative schema and CLI contracts from the original application's tests.
 use aus_accounting_mcp::{contracts, handler::AccountingServer};
 use serde_json::{Value, json};
-use std::process::{Command, Stdio};
+use std::io::{BufRead, BufReader, Write};
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc;
+use std::time::Duration;
 
 fn loan() -> Value {
     json!({"year_of_income":"2026-27","year_loan_made":"2025-26","written_agreement":true,
@@ -352,6 +355,133 @@ fn audit_log_flag_and_leak_guard_work_at_boundary() {
             .unwrap()
             .contains("Tax File Number")
     );
+}
+
+#[test]
+fn a_server_that_cannot_write_its_audit_log_does_not_start() {
+    let output = Command::new(env!("CARGO_BIN_EXE_aus-accounting-mcp"))
+        .arg("--audit-log")
+        .arg(std::env::temp_dir())
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    let message = String::from_utf8(output.stderr).unwrap();
+    assert!(message.contains("cannot write the audit log"), "{message}");
+}
+
+/// Send `messages` together to the server, after `prepare` has run on it and its new audit
+/// log. Wait for every reply, then return what the server wrote on stderr.
+fn audited_session(
+    path: &std::path::Path,
+    messages: &[Value],
+    prepare: fn(&std::path::Path, &mut Child),
+) -> String {
+    let _ = std::fs::remove_file(path);
+    let mut server = Command::new(env!("CARGO_BIN_EXE_aus-accounting-mcp"))
+        .arg("--audit-log")
+        .arg(path)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut input = server.stdin.take().unwrap();
+    let output = BufReader::new(server.stdout.take().unwrap());
+    let (send, replies) = mpsc::channel();
+    std::thread::spawn(move || output.lines().try_for_each(|line| send.send(line)));
+    let reply = || {
+        replies
+            .recv_timeout(Duration::from_secs(60))
+            .expect("a reply")
+    };
+    writeln!(
+        input,
+        "{}",
+        json!({"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {
+            "protocolVersion": "2025-06-18", "capabilities": {},
+            "clientInfo": {"name": "test", "version": "1"}
+        }})
+    )
+    .unwrap();
+    reply().unwrap();
+    writeln!(
+        input,
+        "{}",
+        json!({"jsonrpc": "2.0", "method": "notifications/initialized"})
+    )
+    .unwrap();
+    prepare(path, &mut server);
+    for message in messages {
+        writeln!(input, "{message}").unwrap();
+    }
+    for _ in messages {
+        reply().unwrap();
+    }
+    drop(input);
+    let output = server.wait_with_output().unwrap();
+    String::from_utf8(output.stderr).unwrap()
+}
+
+fn tool_call(id: u32, name: &str) -> Value {
+    json!({"jsonrpc": "2.0", "id": id, "method": "tools/call",
+        "params": {"name": name, "arguments": {}}})
+}
+
+/// Put a folder where the log was, so that it cannot be written.
+fn lose_log(path: &std::path::Path) {
+    std::fs::remove_file(path).unwrap();
+    std::fs::create_dir(path).unwrap();
+}
+
+#[test]
+fn a_tool_answers_when_neither_the_audit_log_nor_stderr_can_be_written() {
+    let path = std::env::temp_dir().join(format!("aus-mcp-audit-shut-{}", std::process::id()));
+    audited_session(&path, &[tool_call(1, "refuse_div7a")], |path, server| {
+        lose_log(path);
+        drop(server.stderr.take());
+    });
+    std::fs::remove_dir(&path).unwrap();
+}
+
+#[test]
+fn calls_made_together_each_add_a_whole_line_to_the_audit_log() {
+    let path = std::env::temp_dir().join(format!("aus-mcp-audit-many-{}", std::process::id()));
+    let calls: Vec<Value> = (1..=200).map(|id| tool_call(id, "refuse_div7a")).collect();
+    audited_session(&path, &calls, |_, _| {});
+    let log = std::fs::read_to_string(&path).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    let whole = |line: &str| serde_json::from_str::<Value>(line).is_ok();
+    assert_eq!(log.lines().filter(|line| whole(line)).count(), 200);
+    assert_eq!(log.lines().count(), 200);
+}
+
+#[test]
+fn a_failed_audit_log_write_is_reported_once() {
+    let path = std::env::temp_dir().join(format!("aus-mcp-audit-lost-{}", std::process::id()));
+    let calls = [tool_call(1, "refuse_div7a"), tool_call(2, "refuse_div7a")];
+    let stderr = audited_session(&path, &calls, |path, _| lose_log(path));
+    std::fs::remove_dir(&path).unwrap();
+    let reports = stderr
+        .matches("calls are missing from the audit log")
+        .count();
+    assert_eq!(reports, 1, "{stderr}");
+}
+
+#[test]
+fn the_audit_log_does_not_hold_a_name_that_is_not_a_tool() {
+    let path = std::env::temp_dir().join(format!("aus-mcp-audit-name-{}", std::process::id()));
+    let calls = [tool_call(1, "Jane Citizen"), tool_call(2, "refuse_div7a")];
+    let stderr = audited_session(&path, &calls, |_, _| {});
+    let log = std::fs::read_to_string(&path).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    let mut tools: Vec<Value> = log
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).unwrap()["tool"].clone())
+        .collect();
+    // The calls run together, so either can be recorded first.
+    tools.sort_by_key(|tool| tool != "unknown");
+    assert_eq!(tools, ["unknown", "refuse_div7a"], "{stderr}");
 }
 
 #[test]

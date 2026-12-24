@@ -30,7 +30,10 @@ async fn main() {
         std::process::exit(code);
     }
     if args.len() == 2 && args[0] == "--audit-log" && !args[1].is_empty() {
-        aus_accounting_mcp::audit_log::configure(std::path::PathBuf::from(&args[1]));
+        if let Err(error) = aus_accounting_mcp::audit_log::configure((&args[1]).into()) {
+            eprintln!("aus-accounting-mcp: cannot write the audit log: {error}");
+            std::process::exit(2);
+        }
     } else if !args.is_empty() {
         eprintln!("aus-accounting-mcp: unrecognised arguments");
         std::process::exit(2);
