@@ -172,6 +172,68 @@ Optional inputs extend BAS reconciliation without changing default output when o
 - `bank_reconciled` (boolean) and `unreconciled_bank_lines` (array of unique non-empty bank-feed IDs): emit top-level `hold` and `hold_reasons` (plus `unreconciled_bank_lines` when supplied and `facts_used.bank_reconciled` when supplied). `hold` clears to `false` only when `bank_reconciled` is `true` and no unreconciled bank-feed IDs are supplied. Appends a disclosure to `not_decided` noting that bank feed reconciliation is caller-supplied.
 - `gst_group_members` (array of at least 2 unique non-empty entity names): requires a matching `entity` on every supplied line (including unpaid and outside-period lines) and reads optional `counterparty_entity` (absent or `null` is treated as external; both fields are also validated as non-empty strings or `null` if supplied without `gst_group_members`). Attributed lines whose `counterparty_entity` is another group member bypass `bas_codes` placement, are recorded in each period's `intra_group_excluded` list and are excluded from consolidated group labels and external-only `by_member` totals under Division 48 of the *A New Tax System (Goods and Services Tax) Act 1999* (Cth) (ss 48-40, 48-45, 48-55 and 48-60). Records `facts_used.gst_group_members` and `facts_used.gst_group_authority`, and appends Division 48 eligibility, mid-period membership and statutory exception disclosures (ss 48-10, 48-40(2)(a)(i)-(ii), 48-45(3), 48-51, 48-52, 48-60, 84-5) to `not_decided`.
 - LI 2023/32 (`F2023L01284`) turnover-banded error-correction limit check (`check_error_correction`, `current_gst_turnover`, `correction_lodgment_date`, optional `holidays` and per-period `due_date`): evaluates whether whole-dollar net GST differences (`1A` minus `1B`) on lodged periods fall within the *A New Tax System (Goods and Services Tax) (Correcting GST Errors) Determination 2023* (LI 2023/32, F2023L01284) s 6(b) period start (`2012-07-01` or later) and s 7 turnover-banded debit error time limits (18 months under `$20,000,000`, 12 months from `$20,000,000`, shifted past weekends and stated `holidays` under *Acts Interpretation Act 1901* ss 2G(2) and 36(1)-(3)) and net debit error value limits (`<$12,500`, `<$25,000`, `<$50,000`, `<$100,000`, `<$560,000`). Refuses whenever LI 2023/32 evaluation is triggered without `current_gst_turnover`, without `correction_lodgment_date` or without `due_date` on any lodged period. Emits top-level `error_correction`, appends the F2023L01284 source URL and records unverified s 4 (definition of 'error', paras (a)-(b)), ss 6(c)-(e), 7(a) and 8 conditions in `not_decided`.
+- `payg_withholding` (object): compare labels W1 to W5 and 4 with payroll totals, as described below.
+
+### PAYG withholding
+
+Supply `payg_withholding` to check the withholding labels beside the GST labels. `lodged`
+then also accepts `W1`, `W2`, `W3`, `W4`, `W5` and `4`:
+
+```json
+{
+  "basis":"accruals",
+  "lines":[],
+  "periods":[{"label":"2026-Q1","start":"2026-07-01","end":"2026-09-30"}],
+  "lodged":{"2026-Q1":{"W1":"90000","W2":"18000","W4":"470","W5":"18470","4":"18470"}},
+  "payg_withholding":{
+    "2026-Q1":{"payroll":{"W1":"90000.90","W2":"18000.90","W3":"0.00","W4":"470.90"}}
+  }
+}
+```
+
+Each period in `payg_withholding` has its own `payroll` totals to the cent:
+
+| Label | Total |
+| --- | --- |
+| `W1` | Salary, wages and other payments. |
+| `W2` | Withheld from the payments at W1. |
+| `W3` | Other amounts withheld, not in W2 or W4. |
+| `W4` | Withheld because no ABN was quoted. |
+
+Supply `"0.00"` where the total is nil: a missing total is reported as `not_supplied`,
+never as nil. Each total is rounded down to whole dollars, then W5 and 4 add the rounded
+W2, W4 and W3. In the example W1, W2, W4, W5 and 4 match, and W3 is `not_required`: its
+total is nil and its box is blank.
+
+Each period gains `payg_withholding.labels`, with these statuses:
+
+| Status | Result |
+| --- | --- |
+| `matches` | Whole-dollar payroll and lodged amounts agree. |
+| `differs` | Reports the difference. |
+| `not_supplied` | No payroll total was supplied for this label or for part of its sum. |
+| `not_reported` | The whole-dollar payroll total is above 0 and the lodged label is blank. |
+| `not_required` | The label is blank, and its whole-dollar total is 0 or a fact below says it can be blank. |
+| `should_be_blank` | A large withholder completed a label other than W1. |
+
+`payg_withholding.sums` checks the lodged statement against itself: W5 against W2, W4 and
+W3, and 4 against W5. Blank parts add nothing and are named in `left_blank`. If every part
+is blank, the sum is `not_supplied`.
+
+A period may also state these facts, which the engine does not work out:
+
+- `large_withholder`: true for a client that completes only W1.
+- `single_touch_payroll`: true for a client that no longer needs to report W1.
+- `summary_section`: false for a statement that asks only for PAYG withholding. It has no
+  label 4, and its total goes at 9, which the engine does not compare.
+
+A period with payroll totals and nothing lodged is listed in `not_lodged`. A period lodged
+with withholding labels only, and no GST in the ledger, is left out of the LI 2023/32 check.
+With payroll totals it is also left out of `no_ledger_lines`.
+
+The meanings, rounding and sums come from the ATO's
+[PAYG withholding instructions](https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/pay-as-you-go-payg-withholding),
+read on 24 December 2026.
 
 Without LI 2023/32 error-correction inputs, the engine does not decide whether a difference needs a revised BAS; even with those inputs, it evaluates only the s 6(b) start date and s 7(b)-(c) turnover-banded time and value limits on caller-supplied facts. It does not decide whether a code is right or which basis applies. Cash part payments need one line per payment. Other labels, adjustments and GST on imports are outside scope.
 

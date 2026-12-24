@@ -335,8 +335,7 @@ fn assess_period(
 fn collect_period_rows(
     periods: &[Period],
     due_dates: &[Option<Date>],
-    gst_diffs: &[(Option<Decimal>, Option<Decimal>)],
-    lodged: &Map<String, Value>,
+    gst_diffs: &[Option<(Option<Decimal>, Option<Decimal>)>],
     cfg: &CorrectionInput,
     band: Band,
 ) -> Result<(Vec<Value>, Totals)> {
@@ -348,9 +347,9 @@ fn collect_period_rows(
     };
     let mut rows = Vec::new();
     for ((period, due_opt), diffs) in periods.iter().zip(due_dates).zip(gst_diffs) {
-        if !lodged.contains_key(&period.label) {
+        let Some(diffs) = diffs else {
             continue;
-        }
+        };
         let due = due_opt.ok_or_else(|| {
             format!(
                 "Period {} needs due_date to assess LI 2023/32 time limits.",
@@ -371,12 +370,11 @@ fn collect_period_rows(
 pub(crate) fn evaluate(
     periods: &[Period],
     due_dates: &[Option<Date>],
-    gst_diffs: &[(Option<Decimal>, Option<Decimal>)],
-    lodged: &Map<String, Value>,
+    gst_diffs: &[Option<(Option<Decimal>, Option<Decimal>)>],
     cfg: &CorrectionInput,
 ) -> Result<Value> {
     let band = select_band(&cfg.current_gst_turnover)?;
-    let (rows, totals) = collect_period_rows(periods, due_dates, gst_diffs, lodged, cfg, band)?;
+    let (rows, totals) = collect_period_rows(periods, due_dates, gst_diffs, cfg, band)?;
     let net_debit = arithmetic(totals.debit.sub(&totals.credit))?;
     let (within_value, all_within) = if totals.has_indeterminate {
         (Value::Null, false)
