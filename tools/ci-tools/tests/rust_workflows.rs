@@ -150,10 +150,12 @@ fn binary_release_is_ready(name: &str, directory: &str) {
         format!("{version}\n"),
         "{name}"
     );
-    assert!(
-        read(&format!("{directory}/RELEASE_NOTES.md")).starts_with(&format!("# v{version}\n")),
-        "{name}"
-    );
+    // Pending changes can sit above the newest version until its release is prepared.
+    let notes = read(&format!("{directory}/RELEASE_NOTES.md"));
+    let newest = notes.lines().find(|line| line.starts_with("# v"));
+    assert_eq!(newest, Some(format!("# v{version}").as_str()), "{name}");
+    let first = notes.lines().next();
+    assert!(first == newest || first == Some("# Unreleased"), "{name}");
     let toolchain: toml::Table =
         toml::from_str(&read(&format!("{directory}/rust-toolchain.toml"))).unwrap();
     assert!(
