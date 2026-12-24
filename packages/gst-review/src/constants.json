@@ -42,6 +42,13 @@
     "LI_2023_32": "https://www.legislation.gov.au/F2023L01284/asmade/text",
     "PAYG_WITHHOLDING": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/pay-as-you-go-payg-withholding",
     "PAYG_WITHHOLDING_CHECKED": "2026-12-24",
+    "ACTIVITY_SUMMARY": [
+      "https://www.ato.gov.au/api/public/content/f85823c3-4b4f-49fe-a2e2-bcfe2950f3ba_CAS27843BASV_pdf",
+      "https://www.ato.gov.au/api/public/content/91088b0f-e87c-480a-a431-a996285a52cc_BUS25189Nat4235s_pdf",
+      "https://www.ato.gov.au/api/public/content/60f489d8-58c5-42a1-8df3-18c79fa7aa70_BUS25194Nat4192s_pdf",
+      "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/in-detail/rules-for-specific-transactions/international-transactions/deferred-gst"
+    ],
+    "ACTIVITY_SUMMARY_CHECKED": "2026-12-24",
     "DEFAULT_BAS_CODES": {
       "GST on Income": "taxable",
       "GST on Expenses": "taxable",

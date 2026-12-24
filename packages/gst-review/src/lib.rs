@@ -6,6 +6,7 @@
 pub mod api;
 pub mod bas;
 mod bas_correction;
+mod bas_summary;
 mod bas_withholding;
 pub mod cli;
 pub mod coding;

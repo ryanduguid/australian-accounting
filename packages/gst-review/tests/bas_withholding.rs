@@ -365,7 +365,7 @@ fn payroll_counts_as_ledger_evidence_for_a_period() {
 
 #[test]
 fn malformed_withholding_input_is_refused() {
-    let money = "Payroll W2 for '2026-Q1' must be a non-negative Decimal, at most 2 decimal \
+    let money = "payroll W2 for '2026-Q1' must be a non-negative Decimal, at most 2 decimal \
         places and 1e12.";
     for (facts, message) in [
         (
@@ -386,11 +386,11 @@ fn malformed_withholding_input_is_refused() {
         ),
         (
             json!({Q1: {"payroll": []}}),
-            "Payroll totals for '2026-Q1' must be an object.",
+            "payroll for '2026-Q1' must be an object.",
         ),
         (
             json!({Q1: {"payroll": {"W5": "1"}}}),
-            "Unsupported payroll label 'W5' for '2026-Q1': supply W1, W2, W3 and W4.",
+            "Unsupported payroll label 'W5' for '2026-Q1': supply only W1, W2, W3, W4.",
         ),
         (json!({Q1: {"payroll": {"W2": "-0.01"}}}), money),
         (json!({Q1: {"payroll": {"W2": "1.005"}}}), money),
