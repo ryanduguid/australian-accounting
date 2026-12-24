@@ -169,15 +169,17 @@ fn a_period_with_no_figures_lodged_leaves_the_year_unknown() {
     for label in ["1A", "W1", "5A"] {
         assert_eq!(out["labels"][label]["status"], "not_supplied", "{label}");
         assert_eq!(out["labels"][label]["left_blank"], json!([Q2]), "{label}");
+        // It was never lodged, so it did not change since.
+        assert_eq!(out["labels"][label]["changed"], json!([]), "{label}");
     }
 }
 
 #[test]
-fn a_period_with_no_figure_of_its_own_allows_under_a_dollar_each() {
+fn a_period_with_no_figure_of_its_own_is_not_called_a_match() {
     for (total, status) in [
-        ("11000.00", "matches"),
-        ("11001.99", "differs"),
-        ("11000.99", "matches"),
+        ("11000.00", "total_only"),
+        ("11000.99", "total_only"),
+        ("11001.00", "differs"),
         ("10999.99", "differs"),
     ] {
         let mut req = request();
@@ -188,15 +190,112 @@ fn a_period_with_no_figure_of_its_own_allows_under_a_dollar_each() {
         assert_eq!(row["no_period_figure"], json!([Q1]), "{total}");
         assert_eq!(row["not_in_periods"], Value::Null, "{total}");
     }
+
+    // The lodged figures are wrong by $1,000 each way, and nothing here can show it.
+    let mut req = request();
+    req["payg_withholding"] = json!({});
+    req["lodged"][Q1]["W1"] = json!("4000");
+    req["lodged"][Q2]["W1"] = json!("7000");
+    assert_eq!(year(&req)["labels"]["W1"]["status"], "total_only");
+}
+
+#[test]
+fn periods_without_figures_allow_99_cents_each() {
+    for (total, status) in [
+        ("0.99", "not_required"),
+        ("1.98", "total_only"),
+        ("1.99", "not_reported"),
+    ] {
+        let mut req = request();
+        req["year_to_date"]["ledger"]["6A"] = json!(total);
+        let row = year(&req)["labels"]["6A"].clone();
+        assert_eq!(row["status"], status, "{total}");
+        assert_eq!(row["no_period_figure"], json!([Q1, Q2]), "{total}");
+    }
 }
 
 #[test]
 fn a_period_with_no_ledger_lines_has_no_gst_figure() {
     let mut req = request();
     req["lines"].as_array_mut().expect("lines").remove(0);
-    let row = year(&req)["labels"]["1A"].clone();
+    let out = evaluate(&req);
+    let row = &out["year_to_date"]["labels"]["1A"];
+    assert_eq!(out["periods"][0]["labels"]["1A"]["status"], "differs");
+    assert_eq!(row["status"], "total_only");
     assert_eq!(row["no_period_figure"], json!([Q1]));
     assert_eq!(row["changed"], json!([]));
+}
+
+#[test]
+fn a_period_whose_lines_were_all_paid_later_is_named() {
+    let mut req = request();
+    req["basis"] = json!("cash");
+    req["lines"][0]["payment_date"] = json!("2026-10-05");
+    req["lines"][1]["payment_date"] = json!("2026-11-05");
+    let row = year(&req)["labels"]["1A"].clone();
+    // The year agrees, but $100 was lodged a quarter early and Q2 leaves it out.
+    assert_eq!(row["changed"][0]["period"], Q1);
+    assert_eq!(row["changed"][0]["difference"], "-100");
+    assert_eq!(row["changed"][1]["period"], Q2);
+    assert_eq!(row["changed"][1]["difference"], "101");
+    assert_eq!(row["no_period_figure"], json!([]));
+    assert_eq!(row["status"], "differs");
+}
+
+#[test]
+fn a_label_left_blank_that_now_has_an_amount_is_named_without_a_year_total() {
+    let mut req = request();
+    req["payg_withholding"][Q1]["payroll"]["W4"] = json!("470.00");
+    let mut purchase = sale("P1", "50.00", "550.00", "2026-09-15");
+    purchase["side"] = json!("purchase");
+    purchase["gst_code"] = json!("GST on Expenses");
+    req["lines"].as_array_mut().expect("lines").push(purchase);
+    let labels = year(&req)["labels"].clone();
+    for (label, difference) in [("W4", "470"), ("1B", "50"), ("G11", "550")] {
+        let row = &labels[label];
+        assert_eq!(row["status"], "not_supplied", "{label}");
+        assert_eq!(row["changed"][0]["period"], Q1, "{label}");
+        assert_eq!(row["changed"][0]["difference"], difference, "{label}");
+    }
+}
+
+#[test]
+fn a_period_with_a_negative_ledger_total_is_compared() {
+    let mut req = request();
+    let credit_note = sale("CN", "-150.60", "-1656.60", "2026-09-15");
+    req["lines"]
+        .as_array_mut()
+        .expect("lines")
+        .push(credit_note);
+    req["lodged"][Q1]["1A"] = json!("0");
+    req["year_to_date"]["ledger"]["1A"] = json!("150.60");
+    let row = year(&req)["labels"]["1A"].clone();
+    assert_eq!(row["status"], "differs");
+    assert_eq!(row["changed"][0]["ledger_whole_dollars"], "-50");
+    assert_eq!(row["changed"][0]["difference"], "-50");
+}
+
+#[test]
+fn gst_alone_can_be_checked_with_a_draft_that_is_not_last() {
+    let mut req = request();
+    for input in ["payg_withholding", "activity_summary"] {
+        remove(&mut req, input);
+    }
+    for period in [Q1, Q2] {
+        for label in ["W1", "W2", "5A"] {
+            remove(&mut req["lodged"][period], label);
+        }
+    }
+    req["year_to_date"]["ledger"] = json!({"1A": "301.20"});
+    req["year_to_date"]["draft"] = json!(Q1);
+    req["lodged"][Q1]["1A"] = json!("99");
+    let row = year(&req)["labels"]["1A"].clone();
+    assert_eq!(row["changed"][0]["period"], Q1);
+    assert_eq!(row["changed"][0]["draft"], true);
+
+    req["year_to_date"]["ledger"]["W1"] = json!("1");
+    let refusal = api::evaluate("reconcile-bas", &req).expect_err("a refusal");
+    assert!(refusal.starts_with("Unsupported year_to_date ledger label 'W1'"));
 }
 
 #[test]
