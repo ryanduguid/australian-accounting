@@ -403,7 +403,19 @@ modern discovery capabilities. A small service adapter retains the original
 modern unsupported-version error list whilst using the SDK's validation and
 dispatch. Protocol tests use expected replies frozen only from the original
 server. Only JSON formatting and the specific documented identities above are
-adapted; schemas are compared in full.
+adapted; schemas are compared in full, apart from the generated title that each
+recorded one carries. This server drops those titles, as the published Python server
+does for each field, and `tests/native_relations.rs` limits the size of the tool list.
+
+CI also sends the same calls over stdio to `aus-accounting-mcp` 0.17.2 from PyPI and to
+the packaged executable (`.github/ci/test_published_server.py` at the repository root).
+They are the recorded requests in `adapter-contracts.json` and `return-and-format.json`,
+the conformance cases, every payday from 26 August 2026 to 4 January 2027, each
+worksheet's example and the 9 lookup tools over fabricated folders. Every figure,
+verdict, date and refusal must agree. The script lists each allowed difference in wording
+or provenance with its reason. `tests/published_worked_cases.rs` and
+`tests/business_days.rs` hold the 4 tools that the Python server never had to cases worked
+in ATO publications.
 
 Modern subscription listening acknowledges the accepted notification filter and
 remains open until cancellation. Its 1,024 concurrent stream limit refuses excess
@@ -514,6 +526,8 @@ New tools and command:
 
 Changed tools:
 
+- The tool list no longer repeats each schema's generated title. With the 4 new tools it
+  is 216,389 bytes, about 26 KB smaller than with the titles.
 - `calculate_tax_worksheet` takes `file_note`; true also returns a Markdown note
   restating the result for a workpaper.
 - `calc_payday_super_deadline`, and each row of

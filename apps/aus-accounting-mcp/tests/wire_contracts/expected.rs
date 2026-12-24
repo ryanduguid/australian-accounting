@@ -51,6 +51,7 @@ fn update_tools(expected: &mut Value) {
             .as_array_mut()
             .unwrap()
             .push(json!("itr_label"));
+        tools.iter_mut().for_each(engine::untitled);
         tools.extend(
             engine::ADDED_TOOLS
                 .map(|name| aus_accounting_mcp::contracts::tool(name).unwrap().clone()),
