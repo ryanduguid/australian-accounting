@@ -517,3 +517,18 @@ fn payday_super_not_covered_boundaries_match_exact_contract_strings() {
     );
     assert_eq!(group["not_covered"], expected_group);
 }
+
+#[test]
+fn both_guides_list_every_tool() {
+    for guide in ["README.md", "docs/REFERENCE.md"] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(guide);
+        let text = std::fs::read_to_string(path).unwrap();
+        let tools = aus_accounting_mcp::contracts::CATALOGUE["tools"]
+            .as_array()
+            .unwrap();
+        for tool in tools {
+            let row = format!("\n| `{}` |", tool["name"].as_str().unwrap());
+            assert!(text.contains(&row), "{guide} has no row for{row}");
+        }
+    }
+}

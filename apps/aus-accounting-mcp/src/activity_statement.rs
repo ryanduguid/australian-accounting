@@ -32,8 +32,7 @@ const FLAGS: [(&str, &str); 3] = [
 ];
 const DESCRIPTION: &str = "
 
-It can also check the rest of the statement. payg_withholding in a period checks W1 to W5 and
-4 against payroll totals. activity_summary checks 8A, 8B and 9 against the labels they add.
+Optional checks: payg_withholding in a period checks W1 to W5 and 4 against payroll totals. activity_summary checks 8A, 8B and 9 against the labels they add.
 year_to_date checks every lodged period and a current draft against the ledger's totals for
 the year. graded_checks lists each comparison as PASS, WARN, FAIL or INFORM with its reason,
 for a preparer and a reviewer to complete. A missing figure is reported as not supplied, but a

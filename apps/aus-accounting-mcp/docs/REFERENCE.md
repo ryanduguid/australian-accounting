@@ -169,6 +169,8 @@ copy without a download until the uv cache is cleaned.
 | :--- | :--- | :--- |
 | `list_ato_benchmark_industries` | List or search the shipped ATO business types | ato-benchmark-compare |
 | `get_ato_benchmarks` | Compare operator-supplied bucket totals to ATO ranges | ato-benchmark-compare |
+| `review_gst_coding` | Give each bank line a review state against supplied GST registration dates | gst-review |
+| `reconcile_bas` | Compare lodged activity statement figures with the ledger and payroll, per period and for the year to date | gst-review |
 | `calc_payday_super_deadline` | Review one contribution against Payday Super timing | payday-super-checker |
 | `review_payday_super_contributions` | Assess up to 200 related contributions for one employer | payday-super-checker |
 | `build_payday_super_evidence_pack` | Return 4 in-memory review files for supplied contributions; requires checker evidence-pack support | payday-super-checker |
@@ -180,6 +182,8 @@ copy without a download until the uv cache is cleaned.
 | `define_tax_term` | Find an expression's statutory definitions in that corpus's dictionary, definitions and interpretation sections | local read-only retrieval |
 | `find_citing_provisions` | List the provisions in that corpus whose text cites one section by number | local read-only retrieval |
 | `search_tax_rates` | Find legislated rate, threshold, indexation and factor rows with the provision that sets them | local read-only retrieval |
+| `search_ato_rulings` | Find paragraphs in a configured local ATO rulings corpus | local read-only retrieval |
+| `read_ato_ruling` | Read one cited ruling paragraph from that corpus | local read-only retrieval |
 | `get_div7a_benchmark_rate` | Return the reviewed s 109N(2) rate for a year, or `UNKNOWN` | div7a-loan-review |
 | `review_div7a_loan` | Review s 109N terms and s 109E minimum yearly repayment for one operator-supplied amalgamated loan | div7a-loan-review |
 | `refuse_div7a` | Refuse Division 7A matters outside the reviewed engine scope. Takes no arguments | MCP policy |
@@ -192,6 +196,7 @@ copy without a download until the uv cache is cleaned.
 | `itr_label` | Look up an individual return workpaper destination by year, channel and item | ATO return instructions |
 | `calculate_business_days` | Add or count Australian business days, nationally or for one state or territory, and list the public holidays used | payday-super-checker |
 | `calculate_part_ivc_objection_deadline` | Work out the ordinary Part IVC objection deadline for an income tax assessment | australian-tax-calculators |
+| `get_lodgment_due_dates` | List 2026-27 lodgment program due dates for BAS, IAS and income tax returns, or `UNKNOWN` where a fact is missing | lodgment-calendar |
 | `get_bas_preparation_checklist` | Prepare a checklist for one monthly or quarterly 2026-27 BAS | lodgment-calendar |
 | `score_pcg_2021_4_risk` | Score a professional practitioner's profit allocation risk zone under PCG 2021/4 | australian-tax-calculators |
 | `get_data_freshness` | Report each bundled dataset's recorded periods, engine version, source URLs and retrieval and review dates, or `UNKNOWN` | every engine above |
@@ -262,6 +267,20 @@ Anything else is `REFUSED` with no figure, and the `refusal` code says why:
 of the same figure that holds the date), `NO_RECORDED_PERIOD` for a record that states
 only when its page was read, or `UNKNOWN_ID` (with every id in `known_ids`). It never
 returns a nearest-year figure, and `currency` is always `NOT_ESTABLISHED`.
+
+`reconcile_bas` compares each lodged GST label with the period's ledger lines. `lodged`
+takes whole-dollar figures for G1, G2, G3, G10, G11, 1A, 1B, W1 to W5, 4, 8A, 8B, 9 and
+the labels that 8A and 8B add. Others, such as T1, T7, F1 and G7, are refused. A W label
+or 4 with no payroll total is `not_supplied`. Leave out a payroll total that is not
+known, and give 0 only for nil. 8A, 8B and 9 are checked even without `activity_summary`.
+A label neither lodged nor supplied adds nothing to them, so they can match whilst an
+amount is missing: send null in `activity_summary` for an amount that is not known.
+`left_blank` names the labels that added nothing to 8A and 8B. Release 1.0.0 accepts only
+G1, G2, G3, G10, G11, 1A and 1B, and has no payroll, activity summary, year to date or
+graded checks. The
+[`gst-review` guide](https://github.com/ryanduguid/australian-accounting/blob/main/packages/gst-review/README.md)
+explains each status. Its examples are for the engine: here `lodged`, `payg_withholding`
+and `activity_summary` go inside each period.
 
 `get_data_freshness` reads only what the installed release records: the ATO
 benchmark years, the Division 7A rate table, the Payday Super GIC quarters,

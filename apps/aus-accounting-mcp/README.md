@@ -170,7 +170,7 @@ Ask in plain English. Each of these fabricated requests resolves to one tool cal
 | `get_div7a_benchmark_rate` | Get a reviewed Division 7A benchmark rate, or `UNKNOWN`. |
 | `review_div7a_loan` | Review s 109N terms and s 109E minimum yearly repayments for one supplied amalgamated loan. |
 | `refuse_div7a` | Explain unsupported Division 7A matters. Call without arguments. |
-| `review_gst_coding` | Give each coded bank line a review state against supplied GST registration dates. |
+| `review_gst_coding` | Give each bank line a review state against supplied GST registration dates. |
 | `reconcile_bas` | Compare lodged GST labels with ledger lines per period. The source checkout, but not release 1.0.0, also checks PAYG withholding labels, summary labels and the year to date and, on request, grades each comparison. |
 | `get_lodgment_due_dates` | List ATO 2026-27 lodgment program due dates for BAS, IAS and income tax returns, self-lodged or through an agent, with `UNKNOWN` where a fact is missing. |
 | `validate_abn` | Test an ABN against ABN Lookup's published check digit arithmetic. A valid check digit proves neither ABR nor GST registration. |
