@@ -89,6 +89,13 @@ pub fn from_civil(y: i64, m: i64, d: i64) -> i64 {
     era * 146_097 + doe - 719_468
 }
 
+/// 1 July of any year. Use this and not `parse` for a year worked out from an input: 1 January
+/// 1900 is in the income year from 1 July 1899, and 1 July 2100 is in the one that ends in 2101.
+#[cfg(feature = "full")]
+pub fn july(year: i64) -> i64 {
+    from_civil(year, 7, 1)
+}
+
 /// The year, month and day of a day number.
 pub fn to_civil(day: i64) -> (i64, i64, i64) {
     let z = day + 719_468;

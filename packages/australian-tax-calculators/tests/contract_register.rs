@@ -1038,6 +1038,16 @@ fn a_chattel_mortgage_is_set_out_by_its_own_schedule() {
     );
 }
 
+/// 1 January 1900 is in the income year from 1 July 1899, before any date that can be given.
+#[test]
+fn a_contract_from_the_first_half_of_1900_is_refused() {
+    let args = ["--balance-date", BALANCE, "--scope-confirmed"];
+    let line = "HP-1,Client,Financier,hire_purchase,1900-01-01,1200,100,12,monthly,in_arrears,0";
+    let (code, message) = refused(&args, &format!("{HEADER}\n{line}\n"));
+    assert_eq!(code, "period.unsupported");
+    assert!(message.starts_with("line 2 (contract HP-1): "), "{message}");
+}
+
 /// The executable passes `contract-register` and its flags to the same
 /// register, reading the CSV from stdin.
 #[test]
