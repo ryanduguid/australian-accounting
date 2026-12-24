@@ -24,7 +24,7 @@ use std::collections::BTreeSet;
 pub(crate) const LABELS: [&str; 6] = ["W1", "W2", "W4", "W3", "W5", "4"];
 /// The labels W5 adds, in the statement's own order.
 pub(crate) const PARTS: [&str; 3] = ["W2", "W4", "W3"];
-const PAYROLL_LABELS: [&str; 4] = ["W1", "W2", "W3", "W4"];
+pub(crate) const PAYROLL_LABELS: [&str; 4] = ["W1", "W2", "W3", "W4"];
 const FIELDS: [&str; 4] = [
     "payroll",
     "large_withholder",
