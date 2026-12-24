@@ -8,6 +8,7 @@ pub mod bas;
 mod bas_correction;
 mod bas_summary;
 mod bas_withholding;
+mod bas_year;
 pub mod cli;
 pub mod coding;
 pub mod decimal;

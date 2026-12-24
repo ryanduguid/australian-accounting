@@ -13,6 +13,7 @@ use crate::bas_summary::Summary;
 use crate::bas_withholding;
 use crate::bas_withholding::Carried;
 use crate::bas_withholding::Withholding;
+use crate::bas_year;
 use crate::categories;
 use crate::codes;
 use crate::constants;
@@ -128,6 +129,19 @@ impl<'a> OtherLabels<'a> {
     fn supports(&self, label: &str) -> bool {
         (self.withholding.is_some() && bas_withholding::LABELS.contains(&label))
             || (self.summary.is_some() && bas_summary::supports(label))
+    }
+
+    /// The labels with a figure of their own, which a ledger can total for the year. The
+    /// other labels only add these.
+    fn year_labels(&self) -> Vec<&'static str> {
+        let mut labels = LABELS.to_vec();
+        if self.withholding.is_some() {
+            labels.extend(bas_withholding::PAYROLL_LABELS);
+        }
+        if self.summary.is_some() {
+            labels.extend(bas_summary::SUPPLIED);
+        }
+        labels
     }
 
     /// Whether any figure was supplied for this period.
@@ -677,6 +691,8 @@ struct PeriodOutputs {
     periods: Vec<Value>,
     /// `None` for a period that was not lodged or has no GST to report.
     gst_diffs: Vec<Option<GstDiffs>>,
+    /// Whether each period has ledger lines.
+    attributed: Vec<bool>,
     not_lodged: Vec<String>,
     no_lines: Vec<String>,
 }
@@ -709,6 +725,7 @@ fn build_periods(
     let trace = options.trace_all.unwrap_or(false);
     let mut output = Vec::with_capacity(periods.len());
     let mut gst_diffs = Vec::with_capacity(periods.len());
+    let attributed = tally.iter().map(|row| row.attributed).collect();
     let mut not_lodged = Vec::new();
     let mut no_lines = Vec::new();
     for (period, row) in periods.iter().zip(tally) {
@@ -751,6 +768,7 @@ fn build_periods(
     Ok(PeriodOutputs {
         periods: output,
         gst_diffs,
+        attributed,
         not_lodged,
         no_lines,
     })
@@ -764,7 +782,7 @@ fn build_facts_and_limits(
     has_bank_hold: bool,
     correction: Option<&bas_correction::CorrectionInput>,
     other: &OtherLabels<'_>,
-) -> (Value, Value) {
+) -> (Map<String, Value>, Vec<Value>) {
     let mut facts = Map::new();
     facts.insert("basis".into(), json!(basis));
     facts.insert("g1_includes_gst".into(), json!(includes));
@@ -797,7 +815,7 @@ fn build_facts_and_limits(
     if let Some(cfg) = correction {
         bas_correction::record_facts(&mut facts, &mut not_decided, cfg);
     }
-    (Value::Object(facts), Value::Array(not_decided))
+    (facts, not_decided)
 }
 
 #[expect(
@@ -838,6 +856,8 @@ fn reconcile_inner(input: &Value) -> Result<Value> {
     let correction_cfg = bas_correction::parse_input(input, any_due_date)?;
     let other = OtherLabels::parse(input, &parsed_periods.known)?;
     let lodged = parse_lodged(input, &parsed_periods.known, &other)?;
+    let year_labels = other.year_labels();
+    let year = bas_year::parse(input, &parsed_periods.periods, &year_labels)?;
     let lines = parse_lines(input, member_set.as_ref())?;
     let attr = attribute_lines(
         &lines,
@@ -848,13 +868,17 @@ fn reconcile_inner(input: &Value) -> Result<Value> {
         &options,
         member_set.as_ref(),
     )?;
-    let built = build_periods(
+    let mut built = build_periods(
         &parsed_periods.periods,
         attr.tally,
         lodged,
         &options,
         &other,
     )?;
+    // A draft is not lodged, so it holds no error in an earlier statement.
+    if let Some(draft) = year.as_ref().and_then(|year| year.draft) {
+        built.gst_diffs[draft] = None;
+    }
     let correction_out = match &correction_cfg {
         Some(cfg) => Some(bas_correction::evaluate(
             &parsed_periods.periods,
@@ -865,7 +889,7 @@ fn reconcile_inner(input: &Value) -> Result<Value> {
         None => None,
     };
     let hold_info = bank_hold(&options);
-    let (facts_used, not_decided) = build_facts_and_limits(
+    let (mut facts_used, mut not_decided) = build_facts_and_limits(
         basis,
         includes,
         codes,
@@ -874,6 +898,13 @@ fn reconcile_inner(input: &Value) -> Result<Value> {
         correction_cfg.as_ref(),
         &other,
     );
+    let year_out = match &year {
+        Some(year) => {
+            bas_year::record_facts(&mut facts_used, &mut not_decided);
+            Some(year.evaluate(&built.periods, &built.attributed, &year_labels)?)
+        }
+        None => None,
+    };
     let mut sources = vec![
         constants()["coding"]["GST_ACT"].clone(),
         constants()["bas"]["ATO_BAS_METHOD"].clone(),
@@ -894,8 +925,8 @@ fn reconcile_inner(input: &Value) -> Result<Value> {
     map.insert("no_ledger_lines".into(), json!(built.no_lines));
     map.insert("outside_periods".into(), json!(attr.outside));
     map.insert("unpaid".into(), json!(attr.unpaid));
-    map.insert("facts_used".into(), facts_used);
-    map.insert("not_decided".into(), not_decided);
+    map.insert("facts_used".into(), Value::Object(facts_used));
+    map.insert("not_decided".into(), Value::Array(not_decided));
     map.insert("sources".into(), Value::Array(sources));
     map.insert(
         "source_checked".into(),
@@ -918,6 +949,9 @@ fn reconcile_inner(input: &Value) -> Result<Value> {
     }
     if let Some(ec) = correction_out {
         map.insert("error_correction".into(), ec);
+    }
+    if let Some(year) = year_out {
+        map.insert("year_to_date".into(), year);
     }
     Ok(Value::Object(map))
 }
