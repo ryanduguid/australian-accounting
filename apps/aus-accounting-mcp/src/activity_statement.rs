@@ -36,8 +36,10 @@ It can also check the rest of the statement. payg_withholding in a period checks
 4 against payroll totals. activity_summary checks 8A, 8B and 9 against the labels they add.
 year_to_date checks every lodged period and a current draft against the ledger's totals for
 the year. graded_checks lists each comparison as PASS, WARN, FAIL or INFORM with its reason,
-for a preparer and a reviewer to complete. A missing figure is reported as not supplied, never
-as nil. It does not sign off, lodge or say that a statement is ready.";
+for a preparer and a reviewer to complete. A missing figure is reported as not supplied, but a
+label that is neither lodged nor supplied adds nothing to 8A or 8B, so send null in
+activity_summary for an amount that is not known. It does not sign off, lodge or say that a
+statement is ready.";
 
 /// The labels, other than 4, that only the activity summary checks.
 pub(crate) fn summary_labels() -> impl Iterator<Item = &'static str> {
@@ -78,11 +80,7 @@ fn withholding_schema(money: &Value) -> Value {
     schema
 }
 
-fn year_schema(day: &Value, mut ledger: Value) -> Value {
-    ledger["default"] = json!({});
-    ledger["description"] = json!(
-        "The ledger's totals for the year to the cent, by label. Leave out a total that is not known or is negative."
-    );
+fn year_schema(day: &Value, ledger: Value) -> Value {
     json!({
         "type": "object",
         "additionalProperties": false,
@@ -92,9 +90,12 @@ fn year_schema(day: &Value, mut ledger: Value) -> Value {
             "end": day,
             "draft": nullable(
                 json!({"type": "string", "maxLength": 120}),
-                "Label of the period whose figures are a draft and not yet lodged.",
+                "Label of the period whose lodged figures are a draft. Put the draft's figures in that period's lodged field.",
             ),
-            "ledger": ledger
+            "ledger": nullable(
+                ledger,
+                "The ledger's totals for the year to the cent, by label. Leave out a total that is not known or is negative.",
+            )
         }
     })
 }
@@ -116,7 +117,7 @@ fn extend_input(input: &mut Value) {
     );
     period["activity_summary"] = nullable(
         figures(&json!({"anyOf": [money, {"type": "null"}]}), &SUPPLIED),
-        "Amounts for the other labels that 8A and 8B add, to the cent. Null marks an amount that is not known.",
+        "Amounts for the other labels that 8A and 8B add, to the cent. Send null for an amount that is not known. A label left out and not lodged adds nothing.",
     );
     input["$defs"]["PaygWithholdingInput"] = withholding_schema(&money);
     input["$defs"]["YearToDateInput"] = year_schema(&day, ledger);
@@ -124,10 +125,10 @@ fn extend_input(input: &mut Value) {
         json!({"$ref": "#/$defs/YearToDateInput"}),
         "Check the year from start to end, which the periods must cover with no gap.",
     );
-    input["properties"]["graded_checks"] = json!({
-        "type": "boolean", "default": false,
-        "description": "Whether to list every comparison with a grade."
-    });
+    input["properties"]["graded_checks"] = nullable(
+        json!({"type": "boolean"}),
+        "Whether to list every comparison with a grade.",
+    );
 }
 
 fn extend_output(output: &mut Value) {
@@ -199,14 +200,8 @@ pub(crate) fn extend_rules(rules: &mut Value) {
         "start": day,
         "end": day,
         "draft": optional(json!({"type": "str", "max_length": 120})),
-        "ledger": {
-            "type": "model-field",
-            "schema": {"type": "default", "default": {}, "schema": ledger}
-        }
+        "ledger": optional(ledger)
     });
     fields["year_to_date"] = optional(model("YearToDateInput", &config, year));
-    fields["graded_checks"] = json!({
-        "type": "model-field",
-        "schema": {"type": "default", "default": false, "schema": {"type": "bool", "strict": true}}
-    });
+    fields["graded_checks"] = optional(json!({"type": "bool", "strict": true}));
 }

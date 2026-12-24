@@ -121,6 +121,8 @@ fn a_lodged_label_with_nothing_behind_it_is_not_supplied() {
         remove(period, "payg_withholding");
         remove(period, "activity_summary");
     }
+    // Only the first period lodges the labels.
+    req["periods"][1]["lodged"] = json!({"G1": "1100", "1A": "100"});
     let period = call(&req)["periods"][0].clone();
     assert_eq!(
         period["payg_withholding"]["labels"]["W1"]["status"],
@@ -137,6 +139,32 @@ fn a_lodged_label_with_nothing_behind_it_is_not_supplied() {
         period["activity_summary"]["labels"]["8A"]["not_supplied"],
         json!(["4", "5A"])
     );
+}
+
+#[test]
+fn a_label_only_in_the_years_ledger_is_checked() {
+    let mut req = request();
+    for period in req["periods"].as_array_mut().expect("periods") {
+        remove(period, "payg_withholding");
+        remove(period, "activity_summary");
+        period["lodged"] = json!({"G1": "1100", "1A": "100"});
+    }
+    for label in ["W1", "5A"] {
+        req["year_to_date"]["ledger"] = json!({label: "10.00"});
+        let row = &call(&req)["year_to_date"]["labels"][label];
+        assert_eq!(row["status"], "not_reported", "{label}: {row}");
+    }
+}
+
+#[test]
+fn a_null_ledger_or_flag_means_the_same_as_none() {
+    let mut without = request();
+    remove(&mut without["year_to_date"], "ledger");
+    remove(&mut without, "graded_checks");
+    let mut nulls = request();
+    nulls["year_to_date"]["ledger"] = Value::Null;
+    nulls["graded_checks"] = Value::Null;
+    assert_eq!(call(&nulls), call(&without));
 }
 
 #[test]
@@ -270,7 +298,7 @@ fn every_published_label_is_accepted() {
     let lodged = &schema["BasPeriodInput"]["properties"]["lodged"]["anyOf"][0]["propertyNames"];
     let summary = &schema["BasPeriodInput"]["properties"]["activity_summary"]["anyOf"][0];
     let payroll = &schema["PaygWithholdingInput"]["properties"]["payroll"]["anyOf"][0];
-    let ledger = &schema["YearToDateInput"]["properties"]["ledger"]["propertyNames"];
+    let ledger = &schema["YearToDateInput"]["properties"]["ledger"]["anyOf"][0]["propertyNames"];
     for (labels, count, pointer) in [
         (lodged, 28, "/periods/0/lodged"),
         (&summary["propertyNames"], 12, "/periods/0/activity_summary"),

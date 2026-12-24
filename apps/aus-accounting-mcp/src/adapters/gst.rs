@@ -70,12 +70,19 @@ fn lift_period_figures(input: &mut Value) -> Result<(), String> {
             summary.insert(label.into(), amounts(figures, &field("activity_summary"))?);
         }
     }
-    // A lodged label turns its check on, so that a missing figure is reported and not refused.
-    let lodges = |label: &str| lodged.values().any(|figures| figures.get(label).is_some());
-    if !withholding.is_empty() || WITHHOLDING.into_iter().any(lodges) {
+    // A label that is lodged or in the year's ledger turns its check on, so that a missing
+    // figure is reported and not refused.
+    let ledger = &input["year_to_date"]["ledger"];
+    let given = |label: &str| {
+        let mut figures = lodged.values().chain([ledger]);
+        figures.any(|figures| figures.get(label).is_some())
+    };
+    let has_withholding = !withholding.is_empty() || WITHHOLDING.into_iter().any(given);
+    let has_summary = !summary.is_empty() || summary_labels().any(given);
+    if has_withholding {
         input["payg_withholding"] = Value::Object(withholding);
     }
-    if !summary.is_empty() || summary_labels().any(lodges) {
+    if has_summary {
         input["activity_summary"] = Value::Object(summary);
     }
     input["lodged"] = Value::Object(lodged);
@@ -86,6 +93,8 @@ fn lift_period_figures(input: &mut Value) -> Result<(), String> {
     }
     if let Some(ledger) = year["ledger"].as_object() {
         year["ledger"] = amounts(ledger, "year_to_date.ledger")?;
+    } else if year.is_object() {
+        year["ledger"] = json!({});
     }
     Ok(())
 }
