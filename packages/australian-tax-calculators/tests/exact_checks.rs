@@ -181,7 +181,7 @@ fn loan_transactions_match_exact_daily_interest() {
             .as_array()
             .unwrap()
             .iter()
-            .filter(|row| row["details"] == "Interest" && row["debit"] != "0.00")
+            .filter(|row| row["details"] == "Interest")
             .map(|row| ["date", "debit", "balance"].map(|key| row[key].as_str().unwrap()))
             .collect();
         assert_eq!(got, debits, "seed {seed}: {facts}");
@@ -238,7 +238,7 @@ fn interest_shown(
 }
 
 /// By hand: $1,200 over 2 months at 12% a year is 1% a month, so the instalment is
-/// 1,200 x 1.01^2 x 0.01 / (1.01^2 - 1) = $609.02 and the first interest is $12.00.
+/// 1,200 x 1.01^2 x 0.01 / (1.01^2 - 1) = $609.01 and the first interest is $12.00.
 #[test]
 fn chattel_mortgages_at_a_stated_rate_match_exact_schedules() {
     for seed in 0..CASES {
@@ -399,7 +399,8 @@ fn wip_lockup_matches_exact_days() {
     }
 }
 
-/// Answers of exactly half a cent, whose working has a division that never ends. Seeded
+/// Answers of exactly half a cent, whose working does not end within the digits a
+/// calculation carries. Release 2.3.5 got some of the leave and loan ones wrong. Seeded
 /// cases almost never land on one. By hand: WIP of $0.25 on revenue of $30 over 3 days
 /// is 0.025 days, shown as 0.03, although 0.25 / 30 is 0.008333...
 #[test]
@@ -422,19 +423,20 @@ fn exact_half_cents_go_up() {
             "lines": [{
                 "label": "A", "leave": "long_service", "hours": input(odd * 100, 2),
                 "hourly_rate": "0.01", "probability": "0.5", "settled_within_12_months": false,
-                "years_to_settlement": 3, "salary_growth": "0.07", "discount_rate": "0.07",
+                "years_to_settlement": 50, "salary_growth": "0.07", "discount_rate": "0.07",
                 "can_defer_settlement": true,
             }],
         });
         let out = answer("leave-provisions", &leave);
         assert_eq!(out["lines"][0]["provision"], want, "{leave}");
 
-        // Balances on 2 days that add to $182.50 x odd earn half a cent x odd at 1%.
+        // $2.50 x odd for 1 day and $6 x odd for 30 add to $182.50 x odd, which earns
+        // half a cent x odd at 1%.
         let loan = json!({
             "scope_confirmed": true, "year": "2026-27", "annual_rate": "0.01",
-            "start_date": "2026-07-01", "end_date": "2026-07-02", "opening_balance": "50.00",
+            "start_date": "2026-07-01", "end_date": "2026-07-31", "opening_balance": input(250 * odd, 2),
             "transactions": [{
-                "date": "2026-07-02", "kind": "drawing", "amount": input(18_250 * odd - 10_000, 2),
+                "date": "2026-07-02", "kind": "drawing", "amount": input(350 * odd, 2),
             }],
             "rate_changes": [],
         });
