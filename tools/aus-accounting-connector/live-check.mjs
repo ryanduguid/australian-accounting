@@ -4,7 +4,7 @@
 
 // Check a running connector with fabricated inputs only: the 33 conformance
 // cases, compared byte for byte with tests/fixtures/reference.json.
-//   node live-check.mjs ENDPOINT_URL [EXPECTED_RELEASE, such as aus-accounting-connector/v0.2.0]
+//   node live-check.mjs ENDPOINT_URL [EXPECTED_RELEASE, such as aus-accounting-connector/v0.3.0]
 // It sends 35 requests and exits non-zero on the first wrong answer.
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
