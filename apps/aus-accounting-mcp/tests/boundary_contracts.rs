@@ -527,11 +527,7 @@ fn both_guides_list_every_tool() {
             .as_array()
             .unwrap();
         for tool in tools {
-            let row = format!(
-                "
-| `{}` |",
-                tool["name"].as_str().unwrap()
-            );
+            let row = format!("\n| `{}` |", tool["name"].as_str().unwrap());
             assert!(text.contains(&row), "{guide} has no row for{row}");
         }
     }

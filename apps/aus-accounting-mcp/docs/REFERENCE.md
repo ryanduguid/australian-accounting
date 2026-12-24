@@ -169,7 +169,7 @@ copy without a download until the uv cache is cleaned.
 | :--- | :--- | :--- |
 | `list_ato_benchmark_industries` | List or search the shipped ATO business types | ato-benchmark-compare |
 | `get_ato_benchmarks` | Compare operator-supplied bucket totals to ATO ranges | ato-benchmark-compare |
-| `review_gst_coding` | Give each coded bank line a review state against supplied GST registration dates | gst-review |
+| `review_gst_coding` | Give each bank line a review state against supplied GST registration dates | gst-review |
 | `reconcile_bas` | Compare lodged activity statement figures with the ledger and payroll, per period and for the year to date | gst-review |
 | `calc_payday_super_deadline` | Review one contribution against Payday Super timing | payday-super-checker |
 | `review_payday_super_contributions` | Assess up to 200 related contributions for one employer | payday-super-checker |
@@ -268,17 +268,19 @@ of the same figure that holds the date), `NO_RECORDED_PERIOD` for a record that 
 only when its page was read, or `UNKNOWN_ID` (with every id in `known_ids`). It never
 returns a nearest-year figure, and `currency` is always `NOT_ESTABLISHED`.
 
-`reconcile_bas` compares each lodged GST label with the period's ledger lines.
-`lodged` takes whole-dollar figures. It always accepts G1, G2, G3, G10, G11, 1A and 1B.
-It accepts W1 to W5 only with `payg_withholding`, 8A, 8B, 9 and the labels they add only
-with `activity_summary`, and 4 with either. Other labels, such as T1, T7, F1 and G7, are
-refused. Leave out a payroll total that is not known, and give 0 only for
-nil. In `activity_summary`, send null for an amount that is not known: a label neither
-lodged nor supplied adds nothing, so 8A, 8B and 9 can match whilst an amount is missing.
-`left_blank` names those labels under 8A and 8B. Release 1.0.0 has only the G labels, 1A
-and 1B. The
+`reconcile_bas` compares each lodged GST label with the period's ledger lines. `lodged`
+takes whole-dollar figures for G1, G2, G3, G10, G11, 1A, 1B, W1 to W5, 4, 8A, 8B, 9 and
+the labels that 8A and 8B add. Others, such as T1, T7, F1 and G7, are refused. A W label
+or 4 with no payroll total is `not_supplied`. Leave out a payroll total that is not
+known, and give 0 only for nil. 8A, 8B and 9 are checked even without `activity_summary`.
+A label neither lodged nor supplied adds nothing to them, so they can match whilst an
+amount is missing: send null in `activity_summary` for an amount that is not known.
+`left_blank` names the labels that added nothing to 8A and 8B. Release 1.0.0 accepts only
+G1, G2, G3, G10, G11, 1A and 1B, and has no payroll, activity summary, year to date or
+graded checks. The
 [`gst-review` guide](https://github.com/ryanduguid/australian-accounting/blob/main/packages/gst-review/README.md)
-explains each status, with examples.
+explains each status. Its examples are for the engine: here `lodged`, `payg_withholding`
+and `activity_summary` go inside each period.
 
 `get_data_freshness` reads only what the installed release records: the ATO
 benchmark years, the Division 7A rate table, the Payday Super GIC quarters,
