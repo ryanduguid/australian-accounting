@@ -4,7 +4,7 @@
 
 //! Worksheets against answers worked separately in exact fractions, from each
 //! worksheet's stated scope and never from its code. Nothing is rounded until the
-//! scope says so, and then exact halves go up. The cases are seeded, so a
+//! scope says so, and then exact halves go away from nil. The cases are seeded, so a
 //! failure repeats.
 use australian_tax_calculators::api;
 use num_bigint::BigInt;
@@ -73,6 +73,12 @@ fn input(units: i64, places: u32) -> String {
 
 fn answer(command: &str, facts: &Value) -> Value {
     api::evaluate(command, facts).unwrap_or_else(|e| panic!("{command} {facts}: {e:?}"))
+}
+
+/// Each schedule row's interest, as shown.
+fn interest_column(out: &Value) -> Vec<&str> {
+    let rows = out["schedule"].as_array().unwrap().iter();
+    rows.map(|row| row["interest"].as_str().unwrap()).collect()
 }
 
 fn days_in_month(year: i64, month: i64) -> i64 {
@@ -262,11 +268,13 @@ fn chattel_mortgages_at_a_stated_rate_match_exact_schedules() {
         let rate = ratio(annual, 10_000 * periods);
         let instalment = level_instalment(&amount, &last, &rate, count);
         let (interest, owing) = interest_shown(&amount, &instalment, &rate, count);
-        let paid = &instalment * ratio(count, 1) + &last + rounded(&(owing - &last), 2);
+        let adjustment = rounded(&(owing - &last), 2);
+        let paid = &instalment * ratio(count, 1) + &last + &adjustment;
 
         let out = answer("chattel-mortgage-schedule", &facts);
         for (key, want) in [
             ("instalment", &instalment),
+            ("final_adjustment", &adjustment),
             ("total_payments", &paid),
             ("total_interest", &(&paid - &amount)),
         ] {
@@ -277,10 +285,7 @@ fn chattel_mortgages_at_a_stated_rate_match_exact_schedules() {
             );
         }
         let schedule = out["schedule"].as_array().unwrap();
-        let got: Vec<_> = schedule
-            .iter()
-            .map(|row| row["interest"].as_str().unwrap())
-            .collect();
+        let got = interest_column(&out);
         assert_eq!(got, interest, "seed {seed}: {facts}");
         assert_eq!(
             schedule.last().unwrap()["closing"],
@@ -598,10 +603,7 @@ fn lessee_leases_match_exact_present_values() {
             );
         }
         let rows = out["schedule"].as_array().unwrap();
-        let shown: Vec<_> = rows
-            .iter()
-            .map(|row| row["interest"].as_str().unwrap())
-            .collect();
+        let shown = interest_column(&out);
         let expected: Vec<_> = interest.iter().map(cents).collect();
         assert_eq!(shown, expected, "seed {seed}: {facts}");
         let years = &out["income_years"];
@@ -661,10 +663,7 @@ fn hire_purchase_schedules_match_exact_implicit_rates() {
             interest_shown(&ratio(owing, 100), &ratio(instalment, 100), &rate, count);
         let out = answer("hire-purchase-schedule", &facts);
         let rows = out["schedule"].as_array().unwrap();
-        let shown: Vec<_> = rows
-            .iter()
-            .map(|row| row["interest"].as_str().unwrap())
-            .collect();
+        let shown = interest_column(&out);
         assert_eq!(shown, interest, "seed {seed}: {facts}");
         let charges = ratio(instalment * count + balloon - financed, 100);
         assert_eq!(

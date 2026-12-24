@@ -6028,8 +6028,9 @@ lock_up_days     = wip_days + receivable_days
 `fee_revenue` must be on one valuation basis (charge-out value with fee
 revenue, or cost with cost of sales), and receivables and `billings` on one GST
 basis. `amounts` shows each day count to 2 decimal places and `rates` to 4,
-the precision the reference publishes; `ageing` lists each bucket's bounds and
-total. It refuses a nil `fee_revenue` or `billings` (the reference's #DIV/0!),
+the precision the reference publishes, each rounded half up from its exact
+figure, so `lock_up_days` can differ by 0.01 from the 2 day counts shown.
+`ageing` lists each bucket's bounds and total. It refuses a nil `fee_revenue` or `billings` (the reference's #DIV/0!),
 `days` below 1 (#NUM!) and an `as_at` outside 2020-21 to 2026-27. See
 [calculation evidence](docs/calculation-evidence.md#wip-lock-up).
 
