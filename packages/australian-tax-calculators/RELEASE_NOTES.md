@@ -1,3 +1,21 @@
+# v2.3.6
+
+This patch, dated 24 December 2026, rounds an exact half cent up in every
+worksheet. 2.3.4 did so in 12 of them.
+
+- **Amounts that can move by 1 cent.** `chattel-mortgage-schedule`, `loan-transactions`,
+  `leave-provisions` and `tofa-accruals`, where the half cent follows a rate or
+  share that recurs. On $1,530.00 at 7%, the first month's interest is $8.93,
+  not $8.92.
+- **Day counts.** `wip-lockup` rounds an exact half in the fourth decimal place
+  up: $0.03 of work in progress on fees of $14,600.00 is 0.0008 days, not 0.0007.
+
+No rate, period or refusal changes. `aus-accounting-mcp` 0.17.2 accepts this
+version. Server 0.17.0 needs calculators 2.3.0.
+
+See the [changelog](https://github.com/ryanduguid/australian-accounting/blob/australian-tax-calculators/v2.3.6/packages/australian-tax-calculators/CHANGELOG.md).
+The PyPI wheels wrap the 6 attested executables from this release.
+
 # v2.3.5
 
 This patch, dated 24 December 2026, lets `charity-check` answer when its copy of

@@ -1,5 +1,18 @@
 # Changes
 
+## 2.3.6 - 2026-12-24
+
+### Fixed
+
+- Every worksheet now rounds money to the cent the same way, so an exact half
+  cent goes up wherever it follows a share, rate or day count that recurs.
+  2.3.4 did this in 12 worksheets. An amount can move by 1 cent in
+  `chattel-mortgage-schedule`, `loan-transactions`, `leave-provisions` and
+  `tofa-accruals`: on $1,530.00 at 7%, the first month's interest is $8.93,
+  not $8.92.
+- `wip-lockup` rounds an exact half in the fourth place of its day counts up:
+  $0.03 of work in progress on fees of $14,600.00 is 0.0008 days, not 0.0007.
+
 ## 2.3.5 - 2026-12-24
 
 ### Changed
