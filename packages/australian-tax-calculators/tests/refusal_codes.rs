@@ -139,40 +139,39 @@ fn the_catalogue_is_sorted_unique_and_semantic() {
     }
 }
 
-/// `input.field_unknown`'s meaning names every command that refuses a field
-/// it does not take, the Schedule 5 methods together.
+/// A misspelt optional input that was ignored would silently give the result
+/// without it, so every worksheet refuses a field it does not take.
 #[test]
-fn field_unknown_names_every_command_that_refuses_an_unknown_field() {
-    let meaning = api::refusal_codes()
-        .iter()
-        .find(|(code, _)| *code == "input.field_unknown")
-        .unwrap()
-        .1;
-    for command in api::commands() {
-        let refused = api::evaluate_coded(command, &json!({"not_an_input": true}));
-        if refused.is_err_and(|r| r.code == "input.field_unknown") {
-            let named = if command.starts_with("schedule-5-") {
-                "the Schedule 5 methods"
-            } else {
-                command
-            };
-            assert!(meaning.contains(named), "{command}");
-        }
-    }
-}
-
-/// A command that refuses an unknown field accepts each of its catalogued
-/// required inputs, so every one of them must be an input it reads: its
-/// catalogue example runs, and runs no longer without any one of them. A
-/// required input the command ignored would be taken and silently dropped.
-#[test]
-fn every_catalogued_required_input_of_a_strict_command_is_read() {
+fn every_worksheet_refuses_an_unknown_field_and_names_it() {
     let catalogue = api::evaluate("worksheet-catalogue", &json!({})).unwrap();
     let mut checked = 0;
     for command in api::commands() {
-        let refused = api::evaluate_coded(command, &json!({"not_an_input": true}));
         let entry = &catalogue[command.replace('-', "_")];
-        if !refused.is_err_and(|r| r.code == "input.field_unknown") || entry.is_null() {
+        if entry.is_null() {
+            continue;
+        }
+        let mut facts = entry["example"]["facts"].clone();
+        facts.as_object_mut().unwrap().remove("kind");
+        facts["not_an_input"] = json!(true);
+        let refusal = api::evaluate_coded(command, &facts).unwrap_err();
+        assert_eq!(refusal.code, "input.field_unknown", "{command}");
+        assert!(refusal.message.contains("not_an_input"), "{command}");
+        checked += 1;
+    }
+    assert_eq!(checked, 181);
+}
+
+/// Every worksheet accepts each of its catalogued required inputs, so every
+/// one of them must be an input it reads: its
+/// catalogue example runs, and runs no longer without any one of them. A
+/// required input the command ignored would be taken and silently dropped.
+#[test]
+fn every_catalogued_required_input_is_read() {
+    let catalogue = api::evaluate("worksheet-catalogue", &json!({})).unwrap();
+    let mut checked = 0;
+    for command in api::commands() {
+        let entry = &catalogue[command.replace('-', "_")];
+        if entry.is_null() {
             continue;
         }
         let mut facts = entry["example"]["facts"].clone();
@@ -192,7 +191,7 @@ fn every_catalogued_required_input_of_a_strict_command_is_read() {
         checked += 1;
     }
     // Guard that every worksheet command in api::commands() and the catalogue was scanned.
-    assert_eq!(checked, 167);
+    assert_eq!(checked, 181);
 }
 
 /// Every frozen call gives the same answer through either entry point, and
@@ -349,7 +348,7 @@ fn input_the_engine_never_reaches_is_coded_too() {
 
 #[test]
 fn a_repeated_key_is_refused_by_name_not_resolved_to_its_last_value() {
-    // gst ignores fields it does not take, so `extra` reaches only the decoder.
+    // The decoder runs first, so a repeated key is refused before an unknown field.
     let gst = |rest: &str| {
         format!(
             r#"{{"amount": "1100", "gst_inclusive": true, "scope_confirmed": true, "year": "2025-26", {rest}}}"#
@@ -374,11 +373,10 @@ fn a_repeated_key_is_refused_by_name_not_resolved_to_its_last_value() {
         r#""extra": [{"k": 1}, {"k": 2}], "more": {"k": 3}"#,
         r#""extra": "amount", "note": "\"amount\": \"2200\", {\"k\": 1}""#,
     ] {
-        assert_eq!(
-            run(&["gst"], gst(rest).as_bytes()),
-            run(&["gst"], ACCEPTED),
-            "{rest}"
-        );
+        // The same key in separate objects, or in a string, is not a repeat.
+        let (_, out, _) = run(&["gst", "--refusal-json"], gst(rest).as_bytes());
+        let refusal: Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(refusal["code"], "input.field_unknown", "{rest}");
     }
 }
 

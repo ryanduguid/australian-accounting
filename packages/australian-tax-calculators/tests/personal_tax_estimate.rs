@@ -336,8 +336,8 @@ fn a_missing_or_repeated_input_is_refused() {
         let r = refusal(input("2025-26", "50000", json!({"medicare-levy": levy})));
         assert_eq!(r.code, "input.field_unknown", "{key}");
     }
-    // A field a part does not take is refused, also by a part that alone
-    // ignores one, so a contradictory residency cannot hide inside a part.
+    // A field a part does not take is refused, so a contradictory residency
+    // cannot hide inside a part.
     for (part, given) in [
         (
             "study-loan-repayment",

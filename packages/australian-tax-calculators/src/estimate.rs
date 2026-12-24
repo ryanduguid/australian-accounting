@@ -539,8 +539,7 @@ fn check_residency(v: &Value) -> Result<bool, Refusal> {
 }
 
 /// Refuse a field the composition does not take, a shared input given again
-/// inside a part, and a field a part does not take, before any part runs:
-/// `study-loan-repayment` and `division-293` alone ignore an unknown field.
+/// inside a part, and a field a part does not take, before any part runs.
 #[expect(
     clippy::too_many_lines,
     reason = "cohesive statutory calculation routine keeping rule branches together"
