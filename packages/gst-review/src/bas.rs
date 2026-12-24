@@ -84,6 +84,10 @@ struct Tally {
     by_member: BTreeMap<String, [Decimal; 7]>,
 }
 impl Tally {
+    fn has_lines(&self) -> bool {
+        self.attributed || !self.timing.is_empty()
+    }
+
     fn new(members: Option<&[String]>) -> Self {
         let mut by_member = BTreeMap::new();
         if let Some(list) = members {
@@ -692,8 +696,8 @@ struct PeriodOutputs {
     periods: Vec<Value>,
     /// `None` for a period that was not lodged or has no GST to report.
     gst_diffs: Vec<Option<GstDiffs>>,
-    /// Whether each period has ledger lines.
-    attributed: Vec<bool>,
+    /// Whether each period has ledger lines, counting those that fall in another period.
+    has_lines: Vec<bool>,
     not_lodged: Vec<String>,
     no_lines: Vec<String>,
 }
@@ -726,7 +730,7 @@ fn build_periods(
     let trace = options.trace_all.unwrap_or(false);
     let mut output = Vec::with_capacity(periods.len());
     let mut gst_diffs = Vec::with_capacity(periods.len());
-    let attributed = tally.iter().map(|row| row.attributed).collect();
+    let has_lines = tally.iter().map(Tally::has_lines).collect();
     let mut not_lodged = Vec::new();
     let mut no_lines = Vec::new();
     for (period, row) in periods.iter().zip(tally) {
@@ -769,7 +773,7 @@ fn build_periods(
     Ok(PeriodOutputs {
         periods: output,
         gst_diffs,
-        attributed,
+        has_lines,
         not_lodged,
         no_lines,
     })
@@ -903,7 +907,7 @@ fn reconcile_inner(input: &Value) -> Result<Value> {
     let year_out = match &year {
         Some(year) => {
             bas_year::record_facts(&mut facts_used, &mut not_decided);
-            Some(year.evaluate(&built.periods, &built.attributed, &year_labels)?)
+            Some(year.evaluate(&built.periods, &built.has_lines, &year_labels)?)
         }
         None => None,
     };

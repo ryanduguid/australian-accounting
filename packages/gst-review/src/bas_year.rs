@@ -19,10 +19,11 @@ use crate::pytext;
 use serde_json::Map;
 use serde_json::Value;
 use serde_json::json;
+use std::iter::repeat_n;
 
 const ROUNDING: &str = "Each period's ledger figure is rounded down to whole dollars, so the \
     lodged figures can add to less than the year's total. The cents dropped are worked out \
-    from each period's figure, and allowed to be less than $1 for a period without one.";
+    from each period's figure, and allowed to be at most $0.99 for a period without one.";
 const NOT_DECIDED: [&str; 2] = [
     "Whether a period that differs changed after it was lodged or was wrong when lodged, and \
      whether to revise it or correct it on a later statement.",
@@ -52,12 +53,12 @@ struct Entry<'a> {
 }
 
 impl<'a> Entry<'a> {
-    /// `attributed` is whether the period has ledger lines, without which GST has no figure.
-    fn new(period: &'a Value, label: &str, attributed: bool, draft: bool) -> Self {
+    /// `has_lines` is whether the period has ledger lines, without which GST has no figure.
+    fn new(period: &'a Value, label: &str, has_lines: bool, draft: bool) -> Self {
         let gst = period["labels"].get(label);
         let row = gst.unwrap_or_else(|| find_row(period, label));
         let ledger = amount(row, "ledger").zip(amount(row, "ledger_whole_dollars"));
-        let ledger = ledger.filter(|_| gst.is_none() || attributed);
+        let ledger = ledger.filter(|_| gst.is_none() || has_lines);
         let nothing = ledger.as_ref().is_some_and(|(_, whole)| whole.is_zero());
         Self {
             period,
@@ -66,6 +67,12 @@ impl<'a> Entry<'a> {
             ledger,
             draft,
         }
+    }
+
+    /// Whether the label has a lodged figure or a whole dollar to report.
+    fn has_amount(&self) -> bool {
+        let ledger = self.ledger.as_ref();
+        self.lodged.is_some() || ledger.is_some_and(|(_, whole)| !whole.is_zero())
     }
 
     fn is_lodged(&self) -> bool {
@@ -148,11 +155,11 @@ fn sum<'a>(amounts: impl Iterator<Item = &'a Decimal>) -> Result<Decimal> {
 
 impl YearToDate<'_> {
     /// Each label's lodged figures beside the ledger's total, naming the periods that differ.
-    /// `attributed` says which periods have ledger lines: without any, GST has no figure.
+    /// `has_lines` says which periods have ledger lines: without any, GST has no figure.
     pub(crate) fn evaluate(
         &self,
         periods: &[Value],
-        attributed: &[bool],
+        has_lines: &[bool],
         labels: &[&str],
     ) -> Result<Value> {
         let mut rows = Map::new();
@@ -160,10 +167,10 @@ impl YearToDate<'_> {
             let entries: Vec<Entry<'_>> = self
                 .periods
                 .iter()
-                .map(|i| Entry::new(&periods[*i], label, attributed[*i], self.draft == Some(*i)))
+                .map(|i| Entry::new(&periods[*i], label, has_lines[*i], self.draft == Some(*i)))
                 .collect();
             let supplied = self.ledger.get(label);
-            if supplied.is_some() || entries.iter().any(|entry| entry.lodged.is_some()) {
+            if supplied.is_some() || entries.iter().any(Entry::has_amount) {
                 rows.insert((*label).into(), build_row(supplied, &entries)?);
             }
         }
@@ -228,14 +235,16 @@ impl Gap {
         let difference = arithmetic(supplied.sub(&exempt).and_then(|left| left.sub(lodged)))?;
         let exact = sum(known.iter().map(|(exact, _)| exact))?;
         let whole = sum(known.iter().map(|(_, whole)| whole))?;
-        // The known cents, then less than $1 for each period with no figure.
+        // The known cents, then at most $0.99 for each period with no figure.
         let rest = arithmetic(difference.add(&whole).and_then(|total| total.sub(&exact)))?;
-        let unknown = i64::try_from(entries.len() - known.len()).unwrap_or(i64::MAX);
+        let unknown = entries.len() - known.len();
+        let most = arithmetic(Decimal::parse("0.99"))?;
+        let most = sum(repeat_n(&most, unknown))?;
         let below = arithmetic(rest.lt(&Decimal::from_int(0)))?;
-        let above = !arithmetic(rest.lt(&Decimal::from_int(unknown)))?;
+        let above = arithmetic(most.lt(&rest))?;
         let not_in_periods = arithmetic(supplied.sub(&exact))?;
         Ok(Self {
-            only_cents: rest.is_zero() || !(below || above),
+            only_cents: !(below || above),
             difference,
             not_in_periods: (unknown == 0).then_some(not_in_periods),
         })
@@ -250,10 +259,14 @@ fn build_row(supplied: Option<&Decimal>, entries: &[Entry<'_>]) -> Result<Value>
     let gap = gap.transpose()?;
     // A period not lodged, or an amount the ATO does not want that is not known.
     let unknown = |e: &Entry<'_>| !e.is_lodged() || (e.exempt && e.ledger.is_none());
+    let under_a_dollar = |total: &Decimal| arithmetic(total.lt(&Decimal::from_int(1)));
+    let nil = !any_lodged && supplied.map(under_a_dollar).transpose()? == Some(true);
+    let unchecked = !nil && entries.iter().any(|entry| entry.ledger.is_none());
     let status = match &gap {
         _ if entries.iter().all(|entry| entry.exempt) => "not_required",
         None => "not_supplied",
         Some(_) if entries.iter().any(unknown) => "not_supplied",
+        Some(gap) if gap.only_cents && changed.is_empty() && unchecked => "total_only",
         Some(gap) if gap.only_cents && changed.is_empty() && any_lodged => "matches",
         Some(gap) if gap.only_cents && changed.is_empty() => "not_required",
         Some(gap) if gap.only_cents && net.is_zero() => "offsets",

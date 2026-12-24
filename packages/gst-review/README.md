@@ -311,7 +311,7 @@ form a client has.
 
 Supply `year_to_date` to check every lodged period and the current draft against the ledger's
 totals for the year. It names each period and label that no longer agrees. Add this to a
-request whose `periods` and `lodged` hold both quarters:
+request that has `payg_withholding`, and whose `periods` and `lodged` hold both quarters:
 
 ```json
 "year_to_date":{
@@ -322,25 +322,35 @@ request whose `periods` and `lodged` hold both quarters:
 
 - `start` and `end`: the periods between them must cover those dates exactly, with no gap.
 - `draft` (optional): the period not lodged yet. Put its figures in `lodged` with the others.
-  The LI 2023/32 check leaves it out, because it holds no error in an earlier statement.
-- `ledger`: the ledger's totals for the year to the cent, for the GST labels, W1 to W4 and the
-  labels that `activity_summary` accepts. W5, 4, 8A, 8B and 9 only add these.
+  The LI 2023/32 check leaves it out, because it holds no error in an earlier statement. If
+  no other period is lodged, that check has no `periods` and has checked nothing.
+- `ledger`: the ledger's totals for the year to the cent. It takes the GST labels, W1 to W4 if
+  `payg_withholding` is supplied and the labels that `activity_summary` accepts if that is
+  supplied. `{}` is enough for either. Leave out a total that is not known or is negative.
 
-`year_to_date.labels` has a row for each label lodged or supplied:
+W5, 4, 8A, 8B and 9 only add other labels, so they have no row for the year. Check them in each
+period's own results. `year_to_date.labels` has a row for each other label that is lodged, has a
+total for the year or has a whole dollar in a period's ledger figure:
 
 | `status` | Meaning |
 | --- | --- |
-| `matches` | The lodged figures add to the ledger total, and no period differs. |
-| `differs` | They do not. `changed` names each period whose own ledger figure differs. |
+| `matches` | The lodged figures add to the ledger total, and every period agrees. |
+| `total_only` | They add to the total, but the periods in `no_period_figure` were not checked. |
+| `differs` | They do not add to the total, or a period differs. |
 | `offsets` | The year agrees only because the differences in `changed` cancel out. |
-| `not_supplied` | A ledger total or a lodged period is missing, so the year is not known. |
+| `not_supplied` | A ledger total, a lodged period or an amount the ATO does not want is missing. |
 | `not_reported` | The ledger has an amount and no period lodged the label. |
 | `not_required` | There is nothing to report, or the ATO does not want the label. |
 
+`changed` names each period whose own ledger figure differs from what was lodged, whatever the
+status. That includes a negative ledger figure, though no label can be lodged as a negative.
+The year does not repeat a period's `should_be_blank`.
+
 Each period is rounded down to whole dollars, so lodged figures can add to less than the
-ledger total. The engine works out the cents dropped, and allows less than $1 for each period
+ledger total. The engine works out the cents dropped, and allows up to $0.99 for each period
 in `no_period_figure`, which has no ledger figure of its own. `not_in_periods` is the part of
-the ledger total that the periods' own figures do not explain.
+the ledger total that the periods' own figures do not explain. If a label `differs` and
+`changed` is empty, that part is the cause, not what was lodged.
 
 If September's GST rose by $50.00 after the first quarter was lodged, 1A is `differs` by
 `51.20`, which includes $1.20 of dropped cents, and `changed` names `2026-Q1` with a
