@@ -34,7 +34,7 @@ const OWED: [&str; 9] = ["1A", "1C", "1E", "4", "5A", "6A", "7", "7A", "7C"];
 /// The labels 8B adds: amounts the ATO owes.
 const CREDITS: [&str; 6] = ["1B", "1D", "1F", "5B", "6B", "7D"];
 /// The labels whose figures the caller supplies. The ledger gives 1A and 1B, and payroll 4.
-const SUPPLIED: [&str; 12] = [
+pub(crate) const SUPPLIED: [&str; 12] = [
     "1C", "1E", "5A", "6A", "7", "7A", "7C", "1D", "1F", "5B", "6B", "7D",
 ];
 const ROUNDING: &str = "Each figure is rounded down to whole dollars, then 8A and 8B add the \
