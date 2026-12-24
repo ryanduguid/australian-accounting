@@ -33,8 +33,8 @@ APP = Path(__file__).resolve().parents[2] / "apps" / "aus-accounting-mcp"
 FIXTURES = APP / "tests" / "fixtures" / "native"
 #: Wheels only, and nothing uploaded later, so each run compares the same programs.
 PUBLISHED = ["uvx", "--no-config", "--no-build", "--python", "3.14",
-             "--exclude-newer", "2026-12-24T00:00:00Z", "--from", "aus-accounting-mcp==0.17.2",
-             "--with", "australian-tax-calculators==2.3.5", "aus-accounting-mcp"]
+             "--exclude-newer", "2026-12-24T04:00:00Z", "--from", "aus-accounting-mcp==0.17.2",
+             "--with", "australian-tax-calculators==2.3.6", "aus-accounting-mcp"]
 #: Bounds both conversations, a cold download included; then prints where they stopped and exits.
 SECONDS = 900
 #: The published server refuses Division 7A outside its reviewed scope, so has no result to give.
