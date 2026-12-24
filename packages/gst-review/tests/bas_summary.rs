@@ -77,7 +77,6 @@ fn a_quarter_with_wages_an_instalment_and_a_refund_agrees() {
         ("7D", "310.40", "310"),
         ("8A", "22972.55", "22970"),
         ("8B", "25310.40", "25310"),
-        ("9", "2337.85", "2340"),
     ] {
         let row = &out["labels"][label];
         assert_eq!(row["ledger"], exact, "{label}");
@@ -85,7 +84,13 @@ fn a_quarter_with_wages_an_instalment_and_a_refund_agrees() {
         assert_eq!(row["lodged"], whole, "{label}");
         assert_eq!(row["status"], "matches", "{label}");
     }
-    assert_eq!(out["labels"]["9"]["direction"], "refundable");
+    let nine = &out["labels"]["9"];
+    assert_eq!(nine["ledger_whole_dollars"], "2340");
+    assert_eq!(nine["status"], "matches");
+    assert_eq!(nine["direction"], "refundable");
+    assert_eq!(nine["lodged_direction"], "refundable");
+    // 2337.85 to the cent, but the ATO nets whole dollars.
+    assert_eq!(nine.get("ledger"), None);
     assert_eq!(
         out["labels"]["8A"]["left_blank"],
         json!(["1C", "1E", "6A", "7", "7A", "7C"])
@@ -133,9 +138,13 @@ fn each_label_reaches_its_own_total() {
         for label in labels {
             let out = summary(&only(&json!({}), &json!({*label: "7.50"})));
             for other in ["8A", "8B"] {
-                let expected = if other == total { "7" } else { "0" };
+                let expected = if other == total {
+                    json!("7")
+                } else {
+                    Value::Null
+                };
                 let whole = &out["labels"][other]["ledger_whole_dollars"];
-                assert_eq!(whole, expected, "{label} in {other}");
+                assert_eq!(whole, &expected, "{label} in {other}");
             }
         }
     }
@@ -186,6 +195,122 @@ fn a_negative_ledger_total_is_no_figure_for_a_label() {
     let labels = summary(&req)["labels"].clone();
     assert_eq!(labels["8B"]["status"], "not_supplied");
     assert_eq!(labels["8B"]["not_supplied"], json!(["1B"]));
+
+    // A blank box hides the negative total no better than a lodged one.
+    remove(&mut req, "lodged", "1B");
+    let labels = summary(&req)["labels"].clone();
+    assert_eq!(labels["8B"]["not_supplied"], json!(["1B"]));
+    assert_eq!(labels["9"]["status"], "not_supplied");
+}
+
+#[test]
+fn withholding_shown_elsewhere_keeps_8a_unknown_when_4_is_blank() {
+    // W2 and W5 are lodged, 4 is blank and no payroll was supplied.
+    let mut req = request();
+    remove(&mut req, "lodged", "4");
+    req["payg_withholding"] = json!({});
+    req["lodged"][Q1]["8A"] = json!("4500");
+    let labels = summary(&req)["labels"].clone();
+    assert_eq!(labels["8A"]["status"], "not_supplied");
+    assert_eq!(labels["8A"]["not_supplied"], json!(["4"]));
+    assert_eq!(labels["9"]["status"], "not_supplied");
+
+    // Only part of the payroll was supplied and no withholding label is lodged.
+    let mut req = request();
+    for label in ["W2", "W4", "W5", "4"] {
+        remove(&mut req, "lodged", label);
+    }
+    req["payg_withholding"] = json!({Q1: {"payroll": {"W2": "18000.90"}}});
+    let labels = summary(&req)["labels"].clone();
+    assert_eq!(labels["8A"]["not_supplied"], json!(["4"]));
+}
+
+#[test]
+fn a_null_figure_is_not_supplied_even_where_the_label_is_blank() {
+    let supplied = json!({"5A": null, "6A": "20.00"});
+    let labels = summary(&only(&json!({"6A": "20", "8A": "20"}), &supplied))["labels"].clone();
+    assert_eq!(labels["8A"]["status"], "not_supplied");
+    assert_eq!(labels["8A"]["not_supplied"], json!(["5A"]));
+}
+
+#[test]
+fn totals_with_no_figure_behind_them_are_not_stated_as_nil() {
+    let labels = summary(&only(&json!({"8A": "5000", "9": "5000"}), &json!({})))["labels"].clone();
+    for label in ["8A", "9"] {
+        assert_eq!(labels[label]["status"], "not_supplied", "{label}");
+        assert_eq!(
+            labels[label]["ledger_whole_dollars"],
+            Value::Null,
+            "{label}"
+        );
+    }
+    assert_eq!(labels["8B"]["status"], "not_required");
+    assert_eq!(labels["9"]["direction"], Value::Null);
+
+    // A lodged 8B with no figure leaves 9 unknown, though 8A has one.
+    let one_side = only(&json!({"5A": "500", "8B": "100"}), &json!({"5A": "500.10"}));
+    assert_eq!(summary(&one_side)["labels"]["9"]["status"], "not_supplied");
+}
+
+#[test]
+fn nine_differs_when_the_statement_points_the_other_way() {
+    let mut req = request();
+    for (label, amount) in [("8A", "25310"), ("8B", "22970")] {
+        req["lodged"][Q1][label] = json!(amount);
+    }
+    let nine = summary(&req)["labels"]["9"].clone();
+    assert_eq!(nine["direction"], "refundable");
+    assert_eq!(nine["lodged_direction"], "payable");
+    assert_eq!(nine["status"], "differs");
+    assert_eq!(nine["difference"], "4680");
+
+    // The other way round, from the figures to the statement.
+    let supplied = json!({"5A": "300.00", "7D": "100.00"});
+    let swapped = only(&json!({"8A": "100", "8B": "300", "9": "200"}), &supplied);
+    let nine = summary(&swapped)["labels"]["9"].clone();
+    assert_eq!(nine["lodged_direction"], "refundable");
+    assert_eq!(nine["difference"], "400");
+}
+
+#[test]
+fn a_statement_with_no_w5_box_adds_w2_w4_and_w3_at_9() {
+    let mut req = request();
+    req["lines"] = json!([]);
+    req["lodged"] = json!({Q1: {"W1": "90000", "W2": "18000", "W4": "470", "9": "18470"}});
+    req["activity_summary"] = json!({Q1: {}});
+    req["payg_withholding"][Q1]["summary_section"] = json!(false);
+    let out = summary(&req);
+    assert_eq!(out["labels"]["9"]["status"], "matches");
+    assert_eq!(sum(&out, "9").expect("a sum")["status"], "matches");
+
+    // The statement's own check needs no payroll.
+    remove(&mut req, "payg_withholding", "payroll");
+    req["lodged"][Q1]["9"] = json!("99999");
+    let out = summary(&req);
+    assert_eq!(out["labels"]["9"]["status"], "not_supplied");
+    assert_eq!(sum(&out, "9").expect("a sum")["status"], "differs");
+}
+
+#[test]
+fn a_total_that_may_hold_gst_stays_in_the_error_correction_check() {
+    let periods = |lodged: Value| {
+        let mut req = only(&lodged, &json!({}));
+        req["periods"][0]["due_date"] = json!("2026-10-28");
+        req["check_error_correction"] = json!(true);
+        req["current_gst_turnover"] = json!("1000000");
+        req["correction_lodgment_date"] = json!("2027-01-15");
+        evaluate(&req)["error_correction"]["periods"].clone()
+    };
+    for lodged in [
+        json!({"8A": "200000", "9": "200000"}),
+        json!({"5A": "500", "8A": "200000"}),
+        json!({"7A": "2000"}),
+    ] {
+        let listed = periods(lodged.clone());
+        assert_eq!(listed[0]["error_kind"], "indeterminate", "{lodged}");
+    }
+    let explained = json!({"5A": "500", "6A": "20", "8A": "520", "9": "520"});
+    assert_eq!(periods(explained), json!([]));
 }
 
 #[test]

@@ -11,6 +11,7 @@ use crate::bas_correction;
 use crate::bas_summary;
 use crate::bas_summary::Summary;
 use crate::bas_withholding;
+use crate::bas_withholding::Carried;
 use crate::bas_withholding::Withholding;
 use crate::categories;
 use crate::codes;
@@ -135,6 +136,28 @@ impl<'a> OtherLabels<'a> {
             || self.summary.as_ref().is_some_and(|s| s.covers(period))
     }
 
+    fn carried(&self, period: &str, figures: Option<&Map<String, Value>>) -> Result<Carried> {
+        match &self.withholding {
+            Some(withholding) => withholding.carried(period, figures),
+            None => Ok(Carried {
+                amount: None,
+                label: "4",
+                unknown: false,
+            }),
+        }
+    }
+
+    /// Whether a lodged period reports other labels and no GST. 7A is deferred GST, and a
+    /// lodged 8A, 8B or 9 that the other labels do not explain may include GST.
+    fn reports_no_gst(&self, period: &str, figures: &Map<String, Value>) -> Result<bool> {
+        let gst = |key: &String| key == "7A" || LABELS.contains(&key.as_str());
+        if figures.is_empty() || figures.keys().any(gst) {
+            return Ok(false);
+        }
+        let carried = self.carried(period, Some(figures))?;
+        bas_summary::adds_up(Some(figures), carried.label)
+    }
+
     /// Add one period's results to `out`.
     fn evaluate(
         &self,
@@ -143,19 +166,16 @@ impl<'a> OtherLabels<'a> {
         figures: Option<&Map<String, Value>>,
         out: &mut Map<String, Value>,
     ) -> Result<()> {
-        let mut carried = (None, "4");
         if let Some(withholding) = &self.withholding {
             let labels = withholding.evaluate(period, figures)?;
             out.insert("payg_withholding".into(), labels);
-            carried = withholding.carried(period)?;
         }
         if let Some(summary) = &self.summary {
             let [.., sales, purchases] = &row.totals;
             let behind = bas_summary::Behind {
                 sales_gst: row.attributed.then_some(sales),
                 purchases_gst: row.attributed.then_some(purchases),
-                withheld: carried.0,
-                withheld_label: carried.1,
+                withheld: self.carried(period, figures)?,
             };
             let labels = summary.evaluate(period, figures, behind)?;
             out.insert("activity_summary".into(), labels);
@@ -679,11 +699,6 @@ fn build_period_labels(
     Ok((labels, (diffs[0].take(), diffs[1].take())))
 }
 
-/// Whether a lodged period reports other labels and no GST label.
-fn reports_no_gst(figures: &Map<String, Value>) -> bool {
-    !figures.is_empty() && figures.keys().all(|key| !LABELS.contains(&key.as_str()))
-}
-
 fn build_periods(
     periods: &[Period],
     tally: Vec<Tally>,
@@ -702,7 +717,10 @@ fn build_periods(
         if (row.attributed || covered) && figures.is_none() {
             not_lodged.push(period.label.clone());
         }
-        let no_gst = !row.attributed && figures.is_some_and(reports_no_gst);
+        let no_gst = match figures {
+            Some(figures) if !row.attributed => other.reports_no_gst(&period.label, figures)?,
+            _ => false,
+        };
         if !row.attributed && figures.is_some() && !(covered && no_gst) {
             no_lines.push(period.label.clone());
         }

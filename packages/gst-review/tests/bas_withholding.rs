@@ -231,7 +231,10 @@ fn a_statement_with_no_summary_section_has_no_label_4() {
         let present = run(no_label_4.clone(), summary);
         assert_eq!(present["4"]["status"], "not_reported");
     }
+    // The ATO's IAS I has no W5 box: its 9 adds W2, W4 and W3.
     let no_w5 = run(json!({"W1": "90000"}), json!(false));
+    assert_eq!(no_w5["W5"]["status"], "not_required");
+    let no_w5 = run(json!({"W1": "90000"}), json!(true));
     assert_eq!(no_w5["W5"]["status"], "not_reported");
 }
 

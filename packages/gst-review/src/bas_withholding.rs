@@ -23,7 +23,7 @@ use std::collections::BTreeSet;
 /// The labels in the order the activity statement prints them.
 pub(crate) const LABELS: [&str; 6] = ["W1", "W2", "W4", "W3", "W5", "4"];
 /// The labels W5 adds, in the statement's own order.
-const PARTS: [&str; 3] = ["W2", "W4", "W3"];
+pub(crate) const PARTS: [&str; 3] = ["W2", "W4", "W3"];
 const PAYROLL_LABELS: [&str; 4] = ["W1", "W2", "W3", "W4"];
 const FIELDS: [&str; 4] = [
     "payroll",
@@ -184,6 +184,15 @@ impl Expected {
     }
 }
 
+/// The withholding total behind a period's statement.
+pub(crate) struct Carried {
+    pub(crate) amount: Option<Expected>,
+    /// Where the statement carries it: 4, or W5 with no summary section.
+    pub(crate) label: &'static str,
+    /// Whether payroll or a lodged label shows withholding, but not all of it.
+    pub(crate) unknown: bool,
+}
+
 /// The sum of `parts`, each rounded first, or `None` where one was not supplied.
 pub(crate) fn expected(totals: &Totals<'_>, parts: &[&str]) -> Result<Option<Expected>> {
     let mut sum = Expected::zero();
@@ -286,7 +295,8 @@ impl Supplied<'_> {
         let ledger = expected(&self.payroll, parts)?;
         let large = self.large_withholder == Some(true) && label != "W1";
         let through_stp = self.single_touch_payroll == Some(true) && label == "W1";
-        let no_box = self.summary_section == Some(false) && label == "4";
+        // Some statements that ask only for withholding have no W5 box either.
+        let no_box = self.summary_section == Some(false) && ["W5", "4"].contains(&label);
         let fixed = match lodged {
             None if large || through_stp || no_box => Some("not_required"),
             Some(_) if large => Some("should_be_blank"),
@@ -296,11 +306,24 @@ impl Supplied<'_> {
     }
 
     /// The withholding total the statement carries. A large withholder's statement has none.
-    fn withheld(&self) -> Result<Option<Expected>> {
-        if self.large_withholder == Some(true) {
-            return Ok(None);
+    fn carried(&self, figures: Option<&Map<String, Value>>) -> Result<Carried> {
+        let label = if self.summary_section == Some(false) {
+            "W5"
+        } else {
+            "4"
+        };
+        let (mut amount, mut unknown) = (None, false);
+        if self.large_withholder != Some(true) {
+            amount = expected(&self.payroll, &PARTS)?;
+            let lodged = |label: &&str| figure(figures, label).is_some();
+            let reported = PARTS.iter().chain(&["W5"]).any(lodged);
+            unknown = amount.is_none() && (reported || !self.payroll.is_empty());
         }
-        expected(&self.payroll, &PARTS)
+        Ok(Carried {
+            amount,
+            label,
+            unknown,
+        })
     }
 
     /// The facts the caller stated for this period.
@@ -323,17 +346,14 @@ impl Withholding<'_> {
         self.0.get(period).is_some_and(|s| !s.payroll.is_empty())
     }
 
-    /// The withholding total behind a period's statement, and the label that carries it.
-    pub(crate) fn carried(&self, period: &str) -> Result<(Option<Expected>, &'static str)> {
-        let Some(supplied) = self.0.get(period) else {
-            return Ok((None, "4"));
-        };
-        let label = if supplied.summary_section == Some(false) {
-            "W5"
-        } else {
-            "4"
-        };
-        Ok((supplied.withheld()?, label))
+    /// The withholding total behind a period's statement.
+    pub(crate) fn carried(
+        &self,
+        period: &str,
+        figures: Option<&Map<String, Value>>,
+    ) -> Result<Carried> {
+        let nothing = Supplied::default();
+        self.0.get(period).unwrap_or(&nothing).carried(figures)
     }
 
     /// One period's withholding labels beside payroll, and the statement's own sums.

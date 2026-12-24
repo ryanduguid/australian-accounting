@@ -9,7 +9,9 @@
 
 use crate::Result;
 use crate::arithmetic;
+use crate::bas_withholding::Carried;
 use crate::bas_withholding::Expected;
+use crate::bas_withholding::PARTS;
 use crate::bas_withholding::Totals;
 use crate::bas_withholding::compare;
 use crate::bas_withholding::expected;
@@ -39,26 +41,38 @@ const ROUNDING: &str = "Each figure is rounded down to whole dollars, then 8A an
     rounded figures. 9 is the larger of 8A and 8B less the smaller.";
 const NOT_DECIDED: [&str; 2] = [
     "Whether the supplied activity_summary figures are right, and which labels the client's own \
-     statement prints. Some statements have no 8A or 8B.",
+     statement prints. Some statements have no 8A, 8B or 9, and some ask for 8A and 8B even \
+     with 1 amount to add.",
     "Whether a refund at 9 is paid or offset against another tax debt.",
 ];
 
-pub(crate) struct Summary<'a>(BTreeMap<&'a str, Totals<'a>>);
+/// What the caller supplied for one period.
+#[derive(Default)]
+struct Supplied<'a> {
+    totals: Totals<'a>,
+    /// Labels given as null: the caller has no figure for them.
+    null: Vec<&'a str>,
+}
+
+pub(crate) struct Summary<'a>(BTreeMap<&'a str, Supplied<'a>>);
+
+/// The figure behind each label. `None` marks a label whose amount is not known, which is
+/// not nil. A label with nothing behind it has no entry.
+type Figures<'a> = BTreeMap<&'a str, Option<Expected>>;
 
 /// The figures behind 1A, 1B and the withholding total for one period. With no ledger line
 /// in the period there is no figure, which is not nil.
 pub(crate) struct Behind<'a> {
     pub(crate) sales_gst: Option<&'a Decimal>,
     pub(crate) purchases_gst: Option<&'a Decimal>,
-    pub(crate) withheld: Option<Expected>,
-    /// Where the statement carries the withholding total: 4, or W5 with no summary section.
-    pub(crate) withheld_label: &'static str,
+    pub(crate) withheld: Carried,
 }
 
 /// A total worked out from the figures behind its labels.
 struct Total {
-    sum: Expected,
-    /// Lodged labels with no usable figure behind them, so the total is not known.
+    /// `None` where no label has a figure, or where one is `unknown`.
+    sum: Option<Expected>,
+    /// Labels with an amount that is not known.
     unknown: Vec<&'static str>,
     /// Labels neither lodged nor supplied, which add nothing.
     left_blank: Vec<&'static str>,
@@ -85,7 +99,10 @@ pub(crate) fn parse<'a>(input: &'a Value, known: &BTreeSet<&str>) -> Result<Opti
             ));
         }
         let totals = parse_totals(period, value, "activity_summary", &SUPPLIED)?;
-        periods.insert(period.as_str(), totals);
+        let nulls = value.as_object().into_iter().flatten();
+        let nulls = nulls.filter(|(_, amount)| amount.is_null());
+        let null = nulls.map(|(label, _)| label.as_str()).collect();
+        periods.insert(period.as_str(), Supplied { totals, null });
     }
     Ok(Some(Summary(periods)))
 }
@@ -113,49 +130,103 @@ fn net(owed: &Decimal, credits: &Decimal) -> Result<Decimal> {
     arithmetic(owed.sub(credits).and_then(|net| net.abs()))
 }
 
-/// `parts` with label 4 replaced by the label that carries the withholding total.
-fn boxes(parts: &[&'static str], withheld_label: &'static str) -> Vec<&'static str> {
-    let carried = |part: &&'static str| if *part == "4" { withheld_label } else { *part };
-    parts.iter().map(carried).collect()
+/// `parts` with label 4 replaced by the labels that carry the withholding total.
+fn with_withheld(parts: &[&'static str], carriers: &[&'static str]) -> Vec<&'static str> {
+    let labels = parts.iter().flat_map(|part| match *part {
+        "4" => carriers.to_vec(),
+        part => vec![part],
+    });
+    labels.collect()
 }
 
 fn total(
     parts: &[&'static str],
-    behind: &BTreeMap<&str, Expected>,
+    behind: &Figures<'_>,
     figures: Option<&Map<String, Value>>,
 ) -> Result<Total> {
-    let mut out = Total {
-        sum: Expected::zero(),
-        unknown: Vec::new(),
-        left_blank: Vec::new(),
-    };
+    let mut sum = Expected::zero();
+    let (mut unknown, mut left_blank) = (Vec::new(), Vec::new());
     for part in parts {
         match behind.get(part) {
-            Some(amount) => out.sum.add(amount)?,
-            None if figure(figures, part).is_some() => out.unknown.push(*part),
-            None => out.left_blank.push(*part),
+            Some(Some(amount)) => sum.add(amount)?,
+            None if figure(figures, part).is_none() => left_blank.push(*part),
+            _ => unknown.push(*part),
         }
     }
-    Ok(out)
+    let known = unknown.is_empty() && left_blank.len() < parts.len();
+    Ok(Total {
+        sum: known.then_some(sum),
+        unknown,
+        left_blank,
+    })
 }
 
 /// 8A or 8B beside the figures behind the labels it adds.
 fn total_row(
-    label: &str,
     parts: &[&'static str],
     total: &Total,
-    behind: &BTreeMap<&str, Expected>,
-    figures: Option<&Map<String, Value>>,
+    behind: &Figures<'_>,
+    lodged: Option<&Decimal>,
 ) -> Result<Value> {
-    let lodged = figure(figures, label);
-    // The ATO's statements print 8A or 8B only where they have more than 1 label to add.
-    let above_nil = |part: &&&str| behind.get(**part).is_some_and(|f| !f.whole.is_zero());
+    // Most of the ATO's statements ask for 8A or 8B only with more than 1 label to add.
+    let above_nil = |part: &&&str| {
+        let amount = behind.get(**part).and_then(Option::as_ref);
+        amount.is_some_and(|amount| !amount.whole.is_zero())
+    };
     let one_label = parts.iter().filter(above_nil).count() < 2;
-    let known = total.unknown.is_empty().then_some(&total.sum);
-    let fixed = (known.is_some() && lodged.is_none() && one_label).then_some("not_required");
-    let mut out = row(known, lodged.as_ref(), fixed)?;
+    let blank = lodged.is_none() && total.unknown.is_empty() && one_label;
+    let mut out = row(total.sum.as_ref(), lodged, blank.then_some("not_required"))?;
     out["not_supplied"] = json!(total.unknown);
     out["left_blank"] = json!(total.left_blank);
+    Ok(out)
+}
+
+/// Whole-dollar 8A and 8B for 9. A side with no figure and nothing lodged is nil, but not both.
+fn sides(
+    owed: &Total,
+    credits: &Total,
+    figures: Option<&Map<String, Value>>,
+) -> Option<(Decimal, Decimal)> {
+    let side = |total: &Total, label: &str| match &total.sum {
+        Some(sum) => Some(sum.whole.clone()),
+        None if total.unknown.is_empty() && figure(figures, label).is_none() => {
+            Some(Decimal::from_int(0))
+        }
+        None => None,
+    };
+    if owed.sum.is_none() && credits.sum.is_none() {
+        return None;
+    }
+    side(owed, "8A").zip(side(credits, "8B"))
+}
+
+/// 9 beside the net of the figures. `lodged_direction` is the way the statement's own 8A and
+/// 8B point: 9 has no sign, so an equal amount the other way still differs.
+fn net_row(
+    sides: Option<(Decimal, Decimal)>,
+    lodged: Option<&Decimal>,
+    lodged_direction: Option<&str>,
+) -> Result<Value> {
+    let mut result = None;
+    let mut direction = None;
+    if let Some((owed, credits)) = sides {
+        result = Some(Expected::rounded(&net(&owed, &credits)?)?);
+        direction = Some(payable_or_refundable(&owed, &credits)?);
+    }
+    let mut out = row(result.as_ref(), lodged, None)?;
+    let opposite = matches!(
+        (direction, lodged_direction),
+        (Some("payable"), Some("refundable")) | (Some("refundable"), Some("payable"))
+    );
+    if let (Some(result), Some(lodged), true) = (&result, lodged, opposite) {
+        let swing = arithmetic(result.whole.add(lodged))?;
+        out["difference"] = json!(swing.to_sci_string());
+        out["status"] = json!("differs");
+    }
+    // To the cent, the net can point the other way from the whole dollars that the ATO nets.
+    out.as_object_mut().map(|out| out.remove("ledger"));
+    out["direction"] = json!(direction);
+    out["lodged_direction"] = json!(lodged_direction);
     Ok(out)
 }
 
@@ -209,10 +280,37 @@ fn net_check(
     Ok(Some(out))
 }
 
+/// The lodged 8A, 8B and 9 against the statement's own labels.
+fn sum_checks(
+    figures: Option<&Map<String, Value>>,
+    withheld_label: &'static str,
+) -> Result<Vec<Value>> {
+    // Some statements that ask only for withholding have no W5 box, and 9 adds its parts.
+    let no_total = withheld_label == "W5" && figure(figures, "W5").is_none();
+    let carriers = [withheld_label];
+    let owed = with_withheld(&OWED, if no_total { &PARTS } else { &carriers });
+    let checks = [
+        sum_check(figures, "8A", &owed)?,
+        sum_check(figures, "8B", &CREDITS)?,
+        net_check(figures, &owed, &CREDITS)?,
+    ];
+    Ok(checks.into_iter().flatten().collect())
+}
+
+/// Whether the lodged 8A, 8B and 9 are only the sums of the other lodged labels, so that they
+/// hide no amount.
+pub(crate) fn adds_up(
+    figures: Option<&Map<String, Value>>,
+    withheld_label: &'static str,
+) -> Result<bool> {
+    let checks = sum_checks(figures, withheld_label)?;
+    Ok(checks.iter().all(|check| check["status"] == "matches"))
+}
+
 impl Summary<'_> {
     /// Whether summary figures were supplied for this period.
     pub(crate) fn covers(&self, period: &str) -> bool {
-        self.0.get(period).is_some_and(|totals| !totals.is_empty())
+        self.0.get(period).is_some_and(|s| !s.totals.is_empty())
     }
 
     /// One period's summary labels beside the figures behind them, and the statement's sums.
@@ -222,51 +320,43 @@ impl Summary<'_> {
         figures: Option<&Map<String, Value>>,
         given: Behind<'_>,
     ) -> Result<Value> {
-        let nothing = Totals::new();
+        let nothing = Supplied::default();
         let supplied = self.0.get(period).unwrap_or(&nothing);
-        let mut behind = BTreeMap::new();
+        let withheld_label = given.withheld.label;
+        let mut behind: Figures<'_> = supplied.null.iter().map(|label| (*label, None)).collect();
         let mut labels = Map::new();
         for label in SUPPLIED {
-            let amount = expected(supplied, &[label])?;
+            let amount = expected(&supplied.totals, &[label])?;
             let lodged = figure(figures, label);
             labels.insert(label.into(), row(amount.as_ref(), lodged.as_ref(), None)?);
-            behind.extend(amount.map(|amount| (label, amount)));
+            behind.extend(amount.map(|amount| (label, Some(amount))));
         }
         for (label, ledger) in [("1A", given.sales_gst), ("1B", given.purchases_gst)] {
-            let amount = ledger.map(from_ledger).transpose()?.flatten();
+            let amount = ledger.map(from_ledger).transpose()?;
             behind.extend(amount.map(|amount| (label, amount)));
         }
-        behind.extend(given.withheld.map(|amount| (given.withheld_label, amount)));
+        if given.withheld.amount.is_some() || given.withheld.unknown {
+            behind.insert(withheld_label, given.withheld.amount);
+        }
 
-        let owed_labels = boxes(&OWED, given.withheld_label);
+        let owed_labels = with_withheld(&OWED, &[withheld_label]);
         let owed = total(&owed_labels, &behind, figures)?;
         let credits = total(&CREDITS, &behind, figures)?;
         for (label, parts, total) in [
             ("8A", owed_labels.as_slice(), &owed),
             ("8B", CREDITS.as_slice(), &credits),
         ] {
-            let out = total_row(label, parts, total, &behind, figures)?;
+            let lodged = figure(figures, label);
+            let out = total_row(parts, total, &behind, lodged.as_ref())?;
             labels.insert(label.into(), out);
         }
-        let known = owed.unknown.is_empty() && credits.unknown.is_empty();
-        let result = Expected {
-            exact: net(&owed.sum.exact, &credits.sum.exact)?,
-            whole: net(&owed.sum.whole, &credits.sum.whole)?,
-        };
+        let sums = sum_checks(figures, withheld_label)?;
+        let nine = sums.iter().find(|check| check["label"] == "9");
+        let lodged_direction = nine.and_then(|check| check["direction"].as_str());
         let lodged = figure(figures, "9");
-        let mut nine = row(known.then_some(&result), lodged.as_ref(), None)?;
-        let direction = payable_or_refundable(&owed.sum.whole, &credits.sum.whole)?;
-        nine["direction"] = json!(known.then_some(direction));
+        let sides = sides(&owed, &credits, figures);
+        let nine = net_row(sides, lodged.as_ref(), lodged_direction)?;
         labels.insert("9".into(), nine);
-
-        let sums: Vec<Value> = [
-            sum_check(figures, "8A", &owed_labels)?,
-            sum_check(figures, "8B", &CREDITS)?,
-            net_check(figures, &owed_labels, &CREDITS)?,
-        ]
-        .into_iter()
-        .flatten()
-        .collect();
         Ok(json!({"labels": labels, "sums": sums}))
     }
 }

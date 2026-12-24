@@ -226,7 +226,8 @@ A period may also state these facts, which the engine does not work out:
 - `large_withholder`: true for a client that completes only W1.
 - `single_touch_payroll`: true for a client that no longer needs to report W1.
 - `summary_section`: false for a statement that asks only for PAYG withholding. It has no
-  label 4, and its total goes at 9, which only `activity_summary` compares.
+  label 4 and may have no W5, so either can be blank. Its total goes at 9, which only
+  `activity_summary` compares.
 
 A period with payroll totals and nothing lodged is listed in `not_lodged`. A period lodged
 with withholding labels only, and no GST in the ledger, is left out of the LI 2023/32 check.
@@ -262,8 +263,9 @@ refund at 9:
 }
 ```
 
-The ledger lines give 1A and 1B, and `payg_withholding` gives 4. Supply the rest to the cent
-from the client's workings:
+The ledger lines give 1A and 1B, and `payg_withholding` gives 4. With deferred GST at 7A,
+include the matching credit at 1B as a purchase line. Supply the rest to the cent from the
+client's workings:
 
 | 8A adds | 8B adds | Amount |
 | --- | --- | --- |
@@ -281,19 +283,28 @@ Each figure is rounded down to whole dollars before it is added. In the example 
 Each period gains `activity_summary.labels`, with the statuses `matches`, `differs`,
 `not_supplied`, `not_reported` and `not_required` as above, and:
 
-- 8A and 8B name in `not_supplied` each lodged label with no figure behind it. The total is
-  then `not_supplied`, and so is 9. A negative ledger total counts as no figure.
+- 8A and 8B name in `not_supplied` each label whose amount is not known: lodged with no
+  figure behind it, supplied as null, a negative ledger total, or 4 when only some of the
+  withholding was supplied or lodged. The total is then `not_supplied`, and so is 9.
 - 8A and 8B name in `left_blank` each label neither lodged nor supplied, which adds nothing.
-- A blank 8A or 8B is `not_required` with fewer than 2 amounts to add.
-- 9 has a `direction`: `payable`, `refundable` or `nil`.
+  With no figure behind any label, the total is unknown, not nil.
+- A blank 8A or 8B is `not_required` with fewer than 2 amounts to add. Some forms ask for it
+  even then.
+- 9 has a `direction`, `payable`, `refundable` or `nil`, and a `lodged_direction` from the
+  statement's own 8A and 8B. If they are opposite, 9 `differs` by the sum of the 2 amounts.
+  9 has only a whole-dollar figure, because the ATO nets whole dollars.
 
 `activity_summary.sums` checks the lodged statement against itself: 8A and 8B against their
 labels, and 9 against 8A less 8B. If 8A or 8B is blank, 9 is checked against its labels.
 `{"2026-Q1":{}}` runs these checks with no figures supplied.
 
-Where `summary_section` is false, W5 takes the place of 4. The sums come from the ATO's sample
-statements, listed in `sources`, read on 24 December 2026. Forms differ in the labels they
-print, and the engine does not decide which form a client has.
+Where `summary_section` is false, W5 takes the place of 4, or W2, W4 and W3 do if W5 is
+blank. A period lodged with no GST label stays in the LI 2023/32 check if it has 7A, or an
+8A, 8B or 9 that its other labels do not explain, because either may include GST.
+
+The sums come from the ATO's sample statements, listed in `sources`, read on 24 December 2026.
+Forms differ in the labels they print, and some have no 9. The engine does not decide which
+form a client has.
 
 Without LI 2023/32 error-correction inputs, the engine does not decide whether a difference needs a revised BAS; even with those inputs, it evaluates only the s 6(b) start date and s 7(b)-(c) turnover-banded time and value limits on caller-supplied facts. It does not decide whether a code is right or which basis applies. Cash part payments need one line per payment. Other labels, adjustments and GST on imports are outside scope.
 
