@@ -144,6 +144,10 @@ name = "dasp_tax"
 required-features = ["full"]
 
 [[test]]
+name = "date_edges"
+required-features = ["full"]
+
+[[test]]
 name = "debt_forgiveness"
 required-features = ["full"]
 

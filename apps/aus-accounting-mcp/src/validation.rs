@@ -14,7 +14,10 @@ use serde_json::Value;
 use std::sync::LazyLock;
 
 static RULES: LazyLock<Value> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../data/effective-inputs.v1.json")).unwrap()
+    let mut rules: Value =
+        serde_json::from_str(include_str!("../data/effective-inputs.v1.json")).unwrap();
+    crate::activity_statement::extend_rules(&mut rules["reconcile_bas"]);
+    rules
 });
 
 struct Issue {
