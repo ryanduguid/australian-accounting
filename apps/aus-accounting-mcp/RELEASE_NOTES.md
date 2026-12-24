@@ -1,3 +1,15 @@
+# Unreleased
+
+## Added
+
+- `reconcile_bas` can also check PAYG withholding labels against payroll totals, the
+  statement totals 8A, 8B and 9, and the year to date against the ledger's totals. On
+  request it grades each comparison.
+
+## Changed
+
+- The server uses `gst-review` 1.3.0.
+
 # v1.0.0
 
 The server is now 1 native executable for Windows, macOS and Linux, on x86-64 and ARM64.
