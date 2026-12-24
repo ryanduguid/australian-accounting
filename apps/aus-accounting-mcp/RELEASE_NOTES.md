@@ -105,9 +105,8 @@ the release and needs neither uv nor Python.
 - An evidence pack with no estimated row says that the superannuation guarantee charge range
   is not assessed or not shown. 0.17.2 showed $0.00 to $0.00.
 - Where the law leaves a Payday Super due date open, the verdict stays `UNKNOWN` and
-  `possible_dues` holds the same dates. The caveats no longer say that a row is late or
-  unpaid on every reading, repeat the earliest date as the safe one or, on such a row, give
-  the due dates for a first contribution to the fund.
+  `possible_dues` holds the same dates. The caveats no longer repeat the earliest date as
+  the safe one.
 - The tool list no longer repeats each schema's generated title. With the 4 new tools it
   is 216,389 bytes, about 26 KB smaller than with the titles.
 - Links `australian-tax-calculators` 2.3.6, `payday-super-checker` 1.0.2,

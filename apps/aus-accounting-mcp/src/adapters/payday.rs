@@ -292,38 +292,38 @@ fn exposed_on_every_reading(result: &Assessed) -> bool {
             if worse == better && assess::EXPOSED.contains(&worse.as_str()))
 }
 
-/// The checker's first-contribution hint for row `at`, dated on both readings.
+/// The checker's first-contribution hint for row `at`, dated across `readings`.
 ///
-/// The checker gives it only with a settled verdict, so it comes from the readings where
-/// no unresolved day is a public holiday and where all of them are.
+/// The checker gives it only with a settled verdict, so it comes from the readings.
 fn first_contribution_hint(
     at: usize,
-    readings: &[Vec<Assessed>; 2],
+    readings: &[Vec<Assessed>],
     calendar: &calendar::BusinessCalendar,
 ) -> Option<String> {
-    let [earliest, latest] = readings.each_ref().map(|reading| {
-        let hint = reading[at]
-            .caveats
-            .iter()
-            .find(|c| c.starts_with(FIRST_TO_FUND))?;
-        hint.strip_suffix(')')?.rsplit_once("(due ")
-    });
-    let (text, last) = latest?;
-    match earliest {
-        Some((_, first)) if first == last => Some(format!("{text}(due {last})")),
-        Some((_, first)) => Some(format!(
-            "{text}(due {first} to {last}, unresolved holiday window)"
-        )),
-        None => {
-            let line = &readings[1][at].line;
-            let days = calendar.unresolved_in_range(line.qe_day, required_date(last, "due").ok()?);
-            let days: Vec<String> = days.iter().map(|d| d.day.isoformat()).collect();
-            let days = days.join(" or ");
-            Some(format!(
-                "{text}(due {last}) (this depends on whether {days} is a public holiday)"
-            ))
-        }
+    let hints: Vec<(&str, &str)> = readings
+        .iter()
+        .filter_map(|reading| {
+            let caveats = &reading[at].caveats;
+            let hint = caveats.iter().find(|c| c.starts_with(FIRST_TO_FUND))?;
+            hint.strip_suffix(')')?.rsplit_once("(due ")
+        })
+        .collect();
+    // ISO dates, so the text order is the date order.
+    let first = hints.iter().map(|(_, due)| *due).min()?;
+    let (text, last) = *hints.iter().max_by_key(|(_, due)| *due)?;
+    let mut hint = if first == last {
+        format!("{text}(due {last})")
+    } else {
+        format!("{text}(due {first} to {last}, unresolved holiday window)")
+    };
+    if hints.len() < readings.len() {
+        let paid = readings[0][at].line.qe_day;
+        let days = calendar.unresolved_in_range(paid, required_date(last, "due").ok()?);
+        let days: Vec<String> = days.iter().map(|d| d.day.isoformat()).collect();
+        let days = days.join(" or ");
+        hint += &format!(" (this depends on whether {days} is a public holiday)");
     }
+    Some(hint)
 }
 
 /// Says when an open due date leaves the verdict no doubt, with the checker's hint.
@@ -337,13 +337,23 @@ fn note_every_reading(
     if !results.iter().any(exposed_on_every_reading) {
         return Ok(());
     }
-    let held: Vec<_> = calendar.unresolved_days().collect();
-    let read = |held: &[&calendar::UnresolvedDay]| {
-        let options = assess::Options::default();
-        assess::assess(lines.to_vec(), &calendar.settled(held), gic, as_at, options)
-            .map_err(failure)
-    };
-    let readings = [read(&[])?, read(&held)?];
+    // One reading for each way of settling the unresolved days, of which the calendar
+    // holds few enough to try them all.
+    let mut settled: Vec<Vec<&calendar::UnresolvedDay>> = vec![vec![]];
+    for day in calendar.unresolved_days() {
+        for mut held in settled.clone() {
+            held.push(day);
+            settled.push(held);
+        }
+    }
+    let readings = settled
+        .iter()
+        .map(|held| {
+            let options = assess::Options::default();
+            assess::assess(lines.to_vec(), &calendar.settled(held), gic, as_at, options)
+                .map_err(failure)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     for (at, result) in results.iter_mut().enumerate() {
         if !exposed_on_every_reading(result) {
             continue;
@@ -351,7 +361,7 @@ fn note_every_reading(
         result
             .caveats
             .extend(first_contribution_hint(at, &readings, calendar));
-        let verdict = &readings[1][at].verdict;
+        let verdict = &readings[0][at].verdict;
         result.caveats.push(format!(
             "on the facts supplied this row is {verdict} on every reading; only the due date, \
              days late and charge are open"
