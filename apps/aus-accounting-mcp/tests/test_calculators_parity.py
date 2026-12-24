@@ -146,10 +146,14 @@ def test_each_recorded_call_gives_the_same_answer(case) -> None:
         want.pop(field)
     if kind == "contribution_caps":
         got["amounts"] = {**got["amounts"]}
-        assert got["amounts"].pop("carry_forward_applied") == _carry_forward(
-            want["amounts"], facts)
+        used = got["amounts"].pop("carry_forward_applied")
+        assert used == _carry_forward(want["amounts"], facts)
         want["amounts"] = {**want["amounts"]}
         want["amounts"].pop("carry_forward_applied")
+        if facts["year"] == "2026-27" and {used, want["amounts"]["excess_concessional"]} != {"0.00"}:
+            # The engine now says when the July 2026 relief was not given.
+            *got["warnings"], last = got["warnings"]
+            assert "july_2026_transitional_contributions was not given" in last
     if kind == "fbt":
         want["amounts"] = {**want["amounts"], **_statutory_fbt(facts)}
     if "file_note" in got:
