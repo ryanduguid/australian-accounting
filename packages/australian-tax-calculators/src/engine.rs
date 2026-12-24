@@ -4286,6 +4286,16 @@ fn transitional_steps(
     Ok((steps, counted))
 }
 
+/// Whether contributions pass the basic cap: they then use up carried-forward cap, or are
+/// an excess.
+#[cfg(feature = "full")]
+fn over_basic_cap(steps: &[Step]) -> bool {
+    steps
+        .iter()
+        .filter(|s| matches!(&*s.id, "carry_forward_applied" | "excess_concessional"))
+        .any(|s| !s.value.is_zero())
+}
+
 /// `contribution_caps`' result: the concessional `steps`, then the
 /// non-concessional amounts, with the year's rates and then `more_rates`.
 #[cfg(feature = "full")]
@@ -4327,6 +4337,7 @@ fn caps_result(
         Ok(rates)
     })?;
     let tests = downsizer::extend(downsizer, year, &mut steps)?;
+    let relief_absent = year == "2026-27" && !has_transitional && over_basic_cap(&steps);
     let mut out = derived_result("contribution_caps", year, steps, rates)?;
     downsizer::record(&mut out, tests);
     if has_transitional {
@@ -4338,6 +4349,9 @@ fn caps_result(
             ),
             texts::PAYDAY_SUPER_TRANSITIONAL_SCOPE,
         );
+    }
+    if relief_absent {
+        ato_interest_penalties::warn(&mut out, texts::PAYDAY_SUPER_TRANSITIONAL_ABSENT.into());
     }
     if let Some(warning) = release_warning {
         ato_interest_penalties::warn(&mut out, warning);

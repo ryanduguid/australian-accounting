@@ -557,6 +557,36 @@ fn bring_forward_is_named_only_when_the_contributions_trigger_it() {
 /// 2026 relief -> $7,500 disregarded, $2,500 counted, $32,500 net counted),
 /// below-cap floor, carry-forward preservation, by-year proposal interaction
 /// and refusals.
+/// Over the basic cap, the July 2026 relief could lower the excess or save carried-forward
+/// cap, so a 2026-27 result says when it was not given.
+#[test]
+fn contributions_over_the_2026_27_cap_say_that_the_july_2026_relief_was_not_given() {
+    let warned = |concessional: &str, unused: &str, more: Value| {
+        let facts = json!({
+            "total_super_balance": "450000.00",
+            "concessional_contributions": concessional,
+            "unused_concessional_cap": unused,
+            "non_concessional_contributions": "0.00",
+            "under_75_in_year": true,
+            "year": "2026-27",
+            "scope_confirmed": true,
+        });
+        let out = run(&with(facts, more));
+        let warnings = out["warnings"].as_array().unwrap();
+        let absent = "july_2026_transitional_contributions was not given";
+        warnings
+            .iter()
+            .any(|w| w.as_str().unwrap().contains(absent))
+    };
+    assert!(!warned("32500.00", "15000.00", json!({})), "at the cap");
+    assert!(warned("32500.01", "0.00", json!({})), "an excess");
+    assert!(warned("32500.01", "15000.00", json!({})), "carried forward");
+    let none = json!({"july_2026_transitional_contributions": "0"});
+    assert!(!warned("40000.00", "0.00", none), "stated as nil");
+    let earlier = json!({"year": "2025-26"});
+    assert!(!warned("40000.00", "0.00", earlier), "another year");
+}
+
 #[test]
 #[expect(
     clippy::too_many_lines,
@@ -611,7 +641,7 @@ fn payday_super_transitional_july_2026_relief() {
     );
     assert_eq!(
         out["warnings"].as_array().unwrap().len(),
-        base["warnings"].as_array().unwrap().len() + 1
+        base["warnings"].as_array().unwrap().len()
     );
 
     // Below basic cap ($30,000 <= $32,500): $0 disregarded, no extra unused cap created.
