@@ -20,8 +20,10 @@ The root command also accepts `au-accounting gst-review review-coding` and
 publishes attested prebuilt binaries on GitHub Releases, in the layout the Cargo
 binstall metadata names.
 `pip install gst-review==1.2.1` installs this command from
-the final PyPI release. Keep the `==1.2.1`: on a platform without a wheel, a plain
-`pip install gst-review` can install an old Python version without a warning.
+the final PyPI release, which does not have the PAYG withholding, statement total,
+year to date and graded checks below. Keep the `==1.2.1`: on a platform without a
+wheel, a plain `pip install gst-review` can install an old Python version without a
+warning.
 Pin `gst-review==0.1.0` for the Python package.
 
 ## JSON boundary
