@@ -65,10 +65,6 @@ struct Assessed {
     total: Decimal,
 }
 
-fn cents(value: &Decimal) -> Result<Decimal> {
-    Ok(value.quantize(-2, Rounding::HalfUp)?)
-}
-
 fn whole(value: &Decimal) -> Result<Decimal> {
     Ok(value.quantize(0, Rounding::Down)?)
 }
@@ -101,12 +97,11 @@ fn assess(
         int(0)
     } else {
         let counted = py_min(business.clone(), taxable.clone())?;
-        cents(
-            &d(OFFSET_RATE)
-                .mul(&counted)?
-                .mul(&owed.basic)?
-                .div(&taxable)?,
-        )?
+        d(OFFSET_RATE)
+            .mul(&counted)?
+            .mul(&owed.basic)?
+            .div(&taxable)?
+            .cents()?
     };
     let offset = py_min(py_min(share, d(OFFSET_CAP))?, owed.net_tax()?)?;
     let total = owed.total()?.sub(&offset)?;
@@ -120,7 +115,7 @@ fn assess(
 /// The GST on the income and the credits, refused where the page refuses.
 fn gst(income: &Decimal, credits: &Decimal, registered: bool) -> Result<Decimal> {
     let on_income = if registered {
-        cents(&income.mul(&d(GST_RATE))?)?
+        income.mul(&d(GST_RATE))?.cents()?
     } else {
         int(0)
     };
@@ -248,7 +243,10 @@ fn percent(part: &Decimal, whole: &Decimal) -> Result<Decimal> {
     if whole.is_zero() {
         return Ok(int(0));
     }
-    cents(&part.mul(&int(100))?.div(whole)?)
+    Ok(part
+        .mul(&int(100))?
+        .div(whole)?
+        .quantize(-2, Rounding::HalfUp)?)
 }
 
 fn finish(
@@ -265,9 +263,9 @@ fn finish(
     let from_invoice = if invoiced.is_zero() {
         int(0)
     } else {
-        cents(&p.invoice.mul(&set_aside)?.div(&invoiced)?)?
+        p.invoice.mul(&set_aside)?.div(&invoiced)?.cents()?
     };
-    let each = |n: i64| -> Result<Decimal> { cents(&set_aside.div(&int(n))?) };
+    let each = |n: i64| -> Result<Decimal> { Ok(set_aside.div(&int(n))?.cents()?) };
     let amounts = vec![
         ("profit", p.profit.clone()),
         ("standard_deduction", p.deduction.clone()),

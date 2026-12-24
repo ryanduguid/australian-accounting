@@ -21,7 +21,7 @@ use super::{
     derived_result, finite_between, income_year, int, money, precise, rate, refuse, scope, step,
 };
 use crate::dates;
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 use crate::texts;
 
 const KIND: &str = "borrowing_expenses_schedule";
@@ -342,7 +342,7 @@ impl Facts {
 
 /// An amount to the cent, half up.
 fn shown(value: &Decimal) -> Result<String> {
-    Ok(value.quantize(-2, Rounding::HalfUp)?.to_string())
+    Ok(value.cents()?.to_string())
 }
 
 fn row_json(row: &Row) -> Result<Value> {

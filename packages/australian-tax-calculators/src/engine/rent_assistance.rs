@@ -23,7 +23,7 @@ use serde_json::{Value, json};
 
 use super::stated;
 use super::{Arg, Result, Step, derived_result, int, money, precise, rate, refuse, scope, step};
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 
 const KIND: &str = "rent_assistance";
 
@@ -208,10 +208,7 @@ fn working(share: Share, [rent, threshold, rate_b]: [&Decimal; 3]) -> Result<Vec
             "max(fortnightly_rent - rent_threshold, 0) x 0.75",
         ),
         Share::Sharer => (
-            rate_b
-                .mul(&int(2))?
-                .div(&int(3))?
-                .quantize(-2, Rounding::HalfUp)?,
+            rate_b.mul(&int(2))?.div(&int(3))?.cents()?,
             "cents(rate_b x 2 / 3)",
             "max(fortnightly_rent - rent_threshold, 0) x 0.75",
         ),

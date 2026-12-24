@@ -379,7 +379,7 @@ fn tax_on(kind: Kind, income: &Decimal, year: &str) -> Result<Decimal> {
             income.mul(&d(current_rate(year, base_rate_entity)))?
         }
     };
-    Ok(exact.quantize(-2, Rounding::HalfUp)?)
+    Ok(exact.cents()?)
 }
 
 /// Paragraph 85: the tax counted for one recipient and the limb that gives it.
@@ -408,7 +408,9 @@ fn allocate(
         let (counted, rule) = precise(|| counted(r, year))?;
         firm = firm.add(&r.firm)?;
         tax = tax.add(&counted)?;
-        shown.push(json!({"tax": counted.quantize(-2, Rounding::HalfUp)?.to_string(), "rule": rule, "authority": PARAGRAPH_85}));
+        shown.push(
+            json!({"tax": counted.cents()?.to_string(), "rule": rule, "authority": PARAGRAPH_85}),
+        );
     }
     if firm.gt(&d(LIMIT))? {
         return refuse(

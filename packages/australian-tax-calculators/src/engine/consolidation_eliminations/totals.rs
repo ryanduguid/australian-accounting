@@ -77,7 +77,7 @@ pub(super) fn nci_profit(g: &Group, after_tax: &[Decimal]) -> Calc<Decimal> {
         let Some(acq) = &e.acquisition else { continue };
         let own = profit(e.lines.iter().map(|l| (l.class, l.amount.clone())))?;
         let share = own.sub(unrealised)?.mul(&d("1").sub(&acq.ownership)?)?;
-        total = total.add(&share.quantize(-2, Rounding::HalfUp)?)?;
+        total = total.add(&share.cents()?)?;
     }
     Ok(total)
 }

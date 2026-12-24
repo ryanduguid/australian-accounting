@@ -17,7 +17,7 @@ use super::{
     Arg, Result, date_arg, flag, income_year, income_year_start, int, money, refuse, result, scope,
 };
 use crate::dates;
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 
 const KIND: &str = "prepayments";
 
@@ -257,12 +257,8 @@ fn schedule(
         let to = end.min(income_year_start(year + 1) - 1);
         let days = (to - from + 1).max(0);
         counted += days;
-        let running = super::precise(|| {
-            Ok(expenditure
-                .mul(&int(counted))?
-                .div(&total)?
-                .quantize(-2, Rounding::HalfUp)?)
-        })?;
+        let running =
+            super::precise(|| Ok(expenditure.mul(&int(counted))?.div(&total)?.cents()?))?;
         rows.push((year, Some(days), running.sub(&allowed)?));
         allowed = running;
         year += 1;

@@ -1893,7 +1893,7 @@ fn weekly_levy_adjustment(
     let wft = int(rules.family_threshold)
         .add(&per_child)?
         .div(&int(52))?
-        .quantize(-2, Rounding::HalfUp)?;
+        .cents()?;
     let (multiplier, divisor) = m.shading_out_point;
     let sop = wft
         .mul(&d(multiplier))?

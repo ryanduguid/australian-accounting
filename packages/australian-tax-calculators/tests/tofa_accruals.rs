@@ -641,3 +641,40 @@ fn every_year_boundary_of_the_start() {
         assert_eq!(run(&v)["amounts"]["overall_gain_or_loss"], "10.00");
     }
 }
+
+/// 1 April 2026 to 31 March 2029 is 91, 365, 366 and 274 days of 1,096. The
+/// first 3 income years hold 822/1096 = 3/4 of the $100.02 gain, 15003/200 =
+/// $75.015 exactly, so $75.02 to that point and $25.00 after it.
+#[test]
+fn an_exact_half_cent_of_a_straight_line_total_rounds_up() {
+    let flows = json!([
+        flow("2026-04-01", "-1000.00"),
+        flow("2029-03-31", "1100.02")
+    ]);
+    let mut v = input("2025-26", "2026-04-01", "2029-03-31", 12, flows);
+    v["method"] = json!("straight_line");
+    v["approximation_confirmed"] = json!(true);
+    assert_eq!(
+        column(&run(&v), "income_years", "straight_line"),
+        ["8.30", "33.31", "33.41", "25.00"]
+    );
+}
+
+/// $9,000.00 at par paying $150.07 a quarter from 16 May 2026: 46 of the first
+/// 92 days fall by 30 June, so 150.07/2 = 15007/200 = $75.035 exactly, though
+/// the rate that gives it recurs and is found by halving.
+#[test]
+fn an_exact_half_cent_of_a_compounding_year_rounds_up() {
+    let flows = json!([
+        flow("2026-05-16", "-9000.00"),
+        flow("2026-08-15", "150.07"),
+        flow("2026-11-15", "150.07"),
+        flow("2027-02-15", "150.07"),
+        flow("2027-05-15", "9150.07")
+    ]);
+    let v = input("2025-26", "2026-05-16", "2027-05-15", 3, flows);
+    assert_eq!(
+        column(&run(&v), "income_years", "compounding"),
+        ["75.04", "525.24"]
+    );
+}

@@ -21,7 +21,7 @@
 use serde_json::{Map, Value, json};
 
 use super::{Arg, Result, d, flag, money, precise, refuse, result, scope, signed_money};
-use crate::decimal::{Calc, Decimal, Rounding};
+use crate::decimal::{Calc, Decimal};
 
 mod read;
 use read::*;
@@ -149,7 +149,7 @@ impl Group {
             );
         };
         let left = self.entities[e].lines[i].amount.sub(&self.used[e][i])?;
-        let wanted = take.quantize(-2, Rounding::HalfUp)?;
+        let wanted = take.cents()?;
         if left.lt(&wanted)? && wanted.gt(&d("0"))? {
             return bad(
                 "consolidation_eliminations.exceeds_line",
@@ -268,11 +268,7 @@ fn nci_since(g: &mut Group, s: usize) -> Result<()> {
             .iter()
             .find(|(a, _)| *a == l.account)
             .map_or_else(|| d("0"), |(_, v)| v.clone());
-        let part = l
-            .amount
-            .sub(&at)?
-            .mul(&share)?
-            .quantize(-2, Rounding::HalfUp)?;
+        let part = l.amount.sub(&at)?.mul(&share)?.cents()?;
         if !part.is_zero() {
             total = total.add(&part)?;
             postings.push(add(&l.account, "equity", part.neg()?));
@@ -376,7 +372,7 @@ fn unrealised_item(
         add(&cos, "expense", profit.clone()),
         g.take(buyer, &inventory, "asset", &profit)?,
     ];
-    let tax = profit.mul(rate)?.quantize(-2, Rounding::HalfUp)?;
+    let tax = profit.mul(rate)?.cents()?;
     if !tax.is_zero() {
         let expense = label(&o["income_tax_account"], &item)?;
         postings.push(g.take(seller, &expense, "expense", &tax)?);

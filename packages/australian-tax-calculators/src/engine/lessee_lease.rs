@@ -137,7 +137,7 @@ fn july(first: i64) -> i64 {
 /// A checked amount in cents; absent is nil.
 pub(super) fn cents(value: Option<&Arg>) -> Result<i128> {
     let Some(value) = value else { return Ok(0) };
-    let v = money(value)?.quantize(-2, Rounding::HalfUp)?;
+    let v = money(value)?.cents()?;
     Ok(v.to_string().replace('.', "").parse().expect("cents"))
 }
 

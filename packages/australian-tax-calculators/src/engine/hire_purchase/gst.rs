@@ -15,7 +15,7 @@
 
 use serde_json::{Map, Value, json};
 
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 use crate::engine::trade_in::CAR_LIMITS;
 use crate::engine::{Arg, Result, Step, d, finite_between, int, money, py_min, refuse, step};
 
@@ -420,8 +420,8 @@ fn capped_credit(
     let expected_goods_gst = consideration
         .sub(&car.luxury_car_tax)?
         .div(&int(11))?
-        .quantize(-2, Rounding::HalfUp)?;
-    let expected_finance_gst = interest.div(&int(11))?.quantize(-2, Rounding::HalfUp)?;
+        .cents()?;
+    let expected_finance_gst = interest.div(&int(11))?.cents()?;
     if !invoice.goods_consideration.equals(consideration)?
         || !invoice.finance_consideration.equals(interest)?
         || !invoice.goods_gst.equals(&expected_goods_gst)?
@@ -466,7 +466,7 @@ fn no_credit(mut steps: Vec<Step>, authority: &'static str, car_limit: Option<De
 /// luxury car tax. Capped invoices use [`capped_credit`].
 fn full_credit(total: &Decimal, car: Option<&Car>) -> Result<[Step; 2]> {
     let Some(car) = car else {
-        let payable = total.div(&int(11))?.quantize(-2, Rounding::HalfUp)?;
+        let payable = total.div(&int(11))?.cents()?;
         return Ok([
             step(
                 "gst_payable",
@@ -484,10 +484,7 @@ fn full_credit(total: &Decimal, car: Option<&Car>) -> Result<[Step; 2]> {
             ),
         ]);
     };
-    let payable = total
-        .sub(&car.luxury_car_tax)?
-        .div(&int(11))?
-        .quantize(-2, Rounding::HalfUp)?;
+    let payable = total.sub(&car.luxury_car_tax)?.div(&int(11))?.cents()?;
     Ok([
         step(
             "gst_payable",
@@ -599,7 +596,7 @@ pub(super) fn purchase_worked(facts: &Facts, price: &Decimal) -> Result<Option<W
 /// capped at 1/11 of the car limit where s 69-10(1) applies.
 fn purchase_credit(price: &Decimal, car: Option<&Car>) -> Result<[Step; 2]> {
     let Some(car) = car else {
-        let payable = price.div(&int(11))?.quantize(-2, Rounding::HalfUp)?;
+        let payable = price.div(&int(11))?.cents()?;
         return Ok([
             step(
                 "gst_payable",
@@ -628,10 +625,7 @@ fn car_purchase_credit(price: &Decimal, car: &Car) -> Result<[Step; 2]> {
             "gst: luxury_car_tax cannot exceed the price (amount_financed, deposit and trade_in), which includes it.",
         );
     }
-    let payable = price
-        .sub(&car.luxury_car_tax)?
-        .div(&int(11))?
-        .quantize(-2, Rounding::HalfUp)?;
+    let payable = price.sub(&car.luxury_car_tax)?.div(&int(11))?.cents()?;
     let full = if car.capped()? {
         let cap = car.limit.div(&int(11))?;
         step(

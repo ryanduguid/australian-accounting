@@ -92,10 +92,6 @@ struct Split {
     kept: Decimal,
 }
 
-fn cents(value: &Decimal) -> Result<Decimal> {
-    Ok(value.quantize(-2, Rounding::HalfUp)?)
-}
-
 fn down(value: &Decimal, places: i128) -> Result<Decimal> {
     Ok(value.quantize(-places, Rounding::Down)?)
 }
@@ -118,7 +114,9 @@ fn tax_on(year: &str, taxable: &Decimal) -> Result<Decimal> {
 /// The super guarantee on a salary: the rate on the salary up to the base,
 /// half up to the cent.
 fn super_guarantee(salary: &Decimal, law: &Law) -> Result<Decimal> {
-    cents(&py_min(salary.clone(), law.base.clone())?.mul(&law.sg_rate)?)
+    Ok(py_min(salary.clone(), law.base.clone())?
+        .mul(&law.sg_rate)?
+        .cents()?)
 }
 
 fn deduction(salary: &Decimal, law: &Law) -> Result<Decimal> {
@@ -150,7 +148,7 @@ fn division_293_tax(taxable: &Decimal, contributions: &Decimal, year: &str) -> R
 fn split(salary: &Decimal, profit: &Decimal, other: &Decimal, law: &Law) -> Result<Split> {
     let super_guarantee = super_guarantee(salary, law)?;
     let left = profit.sub(salary)?.sub(&super_guarantee)?;
-    let company_tax = cents(&left.mul(&law.company_rate)?)?;
+    let company_tax = left.mul(&law.company_rate)?.cents()?;
     let dividend = left.sub(&company_tax)?;
     let kept = int(1).sub(&law.company_rate)?;
     let credit = down(&dividend.mul(&law.company_rate)?.div(&kept)?, 2)?;
@@ -159,7 +157,7 @@ fn split(salary: &Decimal, profit: &Decimal, other: &Decimal, law: &Law) -> Resu
     let owner_tax = tax_on(&law.year, &taxable)?
         .sub(&credit)?
         .sub(&law.other_tax)?;
-    let contributions_tax = cents(&super_guarantee.mul(&d(SUPER_TAX))?)?;
+    let contributions_tax = super_guarantee.mul(&d(SUPER_TAX))?.cents()?;
     let division_293 = division_293_tax(&taxable, &super_guarantee, &law.year)?;
     let cash = salary.add(&dividend)?.sub(&owner_tax)?;
     let super_kept = super_guarantee

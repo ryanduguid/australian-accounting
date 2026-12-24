@@ -81,13 +81,15 @@ pub(super) fn accruals(
     Ok(out)
 }
 
-/// Cents by running total, so the rounded parts sum to the rounded whole.
+/// Cents by running total, so the rounded parts sum to the rounded whole. The
+/// rate is found by halving, so a total is right to about 25 places and not to
+/// the last: 20 places put an exact half cent back.
 pub(super) fn rounded(parts: &[Decimal]) -> Calc<Vec<Decimal>> {
     let (mut sum, mut before) = (d("0"), d("0.00"));
     let mut out = Vec::with_capacity(parts.len());
     for p in parts {
         sum = sum.add(p)?;
-        let now = sum.quantize(-2, Rounding::HalfUp)?;
+        let now = sum.quantize(-20, Rounding::HalfUp)?.cents()?;
         out.push(now.sub(&before)?);
         before = now;
     }
@@ -179,10 +181,10 @@ pub(super) fn interval_rows(t: &Term, net: &[Decimal], shown: &[Decimal]) -> Cal
             "interval": k,
             "start": dates::format(t.first_day(k)),
             "end": dates::format(t.last_day(k)),
-            "opening_balance": opening.quantize(-2, Rounding::HalfUp)?.to_string(),
+            "opening_balance": opening.cents()?.to_string(),
             "accrual": accrual.to_string(),
-            "financial_benefits": benefit.quantize(-2, Rounding::HalfUp)?.to_string(),
-            "closing_balance": closing.quantize(-2, Rounding::HalfUp)?.to_string(),
+            "financial_benefits": benefit.cents()?.to_string(),
+            "closing_balance": closing.cents()?.to_string(),
         }));
         opening = closing;
     }
