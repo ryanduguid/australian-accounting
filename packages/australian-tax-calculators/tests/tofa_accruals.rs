@@ -396,6 +396,40 @@ fn a_half_cent_rounds_up() {
     assert_eq!(r["amounts"]["first_income_year_amount"], "0.01");
 }
 
+/// `provided` on 16 July 2025 for `monthly` over 360 months, the last being `last`.
+fn monthly_for_30_years(provided: &str, monthly: &str, last: &str) -> Value {
+    let mut flows = vec![flow("2025-07-16", &format!("-{provided}"))];
+    for month in 1..=360 {
+        let (year, month) = (2025 + (month + 6) / 12, (month + 6) % 12 + 1);
+        let amount = if (year, month) == (2055, 7) {
+            last
+        } else {
+            monthly
+        };
+        flows.push(flow(&format!("{year}-{month:02}-15"), amount));
+    }
+    input("2025-26", "2025-07-16", "2055-07-15", 1, json!(flows))
+}
+
+#[test]
+fn a_long_term_at_a_high_rate_keeps_its_precision() {
+    let r = run(&monthly_for_30_years("900.00", "300.00", "1200.00"));
+    let accruals = column(&r, "intervals", "accrual");
+    assert_eq!(accruals, vec!["300.00"; 360]);
+    // The running total to 30 June 2054 is 2,820,056.325 exactly.
+    let r = run(&monthly_for_30_years("90000.00", "8115.27", "98115.27"));
+    let years = column(&r, "income_years", "compounding");
+    assert_eq!(years[28], "97383.24");
+}
+
+/// The interest to 30 June 2026 is 4,352.635 less 2E-28, so it goes down.
+#[test]
+fn a_total_just_under_a_half_cent_goes_down() {
+    let r = run(&monthly_for_30_years("1667.00", "378.49", "378.49"));
+    let years = column(&r, "income_years", "compounding");
+    assert_eq!(years[..3], ["4352.63", "4541.88", "4541.88"]);
+}
+
 #[test]
 fn a_rate_of_exactly_minus_75_or_300_percent_is_refused() {
     for end in ["25.00", "400.00"] {

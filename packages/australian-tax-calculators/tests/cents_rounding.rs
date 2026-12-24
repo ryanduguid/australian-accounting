@@ -11,7 +11,11 @@ use std::path::{Path, PathBuf};
 /// The files that may round to 2 places with `quantize`, how many times, and
 /// why. Paths are under `src`.
 const EXCEPTIONS: &[(&str, usize, &str)] = &[
-    ("decimal.rs", 2, "the tests of quantize on NaN and Infinity"),
+    (
+        "decimal.rs",
+        6,
+        "quantize and half_up themselves, and the tests of NaN and Infinity",
+    ),
     ("engine.rs", 1, "the Division 296 percentage, to 2 places"),
     (
         "engine/aml_cdd_review/country_risk.rs",
@@ -38,6 +42,11 @@ const EXCEPTIONS: &[(&str, usize, &str)] = &[
         2,
         "the instalment rates, percentages to 2 places",
     ),
+    (
+        "engine/lease_remeasurement.rs",
+        1,
+        "an input of at most 4 or 6 places, scaled to whole units",
+    ),
     ("engine/pcg_2021_4.rs", 1, "a percentage to 2 places"),
     (
         "engine/sole_trader_set_aside.rs",
@@ -57,14 +66,30 @@ fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// The line of each half-up rounding to 2 places, however it is laid out.
+/// What stands between a call's brackets, without spaces.
+fn arguments(call: &str) -> String {
+    let mut depth = 1;
+    call.chars()
+        .take_while(|c| {
+            depth += i32::from(*c == '(') - i32::from(*c == ')');
+            depth > 0
+        })
+        .filter(|c| !c.is_whitespace())
+        .collect()
+}
+
+/// The line of each `quantize` that is, or could be, half up to 2 places: every
+/// one but those that state another number of places or name another rounding.
 fn old_form(source: &str) -> Vec<usize> {
     source
         .match_indices("quantize(")
         .filter(|(at, name)| {
-            let arguments = source[at + name.len()..].split(')').next().unwrap();
-            let arguments: String = arguments.split_whitespace().collect();
-            arguments.starts_with("-2,") && arguments.contains("::HalfUp")
+            let arguments = arguments(&source[at + name.len()..]);
+            let places = arguments.split(',').next().unwrap().parse::<i32>();
+            let another = ["::Down", "::HalfEven"]
+                .iter()
+                .any(|r| arguments.contains(r));
+            !another && places.map_or(true, |places| places == -2)
         })
         .map(|(at, _)| source[..at].lines().count())
         .collect()
@@ -106,9 +131,26 @@ fn money_is_rounded_with_cents() {
 }
 
 #[test]
-fn the_old_form_is_found_however_it_is_laid_out() {
-    let source = "a.quantize(-2, Rounding::HalfUp)?;\nb.cents()?;\nc.quantize(\n    -2,\n    \
-                  Round::HalfUp,\n)?;\nd.quantize(-2, Rounding::Down)?;\ne.quantize(-20, \
-                  Rounding::HalfUp)?;\n";
-    assert_eq!(old_form(source), [1, 3]);
+fn the_old_form_is_found_however_it_is_written() {
+    for old in [
+        "a.quantize(-2, Rounding::HalfUp)?;",
+        "a.quantize(\n    -2,\n    Round::HalfUp,\n)?;",
+        "a.quantize(-2, HalfUp)?;",
+        "a.quantize((-2), Rounding::HalfUp)?;",
+        "a.quantize(CENTS, Rounding::HalfUp)?;",
+        "a.quantize(-(places), Rounding::HalfUp)?;",
+        "Decimal::quantize(&a, -2, Rounding::HalfUp)?;",
+        "a.quantize(-2, mode)?;",
+    ] {
+        assert_eq!(old_form(&format!("\n{old}\n")), [2], "{old}");
+    }
+    for other in [
+        "a.cents()?;",
+        "a.quantize(-2, Rounding::Down)?;",
+        "a.quantize(-places, Rounding::Down)?;",
+        "a.quantize(-20, Rounding::HalfUp)?;",
+        "a.quantize(0, Rounding::HalfUp)?;",
+    ] {
+        assert_eq!(old_form(other), [0; 0], "{other}");
+    }
 }

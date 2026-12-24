@@ -6,12 +6,15 @@
 
 - Every worksheet now rounds money to the cent the same way, so an exact half
   cent goes up wherever it follows a share, rate or day count that recurs.
-  2.3.4 did this in 12 worksheets. An amount can move by 1 cent in
-  `chattel-mortgage-schedule`, `loan-transactions`, `leave-provisions` and
-  `tofa-accruals`: on $1,530.00 at 7%, the first month's interest is $8.93,
-  not $8.92.
+  2.3.4 did this in 12 worksheets. Each rounded amount can move by 1 cent, and
+  a total of several by more, in `chattel-mortgage-schedule`,
+  `loan-transactions`, `leave-provisions` and `tofa-accruals`: on $1,530.00 at
+  7%, the first month's interest is $8.93, not $8.92.
 - `wip-lockup` rounds an exact half in the fourth place of its day counts up:
   $0.03 of work in progress on fees of $14,600.00 is 0.0008 days, not 0.0007.
+- `tofa-accruals` keeps its precision over a long term at a high rate, by working
+  the balances back from the last benefit. $900.00 that earns $300.00 a month and
+  is repaid after 360 months accrues $300.00 in every month, the last included.
 
 ## 2.3.5 - 2026-12-24
 
