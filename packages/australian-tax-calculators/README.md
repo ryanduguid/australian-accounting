@@ -625,9 +625,8 @@ so 3 months gives $14,648; only the first band's lower limit moves. An eligible
 pensioner (s 16) has no part-year residency period and keeps $18,200
 (s 18(2)(a)); whether a payment makes the person one is yours to establish.
 Section 18(1) gives no period when residency begins and ends within one month, or when a person resident on 1 July ceases to be one during July; omit both inputs then, and the full threshold applies.
-`eligible_pensioner` without the months, a near miss of either name, or months
-outside 1 to 12 are refused; other unknown fields are ignored, as the Python
-original ignores them. See
+`eligible_pensioner` without the months, or months outside 1 to 12, are refused.
+See
 [calculation evidence](docs/calculation-evidence.md#part-year-tax-free-threshold).
 
 ## Foreign resident tax
