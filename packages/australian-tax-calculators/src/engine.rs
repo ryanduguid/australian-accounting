@@ -5195,13 +5195,6 @@ impl LoanDates<'_> {
     }
 }
 
-/// The first day of the income year that starts in July of `first`. Not
-/// `dates::parse`: a loan from January to June 1900 starts in the 1899 year.
-#[cfg(feature = "full")]
-fn income_year_start(first: i64) -> i64 {
-    dates::from_civil(first, 7, 1)
-}
-
 /// s 25-25(5)(c): the last day of the 5 years starting on `start`, that day
 /// counted (Acts Interpretation Act 1901 s 36(1) item 2). Read as 60 months
 /// under s 2G(2) of that Act, they end immediately before the same day of the
@@ -5267,8 +5260,8 @@ impl Loan {
             let mut rows = Vec::new();
             let mut first = self.first_year;
             loop {
-                let from = income_year_start(first);
-                let last = income_year_start(first + 1) - 1;
+                let from = dates::july(first);
+                let last = dates::july(first + 1) - 1;
                 let end = self.end_at(last);
                 let begin = self.start.max(from);
                 let (left, days) = (end - begin + 1, end.min(last) - begin + 1);

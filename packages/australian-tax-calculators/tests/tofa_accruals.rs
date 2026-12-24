@@ -214,6 +214,8 @@ fn a_term_can_end_in_the_second_half_of_2100() {
     let years = column(&r, "income_years", "income_year");
     assert_eq!(years.len(), 76);
     assert_eq!(years[75], "2100-01");
+    // 92 of the term's 27,485 days: 3,010.00 less 3,010.00 x 27,393 / 27,485.
+    assert_eq!(r["income_years"][75]["straight_line"], "10.08");
 }
 
 /// A small company: (aggregated turnover, assets, financial assets).

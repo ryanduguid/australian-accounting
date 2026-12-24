@@ -453,6 +453,25 @@ fn the_parcels_feed_cgt_parcels() {
     assert_eq!(sold["matches"][0]["cost_base"], "2216.44");
 }
 
+/// No date in these years can be given, so only the label can name them.
+#[test]
+fn an_event_in_a_year_beside_1900_or_2100_is_refused() {
+    let input = |event_year: &str| {
+        facts(
+            "individual",
+            "2025-26",
+            json!([parcel("P", "S", "2010-01-04", "10", "100.00")]),
+            json!([{"event": "tax_deferred", "security": "S", "income_year": event_year,
+                    "amount": "1.00"}]),
+        )
+    };
+    assert_eq!(
+        code(&input("1899-00")),
+        "cgt_cost_base.event_year_unsupported"
+    );
+    assert_eq!(code(&input("2100-01")), "cgt_parcels.fact_conflict");
+}
+
 #[test]
 fn years_run_from_2018_19_to_2026_27() {
     let input = |year: &str, date: &str| {
