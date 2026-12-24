@@ -1,3 +1,27 @@
+# v1.3.0
+
+`reconcile-bas` can now check PAYG withholding, the statement totals and the year to
+date. Every new input is optional, and a request without them gets the same result as
+before, apart from the version it names. `lodged` accepts the new labels only when you
+supply the matching input.
+
+- `payg_withholding` compares W1 to W5 and 4 with payroll totals.
+- `activity_summary` compares 8A, 8B and 9, and the other labels they add, with your
+  amounts.
+- `year_to_date` compares the lodged periods, and a draft, with the ledger's totals for
+  the year. It names each label that differs, and each period whose own ledger figure
+  differs from what was lodged.
+- `graded_checks` lists every comparison as `PASS`, `FAIL`, `WARN` or `INFORM`, with
+  blank places for a preparer and a reviewer.
+
+8A, 8B and 9 add nothing for a label that is neither lodged nor supplied, so they can
+match whilst an amount is missing. 8A and 8B name those labels in `left_blank`. The engine
+does not sign off or lodge, and a list with no `FAIL` does not show that the statement is
+right. The README has an example and the statuses for each check.
+
+New versions go to GitHub Releases and crates.io only. PyPI stays at 1.2.1, which does not
+have these checks.
+
 # v1.2.1
 
 This is the final PyPI release. `pip install gst-review==1.2.1` installs the Rust

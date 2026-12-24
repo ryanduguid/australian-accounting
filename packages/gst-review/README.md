@@ -2,9 +2,8 @@
 
 GST coding and BAS reconciliation review aids for bookkeepers and accountants.
 The Rust `gst-review` command reads supplied facts, contacts no service, writes
-no files and lodges nothing. Version 1.0.0 is the first native release. The former Python import
-package `gstreview` is removed from this checkout. Aus Accounting MCP still uses
-the published `gst-review==0.1.0` until its separate migration.
+no files and lodges nothing. Version 1.0.0 is the first native release. The former Python
+import package `gstreview` is removed from this checkout.
 
 With Rust 1.99, build and run locally:
 
@@ -20,8 +19,10 @@ The root command also accepts `au-accounting gst-review review-coding` and
 publishes attested prebuilt binaries on GitHub Releases, in the layout the Cargo
 binstall metadata names.
 `pip install gst-review==1.2.1` installs this command from
-the final PyPI release. Keep the `==1.2.1`: on a platform without a wheel, a plain
-`pip install gst-review` can install an old Python version without a warning.
+the final PyPI release, which does not have the PAYG withholding, statement total,
+year to date and graded checks below. Keep the `==1.2.1`: on a platform without a
+wheel, a plain `pip install gst-review` can install an old Python version without a
+warning.
 Pin `gst-review==0.1.0` for the Python package.
 
 ## JSON boundary
@@ -49,8 +50,8 @@ defaults. Null or an omitted table uses the defaults in
 
 This JSON mapping is new. The former library accepted Python `Decimal`, `date`
 and dataclass instances. Python import and packaging identity checks do not apply
-to the Rust command. Its reported `engine_version` is `1.0.0`; the frozen oracle
-reports `0.1.0`. The `supplier_abn_invalid` state is new. Other review results and
+to the Rust command. Its `engine_version` is the program's own version; the frozen
+oracle reports `0.1.0`. The `supplier_abn_invalid` state is new. Other review results and
 validation messages are preserved.
 
 ## Coding review
@@ -311,8 +312,9 @@ form a client has.
 ### Year to date
 
 Supply `year_to_date` to check every lodged period and the current draft against the ledger's
-totals for the year. It names each period and label that no longer agrees. Add this to a
-request that has `payg_withholding`, and whose `periods` and `lodged` hold both quarters:
+totals for the year. It names each label that differs, and each period whose own ledger
+figure differs from what was lodged. Add this to a request that has `payg_withholding`, and
+whose `periods` and `lodged` hold both quarters:
 
 ```json
 "year_to_date":{

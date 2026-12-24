@@ -2555,9 +2555,9 @@ rate is the one the payments imply, found as `hire_purchase_schedule` finds
 it. Given `annual_rate`, for monthly or weekly instalments in arrears only,
 the rate a period is `annual_rate / 12` (or `/ 52`), the result adds
 `instalment` (the level instalment at that rate, rounded half up to the cent)
-and `final_adjustment` (the balance that rounding leaves, added to the last
-instalment), and the rates are `monthly_rate` (or `weekly_rate`) and
-`nominal_annual_rate`.
+and `final_adjustment` (the balance that rounding leaves, to the cent with
+exact halves away from nil, added to the last instalment), and the rates are
+`monthly_rate` (or `weekly_rate`) and `nominal_annual_rate`.
 
 Each period's interest is the balance owing times the rate for the period,
 the actuarial method TR 93/16 accepts, shown as `hire_purchase_schedule`
@@ -6028,9 +6028,10 @@ lock_up_days     = wip_days + receivable_days
 `fee_revenue` must be on one valuation basis (charge-out value with fee
 revenue, or cost with cost of sales), and receivables and `billings` on one GST
 basis. `amounts` shows each day count to 2 decimal places and `rates` to 4,
-the precision the reference publishes; `ageing` lists each bucket's bounds and
-total. It refuses a nil `fee_revenue` or `billings` (the reference's #DIV/0!),
-`days` below 1 (#NUM!) and an `as_at` outside 2020-21 to 2026-27. See
+the precision the reference publishes, each rounded half up from its exact
+figure, so in `amounts` `lock_up_days` can differ by 0.01 from the sum of the 2
+day counts shown. `ageing` lists each bucket's bounds and total. It refuses a
+nil `fee_revenue` or `billings` (the reference's #DIV/0!), `days` below 1 (#NUM!) and an `as_at` outside 2020-21 to 2026-27. See
 [calculation evidence](docs/calculation-evidence.md#wip-lock-up).
 
 ## Break-even
@@ -6209,8 +6210,8 @@ were paid then, the restoration amount is the AASB 137 provision of para 24(d)
 and, without `useful_life_months`, the useful life is not shorter than the
 lease term. It refuses a remeasured lease (paras 36(c)
 and 39 to 46), incentives as large as the rest of the cost, ownership
-transferring without a useful life and a commencement outside 2024-25 to
-2026-27. See [calculation evidence](docs/calculation-evidence.md#lessee-lease).
+transferring without a useful life, a last period whose interest rounding
+leaves below nil and a commencement outside 2024-25 to 2026-27. See [calculation evidence](docs/calculation-evidence.md#lessee-lease).
 
 ## Lease remeasurement
 

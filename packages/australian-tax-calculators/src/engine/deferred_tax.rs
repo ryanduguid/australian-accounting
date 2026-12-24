@@ -197,7 +197,8 @@ fn cents(v: Decimal) -> Calc<Decimal> {
     plain(v.cents()?)
 }
 
-fn plain(v: Decimal) -> Calc<Decimal> {
+/// `v`, with a negative zero made plain.
+pub(super) fn plain(v: Decimal) -> Calc<Decimal> {
     Ok(if v.is_zero() { d("0.00") } else { v })
 }
 
