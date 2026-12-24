@@ -138,7 +138,9 @@ fn model_fields(
     let mut result = Map::new();
     for (name, field) in fields {
         let at = location(path, name);
-        if !object.contains_key(name) && field["schema"]["type"] != "default" {
+        if !object.contains_key(name) && field["required"] == false {
+            // Left out of the arguments, so the engine sees no input.
+        } else if !object.contains_key(name) && field["schema"]["type"] != "default" {
             issue(errors, &at, "missing", "Field required", value);
         } else {
             result.insert(

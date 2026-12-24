@@ -2099,6 +2099,13 @@
                 "title": "Concessional Contributions",
                 "type": "string"
               },
+              "july_2026_transitional_contributions": {
+                "description": "AUD decimal string, 2026-27 only: the part of concessional_contributions that qualifies for the July 2026 relief of IT(TP)A 1997 s 291-25. Omit for none.",
+                "maxLength": 60,
+                "pattern": "^\\s*-?[0-9]+(?:\\.[0-9]{1,2})?\\s*$",
+                "title": "July 2026 Transitional Contributions",
+                "type": "string"
+              },
               "unused_concessional_cap": {
                 "description": "Unexpired unused concessional cap from the previous 5 years; 0.00 if none.",
                 "maxLength": 60,

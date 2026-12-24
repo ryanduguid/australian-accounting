@@ -15,7 +15,7 @@ them. It also refuses strings and booleans. See the [worksheet migration
 notes](../NATIVE.md#moving-from-calculators-200-to-211) for group payroll inputs.
 
 `calculate_tax_worksheet` serves 159 of the 181 worksheet kinds of the released
-australian-tax-calculators 2.3.1, pinned in
+australian-tax-calculators 2.3.6, pinned in
 [`data/released-worksheets.txt`](data/released-worksheets.txt): 14 with typed
 facts, and the rest through `WorksheetFacts`, which takes the inputs the kind's
 catalogue entry lists, as the local server does. `build.rs` works out each
@@ -26,6 +26,10 @@ kind's entry (scope, inputs, periods and example), since a hosted client has
 no scope resource to read it from. The other 22 return a date, label,
 provision or flag in `amounts` or `rates`, which the published output model
 refuses; the list names them all.
+
+`contribution_caps` has typed facts. Its schema also takes the engine's optional
+`july_2026_transitional_contributions`; the engine's other optional inputs for that
+kind stay outside the published schema.
 
 The code and data come from the draft native server (pull request 599, branch
 `ryan/b1-rust-mcp-2026-11-08`, head `caff9b7`): `AccountingServer::call`, the
@@ -42,8 +46,8 @@ parameters: `validate` is split across `validation.rs` and
 
 `div7a-loan-review` and `payday-super-checker` are linked by path, so their
 results follow `packages/` at this commit. `australian-tax-calculators` is
-linked at its release tag, `australian-tax-calculators/v2.3.1`, so worksheet
-results are the released 2.3.1 code whatever `packages/australian-tax-calculators`
+linked at its release tag, `australian-tax-calculators/v2.3.6`, so worksheet
+results are the released 2.3.6 code whatever `packages/australian-tax-calculators`
 holds on `main`; a test fails if the list and the linked version disagree.
 
 One change from the draft: `review_div7a_loan` refuses a remaining term that

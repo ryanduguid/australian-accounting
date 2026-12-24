@@ -1,5 +1,5 @@
 # The worksheet kinds the hosted connector serves, from the released
-# australian-tax-calculators 2.3.1 (tag australian-tax-calculators/v2.3.1,
+# australian-tax-calculators 2.3.6 (tag australian-tax-calculators/v2.3.6,
 # engine.rs KINDS). Cargo.toml links the engine at that tag, and a test holds
 # this list to the linked version. build.rs serves only these, and fails if the
 # linked engine lacks one. Kinds and fixes on main join with the next

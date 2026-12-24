@@ -621,3 +621,52 @@ fn upcoming_super_deadlines_input_schema_and_runtime_agree_on_schedule_modes() {
         );
     }
 }
+
+/// 12,350.00 x 1.0477, the 2022-23 benchmark rate over a 1-year term, is
+/// 12,939.095. The half cent rounds up.
+#[test]
+fn a_2022_23_minimum_yearly_repayment_on_a_half_cent_rounds_up() {
+    let reply = call(
+        "review_div7a_loan",
+        &json!({
+            "year_of_income": "2022-23",
+            "year_loan_made": "2021-22",
+            "written_agreement": true,
+            "terms_in_place_before_lodgment_day": true,
+            "maximum_term_years": "1",
+            "secured_by_registered_mortgage_over_real_property": false,
+            "interest_rate_for_years_after_year_loan_made": "0.0477",
+            "amalgamated_loan_unpaid_at_end_of_previous_year": "12350.00",
+            "remaining_term_years": "1",
+            "payments_applied_during_the_year": "12939.09",
+            "loan_id": "fabricated-half-cent-loan"
+        }),
+    );
+    assert_eq!(reply["isError"], false, "{reply}");
+    let repayment = &reply["structuredContent"]["minimum_yearly_repayment"];
+    assert_eq!(repayment["myr_required"], "12939.10");
+    assert_eq!(repayment["shortfall"], "0.01");
+}
+
+/// The July 2026 relief disregards the lesser of the qualifying contributions and
+/// the excess over the basic cap of 32,500.00.
+#[test]
+fn contribution_caps_takes_july_2026_transitional_contributions() {
+    let facts = json!({
+        "kind": "contribution_caps",
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "total_super_balance": "450000.00",
+        "concessional_contributions": "35000.00",
+        "july_2026_transitional_contributions": "10000.00",
+        "unused_concessional_cap": "15000.00",
+        "non_concessional_contributions": "0.00",
+        "under_75_in_year": true
+    });
+    let reply = call("calculate_tax_worksheet", &json!({ "facts": facts }));
+    assert_eq!(reply["isError"], false, "{reply}");
+    let amounts = &reply["structuredContent"]["amounts"];
+    assert_eq!(amounts["payday_super_transitional_disregarded"], "2500.00");
+    assert_eq!(amounts["counted_concessional_contributions"], "32500.00");
+    assert_eq!(amounts["carry_forward_applied"], "0.00");
+}

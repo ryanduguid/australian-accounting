@@ -142,10 +142,12 @@ fn every_served_optional_input_is_a_published_fact() {
             assert!(facts.get(name).is_some(), "{kind} offers {name}");
         }
     }
-    assert!(
-        catalogue["contribution_caps"]
-            .get("optional_inputs")
-            .is_none()
+    let caps = catalogue["contribution_caps"]["optional_inputs"]
+        .as_object()
+        .unwrap();
+    assert_eq!(
+        caps.keys().collect::<Vec<_>>(),
+        ["july_2026_transitional_contributions"]
     );
 }
 
