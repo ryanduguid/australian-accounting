@@ -5,6 +5,7 @@
 //! GST coding and BAS reconciliation. Review aids, not determinations.
 pub mod api;
 pub mod bas;
+mod bas_checks;
 mod bas_correction;
 mod bas_summary;
 mod bas_withholding;

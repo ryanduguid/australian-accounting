@@ -175,6 +175,7 @@ Optional inputs extend BAS reconciliation without changing default output when o
 - `payg_withholding` (object): compare labels W1 to W5 and 4 with payroll totals, as described below.
 - `activity_summary` (object): compare 8A, 8B, 9 and the other labels they add, as described below.
 - `year_to_date` (object): compare the lodged periods with the ledger's totals for the year, as described below.
+- `graded_checks` (boolean): list every comparison with a grade, as described below.
 
 ### PAYG withholding
 
@@ -356,6 +357,50 @@ If September's GST rose by $50.00 after the first quarter was lodged, 1A is `dif
 `51.20`, which includes $1.20 of dropped cents, and `changed` names `2026-Q1` with a
 difference of `50`. The engine cannot tell a later change from a figure that was wrong when
 lodged, and does not decide whether to revise the statement.
+
+### Graded checks
+
+Set `graded_checks` to true for 1 list of every comparison in the output, ready for a
+workpaper. It grades the results described above and works out nothing new.
+
+| `grade` | Meaning |
+| --- | --- |
+| `PASS` | The figures agree, or the bank reconciliation was stated to be complete. |
+| `FAIL` | Figures differ, an amount was left blank, a label should be blank, a limit is passed or the bank reconciliation is not complete. |
+| `WARN` | Something is missing, unusual or was not compared, so a person needs to look. |
+| `INFORM` | A fact to know, which is not a difference. |
+
+This is the check for a quarter whose 1A was lodged as $90:
+
+```json
+{
+  "check":"gst","period":"2026-Q1","label":"1A",
+  "grade":"FAIL","reason":"The lodged figure differs.",
+  "figures":{
+    "ledger":"100.00","ledger_whole_dollars":"100","lodged":"90",
+    "difference":"10","lines":["S1"],"status":"differs"
+  },
+  "preparer":null,"reviewer":null
+}
+```
+
+- `check` is `gst`, `payg_withholding`, `activity_summary`, `year_to_date`,
+  `error_correction`, `bank_reconciliation` or `lodged`, or names a list of lines or periods:
+  `lines_kept_out`, `timing`, `intra_group_excluded`, `outside_periods`, `no_ledger_lines` or
+  `unpaid`. The statement's own sums end in `_sum`.
+- `figures` holds the result that was graded, with its line IDs where it has them.
+- `period` or `label` is null where a check covers more than one.
+- A blank G1, G2, G3, G10, G11, 1B, 8A, 8B or 9 with an amount is `WARN`, because some
+  statements do not ask for it and the engine is not told which statement the client has.
+- An `activity_summary` label that is not known has no check of its own. 8A or 8B is `WARN`
+  and names it. A section with nothing supplied or lodged has no checks.
+- `error_correction` grades the net GST error of each period. 1A and 1B can both be wrong and
+  have no net error, so read their own checks too.
+- `counts` has the number of checks with each grade.
+
+`preparer` and `reviewer` are always null, for people to complete. The engine does not sign
+off, lodge or say that a statement is ready. A list with no `FAIL` does not show that the
+figures agree: read each `WARN`, which can mark a figure that is missing or was not compared.
 
 Without LI 2023/32 error-correction inputs, the engine does not decide whether a difference needs a revised BAS; even with those inputs, it evaluates only the s 6(b) start date and s 7(b)-(c) turnover-banded time and value limits on caller-supplied facts. It does not decide whether a code is right or which basis applies. Cash part payments need one line per payment. Other labels, adjustments and GST on imports are outside scope.
 
