@@ -94,8 +94,8 @@ commit.
 
 Connect to `https://duguid.com.au/mcp` over Streamable HTTP without an API key.
 Production and `https://duguid.com.au/mcp-test` both run
-[`aus-accounting-connector/v0.2.0`](RELEASE_NOTES.md#v020).
-This release serves 157 of 179 worksheet kinds. It refuses tool calls from
+[`aus-accounting-connector/v0.3.0`](RELEASE_NOTES.md#v030).
+This release serves 159 of 181 worksheet kinds. It refuses tool calls from
 31 March 2027 UTC (`serve_until=2027-03-31`).
 
 A tag `aus-accounting-connector/vX.Y.Z` on main's
