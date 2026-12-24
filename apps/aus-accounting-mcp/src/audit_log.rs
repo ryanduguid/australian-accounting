@@ -17,7 +17,7 @@ use std::sync::{LazyLock, Mutex};
 static SESSION_COUNTER: AtomicU64 = AtomicU64::new(1);
 static AUDIT_PATH: LazyLock<Mutex<Option<PathBuf>>> = LazyLock::new(|| Mutex::new(None));
 
-/// Whether a failed write has been reported.
+/// Whether the last write failed, and so has been reported.
 static FAILURE_REPORTED: AtomicBool = AtomicBool::new(false);
 
 /// Generates a unique per-session seed from PID, monotonic counter and UTC nanos.
@@ -68,15 +68,21 @@ pub fn opaque_hash(seed: &str) -> String {
 /// Appends one PII-free JSONL record if `--audit-log` was configured.
 ///
 /// The client chooses the name, so one that is not a tool is recorded as `unknown`.
-/// The first failed write is reported on stderr.
+/// Each run of failed writes is reported once on stderr.
 pub fn record_if_enabled(session_hash: &str, transport: &str, tool: &str, ok: bool) {
     let path = AUDIT_PATH.lock().expect("audit log path").clone();
     if let Some(path) = path {
         let tool = crate::contracts::tool(tool).map_or("unknown", |_| tool);
-        if let Err(error) = append_record(&path, session_hash, transport, tool, ok)
-            && !FAILURE_REPORTED.swap(true, Ordering::Relaxed)
+        let written = append_record(&path, session_hash, transport, tool, ok);
+        let reported = FAILURE_REPORTED.swap(written.is_err(), Ordering::Relaxed);
+        if let Err(error) = written
+            && !reported
         {
-            eprintln!("aus-accounting-mcp: calls are missing from the audit log: {error}");
+            // `eprintln!` panics if stderr is closed, which would lose the tool's answer.
+            let _ = writeln!(
+                std::io::stderr(),
+                "aus-accounting-mcp: calls are missing from the audit log: {error}"
+            );
         }
     }
 }
@@ -97,5 +103,6 @@ pub fn append_record(
         "tool": tool,
         "outcome": if ok { "ok" } else { "error" },
     });
-    writeln!(open(path)?, "{entry}")
+    // One write per record, so that calls made together do not mix their lines.
+    open(path)?.write_all(format!("{entry}\n").as_bytes())
 }

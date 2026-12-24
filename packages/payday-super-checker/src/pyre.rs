@@ -8,8 +8,14 @@
 //! `(?=...)` and `(?!...)`, single-width lookbehind `(?<=...)`, `|`, greedy,
 //! lazy and possessive `? * + {m} {m,n}`, `^`, `$` and `\b`. Patterns are
 //! compiled once from string literals; a bad pattern is a programming error.
+//!
+//! Do not add a pattern with one of these, which can differ from Python: a repeat whose
+//! body can match nothing, or a group inside a possessive repeat or a lookbehind. Nor one
+//! with a repeat inside a repeat that can split the same text in many ways, such as
+//! `(?:(?:a|b|ab)*,)*`, which takes exponential time.
 
 use std::cell::RefCell;
+use std::sync::Arc;
 
 use crate::pytext;
 use crate::unitables::{SIMPLE_LOWER, WORD};
@@ -122,7 +128,7 @@ pub struct Regex {
 
 /// Group spans of one match, in code points.
 pub struct Captures {
-    text: Vec<u32>,
+    text: Arc<[u32]>,
     spans: Vec<Option<(usize, usize)>>,
     names: Vec<(String, usize)>,
     pub end: usize,
@@ -670,7 +676,7 @@ impl Regex {
         let cps = Self::code_points(text);
         let (end, spans) = self.match_at(&cps, 0)?;
         Some(Captures {
-            text: cps,
+            text: cps.into(),
             spans,
             names: self.names.clone(),
             end,
@@ -697,7 +703,7 @@ impl Regex {
 
     /// `pattern.sub(function, text)`: each match replaced by `f` of its groups.
     pub fn sub_with(&self, text: &str, f: impl Fn(&Captures) -> String) -> String {
-        let cps = Self::code_points(text);
+        let cps: Arc<[u32]> = Self::code_points(text).into();
         let mut out = String::new();
         let mut at = 0;
         let mut copied = 0;
@@ -708,7 +714,7 @@ impl Regex {
                         pytext::push_code_point(&mut out, cp);
                     }
                     let captures = Captures {
-                        text: cps.clone(),
+                        text: Arc::clone(&cps),
                         spans,
                         names: self.names.clone(),
                         end,
@@ -828,6 +834,8 @@ mod tests {
 
     #[test]
     fn a_repeat_that_gives_back_restores_its_groups() {
+        let m = Regex::python(r"(?:ab|a){1,2}").captures("ababab");
+        assert_eq!(m.unwrap().end, 4, "the maximum decides");
         let m = Regex::python(r"(?:(a)|(b)|ab)*b").captures("aab").unwrap();
         assert_eq!((m.group(1), m.group(2), m.end), (Some("a".into()), None, 3));
         let m = Regex::python(r"(?:(ab)|a){1,2}(b?)c|(\w+)")
