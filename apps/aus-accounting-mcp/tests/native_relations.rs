@@ -249,29 +249,31 @@ fn discovery_year_and_industry_bounds_admit_every_shipped_dataset() {
     assert!(names > 0);
 }
 
+/// The 2 notes on an unsettled payday row, with the hint cut down to its dates.
+fn open_row_notes(paid: &str, received: Option<&str>) -> Vec<String> {
+    let row = json!({
+        "qe_day": paid, "received": received, "remitted": received.map(|_| paid),
+        "sg_amount": "120.00", "first_to_fund": false, "out_of_cycle": false,
+        "as_at": "2027-02-20",
+    });
+    let reply = AccountingServer.call("calc_payday_super_deadline", &row);
+    let result = &reply["structuredContent"]["result"];
+    assert_eq!(result["verdict"], "UNKNOWN", "{reply}");
+    let caveats = result["caveats"].as_array().unwrap().iter();
+    caveats
+        .map(|c| c.as_str().unwrap())
+        .filter(|c| c.contains("not the first to this fund") || c.contains("every reading;"))
+        .map(|c| {
+            c.rsplit_once(" (due ")
+                .map_or(c, |(_, dates)| dates)
+                .to_owned()
+        })
+        .collect()
+}
+
 /// Each expected ending is the one `aus-accounting-mcp` 0.17.2 gives for the same row.
 #[test]
 fn an_open_payday_due_date_says_when_the_row_is_late_on_every_reading() {
-    let notes = |paid: &str, received: Option<&str>| -> Vec<String> {
-        let row = json!({
-            "qe_day": paid, "received": received, "remitted": received.map(|_| paid),
-            "sg_amount": "120.00", "first_to_fund": false, "out_of_cycle": false,
-            "as_at": "2027-02-20",
-        });
-        let reply = AccountingServer.call("calc_payday_super_deadline", &row);
-        let result = &reply["structuredContent"]["result"];
-        assert_eq!(result["verdict"], "UNKNOWN", "{reply}");
-        let caveats = result["caveats"].as_array().unwrap().iter();
-        caveats
-            .map(|c| c.as_str().unwrap())
-            .filter(|c| c.contains("not the first to this fund") || c.contains("every reading;"))
-            .map(|c| {
-                c.rsplit_once(" (due ")
-                    .map_or(c, |(_, dates)| dates)
-                    .to_owned()
-            })
-            .collect()
-    };
     let same = |verdict: &str| {
         format!(
             "on the facts supplied this row is {verdict} on every reading; only the due date, \
@@ -302,11 +304,15 @@ fn an_open_payday_due_date_says_when_the_row_is_late_on_every_reading() {
     ] {
         let mut expected: Vec<String> = first.map(str::to_owned).into_iter().collect();
         expected.push(same("LATE"));
-        assert_eq!(notes(paid, Some(received)), expected, "{paid} {received}");
+        assert_eq!(
+            open_row_notes(paid, Some(received)),
+            expected,
+            "{paid} {received}"
+        );
     }
-    assert_eq!(notes("2026-09-16", None), [same("UNPAID")]);
+    assert_eq!(open_row_notes("2026-09-16", None), [same("UNPAID")]);
     // On time on 1 reading and late on another: neither note applies.
-    assert!(notes("2026-09-17", Some("2026-09-29")).is_empty());
+    assert!(open_row_notes("2026-09-17", Some("2026-09-29")).is_empty());
 }
 
 #[test]
