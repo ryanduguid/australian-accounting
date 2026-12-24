@@ -22,7 +22,7 @@ use serde_json::{Map, Value, json};
 
 use super::{Arg, Result, d, date_arg, flag, money, precise, refuse, result, scope};
 use crate::dates;
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 
 const KIND: &str = "deferred_revenue";
 const MOST_MONTHS: i64 = 120;
@@ -288,7 +288,7 @@ fn schedule(
     let mut before = d("0.00");
     let mut rows = Vec::with_capacity(ends.len());
     for &day in ends {
-        let revenue = to_date(p, amount, span.0, span.1, day)?.quantize(-2, Rounding::HalfUp)?;
+        let revenue = to_date(p, amount, span.0, span.1, day)?.cents()?;
         rows.push(row(
             day,
             &revenue,

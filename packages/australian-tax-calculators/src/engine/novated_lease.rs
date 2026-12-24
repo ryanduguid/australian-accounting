@@ -23,7 +23,7 @@ use super::{
     whole_dollars,
 };
 use crate::dates;
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 use serde_json::{Map, Value, json};
 
 const KIND: &str = "novated_lease";
@@ -337,10 +337,6 @@ pub fn novated_lease(args: &NovatedLeaseArgs) -> Result<Value> {
     })
 }
 
-fn cents(value: &Decimal) -> Result<Decimal> {
-    Ok(value.quantize(-2, Rounding::HalfUp)?)
-}
-
 fn work(
     e: &Employee,
     car: &Car,
@@ -357,7 +353,8 @@ fn work(
         );
     }
     // The employer claims the GST credit, one eleventh of a cost with GST.
-    let net_costs = cents(&with_gst.mul(&int(10))?.div(&int(11))?)?.add(without_gst)?;
+    let less_credit = with_gst.mul(&int(10))?.div(&int(11))?;
+    let net_costs = less_credit.cents()?.add(without_gst)?;
     let value = statutory_value(price, reduced, car.days, year_days)?;
     let reason = not_exempt(car, price, &e.year, year_days)?;
     let pay = Pay {
@@ -428,7 +425,7 @@ fn contribution(
     net_costs: &Decimal,
     taxable: bool,
 ) -> Result<Option<Scenario>> {
-    let covered = cents(&value.mul(&int(10))?.div(&int(11))?)?;
+    let covered = value.mul(&int(10))?.div(&int(11))?.cents()?;
     if !covered.gt(net_costs)? {
         return Ok(Some(pay.scenario(
             net_costs.sub(&covered)?,
@@ -454,7 +451,7 @@ fn statutory_value(price: &Decimal, reduced: bool, days: i64, year_days: i64) ->
         price.clone()
     };
     let value = base.mul(&d(STATUTORY_RATE))?.mul(&int(days))?;
-    cents(&value.div(&int(year_days))?)
+    Ok(value.div(&int(year_days))?.cents()?)
 }
 
 fn shown(s: &Scenario) -> Value {
@@ -470,11 +467,7 @@ fn shown(s: &Scenario) -> Value {
         .map(|(k, v)| {
             (
                 (*k).to_string(),
-                json!(
-                    v.quantize(-2, Rounding::HalfUp)
-                        .expect("finite")
-                        .to_string()
-                ),
+                json!(v.cents().expect("finite").to_string()),
             )
         })
         .collect();

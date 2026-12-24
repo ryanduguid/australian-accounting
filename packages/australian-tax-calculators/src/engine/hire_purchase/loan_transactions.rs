@@ -12,7 +12,7 @@ use serde_json::{Map, Value, json};
 
 use super::{income_year, statement, sum_terms};
 use crate::dates;
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 use crate::engine::{
     Arg, Result, Step, date_arg, derived_result, finite_between, int, money, precise, rate, refuse,
     scope, step,
@@ -246,7 +246,7 @@ impl Run {
 
     /// The interest accrued to `day`, debited to the cent.
     fn debit(&mut self, day: i64, accrued: &Decimal) -> Result<()> {
-        let debit = accrued.quantize(-2, Rounding::HalfUp)?;
+        let debit = accrued.cents()?;
         if !debit.is_zero() {
             self.closing = self.closing.add(&debit)?;
             self.line(day, "Interest".into(), debit.clone(), int(0));

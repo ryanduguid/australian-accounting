@@ -1890,10 +1890,8 @@ fn weekly_levy_adjustment(
         .find(|(s, _)| *s == scale)
         .expect("scale 2 or 6");
     let per_child = int(rules.family_threshold_per_child).mul(&int(children))?;
-    let wft = int(rules.family_threshold)
-        .add(&per_child)?
-        .div(&int(52))?
-        .quantize(-2, Rounding::HalfUp)?;
+    let wft = int(rules.family_threshold).add(&per_child)?.div(&int(52))?;
+    let wft = wft.cents()?;
     let (multiplier, divisor) = m.shading_out_point;
     let sop = wft
         .mul(&d(multiplier))?

@@ -277,11 +277,7 @@ fn new_south_wales(
     let (on, applied) = general_step(place, named, ("first_home_exempt_to", &exempt_to), false)?;
     rates.extend(applied);
     let span = limit.sub(&exempt_to)?;
-    let bracket = limit
-        .sub(value)?
-        .div(&span)?
-        .mul(&on.value)?
-        .quantize(-2, Round::HalfUp)?;
+    let bracket = limit.sub(value)?.div(&span)?.mul(&on.value)?.cents()?;
     let minimum = d(place.minimum.unwrap_or("0"));
     let mut duty = general.value.sub(&bracket)?;
     if duty.lt(&minimum)? {
