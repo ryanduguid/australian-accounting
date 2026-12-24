@@ -9,8 +9,7 @@ YYYY-MM-DD. They contact no service, write no files and lodge nothing. See READM
 for required fields, defaults, validation, states, limitations and checks.
 
 The former gstreview Python import package is removed from this checkout.
-Aus Accounting MCP still pins the published gst-review 0.1.0. Native version 1.0.0
-ships as attested executables on GitHub Releases.
+Native versions, from 1.0.0, ship as attested executables on GitHub Releases.
 
 The retained law source check is dated 2026-10-19. Port qualification verifies
 implementation parity rather than current legal advice. Obtain human review.
