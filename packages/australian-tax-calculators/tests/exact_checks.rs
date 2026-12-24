@@ -444,3 +444,238 @@ fn exact_half_cents_go_up() {
         assert_eq!(out["amounts"]["total_interest"], want, "{loan}");
     }
 }
+
+/// By hand: $3,000 over 4 years for 146 of 365 days is $300.00 by prime cost,
+/// and 40% taxable use of it is $120.00.
+#[test]
+fn depreciation_matches_exact_fractions() {
+    for seed in 0..CASES {
+        let rng = &mut Rng(seed);
+        let (cost, life) = (rng.cents(1), rng.int(1, 4_000));
+        let (days, taxable_use) = (rng.int(0, 366), rng.int(0, 10_000));
+        let (prime_cost, later) = (rng.bool(), rng.bool());
+        let opening = if later { rng.int(0, cost) } else { cost };
+        let mut facts = json!({
+            "scope_confirmed": true, "year": "2023-24", "cost": input(cost, 2),
+            "effective_life": input(life, 2), "days": days,
+            "taxable_use": input(taxable_use, 4),
+            "method": if prime_cost { "prime_cost" } else { "diminishing_value" },
+        });
+        if later {
+            facts["opening_adjustable_value"] = json!(input(opening, 2));
+        }
+        // A year's rate is 1 / life on cost, or 2 / life on the opening value.
+        let base = ratio(if prime_cost { cost } else { 2 * opening }, 100);
+        let decline = (base * ratio(days, 365) * ratio(100, life)).min(ratio(opening, 100));
+        let out = answer("depreciation", &facts);
+        let expected = json!({
+            "decline_in_value": cents(&decline),
+            "deduction": cents(&(&decline * ratio(taxable_use, 10_000))),
+            "closing_adjustable_value": cents(&(ratio(opening, 100) - rounded(&decline, 2))),
+        });
+        assert_eq!(out["amounts"], expected, "seed {seed}: {facts}");
+    }
+}
+
+/// Payments a year for each frequency a lease or hire purchase takes.
+const FREQUENCIES: [(&str, i64); 5] = [
+    ("weekly", 52),
+    ("fortnightly", 26),
+    ("monthly", 12),
+    ("quarterly", 4),
+    ("annual", 1),
+];
+
+/// A made-up lease's facts, its payments after commencement and its rate a period.
+fn lease_case(rng: &mut Rng) -> (Value, Vec<BigRational>, BigRational) {
+    let (frequency, per_year) = FREQUENCIES[rng.int(0, 4) as usize];
+    let count = rng.int(1, (10 * per_year).min(120));
+    let (payment, residual) = (rng.int(10_000, 5_000_000), rng.int(0, 1) * rng.cents(1));
+    let (discount, advance) = (rng.int(0, 200_000), rng.bool());
+    let facts = json!({
+        "scope_confirmed": true, "year": "2026-27", "payment": input(payment, 2),
+        "payments": count, "frequency": frequency,
+        "timing": if advance { "advance" } else { "arrears" },
+        "discount_rate": input(discount, 6), "commencement": iso((2026, 7, rng.int(1, 31))),
+        "residual": input(residual, 2), "prepaid": input(rng.int(0, 100_000), 2),
+        "initial_direct_costs": input(rng.int(0, 100_000), 2),
+        "restoration": input(rng.int(0, 100_000), 2),
+        "ownership_transfers": false, "remeasurement": false,
+    });
+    // In advance, the first payment falls at commencement and any residual a
+    // period after the last.
+    let mut due = vec![ratio(payment, 100); (count - i64::from(advance)) as usize];
+    if advance && residual > 0 {
+        due.push(ratio(residual, 100));
+    } else if let Some(last) = due.last_mut() {
+        *last += ratio(residual, 100);
+    }
+    (facts, due, ratio(discount, 1_000_000 * per_year))
+}
+
+/// Each payment's interest, half up to the cent, the last taking what is left.
+fn lease_interest(
+    liability: &BigRational,
+    due: &[BigRational],
+    rate: &BigRational,
+) -> Vec<BigRational> {
+    let mut owing = liability.clone();
+    let mut shown = vec![];
+    for (index, paid) in due.iter().enumerate() {
+        let interest = if index + 1 == due.len() {
+            paid - &owing
+        } else {
+            rounded(&(&owing * rate), 2)
+        };
+        owing += &interest - paid;
+        shown.push(interest);
+    }
+    shown
+}
+
+/// A list's `key`, added up.
+fn total(rows: &Value, key: &str) -> BigRational {
+    let units = |row: &Value| {
+        row[key]
+            .as_str()
+            .unwrap()
+            .replace('.', "")
+            .parse::<i64>()
+            .unwrap()
+    };
+    ratio(rows.as_array().unwrap().iter().map(units).sum(), 100)
+}
+
+/// The liability, the payments made by commencement, and the direct and
+/// restoration costs.
+fn right_of_use_asset(facts: &Value, liability: &BigRational) -> BigRational {
+    let mut keys = vec!["prepaid", "initial_direct_costs", "restoration"];
+    if facts["timing"] == "advance" {
+        keys.push("payment");
+    }
+    let costs = keys.iter().map(|key| total(&json!([facts]), key));
+    costs.fold(liability.clone(), |asset, cost| asset + cost)
+}
+
+/// By hand: 2 yearly payments of $1,100 in arrears at 10% are worth
+/// 1,100 / 1.1 + 1,100 / 1.21 = $1,909.09, so interest is $190.91 then $100.00.
+#[test]
+fn lessee_leases_match_exact_present_values() {
+    let mut refused = 0;
+    for seed in 0..CASES {
+        let (facts, due, rate) = lease_case(&mut Rng(seed));
+        let growth = &rate + BigRational::one();
+        let worth = due
+            .iter()
+            .rev()
+            .fold(BigRational::zero(), |later, paid| (later + paid) / &growth);
+        let liability = rounded(&worth, 2);
+        let interest = lease_interest(&liability, &due, &rate);
+        // Refused, as the command says: rounding leaves the last interest below nil.
+        if interest
+            .last()
+            .is_some_and(|last| *last < BigRational::zero())
+        {
+            assert!(
+                api::evaluate("lessee-lease", &facts).is_err(),
+                "seed {seed}: {facts}"
+            );
+            refused += 1;
+            continue;
+        }
+        let asset = right_of_use_asset(&facts, &liability);
+        let all: BigRational = interest.iter().sum();
+        let out = answer("lessee-lease", &facts);
+        for (key, expected) in [
+            ("lease_liability", &liability),
+            ("right_of_use_asset", &asset),
+            ("total_interest", &all),
+        ] {
+            assert_eq!(
+                out["amounts"][key],
+                cents(expected),
+                "seed {seed} {key}: {facts}"
+            );
+        }
+        let rows = out["schedule"].as_array().unwrap();
+        let shown: Vec<_> = rows
+            .iter()
+            .map(|row| row["interest"].as_str().unwrap())
+            .collect();
+        let expected: Vec<_> = interest.iter().map(cents).collect();
+        assert_eq!(shown, expected, "seed {seed}: {facts}");
+        let years = &out["income_years"];
+        assert_eq!(total(years, "interest"), all, "seed {seed}: {facts}");
+        assert_eq!(total(years, "depreciation"), asset, "seed {seed}: {facts}");
+    }
+    assert!(refused < 10, "{refused} refused");
+}
+
+/// The rate a period, to 80 halvings of 0 to 100%, at which `count` payments of
+/// `instalment` cents and then `balloon` repay `owing`.
+fn implicit_rate(owing: i64, instalment: i64, balloon: i64, count: i64) -> BigRational {
+    let one: BigInt = BigInt::one() << 80;
+    let (mut low, mut high) = (BigInt::zero(), one.clone());
+    while &high - &low > BigInt::one() {
+        let middle: BigInt = (&low + &high) >> 1;
+        // The balance times `one` to the power of the periods so far.
+        let (mut balance, mut scale) = (BigInt::from(owing), BigInt::one());
+        for _ in 0..count {
+            scale <<= 80;
+            balance = balance * (&one + &middle) - &scale * instalment;
+        }
+        if balance > scale * balloon {
+            high = middle;
+        } else {
+            low = middle;
+        }
+    }
+    BigRational::new(low, one)
+}
+
+/// By hand: $1,000 repaid by 2 quarterly payments of $576.19 is 10% a quarter, so
+/// interest is $100.00 and then $52.38, to the total of $152.38. An annual period
+/// is 2 periods of 6 months (s 240-70(2)), so it is left out.
+#[test]
+fn hire_purchase_schedules_match_exact_implicit_rates() {
+    for seed in 0..CASES {
+        let rng = &mut Rng(seed);
+        let (frequency, per_year) = FREQUENCIES[rng.int(0, 3) as usize];
+        let count = rng.int(2, (10 * per_year).min(48));
+        let (financed, advance) = (rng.int(100_000, 100_000_000), rng.bool());
+        let balloon = rng.int(0, 1) * rng.int(1, financed / 2);
+        let charges = financed * rng.int(1, 40) / 100;
+        let instalment = (financed + charges - balloon) / count;
+        let facts = json!({
+            "scope_confirmed": true, "year": "2026-27", "amount_financed": input(financed, 2),
+            "instalment": input(instalment, 2), "instalments": count, "frequency": frequency,
+            "timing": if advance { "in_advance" } else { "in_arrears" },
+            "balloon": input(balloon, 2), "start_date": iso((2026, 7, rng.int(1, 31))),
+        });
+        // In advance, the first instalment comes off before any interest and the
+        // rest fall at the period ends, with only the balloon at the last.
+        let owing = financed - if advance { instalment } else { 0 };
+        let end = balloon - if advance { instalment } else { 0 };
+        let rate = implicit_rate(owing, instalment, end, count);
+        let (interest, _) =
+            interest_shown(&ratio(owing, 100), &ratio(instalment, 100), &rate, count);
+        let out = answer("hire-purchase-schedule", &facts);
+        let rows = out["schedule"].as_array().unwrap();
+        let shown: Vec<_> = rows
+            .iter()
+            .map(|row| row["interest"].as_str().unwrap())
+            .collect();
+        assert_eq!(shown, interest, "seed {seed}: {facts}");
+        let charges = ratio(instalment * count + balloon - financed, 100);
+        assert_eq!(
+            out["amounts"]["total_interest"],
+            cents(&charges),
+            "seed {seed}: {facts}"
+        );
+        assert_eq!(
+            rows[rows.len() - 1]["closing"],
+            "0.00",
+            "seed {seed}: {facts}"
+        );
+    }
+}
