@@ -11,11 +11,7 @@ use std::path::{Path, PathBuf};
 /// The files that may round to 2 places with `quantize`, how many times, and
 /// why. Paths are under `src`.
 const EXCEPTIONS: &[(&str, usize, &str)] = &[
-    (
-        "decimal.rs",
-        4,
-        "Decimal::cents itself, and its tests of quantize on NaN and Infinity",
-    ),
+    ("decimal.rs", 2, "the tests of quantize on NaN and Infinity"),
     ("engine.rs", 1, "the Division 296 percentage, to 2 places"),
     (
         "engine/aml_cdd_review/country_risk.rs",

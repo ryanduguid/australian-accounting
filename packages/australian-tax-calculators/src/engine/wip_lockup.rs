@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 use super::{Arg, Result, d, date_arg, money, precise, rate, refuse, result, scope};
 use crate::dates;
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 
 const KIND: &str = "wip_lockup";
 const MOST_ENTRIES: usize = 5000;
@@ -151,7 +151,7 @@ fn aged(all: &[(i64, Decimal)], as_at: i64, bounds: &[u64]) -> Result<Vec<Value>
 }
 
 fn four(v: &Decimal) -> Result<String> {
-    Ok(v.quantize(-4, Rounding::HalfUp)?.to_string())
+    Ok(v.half_up(-4)?.to_string())
 }
 
 /// `as_at`, refused outside the financial year.
