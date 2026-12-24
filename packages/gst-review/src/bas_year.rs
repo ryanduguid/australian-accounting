@@ -16,6 +16,7 @@ use crate::date;
 use crate::decimal::Decimal;
 use crate::field;
 use crate::pytext;
+use jiff::civil::Date;
 use serde_json::Map;
 use serde_json::Value;
 use serde_json::json;
@@ -80,6 +81,25 @@ impl<'a> Entry<'a> {
     }
 }
 
+/// The periods from `start` to `end` in date order, as indexes, if they cover it with no gap.
+fn select_periods(periods: &[Period], start: Date, end: Date) -> Result<Vec<usize>> {
+    let mut inside: Vec<usize> = (0..periods.len())
+        .filter(|i| periods[*i].end >= start && periods[*i].start <= end)
+        .collect();
+    inside.sort_by_key(|i| periods[*i].start);
+    let edges = inside.first().zip(inside.last());
+    let whole = edges
+        .is_some_and(|(first, last)| periods[*first].start == start && periods[*last].end == end);
+    let joined =
+        |pair: &[usize]| periods[pair[1]].start.yesterday().ok() == Some(periods[pair[0]].end);
+    if !whole || !inside.windows(2).all(joined) {
+        return Err(format!(
+            "periods must cover year_to_date exactly, from {start} to {end}, with no gap."
+        ));
+    }
+    Ok(inside)
+}
+
 /// Read the optional `year_to_date` object; absent or null leaves every output as it was.
 pub(crate) fn parse<'a>(
     input: &'a Value,
@@ -99,20 +119,7 @@ pub(crate) fn parse<'a>(
     let (start, end) = dates
         .filter(|(start, end)| start <= end)
         .ok_or("year_to_date needs a start on or before its end.")?;
-    let mut inside: Vec<usize> = (0..periods.len())
-        .filter(|i| periods[*i].end >= start && periods[*i].start <= end)
-        .collect();
-    inside.sort_by_key(|i| periods[*i].start);
-    let edges = inside.first().zip(inside.last());
-    let whole = edges
-        .is_some_and(|(first, last)| periods[*first].start == start && periods[*last].end == end);
-    let joined =
-        |pair: &[usize]| periods[pair[1]].start.yesterday().ok() == Some(periods[pair[0]].end);
-    if !whole || !inside.windows(2).all(joined) {
-        return Err(format!(
-            "periods must cover year_to_date exactly, from {start} to {end}, with no gap."
-        ));
-    }
+    let inside = select_periods(periods, start, end)?;
     let draft = match field(value, "draft") {
         Value::Null => None,
         name => Some(
