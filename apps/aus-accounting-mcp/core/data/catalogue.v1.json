@@ -2100,7 +2100,7 @@
                 "type": "string"
               },
               "july_2026_transitional_contributions": {
-                "description": "AUD decimal string, 2026-27 only: the part of concessional_contributions that qualifies for the July 2026 relief of IT(TP)A 1997 s 291-25. Omit for none.",
+                "description": "AUD decimal string, 2026-27 only: the part of concessional_contributions that qualifies for the July 2026 relief of IT(TP)A 1997 s 291-25. Give 0 for none.",
                 "maxLength": 60,
                 "pattern": "^\\s*-?[0-9]+(?:\\.[0-9]{1,2})?\\s*$",
                 "title": "July 2026 Transitional Contributions",
