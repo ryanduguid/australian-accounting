@@ -19,6 +19,11 @@ updates:
       # and sit red forever. Pin drift is tracked by release-policy's canary
       # audit instead.
       - dependency-name: "ryanduguid/release-policy/.github/workflows/*"
+      # The secrets scan fails when .github/secrets-rules.toml differs from the
+      # action's own rules. Pull requests are scanned with the base's pin, so an
+      # update that changes the rules passes, then fails every pull request after
+      # it. Move this pin by hand, then copy the new rules.
+      - dependency-name: "ryanduguid/release-policy/.github/actions/*"
 
   # uv resolves all workspace members together. Component release locks still
   # need the checks in CONTRIBUTING.md.
