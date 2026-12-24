@@ -231,7 +231,10 @@ fn a_statement_with_no_summary_section_has_no_label_4() {
         let present = run(no_label_4.clone(), summary);
         assert_eq!(present["4"]["status"], "not_reported");
     }
+    // The ATO's IAS I has no W5 box: its 9 adds W2, W4 and W3.
     let no_w5 = run(json!({"W1": "90000"}), json!(false));
+    assert_eq!(no_w5["W5"]["status"], "not_required");
+    let no_w5 = run(json!({"W1": "90000"}), json!(true));
     assert_eq!(no_w5["W5"]["status"], "not_reported");
 }
 
@@ -365,7 +368,7 @@ fn payroll_counts_as_ledger_evidence_for_a_period() {
 
 #[test]
 fn malformed_withholding_input_is_refused() {
-    let money = "Payroll W2 for '2026-Q1' must be a non-negative Decimal, at most 2 decimal \
+    let money = "payroll W2 for '2026-Q1' must be a non-negative Decimal, at most 2 decimal \
         places and 1e12.";
     for (facts, message) in [
         (
@@ -386,11 +389,11 @@ fn malformed_withholding_input_is_refused() {
         ),
         (
             json!({Q1: {"payroll": []}}),
-            "Payroll totals for '2026-Q1' must be an object.",
+            "payroll for '2026-Q1' must be an object.",
         ),
         (
             json!({Q1: {"payroll": {"W5": "1"}}}),
-            "Unsupported payroll label 'W5' for '2026-Q1': supply W1, W2, W3 and W4.",
+            "Unsupported payroll label 'W5' for '2026-Q1': supply only W1, W2, W3, W4.",
         ),
         (json!({Q1: {"payroll": {"W2": "-0.01"}}}), money),
         (json!({Q1: {"payroll": {"W2": "1.005"}}}), money),
