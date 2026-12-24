@@ -5,9 +5,16 @@
 - `reconcile_bas` can also check PAYG withholding labels against payroll totals, the
   statement totals 8A, 8B and 9, and the year to date against the ledger's totals. On
   request it grades each comparison.
+- `get_data_freshness` takes `dataset`, such as `tax_worksheet:gst`, to report 1 dataset
+  in full.
 
 ## Changed
 
+- `get_data_freshness` without `dataset` summarises the 181 worksheets under `worksheets`
+  instead of listing them, so the reply is about 54,000 characters, not 440,000. A client
+  that read worksheet rows from that reply must now ask for each by name.
+- The server's instructions are 3,374 characters, not 10,669, with the safety rules first.
+  Some hosts cut the old text before it reached them.
 - The server uses `gst-review` 1.3.0.
 
 # v1.0.0
