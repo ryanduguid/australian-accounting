@@ -203,8 +203,10 @@ fn day(value: &Value) -> i64 {
 fn income_year(day: i64) -> (String, i64) {
     let (y, m, _) = dates::to_civil(day);
     let first = if m >= 7 { y } else { y - 1 };
-    let opens = dates::parse(&format!("{first}-07-01")).expect("1 July");
-    (format!("{first}-{:02}", (first + 1) % 100), opens)
+    (
+        format!("{first}-{:02}", (first + 1) % 100),
+        dates::july(first),
+    )
 }
 
 fn month(day: i64) -> String {
