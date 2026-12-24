@@ -7,11 +7,14 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 import os
+import queue
 import sys
 import zipfile
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -90,6 +93,42 @@ def test_an_executable_keeps_the_mode_the_archive_records(tmp_path: Path) -> Non
         archive.write(program, "server/program")
     check_bundle._unpack(packed, tmp_path / "unpacked")
     assert os.access(tmp_path / "unpacked/server/program", os.X_OK)
+
+
+@pytest.mark.parametrize(
+    "replies, message",
+    [
+        ([], "no answer to tools/list within 0 s"),
+        ([""], "the server exited before answering tools/list"),
+        (['{"id": 1}', '{"id": 2, "error": "busy"}'], "tools/list: busy"),
+    ],
+)
+def test_a_server_that_does_not_answer_is_refused(
+    replies: list[str], message: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(check_bundle, "READ_TIMEOUT", 0)
+    waiting: queue.Queue[str] = queue.Queue()
+    for reply in replies:
+        waiting.put(reply)
+    with pytest.raises(SystemExit, match=f"FAIL {message}"):
+        check_bundle._request(io.StringIO(), waiting, {"id": 2, "method": "tools/list"})
+
+
+def test_a_server_without_stdio_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    started = MagicMock()
+    started.return_value.__enter__.return_value.stdin = None
+    monkeypatch.setattr(check_bundle.subprocess, "Popen", started)
+    with pytest.raises(SystemExit, match="stdio could not be opened"):
+        check_bundle._exchange(["server"], {})
+
+
+def test_an_entry_that_records_no_mode_is_unpacked(tmp_path: Path) -> None:
+    packed = tmp_path / "plain.mcpb"
+    entry = zipfile.ZipInfo("NOTICE")
+    entry.external_attr = 0x20  # A Windows attribute alone. zipfile fills in a mode for 0.
+    with zipfile.ZipFile(packed, "w") as archive:
+        archive.writestr(entry, "text")
+    assert check_bundle._unpack(packed, tmp_path / "unpacked") == {"NOTICE": b"text"}
 
 
 def test_an_archive_holding_1_name_twice_is_refused(tmp_path: Path) -> None:

@@ -7,12 +7,16 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 import os
 import re
 import shutil
 import subprocess
+from email.message import Message
 from pathlib import Path
+from unittest.mock import MagicMock
+from urllib.error import HTTPError, URLError
 from urllib.parse import unquote, urlsplit
 
 import pytest
@@ -142,6 +146,37 @@ def test_a_release_that_is_not_published_and_stable_fails(
     github.releases[tag][field] = value
     with pytest.raises(preflight.PreflightError, match="no published stable release"):
         preflight.run(root, github)
+
+
+@pytest.mark.parametrize(
+    "file, text, message",
+    [
+        ("VERSION", "9.9\n", "is not MAJOR.MINOR.PATCH"),
+        ("server.json", "[]", "server.json is not an object"),
+    ],
+)
+def test_a_malformed_file_fails(file: str, text: str, message: str, tmp_path: Path) -> None:
+    root = write_tree(tmp_path)
+    (root / file).write_text(text, encoding="utf-8")
+    with pytest.raises(preflight.PreflightError, match=message):
+        preflight.run(root, FakeGitHub())
+
+
+def test_a_fetch_returns_the_json_or_says_which_address_failed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    url = "https://example.com/a"
+    opened = MagicMock(return_value=io.BytesIO(b'{"a": 1}'))
+    monkeypatch.setattr(preflight.urllib.request, "urlopen", opened)
+    assert preflight._fetch_json(url) == {"a": 1}
+    failures = {
+        "HTTP 404": HTTPError(url, 404, "Not Found", Message(), None),
+        "offline": URLError("offline"),
+    }
+    for message, failure in failures.items():
+        opened.side_effect = failure
+        with pytest.raises(preflight.PreflightError, match=f"{url}: .*{message}"):
+            preflight._fetch_json(url)
 
 
 @pytest.mark.parametrize("tag", [SERVER_TAG, BUNDLE_TAG])
