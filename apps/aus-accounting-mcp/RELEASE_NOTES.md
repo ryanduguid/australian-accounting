@@ -2,8 +2,8 @@
 
 The server is now 1 native executable for Windows, macOS and Linux, on x86-64 and ARM64.
 It holds the 181 tax and super worksheets on every platform and needs no Python
-packages. Figures, verdicts, dates and refusals match 0.17.2, apart from the changes
-below.
+packages. Figures, verdicts, dates and refusals match 0.17.2 run with the same
+calculators, apart from the changes below.
 
 ## If your configuration names a version
 
@@ -102,14 +102,21 @@ the release and needs neither uv nor Python.
   lodgment program's sources were read. It was 31 October 2026. The due dates are unchanged.
 - `counts` in a `review_gst_coding` result gains `supplier_abn_invalid`. It is always 0, as
   the tool takes no supplier ABN.
+- An evidence pack with no estimated row says that the superannuation guarantee charge range
+  is not assessed or not shown. 0.17.2 showed $0.00 to $0.00.
+- Where the law leaves a Payday Super due date open, the verdict stays `UNKNOWN` and
+  `possible_dues` holds the same dates. The caveats no longer say that a row is late or
+  unpaid on every reading, repeat the earliest date as the safe one or, on such a row, give
+  the due dates for a first contribution to the fund.
 - The tool list no longer repeats each schema's generated title. With the 4 new tools it
   is 216,389 bytes, about 26 KB smaller than with the titles.
-- Links `australian-tax-calculators` 2.3.5, `payday-super-checker` 1.0.2,
+- Links `australian-tax-calculators` 2.3.6, `payday-super-checker` 1.0.2,
   `ato-benchmark-compare` 1.0.3, `div7a-loan-review` 1.0.2, `gst-review` 1.2.1 and
   `lodgment-calendar` 1.0.3. Each result names its engine's version. If your 0.17.2 ran
-  calculators 2.3.3 or earlier, payroll tax and some other worksheet amounts can change; the
-  [calculators' 2.3.4 notes](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.4)
-  list them.
+  an earlier calculators release, some worksheet amounts can change; the calculators'
+  [2.3.4](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.4)
+  and [2.3.6](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.6)
+  notes list them.
 
 # v0.17.2
 

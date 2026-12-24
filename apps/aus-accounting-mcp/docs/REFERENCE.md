@@ -493,12 +493,12 @@ splitting related contributions into separate calls can change the outcome.
 
 Payday Super needs an explicit assessment date and fund-receipt evidence, both
 the date and the amount received (`received` with `matched_amount`), before it
-should be read as `ON_TIME`. The pinned checker 0.2.3 leaves a timely receipt
+should be read as `ON_TIME`. Checker 1.0.2, which 1.0.0 links, leaves a timely receipt
 date without an amount `UNKNOWN`. A late receipt without an amount stays
 `LATE`, without reducing the shortfall. MCP 0.2.4 pinned checker 0.1.6, which
 assumes full receipt in that case and says so in a caveat; 0.2.5 to 0.2.9
 pin 0.1.7, 0.2.10 and 0.2.11 pin 0.1.8, 0.2.12 to 0.5.0 pin 0.1.9, and
-0.6.0 to 0.7.0 pin 0.2.2, and 0.7.1 and later pin 0.2.3.
+0.6.0 to 0.7.0 pin 0.2.2, and 0.7.1 to 0.17.2 pin 0.2.3.
 Check the
 `aus-accounting://payday-coverage` resource for bundled rate and calendar
 coverage, and retain the result's caveats.
@@ -534,8 +534,8 @@ Grouped review has no aggregate on-time statement, so its qualification is on ea
 
 SGAA 1992 s 6(1) does not settle whether 4 days in 2026 are business days: 28 September
 (King's Birthday, WA), 3 November (Melbourne Cup Day, Victoria), and 24 and 31 December
-(evening part-day holidays). The pinned checker 0.2.3 counts all 4 as business days, so
-this server runs it on each reading and withholds what the readings leave open.
+(evening part-day holidays). `payday-super-checker` 1.0.2 works out the due date on each
+reading and withholds what the readings leave open.
 
 Where the due date differs between readings, `due`, `days_late` and every shortfall and
 charge figure are null, and the row adds these fields:
@@ -547,9 +547,8 @@ charge figure are null, and the row adds these fields:
 | `due_date_note` | Why no due date is given |
 | `unresolved_days` | Each holiday the date turns on, with its `date`, `name`, `jurisdictions` and `reason` |
 
-The verdict is `UNKNOWN` unless the row is `ON_TIME` or `AT_RISK` on every reading. The
-first caveat gives the date by which the fund must receive the money to be on time on
-every reading. If the row is `LATE` or `UNPAID` on every reading, a caveat says so.
+The verdict is `UNKNOWN` unless the row is `ON_TIME` or `AT_RISK` on every reading. Money
+the fund receives by the first date in `possible_dues` is on time on every reading.
 
 Where the row's own due date is settled but s 18C(2) item 4 might extend it past one of
 these days, the row keeps `due`, and a caveat names the day the verdict turns on.
