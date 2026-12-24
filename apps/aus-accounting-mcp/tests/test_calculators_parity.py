@@ -150,7 +150,8 @@ def test_each_recorded_call_gives_the_same_answer(case) -> None:
         assert used == _carry_forward(want["amounts"], facts)
         want["amounts"] = {**want["amounts"]}
         want["amounts"].pop("carry_forward_applied")
-        if facts["year"] == "2026-27" and {used, want["amounts"]["excess_concessional"]} != {"0.00"}:
+        over = {used, want["amounts"]["excess_concessional"]} != {"0.00"}
+        if facts["year"] == "2026-27" and over:
             # The engine now says when the July 2026 relief was not given.
             *got["warnings"], last = got["warnings"]
             assert "july_2026_transitional_contributions was not given" in last
