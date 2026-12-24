@@ -388,7 +388,7 @@ mod tests {
         let path = dir.join("audit.jsonl");
         let _ = std::fs::remove_file(&path);
 
-        crate::audit_log::configure(path.clone());
+        crate::audit_log::configure(path.clone()).unwrap();
         let session_a = AccountingService::new();
         let session_b = AccountingService::new();
         assert_ne!(session_a.session_hash(), session_b.session_hash());

@@ -161,18 +161,17 @@ fn every_worksheet_refuses_an_unknown_field_and_names_it() {
     assert_eq!(checked, 181);
 }
 
-/// A command that refuses an unknown field accepts each of its catalogued
-/// required inputs, so every one of them must be an input it reads: its
+/// Every worksheet accepts each of its catalogued required inputs, so every
+/// one of them must be an input it reads: its
 /// catalogue example runs, and runs no longer without any one of them. A
 /// required input the command ignored would be taken and silently dropped.
 #[test]
-fn every_catalogued_required_input_of_a_strict_command_is_read() {
+fn every_catalogued_required_input_is_read() {
     let catalogue = api::evaluate("worksheet-catalogue", &json!({})).unwrap();
     let mut checked = 0;
     for command in api::commands() {
-        let refused = api::evaluate_coded(command, &json!({"not_an_input": true}));
         let entry = &catalogue[command.replace('-', "_")];
-        if !refused.is_err_and(|r| r.code == "input.field_unknown") || entry.is_null() {
+        if entry.is_null() {
             continue;
         }
         let mut facts = entry["example"]["facts"].clone();

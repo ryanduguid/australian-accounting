@@ -9,23 +9,23 @@
 
 <div align="center">
 
-[tests](https://github.com/ryanduguid/australian-accounting/actions/workflows/ci.yml)
-[Codecov](https://codecov.io/gh/ryanduguid/australian-accounting)
-[![Mutation score (GST going concern)](.github/mutation-score/badge.svg)](.github/mutation-score/report.md)
-[CodeQL](https://github.com/ryanduguid/australian-accounting/actions/workflows/codeql.yml)
-[SonarCloud](https://sonarcloud.io/summary/new_code?id=ryanduguid_australian-accounting)
-[Codacy grade](https://app.codacy.com/gh/ryanduguid/australian-accounting/dashboard)<br>
-[OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/ryanduguid/australian-accounting)
-[OpenSSF Best Practices](https://www.bestpractices.dev/projects/15429)
+[![tests](https://github.com/ryanduguid/australian-accounting/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ryanduguid/australian-accounting/actions/workflows/ci.yml)
+[![Codecov](https://codecov.io/gh/ryanduguid/australian-accounting/graph/badge.svg)](https://codecov.io/gh/ryanduguid/australian-accounting)
+[![Mutation score (GST going concern)](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fryanduguid%2Faustralian-accounting%2Fmain%2F.github%2Fmutation-score%2Fbadge.json)](.github/mutation-score/report.md)
+[![CodeQL](https://github.com/ryanduguid/australian-accounting/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/ryanduguid/australian-accounting/actions/workflows/codeql.yml)
+[![SonarCloud](https://sonarcloud.io/api/project_badges/measure?project=ryanduguid_australian-accounting&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=ryanduguid_australian-accounting)
+[![Codacy code quality](https://app.codacy.com/project/badge/Grade/657574ca064f48499b4839693bafd4bf)](https://app.codacy.com/gh/ryanduguid/australian-accounting/dashboard)<br>
+[![OpenSSF Scorecard](https://raw.githubusercontent.com/ryanduguid/.github/badges/ryanduguid/australian-accounting.svg)](https://scorecard.dev/viewer/?uri=github.com/ryanduguid/australian-accounting)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15429/badge)](https://www.bestpractices.dev/projects/15429)
 [![SLSA provenance](.github/assets/badges/slsa.svg)](https://github.com/ryanduguid/australian-accounting/attestations)
 [![VirusTotal](.github/assets/badges/virustotal.svg)](https://github.com/ryanduguid/australian-accounting/releases)
-[dependency status](https://deps.rs/repo/github/ryanduguid/australian-accounting?path=apps/aus-accounting-mcp)<br>
+[![dependency status](https://deps.rs/repo/github/ryanduguid/australian-accounting/status.svg?path=apps/aus-accounting-mcp)](https://deps.rs/repo/github/ryanduguid/australian-accounting?path=apps/aus-accounting-mcp)<br>
 [![licence: AGPL-3.0-or-later](.github/assets/badges/licence.svg)](LICENSE)
 [![Open in GitHub Codespaces](.github/assets/badges/github.svg)](https://codespaces.new/ryanduguid/australian-accounting)
-[Wellknown](https://wellknown.network/agents/aus-accounting-mcp)
+[![Wellknown: live](https://wellknown.network/agents/aus-accounting-mcp/badge.svg)](https://wellknown.network/agents/aus-accounting-mcp)
 
-[Aus Accounting MCP server](https://mcprush.com/to/aus-accounting-mcp?ref=badge)
-[Australian Accounting MCP server: quality and maintenance score on Glama](https://glama.ai/mcp/servers/ryanduguid/australian-accounting)
+[![Aus Accounting MCP server](https://mcprush.com/badge/aus-accounting-mcp/card.svg)](https://mcprush.com/to/aus-accounting-mcp?ref=badge)
+[![Australian Accounting MCP server: quality and maintenance score on Glama](https://glama.ai/mcp/servers/ryanduguid/australian-accounting/badges/card.svg)](https://glama.ai/mcp/servers/ryanduguid/australian-accounting)
 
 [Try one contribution](#try-one-contribution) · [Next examples](#choose-the-next-example) · [MCP server](#use-aus-accounting-mcp) · [Components](#components) · [Licence](#licence)
 
