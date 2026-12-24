@@ -251,6 +251,23 @@ def content(reply: dict[str, Any]) -> Any:
     return result if repeats else {**result, "text beside the result": text}
 
 
+def with_worksheets(server: Server, arguments: dict[str, Any], reply: dict[str, Any],
+                    published: dict[str, Any]) -> dict[str, Any]:
+    """The native freshness report with each worksheet it only counts asked for by name."""
+    report = reply.get("structuredContent") or {}
+    if "worksheets" not in report:
+        return reply
+    names = [row["dataset"] for row in published["structuredContent"]["datasets"]]
+    first = next(at for at, name in enumerate(names) if name.startswith("tax_worksheet:"))
+    names = [name for name in names if name.startswith("tax_worksheet:")]
+    assert report.pop("worksheets")["count"] == len(names)
+    rows = [row for name in names for row in server.ask("tools/call", {
+        "name": "get_data_freshness", "arguments": {**arguments, "dataset": name},
+    })["structuredContent"]["datasets"]]
+    report["datasets"][first:first] = rows
+    return {**reply, "content": [{"text": json.dumps(report)}]}
+
+
 def gave_a_result(reply: dict[str, Any]) -> bool:
     result = reply.get("structuredContent") or {}
     return not reply.get("isError") and False not in (result.get("ok"), result.get("available"))
@@ -349,9 +366,15 @@ class PublishedServer(unittest.TestCase):
                         cls.examples = [*paydays(), *worksheets(cls.catalogues[0])]
                         calls += cls.examples
                         cls.calls = list({json.dumps(call): call for call in calls}.values())
-                    cls.replies.append([
-                        server.ask("tools/call", {"name": name, "arguments": arguments})
-                        for name, arguments in cls.calls])
+                    replies = [server.ask("tools/call", {"name": name, "arguments": arguments})
+                               for name, arguments in cls.calls]
+                    if command is native:
+                        replies = [
+                            with_worksheets(server, arguments, reply, published)
+                            if name == "get_data_freshness" else reply
+                            for (name, arguments), reply, published
+                            in zip(cls.calls, replies, cls.replies[0], strict=True)]
+                    cls.replies.append(replies)
                 finally:
                     server.stop()
         faulthandler.cancel_dump_traceback_later()

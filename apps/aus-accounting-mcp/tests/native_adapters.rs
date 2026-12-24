@@ -352,12 +352,12 @@ fn native_freshness(result: &mut Value) {
     engine::payday(result);
     let day = result["as_at"].as_str().map(str::to_owned);
     let rows = result["datasets"].as_array_mut().unwrap();
-    if let Some(first) = rows
+    if rows
         .iter()
-        .position(|row| row["engine"] == "australian-tax-calculators")
+        .any(|row| row["engine"] == "australian-tax-calculators")
     {
         rows.retain(|row| row["engine"] != "australian-tax-calculators");
-        rows.splice(first..first, worksheet_rows(day.as_deref()));
+        result["worksheets"] = worksheet_summary(day.as_deref());
     }
 }
 
@@ -384,6 +384,55 @@ fn worksheet_rows(day: Option<&str>) -> Vec<Value> {
         }
         row
     }).collect()
+}
+
+/// The recording lists every worksheet; the native report counts them instead.
+fn worksheet_summary(day: Option<&str>) -> Value {
+    let rows = worksheet_rows(day);
+    let checked = || {
+        rows.iter()
+            .map(|row| row["source_checked"].as_str().unwrap())
+    };
+    let mut summary = json!({
+        "count": rows.len(), "engine": "australian-tax-calculators", "engine_version": CALCULATORS,
+        "earliest_source_checked": checked().min(), "latest_source_checked": checked().max(),
+        "next_step": "Pass dataset as tax_worksheet:{kind} for one worksheet's periods and sources.",
+        "kinds": rows.iter().map(|row| row["dataset"].as_str().unwrap().replace("tax_worksheet:", ""))
+            .collect::<Vec<_>>()
+    });
+    if day.is_some() {
+        let outside = rows
+            .iter()
+            .filter(|row| row["as_at_status"] == "OUTSIDE_RECORDED_PERIOD");
+        summary["not_inside_recorded_period"] = outside.map(|row| row["dataset"].clone()).collect();
+    }
+    summary
+}
+
+#[test]
+fn a_named_dataset_is_reported_in_full() {
+    for row in worksheet_rows(Some("2026-10-28")) {
+        let arguments = json!({"dataset": row["dataset"], "as_at": "2026-10-28"});
+        let result = AccountingServer.call("get_data_freshness", &arguments);
+        let report = &result["structuredContent"];
+        assert_eq!(report["datasets"], json!([row]), "{arguments}");
+        assert!(report.get("worksheets").is_none(), "{arguments}");
+    }
+    let rates = json!({"dataset": "div7a_benchmark_rates", "tool": "review_div7a_loan"});
+    let result = AccountingServer.call("get_data_freshness", &rates);
+    assert_eq!(
+        result["structuredContent"]["datasets"][0]["dataset"],
+        rates["dataset"]
+    );
+    for arguments in [
+        json!({"dataset": "tax_worksheet:none"}),
+        json!({"dataset": "tax_worksheet:gst", "tool": "reconcile_bas"}),
+    ] {
+        let result = AccountingServer.call("get_data_freshness", &arguments);
+        assert_eq!(result["isError"], true, "{arguments}");
+        let text = result["content"][0]["text"].as_str().unwrap();
+        assert!(text.contains("no bundled dataset matches"), "{text}");
+    }
 }
 
 #[test]

@@ -439,16 +439,47 @@ fn as_at_status(periods: &Value, day: &str) -> &'static str {
 
 // These records come entirely from data embedded in this build. Keep request
 // filters and dates out of the shared copy.
-static DATASETS: std::sync::LazyLock<Result<Vec<Value>, String>> = std::sync::LazyLock::new(|| {
-    let mut datasets = benchmarks()?;
-    datasets.extend([div7a()?, gic()?, calendar()?, sg_parameters()?]);
-    datasets.extend(worksheets()?);
-    datasets.extend([lodgment(), gst(), reviewed_rates()?, return_labels()?]);
-    Ok(datasets)
-});
+pub(crate) static DATASETS: std::sync::LazyLock<Result<Vec<Value>, String>> =
+    std::sync::LazyLock::new(|| {
+        let mut datasets = benchmarks()?;
+        datasets.extend([div7a()?, gic()?, calendar()?, sg_parameters()?]);
+        datasets.extend(worksheets()?);
+        datasets.extend([lodgment(), gst(), reviewed_rates()?, return_labels()?]);
+        Ok(datasets)
+    });
+
+/// What the worksheet rows record, without the rows. All of them together are too long
+/// for a model's context.
+fn worksheet_summary(rows: &[Value], as_at: Option<&str>) -> Value {
+    let checked = dates(rows.iter().map(|row| &row["source_checked"]));
+    let ends = checked.as_array().map_or([UNKNOWN; 2], |days| {
+        [&days[0], &days[days.len() - 1]].map(|day| day.as_str().unwrap_or(UNKNOWN))
+    });
+    let kinds = rows
+        .iter()
+        .filter_map(|row| row["dataset"].as_str()?.strip_prefix("tax_worksheet:"));
+    let mut summary = json!({
+        "count": rows.len(),
+        "engine": rows[0]["engine"],
+        "engine_version": rows[0]["engine_version"],
+        "earliest_source_checked": ends[0],
+        "latest_source_checked": ends[1],
+        "next_step": "Pass dataset as tax_worksheet:{kind} for one worksheet's periods and sources.",
+        "kinds": kinds.collect::<Vec<_>>(),
+    });
+    if as_at.is_some() {
+        let outside: Vec<&Value> = rows
+            .iter()
+            .filter(|row| row["as_at_status"] != "INSIDE_RECORDED_PERIOD")
+            .map(|row| &row["dataset"])
+            .collect();
+        summary["not_inside_recorded_period"] = json!(outside);
+    }
+    summary
+}
 
 pub fn report(input: &Value) -> Result<Value, String> {
-    let (as_at, tool) = (input["as_at"].as_str(), input["tool"].as_str());
+    let [as_at, tool, name] = ["as_at", "tool", "dataset"].map(|key| input[key].as_str());
     if let Some(day) = as_at {
         super::valid_day(day, "as_at").map_err(|_| {
             format!(
@@ -464,16 +495,34 @@ pub fn report(input: &Value) -> Result<Value, String> {
         {
             continue;
         }
+        if name.is_some_and(|name| row["dataset"] != name) {
+            continue;
+        }
         let mut dataset = row.clone();
         if let Some(day) = as_at {
             dataset["as_at_status"] = json!(as_at_status(&dataset["effective_periods"], day));
         }
         datasets.push(dataset);
     }
+    if datasets.is_empty() {
+        return Err(
+            "no bundled dataset matches dataset and tool. Omit both to list the datasets, with the kinds for tax_worksheet:{kind} under worksheets"
+                .into(),
+        );
+    }
+    let mut worksheets = Vec::new();
+    if name.is_none() {
+        (worksheets, datasets) = datasets
+            .into_iter()
+            .partition(|row| row["engine"] == "australian-tax-calculators");
+    }
     let mut result = json!({"ok":true,"server":{"distribution":"aus-accounting-mcp","version":crate::VERSION},
         "bundled_data":true,"live_lookup":false,"currency":"NOT_ESTABLISHED","statement":STATEMENT,
         "as_at":as_at,"tool":tool,"datasets":null,"not_listed":NOT_LISTED});
     result["datasets"] = Value::Array(datasets);
+    if !worksheets.is_empty() {
+        result["worksheets"] = worksheet_summary(&worksheets, as_at);
+    }
     Ok(result)
 }
 

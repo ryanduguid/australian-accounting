@@ -138,6 +138,26 @@ fn initialization_guidance_and_shared_public_identity_follow_discovery() {
     assert_eq!(info["serverInfo"]["version"], aus_accounting_mcp::VERSION);
 }
 
+/// Some hosts keep only the first 4,096 characters of the instructions, and some only 512.
+#[test]
+fn the_instructions_and_freshness_report_stay_short() {
+    let text = contracts::INSTRUCTIONS;
+    assert!(text.chars().count() <= 4_096, "{}", text.chars().count());
+    let (rules, _) = text.split_once("\n\n").unwrap();
+    assert!(rules.chars().count() <= 512, "{}", rules.chars().count());
+    for rule in [
+        "Never invent",
+        "Report UNKNOWN",
+        "not a live lookup",
+        "Have a person review",
+    ] {
+        assert!(rules.contains(rule), "{rule}");
+    }
+    let report = AccountingServer.call("get_data_freshness", &serde_json::json!({}));
+    let size = report["content"][0]["text"].as_str().unwrap().len();
+    assert!(size <= 30_000, "{size} bytes");
+}
+
 /// Every client loads the whole tool list into its model's context. Raise the limit only
 /// for a new tool or fact that is worth the space.
 #[test]

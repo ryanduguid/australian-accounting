@@ -175,41 +175,20 @@ pub fn original_definitions(definitions: &str) -> String {
         };
         assert_added_definition(name, block);
     }
-    let tools = "\n\n# Tools\n\n";
-    let guidance = format!(
-        "{}{}{}{}{}{}{tools}",
-        aus_accounting_mcp::contracts::BAS_GUIDANCE,
-        aus_accounting_mcp::contracts::BUSINESS_DAYS_GUIDANCE,
-        aus_accounting_mcp::contracts::PART_IVC_GUIDANCE,
-        aus_accounting_mcp::contracts::PCG_2021_4_GUIDANCE,
-        aus_accounting_mcp::contracts::RETURN_AND_FORMAT_GUIDANCE,
-        aus_accounting_mcp::contracts::RESOURCE_CATALOGUE_GUIDANCE
-    );
-    assert!(original.contains(&guidance));
-    let original = original.replacen(&guidance, tools, 1);
-    // The freshness filter gained exactly one choice in Python 0.14.2.
-    let mut schema =
-        aus_accounting_mcp::contracts::tool("get_data_freshness").unwrap()["inputSchema"].clone();
-    schema.sort_all_objects();
-    let current = serde_json::to_string_pretty(&schema).unwrap();
-    assert_eq!(
-        schema["properties"]["tool"]["anyOf"][0]["enum"]
-            .as_array_mut()
-            .unwrap()
-            .pop(),
-        Some(json!("itr_label"))
-    );
-    assert!(original.contains(&current));
-    original.replacen(&current, &serde_json::to_string_pretty(&schema).unwrap(), 1)
+    original.to_owned()
 }
 
 pub static WORKSHEETS: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| {
     serde_json::from_str(include_str!("../fixtures/native/worksheets-0.14.2.json")).unwrap()
 });
 
-// These 5 pre-existing tools gained inputs, output schemas or updated descriptions.
+/// Only the descriptions of these changed, so their recorded schemas are still compared.
+pub const REWORDED_TOOLS: [&str; 2] = ["get_lodgment_due_dates", "list_ato_benchmark_industries"];
+
+// These 6 pre-existing tools gained inputs, output schemas or updated descriptions.
 // `tests/activity_statement.rs` compares what `reconcile_bas` had before with the recording.
-pub const UPDATED_TOOLS: [&str; 5] = [
+pub const UPDATED_TOOLS: [&str; 6] = [
+    "get_data_freshness",
     "reconcile_bas",
     "calc_payday_super_deadline",
     "review_payday_super_contributions",
@@ -266,12 +245,11 @@ fn untitled_definitions(text: &str) -> String {
     result
 }
 
-pub fn guidance(text: &str) -> String {
-    text.replace("  covers fourteen bounded worksheets, each with required scope confirmation and periods.\n  Establish every scope condition before calling. Do not invent confirmation.\n  Broader classifications, exemptions, BAS/returns, trusts, partnerships, SMSF fund\n  tax and audit, the transfer balance cap and payroll tax remain unsupported.", "  covers every bounded worksheet of the linked calculators engine. Check its scope, exclusions, periods and inputs.\n  Establish every scope condition before calling. Do not invent confirmation.\n  These worksheets do not prepare a BAS or return.")
-}
-
 pub fn current_definitions(original: &str) -> String {
-    let mut text = guidance(original);
+    // The recording holds the Python server's longer instructions.
+    let (_, tools) = original.split_once("\n\n# Tools\n\n").unwrap();
+    let instructions = aus_accounting_mcp::contracts::INSTRUCTIONS;
+    let mut text = format!("# Server instructions\n\n{instructions}\n\n# Tools\n\n{tools}");
     for [_, _, before, after] in updated_descriptions() {
         let old = serde_json::to_string(&before).unwrap();
         assert_eq!(text.matches(&old).count(), 1);
@@ -297,6 +275,13 @@ pub fn current_definitions(original: &str) -> String {
             serde_json::to_string_pretty(&tool["outputSchema"]).unwrap(),
         );
         text.replace_range(start..end, &replacement);
+    }
+    for name in REWORDED_TOOLS {
+        let tool = aus_accounting_mcp::contracts::tool(name).unwrap();
+        let heading = format!("## {name} ({})\n\n", tool["title"].as_str().unwrap());
+        let start = text.find(&heading).unwrap() + heading.len();
+        let end = start + text[start..].find("\n\nInput schema:").unwrap();
+        text.replace_range(start..end, tool["description"].as_str().unwrap().trim());
     }
     untitled_definitions(&text)
 }

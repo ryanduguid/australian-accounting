@@ -7,16 +7,9 @@ pub use crate::schema::validate_schema;
 use serde_json::{Value, json};
 use std::sync::LazyLock;
 
-pub const BAS_GUIDANCE: &str = "\n- get_bas_preparation_checklist prepares a monthly or quarterly 2026-27 BAS checklist. Each result includes the source dates for its checks and due dates.\n";
-pub const BUSINESS_DAYS_GUIDANCE: &str = "- calculate_business_days adds or counts Australian business days or lists confirmed, provisional and unresolved public holidays over (start_date, end_date] using payday-super-checker's verified holiday table in all_australia_payday_super or single_jurisdiction mode (use calc_payday_super_deadline or review_payday_super_contributions for statutory Payday Super deadlines).\n";
-pub const PART_IVC_GUIDANCE: &str = "- calculate_part_ivc_objection_deadline calculates Part IVC objection deadlines for original and amended income tax assessments under TAA 1953 s 14ZW(1)(aa), (1B) and (1BA), refusing other decision types and distinguishing s 14ZW(2) extension-of-time requests.\n";
-pub const PCG_2021_4_GUIDANCE: &str = "- score_pcg_2021_4_risk scores an individual professional practitioner's profit allocation risk zone under PCG 2021/4 using explicit Gateways 1 and 2 and the 2-factor or 3-factor scale (never scoring omitted Factor 3 as 0; Green zone is not a safe harbour).\n";
-
-pub const RETURN_AND_FORMAT_GUIDANCE: &str = "\
-- itr_label looks up domestic employee union fees by income year and return channel. Leave an unverified destination open.\n\
-- validate_bsb_format and validate_account_number_format check the written format only. Neither confirms an institution, account or payee.\n";
-pub const RESOURCE_CATALOGUE_GUIDANCE: &str = "\
-- Read aus-accounting://rates for the index of bundled reviewed ATO rate records (read one record via aus-accounting://rates/{id}; use get_reviewed_rate for date-gated applicability checks) and aus-accounting://worksheets for the index of supported calculation worksheet kinds (read each kind's facts JSON Schema via aus-accounting://worksheets/{kind}/schema).\n";
+/// Sent to every client. Some hosts keep only the first 4,096 characters, and some fewer,
+/// so the safety rules come first. `tests/native_relations.rs` holds both limits.
+pub const INSTRUCTIONS: &str = include_str!("../data/instructions.md");
 
 pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
     let mut catalogue: Value = serde_json::from_str(include_str!("../data/catalogue.v1.json"))
@@ -69,11 +62,7 @@ pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
         "description": "Index of all calculation worksheet kinds offered by the linked australian-tax-calculators engine, with scope summary, supported periods, source-check date and canonical aus-accounting://worksheets/{kind}/schema URI.",
         "mimeType": "application/json"
     }));
-    let instructions = &mut catalogue["initialize"]["instructions"];
-    *instructions = json!(format!(
-        "{}{BAS_GUIDANCE}{BUSINESS_DAYS_GUIDANCE}{PART_IVC_GUIDANCE}{PCG_2021_4_GUIDANCE}{RETURN_AND_FORMAT_GUIDANCE}{RESOURCE_CATALOGUE_GUIDANCE}",
-        instructions.as_str().unwrap()
-    ));
+    catalogue["initialize"]["instructions"] = json!(INSTRUCTIONS);
     catalogue
 });
 
