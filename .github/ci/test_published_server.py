@@ -33,8 +33,8 @@ APP = Path(__file__).resolve().parents[2] / "apps" / "aus-accounting-mcp"
 FIXTURES = APP / "tests" / "fixtures" / "native"
 #: Wheels only, and nothing uploaded later, so each run compares the same programs.
 PUBLISHED = ["uvx", "--no-config", "--no-build", "--python", "3.14",
-             "--exclude-newer", "2026-12-24T00:00:00Z", "--from", "aus-accounting-mcp==0.17.2",
-             "--with", "australian-tax-calculators==2.3.5", "aus-accounting-mcp"]
+             "--exclude-newer", "2026-12-24T04:00:00Z", "--from", "aus-accounting-mcp==0.17.2",
+             "--with", "australian-tax-calculators==2.3.6", "aus-accounting-mcp"]
 #: Bounds both conversations, a cold download included; then prints where they stopped and exits.
 SECONDS = 900
 #: The published server refuses Division 7A outside its reviewed scope, so has no result to give.
@@ -105,13 +105,14 @@ WORDING = (
      r"\1The experimental SG-charge range across LATE and UNPAID rows is **not assessed**: no such "
      r"row carries an estimate. See those rows' notes in the source report.",
      "a pack with no estimated row says so instead of showing $0.00"),
+    # Before the next entry removes the note that shows the row is late on every reading.
+    (PAYDAY, r" \\*\| this assumes the contribution is not the first to this fund\. If it is the "
+             r"first [^|]*?, unresolved holiday window\)(?= \\*\| on the facts supplied this row "
+             r"is (LATE|UNPAID) on every reading)", "",
+     "a hint the native server leaves off an unsettled row that is late on every reading"),
     (PAYDAY, r" \\*\| on the facts supplied this row is (LATE|UNPAID) on every reading; only the "
              r"due date, days late and charge are open", "",
      "a note only the published server adds; both give the verdict UNKNOWN"),
-    # Last, so that it applies only where the native reply has no such hint.
-    (PAYDAY, r" \\*\| this assumes the contribution is not the first to this fund\. If it is the "
-             r"first [^|]*?, unresolved holiday window\)", "",
-     "a hint the native server leaves off an unsettled row that is late on every reading"),
 )
 
 Call = tuple[str, dict[str, Any]]
@@ -372,6 +373,8 @@ class PublishedServer(unittest.TestCase):
             answered = Counter(name for (name, _), reply in zip(self.calls, replies, strict=True)
                                if gave_a_result(reply))
             self.assertEqual(set(self.tools[0]) - set(answered) - {REFUSES}, set())
+            # Otherwise calls that failed on both servers would count as agreement.
+            self.assertGreaterEqual(answered.total(), 1791)
         print({name: answered[name] for name in self.tools[0]})
 
     def test_every_payday_and_worksheet_example_gave_a_result(self) -> None:

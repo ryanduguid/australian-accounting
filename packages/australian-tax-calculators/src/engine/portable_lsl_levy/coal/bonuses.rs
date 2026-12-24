@@ -4,7 +4,7 @@
 
 use serde_json::{Value, json};
 
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 use crate::engine::{Arg, Result, Step, int, money, refuse, step};
 
 const MAX_BONUSES: usize = 500;
@@ -75,7 +75,7 @@ fn parse_one_bonus(
     } else {
         excluded.push(json!({
             "component": format!("bonuses[{idx}]"),
-            "amount": amount.quantize(-2, Rounding::HalfUp)?.to_string(),
+            "amount": amount.cents()?.to_string(),
             "frequency": freq,
             "reason": "s 3B(4)(c) and (d): an incentive payment or bonus counts only where it is paid at least monthly. It is dropped, not spread across the year."
         }));

@@ -168,7 +168,7 @@ fn rate(value: &Arg, name: &str, most: &str) -> Result<i128> {
 
 /// A checked amount in cents.
 fn cents(value: &Arg) -> Result<i128> {
-    Ok(digits(&money(value)?.quantize(-2, Rounding::HalfUp)?))
+    Ok(digits(&money(value)?.cents()?))
 }
 
 /// A non-negative fixed-point Decimal's digits as an integer.

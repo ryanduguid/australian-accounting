@@ -260,3 +260,19 @@ fn a_month_at_a_nil_balance_debits_no_interest() {
     );
     assert_eq!(amount(&r, "total_interest"), "122.37");
 }
+
+/// $1,575.00 for 15 days, then $1,375.00 for 16, at 6.5%: each day's interest
+/// recurs and the month's is 0.065 x 45,625 / 365 = 65/8 = $8.125 exactly, so
+/// $8.13.
+#[test]
+fn an_exact_half_cent_of_daily_interest_rounds_up() {
+    let r = run(json!({
+        "annual_rate": "0.065", "end_date": "2026-07-31",
+        "transactions": [
+            {"date": "2026-07-01", "kind": "drawing", "amount": "1575.00"},
+            {"date": "2026-07-16", "kind": "repayment", "amount": "200.00"},
+        ],
+    }));
+    assert_eq!(interest(&r), [("2026-07-31".into(), "8.13".into())]);
+    assert_eq!(amount(&r, "closing_balance"), "1383.13");
+}

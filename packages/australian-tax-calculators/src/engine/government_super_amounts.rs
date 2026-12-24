@@ -329,10 +329,7 @@ fn listo(values: &Values, facts: &Facts, conditions: &mut Vec<Condition>) -> Res
     ];
     let ok = payable(conditions, "listo", &LISTO_CONDITIONS, met)?;
     let fifteen = concessional.mul(&listo_rate)?;
-    let got = lesser(
-        &maximum,
-        &greater(&minimum, &fifteen.quantize(-2, Rounding::HalfUp)?)?,
-    );
+    let got = lesser(&maximum, &greater(&minimum, &fifteen.cents()?)?);
     let got = got?;
     let (amount, paid) = amount_step(
         ok,

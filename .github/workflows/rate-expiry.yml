@@ -1,34 +1,131 @@
 name: rate expiry
 
-# A warning, not a gate: no branch protection requires it. It fails 28 days
-# before payday-super-checker's GIC table or business-day calendar,
-# lodgment-calendar's holiday table, or australian-tax-calculators' alcohol
-# excise or fuel tax credit tables ends, so a weekly run gives at least 21 days
-# to extend the table and release before estimates are withheld, payday lines go
-# unassessed, due dates turn UNKNOWN or indexed excise/FTC rates expire. The
-# failed run is the signal; the portfolio audit reporting it is intended.
+# A warning, not a gate: no branch protection requires it. Each week it checks
+# the newest published releases of australian-tax-calculators,
+# payday-super-checker and lodgment-calendar, not main, so a figure that is
+# merged but not released still counts as missing. It names each worksheet that
+# stops answering, and each dated table that ends, within 28 days (and from
+# 6 May, each worksheet that stops on 1 July), which leaves at least 21 days to
+# add the figures and release. The findings are kept in 1 issue, 'Calculator
+# data ending soon', and the run also fails.
+#
+# Not seen: an input written as text is not varied; private-health-insurance-rebate
+# has no rate from 1 April 2027, although its stated end is 30 June; the last
+# period of excess-contributions, help-indexation, invalid-carer-tax-offset and
+# lodgment-required ended before the release was tested, so the next one is not
+# asked for; and a figure that went out of date inside a stated period still
+# answers.
 
 on:
   schedule:
     # Mondays 08:00 AEST.
     - cron: "0 22 * * 0"
   workflow_dispatch:
+    inputs:
+      day:
+        description: Check as if today were this day (YYYY-MM-DD), not before the release was tested. It updates the same issue.
+        required: false
+        type: string
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
   dated-tables:
+    # Compiling runs dependency build scripts, so it happens here, with read-only
+    # access, and never in the job that can write issues.
     permissions:
       contents: read
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
+    outputs:
+      complete: ${{ steps.check.outputs.complete }}
+      ending: ${{ steps.check.outputs.ending }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Use the newest published release of each package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          for package in australian-tax-calculators payday-super-checker lodgment-calendar; do
+            tag="$(jq -er --arg prefix "$package/v" 'add | map(select((.draft or .prerelease | not) and (.tag_name | startswith($prefix)))) | max_by(.published_at).tag_name' "$RUNNER_TEMP/releases.json")"
+            echo "$tag"
+            git fetch --quiet --depth 1 origin "refs/tags/$tag"
+            rm -rf "packages/$package"
+            git checkout FETCH_HEAD -- "packages/$package"
+          done
       - name: Install pinned toolchain
         run: rustup toolchain install 1.99 --profile minimal
-      - name: Check the dated tables
-        working-directory: tools/ci-tools
-        run: cargo run --locked --quiet -- rate-expiry
+      - name: Check the worksheets and the dated tables
+        id: check
+        env:
+          RATE_EXPIRY_DAY: ${{ inputs.day }}
+        run: bash .github/ci/rate_expiry.sh
+
+  report:
+    needs: dated-tables
+    if: ${{ !cancelled() }}
+    permissions:
+      issues: write # Keep the 1 issue.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      COMPLETE: ${{ needs.dated-tables.outputs.complete }}
+      ENDING: ${{ needs.dated-tables.outputs.ending }}
+    steps:
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          title='Calculator data ending soon'
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          reports="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" | jq -r --arg title "$title" 'add | map(select(.pull_request == null and .title == $title and .user.login == "github-actions[bot]")) | sort_by(.number) | map(.number | tostring) | join(" ")')"
+          existing="${reports%% *}"
+          if [ "$COMPLETE" = true ] && [ -z "$ENDING" ]; then
+            for issue in $reports; do
+              gh issue close "$issue" --repo "$GITHUB_REPOSITORY" --comment "Nothing ends soon: $run finished both checks and found nothing."
+            done
+            exit 0
+          fi
+          : > old-body.txt
+          if [ -n "$existing" ]; then
+            gh issue view "$existing" --repo "$GITHUB_REPOSITORY" --json body --jq .body | tr -d '\r' > old-body.txt
+          fi
+          sed -n '/^- /p' old-body.txt > old.txt
+          printf '%s\n' "$ENDING" | sed -n '/^- /p' > found.txt
+          grep -Fxv -f old.txt found.txt > new.txt || true
+          {
+            printf '%s\n\n' 'The newest published release holds these figures only until the day shown. Add the next figures and release the package, or its users are refused. Each Monday this list is updated, and a comment names anything new.'
+            if [ "$COMPLETE" = true ]; then
+              cat found.txt
+            else
+              printf 'The latest run could not check everything, so this list may be incomplete: %s\n\n' "$run"
+              cat old.txt new.txt
+            fi
+          } > issue-body.txt
+          if [ -z "$existing" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file issue-body.txt --assignee ryanduguid
+            exit 0
+          fi
+          if [ -s new.txt ]; then
+            { printf 'New since the last run:\n\n'; cat new.txt; } > comment.txt
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body-file comment.txt
+          fi
+          if [ "$(cat old-body.txt)" != "$(cat issue-body.txt)" ]; then
+            gh issue edit "$existing" --repo "$GITHUB_REPOSITORY" --body-file issue-body.txt
+          fi
+      - name: Fail when something ends or was not checked
+        shell: bash
+        run: test "$COMPLETE" = true && test -z "$ENDING"

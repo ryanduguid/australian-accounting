@@ -18,7 +18,7 @@ use serde_json::{Map, Value, json};
 
 use super::{Arg, Result, flag, int, py_min, rate, refuse, result, scope, stated};
 use crate::dates;
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 
 mod deferral;
 mod input;
@@ -49,7 +49,7 @@ pub struct EssDiscountArgs<'a> {
 
 /// An amount to the cent, half up, as the result shows amounts.
 fn shown(amount: &Decimal) -> Result<String> {
-    Ok(amount.quantize(-2, Rounding::HalfUp)?.to_string())
+    Ok(amount.cents()?.to_string())
 }
 
 fn dec(text: &str) -> Decimal {

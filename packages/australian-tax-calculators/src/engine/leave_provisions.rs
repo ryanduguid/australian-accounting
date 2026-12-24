@@ -17,7 +17,7 @@
 use serde_json::{Map, Value, json};
 
 use super::{Arg, Result, Step, derived_result, flag, int, precise, refuse, scope, step};
-use crate::decimal::{Calc, Decimal, Rounding};
+use crate::decimal::{Calc, Decimal};
 
 mod lines;
 
@@ -43,10 +43,6 @@ struct Measured {
     current: bool,
 }
 
-fn cents(v: Decimal) -> Calc<Decimal> {
-    v.quantize(-2, Rounding::HalfUp)
-}
-
 /// `(1 + rate)` to the power `years`.
 fn compound(rate: &Decimal, years: u64) -> Calc<Decimal> {
     let factor = int(1).add(rate)?;
@@ -63,9 +59,9 @@ fn measure(line: &lines::Line) -> Calc<Measured> {
     let value = line.hours.mul(&line.rate)?;
     let Some(lt) = &line.long_term else {
         return Ok(Measured {
-            value: cents(value.clone())?,
+            value: value.cents()?,
             projected: None,
-            provision: cents(value.mul(&line.probability)?)?,
+            provision: value.mul(&line.probability)?.cents()?,
             current: true,
         });
     };
@@ -73,9 +69,9 @@ fn measure(line: &lines::Line) -> Calc<Measured> {
     let expected = projected.mul(&line.probability)?;
     let provision = expected.div(&compound(&lt.discount, lt.years)?)?;
     Ok(Measured {
-        value: cents(value)?,
-        projected: Some(cents(projected)?),
-        provision: cents(provision)?,
+        value: value.cents()?,
+        projected: Some(projected.cents()?),
+        provision: provision.cents()?,
         current: !lt.can_defer,
     })
 }

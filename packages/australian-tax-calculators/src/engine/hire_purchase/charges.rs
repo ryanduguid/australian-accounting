@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 
 use super::income_year;
 use crate::dates;
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 use crate::engine::trade_in::CAR_LIMITS;
 use crate::engine::{Arg, Result, Step, d, int, money, py_min, refuse, step};
 
@@ -253,7 +253,7 @@ impl Charges {
             .map_or_else(|| int(0), |c| c.amount.clone());
         // The credit as shown, to the cent (0.5 up), so the cost and the
         // credit shown add back to the first element.
-        let credit = &credit.quantize(-2, Rounding::HalfUp)?;
+        let credit = &credit.cents()?;
         let first = price.add(&duty)?;
         let after = first.sub(credit)?;
         let mut steps = vec![

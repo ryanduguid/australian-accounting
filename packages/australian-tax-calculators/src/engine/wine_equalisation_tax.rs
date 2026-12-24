@@ -56,13 +56,9 @@ pub struct WetArgs<'a> {
     pub scope_confirmed: &'a Arg,
 }
 
-fn cents(value: &Decimal) -> Result<Decimal> {
-    Ok(value.quantize(-2, Rounding::HalfUp)?)
-}
-
 /// 29% of `value`, to the cent.
 fn at_rate(value: &Decimal) -> Result<Decimal> {
-    cents(&value.mul(&d(WINE_TAX_RATE))?)
+    Ok(value.mul(&d(WINE_TAX_RATE))?.cents()?)
 }
 
 /// The yearly cap on a producer's (or group's) producer rebates: $400,000
@@ -85,7 +81,7 @@ fn valuation(dealing: &Dealing) -> Result<(Decimal, Decimal, &'static str, &'sta
         Valuation::HalfRetail(price) => {
             let value = price.mul(&d("0.5"))?;
             (
-                cents(&value)?,
+                value.cents()?,
                 at_rate(&value)?,
                 "half_retail_price",
                 HALF_RETAIL,
@@ -100,8 +96,8 @@ fn valuation(dealing: &Dealing) -> Result<(Decimal, Decimal, &'static str, &'sta
             // 35 digits. The 40-digit context distinguishes adjacent half-cent cases.
             // Multiply before dividing so an exact half cent stays exact.
             let numerator = price.mul(quantity)?;
-            let value = cents(&numerator.div(sold)?)?;
-            let charge = cents(&numerator.mul(&d(WINE_TAX_RATE))?.div(sold)?)?;
+            let value = numerator.div(sold)?.cents()?;
+            let charge = numerator.mul(&d(WINE_TAX_RATE))?.div(sold)?.cents()?;
             (value, charge, "average_wholesale_price", AVERAGE)
         }
     })
@@ -117,11 +113,11 @@ fn gst(
     Ok(match (dealing.kind, &dealing.retail_price) {
         ("wholesale_sale" | "quoted_sale", _) => {
             let before = value.add(tax)?;
-            let gst = cents(&before.mul(&d("0.1"))?)?;
+            let gst = before.mul(&d("0.1"))?.cents()?;
             Some((gst.clone(), before.add(&gst)?, GST_ON_WET))
         }
         ("retail_sale", Some(price)) => {
-            Some((cents(&price.div(&int(11))?)?, price.clone(), GST_IN_RETAIL))
+            Some((price.div(&int(11))?.cents()?, price.clone(), GST_IN_RETAIL))
         }
         _ => None,
     })
@@ -147,7 +143,7 @@ fn rebate(dealing: &Dealing, met: [bool; 3], charge: &Decimal) -> Result<(Value,
     let out = json!({
         "conditions": rows,
         "all_met": all,
-        "rebate": cents(&amount)?.to_string(),
+        "rebate": amount.cents()?.to_string(),
         "authority": REBATE,
     });
     Ok((out, amount))
@@ -167,7 +163,7 @@ fn work_dealing(dealing: &Dealing, n: usize) -> Result<(Value, Decimal, Decimal)
         "taxable_value": value.to_string(),
         "taxable_value_method": method,
         "taxable_value_authority": authority,
-        "wine_tax": cents(&tax)?.to_string(),
+        "wine_tax": tax.cents()?.to_string(),
         "wine_tax_authority": if dealing.kind == "quoted_sale" { QUOTED } else { TAX },
     });
     if let Some(intention) = dealing.intention {

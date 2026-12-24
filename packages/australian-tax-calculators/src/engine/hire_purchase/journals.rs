@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 
 use super::{Period, income_year};
 use crate::dates;
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 use crate::engine::{Result, int};
 
 const ASSET: &str = "hire_purchase_asset";
@@ -176,10 +176,7 @@ fn shares(facts: &Facts) -> Result<Vec<Decimal>> {
         let through = if facts.whole_term && i + 1 == facts.periods.len() {
             g.on_interest.clone()
         } else {
-            interest_to_date
-                .mul(&g.purpose)?
-                .div(&int(11))?
-                .quantize(-2, Rounding::HalfUp)?
+            interest_to_date.mul(&g.purpose)?.div(&int(11))?.cents()?
         };
         out.push(through.sub(&shown)?);
         shown = through;

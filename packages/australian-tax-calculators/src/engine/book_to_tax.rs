@@ -20,7 +20,7 @@ use super::{
     Arg, Result, Step, derived_result, flag, money, precise, refuse, scope, signed_money, step,
     steps_from,
 };
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 
 const KIND: &str = "book_to_tax";
 const MOST: usize = 500;
@@ -326,7 +326,7 @@ fn shown_lines(all: &[Line]) -> Value {
 const LINK: &str = "deferred_tax takes these inputs: every permanent addition as non_deductible_expenses and every permanent subtraction as non_assessable_income, so its reconciliation explains taxable income when its items' net taxable temporary differences change by net_taxable_temporary_difference_change. Losses that net exempt income absorbs reduce unused tax losses without reducing taxable income, and its taxable_income_difference then shows them.";
 
 fn cents(v: &Decimal) -> Result<String> {
-    Ok(v.quantize(-2, Rounding::HalfUp)?.to_string())
+    Ok(v.cents()?.to_string())
 }
 
 /// The `deferred_tax` arguments this reconciliation settles.

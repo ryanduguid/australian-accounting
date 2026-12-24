@@ -28,7 +28,7 @@ use inputs::*;
 use super::{
     Arg, Result, Step, cents, d, derived_result, flag, precise, rate, refuse, scope, step,
 };
-use crate::decimal::{Calc, Decimal, Rounding};
+use crate::decimal::{Calc, Decimal};
 
 const KIND: &str = "thin_capitalisation";
 const MOST_DEDUCTIONS: usize = 200;
@@ -166,7 +166,7 @@ fn interest(a: &ThinCapitalisationArgs) -> Result<Decimal> {
 /// The disallowed amount's share of each debt deduction (s 820-50(2)), in
 /// cents rounded cumulatively so the shares add to the total.
 fn shares(items: &[Deduction], disallowed: &Decimal, dd: &Decimal) -> Calc<Value> {
-    let whole = disallowed.quantize(-2, Rounding::HalfUp)?;
+    let whole = disallowed.cents()?;
     let (mut running_amount, mut shown) = (d("0"), d("0.00"));
     let mut rows = Vec::with_capacity(items.len());
     for x in items {
@@ -174,15 +174,12 @@ fn shares(items: &[Deduction], disallowed: &Decimal, dd: &Decimal) -> Calc<Value
             d("0.00")
         } else {
             running_amount = running_amount.add(&x.amount)?;
-            let now = whole
-                .mul(&running_amount)?
-                .div(dd)?
-                .quantize(-2, Rounding::HalfUp)?;
+            let now = whole.mul(&running_amount)?.div(dd)?.cents()?;
             let share = now.sub(&shown)?;
             shown = now;
             share
         };
-        let amount = x.amount.quantize(-2, Rounding::HalfUp)?;
+        let amount = x.amount.cents()?;
         let mut row = Map::new();
         row.insert("label".into(), json!(x.label));
         row.insert("amount".into(), json!(amount.to_string()));

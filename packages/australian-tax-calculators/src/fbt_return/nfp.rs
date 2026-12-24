@@ -167,11 +167,11 @@ fn rebatable_return(
     gross_tax: &Decimal,
     [rebatable, employer]: [i64; 2],
 ) -> Result<Composed, Refusal> {
-    let item_17 = calc(calc(total.mul(rate))?.quantize(-2, Rounding::HalfUp))?;
+    let item_17 = calc(calc(total.mul(rate))?.cents())?;
     let base = calc(calc(gross_tax.sub(&item_17))?.mul(rate))?;
     let share = calc(base.mul(&Decimal::from_int(rebatable)))?;
     let rebate = calc(share.div(&Decimal::from_int(employer)))?;
-    let item_18 = not_below_nil(calc(rebate.quantize(-2, Rounding::HalfUp))?)?;
+    let item_18 = not_below_nil(calc(rebate.cents())?)?;
     let item_19 = calc(gross_tax.sub(&item_18))?;
     Ok(Composed {
         labels: vec![
