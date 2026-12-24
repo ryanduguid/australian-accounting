@@ -3681,7 +3681,7 @@ $19,200 on a $48,000 base, $11,520 on $28,800 and $6,912 on $17,280; by prime
 cost it declines $16,000 a year. Prime cost's final year is limited to the
 opening adjustable value (s 40-75(7)(b)). The closing value is the opening
 value less the decline as shown in cents, so carrying it forward never writes
-off more than cost.
+off more than cost. The deduction is worked from the unrounded decline.
 
 The years 2020-21 to 2024-25 were added on 23 November 2026. Every Guide to
 depreciating assets from 2021 to 2026 (read that day) gives the same formulas
