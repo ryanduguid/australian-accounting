@@ -315,6 +315,50 @@ fn an_open_payday_due_date_says_when_the_row_is_late_on_every_reading() {
     assert!(open_row_notes("2026-09-17", Some("2026-09-29")).is_empty());
 }
 
+/// Other rows can decide whether a first contribution would have had longer. Here it
+/// would on 1 reading of 3 November and not on the other, so there is no hint.
+#[test]
+fn an_open_payday_row_has_no_hint_that_only_some_readings_give() {
+    let row = |paid: &str, received: Option<&str>, first: bool| {
+        json!({
+            "employee_id": "SYN1", "qe_day": paid, "received": received,
+            "remitted": received.map(|_| paid), "sg_amount": "120.00",
+            "first_to_fund": first, "out_of_cycle": false, "db_interest": false,
+        })
+    };
+    let mut early = row("2026-11-02", Some("2026-12-01"), true);
+    early["out_of_cycle"] = json!(true);
+    early["next_standard_qe_day"] = json!("2026-11-08");
+    let input = json!({"as_at": "2027-02-20", "contributions": [
+        early,
+        row("2026-11-17", Some("2026-12-05"), false),
+        row("2026-11-07", None, false),
+    ]});
+    let reply = AccountingServer.call("review_payday_super_contributions", &input);
+    let late = &reply["structuredContent"]["results"][1];
+    assert_eq!(late["verdict"], "UNKNOWN", "{reply}");
+    let caveats = late["caveats"].to_string();
+    assert!(caveats.contains("LATE on every reading;"), "{caveats}");
+    assert!(!caveats.contains("not the first to this fund"), "{caveats}");
+}
+
+/// The row's own due date is settled here, but a first contribution's is not.
+#[test]
+fn a_settled_payday_row_names_the_holidays_its_hint_turns_on() {
+    let row = json!({
+        "qe_day": "2026-12-13", "received": "2027-01-14", "remitted": "2026-12-13",
+        "sg_amount": "120.00", "first_to_fund": false, "out_of_cycle": false,
+        "as_at": "2027-02-20",
+    });
+    let reply = AccountingServer.call("calc_payday_super_deadline", &row);
+    let result = &reply["structuredContent"]["result"];
+    assert_eq!(result["verdict"], "LATE", "{reply}");
+    let caveats = result["caveats"].to_string();
+    let hint = "(due 2027-01-14 to 2027-01-15, unresolved holiday window) (this depends on \
+                whether 2026-12-24 or 2026-12-31 is a public holiday)";
+    assert!(caveats.contains(hint), "{caveats}");
+}
+
 #[test]
 fn discovery_date_bounds_admit_every_linked_engine_format() {
     let bound = length("calc_payday_super_deadline", "qe_day");

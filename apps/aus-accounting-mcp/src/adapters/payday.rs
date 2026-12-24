@@ -292,21 +292,26 @@ fn exposed_on_every_reading(result: &Assessed) -> bool {
             if worse == better && assess::EXPOSED.contains(&worse.as_str()))
 }
 
+/// The text and due date of the checker's first-contribution hint, if it gives one.
+fn dated_hint(result: &Assessed) -> Option<(&str, &str)> {
+    let mut caveats = result.caveats.iter();
+    let hint = caveats.find(|c| c.starts_with(FIRST_TO_FUND))?;
+    hint.strip_suffix(')')?.rsplit_once("(due ")
+}
+
 /// The checker's first-contribution hint for row `at`, dated across `readings`.
 ///
 /// The checker gives it only with a settled verdict, so it comes from the readings.
+/// The last reading, which holds every unresolved day, decides whether there is one.
 fn first_contribution_hint(
     at: usize,
     readings: &[Vec<Assessed>],
     calendar: &calendar::BusinessCalendar,
 ) -> Option<String> {
+    dated_hint(&readings.last()?[at])?;
     let hints: Vec<(&str, &str)> = readings
         .iter()
-        .filter_map(|reading| {
-            let caveats = &reading[at].caveats;
-            let hint = caveats.iter().find(|c| c.starts_with(FIRST_TO_FUND))?;
-            hint.strip_suffix(')')?.rsplit_once("(due ")
-        })
+        .filter_map(|reading| dated_hint(&reading[at]))
         .collect();
     // ISO dates, so the text order is the date order.
     let first = hints.iter().map(|(_, due)| *due).min()?;
@@ -326,7 +331,14 @@ fn first_contribution_hint(
     Some(hint)
 }
 
-/// Says when an open due date leaves the verdict no doubt, with the checker's hint.
+/// Where the checker dated its first-contribution hint across an unresolved holiday.
+fn open_hint(result: &Assessed) -> Option<usize> {
+    let mut caveats = result.caveats.iter();
+    caveats.position(|c| c.starts_with(FIRST_TO_FUND) && c.ends_with("unresolved holiday window)"))
+}
+
+/// Says when an open due date leaves the verdict no doubt, with the checker's hint, and
+/// names the holidays that a hint already given turns on.
 fn note_every_reading(
     results: &mut [Assessed],
     lines: &[ContribLine],
@@ -334,7 +346,10 @@ fn note_every_reading(
     gic: &rates::GicTable,
     as_at: Date,
 ) -> Result<(), String> {
-    if !results.iter().any(exposed_on_every_reading) {
+    if !results
+        .iter()
+        .any(|result| exposed_on_every_reading(result) || open_hint(result).is_some())
+    {
         return Ok(());
     }
     // One reading for each way of settling the unresolved days, of which the calendar
@@ -346,15 +361,17 @@ fn note_every_reading(
             settled.push(held);
         }
     }
-    let readings = settled
-        .iter()
-        .map(|held| {
-            let options = assess::Options::default();
-            assess::assess(lines.to_vec(), &calendar.settled(held), gic, as_at, options)
-                .map_err(failure)
-        })
-        .collect::<Result<Vec<_>, _>>()?;
+    let mut readings = Vec::new();
+    for held in &settled {
+        let (known, options) = (calendar.settled(held), assess::Options::default());
+        let reading = assess::assess(lines.to_vec(), &known, gic, as_at, options);
+        readings.push(reading.map_err(failure)?);
+    }
     for (at, result) in results.iter_mut().enumerate() {
+        if let Some(given) = open_hint(result) {
+            let hint = first_contribution_hint(at, &readings, calendar);
+            result.caveats.splice(given..=given, hint);
+        }
         if !exposed_on_every_reading(result) {
             continue;
         }

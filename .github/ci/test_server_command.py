@@ -161,7 +161,7 @@ class ReadmeCommand(unittest.TestCase):
     def test_it_answers_a_worksheet_with_and_without_the_old_option(self) -> None:
         [uvx, tool] = readme_command()
         version = tool.removeprefix(f"{SERVER}@")
-        self.assertEqual(version, (APP / "VERSION").read_text(encoding="utf-8").strip())
+        self.assertEqual(version, "1.0.0")  # The final PyPI release.
         options: list[str] = []
         if wheels := os.environ.get("SERVER_WHEELS"):
             options = ["--no-config", "--find-links", wheels]

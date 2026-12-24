@@ -467,11 +467,8 @@ fn the_mcp_release_publishes_only_wheels_it_built_and_started() {
     else {
         panic!("4 jobs");
     };
-    let version = read("apps/aus-accounting-mcp/VERSION");
-    let tag = format!(
-        "github.ref == 'refs/tags/aus-accounting-mcp/v{}'",
-        version.trim()
-    );
+    // Not VERSION: a later release must not reopen the upload.
+    let tag = "github.ref == 'refs/tags/aus-accounting-mcp/v1.0.0'";
     let last = "# The final PyPI release.\n";
     assert!(wheels.contains(&format!(
         "\n    needs: release\n    if: github.event_name == 'workflow_dispatch' || {tag} {last}"

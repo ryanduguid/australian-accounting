@@ -33,6 +33,7 @@ CANONICAL_REPOSITORY = "https://github.com/ryanduguid/australian-accounting"
 # The release candidate is the version in VERSION. The tests below hold every other
 # release surface to it, so a version bump edits no test. The Python server keeps its
 # own version in pyproject.toml.
+FINAL_PYPI = "1.0.0"  # PyPI gets no later version, whatever VERSION says.
 VERSION = (Path(__file__).resolve().parents[1] / "VERSION").read_text(encoding="utf-8").strip()
 
 
@@ -262,7 +263,7 @@ def _assert_registered_pypi_publisher(workflows: dict[str, str]) -> None:
     )
     assert re.search(
         r"(?m)^    if: github\.event_name == 'push' && github\.ref == "
-        rf"'refs/tags/aus-accounting-mcp/v{re.escape(VERSION)}'(?: #.*)?$",
+        rf"'refs/tags/aus-accounting-mcp/v{re.escape(FINAL_PYPI)}'(?: #.*)?$",
         publisher_mapping,
     ), "publishing job must run for the final PyPI tag alone"
     environment = _yaml_block(publisher_job, "environment", 4)
@@ -300,7 +301,7 @@ jobs:
       source-directory: apps/aus-accounting-mcp
   pypi:
     needs: [wheels, trial]
-    if: github.event_name == 'push' && github.ref == 'refs/tags/aus-accounting-mcp/v{VERSION}'
+    if: github.event_name == 'push' && github.ref == 'refs/tags/aus-accounting-mcp/v{FINAL_PYPI}'
     runs-on: ubuntu-latest
     environment:
       name: pypi-aus-accounting-mcp
@@ -988,7 +989,7 @@ def test_every_uvx_command_names_the_version_in_server_json() -> None:
 
 def test_client_snippets_use_uvx_from_pypi() -> None:
     root = Path(__file__).resolve().parents[1]
-    expected_args = [f"aus-accounting-mcp@{VERSION}"]
+    expected_args = [f"aus-accounting-mcp@{FINAL_PYPI}"]
     for name in ("cursor_mcp.json", "claude_desktop_config.json", "antigravity_config.json"):
         payload = json.loads((root / "clients" / name).read_text(encoding="utf-8"))
         server = payload["mcpServers"]["aus-accounting"]
@@ -1119,7 +1120,7 @@ def test_readme_has_stable_proof_anchor_and_mapping() -> None:
         "aus-accounting-mcp",
         "aus-accounting-mcp-demo",
         "io.github.ryanduguid/aus-accounting",
-        f"https://pypi.org/project/aus-accounting-mcp/{VERSION}/",
+        f"https://pypi.org/project/aus-accounting-mcp/{FINAL_PYPI}/",
         "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.ryanduguid%2Faus-accounting"
         f"/versions/{VERSION}",
         "[compatibility.json](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/compatibility.json)",

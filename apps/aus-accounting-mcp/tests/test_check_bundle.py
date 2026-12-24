@@ -92,6 +92,14 @@ def test_an_executable_keeps_the_mode_the_archive_records(tmp_path: Path) -> Non
     assert os.access(tmp_path / "unpacked/server/program", os.X_OK)
 
 
+def test_an_archive_holding_1_name_twice_is_refused(tmp_path: Path) -> None:
+    packed, source = bundle(tmp_path, "1.0.0")
+    with zipfile.ZipFile(packed, "a") as archive, pytest.warns(UserWarning, match="Duplicate"):
+        archive.write(source / "fake.py", "fake.py")
+    with pytest.raises(SystemExit, match="holds 2 entries with 1 name"):
+        check_bundle.check(packed, source)
+
+
 def test_a_server_returning_another_gst_figure_is_refused(tmp_path: Path) -> None:
     with pytest.raises(SystemExit, match="FAIL GST worksheet"):
         check_bundle.check(*bundle(tmp_path, "1.0.0", gst="99.99"))

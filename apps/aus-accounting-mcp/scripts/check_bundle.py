@@ -111,6 +111,9 @@ def _check_worksheet(stdin: IO[str], replies: queue.Queue[str]) -> None:
 
 def _unpack(bundle: Path, folder: Path) -> dict[str, bytes]:
     with zipfile.ZipFile(bundle) as archive:
+        # Unpackers differ on which of 2 entries with 1 name they keep.
+        if len(set(archive.namelist())) != len(archive.namelist()):
+            raise SystemExit(f"FAIL {bundle} holds 2 entries with 1 name")
         for entry in archive.infolist():
             path = Path(archive.extract(entry, folder))
             # extract leaves out the mode, without which macOS and Linux start nothing.

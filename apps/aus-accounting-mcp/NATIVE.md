@@ -229,10 +229,9 @@ strings for amounts, including inside lists and objects.
 
 #### Moving to calculators 2.1.3
 
-The native server links exactly 2.1.3. For `aml_cdd_review` in `cdd_review`
-mode, supply `service_commencement_date` when
-`acting_representative_foreign_pep` is true. For `contribution_caps`, the
-new `july_2026_transitional_contributions` input is optional.
+For `aml_cdd_review` in `cdd_review` mode, supply `service_commencement_date`
+when `acting_representative_foreign_pep` is true. For `contribution_caps`, the
+`july_2026_transitional_contributions` input is optional.
 
 Check `engine_version` in the result and the engine version in
 `get_data_freshness`. Python 0.14.2 installations using the published 2.0.0
@@ -356,9 +355,7 @@ Python process's memory, which the capture's own snapshots inflate, so they yiel
 no cases. Comparisons cover
 complete returned objects and exact refusals. Windows and isolated WSL Linux fmt, locked Clippy, debug/release tests, release
 builds and copied-binary runs with an empty cwd/PATH pass. Root checks and a fresh
-RustSec audit pass. Independent Sol 6.1 and Calvino reviews found no remaining
-blocking defect for this local candidate. Aikido was unavailable; hosted CI,
-hosted scans and macOS remain unrun gates.
+RustSec audit pass. Hosted CI runs the suite on Windows, macOS and Linux.
 The original 1,083 Python tests passed during oracle
 capture. Mapping those tests is not proof of native coverage.
 
@@ -392,8 +389,7 @@ identity and already-reviewed provenance differences are allowed:
   recommencing employment or switching funds. The report digest follows the
   changed wording. Deadlines, verdicts and figures stay the same.
 
-No other provenance changes are normalised. The original Python application,
-published compatibility metadata and external consumer pins are unchanged.
+No other provenance changes are normalised.
 
 The rmcp handler preserves the original legacy initialise flags and separate
 modern discovery capabilities. A small service adapter retains the original

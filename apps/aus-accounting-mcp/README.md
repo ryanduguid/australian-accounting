@@ -295,7 +295,7 @@ Release `aus-accounting-mcp==0.5.0` provides 14 worksheets through
 `australian-tax-calculators==0.2.0`, including Schedule 8 study-loan withholding,
 the bounded annual Medicare levy, LITO and Division 293. The preceding 0.4.0
 release provides 10 through calculators 0.1.8. From 0.10.0 the 14 run through the
-`australian-tax-calculators` 1.0.0 executable instead. Release 0.11.0 serves all 66 kinds in the 1.1.0 catalogue, 0.12.0 all 102 in the 1.2.0 catalogue, 0.13.0 all 148 in the 1.4.0 catalogue, and 0.14.0 to 0.14.2 all 179 in the 2.0.0 catalogue. Release 0.15.0 serves all 179 in the 2.1.1 catalogue. Release 0.15.1 serves the same 179 in the 2.1.3 catalogue, 0.16.0 all 181 in the 2.2.0 catalogue, and 0.17.0 all 181 in the 2.3.0 catalogue. Release 0.17.2 serves the same 181 through 2.3.2 or a later 2.3 patch, and 1.0.0 links 2.3.5. See the
+`australian-tax-calculators` 1.0.0 executable instead. Release 0.11.0 serves all 66 kinds in the 1.1.0 catalogue, 0.12.0 all 102 in the 1.2.0 catalogue, 0.13.0 all 148 in the 1.4.0 catalogue, and 0.14.0 to 0.14.2 all 179 in the 2.0.0 catalogue. Release 0.15.0 serves all 179 in the 2.1.1 catalogue. Release 0.15.1 serves the same 179 in the 2.1.3 catalogue, 0.16.0 all 181 in the 2.2.0 catalogue, and 0.17.0 all 181 in the 2.3.0 catalogue. Release 0.17.2 serves the same 181 through 2.3.2 or a later 2.3 patch, and 1.0.0 links 2.3.6. See the
 [worksheet release verification](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/docs/worksheet-release.md) for the installed
 package checks.
 

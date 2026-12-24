@@ -4,7 +4,7 @@
 index containing each source report in full. It reads local files only and does
 not call an engine or a service. Keep real workpapers outside a repository.
 
-The unpublished native candidate provides the same local workflow:
+The native server's source provides the same local workflow:
 
 ```sh
 cargo run --locked --example group_review -- /approved/local/path/manifest.json

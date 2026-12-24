@@ -34,8 +34,8 @@ SERVER_TAG = f"{NAME}/v{VERSION}"
 BUNDLE_TAG = f"{NAME}-bundle-v{VERSION}"
 README = (
     f"Release `{NAME}==0.1.0` added worksheets.\n\n"
-    f"uvx {NAME}@{VERSION}\n"
-    f'"args": ["{NAME}@{VERSION}"]\n'
+    f"uvx {NAME}@{preflight.FINAL_PYPI}\n"
+    f'"args": ["{NAME}@{preflight.FINAL_PYPI}"]\n'
 )
 
 
@@ -129,13 +129,25 @@ def test_a_complete_release_passes_and_reports_both_digests(tmp_path: Path) -> N
     assert github.urls == [f"{api}/{NAME}%2Fv{VERSION}", f"{api}/{NAME}-bundle-v{VERSION}"]
 
 
+@pytest.mark.parametrize(
+    "field, value",
+    [("draft", True), ("prerelease", True), ("tag_name", "v0"), ("published_at", None)],
+)
 @pytest.mark.parametrize("tag", [SERVER_TAG, BUNDLE_TAG])
-def test_an_absent_or_draft_release_fails(tag: str, tmp_path: Path) -> None:
+def test_a_release_that_is_not_published_and_stable_fails(
+    tag: str, field: str, value: object, tmp_path: Path
+) -> None:
     root = write_tree(tmp_path)
     github = FakeGitHub()
-    github.releases[tag]["draft"] = True
+    github.releases[tag][field] = value
     with pytest.raises(preflight.PreflightError, match="no published stable release"):
         preflight.run(root, github)
+
+
+@pytest.mark.parametrize("tag", [SERVER_TAG, BUNDLE_TAG])
+def test_an_absent_release_fails(tag: str, tmp_path: Path) -> None:
+    root = write_tree(tmp_path)
+    github = FakeGitHub()
     del github.releases[tag]
     with pytest.raises(preflight.PreflightError, match="HTTP 404"):
         preflight.run(root, github)
@@ -188,12 +200,12 @@ def test_identity_and_version_mismatches_fail(
 @pytest.mark.parametrize(
     "readme, pins",
     [
-        (README.replace(f"{NAME}@{VERSION}\n", f"{NAME}@9.9.8\n"), "['9.9.8', '9.9.9']"),
-        (README.replace(VERSION, "9.9.8"), "['9.9.8']"),
+        (README.replace("@1.0.0\n", "@9.9.8\n"), "['1.0.0', '9.9.8']"),
+        (README.replace("@1.0.0", "@9.9.8"), "['9.9.8']"),
         (f"Release `{NAME}=={VERSION}` only.\n", "[]"),
     ],
 )
-def test_readme_install_pins_must_select_the_published_version(
+def test_readme_install_pins_must_select_the_last_pypi_version(
     tmp_path: Path, readme: str, pins: str
 ) -> None:
     root = write_tree(tmp_path)

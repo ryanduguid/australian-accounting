@@ -36,6 +36,7 @@ from typing import Callable, cast
 SERVER_NAME = "io.github.ryanduguid/aus-accounting"
 REPOSITORY = "ryanduguid/australian-accounting"
 NAME = "aus-accounting-mcp"
+FINAL_PYPI = "1.0.0"  # PyPI gets no later version.
 REGISTRY = "https://registry.modelcontextprotocol.io/v0.1/servers"
 REMOTE_URL = "https://duguid.com.au/mcp"
 EXPECTED_REMOTES: list[dict[str, str]] = [{"type": "streamable-http", "url": REMOTE_URL}]
@@ -82,11 +83,11 @@ def registry_package(server: dict[str, object], version: str) -> dict[str, objec
     return package
 
 
-def readme_pins(readme: str, version: str) -> None:
-    """Install pins must all select the version being published."""
+def readme_pins(readme: str) -> None:
+    """Install pins must all select the last version PyPI holds."""
     pins = set(re.findall(rf"{re.escape(NAME)}@([0-9][0-9.]*[0-9])", readme))
-    if pins != {version}:
-        raise PreflightError(f"README install pins {sorted(pins)} != VERSION {version!r}")
+    if pins != {FINAL_PYPI}:
+        raise PreflightError(f"README install pins {sorted(pins)} != {FINAL_PYPI!r} on PyPI")
 
 
 def verify_github_release(fetch_json: Callable[[str], object], tag: str) -> dict[str, object]:
@@ -187,7 +188,7 @@ def run(
         raise PreflightError("server.json is not an object")
     if "fileSha256" in registry_package(server, version):
         raise PreflightError("server.json must leave fileSha256 to the publish workflow")
-    readme_pins((root / "README.md").read_text(encoding="utf-8"), version)
+    readme_pins((root / "README.md").read_text(encoding="utf-8"))
     verify_github_release(fetch_json, f"{NAME}/v{version}")
     digest = bundle_digest(verify_github_release(fetch_json, f"{NAME}-bundle-v{version}"), version)
     published = [verify_readback(fetch_json, server, version, digest)] if readback else []
