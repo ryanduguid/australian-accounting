@@ -77,9 +77,30 @@ fn check_medicare_source(reply: &mut Value) {
     }
 }
 
+/// A 2026-27 result over the basic cap ends its warnings with the July 2026 relief.
+fn check_july_2026_relief(reply: &mut Value) {
+    let over = ["carry_forward_applied", "excess_concessional"]
+        .iter()
+        .any(|id| reply["amounts"][id] != "0.00");
+    if reply["period"] != "2026-27" || !over {
+        return;
+    }
+    let warnings = reply["warnings"].as_array_mut().unwrap();
+    let last = warnings.pop().unwrap();
+    let absent = "july_2026_transitional_contributions was not given";
+    let last = last.as_str().unwrap();
+    assert!(last.contains(absent), "{last}");
+    if let Some(note) = reply.get_mut("file_note") {
+        let text = note.as_str().unwrap();
+        let line = format!("- {last}\n");
+        assert_eq!(text.matches(&line).count(), 1);
+        *note = json!(text.replacen(&line, "", 1));
+    }
+}
+
 fn check_worksheet(index: usize, actual: &Value) {
-    // Check the linked version and current M1 address before restoring their
-    // 2.0.0 values for the comparison with the released reference.
+    // Check the linked version, the July 2026 warning and current M1 address before
+    // restoring their 2.0.0 values for the comparison with the released reference.
     let expected = &engine::WORKSHEETS["replies"][index.to_string()];
     let text = actual["content"][0]["text"].as_str().unwrap();
     let content = json!([{"type":"text","text":text}]);
@@ -116,6 +137,9 @@ fn check_worksheet(index: usize, actual: &Value) {
         }
         if decoded["calculation"] == "medicare_levy" {
             check_medicare_source(&mut decoded);
+        }
+        if decoded["calculation"] == "contribution_caps" {
+            check_july_2026_relief(&mut decoded);
         }
         decoded.sort_all_objects();
         let digest = payday_super_checker::rates::hex(&Sha256::digest(decoded.to_string()));
