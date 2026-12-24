@@ -39,7 +39,10 @@ export async function check(endpoint, release, request = fetch) {
   let checked = 0;
   for (const item of cases) {
     const recorded = modern.calls.find(call => call.name === item.id);
-    const { result } = await post(checked, 'tools/call', { name: item.tool, arguments: item.arguments });
+    const { response, result } = await post(checked, 'tools/call', { name: item.tool, arguments: item.arguments });
+    // Just after a deployment the previous release can still answer some requests.
+    const by = response.headers.get('x-connector-release') ?? '';
+    if (by !== named) throw new Error(`${item.id}: answered by '${by}', not '${named}'; after a deployment, wait a minute and run this again`);
     if (result !== servedBy(recorded.result, native, mine)) throw new Error(`${item.id}: the result differs from the reference`);
     checked += 1;
   }

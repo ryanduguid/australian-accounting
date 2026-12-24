@@ -40,6 +40,19 @@ test('the live check fails when one result differs', async () => {
   await assert.rejects(check(endpoint(), undefined, tampered), /differs from the reference/);
 });
 
+test('the live check names another release that answers part-way through', async () => {
+  let calls = 0;
+  const mixed = async (url, init) => {
+    const response = await fetch(url, init);
+    calls += 1;
+    if (calls !== 10) return response;
+    const headers = new Headers(response.headers);
+    headers.set('x-connector-release', 'aus-accounting-connector/v0.2.0');
+    return new Response(await response.text(), { status: response.status, headers });
+  };
+  await assert.rejects(check(endpoint(), undefined, mixed), /answered by 'aus-accounting-connector\/v0\.2\.0'/);
+});
+
 test('the live check fails against an expired release', async () => {
   const expired = await start({ bundle: 'build-expired' });
   try {
