@@ -26,13 +26,12 @@ def _call(name: str, arguments: dict[str, str]) -> dict[str, object]:
     return result.structured_content
 
 
-def test_compatibility_record_matches_published_server_and_engine_owned_fields() -> None:
+def test_compatibility_record_names_the_release_and_the_engines_it_links() -> None:
     root = Path(__file__).resolve().parents[1]
     record = json.loads((root / "compatibility.json").read_text(encoding="utf-8"))
-    server_metadata = json.loads((root / "server.json").read_text(encoding="utf-8"))
+    cargo = tomllib.loads((root / "Cargo.toml").read_text(encoding="utf-8"))
     assert record["schema_version"] == 1
-    version = server_metadata["version"]
-    assert version == server_metadata["packages"][0]["version"]
+    version = cargo["package"]["version"]
     assert record["server"] == {
         "distribution": "aus-accounting-mcp",
         "version": version,
@@ -45,9 +44,6 @@ def test_compatibility_record_matches_published_server_and_engine_owned_fields()
         ),
         "release": f"{CANONICAL_REPOSITORY}/releases/tag/aus-accounting-mcp/v{version}",
     }
-    # Each engine's version is held to the exact pin in pyproject.toml below. The
-    # calculators executable is a range from the adapter's version, on the platforms
-    # PyPI has wheels for.
     assert [engine["distribution"] for engine in record["engines"]] == [
         "ato-benchmark-compare",
         "div7a-loan-review",
@@ -58,40 +54,41 @@ def test_compatibility_record_matches_published_server_and_engine_owned_fields()
     ]
     for engine in record["engines"]:
         name, engine_version = engine["distribution"], engine["version"]
+        assert cargo["dependencies"][name]["version"] == f"={engine_version}"
         assert engine == {
             "distribution": name,
             "version": engine_version,
             "repository": f"{CANONICAL_REPOSITORY}/tree/main/packages/{name}",
             "release": f"{CANONICAL_REPOSITORY}/releases/tag/{name}/v{engine_version}",
         }
-    distribution = record["server"]["distribution"]
+    assert "law_content_date" not in json.dumps(record)
+    assert '"source"' not in json.dumps(record)
+
+
+def test_the_python_server_reports_its_installed_engines() -> None:
+    root = Path(__file__).resolve().parents[1]
+    distribution = "aus-accounting-mcp"
     project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert importlib.metadata.version(distribution) == project["version"]
-    requirements = set(importlib.metadata.requires(record["server"]["distribution"]) or [])
-    runtime_versions = {}
-    for engine in record["engines"]:
-        name = engine["distribution"]
-        if name == tax.CALCULATORS:
-            assert engine["version"] == tax.CALCULATORS_VERSION
-            version_file = root.parents[1] / "packages" / name / "VERSION"
-            assert tax._accepts(version_file.read_text(encoding="utf-8").strip())
-            assert len(tax.RELEASED_DIGESTS) == 2
-            for digest in tax.RELEASED_DIGESTS:
-                assert len(digest) == 64 and bytes.fromhex(digest).hex() == digest
-            major, minor, _patch = tax.CALCULATORS_VERSION.split(".")
-            assert (
-                f"{name}>={tax.CALCULATORS_VERSION},<{major}.{int(minor) + 1}; "
-                "(sys_platform == 'win32' and platform_machine == 'AMD64') or "
-                "(sys_platform == 'linux' and platform_machine == 'x86_64')"
-            ) in project["dependencies"]
-            continue
-        engine_version = importlib.metadata.version(name)
-        runtime_versions[name] = engine_version
-        # Workspace sources can be ahead of the published pins. Keep the
-        # published record consistent and check runtime output separately below.
-        published_pin = f"{name}=={engine['version']}"
-        assert published_pin in project["dependencies"]
-        assert published_pin in requirements
+    requirements = set(importlib.metadata.requires(distribution) or [])
+    major, minor, _patch = tax.CALCULATORS_VERSION.split(".")
+    assert (
+        f"{tax.CALCULATORS}>={tax.CALCULATORS_VERSION},<{major}.{int(minor) + 1}; "
+        "(sys_platform == 'win32' and platform_machine == 'AMD64') or "
+        "(sys_platform == 'linux' and platform_machine == 'x86_64')"
+    ) in project["dependencies"]
+    assert len(tax.RELEASED_DIGESTS) == 2
+    for digest in tax.RELEASED_DIGESTS:
+        assert len(digest) == 64 and bytes.fromhex(digest).hex() == digest
+    version_file = root.parents[1] / "packages" / tax.CALCULATORS / "VERSION"
+    assert tax._accepts(version_file.read_text(encoding="utf-8").strip())
+    # The workspace can be ahead of the published pins, so hold only the pins themselves.
+    pins = [entry for entry in project["dependencies"] if "==" in entry.split(";")[0]]
+    assert len(pins) == 5
+    assert requirements.issuperset(pins)
+    runtime_versions = {
+        name: importlib.metadata.version(name) for name in (pin.split("==")[0] for pin in pins)
+    }
     benchmark = _call(
         "list_ato_benchmark_industries",
         {"search": "baker"},
@@ -114,5 +111,3 @@ def test_compatibility_record_matches_published_server_and_engine_owned_fields()
     assert payday["law_content_date"] == LAW_CONTENT_DATE
     assert div7a["engine"] == "div7a-loan-review"
     assert div7a["engine_version"] == DIV7A_VERSION == runtime_versions["div7a-loan-review"]
-    assert "law_content_date" not in json.dumps(record)
-    assert '"source"' not in json.dumps(record)

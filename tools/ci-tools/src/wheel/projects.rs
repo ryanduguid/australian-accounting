@@ -11,6 +11,8 @@ pub(super) struct Project {
     pub name: &'static str,
     /// The executable in the archives, which is the command the wheel installs.
     pub binary: &'static str,
+    /// Its folder in the repository.
+    directory: &'static str,
     summary: &'static str,
     homepage: &'static str,
     /// What the page says after the command: the program's use and what became
@@ -18,28 +20,50 @@ pub(super) struct Project {
     notes: &'static str,
 }
 
-pub(super) static PROJECTS: [Project; 1] = [Project {
-    name: "australian-tax-calculators",
-    binary: "australian-tax-calculators",
-    summary: "Bounded Australian tax calculation worksheets with explicit scope and sources",
-    homepage: "https://duguid.com.au/tools/australian-tax-ai-agents/",
-    notes: "Each worksheet is a subcommand that reads one JSON object on stdin and writes one
+pub(super) static PROJECTS: [Project; 2] = [
+    Project {
+        name: "australian-tax-calculators",
+        binary: "australian-tax-calculators",
+        directory: "packages/australian-tax-calculators",
+        summary: "Bounded Australian tax calculation worksheets with explicit scope and sources",
+        homepage: "https://duguid.com.au/tools/australian-tax-ai-agents/",
+        notes: "Each worksheet is a subcommand that reads one JSON object on stdin and writes one
 JSON result on stdout, with its amounts, scope exclusions, official source URLs and
 engine version. It makes no network calls and writes no files.
 
 Versions 0.2.0 and earlier were a Python package with an `austaxcalc` import API.",
-}];
+    },
+    Project {
+        name: "aus-accounting-mcp",
+        binary: "aus-accounting-mcp",
+        directory: "apps/aus-accounting-mcp",
+        summary: "Local MCP server of Australian accounting tools, with 181 bounded tax and super worksheets",
+        homepage: "https://duguid.com.au/tools/australian-tax-ai-agents/",
+        notes:
+            "An MCP client such as Claude Desktop or Claude Code starts the command and talks to it
+over stdio. With uv, set the client to run `uvx aus-accounting-mcp@1.0.0`. The server
+needs no API key and makes no network calls. It writes no files unless you start it with
+`--audit-log PATH`. Your AI assistant's provider still receives the inputs and results of
+each tool call.
+
+Versions 0.17.2 and earlier are a Python package. A client that names one keeps running
+it, so change the version to move. The worksheets are part of this program, so remove
+`--with australian-tax-calculators`, if you added it. Version 1.0.0 is the last on PyPI;
+later releases are on GitHub.",
+    },
+];
 
 /// The wheel's METADATA. It names no platform, as PyPI shows one page for all of a
 /// release's wheels.
 pub(super) fn metadata(project: &Project, version: &str) -> String {
     let Project {
         name,
+        directory,
         summary,
         homepage,
         ..
     } = project;
-    let source = format!("{REPOSITORY}/tree/main/packages/{name}");
+    let source = format!("{REPOSITORY}/tree/main/{directory}");
     let release = release(name, version);
     let page = page(project, version);
     format!(
@@ -86,6 +110,7 @@ fn page(project: &Project, version: &str) -> String {
     let Project {
         name,
         binary,
+        directory,
         summary,
         notes,
         ..
@@ -110,7 +135,7 @@ Each wheel holds, unchanged, one executable attested in the GitHub release
 [{name}/v{version}]({release}).
 {platforms}
 
-The [README]({REPOSITORY}/tree/main/packages/{name})
+The [README]({REPOSITORY}/tree/main/{directory})
 gives the inputs, limits and build.
 "
     )

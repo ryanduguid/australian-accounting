@@ -129,6 +129,18 @@ extraPaths = [
     "../../packages/lodgment-calendar",
 ]
 
+[tool.coverage.run]
+# --cov=. measures the package and the 2 release checks. The rest need a corpus,
+# an installed release or a browser, or are examples and evaluations.
+omit = [
+    "tests/*",
+    "examples/*",
+    "evaluation/*",
+    "scripts/check_corpus_setup.py",
+    "scripts/check_installed_worksheets.py",
+    "scripts/render_demo_image.py",
+]
+
 [tool.coverage.report]
 # CI fails the test job below complete line and branch coverage.
 fail_under = 100

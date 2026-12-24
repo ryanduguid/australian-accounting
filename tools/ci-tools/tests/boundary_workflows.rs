@@ -16,10 +16,7 @@ use common::workflow;
 use regex::Regex;
 
 /// Each Python release caller and the directory it releases.
-const RELEASE_CALLERS: [(&str, &str); 2] = [
-    ("aus-accounting-mcp", "apps/aus-accounting-mcp"),
-    ("lodgment-calendar", "packages/lodgment-calendar"),
-];
+const RELEASE_CALLERS: [(&str, &str); 1] = [("lodgment-calendar", "packages/lodgment-calendar")];
 /// The Python engine each ci-package.yml call names, and its import package.
 const PYTHON_ENGINES: [(&str, &str); 1] = [("lodgment-calendar", "lodgmentcalendar")];
 

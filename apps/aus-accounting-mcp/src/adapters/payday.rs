@@ -36,6 +36,8 @@ const RETURNED: &str = "aus-accounting-mcp: returned contributions were not asse
 /// A caller that knows of a return gets a refusal rather than a review that reads the
 /// receipt as kept, as the Python server does until the MCP passes returns through.
 const RETURNED_REFUSAL: &str = "the fund returned some or all of this contribution, and the payday-super-checker this server links cannot assess that, so it would read the receipt as kept. Review the row with the native payday-super-check command, using its returned_by_fund column and --events file, or remove the row once the fund's records settle it.";
+/// How the checker's hint about a first contribution to a fund begins.
+const FIRST_TO_FUND: &str = "this assumes the contribution is not the first to this fund.";
 static NUMERIC: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^(\d{1,2})[/-](\d{1,2})[/-]\d{2,4}").unwrap());
 
@@ -283,14 +285,118 @@ fn contribution_lines(single: bool, input: &Value) -> Result<Vec<ContribLine>, S
         .collect()
 }
 
+/// Whether the due date is open but the row is late or unpaid on every reading of it.
+fn exposed_on_every_reading(result: &Assessed) -> bool {
+    result.deadline.possible_dues.len() > 1
+        && matches!(&result.horizon_verdicts, Some((worse, better))
+            if worse == better && assess::EXPOSED.contains(&worse.as_str()))
+}
+
+/// The text and due date of the checker's first-contribution hint, if it gives one.
+fn dated_hint(result: &Assessed) -> Option<(&str, &str)> {
+    let mut caveats = result.caveats.iter();
+    let hint = caveats.find(|c| c.starts_with(FIRST_TO_FUND))?;
+    hint.strip_suffix(')')?.rsplit_once("(due ")
+}
+
+/// The checker's first-contribution hint for row `at`, dated across `readings`.
+///
+/// The checker gives it only with a settled verdict, so it comes from the readings.
+/// The last reading, which holds every unresolved day, decides whether there is one.
+fn first_contribution_hint(
+    at: usize,
+    readings: &[Vec<Assessed>],
+    calendar: &calendar::BusinessCalendar,
+) -> Option<String> {
+    dated_hint(&readings.last()?[at])?;
+    let hints: Vec<(&str, &str)> = readings
+        .iter()
+        .filter_map(|reading| dated_hint(&reading[at]))
+        .collect();
+    // ISO dates, so the text order is the date order.
+    let first = hints.iter().map(|(_, due)| *due).min()?;
+    let (text, last) = *hints.iter().max_by_key(|(_, due)| *due)?;
+    let mut hint = if first == last {
+        format!("{text}(due {last})")
+    } else {
+        format!("{text}(due {first} to {last}, unresolved holiday window)")
+    };
+    if hints.len() < readings.len() {
+        let paid = readings[0][at].line.qe_day;
+        let days = calendar.unresolved_in_range(paid, required_date(last, "due").ok()?);
+        let days: Vec<String> = days.iter().map(|d| d.day.isoformat()).collect();
+        let days = days.join(" or ");
+        hint += &format!(" (this depends on whether {days} is a public holiday)");
+    }
+    Some(hint)
+}
+
+/// Where the checker dated its first-contribution hint across an unresolved holiday.
+fn open_hint(result: &Assessed) -> Option<usize> {
+    let mut caveats = result.caveats.iter();
+    caveats.position(|c| c.starts_with(FIRST_TO_FUND) && c.ends_with("unresolved holiday window)"))
+}
+
+/// Says when an open due date leaves the verdict no doubt, with the checker's hint, and
+/// names the holidays that a hint already given turns on.
+fn note_every_reading(
+    results: &mut [Assessed],
+    lines: &[ContribLine],
+    calendar: &calendar::BusinessCalendar,
+    gic: &rates::GicTable,
+    as_at: Date,
+) -> Result<(), String> {
+    if !results
+        .iter()
+        .any(|result| exposed_on_every_reading(result) || open_hint(result).is_some())
+    {
+        return Ok(());
+    }
+    // One reading for each way of settling the unresolved days, of which the calendar
+    // holds few enough to try them all.
+    let mut settled: Vec<Vec<&calendar::UnresolvedDay>> = vec![vec![]];
+    for day in calendar.unresolved_days() {
+        for mut held in settled.clone() {
+            held.push(day);
+            settled.push(held);
+        }
+    }
+    let mut readings = Vec::new();
+    for held in &settled {
+        let (known, options) = (calendar.settled(held), assess::Options::default());
+        let reading = assess::assess(lines.to_vec(), &known, gic, as_at, options);
+        readings.push(reading.map_err(failure)?);
+    }
+    for (at, result) in results.iter_mut().enumerate() {
+        if let Some(given) = open_hint(result) {
+            let hint = first_contribution_hint(at, &readings, calendar);
+            result.caveats.splice(given..=given, hint);
+        }
+        if !exposed_on_every_reading(result) {
+            continue;
+        }
+        result
+            .caveats
+            .extend(first_contribution_hint(at, &readings, calendar));
+        let verdict = &readings[0][at].verdict;
+        result.caveats.push(format!(
+            "on the facts supplied this row is {verdict} on every reading; only the due date, \
+             days late and charge are open"
+        ));
+    }
+    Ok(())
+}
+
 fn assessed(
     lines: Vec<ContribLine>,
     calendar: &calendar::BusinessCalendar,
     gic: &rates::GicTable,
     as_at: Date,
 ) -> Result<Vec<Assessed>, String> {
+    let options = assess::Options::default();
     let mut results =
-        assess::assess(lines, calendar, gic, as_at, assess::Options::default()).map_err(failure)?;
+        assess::assess(lines.clone(), calendar, gic, as_at, options).map_err(failure)?;
+    note_every_reading(&mut results, &lines, calendar, gic, as_at)?;
     // On the engine's results, so report.csv carries the caveat in the row and
     // the pack's hashes bind the report as returned.
     for result in &mut results {

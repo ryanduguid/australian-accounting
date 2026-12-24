@@ -1,16 +1,20 @@
 name: Release aus-accounting-mcp
 
-# Component release for apps/aus-accounting-mcp. The namespaced tag
-# aus-accounting-mcp/vX.Y.Z selects exactly this component: the reusable
-# release-policy workflow binds the tag, the component directory, the
-# distribution identity, the RELEASE_NOTES.md header, the lockfile and the
-# main commit before it builds, attests and publishes the GitHub release.
-# The pypi job then publishes the exact attested distribution through this
-# component's own trusted publisher and environment.
+# Binary release for apps/aus-accounting-mcp. The namespaced tag
+# aus-accounting-mcp/vX.Y.Z selects exactly this crate: the reusable
+# release-policy workflow binds the tag, the crate directory, VERSION, the
+# literal Cargo.toml version, the RELEASE_NOTES.md header, Cargo.lock and the
+# main commit before it builds the Linux, macOS and Windows executables,
+# attests them and publishes the immutable GitHub release. The wheels, trial
+# and pypi jobs run for 1 tag only, the final PyPI release: they wrap the 6
+# attested executables, byte for byte, in wheels, start those through uvx and
+# publish them through PyPI's trusted publisher. Later tags skip all 3. A dry
+# run publishes nothing: it wraps and starts the executables that it built.
 
 on:
   push:
     tags: ["aus-accounting-mcp/v*"]
+  workflow_dispatch: # A dry run, which publishes nothing.
 
 permissions:
   contents: read
@@ -19,21 +23,98 @@ concurrency:
   group: release-aus-accounting-mcp-${{ github.ref }}
   cancel-in-progress: false
 
-# CI follows Python 3.14 maintenance releases; local development pins the patch.
-env:
-  UV_PYTHON: "3.14"
-
 jobs:
-  # CI and the release policy run the MCP inside the workspace, which redirects
-  # every engine to its checked-out source, so neither runs the engines this
-  # wheel pins. Install the wheel alone, outside the workspace, so the pins
-  # resolve from PyPI, and require its demo to match the checked quick proof.
-  published-pins:
-    name: demo against the PyPI pins
+  release:
+    permissions:
+      actions: read # Read main's runs for the release commit's required checks.
+      attestations: write # Record provenance and SBOM attestations for release assets.
+      contents: write # Create the draft release, upload assets and publish it.
+      id-token: write # Obtain the OIDC identity required to sign attestations.
+    uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@3c9de7be918bc9a37b90a9c2a16d028c4402bacf
+    with:
+      artifact-stem: aus-accounting-mcp
+      dry-run: ${{ github.event_name == 'workflow_dispatch' }}
+      required-checks: |
+        .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
+        .github/workflows/ci.yml: rust aus-accounting-mcp / check (ubuntu-latest)
+        .github/workflows/ci.yml: rust aus-accounting-mcp / check (windows-latest)
+        .github/workflows/ci.yml: rust aus-accounting-mcp / check (macos-latest)
+        .github/workflows/ci.yml: rust aus-accounting-mcp / dependency-audit
+        .github/workflows/boundaries.yml: boundaries
+        .github/workflows/boundaries.yml: ci-tools
+        .github/workflows/codeql.yml: Analyze Rust
+        .github/workflows/codeql.yml: codeql-gates
+        .github/workflows/ci.yml: tests-gates
+        .github/workflows/boundaries.yml: boundaries-gates
+        .github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates
+        .github/workflows/joined-fixtures.yml: public-fixtures-gates
+      source-directory: apps/aus-accounting-mcp
+      tag-prefix: aus-accounting-mcp
+
+  wheels:
+    name: build the PyPI wheels
+    needs: release
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/tags/aus-accounting-mcp/v1.0.0' # The final PyPI release.
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      sums: ${{ steps.digests.outputs.sums }}
     permissions:
-      attestations: read # Verify the calculators release's attestations.
+      actions: read # Download the archives a dry run built.
+      attestations: read # Verify the release assets' attestations.
+      contents: read # Download the published release assets.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the wheel command
+        working-directory: tools/ci-tools
+        run: |
+          rustup toolchain install
+          cargo build --locked --release --quiet
+
+      - name: Wrap the release executables in wheels
+        env:
+          DRY_RUN_ID: ${{ github.event_name == 'workflow_dispatch' && github.run_id || '' }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash apps/aus-accounting-mcp/scripts/fetch_release_archives.sh "$RUNNER_TEMP/assets"
+          mkdir dist
+          for archive in "$RUNNER_TEMP"/assets/aus-accounting-mcp-*; do
+            tools/ci-tools/target/release/ci-tools release-wheel \
+              "$archive" "$RUNNER_TEMP/assets/SHA256SUMS" dist
+          done
+
+      - name: Record the wheels' digests for the later jobs
+        id: digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          [[ "$(find . -name '*.whl' | wc -l)" -eq 6 ]]
+          { echo "sums<<SUMS"; sha256sum -- *.whl; echo SUMS; } >> "$GITHUB_OUTPUT"
+          { echo '```text'; wc -c -- *.whl; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pypi-wheels
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  trial:
+    name: start the wheel through uvx (${{ matrix.os }})
+    needs: wheels
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,194 +123,63 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
-      - name: Require README install pins to match the release candidate
-        working-directory: apps/aus-accounting-mcp
-        shell: bash
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-
-          from scripts.registry_preflight import PreflightError, project_metadata, readme_pins
-
-          try:
-              name, version = project_metadata(Path("pyproject.toml").read_text(encoding="utf-8"))
-              readme_pins(Path("README.md").read_text(encoding="utf-8"), name, version)
-          except PreflightError as error:
-              raise SystemExit(str(error)) from None
-          PY
-      - name: Install the locked toolchain
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.5"
+          version: "0.14.0"
           enable-cache: false
-      - name: build the wheel into a fresh environment
-        shell: bash
-        run: |
-          set -euo pipefail
-          uv build --wheel --out-dir "$RUNNER_TEMP/dist" apps/aus-accounting-mcp
-          uv venv --python 3.14 "$RUNNER_TEMP/pins"
-      # The pins resolve from PyPI on purpose, to test what users install, so this
-      # step has no lock; it takes wheels only, so no install runs a build script.
-      - name: install the wheel and its published pins
-        shell: bash
-        working-directory: ${{ runner.temp }}
-        run: uv pip install --python pins/bin/python --only-binary ':all:' dist/*.whl  # NOSONAR: resolves the published pins from PyPI on purpose, from wheels only
-      - name: diff its demo against docs/quick-proof.txt
-        shell: bash
-        working-directory: ${{ runner.temp }}
-        run: |
-          set -euo pipefail
-          pins/bin/aus-accounting-mcp-demo > demo.txt
-          diff -u "$GITHUB_WORKSPACE/apps/aus-accounting-mcp/docs/quick-proof.txt" demo.txt
-
-      # The install above takes the calculators from PyPI. Take the release the
-      # adapter names from GitHub instead, verified with the pins release-policy's
-      # binary consumer guide names and the signer the adapter records, before
-      # anything runs it.
-      - name: download and verify the pinned calculators executable
-        shell: bash
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pypi-wheels
+          path: dist
+      - name: Complete one worksheet with the README's server command
+        working-directory: .github/ci
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          adapter=apps/aus-accounting-mcp/aus_accounting_mcp/adapters/tax.py
-          version="$(sed -n 's/^CALCULATORS_VERSION = "\(.*\)"$/\1/p' "$adapter")"
-          policy="$(sed -n 's/^CALCULATORS_SIGNER = "\([0-9a-f]\{40\}\)"$/\1/p' "$adapter")"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$policy" =~ ^[0-9a-f]{40}$ ]]
-          tag="australian-tax-calculators/v$version"
-          asset="australian-tax-calculators-$version-x86_64-unknown-linux-musl.tar.gz"
-          commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)"
-          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
-          mkdir "$RUNNER_TEMP/calculators"
-          cd "$RUNNER_TEMP/calculators"
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --pattern "$asset"
-          pins=(--repo "$GITHUB_REPOSITORY" --source-ref "refs/tags/$tag" --source-digest "$commit"
-                --signer-workflow ryanduguid/release-policy/.github/workflows/release-binary.yml
-                --signer-digest "$policy")
-          gh attestation verify SHA256SUMS "${pins[@]}"
-          sha256sum --check --ignore-missing --strict SHA256SUMS
-          gh attestation verify "$asset" "${pins[@]}"
-          tar -xzf "$asset" australian-tax-calculators
-
-      - name: Exercise all worksheets and a reviewed rate from the installed wheel
-        shell: bash
-        working-directory: ${{ runner.temp }}
-        env:
-          AUS_TAX_CALCULATORS_BIN: ${{ runner.temp }}/calculators/australian-tax-calculators
-        run: pins/bin/python -I "$GITHUB_WORKSPACE/apps/aus-accounting-mcp/scripts/check_installed_worksheets.py"
-
-      # In the checkout, pyright's extraPaths resolve the engines to workspace
-      # source. A copy outside it type-checks against the locked PyPI pins instead.
-      - name: type-check the app against the published pins
-        shell: bash
-        run: |
-          set -euo pipefail
-          cp -R apps/aus-accounting-mcp "$RUNNER_TEMP/standalone"
-          cd "$RUNNER_TEMP/standalone"
-          uv run --locked --extra dev --no-build pyright aus_accounting_mcp
-
-  release:
-    needs: published-pins
-    permissions:
-      actions: read # Inspect and download only the exact bound release candidate.
-      attestations: write # Record provenance and SBOM attestations for release assets.
-      contents: write # Create the draft release, upload assets and publish it.
-      id-token: write # Obtain the OIDC identity required to sign attestations.
-    uses: ryanduguid/release-policy/.github/workflows/release-python.yml@3c9de7be918bc9a37b90a9c2a16d028c4402bacf
-    with:
-      required-checks: |
-        .github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner
-        .github/workflows/ci.yml: dependency-audit
-        .github/workflows/ci.yml: lint
-        .github/workflows/ci.yml: test (ubuntu-latest, 3.14)
-        .github/workflows/ci.yml: test (windows-latest, 3.14)
-        .github/workflows/boundaries.yml: boundaries
-        .github/workflows/boundaries.yml: ci-tools
-        .github/workflows/codeql.yml: Analyze Python
-        .github/workflows/codeql.yml: codeql-gates
-        .github/workflows/ci.yml: tests-gates
-        .github/workflows/boundaries.yml: boundaries-gates
-        .github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates
-        .github/workflows/joined-fixtures.yml: public-fixtures-gates
-      source-directory: apps/aus-accounting-mcp
-      tag-prefix: aus-accounting-mcp
-      upload-dist-artifact: true
+          SERVER_WHEELS: ${{ github.workspace }}/dist
+        run: python test_server_command.py -v
 
   pypi:
-    name: publish to PyPI
-    needs: release
+    name: publish the wheels to PyPI
+    needs: [wheels, trial]
+    if: github.event_name == 'push' && github.ref == 'refs/tags/aus-accounting-mcp/v1.0.0' # The final PyPI release.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
       name: pypi-aus-accounting-mcp
       url: https://pypi.org/p/aus-accounting-mcp
     permissions:
-      actions: read # Inspect the exact artefact.
-      attestations: read # Read the package attestations.
-      contents: read # Read the pinned policy.
       id-token: write # Mint the OIDC token PyPI Trusted Publishing verifies.
     steps:
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          python-version: "3.14"
-      - name: Check out the policy that built the candidate
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ryanduguid/release-policy
-          ref: ${{ needs.release.outputs.policy-sha }}
-          path: policy
-          persist-credentials: false
+          name: pypi-wheels
+          path: dist
 
-      - name: Verify artefact identity
+      - name: Check the download holds exactly the wheels built
         env:
-          GH_TOKEN: ${{ github.token }}
-          DIST_ID: ${{ needs.release.outputs.dist-id }}
-          DIST_DIGEST: ${{ needs.release.outputs.dist-digest }}
-          STEM: ${{ needs.release.outputs.stem }}
-          VERSION: ${{ needs.release.outputs.version }}
+          SUMS: ${{ needs.wheels.outputs.sums }}
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$DIST_ID" =~ ^[1-9][0-9]*$ ]]
-          [[ "$DIST_DIGEST" =~ ^[0-9a-f]{64}$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$DIST_ID" > artifact.json
-          jq -e --argjson id "$DIST_ID" --arg digest "sha256:$DIST_DIGEST" \
-            --arg name "dist-$STEM-$VERSION" --argjson run "$GITHUB_RUN_ID" \
-            --arg sha "$GITHUB_SHA" \
-            '.id == $id and .digest == $digest and .name == $name
-             and .expired == false and .workflow_run.id == $run
-             and .workflow_run.head_sha == $sha' artifact.json >/dev/null
-
-      - name: Download the bound distribution
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          artifact-ids: ${{ needs.release.outputs.dist-id }}
-          path: candidate
-
-      - name: Verify candidate bytes and publication attestations
-        env:
-          GH_TOKEN: ${{ github.token }}
-          POLICY_SHA: ${{ needs.release.outputs.policy-sha }}
-          STEM: ${{ needs.release.outputs.stem }}
-          VERSION: ${{ needs.release.outputs.version }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          . policy/scripts/gates.sh
-          RELEASE_POLICY="$(release_policy_bin)"
-          "$RELEASE_POLICY" python-release verify-candidate \
-            --directory candidate --stem "$STEM" --version "$VERSION" \
-            --tag "$GITHUB_REF_NAME" --repository "$GITHUB_REPOSITORY" \
-            --commit "$GITHUB_SHA" --policy-sha "$POLICY_SHA" \
-            --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
-          mkdir dist
-          for file in "candidate/$STEM-$VERSION-py3-none-any.whl" "candidate/$STEM-$VERSION.tar.gz"; do
-            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" \
-              --source-digest "$GITHUB_SHA" --source-ref "$GITHUB_REF" \
-              --signer-workflow ryanduguid/release-policy/.github/workflows/release-python.yml \
-              --signer-digest "$POLICY_SHA"
-            cp "$file" dist/
-          done
+          cd dist
+          line='^[0-9a-f]{64}  aus_accounting_mcp-[0-9A-Za-z_.-]+\.whl$'
+          [[ "$(sort -u <<< "$SUMS" | grep -cE "$line")" -eq 6 && "$(find . -mindepth 1 | wc -l)" -eq 6 ]]
+          sha256sum --check --strict <<< "$SUMS"
 
       - name: Publish to PyPI via trusted publishing
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+      - name: Read the published wheels back from PyPI
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#aus-accounting-mcp/v}"
+          (cd dist && sha256sum -- *.whl) | sort > built
+          for _ in $(seq 30); do
+            if curl -fsS "https://pypi.org/pypi/aus-accounting-mcp/$version/json" -o pypi.json \
+              && jq -r '.urls[] | "\(.digests.sha256)  \(.filename)"' pypi.json | sort | diff built -; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "PyPI does not list exactly the built wheels for $version" >&2
+          exit 1

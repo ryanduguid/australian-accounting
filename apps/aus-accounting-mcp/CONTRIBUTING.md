@@ -75,35 +75,44 @@ demo output changes, then run the supplementary demo and media checks in `AGENTS
 
 ## Release handoff
 
-Do not publish from a contribution branch. In the release commit, set every README install
-pin and the release link beside the first one to the new version. The README is also the PyPI description. The release workflow checks the
-install pins before building the wheel.
-After the CI gates and relevant supplementary checks pass, hand the reviewed
-commit to the existing release workflow. A version tag
-creates the attested GitHub release, and the same workflow's **Publish to PyPI** job then
-publishes that exact distribution through the `pypi-aus-accounting-mcp` environment. Verify
-the published package, then dispatch **Publish to MCP Registry** from `main` for the exact
-version in `server.json`. That workflow refuses any other ref, and its unprivileged
-`preflight` job runs `scripts/registry_preflight.py` first: `server.json` must name this
-package at the version in `pyproject.toml`, PyPI must hold that exact version as one wheel
-and one source distribution whose README carries the `mcp-name` marker, and PyPI's
-provenance for both files must name `release-aus-accounting-mcp.yml` and the
-`pypi-aus-accounting-mcp` environment. Only then does the `publish` job, through the
-`mcp-registry` environment, publish the byte-identical `server.json` the preflight
-verified. The environment's required reviewer and `main`-only deployment branch rule are
-repository settings; the workflow cannot prove they are configured, so check them before
-relying on the approval boundary. Run the preflight locally with
-`uv run --locked python scripts/registry_preflight.py`; it makes public reads only.
+Do not publish from a contribution branch. The release commit sets one version in
+`VERSION`, `Cargo.toml`, `Cargo.lock`, `CITATION.cff`, `compatibility.json`, both
+`server.json` files, `mcpb/manifest.json`, the first `RELEASE_NOTES.md` heading and every
+README, `docs/` and `clients/` install command. The tests refuse a mismatch. The Python
+server keeps its own version in `pyproject.toml` and is not released again.
 
-The release commit also sets the version in `mcpb/manifest.json` and in
-`mcpb/pyproject.toml`, both its own version and its `aus-accounting-mcp==` pin;
-`tests/test_mcpb_bundle.py` refuses a mismatch. Once PyPI holds the release, push
-`aus-accounting-mcp-bundle/vX.Y.Z` on the same commit as `aus-accounting-mcp/vX.Y.Z`.
-The **Bundle aus-accounting-mcp** workflow refuses any other commit, packs the Claude
-Desktop bundle, starts it against the PyPI release and publishes it as its own release.
+The release workflow, `release-aus-accounting-mcp.yml`, builds and tests the executable for
+6 targets. Rehearse the release in this order, once the commit is `main`'s head:
+
+1. Start the release workflow by hand. This dry run publishes nothing. It wraps its
+   executables in wheels and starts them through `uvx` on Linux, Windows and macOS, with and
+   without the `--with` option that earlier versions needed.
+2. Start **Bundle aus-accounting-mcp** by hand with that run's ID. It packs the Claude
+   Desktop bundle from the same executables and starts it on all 3 systems.
+3. Open that bundle in Claude Desktop on Windows and on macOS.
+
+To release, push each tag after the previous step succeeds:
+
+1. `aus-accounting-mcp/vX.Y.Z` creates the attested GitHub release. For 1.0.0 only, the
+   **Publish to PyPI** step then publishes the wheels through the
+   `pypi-aus-accounting-mcp` environment. It is the last PyPI release.
+2. `aus-accounting-mcp-bundle-vX.Y.Z`, on the same commit, publishes the bundle as its own
+   release. The workflow refuses any other commit. This tag has no slash, because the MCP
+   Registry refuses a release URL whose tag has one.
+3. Dispatch **Publish to MCP Registry** from `main`. Its unprivileged `preflight` job runs
+   `scripts/registry_preflight.py`: `server.json` and the README must name `VERSION`, and
+   both GitHub releases must be published. It reads the bundle's SHA-256 from the release,
+   downloads the bundle, and verifies that digest and the attestation. The `publish` job then
+   adds the digest to the reviewed `server.json` and publishes it through the `mcp-registry`
+   environment.
+
+The environment's required reviewer and `main`-only deployment branch rule are repository
+settings; the workflow cannot prove they are configured, so check them before relying on
+the approval boundary. Run the preflight locally with
+`python scripts/registry_preflight.py`; it makes public reads only.
 
 After publication, the read-only `readback` job requires one exact-name active latest
-Registry entry matching the package, version, repository and stdio transport, and the
-published stable GitHub release. Its summary links to the exact Registry record. If a
-public read fails after publication, rerun the failed job. To verify locally from the
-published version's source, run `python scripts/registry_preflight.py --readback`.
+Registry entry matching the bundle, its SHA-256, the version, repository and stdio
+transport. Its summary links to the exact Registry record. If a public read fails after
+publication, rerun the failed job. To verify locally from the published version's source,
+run `python scripts/registry_preflight.py --readback`.

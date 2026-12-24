@@ -3,9 +3,8 @@ name: Weekly release rehearsal
 # Starts the dry run of each release workflow below on main, one at a time, and
 # fails with a list of those that did not pass. A dry run builds, tests, attests
 # and verifies, but creates no tag or release and uploads to no registry.
-# aus-accounting-mcp is absent because Release Policy's Python release has no dry
-# run. The connector and npm releases are absent because their required checks run
-# only on pushes that change them; their own workflows build and test both weekly.
+# The connector and npm releases are absent because their required checks run only
+# on pushes that change them; their own workflows build and test both weekly.
 # GitHub tells whoever last changed the schedule when a scheduled run fails.
 
 on:
@@ -35,6 +34,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           WORKFLOWS: |
             release-ato-benchmark-compare.yml
+            release-aus-accounting-mcp.yml
             release-australian-tax-calculators.yml
             release-div7a-loan-review.yml
             release-gst-review.yml

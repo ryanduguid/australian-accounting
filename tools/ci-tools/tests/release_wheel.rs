@@ -300,8 +300,11 @@ fn wheel_files(wheel: &[u8]) -> Vec<(String, Vec<u8>)> {
     files
 }
 
-/// Each project and its command.
-const PROJECTS: [(&str, &str); 1] = [("australian-tax-calculators", "australian-tax-calculators")];
+/// Each project, which is also its command, and the folder that holds its own.
+const PROJECTS: [(&str, &str); 2] = [
+    ("australian-tax-calculators", "packages"),
+    ("aus-accounting-mcp", "apps"),
+];
 /// Each project archived on PyPI, its final version there and its last Python one.
 const ARCHIVED: [(&str, &str, &str); 8] = [
     ("payday-super-checker", "1.0.2", "0.2.3"),
@@ -330,7 +333,8 @@ const TARGETS: [(&str, &str); 6] = [
 
 #[test]
 fn wraps_each_projects_executable_for_each_target() {
-    for (project, command) in PROJECTS {
+    for (project, parent) in PROJECTS {
+        let command = project;
         let mut pages = Vec::new();
         for (target, tags) in TARGETS {
             let (suffix, archive) = if target.ends_with(".zip") {
@@ -359,20 +363,20 @@ fn wraps_each_projects_executable_for_each_target() {
         }
         // PyPI shows the first uploaded wheel's page for the whole release.
         assert!(pages.iter().all(|page| page == &pages[0]), "{project}");
-        page_says_what_it_installs(&pages[0], project, command);
+        page_says_what_it_installs(&pages[0], project, parent);
     }
 }
 
-fn page_says_what_it_installs(page: &str, project: &str, command: &str) {
+fn page_says_what_it_installs(page: &str, project: &str, parent: &str) {
     let manifest: toml::Table =
-        toml::from_str(&common::read(&format!("packages/{project}/Cargo.toml"))).unwrap();
+        toml::from_str(&common::read(&format!("{parent}/{project}/Cargo.toml"))).unwrap();
     let summary = manifest["package"]["description"].as_str().unwrap();
     for line in [
         format!("Name: {project}\nVersion: 1.2.3\nSummary: {summary}\n"),
         "contains the Rust program, not Python code".into(),
-        format!("installs one command,\n`{command}`. Install it"),
+        format!("installs one command,\n`{project}`. Install it"),
         format!(
-            "\npip install {project}==1.2.3\nuvx --from {project}==1.2.3 {command} --version\n"
+            "\npip install {project}==1.2.3\nuvx --from {project}==1.2.3 {project} --version\n"
         ),
         "wheels for Windows, macOS (10.12 or".into(),
         "Keep the `==1.2.3`: on any other platform, or\nwith a 32-bit Python".into(),

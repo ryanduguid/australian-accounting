@@ -2,9 +2,9 @@
   "manifest_version": "0.4",
   "name": "aus-accounting-mcp",
   "display_name": "Aus Accounting MCP",
-  "version": "0.17.2",
+  "version": "1.0.0",
   "description": "Reviews, 181 bounded tax and super worksheets, cited retrieval from your local Markdown. Not advice.",
-  "long_description": "Australian accounting tools that run on your machine: ATO small business benchmarks, Payday Super and Division 7A reviews, 181 bounded tax and super worksheets, GST and BAS checks, lodgment due dates, reviewed ATO rates and cited search of folders you choose. The server makes no network calls once installed, but Claude still sends tool arguments and results to its model provider, so use fabricated data.\n\nThe bundle includes the pinned australian-tax-calculators executable for x86-64 Linux and Windows. On other platforms, build the matching calculators from source as described in the server release notes and make them available to Claude Desktop. Without a usable calculator, the tax worksheets give an install message and the other tools work.\n\nNot tax, legal or financial advice. Results need human review before consequential accounting action. See the [disclaimer](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/DISCLAIMER.md).",
+  "long_description": "Australian accounting tools that run on your machine: ATO small business benchmarks, Payday Super and Division 7A reviews, 181 bounded tax and super worksheets, GST and BAS checks, lodgment due dates, reviewed ATO rates and cited search of folders you choose. The server makes no network calls, but Claude still sends tool arguments and results to its model provider, so use fabricated data.\n\nThe bundle holds the server's own executable for x86-64 Windows, x86-64 Linux and macOS on Intel or Apple silicon. It needs no Python and downloads nothing.\n\nNot tax, legal or financial advice. Results need human review before consequential accounting action. See the [disclaimer](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/DISCLAIMER.md).",
   "author": {
     "name": "Ryan Duguid",
     "url": "https://github.com/ryanduguid"
@@ -17,15 +17,19 @@
   "documentation": "https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/docs/REFERENCE.md",
   "support": "https://github.com/ryanduguid/australian-accounting/issues",
   "server": {
-    "type": "uv",
-    "entry_point": "src/server.py",
+    "type": "binary",
+    "entry_point": "server/linux/aus-accounting-mcp",
     "mcp_config": {
-      "command": "uv",
-      "args": ["run", "--directory", "${__dirname}", "src/server.py"],
+      "command": "${__dirname}/server/linux/aus-accounting-mcp",
+      "args": [],
       "env": {
         "AUS_ACCOUNTING_LIBRARY_ROOT": "${user_config.library_root}",
         "AUS_ACCOUNTING_CORPUS_ROOT": "${user_config.corpus_root}",
         "AUS_ACCOUNTING_RULINGS_ROOT": "${user_config.rulings_root}"
+      },
+      "platform_overrides": {
+        "win32": { "command": "${__dirname}/server/win32/aus-accounting-mcp.exe" },
+        "darwin": { "command": "${__dirname}/server/darwin/aus-accounting-mcp" }
       }
     }
   },
@@ -58,12 +62,16 @@
     { "name": "search_ato_rulings", "description": "Find paragraphs in the configured local ATO rulings corpus." },
     { "name": "read_ato_ruling", "description": "Read one cited ruling paragraph." },
     { "name": "generate_synthetic_sbr_fixture", "description": "Generate fabricated CTR/BAS test data." },
+    { "name": "calculate_business_days", "description": "Add or count Australian business days, and list the holidays used." },
+    { "name": "calculate_part_ivc_objection_deadline", "description": "Work out the ordinary Part IVC objection deadline for an income tax assessment." },
+    { "name": "get_bas_preparation_checklist", "description": "Prepare a checklist for one 2026-27 BAS." },
+    { "name": "score_pcg_2021_4_risk", "description": "Score a practitioner's profit allocation risk zone under PCG 2021/4." },
     { "name": "get_data_freshness", "description": "Report each bundled dataset's recorded periods, engine version and source dates." }
   ],
   "keywords": ["australia", "accounting", "tax", "ato", "gst", "bas", "superannuation", "division 7a"],
   "license": "AGPL-3.0-or-later",
   "compatibility": {
-    "runtimes": { "python": ">=3.14" }
+    "platforms": ["darwin", "win32", "linux"]
   },
   "user_config": {
     "library_root": {

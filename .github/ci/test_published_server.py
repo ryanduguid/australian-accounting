@@ -105,14 +105,6 @@ WORDING = (
      r"\1The experimental SG-charge range across LATE and UNPAID rows is **not assessed**: no such "
      r"row carries an estimate. See those rows' notes in the source report.",
      "a pack with no estimated row says so instead of showing $0.00"),
-    # Before the next entry removes the note that shows the row is late on every reading.
-    (PAYDAY, r" \\*\| this assumes the contribution is not the first to this fund\. If it is the "
-             r"first [^|]*?, unresolved holiday window\)(?= \\*\| on the facts supplied this row "
-             r"is (LATE|UNPAID) on every reading)", "",
-     "a hint the native server leaves off an unsettled row that is late on every reading"),
-    (PAYDAY, r" \\*\| on the facts supplied this row is (LATE|UNPAID) on every reading; only the "
-             r"due date, days late and charge are open", "",
-     "a note only the published server adds; both give the verdict UNKNOWN"),
 )
 
 Call = tuple[str, dict[str, Any]]

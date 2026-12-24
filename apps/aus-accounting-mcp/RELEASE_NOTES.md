@@ -1,3 +1,122 @@
+# v1.0.0
+
+The server is now 1 native executable for Windows, macOS and Linux, on x86-64 and ARM64.
+It holds the 181 tax and super worksheets on every platform and needs no Python
+packages. Figures, verdicts, dates and refusals match 0.17.2 run with the same
+calculators, apart from the changes below.
+
+## If your configuration names a version
+
+A pinned `uvx` command keeps running the version it names. To move to this release, change
+your client's command to:
+
+```sh
+uvx aus-accounting-mcp@1.0.0
+```
+
+- Remove `--with australian-tax-calculators`, if you added it. The command also works with
+  it, but the option does nothing.
+- Remove `AUS_TAX_CALCULATORS_BIN` and `AUS_TAX_CALCULATORS_SHA256`. The server does not
+  read them.
+- `import aus_accounting_mcp` and the `aus-accounting-mcp-demo` command are not in this
+  release. Pin `aus-accounting-mcp==0.17.2` if you need either.
+
+This is the last release on PyPI. Later releases are on GitHub. The
+[README](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/README.md#install)
+gives 3 ways to install: `uvx`, the Claude Desktop bundle, and an installer that verifies
+the release and needs neither uv nor Python.
+
+## Added
+
+- `get_bas_preparation_checklist` prepares one monthly or quarterly 2026-27
+  BAS for a GST-registered business. It accepts the calendar engine's
+  `bas-checklist` request. The response carries preparation steps, labels,
+  records, due dates, citations and the date the checklist sources were read.
+  Missing date facts can produce `UNKNOWN`. The caller supplies the basis,
+  reporting method and obligations. This tool does not determine amounts,
+  lodge a statement or make a payment. Read `sources_read` and each item's
+  citation for checklist source dates.
+
+- `calculate_business_days` adds or counts Australian business days over the
+  half-open interval `(start_date, end_date]` (`start_date` excluded, `end_date`
+  included) using `payday-super-checker`'s verified public-holiday calendar.
+  `all_australia_payday_super` applies the SGAA 1992 s 6(1) national definition
+  (excluding weekends and any state-wide or territory-wide public holiday);
+  `single_jurisdiction` filters to state-wide or territory-wide holidays for one
+  jurisdiction (`ACT`, `NSW`, `NT`, `QLD`, `SA`, `TAS`, `VIC`, `WA`; regional
+  show days excluded). Dates outside the verified holiday coverage window and
+  unresolved s 6(1) holidays are refused rather than approximated.
+
+- `calculate_part_ivc_objection_deadline` calculates the ordinary statutory
+  Part IVC objection deadline for an original or amended income tax assessment
+  under TAA 1953 s 14ZW(1)(aa), (1B) and (1BA) with TAA 1953 Schedule 1
+  s 388-52 (ITAA 1997 s 995-1) and Acts Interpretation Act 1901 ss 2G and
+  36(2) nationwide weekend and state/territory public-holiday rollover within
+  verified calendar coverage, delegating date arithmetic to
+  `australian-tax-calculators`'s `objection-deadline` engine.
+  `review_period_years` (and `amended_before` for amended assessments under
+  s 14ZW(1C)) must be supplied explicitly, unsupported decision types (GST,
+  FBT, private rulings, other Part IVC decisions) are refused explicitly,
+  `notice_given_date` is never derived from an issue date, definitive
+  `OUT_OF_TIME` requires settled nationwide holiday coverage and explicit
+  `confirm_no_local_holiday_or_office_closure: true` (AIA 1901 s 36(3)), and
+  TAA 1953 s 14ZW(2) extension-of-time requests are distinguished from the
+  ordinary deadline.
+
+- `score_pcg_2021_4_risk` scores an individual professional practitioner's
+  (IPP's) profit allocation risk zone under ATO PCG 2021/4 (2022-23 to
+  2026-27), delegating Table 1 band scoring, Table 2 2-factor vs 3-factor
+  thresholds and paragraph 81 full-return handling to
+  `australian-tax-calculators`'s `pcg-2021-4` engine. `scope_confirmed`
+  (confirming all 4 non-gateway PCG 2021/4 paragraph 28 conditions, which with
+  Gateways 1 and 2 form the 6 paragraph 28 criteria: the IPP provides
+  professional services to clients of the firm or is actively involved in
+  managing the firm; the IPP is an equity holder in the firm, directly or
+  through an associated entity, with a legal or beneficial interest and
+  entitlement to share in firm profits; the firm's structure is legally
+  effective; and the income is not subject to the personal services income
+  (PSI) rules under ITAA 1997 Part 2-42, Divisions 85-86) and Gateways 1
+  (paragraphs 39-46) and 2 (paragraphs 47-59) must be supplied explicitly as
+  booleans (failing any returns
+  `OUTSIDE_FRAMEWORK` with no risk zone), paragraph 81 allows omitting Factor
+  2 when 100% of profit entitlement is returned to the IPP, omitting Factor 3
+  evaluates strictly on the 2-factor scale (never scoring Factor 3 as 0), and
+  every response states that Green zone is not a safe harbour.
+- Resources: `aus-accounting://rates` and `aus-accounting://worksheets` list the bundled
+  rate records and worksheet kinds. `aus-accounting://rates/{id}` returns 1 record and
+  `aus-accounting://worksheets/{kind}/schema` the JSON Schema of 1 kind's facts.
+- 2 prompts prepare a BAS workpaper and a Division 7A repayment schedule for approval.
+- `aus-accounting-mcp --audit-log PATH` appends the time, tool name and outcome of each
+  call to a file. It records no arguments or results.
+
+## Changed
+
+- The Claude Desktop bundle holds the executable for x86-64 Windows, x86-64 Linux and macOS
+  on Intel or Apple silicon. It no longer needs uv or Python, or downloads anything at its
+  first start.
+- The MCP Registry entry points at the bundle in place of the PyPI package.
+- The 5 search and definition tools refuse a query that looks like it holds a TFN. The
+  screen uses a check-digit pattern with no published source, so it can miss a TFN or refuse
+  another number.
+- `get_lodgment_due_dates` and `get_data_freshness` give 23 December 2026 as the date the
+  lodgment program's sources were read. It was 31 October 2026. The due dates are unchanged.
+- `counts` in a `review_gst_coding` result gains `supplier_abn_invalid`. It is always 0, as
+  the tool takes no supplier ABN.
+- An evidence pack with no estimated row says that the superannuation guarantee charge range
+  is not assessed or not shown. 0.17.2 showed $0.00 to $0.00.
+- Where the law leaves a Payday Super due date open, the verdict stays `UNKNOWN` and
+  `possible_dues` holds the same dates. The caveats no longer repeat the earliest date as
+  the safe one.
+- The tool list no longer repeats each schema's generated title. With the 4 new tools it
+  is 216,389 bytes, about 26 KB smaller than with the titles.
+- Links `australian-tax-calculators` 2.3.6, `payday-super-checker` 1.0.2,
+  `ato-benchmark-compare` 1.0.3, `div7a-loan-review` 1.0.2, `gst-review` 1.2.1 and
+  `lodgment-calendar` 1.0.3. Each result names its engine's version. If your 0.17.2 ran
+  an earlier calculators release, some worksheet amounts can change; the calculators'
+  [2.3.4](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.4)
+  and [2.3.6](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.6)
+  notes list them.
+
 # v0.17.2
 
 This release follows 0.17.0. Version 0.17.1 was not published.

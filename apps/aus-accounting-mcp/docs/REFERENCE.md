@@ -50,18 +50,18 @@ The example is fabricated, is not a lodgement or Division 7A determination, and 
 
 | Asset | Purpose | Source | Licence | Creation | SHA-256 | Refresh trigger |
 |---|---|---|---|---|---|---|
-| `docs/quick-proof.webp` | Static terminal summary of the two checked demonstration outcomes | `docs/quick-proof.txt` (SHA-256 `acb4434d8eceb79ea1675daf319fbd08213188fa2b3312a379d19899ba98d43b`), emitted by `aus-accounting-mcp-demo` | AGPL-3.0-or-later | `uv run --locked --with Pillow==13.0.0 python scripts/render_demo_image.py docs/quick-proof.txt docs/quick-proof.webp` with Pillow 13.0.0 | `50188c15de68c392a5949339f18328279d048ee8c93de66d83afb9fd1a55d525` | Regenerate when the transcript, demo output, render constants or pinned Pillow version changes |
+| `docs/quick-proof.webp` | Static terminal summary of the two checked demonstration outcomes | `docs/quick-proof.txt` (SHA-256 `acb4434d8eceb79ea1675daf319fbd08213188fa2b3312a379d19899ba98d43b`), emitted by the Python `aus-accounting-mcp-demo` | AGPL-3.0-or-later | `uv run --locked --with Pillow==13.0.0 python scripts/render_demo_image.py docs/quick-proof.txt docs/quick-proof.webp` with Pillow 13.0.0 | `50188c15de68c392a5949339f18328279d048ee8c93de66d83afb9fd1a55d525` | Regenerate when the transcript, demo output, render constants or pinned Pillow version changes |
 
 Name mapping: public name Aus Accounting MCP; repository australian-accounting; Python distribution aus-accounting-mcp; stdio MCP executable aus-accounting-mcp; demonstration executable aus-accounting-mcp-demo; MCP Registry identity io.github.ryanduguid/aus-accounting.
 
-Release and compatibility references: [CI](https://github.com/ryanduguid/australian-accounting/actions/workflows/ci.yml), [v0.17.2 release](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v0.17.2), [PyPI 0.17.2](https://pypi.org/project/aus-accounting-mcp/0.17.2/), [MCP Registry 0.17.2](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.ryanduguid%2Faus-accounting/versions/0.17.2), and [compatibility.json](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/compatibility.json). Treat a version as published only after its target resolves and matches the compatibility record. The record links each engine's maintained source and release. The runtime `law_content_date` and `source` fields stay engine-owned.
+Release and compatibility references: [CI](https://github.com/ryanduguid/australian-accounting/actions/workflows/ci.yml), [v1.0.0 release](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v1.0.0), [PyPI 1.0.0](https://pypi.org/project/aus-accounting-mcp/1.0.0/), [MCP Registry 1.0.0](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.ryanduguid%2Faus-accounting/versions/1.0.0), and [compatibility.json](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/compatibility.json). Treat a version as published only after its target resolves and matches the compatibility record. The record links each engine's maintained source and release. The runtime `law_content_date` and `source` fields stay engine-owned.
 
 ## Client setup
 
-On x86-64 Windows and Linux, the commands in this section also install the program that
-runs the tax worksheets. On macOS and ARM those worksheets refuse until you add it, as
+The commands in this section use uv.
 [Install](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/README.md#install)
-explains.
+covers the Claude Desktop bundle and an installer that needs neither uv nor Python. After
+that installer, use `aus-accounting-mcp` as the command, with no arguments.
 
 **Standard config** works with hosts that run a local stdio MCP server:
 
@@ -71,7 +71,7 @@ explains.
     "aus-accounting": {
       "command": "uvx",
       "args": [
-        "aus-accounting-mcp@0.17.2"
+        "aus-accounting-mcp@1.0.0"
       ]
     }
   }
@@ -82,7 +82,7 @@ Ready-made copies live in [`clients/`](https://github.com/ryanduguid/australian-
 
 ### Cursor
 
-[![Add to Cursor](https://img.shields.io/badge/Cursor-Add%20MCP-black?style=flat&labelColor=000000&color=66023C)](https://cursor.com/en/install-mcp?name=aus-accounting&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJhdXMtYWNjb3VudGluZy1tY3BAMC4xNy4yIl19)
+[![Add to Cursor](https://img.shields.io/badge/Cursor-Add%20MCP-black?style=flat&labelColor=000000&color=66023C)](https://cursor.com/en/install-mcp?name=aus-accounting&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyJhdXMtYWNjb3VudGluZy1tY3BAMS4wLjAiXX0=)
 
 Or drop the standard config into `~/.cursor/mcp.json`.
 
@@ -93,7 +93,7 @@ Paste the standard config into `claude_desktop_config.json` (`%APPDATA%\Claude\`
 ### Claude Code
 
 ```bash
-claude mcp add --scope user aus-accounting -- uvx aus-accounting-mcp@0.17.2
+claude mcp add --scope user aus-accounting -- uvx aus-accounting-mcp@1.0.0
 ```
 
 `--scope user` makes the server available in every project; leave it out to add it
@@ -102,23 +102,23 @@ to the current project only.
 ### Codex
 
 ```bash
-codex mcp add aus-accounting -- uvx aus-accounting-mcp@0.17.2
+codex mcp add aus-accounting -- uvx aus-accounting-mcp@1.0.0
 ```
 
 ### Gemini CLI
 
 ```bash
-gemini mcp add -s user aus-accounting uvx aus-accounting-mcp@0.17.2
+gemini mcp add -s user aus-accounting uvx aus-accounting-mcp@1.0.0
 ```
 
 ### VS Code
 
-[![Install in VS Code](https://img.shields.io/badge/VS%20Code-Install%20MCP-0098FF?style=flat&labelColor=000000&color=66023C)](https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522aus-accounting%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522aus-accounting-mcp%25400.17.2%2522%255D%257D)
+[![Install in VS Code](https://img.shields.io/badge/VS%20Code-Install%20MCP-0098FF?style=flat&labelColor=000000&color=66023C)](https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522aus-accounting%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522aus-accounting-mcp%25401.0.0%2522%255D%257D)
 
 Or from a terminal:
 
 ```bash
-code --add-mcp "{\"name\":\"aus-accounting\",\"command\":\"uvx\",\"args\":[\"aus-accounting-mcp@0.17.2\"]}"
+code --add-mcp "{\"name\":\"aus-accounting\",\"command\":\"uvx\",\"args\":[\"aus-accounting-mcp@1.0.0\"]}"
 ```
 
 ### Windsurf
@@ -139,14 +139,14 @@ stay on your machine.
 
 ### Checking the installation
 
-`uvx aus-accounting-mcp@0.17.2 --version` prints the installed version and
-`uvx aus-accounting-mcp@0.17.2 --help` names the optional folders. Run with no arguments,
+`uvx aus-accounting-mcp@1.0.0 --version` prints the installed version and
+`uvx aus-accounting-mcp@1.0.0 --help` names the optional folders. Run with no arguments,
 the command waits silently for an MCP client, which is expected.
 
 `aus-accounting-mcp doctor` prints the version, the periods each bundled dataset
 records and each retrieval folder with its row count. It arrived in 0.8.0, so run
-`uvx aus-accounting-mcp@0.17.2 doctor`; 0.7.1 and earlier do
-not have it. In a checkout, run `uv run aus-accounting-mcp doctor` from
+`uvx aus-accounting-mcp@1.0.0 doctor`; 0.7.1 and earlier do
+not have it. In a checkout, run `cargo run --locked -- doctor` from
 `apps/aus-accounting-mcp`. A folder that is not
 set is fine, because all 3 are optional. It exits 1 if a configured folder is broken:
 missing, the wrong shape, empty, or holding a file, folder or row a search would skip,
@@ -172,7 +172,7 @@ copy without a download until the uv cache is cleaned.
 | `calc_payday_super_deadline` | Review one contribution against Payday Super timing | payday-super-checker |
 | `review_payday_super_contributions` | Assess up to 200 related contributions for one employer | payday-super-checker |
 | `build_payday_super_evidence_pack` | Return 4 in-memory review files for supplied contributions; requires checker evidence-pack support | payday-super-checker |
-| `calculate_tax_worksheet` | Run any bounded worksheet in the calculators executable's catalogue with established scope, optionally with a file note | australian-tax-calculators |
+| `calculate_tax_worksheet` | Run any of the 181 bounded worksheets with established scope, optionally with a file note | australian-tax-calculators |
 | `search_accounting_library` | Search explicitly configured local Markdown files | local read-only retrieval |
 | `read_accounting_library` | Read bounded lines with file, line, page and hash citations | local read-only retrieval |
 | `search_tax_legislation` | Find provisions in a configured local legislation corpus, cited to Act, section, compilation and register page; `as_at` answers for a date or refuses by name | local read-only retrieval |
@@ -190,6 +190,10 @@ copy without a download until the uv cache is cleaned.
 | `validate_account_number_format` | Test a bank account number against the 9 character BECS field; proves no account, payee or BSB match | local format test |
 | `get_reviewed_rate` | Return a reviewed ATO rate or threshold for a date, with its source and a verbatim quote, or refuse | bundled reviewed records |
 | `itr_label` | Look up an individual return workpaper destination by year, channel and item | ATO return instructions |
+| `calculate_business_days` | Add or count Australian business days, nationally or for one state or territory, and list the public holidays used | payday-super-checker |
+| `calculate_part_ivc_objection_deadline` | Work out the ordinary Part IVC objection deadline for an income tax assessment | australian-tax-calculators |
+| `get_bas_preparation_checklist` | Prepare a checklist for one monthly or quarterly 2026-27 BAS | lodgment-calendar |
+| `score_pcg_2021_4_risk` | Score a professional practitioner's profit allocation risk zone under PCG 2021/4 | australian-tax-calculators |
 | `get_data_freshness` | Report each bundled dataset's recorded periods, engine version, source URLs and retrieval and review dates, or `UNKNOWN` | every engine above |
 
 `validate_abn` and `validate_acn` return `CHECK_DIGIT_VALID`, `CHECK_DIGIT_INVALID` or
@@ -232,8 +236,7 @@ its online services for digital service providers or on request
 ([Obtaining member TFNs](https://www.ato.gov.au/tax-and-super-professionals/for-superannuation-professionals/apra-regulated-funds/managing-member-benefits/taxation-of-member-super-benefits/tax-file-numbers-and-super-contributions/obtaining-member-tfns);
 section 9 of the [TFN declaration reporting specification 4.0.3](https://softwaredevelopers.ato.gov.au/TFNspecification);
 both read on 15 November 2026), so no published source fixes the check this server would run.
-Release 0.17.2 does not screen input for TFNs. In the unreleased native server, the 5 search
-and definition tools refuse a query that looks like it holds one, using a check-digit pattern
+The 5 search and definition tools refuse a query that looks like it holds one, using a check-digit pattern
 with no published source.
 
 `itr_label(year="2025-26", channel="paper", item="employee_union_fees")` returns
@@ -455,9 +458,8 @@ establish a verdict; retain the assessment's caveats and `horizon_verdicts`.
 
 Read `calculation_worksheets` in the scope resource for the installed server's
 worksheet boundaries. Their rules and sources come from
-`australian-tax-calculators`. The Python server includes payroll tax for one
-ungrouped employer paying wages for the full financial year. The native server
-excludes state and territory payroll tax. Broader classifications, exemptions,
+`australian-tax-calculators`. The catalogue includes payroll tax, for one
+employer and for a group, within the scope each kind states. Broader classifications, exemptions,
 BAS/returns, trusts, partnerships, SMSF fund tax and audit, and the transfer
 balance cap remain unsupported. Reference text cannot establish calculation support.
 
@@ -491,12 +493,12 @@ splitting related contributions into separate calls can change the outcome.
 
 Payday Super needs an explicit assessment date and fund-receipt evidence, both
 the date and the amount received (`received` with `matched_amount`), before it
-should be read as `ON_TIME`. The pinned checker 0.2.3 leaves a timely receipt
+should be read as `ON_TIME`. Checker 1.0.2, which 1.0.0 links, leaves a timely receipt
 date without an amount `UNKNOWN`. A late receipt without an amount stays
 `LATE`, without reducing the shortfall. MCP 0.2.4 pinned checker 0.1.6, which
 assumes full receipt in that case and says so in a caveat; 0.2.5 to 0.2.9
 pin 0.1.7, 0.2.10 and 0.2.11 pin 0.1.8, 0.2.12 to 0.5.0 pin 0.1.9, and
-0.6.0 to 0.7.0 pin 0.2.2, and 0.7.1 and later pin 0.2.3.
+0.6.0 to 0.7.0 pin 0.2.2, and 0.7.1 to 0.17.2 pin 0.2.3.
 Check the
 `aus-accounting://payday-coverage` resource for bundled rate and calendar
 coverage, and retain the result's caveats.
@@ -532,8 +534,8 @@ Grouped review has no aggregate on-time statement, so its qualification is on ea
 
 SGAA 1992 s 6(1) does not settle whether 4 days in 2026 are business days: 28 September
 (King's Birthday, WA), 3 November (Melbourne Cup Day, Victoria), and 24 and 31 December
-(evening part-day holidays). The pinned checker 0.2.3 counts all 4 as business days, so
-this server runs it on each reading and withholds what the readings leave open.
+(evening part-day holidays). `payday-super-checker` 1.0.2 works out the due date on each
+reading and withholds what the readings leave open.
 
 Where the due date differs between readings, `due`, `days_late` and every shortfall and
 charge figure are null, and the row adds these fields:
@@ -545,9 +547,8 @@ charge figure are null, and the row adds these fields:
 | `due_date_note` | Why no due date is given |
 | `unresolved_days` | Each holiday the date turns on, with its `date`, `name`, `jurisdictions` and `reason` |
 
-The verdict is `UNKNOWN` unless the row is `ON_TIME` or `AT_RISK` on every reading. The
-first caveat gives the date by which the fund must receive the money to be on time on
-every reading. If the row is `LATE` or `UNPAID` on every reading, a caveat says so.
+The verdict is `UNKNOWN` unless the row is `ON_TIME` or `AT_RISK` on every reading. Money
+the fund receives by the first date in `possible_dues` is on time on every reading.
 
 Where the row's own due date is settled but s 18C(2) item 4 might extend it past one of
 these days, the row keeps `due`, and a caveat names the day the verdict turns on.
@@ -653,9 +654,7 @@ references and fabricated `example.facts` that run the worksheet tool as a
 demonstration. The example's `scope_confirmed: true` is fabricated with the
 rest of it: for real facts, pass true only after a person has confirmed the
 scope conditions, because the engine treats that flag as the operator's
-confirmation. With the published pinned engine, the resource retains its existing
-scope, source and source-check date fields. The richer catalogue remains
-unreleased; published dependency pins have not changed.
+confirmation.
 
 ## Local reference library
 

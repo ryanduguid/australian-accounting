@@ -407,8 +407,11 @@ mod tests {
         assert_eq!(remote["type"], "streamable-http");
         assert_eq!(remote["url"], "https://duguid.com.au/mcp");
         let pkg = &doc["packages"][0];
-        assert_eq!(pkg["registryType"], "pypi");
-        assert_eq!(pkg["identifier"], "aus-accounting-mcp");
+        assert_eq!(pkg["registryType"], "mcpb");
+        let version = doc["version"].as_str().unwrap();
+        let bundle =
+            format!("aus-accounting-mcp-bundle-v{version}/aus-accounting-mcp-{version}.mcpb");
+        assert!(pkg["identifier"].as_str().unwrap().ends_with(&bundle));
         assert_eq!(pkg["transport"]["type"], "stdio");
     }
 
