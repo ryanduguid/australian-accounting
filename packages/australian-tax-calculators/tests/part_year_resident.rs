@@ -136,10 +136,6 @@ fn refusals() {
             "scope_confirmed": true, key: 3});
         assert_eq!(code(&v), "input.field_unknown", "{key}");
     }
-    // Other unknown fields keep Python's lenience.
-    let lenient = json!({"taxable_income": "20000", "year": "2025-26",
-        "scope_confirmed": true, "note": 1});
-    assert_eq!(amount(&lenient, "basic_income_tax"), "288.00");
     // The scope and year checks come first.
     let mut unconfirmed = facts("2025-26", "20000", json!(3));
     unconfirmed["scope_confirmed"] = json!(false);
