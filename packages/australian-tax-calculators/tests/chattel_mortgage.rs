@@ -113,6 +113,23 @@ fn an_interest_only_loan_pays_the_interest_and_the_balloon_repays_it() {
     assert_eq!(r["rates"]["weekly_rate"], "0.0100000000000000");
 }
 
+/// Rounding can leave less than half a cent owed to the borrower, which is nil and
+/// not -0.00. At 1% a month over 2 months, $202.00 leaves exactly half a cent:
+/// 202 x 1.0201 - 102.52 x 2.01 = 206.0602 - 206.0652 = -0.005, so -$0.01.
+#[test]
+fn a_small_negative_balance_at_the_end_is_nil_or_a_whole_cent() {
+    let nil = run(
+        json!({"amount_financed": "1006.72", "annual_rate": "0.0797",
+                         "instalments": 2, "balloon": "155.96"}),
+    );
+    assert_eq!(amount(&nil, "final_adjustment"), "0.00");
+    let half = run(json!({"amount_financed": "202.00", "annual_rate": "0.12",
+                          "instalments": 2, "balloon": "0.00"}));
+    assert_eq!(amount(&half, "instalment"), "102.52");
+    assert_eq!(amount(&half, "final_adjustment"), "-0.01");
+    assert_eq!(column(&half, "payment"), ["102.52", "102.51"]);
+}
+
 /// The closed-form annuity payment, A = (P - B v^n) r / (1 - v^n) with
 /// v = 1 / (1 + r), as a spreadsheet's PMT(0.0799/12, 60, -45000, 5000)
 /// gives it, worked separately in exact fractions: $844.1560..., so $844.16,
