@@ -194,7 +194,7 @@ fn totals(rows: &[(Decimal, Decimal)], opening: bool) -> Calc<[Step; 2]> {
 
 /// `v` rounded half up to the cent, with a negative zero made plain.
 fn cents(v: Decimal) -> Calc<Decimal> {
-    plain(v.quantize(-2, Rounding::HalfUp)?)
+    plain(v.cents()?)
 }
 
 fn plain(v: Decimal) -> Calc<Decimal> {

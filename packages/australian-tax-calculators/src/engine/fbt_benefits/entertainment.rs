@@ -23,7 +23,7 @@ use serde_json::{Value, json};
 
 use super::super::{Arg, Result, cents, d, fbt_year, flag, int, precise, rate, refuse};
 use super::method;
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 
 mod input;
 mod tables;
@@ -90,7 +90,7 @@ fn minor_benefit(
 
 /// `value` half up to cents, as text.
 fn render(value: &Decimal) -> Result<String> {
-    Ok(precise(|| Ok(value.quantize(-2, Rounding::HalfUp)?))?.to_string())
+    Ok(precise(|| Ok(value.cents()?))?.to_string())
 }
 
 /// `cost` split per head between `attendees`, the last class taking the

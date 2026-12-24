@@ -296,3 +296,19 @@ fn assumption_boundaries() {
         "100.00"
     );
 }
+
+/// Growth and discount cancel at 3.5% each over 15 years, so the line is
+/// 38.5 x 50.1 x 1/2 = 38577/40 = $964.425 exactly, and rounds up.
+#[test]
+fn an_exact_half_cent_after_discounting_rounds_up() {
+    let l = long(
+        "long_service",
+        ["38.50", "50.10", "0.035", "0.035", "0.5"],
+        15,
+        false,
+    );
+    assert_eq!(
+        amount(&run(&input(json!([l]))), "total_provision"),
+        "964.43"
+    );
+}

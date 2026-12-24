@@ -193,14 +193,19 @@ impl Decimal {
         }))
     }
 
-    /// The value to the cent, half up. A value that the precision cut is settled
-    /// first, which moves only an amount within 5e-61 of a half cent.
+    /// The value to the cent, half up, as [`Decimal::half_up`] rounds.
     pub fn cents(&self) -> Calc<Decimal> {
-        let shown = self.quantize(-2, Rounding::HalfUp)?;
+        self.half_up(-2)
+    }
+
+    /// The value to the exponent `to`, half up. A value that the precision cut is
+    /// settled first, which moves only a value within 5e-61 of a half.
+    pub fn half_up(&self, to: i128) -> Calc<Decimal> {
+        let shown = self.quantize(to, Rounding::HalfUp)?;
         let Some(settled) = self.settled() else {
             return Ok(shown);
         };
-        let settled = with_precision(WHOLE, || settled?.quantize(-2, Rounding::HalfUp))?;
+        let settled = with_precision(WHOLE, || settled?.quantize(to, Rounding::HalfUp))?;
         Ok(if settled.equals(&shown)? {
             shown
         } else {

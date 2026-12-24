@@ -58,36 +58,53 @@ pub(super) fn rate_of_return(net: &[Decimal]) -> Result<Decimal> {
     Ok(lo.add(&hi)?.div(&d("2"))?.sub(&d("1"))?)
 }
 
-/// Each interval's exact accrual: the opening balance times the rate, the last
-/// taking what remains of the gain or loss (s 230-135(5) and (7)).
-pub(super) fn accruals(
-    net: &[Decimal],
-    rate: &Decimal,
-    gain: &Decimal,
-) -> Calc<Vec<(Decimal, Decimal)>> {
-    let mut balance = net[0].neg()?;
-    let mut so_far = d("0");
-    let mut out = Vec::with_capacity(net.len() - 1);
-    for (k, c) in net.iter().enumerate().skip(1) {
-        let accrual = if k == net.len() - 1 {
-            gain.sub(&so_far)?
-        } else {
-            balance.mul(rate)?
-        };
-        out.push((balance.clone(), accrual.clone()));
-        so_far = so_far.add(&accrual)?;
-        balance = balance.add(&accrual)?.sub(c)?;
+/// Each interval's opening balance at `rate`. A rate above nil is worked back
+/// from the last benefit and any other forward from the first, so an error in the
+/// rate's last digit shrinks with each interval instead of growing.
+fn openings(net: &[Decimal], rate: &Decimal) -> Calc<Vec<Decimal>> {
+    let growth = rate.add(&d("1"))?;
+    let count = net.len() - 1;
+    let mut out = vec![net[0].neg()?; count];
+    if rate.gt(&d("0"))? {
+        let mut after = d("0");
+        for k in (1..count).rev() {
+            after = after.add(&net[k + 1])?.div(&growth)?;
+            out[k] = after.clone();
+        }
+    } else {
+        for k in 1..count {
+            out[k] = out[k - 1].mul(&growth)?.sub(&net[k])?;
+        }
     }
     Ok(out)
 }
 
-/// Cents by running total, so the rounded parts sum to the rounded whole.
+/// Each interval's accrual: its opening balance times the rate, the last taking
+/// what remains of the gain or loss (s 230-135(5) and (7)).
+pub(super) fn accruals(net: &[Decimal], rate: &Decimal, gain: &Decimal) -> Calc<Vec<Decimal>> {
+    let mut so_far = d("0");
+    let mut out = Vec::with_capacity(net.len() - 1);
+    for (k, opening) in openings(net, rate)?.into_iter().enumerate() {
+        let accrual = if k + 2 == net.len() {
+            gain.sub(&so_far)?
+        } else {
+            opening.mul(rate)?
+        };
+        so_far = so_far.add(&accrual)?;
+        out.push(accrual);
+    }
+    Ok(out)
+}
+
+/// Cents by running total, so the rounded parts sum to the rounded whole. The
+/// rate is found by halving, so a total is right to well over 60 places but not
+/// to the last: 60 places put an exact half cent back, as `cents` does.
 pub(super) fn rounded(parts: &[Decimal]) -> Calc<Vec<Decimal>> {
     let (mut sum, mut before) = (d("0"), d("0.00"));
     let mut out = Vec::with_capacity(parts.len());
     for p in parts {
         sum = sum.add(p)?;
-        let now = sum.quantize(-2, Rounding::HalfUp)?;
+        let now = sum.quantize(-60, Rounding::HalfEven)?.cents()?;
         out.push(now.sub(&before)?);
         before = now;
     }
@@ -179,10 +196,10 @@ pub(super) fn interval_rows(t: &Term, net: &[Decimal], shown: &[Decimal]) -> Cal
             "interval": k,
             "start": dates::format(t.first_day(k)),
             "end": dates::format(t.last_day(k)),
-            "opening_balance": opening.quantize(-2, Rounding::HalfUp)?.to_string(),
+            "opening_balance": opening.cents()?.to_string(),
             "accrual": accrual.to_string(),
-            "financial_benefits": benefit.quantize(-2, Rounding::HalfUp)?.to_string(),
-            "closing_balance": closing.quantize(-2, Rounding::HalfUp)?.to_string(),
+            "financial_benefits": benefit.cents()?.to_string(),
+            "closing_balance": closing.cents()?.to_string(),
         }));
         opening = closing;
     }
@@ -238,8 +255,7 @@ pub(super) fn spread(t: &Term, net: &[Decimal], straight: bool) -> Result<Spread
         );
     }
     let rate = rate_of_return(net)?;
-    let exact = accruals(net, &rate, &gain)?;
-    let parts: Vec<Decimal> = exact.iter().map(|(_, a)| a.clone()).collect();
+    let parts = accruals(net, &rate, &gain)?;
     let shown = rounded(&parts)?;
     let compounding = by_year(t, &parts)?;
     let line = if straight {
@@ -268,7 +284,7 @@ mod tests {
 
     #[test]
     fn compounding_years_too_large_for_cents_are_refused() {
-        let rows = year_rows(&[(0, d("1E50"))], None);
+        let rows = with_precision(PRECISION, || year_rows(&[(0, d("1E70"))], None));
         assert_eq!(
             rows.err().map(|e| e.code()),
             Some("decimal.invalid_operation")
@@ -277,7 +293,9 @@ mod tests {
 
     #[test]
     fn straight_line_years_too_large_for_cents_are_refused() {
-        let rows = year_rows(&[(0, d("1"))], Some(&[(0, d("1E50"))]));
+        let rows = with_precision(PRECISION, || {
+            year_rows(&[(0, d("1"))], Some(&[(0, d("1E70"))]))
+        });
         assert_eq!(
             rows.err().map(|e| e.code()),
             Some("decimal.invalid_operation")

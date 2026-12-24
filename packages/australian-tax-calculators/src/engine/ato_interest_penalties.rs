@@ -24,7 +24,7 @@ pub(super) mod rates;
 
 use super::{Arg, Result, d, refuse, scope, stated};
 use crate::dates;
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 
 const KIND: &str = "ato_interest_penalties";
 const QUESTIONS: [&str; 6] = [
@@ -95,7 +95,7 @@ fn fact_invalid<T>(message: String) -> Result<T> {
 
 /// A whole number of cents from a checked amount (at most 2 decimal places).
 fn to_cents(value: &Decimal) -> Result<u64> {
-    let text = value.quantize(-2, Rounding::HalfUp)?.to_string();
+    let text = value.cents()?.to_string();
     Ok(text
         .replace('.', "")
         .parse()

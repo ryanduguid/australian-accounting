@@ -7,7 +7,7 @@
 use serde_json::{Map, Value};
 
 use crate::dates;
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 use crate::engine::{Arg, Result, int, refuse, stated};
 
 const FIELDS: [&str; 9] = [
@@ -68,7 +68,7 @@ fn date(fields: &Map<String, Value>, item: &str) -> Result<i64> {
 /// 10% of its value, the price less the GST (GST Act ss 9-70 and 9-75),
 /// rounded to the cent (s 9-90), so at most one eleventh of the price.
 fn gst_within_price(price: &Decimal, gst: &Decimal, item: &str) -> Result<()> {
-    let share = price.div(&int(11))?.quantize(-2, Rounding::HalfUp)?;
+    let share = price.div(&int(11))?.cents()?;
     if gst.gt(&share)? {
         return refuse(
             "tourist_refund.gst_exceeds_price_share",

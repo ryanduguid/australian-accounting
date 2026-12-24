@@ -47,13 +47,9 @@ fn conflict<T>(message: String) -> Result<T> {
     refuse("fuel_tax_credits.fact_conflict", message)
 }
 
-fn cents(value: &Decimal) -> Result<Decimal> {
-    Ok(value.quantize(-2, Rounding::HalfUp)?)
-}
-
 /// `quantity x rate / 100`, the credit in dollars to the cent.
 fn credit(quantity: &Decimal, rate_cents: &Decimal) -> Result<Decimal> {
-    cents(&quantity.mul(rate_cents)?.div(&super::int(100))?)
+    Ok(quantity.mul(rate_cents)?.div(&super::int(100))?.cents()?)
 }
 
 /// An exact value without trailing zeros after the point.
@@ -221,7 +217,7 @@ fn work_line(line: &Line, n: usize, rate_day: i64) -> Result<(Value, Decimal)> {
             match from_cost {
                 // cost x 100 / price litres x rate / 100, multiplied before
                 // the one division so a half cent is not lost to it.
-                Some((cost, price)) => cents(&cost.mul(&rate_cents)?.div(price)?)?,
+                Some((cost, price)) => cost.mul(&rate_cents)?.div(price)?.cents()?,
                 None => credit(quantity, &rate_cents)?,
             }
         }

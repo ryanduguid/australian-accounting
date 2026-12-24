@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 use super::inputs::text_amount;
 use super::{max0, total, value_of};
-use crate::decimal::{Calc, Decimal, Rounding};
+use crate::decimal::{Calc, Decimal};
 use crate::engine::{Arg, Result, Step, d, refuse, step};
 
 const MOST: usize = 15;
@@ -127,7 +127,7 @@ pub(super) fn apply(steps: &[Step], carried: &[Carried]) -> Calc<(Step, Value)> 
             false => d("0"),
         };
         left = left.sub(&applied)?;
-        let cents = |v: &Decimal| v.quantize(-2, Rounding::HalfUp).map(|v| v.to_string());
+        let cents = |v: &Decimal| v.cents().map(|v| v.to_string());
         rows.push(json!({
             "year": c.year,
             "amount": cents(&c.amount)?,

@@ -23,9 +23,9 @@
 
 use serde_json::{Value, json};
 
-use super::{Arg, Result, d, date_arg, flag, money, precise, refuse, result, scope, signed_money};
+use super::{Arg, Result, d, date_arg, flag, money, refuse, result, scope, signed_money};
 use crate::dates;
-use crate::decimal::{Calc, Decimal, Rounding};
+use crate::decimal::{Calc, Decimal, Rounding, with_precision};
 
 mod spread;
 use spread::*;
@@ -33,7 +33,11 @@ use spread::*;
 const KIND: &str = "tofa_accruals";
 const MOST_INTERVALS: i64 = 360;
 const MOST_BENEFITS: usize = 361;
-const BISECTIONS: usize = 200;
+/// Digits to work in: a rate found by halving is right only to the last few of
+/// them, and `rounded` settles a total at 60 places.
+const PRECISION: i128 = 120;
+/// Halvings that take the rate past the last of those digits.
+const BISECTIONS: usize = 400;
 
 /// The worksheet's inputs, as the caller gave them.
 pub struct TofaAccrualsArgs<'a> {
@@ -337,7 +341,7 @@ pub fn tofa_accruals(a: &TofaAccrualsArgs) -> Result<Value> {
         );
     }
     let straight = method(a)?;
-    let s = precise(|| spread(&t, &net, straight))?;
+    let s = with_precision(PRECISION, || spread(&t, &net, straight))?;
     let out = result(
         KIND,
         &year,

@@ -236,10 +236,7 @@ fn facts(given: &Arg) -> Result<()> {
 
 /// A percentage of `of`, in cents.
 fn part(of: &Decimal, percent: &Decimal) -> Result<Decimal> {
-    Ok(of
-        .mul(percent)?
-        .div(&int(100))?
-        .quantize(-2, Rounding::HalfUp)?)
+    Ok(of.mul(percent)?.div(&int(100))?.cents()?)
 }
 
 /// `(condition, provision, met)`.

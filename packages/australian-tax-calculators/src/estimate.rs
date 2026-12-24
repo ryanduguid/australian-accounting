@@ -10,7 +10,7 @@
 //! labour income and deductions first, and compare the total with the tax
 //! withheld, given or worked out from one employer's regular pay.
 use crate::api::{Refusal, evaluate_coded, optional_decimal, signal, takes};
-use crate::decimal::{Decimal, Rounding, Signal};
+use crate::decimal::{Decimal, Signal};
 use crate::engine;
 use crate::metadata::STUDY_LOAN_WITHHOLDING_FROM;
 use serde_json::{Map, Value, json};
@@ -1547,7 +1547,7 @@ pub fn compose(v: &Value) -> Result<Value, Refusal> {
         }));
     let (mut amounts, mut working) = (Map::new(), Map::new());
     for (key, line, value) in lines {
-        let cents = value.quantize(-2, Rounding::HalfUp).map_err(signal)?;
+        let cents = value.cents().map_err(signal)?;
         amounts.insert(key.into(), json!(cents.to_string()));
         working.insert(key.into(), json!(line));
     }

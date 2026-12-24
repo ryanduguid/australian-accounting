@@ -19,7 +19,7 @@ use super::{
     Arg, Result, Step, d, date_arg, derived_result, flag, money, precise, rate, refuse, scope, step,
 };
 use crate::dates;
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 
 const KIND: &str = "insurance_duty";
 type Rates = Vec<(String, String)>;
@@ -215,7 +215,7 @@ fn term(place: &str, given: Option<&Arg>) -> Result<()> {
 /// A percentage of the premium, with the exact figure beside the cents.
 fn percent(authority: &'static str, r: &str, premium: &Decimal) -> Result<(Step, Rates)> {
     let exact = premium.mul(&d(r))?.div(&d("100"))?;
-    let cents = exact.quantize(-2, Rounding::HalfUp)?;
+    let cents = exact.cents()?;
     let formula = "cents(premium x rate_percent / 100)";
     Ok((
         step("duty", authority, formula, &[premium, &d(r)], cents),

@@ -133,7 +133,7 @@ fn fee_and_gst(given: [&Decimal; 5]) -> Result<[Decimal; 2]> {
     precise(|| {
         let share = d("1").sub(&margin.div(&d("100"))?)?;
         let fee = up_to(&time.mul(charge)?.div(&share)?, unit)?;
-        let gst = fee.mul(gst_rate)?.quantize(-2, Rounding::HalfUp)?;
+        let gst = fee.mul(gst_rate)?.cents()?;
         Ok([fee, gst])
     })
 }
@@ -153,7 +153,7 @@ fn fee_figures(given: [&Decimal; 6]) -> Result<[Decimal; 6]> {
     let [each, first, effective] = precise(|| {
         let each = total.div(count)?.quantize(-2, Rounding::Down)?;
         let first = total.sub(&each.mul(&count.sub(&d("1"))?)?)?;
-        let effective = fee.div(time)?.quantize(-2, Rounding::HalfUp)?;
+        let effective = fee.div(time)?.cents()?;
         Ok([each, first, effective])
     })?;
     Ok([fee, gst, total, each, first, effective])

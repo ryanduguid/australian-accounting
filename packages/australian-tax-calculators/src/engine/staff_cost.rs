@@ -16,7 +16,7 @@
 use serde_json::Value;
 
 use super::{Arg, Result, Step, d, derived_result, money, precise, rate, refuse, scope, step};
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 
 const KIND: &str = "staff_cost";
 const PAGE: &str = "The site's staff cost page: annual cost = wages + super + other annual costs; monthly average = annual cost / 12, half up";
@@ -97,7 +97,7 @@ fn guarantee(base: &Decimal, year: &str, rates: &mut Vec<(String, String)>) -> R
         rates.push(rate("contribution_base", &cap));
         let value = precise(|| {
             let used = if base.gt(&cap)? { &cap } else { base };
-            Ok(sg_rate.mul(used)?.quantize(-2, Rounding::HalfUp)?)
+            Ok(sg_rate.mul(used)?.cents()?)
         })?;
         return Ok(step(
             "superannuation",
@@ -118,7 +118,7 @@ fn guarantee(base: &Decimal, year: &str, rates: &mut Vec<(String, String)>) -> R
             ),
         );
     }
-    let value = precise(|| Ok(sg_rate.mul(base)?.quantize(-2, Rounding::HalfUp)?))?;
+    let value = precise(|| Ok(sg_rate.mul(base)?.cents()?))?;
     Ok(step(
         "superannuation",
         SG_QUARTERLY,
@@ -136,13 +136,7 @@ fn on_cost(
     sup: &Decimal,
     r: &Decimal,
 ) -> Result<Step> {
-    let value = precise(|| {
-        Ok(wages
-            .add(sup)?
-            .mul(r)?
-            .div(&d("100"))?
-            .quantize(-2, Rounding::HalfUp)?)
-    })?;
+    let value = precise(|| Ok(wages.add(sup)?.mul(r)?.div(&d("100"))?.cents()?))?;
     let formula = format!("cents((wages + superannuation) x {name} / 100)");
     Ok(step(id, STATED, &formula, &[wages, sup, r], value))
 }
@@ -157,7 +151,7 @@ fn totals(parts: [&Decimal; 5]) -> Result<[Step; 2]> {
         }
         Ok(sum)
     })?;
-    let monthly = precise(|| Ok(annual.div(&d("12"))?.quantize(-2, Rounding::HalfUp)?))?;
+    let monthly = precise(|| Ok(annual.div(&d("12"))?.cents()?))?;
     Ok([
         step(
             "annual_cost",

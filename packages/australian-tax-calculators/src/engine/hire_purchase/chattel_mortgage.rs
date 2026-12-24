@@ -144,7 +144,7 @@ fn stated(
         unpaid.sub(&level(args, financed, balloon, int(1), false)?.residual(&rate)?)?;
     // To 16 places, as the step shows it, then to the cent.
     let exact = unpaid.div(&per_dollar)?.quantize(-16, Rounding::HalfUp)?;
-    let instalment = exact.quantize(-2, Rounding::HalfUp)?;
+    let instalment = exact.cents()?;
     if !int(0).lt(&instalment)? {
         return refuse(
             "chattel_mortgage.balloon_too_large",
@@ -169,7 +169,7 @@ fn stated(
 /// only at a high rate over a long term, is refused.
 fn absorb(agreement: &mut Agreement, rate: &Decimal) -> Result<(Decimal, Decimal)> {
     let left = agreement.residual(rate)?.quantize(-16, Rounding::HalfUp)?;
-    let adjustment = left.quantize(-2, Rounding::HalfUp)?;
+    let adjustment = left.cents()?;
     let last = agreement.term() as usize;
     let level = &agreement.regime.due[last];
     let final_instalment = level.add(&adjustment)?;
