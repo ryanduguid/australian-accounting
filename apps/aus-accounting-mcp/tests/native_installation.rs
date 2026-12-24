@@ -34,11 +34,24 @@ impl Directory {
         Self(path)
     }
 }
+/// Removes the folder. Windows can hold a stopped server's program for a moment
+/// after it exits, so a refusal there is tried again for up to 10 seconds.
+fn remove(folder: &Path) -> std::io::Result<()> {
+    let end = Instant::now() + Duration::from_secs(10);
+    loop {
+        match fs::remove_dir_all(folder) {
+            Err(_) if cfg!(windows) && Instant::now() < end => {
+                thread::sleep(Duration::from_millis(100));
+            }
+            done => return done,
+        }
+    }
+}
 impl Drop for Directory {
     fn drop(&mut self) {
         let cleanup = self.0.canonicalize().and_then(|resolved| {
             if resolved == self.0 {
-                fs::remove_dir_all(resolved)
+                remove(&resolved)
             } else {
                 Err(std::io::Error::other("owned temporary path changed"))
             }
