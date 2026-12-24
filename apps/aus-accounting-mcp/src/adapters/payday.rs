@@ -36,6 +36,8 @@ const RETURNED: &str = "aus-accounting-mcp: returned contributions were not asse
 /// A caller that knows of a return gets a refusal rather than a review that reads the
 /// receipt as kept, as the Python server does until the MCP passes returns through.
 const RETURNED_REFUSAL: &str = "the fund returned some or all of this contribution, and the payday-super-checker this server links cannot assess that, so it would read the receipt as kept. Review the row with the native payday-super-check command, using its returned_by_fund column and --events file, or remove the row once the fund's records settle it.";
+/// How the checker's hint about a first contribution to a fund begins.
+const FIRST_TO_FUND: &str = "this assumes the contribution is not the first to this fund.";
 static NUMERIC: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^(\d{1,2})[/-](\d{1,2})[/-]\d{2,4}").unwrap());
 
@@ -283,14 +285,91 @@ fn contribution_lines(single: bool, input: &Value) -> Result<Vec<ContribLine>, S
         .collect()
 }
 
+/// Whether the due date is open but the row is late or unpaid on every reading of it.
+fn exposed_on_every_reading(result: &Assessed) -> bool {
+    result.deadline.possible_dues.len() > 1
+        && matches!(&result.horizon_verdicts, Some((worse, better))
+            if worse == better && assess::EXPOSED.contains(&worse.as_str()))
+}
+
+/// The checker's first-contribution hint for row `at`, dated on both readings.
+///
+/// The checker gives it only with a settled verdict, so it comes from the readings where
+/// no unresolved day is a public holiday and where all of them are.
+fn first_contribution_hint(
+    at: usize,
+    readings: &[Vec<Assessed>; 2],
+    calendar: &calendar::BusinessCalendar,
+) -> Option<String> {
+    let [earliest, latest] = readings.each_ref().map(|reading| {
+        let hint = reading[at]
+            .caveats
+            .iter()
+            .find(|c| c.starts_with(FIRST_TO_FUND))?;
+        hint.strip_suffix(')')?.rsplit_once("(due ")
+    });
+    let (text, last) = latest?;
+    match earliest {
+        Some((_, first)) if first == last => Some(format!("{text}(due {last})")),
+        Some((_, first)) => Some(format!(
+            "{text}(due {first} to {last}, unresolved holiday window)"
+        )),
+        None => {
+            let line = &readings[1][at].line;
+            let days = calendar.unresolved_in_range(line.qe_day, required_date(last, "due").ok()?);
+            let days: Vec<String> = days.iter().map(|d| d.day.isoformat()).collect();
+            let days = days.join(" or ");
+            Some(format!(
+                "{text}(due {last}) (this depends on whether {days} is a public holiday)"
+            ))
+        }
+    }
+}
+
+/// Says when an open due date leaves the verdict no doubt, with the checker's hint.
+fn note_every_reading(
+    results: &mut [Assessed],
+    lines: &[ContribLine],
+    calendar: &calendar::BusinessCalendar,
+    gic: &rates::GicTable,
+    as_at: Date,
+) -> Result<(), String> {
+    if !results.iter().any(exposed_on_every_reading) {
+        return Ok(());
+    }
+    let held: Vec<_> = calendar.unresolved_days().collect();
+    let read = |held: &[&calendar::UnresolvedDay]| {
+        let options = assess::Options::default();
+        assess::assess(lines.to_vec(), &calendar.settled(held), gic, as_at, options)
+            .map_err(failure)
+    };
+    let readings = [read(&[])?, read(&held)?];
+    for (at, result) in results.iter_mut().enumerate() {
+        if !exposed_on_every_reading(result) {
+            continue;
+        }
+        result
+            .caveats
+            .extend(first_contribution_hint(at, &readings, calendar));
+        let verdict = &readings[1][at].verdict;
+        result.caveats.push(format!(
+            "on the facts supplied this row is {verdict} on every reading; only the due date, \
+             days late and charge are open"
+        ));
+    }
+    Ok(())
+}
+
 fn assessed(
     lines: Vec<ContribLine>,
     calendar: &calendar::BusinessCalendar,
     gic: &rates::GicTable,
     as_at: Date,
 ) -> Result<Vec<Assessed>, String> {
+    let options = assess::Options::default();
     let mut results =
-        assess::assess(lines, calendar, gic, as_at, assess::Options::default()).map_err(failure)?;
+        assess::assess(lines.clone(), calendar, gic, as_at, options).map_err(failure)?;
+    note_every_reading(&mut results, &lines, calendar, gic, as_at)?;
     // On the engine's results, so report.csv carries the caveat in the row and
     // the pack's hashes bind the report as returned.
     for result in &mut results {
