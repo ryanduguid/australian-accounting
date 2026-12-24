@@ -476,9 +476,8 @@ fn contributions_tax(all: &[Account]) -> Result<Vec<Decimal>> {
     all.iter()
         .map(|acc| {
             precise(|| {
-                Ok(sum_of(acc, "concessional_contribution")?
-                    .mul(&rate)?
-                    .cents()?)
+                let tax = sum_of(acc, "concessional_contribution")?.mul(&rate)?;
+                Ok(tax.cents()?)
             })
         })
         .collect()

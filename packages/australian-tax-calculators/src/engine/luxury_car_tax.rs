@@ -125,11 +125,8 @@ fn threshold(car: &Car) -> Result<(Decimal, &'static str, &'static str)> {
 fn tax_on(car: &Car, out: &mut Value) -> Result<Decimal> {
     let (limit, basis, authority) = threshold(car)?;
     let excess = at_least_nil(car.value.sub(&limit)?)?;
-    let tax = excess
-        .mul(&int(10))?
-        .mul(&d(LCT_RATE))?
-        .div(&int(11))?
-        .cents()?;
+    let tax = excess.mul(&int(10))?.mul(&d(LCT_RATE))?.div(&int(11))?;
+    let tax = tax.cents()?;
     out["financial_year"] = json!(car.year);
     out["luxury_car_tax_value"] = json!(car.value.to_string());
     if let Some(rating) = &car.consumption {

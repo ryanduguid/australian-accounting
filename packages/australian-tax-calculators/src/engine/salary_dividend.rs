@@ -114,9 +114,8 @@ fn tax_on(year: &str, taxable: &Decimal) -> Result<Decimal> {
 /// The super guarantee on a salary: the rate on the salary up to the base,
 /// half up to the cent.
 fn super_guarantee(salary: &Decimal, law: &Law) -> Result<Decimal> {
-    Ok(py_min(salary.clone(), law.base.clone())?
-        .mul(&law.sg_rate)?
-        .cents()?)
+    let guarantee = py_min(salary.clone(), law.base.clone())?.mul(&law.sg_rate)?;
+    Ok(guarantee.cents()?)
 }
 
 fn deduction(salary: &Decimal, law: &Law) -> Result<Decimal> {

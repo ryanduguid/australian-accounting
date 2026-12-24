@@ -417,10 +417,8 @@ fn capped_credit(
     interest: &Decimal,
     purpose: &Decimal,
 ) -> Result<Worked> {
-    let expected_goods_gst = consideration
-        .sub(&car.luxury_car_tax)?
-        .div(&int(11))?
-        .cents()?;
+    let goods = consideration.sub(&car.luxury_car_tax)?;
+    let expected_goods_gst = goods.div(&int(11))?.cents()?;
     let expected_finance_gst = interest.div(&int(11))?.cents()?;
     if !invoice.goods_consideration.equals(consideration)?
         || !invoice.finance_consideration.equals(interest)?

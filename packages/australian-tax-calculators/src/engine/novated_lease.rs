@@ -353,11 +353,8 @@ fn work(
         );
     }
     // The employer claims the GST credit, one eleventh of a cost with GST.
-    let net_costs = with_gst
-        .mul(&int(10))?
-        .div(&int(11))?
-        .cents()?
-        .add(without_gst)?;
+    let less_credit = with_gst.mul(&int(10))?.div(&int(11))?;
+    let net_costs = less_credit.cents()?.add(without_gst)?;
     let value = statutory_value(price, reduced, car.days, year_days)?;
     let reason = not_exempt(car, price, &e.year, year_days)?;
     let pay = Pay {

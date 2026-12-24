@@ -430,6 +430,28 @@ fn a_total_just_under_a_half_cent_goes_down() {
     assert_eq!(years[..3], ["4352.63", "4541.88", "4541.88"]);
 }
 
+/// $1,000.00 returned as 3 quarters of $300.00 loses $100.00, worked forward.
+#[test]
+fn a_loss_accrues_over_its_intervals() {
+    let r = run(&input(
+        "2025-26",
+        "2025-07-01",
+        "2026-03-31",
+        3,
+        json!([
+            flow("2025-07-01", "-1000.00"),
+            flow("2025-09-30", "300.00"),
+            flow("2025-12-31", "300.00"),
+            flow("2026-03-31", "300.00")
+        ]),
+    ));
+    assert_eq!(
+        column(&r, "intervals", "accrual"),
+        ["-50.89", "-33.03", "-16.08"]
+    );
+    assert_eq!(r["amounts"]["first_income_year_amount"], "-100.00");
+}
+
 #[test]
 fn a_rate_of_exactly_minus_75_or_300_percent_is_refused() {
     for end in ["25.00", "400.00"] {
