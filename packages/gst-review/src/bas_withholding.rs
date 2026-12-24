@@ -25,7 +25,12 @@ pub(crate) const LABELS: [&str; 6] = ["W1", "W2", "W4", "W3", "W5", "4"];
 /// The labels W5 adds, in the statement's own order.
 const PARTS: [&str; 3] = ["W2", "W4", "W3"];
 const PAYROLL_LABELS: [&str; 4] = ["W1", "W2", "W3", "W4"];
-const FIELDS: [&str; 3] = ["payroll", "large_withholder", "single_touch_payroll"];
+const FIELDS: [&str; 4] = [
+    "payroll",
+    "large_withholder",
+    "single_touch_payroll",
+    "summary_section",
+];
 const ROUNDING: &str = "Each payroll total is rounded down to whole dollars. W5 and 4 add the \
     rounded W2, W4 and W3.";
 const LABELS_NOT_DECIDED: &str = "Labels other than G1, G2, G3, G10, G11, 1A, 1B, W1 to W5 and 4, \
@@ -34,25 +39,33 @@ const NOT_DECIDED: [&str; 2] = [
     "Whether the payroll totals are right, whether each amount was paid or withheld in the \
      period, and whether each payment belongs at its label. The ATO leaves salary sacrificed \
      amounts, super contributions and payments withheld because no ABN was quoted out of W1.",
-    "Whether the client is a large withholder, reports through Single Touch Payroll or has to \
-     report a label at all. Those facts are the caller's.",
+    "Whether the client is a large withholder, reports through Single Touch Payroll, has a \
+     statement with a summary section or has to report a label at all. Those facts are the \
+     caller's.",
 ];
 
 type Totals<'a> = BTreeMap<&'a str, Decimal>;
 
-pub(crate) struct Withholding<'a> {
-    payroll: BTreeMap<&'a str, Totals<'a>>,
+/// What the caller supplied for one period. A flag that was not stated is `None`.
+#[derive(Default)]
+struct Supplied<'a> {
+    payroll: Totals<'a>,
     large_withholder: Option<bool>,
     single_touch_payroll: Option<bool>,
+    summary_section: Option<bool>,
 }
 
-fn flag(input: &Map<String, Value>, key: &str) -> Result<Option<bool>> {
+pub(crate) struct Withholding<'a>(BTreeMap<&'a str, Supplied<'a>>);
+
+fn flag(period: &str, input: &Map<String, Value>, key: &str) -> Result<Option<bool>> {
     match input.get(key) {
         None | Some(Value::Null) => Ok(None),
-        Some(value) => value
-            .as_bool()
-            .map(Some)
-            .ok_or_else(|| format!("payg_withholding {key} must be a boolean.")),
+        Some(value) => value.as_bool().map(Some).ok_or_else(|| {
+            format!(
+                "payg_withholding {key} for {} must be a boolean.",
+                pytext::repr(period)
+            )
+        }),
     }
 }
 
@@ -99,33 +112,44 @@ pub(crate) fn parse<'a>(
     };
     let raw = value
         .as_object()
-        .ok_or("payg_withholding must be an object or null.")?;
+        .ok_or("payg_withholding must be an object keyed by period label, or null.")?;
+    let mut periods = BTreeMap::new();
+    for (period, value) in raw {
+        if !known.contains(period.as_str()) {
+            return Err(format!(
+                "payg_withholding for unknown period {}.",
+                pytext::repr(period)
+            ));
+        }
+        periods.insert(period.as_str(), parse_period(period, value)?);
+    }
+    Ok(Some(Withholding(periods)))
+}
+
+fn parse_period<'a>(period: &str, value: &'a Value) -> Result<Supplied<'a>> {
+    let raw = value.as_object().ok_or_else(|| {
+        format!(
+            "payg_withholding for {} must be an object.",
+            pytext::repr(period)
+        )
+    })?;
     if let Some(key) = raw.keys().find(|key| !FIELDS.contains(&key.as_str())) {
         return Err(format!(
-            "Unknown payg_withholding field {}.",
-            pytext::repr(key)
+            "Unknown payg_withholding field {} for {}.",
+            pytext::repr(key),
+            pytext::repr(period)
         ));
     }
-    let mut payroll = BTreeMap::new();
-    if let Some(value) = raw.get("payroll").filter(|v| !v.is_null()) {
-        let periods = value
-            .as_object()
-            .ok_or("payg_withholding payroll must be an object keyed by period label.")?;
-        for (period, totals) in periods {
-            if !known.contains(period.as_str()) {
-                return Err(format!(
-                    "Payroll totals for unknown period {}.",
-                    pytext::repr(period)
-                ));
-            }
-            payroll.insert(period.as_str(), parse_totals(period, totals)?);
-        }
-    }
-    Ok(Some(Withholding {
+    let payroll = match raw.get("payroll").filter(|v| !v.is_null()) {
+        Some(totals) => parse_totals(period, totals)?,
+        None => Totals::new(),
+    };
+    Ok(Supplied {
         payroll,
-        large_withholder: flag(raw, "large_withholder")?,
-        single_touch_payroll: flag(raw, "single_touch_payroll")?,
-    }))
+        large_withholder: flag(period, raw, "large_withholder")?,
+        single_touch_payroll: flag(period, raw, "single_touch_payroll")?,
+        summary_section: flag(period, raw, "summary_section")?,
+    })
 }
 
 /// A supplied figure in cents and in the whole dollars the statement takes.
@@ -134,13 +158,13 @@ struct Expected {
     whole: Decimal,
 }
 
-fn expected(totals: Option<&Totals<'_>>, parts: &[&str]) -> Result<Option<Expected>> {
+fn expected(totals: &Totals<'_>, parts: &[&str]) -> Result<Option<Expected>> {
     let mut sum = Expected {
         exact: Decimal::from_int(0),
         whole: Decimal::from_int(0),
     };
     for part in parts {
-        let Some(amount) = totals.and_then(|t| t.get(part)) else {
+        let Some(amount) = totals.get(part) else {
             return Ok(None);
         };
         sum.exact = arithmetic(sum.exact.add(amount))?;
@@ -195,24 +219,20 @@ fn sum_check(
     })))
 }
 
-impl Withholding<'_> {
-    /// Whether payroll totals were supplied for this period.
-    pub(crate) fn covers(&self, period: &str) -> bool {
-        self.payroll.get(period).is_some_and(|t| !t.is_empty())
-    }
-
-    fn label_row(&self, label: &str, period: &str, lodged: Option<&Decimal>) -> Result<Value> {
+impl Supplied<'_> {
+    fn label_row(&self, label: &str, lodged: Option<&Decimal>) -> Result<Value> {
         let single = [label];
         let parts: &[&str] = if ["W5", "4"].contains(&label) {
             &PARTS
         } else {
             &single
         };
-        let ledger = expected(self.payroll.get(period), parts)?;
+        let ledger = expected(&self.payroll, parts)?;
         let large = self.large_withholder == Some(true) && label != "W1";
         let through_stp = self.single_touch_payroll == Some(true) && label == "W1";
+        let no_box = self.summary_section == Some(false) && label == "4";
         let (difference, status) = match (&ledger, lodged) {
-            (_, None) if large || through_stp => (Value::Null, "not_required"),
+            (_, None) if large || through_stp || no_box => (Value::Null, "not_required"),
             (_, Some(_)) if large => (Value::Null, "should_be_blank"),
             (None, _) => (Value::Null, "not_supplied"),
             // The ATO asks for a blank box where there is nothing to report.
@@ -229,19 +249,38 @@ impl Withholding<'_> {
         }))
     }
 
+    /// The facts the caller stated for this period.
+    fn stated(&self) -> Value {
+        let flags = [
+            ("large_withholder", self.large_withholder),
+            ("single_touch_payroll", self.single_touch_payroll),
+            ("summary_section", self.summary_section),
+        ];
+        let stated = flags
+            .into_iter()
+            .filter_map(|(key, flag)| Some((key.to_owned(), json!(flag?))));
+        Value::Object(stated.collect())
+    }
+}
+
+impl Withholding<'_> {
+    /// Whether payroll totals were supplied for this period.
+    pub(crate) fn covers(&self, period: &str) -> bool {
+        self.0.get(period).is_some_and(|s| !s.payroll.is_empty())
+    }
+
     /// One period's withholding labels beside payroll, and the statement's own sums.
     pub(crate) fn evaluate(
         &self,
         period: &str,
         figures: Option<&Map<String, Value>>,
     ) -> Result<Value> {
+        let nothing = Supplied::default();
+        let supplied = self.0.get(period).unwrap_or(&nothing);
         let mut labels = Map::new();
         for label in LABELS {
             let lodged = figure(figures, label);
-            labels.insert(
-                label.into(),
-                self.label_row(label, period, lodged.as_ref())?,
-            );
+            labels.insert(label.into(), supplied.label_row(label, lodged.as_ref())?);
         }
         let sums: Vec<Value> = [
             sum_check(figures, "W5", &PARTS)?,
@@ -258,24 +297,26 @@ impl Withholding<'_> {
         facts: &mut Map<String, Value>,
         not_decided: &mut Vec<Value>,
     ) {
-        let mut used = Map::new();
-        for (key, flag) in [
-            ("large_withholder", self.large_withholder),
-            ("single_touch_payroll", self.single_touch_payroll),
-        ] {
-            if let Some(flag) = flag {
-                used.insert(key.into(), json!(flag));
-            }
-        }
-        used.insert("rounding".into(), json!(ROUNDING));
-        used.insert(
-            "source_checked".into(),
-            constants()["bas"]["PAYG_WITHHOLDING_CHECKED"].clone(),
+        let stated = self
+            .0
+            .iter()
+            .map(|(period, supplied)| ((*period).to_owned(), supplied.stated()));
+        facts.insert(
+            "payg_withholding".into(),
+            json!({
+                "periods": Value::Object(stated.collect()),
+                "rounding": ROUNDING,
+                "source_checked": constants()["bas"]["PAYG_WITHHOLDING_CHECKED"],
+            }),
         );
-        facts.insert("payg_withholding".into(), Value::Object(used));
-        // The last standing limit lists the labels compared, which now include these.
-        not_decided.pop();
-        not_decided.push(json!(LABELS_NOT_DECIDED));
+        // The standing note names the labels compared, which now include these.
+        let names_labels = |note: &&mut Value| {
+            note.as_str()
+                .is_some_and(|text| text.starts_with("Labels other than"))
+        };
+        for note in not_decided.iter_mut().filter(names_labels) {
+            *note = json!(LABELS_NOT_DECIDED);
+        }
         not_decided.extend(NOT_DECIDED.map(|note| json!(note)));
     }
 }

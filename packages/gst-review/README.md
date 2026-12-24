@@ -186,15 +186,24 @@ then also accepts `W1`, `W2`, `W3`, `W4`, `W5` and `4`:
   "periods":[{"label":"2026-Q1","start":"2026-07-01","end":"2026-09-30"}],
   "lodged":{"2026-Q1":{"W1":"90000","W2":"18000","W4":"470","W5":"18470","4":"18470"}},
   "payg_withholding":{
-    "payroll":{"2026-Q1":{"W1":"90000.90","W2":"18000.90","W3":"0.00","W4":"470.90"}}
+    "2026-Q1":{"payroll":{"W1":"90000.90","W2":"18000.90","W3":"0.00","W4":"470.90"}}
   }
 }
 ```
 
-`payroll` holds each period's totals for W1 to W4 to the cent. Supply `"0.00"` where the
-total is nil: a missing total is reported as `not_supplied`, never as nil. Each total is
-rounded down to whole dollars, then W5 and 4 add the rounded W2, W4 and W3. In the example
-W1, W2, W4, W5 and 4 match, and W3 is `not_required`: its total is nil and its box is blank.
+Each period in `payg_withholding` has its own `payroll` totals to the cent:
+
+| Label | Total |
+| --- | --- |
+| `W1` | Salary, wages and other payments. |
+| `W2` | Withheld from the payments at W1. |
+| `W3` | Other amounts withheld, not in W2 or W4. |
+| `W4` | Withheld because no ABN was quoted. |
+
+Supply `"0.00"` where the total is nil: a missing total is reported as `not_supplied`,
+never as nil. Each total is rounded down to whole dollars, then W5 and 4 add the rounded
+W2, W4 and W3. In the example W1, W2, W4, W5 and 4 match, and W3 is `not_required`: its
+total is nil and its box is blank.
 
 Each period gains `payg_withholding.labels`, with these statuses:
 
@@ -203,16 +212,26 @@ Each period gains `payg_withholding.labels`, with these statuses:
 | `matches` | Whole-dollar payroll and lodged amounts agree. |
 | `differs` | Reports the difference. |
 | `not_supplied` | No payroll total was supplied for this label or for part of its sum. |
-| `not_reported` | Payroll has a total of at least $1 and the lodged label is blank. |
-| `not_required` | The label is blank, and its total is under $1 or the facts below say it can be blank. |
+| `not_reported` | The whole-dollar payroll total is above 0 and the lodged label is blank. |
+| `not_required` | The label is blank, and its whole-dollar total is 0 or a fact below says it can be blank. |
 | `should_be_blank` | A large withholder completed a label other than W1. |
 
 `payg_withholding.sums` checks the lodged statement against itself: W5 against W2, W4 and
-W3, and 4 against W5. Blank parts add nothing and are named in `left_blank`.
+W3, and 4 against W5. Blank parts add nothing and are named in `left_blank`. If every part
+is blank, the sum is `not_supplied`.
 
-Set `large_withholder` to true for a client that completes only W1, and
-`single_touch_payroll` to true for one that no longer needs to report W1. The engine does
-not work out either fact. The meanings, rounding and sums come from the ATO's
+A period may also state these facts, which the engine does not work out:
+
+- `large_withholder`: true for a client that completes only W1.
+- `single_touch_payroll`: true for a client that no longer needs to report W1.
+- `summary_section`: false for a statement that asks only for PAYG withholding. It has no
+  label 4, and its total goes at 9, which the engine does not compare.
+
+A period with payroll totals and nothing lodged is listed in `not_lodged`. A period lodged
+with withholding labels only, and no GST in the ledger, is left out of the LI 2023/32 check.
+With payroll totals it is also left out of `no_ledger_lines`.
+
+The meanings, rounding and sums come from the ATO's
 [PAYG withholding instructions](https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/pay-as-you-go-payg-withholding),
 read on 24 December 2026.
 

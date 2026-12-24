@@ -24,10 +24,15 @@ fn evaluate(lodged: &Value, withholding: &Value) -> Value {
     api::evaluate("reconcile-bas", &request(lodged, withholding)).expect("a valid request")
 }
 
+/// The withholding result for one period with these lodged figures and supplied facts.
+fn stated(lodged: &Value, facts: &Value) -> Value {
+    let out = evaluate(&json!({Q1: lodged}), &json!({Q1: facts}));
+    out["periods"][0]["payg_withholding"].clone()
+}
+
 /// The withholding result for one period with these lodged figures and payroll totals.
 fn period(lodged: &Value, payroll: &Value) -> Value {
-    let out = evaluate(&json!({Q1: lodged}), &json!({"payroll": {Q1: payroll}}));
-    out["periods"][0]["payg_withholding"].clone()
+    stated(lodged, &json!({"payroll": payroll}))
 }
 
 fn refusal(lodged: &Value, withholding: &Value) -> String {
@@ -176,54 +181,150 @@ fn lodged_sums_are_checked_without_payroll() {
 
 #[test]
 fn a_large_withholder_completes_only_w1() {
-    let run = |figures: Value| {
-        let facts = json!({"payroll": {Q1: payroll()}, "large_withholder": true});
-        evaluate(&json!({Q1: figures}), &facts)["periods"][0]["payg_withholding"]["labels"].clone()
+    let run = |figures: Value, totals: Value| {
+        let facts = json!({"payroll": totals, "large_withholder": true});
+        stated(&figures, &facts)["labels"].clone()
     };
-    let blank = run(json!({"W1": "90000"}));
-    let filled = run(lodged());
-    assert_eq!(blank["W1"]["status"], "matches");
-    assert_eq!(filled["W1"]["status"], "matches");
+    let blank = run(json!({"W1": "90000"}), payroll());
+    let only_w1 = run(json!({"W1": "90000"}), json!({"W1": "90000.90"}));
+    let filled = run(lodged(), payroll());
+    for labels in [&blank, &only_w1, &filled] {
+        assert_eq!(labels["W1"]["status"], "matches");
+    }
     for label in ["W2", "W3", "W4", "W5", "4"] {
         assert_eq!(blank[label]["status"], "not_required", "{label}");
+        assert_eq!(only_w1[label]["status"], "not_required", "{label}");
         assert_eq!(filled[label]["status"], "should_be_blank", "{label}");
     }
-    assert_eq!(run(json!({}))["W1"]["status"], "not_reported");
+    assert_eq!(run(json!({}), payroll())["W1"]["status"], "not_reported");
 }
 
 #[test]
 fn single_touch_payroll_makes_a_blank_w1_not_required() {
-    let run = |figures: Value| {
-        let facts = json!({"payroll": {Q1: payroll()}, "single_touch_payroll": true});
-        evaluate(&json!({Q1: figures}), &facts)["periods"][0]["payg_withholding"]["labels"].clone()
+    let run = |figures: Value, totals: Value| {
+        let facts = json!({"payroll": totals, "single_touch_payroll": true});
+        stated(&figures, &facts)["labels"].clone()
     };
-    let blank = run(json!({"W2": "18000"}));
+    let blank = run(json!({"W2": "18000"}), payroll());
     assert_eq!(blank["W1"]["status"], "not_required");
     assert_eq!(blank["W2"]["status"], "matches");
     assert_eq!(blank["W5"]["status"], "not_reported");
-    assert_eq!(run(json!({"W1": "90001"}))["W1"]["status"], "differs");
+    let no_total = run(json!({}), json!({}));
+    assert_eq!(no_total["W1"]["status"], "not_required");
+    assert_eq!(no_total["W2"]["status"], "not_supplied");
+    let filled = run(json!({"W1": "90001"}), payroll());
+    assert_eq!(filled["W1"]["status"], "differs");
+}
+
+#[test]
+fn a_statement_with_no_summary_section_has_no_label_4() {
+    let run = |figures: Value, summary: Value| {
+        let facts = json!({"payroll": payroll(), "summary_section": summary});
+        stated(&figures, &facts)["labels"].clone()
+    };
+    let mut no_label_4 = lodged();
+    no_label_4.as_object_mut().expect("an object").remove("4");
+    let absent = run(no_label_4.clone(), json!(false));
+    assert_eq!(absent["W5"]["status"], "matches");
+    assert_eq!(absent["4"]["status"], "not_required");
+    for summary in [json!(true), Value::Null] {
+        let present = run(no_label_4.clone(), summary);
+        assert_eq!(present["4"]["status"], "not_reported");
+    }
+    let no_w5 = run(json!({"W1": "90000"}), json!(false));
+    assert_eq!(no_w5["W5"]["status"], "not_reported");
+}
+
+#[test]
+fn each_period_keeps_its_own_payroll_and_facts() {
+    let q2 = "2026-Q2";
+    let mut req = request(
+        &json!({Q1: lodged(), q2: {"W1": "50000"}}),
+        &json!({
+            Q1: {"payroll": payroll(), "large_withholder": false},
+            q2: {"payroll": {"W1": "50000.10"}, "large_withholder": true},
+        }),
+    );
+    req["periods"]
+        .as_array_mut()
+        .expect("an array")
+        .push(json!({"label": q2, "start": "2026-10-01", "end": "2026-12-31"}));
+    let out = api::evaluate("reconcile-bas", &req).expect("a valid request");
+    let label = |period: usize, label: &str| {
+        out["periods"][period]["payg_withholding"]["labels"][label].clone()
+    };
+    assert_eq!(label(0, "W1")["ledger"], "90000.90");
+    assert_eq!(label(0, "W2")["status"], "matches");
+    assert_eq!(label(1, "W1")["ledger"], "50000.10");
+    assert_eq!(label(1, "W1")["status"], "matches");
+    assert_eq!(label(1, "W2")["status"], "not_required");
+
+    // A period with no facts of its own takes none from another.
+    req["payg_withholding"]
+        .as_object_mut()
+        .expect("an object")
+        .remove(q2);
+    let out = api::evaluate("reconcile-bas", &req).expect("a valid request");
+    let labels = &out["periods"][1]["payg_withholding"]["labels"];
+    assert_eq!(labels["W1"]["status"], "not_supplied");
+    assert_eq!(labels["W2"]["status"], "not_supplied");
+}
+
+#[test]
+fn a_period_with_no_gst_is_left_out_of_the_gst_error_limits() {
+    let sale = |date: &str| {
+        json!({
+            "id": date, "side": "sale", "gst_code": "GST on Income", "gross": "1100.00",
+            "gst": "100.00", "invoice_date": date
+        })
+    };
+    let mut req = json!({
+        "basis": "accruals",
+        "periods": [
+            {"label": "A", "start": "2026-01-01", "end": "2026-03-31", "due_date": "2026-04-28"},
+            {"label": "B", "start": "2026-04-01", "end": "2026-06-30"}
+        ],
+        "lodged": {
+            "A": {"G1": "1100", "1A": "90", "1B": "0"},
+            "B": {"W1": "90000", "W2": "18000", "W5": "18000"}
+        },
+        "lines": [sale("2026-02-01")],
+        "payg_withholding": {"B": {"payroll": payroll(), "summary_section": false}},
+        "check_error_correction": true,
+        "current_gst_turnover": "1000000",
+        "correction_lodgment_date": "2026-10-28",
+    });
+    let out = api::evaluate("reconcile-bas", &req).expect("a valid request");
+    let limits = &out["error_correction"];
+    assert_eq!(limits["periods"].as_array().expect("an array").len(), 1);
+    assert_eq!(limits["periods"][0]["period"], "A");
+    assert_eq!(limits["net_debit_errors"], "10");
+    assert_eq!(limits["all_periods_within_limits"], json!(true));
+
+    // GST in the ledger and none lodged is still a period to assess.
+    req["lines"]
+        .as_array_mut()
+        .expect("an array")
+        .push(sale("2026-05-01"));
+    req["periods"][1]["due_date"] = json!("2026-07-28");
+    let out = api::evaluate("reconcile-bas", &req).expect("a valid request");
+    let limits = &out["error_correction"];
+    assert_eq!(limits["periods"][1]["error_kind"], "indeterminate");
+    assert_eq!(limits["all_periods_within_limits"], json!(false));
 }
 
 #[test]
 fn facts_limits_and_the_ato_source_are_recorded() {
-    let facts = json!({"large_withholder": false, "single_touch_payroll": true});
-    let out = evaluate(&json!({}), &facts);
+    let facts = json!({"large_withholder": false, "summary_section": true});
+    let out = evaluate(&json!({}), &json!({Q1: facts}));
     let used = &out["facts_used"]["payg_withholding"];
-    assert_eq!(used["large_withholder"], json!(false));
-    assert_eq!(used["single_touch_payroll"], json!(true));
+    assert_eq!(used["periods"], json!({Q1: facts}));
     assert_eq!(used["source_checked"], "2026-12-24");
     let source = out["sources"][3].as_str().expect("a source");
     assert!(source.ends_with("/pay-as-you-go-payg-withholding"));
     let limits = out["not_decided"].to_string();
     assert!(limits.contains("W1 to W5 and 4"));
     assert!(!limits.contains("1A and 1B, adjustments"));
-
-    let unstated = evaluate(&json!({}), &json!({}));
-    let used = unstated["facts_used"]["payg_withholding"]
-        .as_object()
-        .expect("an object");
-    assert!(!used.contains_key("large_withholder"));
-    assert!(!used.contains_key("single_touch_payroll"));
 }
 
 #[test]
@@ -246,7 +347,7 @@ fn an_absent_or_null_object_changes_nothing() {
 
 #[test]
 fn payroll_counts_as_ledger_evidence_for_a_period() {
-    let facts = json!({"payroll": {Q1: payroll()}});
+    let facts = json!({Q1: {"payroll": payroll()}});
     let unlodged = evaluate(&json!({}), &facts);
     assert_eq!(unlodged["not_lodged"], json!([Q1]));
 
@@ -267,37 +368,44 @@ fn malformed_withholding_input_is_refused() {
     let money = "Payroll W2 for '2026-Q1' must be a non-negative Decimal, at most 2 decimal \
         places and 1e12.";
     for (facts, message) in [
-        (json!([]), "payg_withholding must be an object or null."),
         (
-            json!({"payrol": {}}),
-            "Unknown payg_withholding field 'payrol'.",
+            json!([]),
+            "payg_withholding must be an object keyed by period label, or null.",
         ),
         (
-            json!({"payroll": []}),
-            "payg_withholding payroll must be an object keyed by period label.",
+            json!({"2026-Q2": {}}),
+            "payg_withholding for unknown period '2026-Q2'.",
         ),
         (
-            json!({"payroll": {"2026-Q2": {}}}),
-            "Payroll totals for unknown period '2026-Q2'.",
+            json!({Q1: []}),
+            "payg_withholding for '2026-Q1' must be an object.",
         ),
         (
-            json!({"payroll": {Q1: []}}),
+            json!({Q1: {"payrol": {}}}),
+            "Unknown payg_withholding field 'payrol' for '2026-Q1'.",
+        ),
+        (
+            json!({Q1: {"payroll": []}}),
             "Payroll totals for '2026-Q1' must be an object.",
         ),
         (
-            json!({"payroll": {Q1: {"W5": "1"}}}),
+            json!({Q1: {"payroll": {"W5": "1"}}}),
             "Unsupported payroll label 'W5' for '2026-Q1': supply W1, W2, W3 and W4.",
         ),
-        (json!({"payroll": {Q1: {"W2": "-0.01"}}}), money),
-        (json!({"payroll": {Q1: {"W2": "1.005"}}}), money),
-        (json!({"payroll": {Q1: {"W2": 100}}}), money),
+        (json!({Q1: {"payroll": {"W2": "-0.01"}}}), money),
+        (json!({Q1: {"payroll": {"W2": "1.005"}}}), money),
+        (json!({Q1: {"payroll": {"W2": 100}}}), money),
         (
-            json!({"large_withholder": "yes"}),
-            "payg_withholding large_withholder must be a boolean.",
+            json!({Q1: {"large_withholder": "yes"}}),
+            "payg_withholding large_withholder for '2026-Q1' must be a boolean.",
         ),
         (
-            json!({"single_touch_payroll": 1}),
-            "payg_withholding single_touch_payroll must be a boolean.",
+            json!({Q1: {"single_touch_payroll": 1}}),
+            "payg_withholding single_touch_payroll for '2026-Q1' must be a boolean.",
+        ),
+        (
+            json!({Q1: {"summary_section": "no"}}),
+            "payg_withholding summary_section for '2026-Q1' must be a boolean.",
         ),
     ] {
         assert_eq!(refusal(&json!({}), &facts), message);

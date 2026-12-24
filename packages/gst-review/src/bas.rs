@@ -584,7 +584,8 @@ type GstDiffs = (Option<Decimal>, Option<Decimal>);
 
 struct PeriodOutputs {
     periods: Vec<Value>,
-    gst_diffs: Vec<GstDiffs>,
+    /// `None` for a period that was not lodged or has no GST to report.
+    gst_diffs: Vec<Option<GstDiffs>>,
     not_lodged: Vec<String>,
     no_lines: Vec<String>,
 }
@@ -630,11 +631,12 @@ fn build_periods(
         if (row.attributed || payroll) && figures.is_none() {
             not_lodged.push(period.label.clone());
         }
-        if !row.attributed && figures.is_some_and(|f| !(payroll && withholding_only(f))) {
+        let no_gst = !row.attributed && figures.is_some_and(withholding_only);
+        if !row.attributed && figures.is_some() && !(payroll && no_gst) {
             no_lines.push(period.label.clone());
         }
         let (labels, period_diffs) = build_period_labels(&row, figures, trace)?;
-        gst_diffs.push(period_diffs);
+        gst_diffs.push((figures.is_some() && !no_gst).then_some(period_diffs));
         let mut map = Map::from_iter([
             ("period".into(), json!(period.label)),
             ("start".into(), json!(period.start.to_string())),
@@ -776,7 +778,6 @@ fn reconcile_inner(input: &Value) -> Result<Value> {
             &parsed_periods.periods,
             &parsed_periods.due_dates,
             &built.gst_diffs,
-            lodged,
             cfg,
         )?),
         None => None,
