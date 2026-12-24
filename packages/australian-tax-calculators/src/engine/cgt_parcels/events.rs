@@ -74,8 +74,7 @@ fn timing(f: &mut Fields) -> Result<(i64, Option<i64>)> {
     let Some(first) = year_first(&text) else {
         return f.invalid("income_year", "an income year such as 2025-26");
     };
-    let start = dates::parse(&format!("{first}-07-01")).expect("a date");
-    let end = dates::parse(&format!("{}-06-30", first + 1)).expect("a date");
+    let (start, end) = (dates::july(first), dates::july(first + 1) - 1);
     if f.get("before_cgt_event").is_none() {
         return Ok((end, Some(start)));
     }
