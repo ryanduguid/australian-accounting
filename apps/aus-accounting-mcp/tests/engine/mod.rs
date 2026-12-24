@@ -207,8 +207,10 @@ pub static WORKSHEETS: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| 
     serde_json::from_str(include_str!("../fixtures/native/worksheets-0.14.2.json")).unwrap()
 });
 
-// These four pre-existing tools gained output schemas or updated descriptions.
-pub const UPDATED_TOOLS: [&str; 4] = [
+// These 5 pre-existing tools gained inputs, output schemas or updated descriptions.
+// `tests/activity_statement.rs` compares what `reconcile_bas` had before with the recording.
+pub const UPDATED_TOOLS: [&str; 5] = [
+    "reconcile_bas",
     "calc_payday_super_deadline",
     "review_payday_super_contributions",
     "get_reviewed_rate",

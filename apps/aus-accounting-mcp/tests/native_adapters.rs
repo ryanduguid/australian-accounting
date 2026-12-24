@@ -135,9 +135,17 @@ fn calendar_result(result: &mut Value) {
     }
 }
 
+const LODGED_LABELS: &str = "'1A', '1B', 'W1', 'W2', 'W4', 'W3', 'W5', '4', '1C', '1E', '5A', \
+    '6A', '7', '7A', '7C', '1D', '1F', '5B', '6B', '7D', '8A', '8B' or '9' [";
+
 fn adapter_result(name: &str, case: &Value) -> Value {
     if let Some(error) = case.get("error") {
-        aus_accounting_mcp::contracts::error(error["message"].as_str().unwrap().into())
+        let mut message = error["message"].as_str().unwrap().to_owned();
+        if name == "reconcile_bas" {
+            // The refusal lists the labels, and the native tool takes 21 more.
+            message = message.replace("'1A' or '1B' [", LODGED_LABELS);
+        }
+        aus_accounting_mcp::contracts::error(message)
     } else {
         let mut expected = case["result"].clone();
         if let Some(result) = expected.get_mut("structuredContent") {
