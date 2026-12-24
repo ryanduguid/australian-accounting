@@ -320,6 +320,7 @@ fn adapt(command: &str, input: &Value, mut expected: Value) -> Value {
     adapt_depreciation(command, &mut expected);
     adapt_depreciation_years(command, input, &mut expected);
     adapt_contribution_caps(command, &mut expected);
+    adapt_july_2026_relief(command, input, &mut expected);
     adapt_resident_tax(command, &mut expected);
     adapt_resident_years(command, input, &mut expected);
     adapt_2027_28(command, input, &mut expected);
@@ -774,6 +775,26 @@ fn adapt_contribution_caps(command: &str, expected: &mut Value) {
         record["optional_inputs"] = current["optional_inputs"].clone();
     }
 }
+
+/// `contribution-caps` for 2026-27 says when the July 2026 relief could lower a
+/// result (tests/contribution_caps.rs has the wording and the boundary).
+fn adapt_july_2026_relief(command: &str, input: &Value, expected: &mut Value) {
+    if command != "contribution-caps" || input["year"] != "2026-27" {
+        return;
+    }
+    let Some(result) = expected.get_mut("ok") else {
+        return;
+    };
+    let over = ["carry_forward_applied", "excess_concessional"]
+        .iter()
+        .any(|id| result["amounts"][id] != "0.00");
+    if over {
+        let warnings = result["warnings"].as_array_mut().unwrap();
+        warnings.push(json!(JULY_2026_RELIEF_ABSENT));
+    }
+}
+
+const JULY_2026_RELIEF_ABSENT: &str = "An excess of concessional contributions, or the carried-forward cap used, may be too high: july_2026_transitional_contributions was not given. IT(TP)A 1997 s 291-25 disregards certain employer contributions for the June 2026 quarter, not salary sacrificed, up to the excess over the basic concessional contributions cap. Give the amount that meets its conditions, or 0 if there is none.";
 
 /// `resident-tax` also pro-rates a part-year resident's tax-free threshold
 /// (CHANGELOG.md): its scope says so, its source passage names Income Tax

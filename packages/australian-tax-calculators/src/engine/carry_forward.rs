@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use super::income_year as label;
 use super::{
     Arg, Result, Step, caps_result, concessional_steps, d, int, lookup, money, precise, py_max,
-    py_min, rate, refuse, scope, step, transitional_relief, transitional_steps,
+    py_min, rate, refuse, scope, step, transitional_relief, transitional_steps, warn_relief_absent,
 };
 use crate::decimal::{Calc, Decimal};
 use crate::metadata as meta;
@@ -545,6 +545,8 @@ pub fn contribution_caps_by_year(
             transitional.is_some(),
         ),
     )?;
+    let given = transitional.is_some();
+    warn_relief_absent(&mut out, &year, given, &concessional, proposed.as_ref())?;
     out["unused_cap_expiry"] = expiry(&out, current);
     Ok(out)
 }
