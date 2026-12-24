@@ -8,7 +8,10 @@ use crate::VERSION;
 use crate::arithmetic;
 use crate::array;
 use crate::bas_correction;
+use crate::bas_summary;
+use crate::bas_summary::Summary;
 use crate::bas_withholding;
+use crate::bas_withholding::Carried;
 use crate::bas_withholding::Withholding;
 use crate::categories;
 use crate::codes;
@@ -106,6 +109,96 @@ struct Options {
     bank_reconciled: Option<bool>,
     unreconciled_bank_lines: Option<Vec<String>>,
     gst_group_members: Option<Vec<String>>,
+}
+
+/// The optional inputs that add labels beyond GST.
+struct OtherLabels<'a> {
+    withholding: Option<Withholding<'a>>,
+    summary: Option<Summary<'a>>,
+}
+
+impl<'a> OtherLabels<'a> {
+    fn parse(input: &'a Value, known: &BTreeSet<&str>) -> Result<Self> {
+        Ok(Self {
+            withholding: bas_withholding::parse(input, known)?,
+            summary: bas_summary::parse(input, known)?,
+        })
+    }
+
+    fn supports(&self, label: &str) -> bool {
+        (self.withholding.is_some() && bas_withholding::LABELS.contains(&label))
+            || (self.summary.is_some() && bas_summary::supports(label))
+    }
+
+    /// Whether any figure was supplied for this period.
+    fn covers(&self, period: &str) -> bool {
+        self.withholding.as_ref().is_some_and(|w| w.covers(period))
+            || self.summary.as_ref().is_some_and(|s| s.covers(period))
+    }
+
+    fn carried(&self, period: &str, figures: Option<&Map<String, Value>>) -> Result<Carried> {
+        match &self.withholding {
+            Some(withholding) => withholding.carried(period, figures),
+            None => Ok(Carried {
+                amount: None,
+                label: "4",
+                unknown: false,
+            }),
+        }
+    }
+
+    /// Whether a lodged period reports other labels and no GST. 7A is deferred GST, and a
+    /// lodged 8A, 8B or 9 that the other labels do not explain may include GST.
+    fn reports_no_gst(&self, period: &str, figures: &Map<String, Value>) -> Result<bool> {
+        let gst = |key: &String| key == "7A" || LABELS.contains(&key.as_str());
+        if figures.is_empty() || figures.keys().any(gst) {
+            return Ok(false);
+        }
+        let carried = self.carried(period, Some(figures))?;
+        bas_summary::adds_up(Some(figures), carried.label)
+    }
+
+    /// Add one period's results to `out`.
+    fn evaluate(
+        &self,
+        period: &str,
+        row: &Tally,
+        figures: Option<&Map<String, Value>>,
+        out: &mut Map<String, Value>,
+    ) -> Result<()> {
+        if let Some(withholding) = &self.withholding {
+            let labels = withholding.evaluate(period, figures)?;
+            out.insert("payg_withholding".into(), labels);
+        }
+        if let Some(summary) = &self.summary {
+            let [.., sales, purchases] = &row.totals;
+            let behind = bas_summary::Behind {
+                sales_gst: row.attributed.then_some(sales),
+                purchases_gst: row.attributed.then_some(purchases),
+                withheld: self.carried(period, figures)?,
+            };
+            let labels = summary.evaluate(period, figures, behind)?;
+            out.insert("activity_summary".into(), labels);
+        }
+        Ok(())
+    }
+
+    fn record_facts(&self, facts: &mut Map<String, Value>, not_decided: &mut Vec<Value>) {
+        if let Some(withholding) = &self.withholding {
+            withholding.record_facts(facts, not_decided);
+        }
+        if self.summary.is_some() {
+            bas_summary::record_facts(facts, not_decided, self.withholding.is_some());
+        }
+    }
+
+    fn sources(&self) -> Vec<Value> {
+        let bas = &constants()["bas"];
+        let withholding = self.withholding.iter().map(|_| &bas["PAYG_WITHHOLDING"]);
+        let forms = bas["ACTIVITY_SUMMARY"].as_array().into_iter().flatten();
+        let forms = forms.filter(|_| self.summary.is_some());
+        withholding.chain(forms).cloned().collect()
+    }
 }
 
 struct Attributed<'a> {
@@ -225,7 +318,7 @@ fn parse_periods(input: &Value) -> Result<ParsedPeriods<'_>> {
 fn parse_lodged<'a>(
     input: &'a Value,
     known: &BTreeSet<&str>,
-    withholding: bool,
+    other: &OtherLabels<'_>,
 ) -> Result<&'a Map<String, Value>> {
     let lodged = input
         .get("lodged")
@@ -242,9 +335,7 @@ fn parse_lodged<'a>(
             .as_object()
             .ok_or("lodged period figures must be an object")?;
         for (key, value) in figures {
-            let supported = LABELS.contains(&key.as_str())
-                || (withholding && bas_withholding::LABELS.contains(&key.as_str()));
-            if !supported {
+            if !LABELS.contains(&key.as_str()) && !other.supports(key) {
                 return Err(format!(
                     "Unsupported BAS label {} for {}.",
                     pytext::repr(key),
@@ -608,17 +699,12 @@ fn build_period_labels(
     Ok((labels, (diffs[0].take(), diffs[1].take())))
 }
 
-/// Whether a lodged period reports withholding and no GST label.
-fn withholding_only(figures: &Map<String, Value>) -> bool {
-    !figures.is_empty() && figures.keys().all(|key| !LABELS.contains(&key.as_str()))
-}
-
 fn build_periods(
     periods: &[Period],
     tally: Vec<Tally>,
     lodged: &Map<String, Value>,
     options: &Options,
-    withholding: Option<&Withholding<'_>>,
+    other: &OtherLabels<'_>,
 ) -> Result<PeriodOutputs> {
     let trace = options.trace_all.unwrap_or(false);
     let mut output = Vec::with_capacity(periods.len());
@@ -627,12 +713,15 @@ fn build_periods(
     let mut no_lines = Vec::new();
     for (period, row) in periods.iter().zip(tally) {
         let figures = lodged.get(&period.label).and_then(Value::as_object);
-        let payroll = withholding.is_some_and(|w| w.covers(&period.label));
-        if (row.attributed || payroll) && figures.is_none() {
+        let covered = other.covers(&period.label);
+        if (row.attributed || covered) && figures.is_none() {
             not_lodged.push(period.label.clone());
         }
-        let no_gst = !row.attributed && figures.is_some_and(withholding_only);
-        if !row.attributed && figures.is_some() && !(payroll && no_gst) {
+        let no_gst = match figures {
+            Some(figures) if !row.attributed => other.reports_no_gst(&period.label, figures)?,
+            _ => false,
+        };
+        if !row.attributed && figures.is_some() && !(covered && no_gst) {
             no_lines.push(period.label.clone());
         }
         let (labels, period_diffs) = build_period_labels(&row, figures, trace)?;
@@ -646,12 +735,7 @@ fn build_periods(
             ("kept_out".into(), json!(row.kept_out)),
             ("timing".into(), json!(row.timing)),
         ]);
-        if let Some(withholding) = withholding {
-            map.insert(
-                "payg_withholding".into(),
-                withholding.evaluate(&period.label, figures)?,
-            );
-        }
+        other.evaluate(&period.label, &row, figures, &mut map)?;
         if let Some(members) = &options.gst_group_members {
             map.insert(
                 "intra_group_excluded".into(),
@@ -679,7 +763,7 @@ fn build_facts_and_limits(
     options: &Options,
     has_bank_hold: bool,
     correction: Option<&bas_correction::CorrectionInput>,
-    withholding: Option<&Withholding<'_>>,
+    other: &OtherLabels<'_>,
 ) -> (Value, Value) {
     let mut facts = Map::new();
     facts.insert("basis".into(), json!(basis));
@@ -699,9 +783,7 @@ fn build_facts_and_limits(
         .as_array()
         .cloned()
         .unwrap_or_default();
-    if let Some(withholding) = withholding {
-        withholding.record_facts(&mut facts, &mut not_decided);
-    }
+    other.record_facts(&mut facts, &mut not_decided);
     if let Some(members) = &options.gst_group_members {
         facts.insert("gst_group_members".into(), json!(members));
         facts.insert("gst_group_authority".into(), json!(DIV48_AUTHORITY));
@@ -754,8 +836,8 @@ fn reconcile_inner(input: &Value) -> Result<Value> {
     let parsed_periods = parse_periods(input)?;
     let any_due_date = parsed_periods.due_dates.iter().any(Option::is_some);
     let correction_cfg = bas_correction::parse_input(input, any_due_date)?;
-    let withholding = bas_withholding::parse(input, &parsed_periods.known)?;
-    let lodged = parse_lodged(input, &parsed_periods.known, withholding.is_some())?;
+    let other = OtherLabels::parse(input, &parsed_periods.known)?;
+    let lodged = parse_lodged(input, &parsed_periods.known, &other)?;
     let lines = parse_lines(input, member_set.as_ref())?;
     let attr = attribute_lines(
         &lines,
@@ -771,7 +853,7 @@ fn reconcile_inner(input: &Value) -> Result<Value> {
         attr.tally,
         lodged,
         &options,
-        withholding.as_ref(),
+        &other,
     )?;
     let correction_out = match &correction_cfg {
         Some(cfg) => Some(bas_correction::evaluate(
@@ -790,16 +872,14 @@ fn reconcile_inner(input: &Value) -> Result<Value> {
         &options,
         hold_info.is_some(),
         correction_cfg.as_ref(),
-        withholding.as_ref(),
+        &other,
     );
     let mut sources = vec![
         constants()["coding"]["GST_ACT"].clone(),
         constants()["bas"]["ATO_BAS_METHOD"].clone(),
         constants()["bas"]["ATO_BAS_INSTRUCTIONS"].clone(),
     ];
-    if withholding.is_some() {
-        sources.push(constants()["bas"]["PAYG_WITHHOLDING"].clone());
-    }
+    sources.extend(other.sources());
     if correction_out.is_some() {
         sources.push(constants()["bas"]["LI_2023_32"].clone());
     }
