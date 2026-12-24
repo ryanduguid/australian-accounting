@@ -4213,14 +4213,17 @@ pub fn contribution_caps(
         steps.extend(concessional_steps(&balance, &counted, name, &unused, &cap)?);
         Ok(steps)
     })?;
-    caps_result(
+    let given = transitional.is_some();
+    let mut out = caps_result(
         &year,
         &balance,
         steps,
         (&non_concessional, *under_75),
         Vec::new(),
-        (determination_date, downsizer, transitional.is_some()),
-    )
+        (determination_date, downsizer, given),
+    )?;
+    warn_relief_absent(&mut out, &year, given, &concessional, None)?;
+    Ok(out)
 }
 
 /// Validates optional `july_2026_transitional_contributions` under IT(TP)A 1997
@@ -4286,14 +4289,25 @@ fn transitional_steps(
     Ok((steps, counted))
 }
 
-/// Whether contributions pass the basic cap: they then use up carried-forward cap, or are
-/// an excess.
+/// Says that the July 2026 relief was not given, when the year's concessional
+/// contributions and any proposed one pass the basic cap, as it could then change the result.
 #[cfg(feature = "full")]
-fn over_basic_cap(steps: &[Step]) -> bool {
-    steps
-        .iter()
-        .filter(|s| matches!(&*s.id, "carry_forward_applied" | "excess_concessional"))
-        .any(|s| !s.value.is_zero())
+fn warn_relief_absent(
+    out: &mut Value,
+    year: &str,
+    given: bool,
+    concessional: &Decimal,
+    proposed: Option<&Decimal>,
+) -> Result<()> {
+    let cap = d(lookup(meta::CONTRIBUTION_CAPS, year).0);
+    let over = precise(|| match proposed {
+        Some(more) => Ok(concessional.add(more)?.gt(&cap)?),
+        None => Ok(concessional.gt(&cap)?),
+    })?;
+    if year == "2026-27" && !given && over {
+        ato_interest_penalties::warn(out, texts::PAYDAY_SUPER_TRANSITIONAL_ABSENT.into());
+    }
+    Ok(())
 }
 
 /// `contribution_caps`' result: the concessional `steps`, then the
@@ -4337,7 +4351,6 @@ fn caps_result(
         Ok(rates)
     })?;
     let tests = downsizer::extend(downsizer, year, &mut steps)?;
-    let relief_absent = year == "2026-27" && !has_transitional && over_basic_cap(&steps);
     let mut out = derived_result("contribution_caps", year, steps, rates)?;
     downsizer::record(&mut out, tests);
     if has_transitional {
@@ -4349,9 +4362,6 @@ fn caps_result(
             ),
             texts::PAYDAY_SUPER_TRANSITIONAL_SCOPE,
         );
-    }
-    if relief_absent {
-        ato_interest_penalties::warn(&mut out, texts::PAYDAY_SUPER_TRANSITIONAL_ABSENT.into());
     }
     if let Some(warning) = release_warning {
         ato_interest_penalties::warn(&mut out, warning);

@@ -794,7 +794,7 @@ fn adapt_july_2026_relief(command: &str, input: &Value, expected: &mut Value) {
     }
 }
 
-const JULY_2026_RELIEF_ABSENT: &str = "excess_concessional and carry_forward_applied may be too high: july_2026_transitional_contributions was not given. IT(TP)A 1997 s 291-25 disregards some contributions for the June 2026 quarter, up to the excess over the basic concessional contributions cap. Give the amount that meets its conditions, or 0 if there is none.";
+const JULY_2026_RELIEF_ABSENT: &str = "An excess of concessional contributions, or the carried-forward cap used, may be too high: july_2026_transitional_contributions was not given. IT(TP)A 1997 s 291-25 disregards certain employer contributions for the June 2026 quarter, not salary sacrificed, up to the excess over the basic concessional contributions cap. Give the amount that meets its conditions, or 0 if there is none.";
 
 /// `resident-tax` also pro-rates a part-year resident's tax-free threshold
 /// (CHANGELOG.md): its scope says so, its source passage names Income Tax

@@ -552,41 +552,51 @@ fn bring_forward_is_named_only_when_the_contributions_trigger_it() {
     }
 }
 
-/// IT(TP)A 1997 s 291-25 (Act No. 112 of 2026 Sch 6): 2026-27 statutory
-/// example ($40,000 concessional, $32,500 basic cap, $10,000 qualifying July
-/// 2026 relief -> $7,500 disregarded, $2,500 counted, $32,500 net counted),
-/// below-cap floor, carry-forward preservation, by-year proposal interaction
-/// and refusals.
 /// Over the basic cap, the July 2026 relief could lower the excess or save carried-forward
 /// cap, so a 2026-27 result says when it was not given.
 #[test]
 fn contributions_over_the_2026_27_cap_say_that_the_july_2026_relief_was_not_given() {
-    let warned = |concessional: &str, unused: &str, more: Value| {
+    let warned = |more: Value| {
         let facts = json!({
             "total_super_balance": "450000.00",
-            "concessional_contributions": concessional,
-            "unused_concessional_cap": unused,
             "non_concessional_contributions": "0.00",
             "under_75_in_year": true,
             "year": "2026-27",
             "scope_confirmed": true,
         });
         let out = run(&with(facts, more));
-        let warnings = out["warnings"].as_array().unwrap();
+        let last = out["warnings"].as_array().unwrap().last().unwrap();
         let absent = "july_2026_transitional_contributions was not given";
-        warnings
-            .iter()
-            .any(|w| w.as_str().unwrap().contains(absent))
+        last.as_str().unwrap().contains(absent)
     };
-    assert!(!warned("32500.00", "15000.00", json!({})), "at the cap");
-    assert!(warned("32500.01", "0.00", json!({})), "an excess");
-    assert!(warned("32500.01", "15000.00", json!({})), "carried forward");
+    let plain = |concessional: &str, unused: &str| json!({"concessional_contributions": concessional, "unused_concessional_cap": unused});
+    assert!(!warned(plain("32500.00", "15000.00")), "at the cap");
+    assert!(warned(plain("32500.01", "0.00")), "an excess");
+    assert!(warned(plain("32500.01", "15000.00")), "carried forward");
     let none = json!({"july_2026_transitional_contributions": "0"});
-    assert!(!warned("40000.00", "0.00", none), "stated as nil");
+    assert!(!warned(with(plain("40000.00", "0.00"), none)), "nil");
     let earlier = json!({"year": "2025-26"});
-    assert!(!warned("40000.00", "0.00", earlier), "another year");
+    assert!(!warned(with(plain("40000.00", "0.00"), earlier)), "2025-26");
+
+    let proposing = |proposed: &str| {
+        let years = ["2021-22", "2022-23", "2023-24", "2024-25", "2025-26"];
+        let earlier = years.map(|y| json!({"year": y, "concessional_contributions": "20000.00"}));
+        json!({
+            "concessional_contributions": "30000.00",
+            "earlier_concessional_contributions": earlier,
+            "defined_benefit_interest": false,
+            "proposed_concessional_contribution": proposed,
+        })
+    };
+    assert!(!warned(proposing("2500.00")), "proposal to the cap");
+    assert!(warned(proposing("2500.01")), "proposal over the cap");
 }
 
+/// IT(TP)A 1997 s 291-25 (Act No. 112 of 2026 Sch 6): 2026-27 statutory
+/// example ($40,000 concessional, $32,500 basic cap, $10,000 qualifying July
+/// 2026 relief -> $7,500 disregarded, $2,500 counted, $32,500 net counted),
+/// below-cap floor, carry-forward preservation, by-year proposal interaction
+/// and refusals.
 #[test]
 #[expect(
     clippy::too_many_lines,

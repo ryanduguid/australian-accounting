@@ -4123,10 +4123,10 @@ pub const PAYDAY_SUPER_TRANSITIONAL_SOURCE: &str =
     "https://www.legislation.gov.au/C2026A00112/latest/text";
 #[cfg(feature = "full")]
 pub const PAYDAY_SUPER_TRANSITIONAL_WARNING: &str = "IT(TP)A 1997 s 291-25 (inserted by Treasury Laws Amendment (Tax Reform No. 3) Act 2026 Sch 6, Royal Assent 2 December 2026, commencing 1 January 2027) applies only for 2026-27 to non-sacrificed contributions otherwise covered by ITAA 1997 s 291-25(2) that are either: (i) June-quarter 2026 eligible SG contributions reducing the employer's charge percentage under item 186(2) of Sch 1 to the Treasury Laws Amendment (Payday Superannuation) Act 2025, or (ii) industrial instrument contributions made between 1 July 2026 and 28 July 2026 to a complying superannuation plan by an employer or former employer, required by or under a Fair Work, State or workplace industrial instrument in operation or in force at any time from 1 April 2026 to 28 July 2026, relating to salary, wages or other earnings payable for the quarter ending 30 June 2026 (s 291-25(3)-(4)). The operator establishes that july_2026_transitional_contributions meets those conditions, excludes sacrificed contributions (s 291-25(3)(b)) and is included in concessional_contributions.";
-/// Added to a 2026-27 `contribution-caps` result whose concessional contributions pass
-/// the basic cap, if `july_2026_transitional_contributions` was not given.
+/// Added to a 2026-27 `contribution-caps` result whose concessional contributions, with any
+/// proposed one, pass the basic cap, if `july_2026_transitional_contributions` was not given.
 #[cfg(feature = "full")]
-pub const PAYDAY_SUPER_TRANSITIONAL_ABSENT: &str = "excess_concessional and carry_forward_applied may be too high: july_2026_transitional_contributions was not given. IT(TP)A 1997 s 291-25 disregards some contributions for the June 2026 quarter, up to the excess over the basic concessional contributions cap. Give the amount that meets its conditions, or 0 if there is none.";
+pub const PAYDAY_SUPER_TRANSITIONAL_ABSENT: &str = "An excess of concessional contributions, or the carried-forward cap used, may be too high: july_2026_transitional_contributions was not given. IT(TP)A 1997 s 291-25 disregards certain employer contributions for the June 2026 quarter, not salary sacrificed, up to the excess over the basic concessional contributions cap. Give the amount that meets its conditions, or 0 if there is none.";
 /// The rewrites of the `contribution-caps` scope given `july_2026_transitional_contributions`.
 #[cfg(feature = "full")]
 pub const PAYDAY_SUPER_TRANSITIONAL_SCOPE: &[(&str, &str)] = &[(
