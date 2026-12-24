@@ -3,6 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 //! NATIVE.md records how this server was checked against the Python one.
+mod activity_statement;
 pub mod adapters;
 pub mod audit_log;
 pub mod command_line;

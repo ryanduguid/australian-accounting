@@ -40,6 +40,11 @@ pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
             drop_schema_titles(&mut tool[schema]);
         }
     }
+    let reconcile = tools
+        .iter_mut()
+        .find(|tool| tool["name"] == "reconcile_bas")
+        .expect("reconcile_bas tool");
+    crate::activity_statement::extend_tool(reconcile);
     let freshness = tools
         .iter_mut()
         .find(|tool| tool["name"] == "get_data_freshness")
