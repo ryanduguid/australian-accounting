@@ -13,8 +13,10 @@
 - `wip-lockup` rounds an exact half in the fourth place of its day counts up:
   $0.03 of work in progress on fees of $14,600.00 is 0.0008 days, not 0.0007.
 - `tofa-accruals` keeps its precision over a long term at a high rate, by working
-  the balances back from the last benefit. $900.00 that earns $300.00 a month and
-  is repaid after 360 months accrues $300.00 in every month, the last included.
+  the balances back from the last benefit. An amount there can change by more
+  than 1 cent, and some terms that ended in `decimal.InvalidOperation` are now
+  answered. $900.00 that earns $300.00 a month and is repaid after 360 months
+  accrues $300.00 in every month, the last included.
 
 ## 2.3.5 - 2026-12-24
 

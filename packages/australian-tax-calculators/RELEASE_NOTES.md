@@ -10,11 +10,12 @@ worksheet. 2.3.4 did so in 12 of them.
 - **Day counts.** `wip-lockup` rounds an exact half in the fourth decimal place
   up: $0.03 of work in progress on fees of $14,600.00 is 0.0008 days, not 0.0007.
 - **Long TOFA terms.** `tofa-accruals` keeps its precision over a long term at a
-  high rate: $900.00 that earns $300.00 a month and is repaid after 360 months
-  accrues $300.00 in every month, the last included.
+  high rate, where an amount can change by more than 1 cent and some terms it
+  refused are now answered. $900.00 that earns $300.00 a month and is repaid
+  after 360 months accrues $300.00 in every month, the last included.
 
-No rate, period or refusal changes. `aus-accounting-mcp` 0.17.2 accepts this
-version. Server 0.17.0 needs calculators 2.3.0.
+No tax rate or period changes. `aus-accounting-mcp` 0.17.2 accepts this version.
+Server 0.17.0 needs calculators 2.3.0.
 
 See the [changelog](https://github.com/ryanduguid/australian-accounting/blob/australian-tax-calculators/v2.3.6/packages/australian-tax-calculators/CHANGELOG.md).
 The PyPI wheels wrap the 6 attested executables from this release.
