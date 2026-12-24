@@ -862,6 +862,14 @@
                         "max_length": 60
                       }
                     },
+                    "july_2026_transitional_contributions": {
+                      "type": "model-field",
+                      "required": false,
+                      "schema": {
+                        "type": "str",
+                        "max_length": 60
+                      }
+                    },
                     "unused_concessional_cap": {
                       "type": "model-field",
                       "schema": {
