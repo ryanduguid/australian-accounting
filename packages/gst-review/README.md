@@ -174,6 +174,7 @@ Optional inputs extend BAS reconciliation without changing default output when o
 - LI 2023/32 (`F2023L01284`) turnover-banded error-correction limit check (`check_error_correction`, `current_gst_turnover`, `correction_lodgment_date`, optional `holidays` and per-period `due_date`): evaluates whether whole-dollar net GST differences (`1A` minus `1B`) on lodged periods fall within the *A New Tax System (Goods and Services Tax) (Correcting GST Errors) Determination 2023* (LI 2023/32, F2023L01284) s 6(b) period start (`2012-07-01` or later) and s 7 turnover-banded debit error time limits (18 months under `$20,000,000`, 12 months from `$20,000,000`, shifted past weekends and stated `holidays` under *Acts Interpretation Act 1901* ss 2G(2) and 36(1)-(3)) and net debit error value limits (`<$12,500`, `<$25,000`, `<$50,000`, `<$100,000`, `<$560,000`). Refuses whenever LI 2023/32 evaluation is triggered without `current_gst_turnover`, without `correction_lodgment_date` or without `due_date` on any lodged period. Emits top-level `error_correction`, appends the F2023L01284 source URL and records unverified s 4 (definition of 'error', paras (a)-(b)), ss 6(c)-(e), 7(a) and 8 conditions in `not_decided`.
 - `payg_withholding` (object): compare labels W1 to W5 and 4 with payroll totals, as described below.
 - `activity_summary` (object): compare 8A, 8B, 9 and the other labels they add, as described below.
+- `year_to_date` (object): compare the lodged periods with the ledger's totals for the year, as described below.
 
 ### PAYG withholding
 
@@ -305,6 +306,46 @@ blank. A period lodged with no GST label stays in the LI 2023/32 check if it has
 The sums come from the ATO's sample statements, listed in `sources`, read on 24 December 2026.
 Forms differ in the labels they print, and some have no 9. The engine does not decide which
 form a client has.
+
+### Year to date
+
+Supply `year_to_date` to check every lodged period and the current draft against the ledger's
+totals for the year. It names each period and label that no longer agrees. Add this to a
+request whose `periods` and `lodged` hold both quarters:
+
+```json
+"year_to_date":{
+  "start":"2026-07-01","end":"2026-12-31","draft":"2026-Q2",
+  "ledger":{"1A":"351.20","W1":"11000.00"}
+}
+```
+
+- `start` and `end`: the periods between them must cover those dates exactly, with no gap.
+- `draft` (optional): the period not lodged yet. Put its figures in `lodged` with the others.
+  The LI 2023/32 check leaves it out, because it holds no error in an earlier statement.
+- `ledger`: the ledger's totals for the year to the cent, for the GST labels, W1 to W4 and the
+  labels that `activity_summary` accepts. W5, 4, 8A, 8B and 9 only add these.
+
+`year_to_date.labels` has a row for each label lodged or supplied:
+
+| `status` | Meaning |
+| --- | --- |
+| `matches` | The lodged figures add to the ledger total, and no period differs. |
+| `differs` | They do not. `changed` names each period whose own ledger figure differs. |
+| `offsets` | The year agrees only because the differences in `changed` cancel out. |
+| `not_supplied` | A ledger total or a lodged period is missing, so the year is not known. |
+| `not_reported` | The ledger has an amount and no period lodged the label. |
+| `not_required` | There is nothing to report, or the ATO does not want the label. |
+
+Each period is rounded down to whole dollars, so lodged figures can add to less than the
+ledger total. The engine works out the cents dropped, and allows less than $1 for each period
+in `no_period_figure`, which has no ledger figure of its own. `not_in_periods` is the part of
+the ledger total that the periods' own figures do not explain.
+
+If September's GST rose by $50.00 after the first quarter was lodged, 1A is `differs` by
+`51.20`, which includes $1.20 of dropped cents, and `changed` names `2026-Q1` with a
+difference of `50`. The engine cannot tell a later change from a figure that was wrong when
+lodged, and does not decide whether to revise the statement.
 
 Without LI 2023/32 error-correction inputs, the engine does not decide whether a difference needs a revised BAS; even with those inputs, it evaluates only the s 6(b) start date and s 7(b)-(c) turnover-banded time and value limits on caller-supplied facts. It does not decide whether a code is right or which basis applies. Cash part payments need one line per payment. Other labels, adjustments and GST on imports are outside scope.
 

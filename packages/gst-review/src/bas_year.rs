@@ -15,14 +15,14 @@ use crate::bas_withholding::parse_totals;
 use crate::date;
 use crate::decimal::Decimal;
 use crate::field;
+use crate::pytext;
 use serde_json::Map;
 use serde_json::Value;
 use serde_json::json;
-use std::ops::Range;
 
 const ROUNDING: &str = "Each period's ledger figure is rounded down to whole dollars, so the \
     lodged figures can add to less than the year's total. The cents dropped are worked out \
-    where every period has a figure, and are otherwise less than $1 a period.";
+    from each period's figure, and allowed to be less than $1 for a period without one.";
 const NOT_DECIDED: [&str; 2] = [
     "Whether a period that differs changed after it was lodged or was wrong when lodged, and \
      whether to revise it or correct it on a later statement.",
@@ -82,6 +82,12 @@ pub(crate) fn parse<'a>(
     let Some(value) = input.get("year_to_date").filter(|v| !v.is_null()) else {
         return Ok(None);
     };
+    let fields = ["start", "end", "draft", "ledger"];
+    let mut keys = value.as_object().into_iter().flat_map(Map::keys);
+    if let Some(key) = keys.find(|key| !fields.contains(&key.as_str())) {
+        let key = pytext::repr(key);
+        return Err(format!("Unknown year_to_date field {key}."));
+    }
     let dates = date(field(value, "start")).zip(date(field(value, "end")));
     let (start, end) = dates
         .filter(|(start, end)| start <= end)
@@ -138,11 +144,6 @@ fn sum<'a>(amounts: impl Iterator<Item = &'a Decimal>) -> Result<Decimal> {
         total = arithmetic(total.add(amount))?;
     }
     Ok(total)
-}
-
-fn within(amount: &Decimal, range: &Range<i64>) -> Result<bool> {
-    let below = arithmetic(amount.lt(&Decimal::from_int(range.start)))?;
-    Ok(!below && arithmetic(amount.lt(&Decimal::from_int(range.end)))?)
 }
 
 impl YearToDate<'_> {
@@ -220,27 +221,23 @@ struct Gap {
 
 impl Gap {
     fn new(supplied: &Decimal, lodged: &Decimal, entries: &[Entry<'_>]) -> Result<Self> {
-        let ledgers = || entries.iter().filter_map(|entry| entry.ledger.as_ref());
-        let exempt = entries.iter().filter(|entry| entry.exempt);
-        let exempt = sum(exempt
-            .filter_map(|e| e.ledger.as_ref())
-            .map(|(_, whole)| whole))?;
+        let known: Vec<_> = entries.iter().filter_map(|e| e.ledger.as_ref()).collect();
+        let set_aside = entries.iter().filter(|entry| entry.exempt);
+        let set_aside = set_aside.filter_map(|entry| entry.ledger.as_ref());
+        let exempt = sum(set_aside.map(|(_, whole)| whole))?;
         let difference = arithmetic(supplied.sub(&exempt).and_then(|left| left.sub(lodged)))?;
-        if ledgers().count() < entries.len() {
-            let periods = i64::try_from(entries.len()).unwrap_or(i64::MAX);
-            return Ok(Self {
-                only_cents: within(&difference, &(0..periods))?,
-                difference,
-                not_in_periods: None,
-            });
-        }
-        let exact = sum(ledgers().map(|(exact, _)| exact))?;
-        let whole = sum(ledgers().map(|(_, whole)| whole))?;
-        let cents = arithmetic(exact.sub(&whole))?;
+        let exact = sum(known.iter().map(|(exact, _)| exact))?;
+        let whole = sum(known.iter().map(|(_, whole)| whole))?;
+        // The known cents, then less than $1 for each period with no figure.
+        let rest = arithmetic(difference.add(&whole).and_then(|total| total.sub(&exact)))?;
+        let unknown = i64::try_from(entries.len() - known.len()).unwrap_or(i64::MAX);
+        let below = arithmetic(rest.lt(&Decimal::from_int(0)))?;
+        let above = !arithmetic(rest.lt(&Decimal::from_int(unknown)))?;
+        let not_in_periods = arithmetic(supplied.sub(&exact))?;
         Ok(Self {
-            only_cents: arithmetic(difference.equals(&cents))?,
+            only_cents: rest.is_zero() || !(below || above),
             difference,
-            not_in_periods: Some(arithmetic(supplied.sub(&exact))?),
+            not_in_periods: (unknown == 0).then_some(not_in_periods),
         })
     }
 }
