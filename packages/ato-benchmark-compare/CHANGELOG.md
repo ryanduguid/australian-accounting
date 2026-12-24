@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+A dataset, or text given to `canonical-digest`, with JSON nested more than 490 levels
+deep is now refused as not valid JSON. Deep enough nesting used to crash the program.
+
 ## 1.0.3 (unreleased)
 
 This is the final PyPI release. `pip install ato-benchmark-compare==1.0.3` installs

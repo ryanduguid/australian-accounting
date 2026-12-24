@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use payday_super_checker::Failure;
 use payday_super_checker::cli::dispatch;
-use payday_super_checker::csv_io::{Mapping, parse_rows};
+use payday_super_checker::csv_io::{Mapping, load_mapping, parse_rows};
 
 const EVENTS_HEADER: &str = "employee_id,payment_date,event,event_date,amount\n";
 
@@ -141,6 +141,21 @@ fn a_mapping_value_that_is_not_text_is_refused() {
         format!(
             "error: {shown} maps ['employee_id', 'sg_amount'] to something that is not a \
              column name. Each value must be the column heading as it appears in your CSV.\n"
+        )
+    );
+}
+
+#[test]
+fn a_deeply_nested_mapping_file_is_refused() {
+    let dir = folder("mapping-nested");
+    let mapping = dir.join("mapping.json");
+    std::fs::write(&mapping, "[".repeat(3_000) + &"]".repeat(3_000)).unwrap();
+    let shown = text(&mapping);
+    let err = load_mapping(Some(&shown), &[]).unwrap_err();
+    assert_eq!(
+        err.message(),
+        format!(
+            "{shown} is not valid JSON: Maximum nesting depth exceeded: line 1 column 491 (char 490)"
         )
     );
 }
