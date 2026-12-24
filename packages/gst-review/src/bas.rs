@@ -7,6 +7,7 @@ use crate::Result;
 use crate::VERSION;
 use crate::arithmetic;
 use crate::array;
+use crate::bas_checks;
 use crate::bas_correction;
 use crate::bas_summary;
 use crate::bas_summary::Summary;
@@ -858,6 +859,7 @@ fn reconcile_inner(input: &Value) -> Result<Value> {
     let lodged = parse_lodged(input, &parsed_periods.known, &other)?;
     let year_labels = other.year_labels();
     let year = bas_year::parse(input, &parsed_periods.periods, &year_labels)?;
+    let graded = bas_checks::parse(input)?;
     let lines = parse_lines(input, member_set.as_ref())?;
     let attr = attribute_lines(
         &lines,
@@ -905,6 +907,9 @@ fn reconcile_inner(input: &Value) -> Result<Value> {
         }
         None => None,
     };
+    if graded {
+        bas_checks::record_facts(&mut facts_used, &mut not_decided);
+    }
     let mut sources = vec![
         constants()["coding"]["GST_ACT"].clone(),
         constants()["bas"]["ATO_BAS_METHOD"].clone(),
@@ -952,6 +957,10 @@ fn reconcile_inner(input: &Value) -> Result<Value> {
     }
     if let Some(year) = year_out {
         map.insert("year_to_date".into(), year);
+    }
+    if graded {
+        let checks = bas_checks::evaluate(&map, &built.attributed);
+        map.insert("graded_checks".into(), checks);
     }
     Ok(Value::Object(map))
 }
