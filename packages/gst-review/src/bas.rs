@@ -963,7 +963,7 @@ fn reconcile_inner(input: &Value) -> Result<Value> {
         map.insert("year_to_date".into(), year);
     }
     if graded {
-        let checks = bas_checks::evaluate(&map, &built.attributed);
+        let checks = bas_checks::evaluate(&map, &built.has_lines);
         map.insert("graded_checks".into(), checks);
     }
     Ok(Value::Object(map))

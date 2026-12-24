@@ -17,6 +17,8 @@ const PASS: &str = "PASS";
 const WARN: &str = "WARN";
 const FAIL: &str = "FAIL";
 const INFORM: &str = "INFORM";
+/// Labels that only add others, so a blank one can hide an amount that is not known.
+const TOTALS: [&str; 5] = ["W5", "4", "8A", "8B", "9"];
 /// GST labels that a client using Simpler BAS leaves blank.
 const NOT_IN_SIMPLER_BAS: [&str; 4] = ["G2", "G3", "G10", "G11"];
 const NOT_DECIDED: &str = "Whether the statement is ready to lodge. A grade describes 1 \
@@ -40,6 +42,10 @@ fn grade(row: &Value) -> Grade {
     match row["status"].as_str() {
         Some("matches") => (PASS, "The lodged figure agrees."),
         Some("differs") => (FAIL, "The lodged figure differs."),
+        Some("total_only") => (
+            WARN,
+            "The year's total agrees, but some periods had no figure to check.",
+        ),
         Some("offsets") => (
             FAIL,
             "The year agrees only because differences between periods cancel out.",
@@ -56,9 +62,9 @@ fn grade(row: &Value) -> Grade {
 }
 
 /// The grade of a GST label, which has no status for a blank that may be right.
-fn grade_gst(label: &str, row: &Value, attributed: bool) -> Grade {
+fn grade_gst(label: &str, row: &Value, has_lines: bool) -> Grade {
     let blank = row["status"] == "not_reported";
-    if !attributed && row["status"] != "negative_ledger" {
+    if !has_lines && row["status"] != "negative_ledger" {
         (WARN, "No ledger line supports this period.")
     } else if blank && row["ledger_whole_dollars"] == "0" {
         (INFORM, "There is nothing to report and the label is blank.")
@@ -101,17 +107,17 @@ impl Checks {
         }
     }
 
-    fn period(&mut self, period: &Value, attributed: bool) {
+    fn period(&mut self, period: &Value, has_lines: bool) {
         let name = &period["period"];
-        let kept_out = (WARN, "These lines could not be placed at a label.");
+        let kept_out = (INFORM, "These lines are coded as outside the statement.");
         self.list("lines_kept_out", name, kept_out, &period["kept_out"]);
         let timing = (
             INFORM,
-            "These lines were invoiced in this period and fall in another.",
+            "These lines were invoiced in this period and are unpaid or fall in another.",
         );
         self.list("timing", name, timing, &period["timing"]);
         if period["lodged"] == false {
-            if attributed || has_other_figures(period) {
+            if has_lines || has_other_figures(period) {
                 let grade = (
                     WARN,
                     "No figures were supplied for this period's statement.",
@@ -120,19 +126,21 @@ impl Checks {
             }
             return;
         }
-        let other_labels_only = !attributed && has_other_figures(period);
+        let other_labels_only = !has_lines && has_other_figures(period);
         for (label, row) in rows(&period["labels"]) {
             // A blank GST label in a period with no ledger lines says nothing.
-            if !row["lodged"].is_null() || (attributed && !other_labels_only) {
-                let grade = grade_gst(label, row, attributed);
+            if !row["lodged"].is_null() || (has_lines && !other_labels_only) {
+                let grade = grade_gst(label, row, has_lines);
                 self.push("gst", [name, &json!(label)], grade, row.clone());
             }
         }
         for section in ["payg_withholding", "activity_summary"] {
-            for (label, row) in rows(&period[section]["labels"]) {
-                if !(row["lodged"].is_null() && row["ledger"].is_null())
-                    || row["status"] != "not_supplied"
-                {
+            let labels = &period[section]["labels"];
+            let any_figure = rows(labels).any(|(_, row)| has_figure(row));
+            for (label, row) in rows(labels) {
+                // With no figure anywhere, nothing says that the client has this label.
+                let silent = row["status"] == "not_supplied" && !has_figure(row);
+                if !silent || (any_figure && TOTALS.contains(&label.as_str())) {
                     self.push(section, [name, &json!(label)], grade(row), row.clone());
                 }
             }
@@ -145,31 +153,19 @@ impl Checks {
 
     fn year(&mut self, year: &Value) {
         for (label, row) in rows(&year["labels"]) {
-            let mut grade = grade(row);
-            let some_unknown = row["no_period_figure"] != json!([]);
-            if grade.0 == PASS && some_unknown {
-                grade = (
-                    WARN,
-                    "The year agrees, but some periods have no ledger figure of their own.",
-                );
-            }
-            self.push(
-                "year_to_date",
-                [&Value::Null, &json!(label)],
-                grade,
-                row.clone(),
-            );
+            let place = [&Value::Null, &json!(label)];
+            self.push("year_to_date", place, grade(row), row.clone());
         }
     }
 
     fn correction(&mut self, correction: &Value) {
         let mut figures = correction.clone();
-        if let Some(figures) = figures.as_object_mut() {
-            figures.remove("authority");
-        }
+        figures.as_object_mut().map(|all| all.remove("authority"));
         let periods = correction["periods"].as_array();
         let mut kinds = periods.into_iter().flatten().map(|row| &row["error_kind"]);
-        let grade = if correction["within_debit_value_limit"].is_null() {
+        let grade = if correction["periods"] == json!([]) {
+            (INFORM, "There was no lodged GST period to check.")
+        } else if correction["within_debit_value_limit"].is_null() {
             (
                 WARN,
                 "The net GST error of a period could not be worked out.",
@@ -195,24 +191,25 @@ fn rows(labels: &Value) -> impl Iterator<Item = (&String, &Value)> {
     labels.as_object().into_iter().flatten()
 }
 
+fn has_figure(row: &Value) -> bool {
+    !(row["lodged"].is_null() && row["ledger"].is_null())
+}
+
 /// Whether any figure other than GST was supplied for this period.
 fn has_other_figures(period: &Value) -> bool {
     let sections = ["payg_withholding", "activity_summary"];
-    sections.into_iter().any(|section| {
-        let figure =
-            |label: &str| rows(&period[section]["labels"]).any(|(_, row)| !row[label].is_null());
-        figure("ledger") || figure("lodged")
-    })
+    let mut rows = sections.iter().flat_map(|s| rows(&period[s]["labels"]));
+    rows.any(|(_, row)| has_figure(row))
 }
 
-/// Grade every comparison in the finished `output`. `attributed` says which periods have
+/// Grade every comparison in the finished `output`. `has_lines` says which periods have
 /// ledger lines.
-pub(crate) fn evaluate(output: &Map<String, Value>, attributed: &[bool]) -> Value {
+pub(crate) fn evaluate(output: &Map<String, Value>, has_lines: &[bool]) -> Value {
     let mut checks = Checks(Vec::new());
     let get = |key: &str| output.get(key).unwrap_or(&Value::Null);
     let periods = get("periods").as_array().into_iter().flatten();
-    for (period, attributed) in periods.zip(attributed) {
-        checks.period(period, *attributed);
+    for (period, has_lines) in periods.zip(has_lines) {
+        checks.period(period, *has_lines);
     }
     let outside = (WARN, "These lines fall in no supplied period.");
     checks.list(
