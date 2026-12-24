@@ -239,7 +239,7 @@ impl Agreement {
             let through = if to == self.term() && until.is_none() {
                 charges.clone()
             } else {
-                to_date.quantize(-2, Rounding::HalfUp)?
+                to_date.cents()?
             };
             let interest = through.sub(&shown)?;
             shown = through;

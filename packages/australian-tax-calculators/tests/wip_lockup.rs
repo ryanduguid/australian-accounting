@@ -127,6 +127,14 @@ fn stated_buckets() {
     assert!(api::evaluate(CMD, &i).is_ok());
 }
 
+/// 0.03 / 14,600 x 365 is 0.00075 days exactly, though the quotient recurs.
+#[test]
+fn an_exact_half_of_the_last_day_place_goes_up() {
+    let r = run(&ozzit("0.03", "14600.00", "0.00", "100.00"));
+    assert_eq!(r["rates"]["wip_days"], "0.0008");
+    assert_eq!(r["rates"]["lock_up_days"], "0.0008");
+}
+
 #[test]
 fn days_and_flows() {
     for (days, ok) in [

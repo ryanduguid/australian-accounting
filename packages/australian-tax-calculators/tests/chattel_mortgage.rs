@@ -1069,3 +1069,12 @@ fn the_car_limit_follows_start_date_s_financial_year_in_a_substituted_period() {
     }));
     assert_eq!(r["amounts"]["division_40_cost"], "69883.00");
 }
+
+/// $1,530.00 at 7% a year, a rate that recurs by the month: month 1 charges
+/// 1,530 x 7/1200 = 357/40 = $8.925 exactly, so $8.93.
+#[test]
+fn an_exact_half_cent_of_interest_at_a_recurring_monthly_rate_rounds_up() {
+    let r = run(json!({"amount_financed": "1530.00", "annual_rate": "0.07"}));
+    assert_eq!(column(&r, "interest"), ["8.93", "5.96", "2.99"]);
+    assert_eq!(amount(&r, "total_interest"), "17.88");
+}

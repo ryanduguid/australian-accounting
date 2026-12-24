@@ -21,7 +21,7 @@ use super::ato_interest_penalties::rates;
 use super::transfer_balance::dollars;
 use super::{Arg, Result, Step, d, rate, refuse, result, scope, stated, step};
 use crate::dates;
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 
 const KIND: &str = "excess_contributions";
 const QUESTIONS: [&str; 2] = ["concessional_charge", "non_concessional_release"];
@@ -71,7 +71,7 @@ fn year_length(day: i64) -> i64 {
 }
 
 fn cents(amount: &Decimal) -> Result<BigInt> {
-    let text = amount.quantize(-2, Rounding::HalfUp)?.to_string();
+    let text = amount.cents()?.to_string();
     Ok(text
         .replace('.', "")
         .parse()

@@ -180,9 +180,7 @@ fn missing(message: String) -> Refusal {
 }
 
 fn cents(value: &Decimal) -> Result<Value, Refusal> {
-    Ok(json!(
-        calc(value.quantize(-2, Rounding::HalfUp))?.to_string()
-    ))
+    Ok(json!(calc(value.cents())?.to_string()))
 }
 
 /// An amount a composed result gives, or `None` when it gives none.
@@ -406,8 +404,8 @@ fn aggregates(valued: &[Valued]) -> Result<[Decimal; 3], Refusal> {
 /// `fbt` on the aggregate amounts.
 fn gross_up(v: &Value, year: i64, one: &Decimal, two: &Decimal) -> Result<Value, Refusal> {
     let input = json!({
-        "type_one_value": calc(one.quantize(-2, Rounding::HalfUp))?.to_string(),
-        "type_two_value": calc(two.quantize(-2, Rounding::HalfUp))?.to_string(),
+        "type_one_value": calc(one.cents())?.to_string(),
+        "type_two_value": calc(two.cents())?.to_string(),
         "year_ended": year,
         "scope_confirmed": v["scope_confirmed"],
     });

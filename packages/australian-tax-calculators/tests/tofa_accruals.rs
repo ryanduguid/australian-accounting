@@ -396,6 +396,62 @@ fn a_half_cent_rounds_up() {
     assert_eq!(r["amounts"]["first_income_year_amount"], "0.01");
 }
 
+/// `provided` on 16 July 2025 for `monthly` over 360 months, the last being `last`.
+fn monthly_for_30_years(provided: &str, monthly: &str, last: &str) -> Value {
+    let mut flows = vec![flow("2025-07-16", &format!("-{provided}"))];
+    for month in 1..=360 {
+        let (year, month) = (2025 + (month + 6) / 12, (month + 6) % 12 + 1);
+        let amount = if (year, month) == (2055, 7) {
+            last
+        } else {
+            monthly
+        };
+        flows.push(flow(&format!("{year}-{month:02}-15"), amount));
+    }
+    input("2025-26", "2025-07-16", "2055-07-15", 1, json!(flows))
+}
+
+#[test]
+fn a_long_term_at_a_high_rate_keeps_its_precision() {
+    let r = run(&monthly_for_30_years("900.00", "300.00", "1200.00"));
+    let accruals = column(&r, "intervals", "accrual");
+    assert_eq!(accruals, vec!["300.00"; 360]);
+    // The running total to 30 June 2054 is 2,820,056.325 exactly.
+    let r = run(&monthly_for_30_years("90000.00", "8115.27", "98115.27"));
+    let years = column(&r, "income_years", "compounding");
+    assert_eq!(years[28], "97383.24");
+}
+
+/// The interest to 30 June 2026 is 4,352.635 less 2E-28, so it goes down.
+#[test]
+fn a_total_just_under_a_half_cent_goes_down() {
+    let r = run(&monthly_for_30_years("1667.00", "378.49", "378.49"));
+    let years = column(&r, "income_years", "compounding");
+    assert_eq!(years[..3], ["4352.63", "4541.88", "4541.88"]);
+}
+
+/// $1,000.00 returned as 3 quarters of $300.00 loses $100.00, worked forward.
+#[test]
+fn a_loss_accrues_over_its_intervals() {
+    let r = run(&input(
+        "2025-26",
+        "2025-07-01",
+        "2026-03-31",
+        3,
+        json!([
+            flow("2025-07-01", "-1000.00"),
+            flow("2025-09-30", "300.00"),
+            flow("2025-12-31", "300.00"),
+            flow("2026-03-31", "300.00")
+        ]),
+    ));
+    assert_eq!(
+        column(&r, "intervals", "accrual"),
+        ["-50.89", "-33.03", "-16.08"]
+    );
+    assert_eq!(r["amounts"]["first_income_year_amount"], "-100.00");
+}
+
 #[test]
 fn a_rate_of_exactly_minus_75_or_300_percent_is_refused() {
     for end in ["25.00", "400.00"] {
@@ -640,4 +696,41 @@ fn every_year_boundary_of_the_start() {
         );
         assert_eq!(run(&v)["amounts"]["overall_gain_or_loss"], "10.00");
     }
+}
+
+/// 1 April 2026 to 31 March 2029 is 91, 365, 366 and 274 days of 1,096. The
+/// first 3 income years hold 822/1096 = 3/4 of the $100.02 gain, 15003/200 =
+/// $75.015 exactly, so $75.02 to that point and $25.00 after it.
+#[test]
+fn an_exact_half_cent_of_a_straight_line_total_rounds_up() {
+    let flows = json!([
+        flow("2026-04-01", "-1000.00"),
+        flow("2029-03-31", "1100.02")
+    ]);
+    let mut v = input("2025-26", "2026-04-01", "2029-03-31", 12, flows);
+    v["method"] = json!("straight_line");
+    v["approximation_confirmed"] = json!(true);
+    assert_eq!(
+        column(&run(&v), "income_years", "straight_line"),
+        ["8.30", "33.31", "33.41", "25.00"]
+    );
+}
+
+/// $9,000.00 at par paying $150.07 a quarter from 16 May 2026: 46 of the first
+/// 92 days fall by 30 June, so 150.07/2 = 15007/200 = $75.035 exactly, though
+/// the rate that gives it recurs and is found by halving.
+#[test]
+fn an_exact_half_cent_of_a_compounding_year_rounds_up() {
+    let flows = json!([
+        flow("2026-05-16", "-9000.00"),
+        flow("2026-08-15", "150.07"),
+        flow("2026-11-15", "150.07"),
+        flow("2027-02-15", "150.07"),
+        flow("2027-05-15", "9150.07")
+    ]);
+    let v = input("2025-26", "2026-05-16", "2027-05-15", 3, flows);
+    assert_eq!(
+        column(&run(&v), "income_years", "compounding"),
+        ["75.04", "525.24"]
+    );
 }

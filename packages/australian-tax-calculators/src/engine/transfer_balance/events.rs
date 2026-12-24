@@ -10,7 +10,6 @@ use serde_json::Value;
 
 use super::{date_order, fact_invalid};
 use crate::dates;
-use crate::decimal::Rounding;
 use crate::engine::{Arg, Result, refuse, stated};
 
 /// 1 July 2017, when transfer balance accounts start (s 294-15(2)).
@@ -136,7 +135,7 @@ fn event(value: &Value, item: &str) -> Result<Event> {
     let (kind, credit, authority) = kind_of(name, item)?;
     let amount = stated::amount(fields, item, "amount")?;
     let cents: i64 = amount
-        .quantize(-2, Rounding::HalfUp)?
+        .cents()?
         .to_string()
         .replace('.', "")
         .parse()

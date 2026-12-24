@@ -26,7 +26,7 @@ use super::{
     result, scope, signed_money, ttr_maximum,
 };
 use crate::dates;
-use crate::decimal::{Decimal, Rounding};
+use crate::decimal::Decimal;
 
 const KIND: &str = "smsf_member_allocation";
 const MOST_ACCOUNTS: usize = 30;
@@ -362,12 +362,11 @@ fn pension_check(a: &Account, days_in_year: i64) -> Result<(Value, bool)> {
         } else {
             d("0.00")
         };
-        let cents = |v: &Decimal| v.quantize(-2, Rounding::HalfUp);
         Ok((
             short,
-            cents(&minimum.div(&int(12))?)?,
-            cents(&minimum)?,
-            maximum.as_ref().map(cents).transpose()?,
+            minimum.div(&int(12))?.cents()?,
+            minimum.cents()?,
+            maximum.as_ref().map(Decimal::cents).transpose()?,
         ))
     })?;
     let met = shortfall.is_zero();
@@ -477,9 +476,8 @@ fn contributions_tax(all: &[Account]) -> Result<Vec<Decimal>> {
     all.iter()
         .map(|acc| {
             precise(|| {
-                Ok(sum_of(acc, "concessional_contribution")?
-                    .mul(&rate)?
-                    .quantize(-2, Rounding::HalfUp)?)
+                let tax = sum_of(acc, "concessional_contribution")?.mul(&rate)?;
+                Ok(tax.cents()?)
             })
         })
         .collect()
@@ -571,7 +569,7 @@ fn row(acc: &Account, w: &Worked, i: usize, parts: [&Decimal; 3]) -> Result<(Val
             ),
         );
     }
-    let weighted = precise(|| Ok(w.weights[i].quantize(-2, Rounding::HalfUp)?))?;
+    let weighted = precise(|| Ok(w.weights[i].cents()?))?;
     row["weighted_balance"] = json!(weighted.to_string());
     row["earnings"] = json!(earned.to_string());
     row["contributions_tax"] = json!(ct.to_string());

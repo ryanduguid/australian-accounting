@@ -20,7 +20,7 @@
 use serde_json::{Map, Value, json};
 
 use super::{Arg, Result, Step, d, derived_result, flag, money, precise, refuse, scope, step};
-use crate::decimal::{Calc, Decimal, Rounding};
+use crate::decimal::{Calc, Decimal};
 
 const KIND: &str = "debt_forgiveness";
 const MOST: usize = 200;
@@ -214,9 +214,7 @@ fn net_of(x: &Debt) -> Result<(Decimal, Decimal, Decimal)> {
         } else {
             d("0")
         };
-        let share = gross
-            .div(&Decimal::from_int(x.debtors))?
-            .quantize(-2, Rounding::HalfUp)?;
+        let share = gross.div(&Decimal::from_int(x.debtors))?.cents()?;
         let provisional = share.sub(&x.brought_to_account)?;
         let provisional = if provisional.gt(&d("0"))? {
             provisional
@@ -239,7 +237,7 @@ fn net_of(x: &Debt) -> Result<(Decimal, Decimal, Decimal)> {
 }
 
 fn cents(v: &Decimal) -> Calc<String> {
-    Ok(v.quantize(-2, Rounding::HalfUp)?.to_string())
+    Ok(v.cents()?.to_string())
 }
 
 fn debt_rows(debts: &[Debt], worked: &[(Decimal, Decimal, Decimal)]) -> Calc<Value> {

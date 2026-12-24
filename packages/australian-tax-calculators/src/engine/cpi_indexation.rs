@@ -304,7 +304,7 @@ fn escalate_or_deflate(a: &CpiIndexationArgs, year: &str, mode: &str) -> Result<
         let ratio = to.div(from)?;
         // Divide last: the ratio is cut at 40 digits, which can take an exact
         // half cent below it.
-        let adj = amount.mul(to)?.div(from)?.quantize(-2, Rounding::HalfUp)?;
+        let adj = amount.mul(to)?.div(from)?.cents()?;
         let diff = adj.sub(&amount)?;
         let pct_chg = ratio.sub(&int(1))?.quantize(-6, Rounding::HalfUp)?;
         Ok((ratio.quantize(-6, Rounding::HalfUp)?, adj, diff, pct_chg))
