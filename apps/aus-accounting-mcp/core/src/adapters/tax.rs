@@ -19,6 +19,7 @@ const MONEY: &[&str] = &[
     "earnings",
     "total_super_balance",
     "concessional_contributions",
+    "july_2026_transitional_contributions",
     "unused_concessional_cap",
     "non_concessional_contributions",
     "account_balance",

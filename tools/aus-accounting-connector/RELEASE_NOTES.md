@@ -1,3 +1,44 @@
+# v0.3.0
+
+Upgrades the linked worksheet engine from `australian-tax-calculators/v2.1.1` to
+`australian-tax-calculators/v2.3.6`. The tools are the same 8 as in 0.2.0, and tool
+calls are still refused from 31 March 2027 UTC (`serve_until=2027-03-31`), the end of
+the published General Interest Charge rates.
+
+- **2 more worksheets.** `calculate_tax_worksheet` serves 159 of the 181 worksheet
+  kinds, adding `cpi_indexation` and `lease_remeasurement`.
+- **July 2026 contributions.** `contribution_caps` takes the optional
+  `july_2026_transitional_contributions` for 2026-27: qualifying contributions are
+  disregarded up to the excess over the basic concessional cap (IT(TP)A 1997
+  s 291-25). Leave it out for none.
+- **Division 7A.** `review_div7a_loan` rounds an exact half cent of a minimum yearly
+  repayment up. $12,350.00 with 1 year remaining at the 2022-23 benchmark rate of
+  4.77% needs $12,939.10, not $12,939.09.
+- **Payroll tax.** The payroll tax worksheets drop the cents that the Victorian,
+  Queensland and South Australian Acts disregard, so a deduction, threshold or tax can
+  change.
+- **Rounding.** An exact half cent rounds up in every worksheet. An amount can change
+  by 1 cent, and a total of several by more. `tofa_accruals` can change by more over
+  a long term at a high rate.
+- **Pensions and jobseeker payment.** `age_pension`, `disability_support_pension` and
+  `carer_payment` apply the minimum rate near the cut-out. `age_pension` leaves the
+  energy supplement out of the fortnightly rate where the person elected quarterly
+  payment. `jobseeker_payment` works pharmaceutical allowance from 1 January 2027.
+- **Housing.** `first_home_owner_grant` tests the New South Wales cap on the greater
+  of price and unencumbered value, and the Western Australian cap for a home built on
+  the greater of `total_value` and `cap_value`. It, `help_to_buy` and
+  `home_guarantee` calculate to 30 June 2027 and warn after the day their rules were
+  last read.
+- **2027 land tax.** `land_tax` takes the 2027 year in New South Wales and Victoria,
+  and `vic_property_taxes` takes 2027.
+- **Stricter inputs.** `scale` for PAYG and study loan withholding must be a JSON
+  integer such as `2`. 0.2.0 also took `2.0` and `true`. `aml_cdd_review` in
+  `cdd_review` mode needs `service_commencement_date` where
+  `acting_representative_foreign_pep` is true.
+
+The [calculators changelog](https://github.com/ryanduguid/australian-accounting/blob/australian-tax-calculators/v2.3.6/packages/australian-tax-calculators/CHANGELOG.md)
+lists every worksheet change.
+
 # v0.2.0
 
 Extends the hosted calculators Worker through 30 March 2027 UTC (`serve_until=2027-03-31`;
