@@ -75,7 +75,7 @@ set.
 
 ## Copy rules
 
-- Lead with the one-command install (`uvx aus-accounting-mcp@0.17.2`).
+- Lead with the one-command install (`uvx aus-accounting-mcp@1.0.0`).
 - Name tools as jobs, not as the historical engine repositories.
 - Keep unsupported Division 7A refusals visible and label SBR fixtures synthetic.
 - Do not imply ATO, CA ANZ, or vendor endorsement.
@@ -102,16 +102,15 @@ set.
   25 August 2026. Record:
   https://registry.modelcontextprotocol.io/v0.1/servers/io.github.ryanduguid%2Faus-accounting/versions/latest
   Keep `server.json` in the application directory `apps/aus-accounting-mcp/`, where
-  `publish-mcp.yml` runs. The [MCP Registry PyPI package
+  `publish-mcp.yml` runs. The record points at the MCP Bundle on GitHub Releases, and the
+  [MCP Registry MCPB package
   guidance](https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/package-types.mdx)
-  requires the published package README to contain its matching `mcp-name`
-  marker. `server.json` names the exact package version the registry record
-  represents; publish that version to PyPI and verify it there before dispatching
-  the registry workflow. GitHub Actions OIDC publishes the registry
-  record only after an explicit manual dispatch.
+  requires its SHA-256. The workflow reads that digest from the published bundle and adds it
+  to `server.json`, so release the bundle before dispatching the workflow. GitHub Actions
+  OIDC publishes the registry record only after an explicit manual dispatch.
 - For future releases, push the namespaced tag `aus-accounting-mcp/vX.Y.Z`.
-  `release-aus-accounting-mcp.yml` creates and attests the GitHub release, then its
-  `pypi` job publishes the exact attested distribution through the
+  `release-aus-accounting-mcp.yml` builds, attests and publishes the 6 executables. For
+  1.0.0 only, its `pypi` job also publishes them as wheels through the
   `pypi-aus-accounting-mcp` environment.
   PyPI's trusted publisher must name that workflow file and environment; change the
   publisher configuration together with the workflow, never one without the other.

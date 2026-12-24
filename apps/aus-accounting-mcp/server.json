@@ -24,7 +24,7 @@
     "url": "https://github.com/ryanduguid/australian-accounting",
     "source": "github"
   },
-  "version": "0.17.2",
+  "version": "1.0.0",
   "remotes": [
     {
       "type": "streamable-http",
@@ -33,9 +33,8 @@
   ],
   "packages": [
     {
-      "registryType": "pypi",
-      "identifier": "aus-accounting-mcp",
-      "version": "0.17.2",
+      "registryType": "mcpb",
+      "identifier": "https://github.com/ryanduguid/australian-accounting/releases/download/aus-accounting-mcp-bundle/v1.0.0/aus-accounting-mcp-1.0.0.mcpb",
       "transport": {
         "type": "stdio"
       }

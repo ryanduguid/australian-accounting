@@ -86,10 +86,9 @@ other title. Unlike the snapshot, it has no rates index: `search_tax_rates` refu
 [full build](https://github.com/ryanduguid/PaulGoodman/blob/main/BUILD.md)
 covers the rest of the corpus and the rates index.
 
-## Verify the native candidate with fabricated evidence
+## Verify the native server with fabricated evidence
 
-For the unpublished Rust candidates, select the corpus builder's native checkout
-explicitly and build its scripted HTTP test variant outside the source tree:
+Select the corpus builder's native checkout explicitly and build its scripted HTTP test variant outside the source tree:
 
 ```bash
 cargo build --locked --manifest-path /absolute/path/to/PaulGoodman/Cargo.toml --features fake-http --bin fadden --target-dir /absolute/path/to/disposable-builder-target

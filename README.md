@@ -32,10 +32,10 @@
 </div>
 
 ```bash
-claude mcp add --scope user aus-accounting -- uvx aus-accounting-mcp@0.17.2
+claude mcp add --scope user aus-accounting -- uvx aus-accounting-mcp@1.0.0
 ```
 
-That connects Claude Code. It needs 64-bit Python 3.14+ and [uv](https://docs.astral.sh/uv/), and no API key. On x86-64 Windows and Linux it also installs the program that runs the tax worksheets. On macOS and ARM the worksheets refuse until you [add that program yourself](apps/aus-accounting-mcp/README.md#install); every other tool works. For Claude Desktop, download the `.mcpb` file from the [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true) and open it with Claude Desktop. These installs run locally. For ChatGPT and Claude.ai, use the [hosted connector](tools/aus-accounting-connector/README.md#deployment-status) at https://duguid.com.au/mcp over Streamable HTTP. It offers 8 tools. Use only public or fictional data, and never send client records or identifying numbers. [Other clients](apps/aus-accounting-mcp/README.md#client-integration).
+That connects Claude Code. It needs [uv](https://docs.astral.sh/uv/) and no API key. An [installer](apps/aus-accounting-mcp/README.md#install) does without uv. For Claude Desktop, download the `.mcpb` file from the [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true) and open it with Claude Desktop. These installs run locally. For ChatGPT and Claude.ai, use the [hosted connector](tools/aus-accounting-connector/README.md#deployment-status) at https://duguid.com.au/mcp over Streamable HTTP. It offers 8 tools. Use only public or fictional data, and never send client records or identifying numbers. [Other clients](apps/aus-accounting-mcp/README.md#client-integration).
 
 Australian Accounting is a set of local tax and payroll calculation engines and an
 MCP server for Australian accountants and bookkeepers, and the developers who build
@@ -43,9 +43,7 @@ tooling for them.
 
 Nine engines (8 in Rust, 1 in Python) apply Australian tax and payroll rules to figures
 you supply. **Aus Accounting MCP**, a local Model Context Protocol server, gives an AI
-assistant the published Python releases of 5 of them and, from 0.10.0, the
-`australian-tax-calculators` executable. Its native build in this repository
-links the Rust crates of all 6 instead and is not released yet.
+assistant 6 of them in 1 executable, which links their Rust crates.
 
 Each tool returns a calculation, the facts it used and the matters it refuses to
 decide. The engines and the MCP server run locally: they read files you point them at, contact no
@@ -147,31 +145,28 @@ Codex, ChatGPT and Copilot without claiming equivalent tested behaviour.
 
 ## Use Aus Accounting MCP
 
-For the MCP server, install 64-bit Python 3.14+ and [uv](https://docs.astral.sh/uv/), then
+For the MCP server, install [uv](https://docs.astral.sh/uv/), then
 configure your MCP client to run:
 
 ```bash
-uvx aus-accounting-mcp@0.17.2
+uvx aus-accounting-mcp@1.0.0
 ```
 
 This starts a **local stdio server**; it waits for an MCP client rather than opening
-a web page. It requires no API key. Package installation downloads dependencies;
+a web page. It requires no API key. `uvx` downloads the server;
 the tools then use bundled data without network requests or record writes. The
 MCP host you connect it to is a separate boundary: it sends every tool argument
 and result to its model provider, so use fabricated data with a hosted model.
 
-The pin selects the 0.17.2 release, so a new release does not reach you on
-its own. To move to a later release, replace the version in your client configuration
-with one from [PyPI](https://pypi.org/project/aus-accounting-mcp/);
-uvx downloads it, and later launches reuse the cached copy without a download until
-the uv cache is cleaned.
+The pin selects the 1.0.0 release, so a new release does not reach you on
+its own. If your client names 0.17.2 or earlier, change it to the command above.
+Version 1.0.0 is the last on PyPI; later releases are on GitHub. The
+[install guide](apps/aus-accounting-mcp/README.md#install) also covers the Claude Desktop
+bundle and an installer that needs neither uv nor Python.
 
-That install command starts the published Python package (`aus-accounting-mcp` 0.17.2),
-which lists 6 policy and metadata resources. The unreleased native Rust MCP server in this
-repository exposes 8 fixed resources plus 2 resource templates serving 83 reviewed rate
-records and 181 worksheet schemas
-([Python vs native Rust build comparison](apps/aus-accounting-mcp/README.md#resources) ·
-[native server scope](apps/aus-accounting-mcp/NATIVE.md#scope-of-this-candidate)).
+The server lists 8 fixed resources and 2 resource templates, which serve 83 reviewed rate
+records and 181 worksheet schemas ([resources](apps/aus-accounting-mcp/README.md#resources) ·
+[server scope](apps/aus-accounting-mcp/NATIVE.md#scope)).
 
 ![Static terminal demonstration of synthetic BAS output and Division 7A loan review](https://raw.githubusercontent.com/ryanduguid/australian-accounting/main/apps/aus-accounting-mcp/docs/quick-proof.webp)
 
@@ -242,7 +237,7 @@ Australian Accounting holds 13 components, each in its own directory:
 | Path | Distribution | Import package | Commands |
 |---|---|---|---|
 | `packages/australian-tax-calculators/` | `australian-tax-calculators` (Rust) | none | `australian-tax-calculators` (JSON stdin worksheets and `contract-register FILE`) |
-| `apps/aus-accounting-mcp/` | `aus-accounting-mcp` | `aus_accounting_mcp` | `aus-accounting-mcp`, `aus-accounting-mcp-demo` |
+| `apps/aus-accounting-mcp/` | `aus-accounting-mcp` (Rust) | none | `aus-accounting-mcp` |
 | `packages/ato-benchmark-compare/` | `ato-benchmark-compare` (Rust) | none | `ato-benchmark-compare` |
 | `packages/payday-super-checker/` | `payday-super-checker` (Rust) | none | `payday-super-check` |
 | `packages/div7a-loan-review/` | `div7a-loan-review` (Rust) | none | `div7a-loan-review` |
@@ -257,16 +252,13 @@ Australian Accounting holds 13 components, each in its own directory:
 
 `IMPORTS.md` records the source repository, commit and tree of every imported component. The
 MCP application is the [io.github.ryanduguid/aus-accounting MCP Registry server](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.ryanduguid%2Faus-accounting&version=latest); it
-depends on the published `ato-benchmark-compare`, `payday-super-checker`,
-`div7a-loan-review`, `gst-review` and `lodgment-calendar` distributions, and from
-0.10.0 runs the released `australian-tax-calculators` executable. In the development
-workspace, uv takes `gst-review` 0.1.0, `div7a-loan-review` 0.3.2,
-`ato-benchmark-compare` 0.2.2 and `payday-super-checker` 0.2.3, the last Python
-releases, from PyPI.
+links the Rust crates of `ato-benchmark-compare`, `payday-super-checker`,
+`div7a-loan-review`, `gst-review`, `lodgment-calendar` and `australian-tax-calculators`.
 
-The uv workspace develops `lodgment-calendar` and the MCP application; the
-published Python MCP server links none of the Rust crates, which only its unreleased native
-build does.
+The uv workspace keeps the Python MCP server, last released as 0.17.2, and the Python
+`lodgment-calendar`. There uv takes `gst-review` 0.1.0, `div7a-loan-review` 0.3.2,
+`ato-benchmark-compare` 0.2.2 and `payday-super-checker` 0.2.3, the last Python releases,
+from PyPI.
 
 ## Alternatives
 

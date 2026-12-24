@@ -38,8 +38,9 @@ so a wheel missing or changing any record fails, and requires a figure from
 before a future facade publication; the historical BAS demonstration alone
 does not exercise the new kinds.
 
-The facade's existing release workflow now runs this check after installing
-its wheel and exact published engine pins in a fresh environment.
+The release workflow ran this check for each Python release, up to 0.17.2. From
+1.0.0 the worksheets are part of the server, and `tests/native_installation.rs` calls
+every kind and period through a copy of its executable.
 
 ## Publication order, after explicit authorisation
 

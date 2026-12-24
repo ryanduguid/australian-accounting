@@ -20,6 +20,7 @@ on:
       - "README.md"
       - ".github/workflows/readme-quick-start.yml"
       - ".github/ci/test_server_command.py"
+      - "apps/aus-accounting-mcp/VERSION"
       - "apps/aus-accounting-mcp/pyproject.toml"
       - "apps/aus-accounting-mcp/aus_accounting_mcp/adapters/tax.py"
   pull_request:
@@ -60,6 +61,7 @@ jobs:
             README.md
             .github/workflows/readme-quick-start.yml
             .github/ci/test_server_command.py
+            apps/aus-accounting-mcp/VERSION
             apps/aus-accounting-mcp/pyproject.toml
             apps/aus-accounting-mcp/aus_accounting_mcp/adapters/tax.py
         run: tools/ci-tools/target/debug/ci-tools app-ci select readme-quick-start >> "$GITHUB_OUTPUT"
@@ -126,7 +128,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # PyPI has calculators wheels for the first 2 only.
+        # PyPI has calculators wheels, which the Python server needs, for the first 2 only.
         os: [ubuntu-latest, windows-latest, macos-latest, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20

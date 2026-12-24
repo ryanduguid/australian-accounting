@@ -12,7 +12,7 @@ The hosted connector keeps a smaller catalogue than the local native server.
 For PAYG and study loan withholding, use a JSON integer token such as `2`.
 The connector rejects `2.0` and `2e0` even if a JSON Schema validator accepts
 them. It also refuses strings and booleans. See the [worksheet migration
-notes](../NATIVE.md#moving-from-calculators-200-to-211) for group payroll inputs.
+notes](../NATIVE.md#moving-to-calculators-213) for group payroll inputs.
 
 `calculate_tax_worksheet` serves 159 of the 181 worksheet kinds of the released
 australian-tax-calculators 2.3.1, pinned in

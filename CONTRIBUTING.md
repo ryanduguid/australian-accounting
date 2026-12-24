@@ -321,9 +321,10 @@ promises without `--confirm-remittance-only`. It runs on README changes, pushes 
 release that stops matching the README surfaces without a README edit.
 Its `server` job runs `.github/ci/test_server_command.py` on x86-64 Windows and Linux, macOS
 and ARM Linux. The README's MCP server command must resolve from wheels on 6 platforms and
-complete a `payg_withholding` worksheet over stdio, or name the missing executable where PyPI
-has no calculators wheel. A wheel built from the checkout must do the same through `uvx` and
-`uv tool install`. It also runs when the MCP application's `pyproject.toml` or tax adapter
+complete a `payg_withholding` worksheet over stdio, with and without the `--with` option that
+earlier versions needed. Until PyPI holds a release being prepared, the release workflow's
+`trial` job does this with the wheels it built. A Python wheel built from the checkout must
+also start through `uvx` and `uv tool install`. It also runs when the MCP application's `pyproject.toml` or tax adapter
 changes.
 
 `calculators-install.yml` runs the one-command install of the
@@ -382,14 +383,14 @@ directory and the normalised distribution name. The tag triggers only
 reusable workflow with that component's `source-directory` and `tag-prefix`. The policy
 checks the tag, the `main` commit, the clean tree, the component's `RELEASE_NOTES.md`
 header (`# vX.Y.Z` on the first line), the lockfile and the distribution identity, then
-builds, attests and publishes the GitHub release. The MCP application's workflow then
-publishes the exact attested distribution to PyPI under its own
+builds, attests and publishes the GitHub release. For 1.0.0 only, the MCP application's workflow then
+publishes its attested executables to PyPI as wheels, under its own
 `pypi-aus-accounting-mcp` environment and trusted publisher. The MCP application
 additionally publishes to the MCP Registry through `publish-mcp.yml`.
 
 | Component | Tag | Workflow | Version source | PyPI environment |
 |---|---|---|---|---|
-| aus-accounting-mcp | `aus-accounting-mcp/vX.Y.Z` | `release-aus-accounting-mcp.yml` | `pyproject.toml` | `pypi-aus-accounting-mcp` |
+| aus-accounting-mcp (Rust) | `aus-accounting-mcp/vX.Y.Z` | `release-aus-accounting-mcp.yml`, GitHub Releases, then PyPI wheels for 1.0.0 only | `Cargo.toml` and `VERSION` | `pypi-aus-accounting-mcp` |
 | lodgment-calendar (Python) | `lodgment-calendar/v0.Y.Z` | `release-lodgment-calendar.yml`, GitHub Releases | `pyproject.toml` | none |
 | lodgment-calendar (Rust) | `lodgment-calendar/vX.Y.Z`, from v1 | `release-lodgment-calendar.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |
 | the-exchequer-tally (Rust) | `the-exchequer-tally/vX.Y.Z` | `release-the-exchequer-tally.yml`, GitHub Releases | `Cargo.toml` and `VERSION` | none |

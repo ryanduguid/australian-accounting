@@ -4,9 +4,10 @@ name: Publish to MCP Registry
 # OIDC maps this repository to that GitHub namespace, and the registry applies
 # no branch or environment rule of its own, so this workflow supplies them:
 # only a manual dispatch on main can publish, an unprivileged preflight must
-# first prove that server.json names the exact version this repository
-# released to PyPI through its own trusted publisher, and the privileged job
-# publishes only the server.json the preflight verified, through the
+# first prove that server.json names the bundle this repository released and
+# attested for the exact version, and the privileged job
+# publishes only the server.json the preflight verified, with that bundle's
+# SHA-256 added, through the
 # mcp-registry environment. That environment's required reviewer and
 # main-only deployment branch rule are repository settings, not YAML; the
 # job's approval boundary is only as strong as they are configured.
@@ -27,8 +28,10 @@ jobs:
     timeout-minutes: 10
     runs-on: ubuntu-latest
     permissions:
+      attestations: read # Verify the bundle's attestation.
       contents: read
     outputs:
+      bundle-sha256: ${{ steps.preflight.outputs.bundle-sha256 }}
       server-json-sha256: ${{ steps.preflight.outputs.server-json-sha256 }}
     steps:
       - name: Refuse any ref other than main
@@ -43,10 +46,25 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
-      - name: Check server.json against pyproject.toml, PyPI and its provenance
+      - name: Check server.json against VERSION, the README and the GitHub releases
         id: preflight
         working-directory: apps/aus-accounting-mcp
         run: python scripts/registry_preflight.py
+      - name: Verify the released bundle's digest and attestation
+        env:
+          BUNDLE_SHA256: ${{ steps.preflight.outputs.bundle-sha256 }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.preflight.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="aus-accounting-mcp-bundle/v$VERSION"
+          file="aus-accounting-mcp-$VERSION.mcpb"
+          cd "$RUNNER_TEMP"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$file"
+          printf '%s  %s\n' "$BUNDLE_SHA256" "$file" | sha256sum --check --strict
+          gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --source-ref "refs/tags/$tag" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/bundle-aus-accounting-mcp.yml"
 
   publish:
     name: publish the verified server.json
@@ -77,6 +95,15 @@ jobs:
           set -euo pipefail
           [[ "$EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]]
           printf '%s  server.json\n' "$EXPECTED_SHA256" | sha256sum --check
+      - name: Add the released bundle's SHA-256
+        env:
+          BUNDLE_SHA256: ${{ needs.preflight.outputs.bundle-sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BUNDLE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          jq --arg sha256 "$BUNDLE_SHA256" '.packages[0].fileSha256 = $sha256' server.json > completed.json
+          mv completed.json server.json
       - name: Install mcp-publisher
         shell: bash
         run: |

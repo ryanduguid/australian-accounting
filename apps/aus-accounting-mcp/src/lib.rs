@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! Native candidate. The complete migration acceptance remains in NATIVE.md.
+//! NATIVE.md records how this server was checked against the Python one.
 pub mod adapters;
 pub mod audit_log;
 pub mod command_line;

@@ -30,11 +30,10 @@ from aus_accounting_mcp.server import (
 from repository_root import repository_root
 
 CANONICAL_REPOSITORY = "https://github.com/ryanduguid/australian-accounting"
-# The release candidate is the version in pyproject.toml. The tests below hold
-# every other release surface to it, so a version bump edits no test.
-VERSION = tomllib.loads(
-    (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
-)["project"]["version"]
+# The release candidate is the version in VERSION. The tests below hold every other
+# release surface to it, so a version bump edits no test. The Python server keeps its
+# own version in pyproject.toml.
+VERSION = (Path(__file__).resolve().parents[1] / "VERSION").read_text(encoding="utf-8").strip()
 
 
 def test_proof_package_surface_is_versioned_and_keeps_stdio_separate() -> None:
@@ -233,7 +232,6 @@ def _assert_registered_pypi_publisher(workflows: dict[str, str]) -> None:
     release = workflows["release-aus-accounting-mcp.yml"]
     release_jobs = _workflow_jobs(release)
 
-    assert "workflow_dispatch:" not in release
     assert '  push:\n    tags: ["aus-accounting-mcp/v*"]' in release
     release_job = release_jobs.get("release")
     assert release_job is not None
@@ -241,13 +239,10 @@ def _assert_registered_pypi_publisher(workflows: dict[str, str]) -> None:
     assert (
         re.search(
             r"(?m)^    uses:\s*"
-            r"ryanduguid/release-policy/\.github/workflows/release-python\.yml@",
+            r"ryanduguid/release-policy/\.github/workflows/release-binary\.yml@",
             release_mapping,
         )
         is not None
-    )
-    assert re.search(r"(?m)^      upload-dist-artifact:\s*true\s*$", release_mapping), (
-        "release job must upload the attested distribution for the pypi job"
     )
 
     publisher_uses = _pypi_publisher_uses(workflows)
@@ -262,9 +257,14 @@ def _assert_registered_pypi_publisher(workflows: dict[str, str]) -> None:
 
     publisher_job = release_jobs[publisher_job_name]
     publisher_mapping = "\n".join(_yaml_mapping_lines(publisher_job))
-    assert re.search(r"(?m)^    needs:\s*release\s*$", publisher_mapping), (
-        "publishing job must run after the attested release"
+    assert re.search(r"(?m)^    needs: \[wheels, trial\]$", publisher_mapping), (
+        "publishing job must run after the wheels are built and started"
     )
+    assert re.search(
+        r"(?m)^    if: github\.event_name == 'push' && github\.ref == "
+        rf"'refs/tags/aus-accounting-mcp/v{re.escape(VERSION)}'(?: #.*)?$",
+        publisher_mapping,
+    ), "publishing job must run for the final PyPI tag alone"
     environment = _yaml_block(publisher_job, "environment", 4)
     assert environment is not None and re.search(
         r"(?m)^      name:\s*pypi-aus-accounting-mcp\s*$", environment
@@ -275,14 +275,11 @@ def _assert_registered_pypi_publisher(workflows: dict[str, str]) -> None:
     assert re.search(r"(?m)^      id-token:\s*write\s*(?:#.*)?$", permissions), (
         "publishing job permissions must grant id-token: write"
     )
-    assert "artifact-ids: ${{ needs.release.outputs.dist-id }}" in publisher_mapping, (
-        "publishing job must download only the distribution the release job attested"
+    assert "SUMS: ${{ needs.wheels.outputs.sums }}" in publisher_job, (
+        "publishing job must hold the download to the wheels the wheels job built"
     )
-    assert ". policy/scripts/gates.sh" in publisher_job, (
-        "publishing job must load the pinned release-policy gate helpers"
-    )
-    assert '"$RELEASE_POLICY" python-release verify-candidate' in publisher_job, (
-        "publishing job must verify the candidate before upload"
+    assert 'sha256sum --check --strict <<< "$SUMS"' in publisher_job, (
+        "publishing job must check each wheel's digest before upload"
     )
     assert "python -m build" not in publisher_job, (
         "publishing job must not rebuild the distribution"
@@ -291,33 +288,28 @@ def _assert_registered_pypi_publisher(workflows: dict[str, str]) -> None:
 
 def _valid_pypi_workflow_fixture() -> dict[str, str]:
     return {
-        "release-aus-accounting-mcp.yml": """\
+        "release-aus-accounting-mcp.yml": f"""\
 name: Release
 on:
   push:
     tags: ["aus-accounting-mcp/v*"]
 jobs:
   release:
-    uses: ryanduguid/release-policy/.github/workflows/release-python.yml@abc123
+    uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@abc123
     with:
       source-directory: apps/aus-accounting-mcp
-      upload-dist-artifact: true
   pypi:
-    needs: release
+    needs: [wheels, trial]
+    if: github.event_name == 'push' && github.ref == 'refs/tags/aus-accounting-mcp/v{VERSION}'
     runs-on: ubuntu-latest
     environment:
       name: pypi-aus-accounting-mcp
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@abc123
-        with:
-          artifact-ids: ${{ needs.release.outputs.dist-id }}
-          path: candidate
-      - run: |
-          . policy/scripts/gates.sh
-          RELEASE_POLICY="$(release_policy_bin)"
-          "$RELEASE_POLICY" python-release verify-candidate
+      - env:
+          SUMS: ${{{{ needs.wheels.outputs.sums }}}}
+        run: sha256sum --check --strict <<< "$SUMS"
       - name: Publish
         uses: pypa/gh-action-pypi-publish@abc123
 """,
@@ -1053,11 +1045,10 @@ def test_client_snippets_use_uvx_from_pypi() -> None:
 
 def test_release_metadata_matches_the_candidate_version() -> None:
     root = Path(__file__).resolve().parents[1]
-    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    cargo = tomllib.loads((root / "Cargo.toml").read_text(encoding="utf-8"))
     citation = (root / "CITATION.cff").read_text(encoding="utf-8")
     release_notes = (root / "RELEASE_NOTES.md").read_text(encoding="utf-8")
     server = json.loads((root / "server.json").read_text(encoding="utf-8"))
-    published_version = server["version"]
 
     assert re.search(rf"(?m)^version: {re.escape(VERSION)}$", citation)
     assert "date-released:" not in citation
@@ -1065,13 +1056,15 @@ def test_release_metadata_matches_the_candidate_version() -> None:
     # Current pins are recorded in the newest release or in its pending changes.
     unreleased, newest, *_ = re.split(r"(?m)^# v", release_notes)
     candidate_notes = unreleased + newest
-    requirements = [entry.split(";")[0] for entry in project["dependencies"]]
-    pins = [pin.split("==") for pin in requirements if "==" in pin]
-    assert len(pins) == 5
-    for name, version in pins:
-        assert f"{name}` {version}" in candidate_notes
-    assert published_version == server["packages"][0]["version"] == VERSION
-    assert project["version"] == published_version
+    engines = {
+        name: entry["version"].removeprefix("=")
+        for name, entry in cargo["dependencies"].items()
+        if isinstance(entry, dict) and "path" in entry
+    }
+    assert len(engines) == 6
+    for name, version in engines.items():
+        assert f"`{name}` {version}" in re.sub(r"\s+", " ", candidate_notes)
+    assert cargo["package"]["version"] == server["version"] == VERSION
 
 
 def test_active_repository_metadata_uses_canonical_identity() -> None:
@@ -1093,8 +1086,8 @@ def test_active_repository_metadata_uses_canonical_identity() -> None:
 
 
 def test_readme_links_resolve_on_pypi() -> None:
-    # The README is the PyPI description, where a relative link resolves against
-    # pypi.org rather than this repository, so every link must be absolute.
+    # The release archives and the Python package carry this README, where a relative
+    # link does not resolve, so every link must be absolute.
     root = Path(__file__).resolve().parents[1]
     project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert project["readme"] == "README.md"
@@ -1163,7 +1156,7 @@ def test_repository_social_preview_has_current_name_dimensions_and_provenance() 
     assert hashlib.sha256(preview.read_bytes()).hexdigest() in provenance
 
 
-def test_server_metadata_publishes_exact_pypi_release() -> None:
+def test_server_metadata_names_the_released_bundle() -> None:
     root = Path(__file__).resolve().parents[1]
     server = json.loads((root / "server.json").read_text(encoding="utf-8"))
 
@@ -1172,9 +1165,11 @@ def test_server_metadata_publishes_exact_pypi_release() -> None:
     assert len(server["description"]) <= 100
     assert server["packages"] == [
         {
-            "registryType": "pypi",
-            "identifier": "aus-accounting-mcp",
-            "version": VERSION,
+            "registryType": "mcpb",
+            "identifier": (
+                f"{CANONICAL_REPOSITORY}/releases/download/aus-accounting-mcp-bundle/v{VERSION}/"
+                f"aus-accounting-mcp-{VERSION}.mcpb"
+            ),
             "transport": {"type": "stdio"},
         }
     ]
@@ -1200,17 +1195,13 @@ def test_pypi_route_rejects_controls_parked_in_a_dummy_job() -> None:
     workflows["release-aus-accounting-mcp.yml"] = workflows[
         "release-aus-accounting-mcp.yml"
     ].replace(
-        """  pypi:
-    needs: release
-    runs-on: ubuntu-latest
+        """    runs-on: ubuntu-latest
     environment:
       name: pypi-aus-accounting-mcp
     permissions:
       id-token: write
 """,
-        """  pypi:
-    needs: release
-    runs-on: ubuntu-latest
+        """    runs-on: ubuntu-latest
   dummy:
     runs-on: ubuntu-latest
     environment:
@@ -1267,7 +1258,7 @@ def test_release_uses_the_hardened_shared_policy_contract() -> None:
     # The pin is the caller's to set; the root release tests hold the callers to one pin.
     assert re.search(
         r"(?m)^\s*uses: ryanduguid/release-policy/\.github/workflows/"
-        r"release-python\.yml@[0-9a-f]{40}$",
+        r"release-binary\.yml@[0-9a-f]{40}$",
         release_mapping,
     )
     assert "source-directory: apps/aus-accounting-mcp" in release_mapping

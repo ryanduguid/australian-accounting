@@ -44,6 +44,7 @@ const PAYG_NPM_CHECKS: [&str; 11] = [
     ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
 ];
 const MCP_RELEASE: &str = "release-aus-accounting-mcp.yml";
+const MCP_BUNDLE: &str = "bundle-aus-accounting-mcp.yml";
 
 // release-australian-tax-calculators.yml as reviewed, whole and exact, except
 // that each pin Dependabot maintains reads @<sha> # v<version>.
@@ -446,70 +447,101 @@ fn the_archived_projects_releases_ask_nothing_of_pypi() {
 }
 
 /// The MCP release's published-pins job.
-fn published_pins(text: &str) -> &str {
-    between(text, "\n  published-pins:\n", "\n  release:\n")
+/// The jobs of `text` named `names`, in that order, each up to the next.
+fn jobs<'a>(text: &'a str, names: &[&str]) -> Vec<&'a str> {
+    let starts: Vec<usize> = names
+        .iter()
+        .map(|name| text.find(&format!("\n  {name}:\n")).unwrap())
+        .chain([text.len()])
+        .collect();
+    assert!(starts.is_sorted(), "{names:?}");
+    starts
+        .windows(2)
+        .map(|pair| &text[pair[0]..pair[1]])
+        .collect()
 }
 
 #[test]
-fn the_mcp_release_runs_its_demo_against_the_pypi_pins() {
-    // The workspace runs the checked-out engines, so only an install outside
-    // it proves the engines the published wheel pins. 0.2.9 shipped a quick
-    // proof its own pins could not reproduce.
+fn the_mcp_release_publishes_only_wheels_it_built_and_started() {
     let text = workflow(MCP_RELEASE);
-    let job = published_pins(&text);
-    assert!(job.contains(r#"uv venv --python 3.14 "$RUNNER_TEMP/pins""#));
-    assert_eq!(
-        job.matches("working-directory: ${{ runner.temp }}").count(),
-        3
+    let [release, wheels, trial, pypi] = jobs(&text, &["release", "wheels", "trial", "pypi"])[..]
+    else {
+        panic!("4 jobs");
+    };
+    let version = read("apps/aus-accounting-mcp/VERSION");
+    let tag = format!(
+        "github.ref == 'refs/tags/aus-accounting-mcp/v{}'",
+        version.trim()
     );
+    let last = "# The final PyPI release.\n";
+    assert!(wheels.contains(&format!(
+        "\n    needs: release\n    if: github.event_name == 'workflow_dispatch' || {tag} {last}"
+    )));
+    assert!(trial.contains("\n    needs: wheels\n"));
+    assert!(trial.contains("os: [ubuntu-latest, windows-latest, macos-latest]"));
+    assert!(trial.contains("SERVER_WHEELS: ${{ github.workspace }}/dist"));
+    assert!(pypi.contains(&format!(
+        "\n    needs: [wheels, trial]\n    if: github.event_name == 'push' && {tag} {last}"
+    )));
+    // PyPI's trusted publisher names this file and environment. The job that holds
+    // the token runs nothing from the repository.
+    assert!(pypi.contains("      name: pypi-aus-accounting-mcp\n"));
+    assert!(!pypi.contains("actions/checkout@"));
     assert!(
-        job.contains("uv pip install --python pins/bin/python --only-binary ':all:' dist/*.whl")
+        pypi.find("sha256sum --check --strict").unwrap()
+            < pypi.find("gh-action-pypi-publish@").unwrap()
     );
-    assert!(job.contains(
-        r#"diff -u "$GITHUB_WORKSPACE/apps/aus-accounting-mcp/docs/quick-proof.txt" demo.txt"#
-    ));
-    assert!(job.contains(
-        r#"pins/bin/python -I "$GITHUB_WORKSPACE/apps/aus-accounting-mcp/scripts/check_installed_worksheets.py""#
-    ));
-    assert!(
-        read("apps/aus-accounting-mcp/scripts/check_installed_worksheets.py")
-            .contains(r#""get_reviewed_rate""#)
-    );
-    let release = between(&text, "\n  release:\n", "\n  pypi:");
-    assert!(
-        Regex::new(r"(?m)^    needs: published-pins$")
-            .unwrap()
-            .is_match(release)
-    );
+    for job in [wheels, trial] {
+        assert!(!job.contains("id-token") && !job.contains(": write"));
+    }
+    assert!(release.contains("dry-run: ${{ github.event_name == 'workflow_dispatch' }}"));
 }
 
 #[test]
-fn mcp_release_checks_readme_pins_before_the_wheel_build() {
-    let text = workflow(MCP_RELEASE);
-    let job = published_pins(&text);
-    assert!(job.find("readme_pins(Path").unwrap() < job.find("uv build --wheel").unwrap());
-}
-
-#[test]
-fn calculators_consumers_verify_the_adapters_signer() {
-    // Both run only on tags, so a broken read would first show at a release.
-    let adapter = read("apps/aus-accounting-mcp/aus_accounting_mcp/adapters/tax.py");
-    let signer = Regex::new(r#"(?m)^CALCULATORS_SIGNER = "[0-9a-f]{40}"$"#).unwrap();
-    assert_eq!(signer.find_iter(&adapter).count(), 1);
-    let reading =
-        r#"policy="$(sed -n 's/^CALCULATORS_SIGNER = "\([0-9a-f]\{40\}\)"$/\1/p' "$adapter")""#;
-    for consumer in [
-        ".github/workflows/release-aus-accounting-mcp.yml",
-        "apps/aus-accounting-mcp/scripts/stage_bundle_calculators.sh",
+fn the_archives_script_verifies_the_release_before_anything_uses_it() {
+    let script = read("apps/aus-accounting-mcp/scripts/fetch_release_archives.sh");
+    let (dry_run, release) = script.split_once("\n    exit\nfi\n").unwrap();
+    // A dry run attests nothing, so it counts only on the commit it ran on.
+    assert!(dry_run.contains(".head_sha == $sha and .path == $path"));
+    for pin in [
+        r#"--source-ref "refs/tags/$tag" --source-digest "$GITHUB_SHA""#,
+        "--signer-workflow ryanduguid/release-policy/.github/workflows/release-binary.yml",
+        r#"--signer-digest "$policy")"#,
+        r#"for file in SHA256SUMS "${archives[@]}"; do"#,
+        r#"gh attestation verify "$file" "${pins[@]}""#,
+        "sha256sum --check --ignore-missing --strict SHA256SUMS",
     ] {
-        let text = read(consumer);
-        for line in [
-            reading,
-            r#"[[ "$commit" =~ ^[0-9a-f]{40}$ ]]"#,
-            r#"--signer-digest "$policy")"#,
-        ] {
-            assert_eq!(text.matches(line).count(), 1, "{consumer}: {line}");
-        }
+        assert_eq!(release.matches(pin).count(), 1, "{pin}");
+    }
+    // The script reads the policy commit from the release workflow's own pin.
+    let pin = Regex::new(r"(?m)release-binary\.yml@[0-9a-f]{40}$").unwrap();
+    assert_eq!(pin.find_iter(&workflow(MCP_RELEASE)).count(), 1);
+    let build = "fetch_release_archives.sh \"$RUNNER_TEMP/archives\"";
+    assert_eq!(workflow(MCP_BUNDLE).matches(build).count(), 2);
+}
+
+#[test]
+fn the_mcp_bundle_starts_on_3_systems_before_its_release() {
+    let text = workflow(MCP_BUNDLE);
+    let [pack, verify, start, release] = jobs(&text, &["pack", "verify", "start", "release"])[..]
+    else {
+        panic!("4 jobs");
+    };
+    for job in [pack, verify] {
+        assert!(job.contains("stage_bundle.sh"));
+    }
+    assert!(text.contains("\nenv:\n  DRY_RUN_ID: ${{ inputs.dry-run-id }}\n"));
+    // npm code runs in the pack job alone, whose output the verify job compares.
+    assert_eq!(text.matches("npx ").count(), pack.matches("npx ").count());
+    assert!(verify.contains(r#".mcpb" "$RUNNER_TEMP/staged""#));
+    assert!(verify.contains("    runs-on: ubuntu-latest\n"));
+    assert!(start.contains("os: [windows-latest, macos-latest]"));
+    assert!(start.contains(r#"check_bundle.py "$file""#));
+    assert!(
+        release.contains("\n    needs: [verify, start]\n    if: github.event_name == 'push'\n")
+    );
+    for job in [pack, verify, start] {
+        assert!(!job.contains(": write"));
     }
 }
 
@@ -522,6 +554,10 @@ fn registry_readback_runs_after_publish_with_read_only_permissions() {
     assert!(!readback.contains("environment:"));
     assert!(!readback.contains("mcp-publisher"));
     assert!(readback.contains("ref: ${{ github.sha }}"));
+    // The digest reaches the credentialed job as an output, never as a file.
+    let publish = between(&text, "\n  publish:\n", "\n  readback:\n");
+    assert!(publish.contains("BUNDLE_SHA256: ${{ needs.preflight.outputs.bundle-sha256 }}"));
+    assert!(publish.contains(r#"[[ "$BUNDLE_SHA256" =~ ^[0-9a-f]{64}$ ]]"#));
     assert!(
         readback.contains(r#"registry_preflight.py --readback | tee -a "$GITHUB_STEP_SUMMARY""#)
     );
@@ -546,10 +582,7 @@ fn python_components_pin_their_build_backend() {
             components.push(found[1].to_owned());
         }
     }
-    assert_eq!(
-        components,
-        ["apps/aus-accounting-mcp", "packages/lodgment-calendar"]
-    );
+    assert_eq!(components, ["packages/lodgment-calendar"]);
     for component in components {
         let project = toml_at(&format!("{component}/pyproject.toml"));
         let requires = project["build-system"]["requires"].as_array().unwrap();

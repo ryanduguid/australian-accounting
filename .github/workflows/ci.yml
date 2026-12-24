@@ -152,30 +152,43 @@ jobs:
           - artifact-stem: ato-benchmark-compare
             binary: ""
             crate-registry: crates-io
+            source-directory: packages/ato-benchmark-compare
+          - artifact-stem: aus-accounting-mcp
+            binary: ""
+            crate-registry: none
+            source-directory: apps/aus-accounting-mcp
           - artifact-stem: australian-tax-calculators
             binary: ""
             crate-registry: none
+            source-directory: packages/australian-tax-calculators
           - artifact-stem: div7a-loan-review
             binary: ""
             crate-registry: crates-io
+            source-directory: packages/div7a-loan-review
           - artifact-stem: gst-review
             binary: ""
             crate-registry: crates-io
+            source-directory: packages/gst-review
           - artifact-stem: lodgment-calendar
             binary: ""
             crate-registry: crates-io
+            source-directory: packages/lodgment-calendar
           - artifact-stem: payday-super-checker
             binary: payday-super-check
             crate-registry: crates-io
+            source-directory: packages/payday-super-checker
           - artifact-stem: solomons-sword
             binary: ""
             crate-registry: crates-io
+            source-directory: packages/solomons-sword
           - artifact-stem: the-exchequer-tally
             binary: ""
             crate-registry: crates-io
+            source-directory: packages/the-exchequer-tally
           - artifact-stem: the-wip-tally
             binary: wip-tally
             crate-registry: crates-io
+            source-directory: packages/the-wip-tally
     permissions:
       contents: read
     uses: ryanduguid/release-policy/.github/workflows/release-binary-preflight.yml@ea7b505c54d8572cd995f0afe61ab00fb402182b
@@ -183,7 +196,7 @@ jobs:
       artifact-stem: ${{ matrix.artifact-stem }}
       binary: ${{ matrix.binary }}
       crate-registry: ${{ matrix.crate-registry }}
-      source-directory: packages/${{ matrix.artifact-stem }}
+      source-directory: ${{ matrix.source-directory }}
       tag-prefix: ${{ matrix.artifact-stem }}
 
   # Holds au-accounting to each engine's own command on each platform, using

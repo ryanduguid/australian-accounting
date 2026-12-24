@@ -7,16 +7,20 @@
 usage, in .github/ci: python -m unittest -v test_server_command.py
 
 Requires every pinned server command in the root and MCP READMEs to be the same one, and
-checks that:
+checks that it:
 
-1. it resolves from wheels alone on each of the 6 platforms;
-2. it starts here and answers `payg_withholding`;
-3. a wheel built from this checkout does the same through `uvx --from` and
-   `uv tool install`.
+1. resolves from wheels alone on each of the 6 platforms, to no other package;
+2. starts here and answers `payg_withholding`;
+3. does so with the `--with australian-tax-calculators` that earlier versions needed.
 
-A README pinned to a version that PyPI does not hold yet is a release being prepared: the
-built wheel stands in for that pin. A scheduled or manual run refuses it instead. Where
-PyPI has no calculators wheel, the server must start and name the missing executable.
+A README pinned to a version that PyPI does not hold yet is a release being prepared.
+SERVER_WHEELS then names a folder with that release's wheels, as the release workflow's
+trial job sets it. Without it the command is skipped, and a scheduled or manual run
+refuses it.
+
+The Python server's wheel, built from this checkout, must also start through `uvx --from`
+and `uv tool install`. Where PyPI has no calculators wheel, it must name the missing
+executable.
 """
 
 import json
@@ -28,7 +32,6 @@ import subprocess
 import sys
 import tempfile
 import threading
-import tomllib
 import unittest
 import urllib.error
 import urllib.request
@@ -75,24 +78,30 @@ def published(version: str) -> bool:
         raise
 
 
-def resolve(requirements: list[str], label: str) -> None:
+def resolve(requirement: str, label: str, *options: str) -> list[str]:
+    """The packages `requirement` resolves to on every platform, without their versions."""
+    names: list[str] = []
     for target in PLATFORMS:
         # Without --no-config, uv applies the workspace's exclude-dependencies when this
         # runs in the checkout, which a user's install does not.
         done = subprocess.run(
-            ["uv", "pip", "compile", "-", "--no-config", "--quiet", "--no-header",
+            ["uv", "pip", "compile", "-", "--no-config", "--quiet", "--no-header", *options,
              "--only-binary", ":all:", "--python-version", "3.14", "--python-platform", target],
-            input="\n".join(requirements), text=True, encoding="utf-8",
+            input=requirement, text=True, encoding="utf-8",
             stdout=subprocess.PIPE, check=False)
         if done.returncode:
             raise AssertionError(f"{label} does not resolve on {target}")
-        found = re.search(rf"^{CALCULATORS}==\S+", done.stdout, re.M)
-        if (found is not None) != (target in WITH_WHEELS):
-            raise AssertionError(f"{label} on {target} resolved {found and found[0]}")
-        print(f"{label} on {target}: {found[0] if found else f'no {CALCULATORS}'}")
+        found = re.findall(r"^([\w.-]+)(?:==| @ )", done.stdout, re.M)
+        has_calculators = CALCULATORS in found
+        names += [name for name in found if name not in names]
+        print(f"{label} on {target}: {len(found)} packages")
+        if len(found) > 1 and has_calculators != (target in WITH_WHEELS):
+            raise AssertionError(f"{label} on {target}: calculators {has_calculators}")
+    return names
 
 
-def call(command: list[str], label: str, environment: dict[str, str]) -> None:
+def call(command: list[str], label: str, environment: dict[str, str], *,
+         answers: bool = True) -> None:
     """Start the server in an empty folder and ask it for the example worksheet."""
     messages = [
         {"id": 1, "method": "initialize", "params": {
@@ -128,7 +137,7 @@ def call(command: list[str], label: str, environment: dict[str, str]) -> None:
         raise AssertionError(f"{label}: the server gave no answer")
     result = reply.get("result", {})
     text = json.dumps(result)
-    if HAS_WHEEL:
+    if answers:
         amounts = (result.get("structuredContent") or {}).get("amounts") or {}
         if result.get("isError") or WITHHELD not in amounts.values():
             raise AssertionError(f"{label}: expected {WITHHELD}, got {text}")
@@ -139,36 +148,51 @@ def call(command: list[str], label: str, environment: dict[str, str]) -> None:
         print(f"{label}: started and named the missing executable")
 
 
-class ServerCommand(unittest.TestCase):
-    def test_the_readme_command_and_a_built_wheel_answer_a_worksheet(self) -> None:
-        command = readme_command()
-        version = command[1].removeprefix(f"{SERVER}@")
-        pin = f"{SERVER}=={version}"
-        source = tomllib.loads((APP / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+def isolated(work: Path) -> dict[str, str]:
+    """This environment with its own tool folders and no calculators setting."""
+    environment = {**os.environ, "UV_PYTHON": "3.14",
+                   "UV_TOOL_DIR": str(work / "tools"), "UV_TOOL_BIN_DIR": str(work / "bin")}
+    for name in ("AUS_TAX_CALCULATORS_BIN", "AUS_TAX_CALCULATORS_SHA256"):
+        environment.pop(name, None)
+    return environment
+
+
+class ReadmeCommand(unittest.TestCase):
+    def test_it_answers_a_worksheet_with_and_without_the_old_option(self) -> None:
+        [uvx, tool] = readme_command()
+        version = tool.removeprefix(f"{SERVER}@")
+        self.assertEqual(version, (APP / "VERSION").read_text(encoding="utf-8").strip())
+        options: list[str] = []
+        if wheels := os.environ.get("SERVER_WHEELS"):
+            options = ["--no-config", "--find-links", wheels]
+        elif not published(version):
+            if os.environ.get("GITHUB_EVENT_NAME") in {"schedule", "workflow_dispatch"}:
+                raise AssertionError(f"PyPI does not hold the README's {tool}")
+            self.skipTest(f"PyPI does not hold {tool} yet: the release's trial job starts it")
+        found = resolve(f"{SERVER}=={version}", "the README command", *options[1:])
+        self.assertEqual(found, [SERVER])
+        with tempfile.TemporaryDirectory() as folder:
+            environment = isolated(Path(folder))
+            call([uvx, *options, tool], "the README command", environment)
+            call([uvx, *options, "--with", CALCULATORS, tool], "with the old option", environment)
+
+
+@unittest.skipIf(os.environ.get("SERVER_WHEELS"), "the trial starts the release's own wheels")
+class PythonServer(unittest.TestCase):
+    def test_a_built_wheel_starts(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             work = Path(folder)
             subprocess.run(["uv", "build", "--quiet", "--wheel", "--out-dir", str(work / "dist"),
                             str(APP)], check=True)
             [wheel] = (work / "dist").glob("*.whl")
-            if not published(version):
-                by_hand = os.environ.get("GITHUB_EVENT_NAME") in {"schedule", "workflow_dispatch"}
-                if version != source["version"] or by_hand:
-                    raise AssertionError(f"PyPI does not hold the README's {pin}")
-                print(f"PyPI does not hold {pin} yet: the wheel built here stands in for it")
-                command = ["uvx", "--from", str(wheel), SERVER]
-                pin = f"{SERVER} @ {wheel.as_uri()}"
-            resolve([pin], "the README command")
-            resolve([f"{SERVER} @ {wheel.as_uri()}"], "the built wheel")
-
-            environment = {**os.environ, "UV_PYTHON": "3.14",
-                           "UV_TOOL_DIR": str(work / "tools"), "UV_TOOL_BIN_DIR": str(work / "bin")}
-            for name in ("AUS_TAX_CALCULATORS_BIN", "AUS_TAX_CALCULATORS_SHA256"):
-                environment.pop(name, None)
-            call(command, "the README command", environment)
-            call(["uvx", "--from", str(wheel), SERVER], "uvx --from the built wheel", environment)
+            resolve(f"{SERVER} @ {wheel.as_uri()}", "the Python wheel")
+            environment = isolated(work)
+            call(["uvx", "--from", str(wheel), SERVER], "uvx --from the Python wheel",
+                 environment, answers=HAS_WHEEL)
             subprocess.run(["uv", "tool", "install", "--no-config", "--quiet", str(wheel)],
                            env=environment, check=True)
-            call([str(work / "bin" / SERVER)], "uv tool install of the built wheel", environment)
+            call([str(work / "bin" / SERVER)], "uv tool install of the Python wheel",
+                 environment, answers=HAS_WHEEL)
 
 
 if __name__ == "__main__":

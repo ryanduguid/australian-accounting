@@ -31,27 +31,6 @@ fn root_readme_install_command_matches_application_readme() {
 }
 
 #[test]
-fn root_docs_state_the_python_floor_the_package_requires() {
-    let pyproject: toml::Table = common::read("apps/aus-accounting-mcp/pyproject.toml")
-        .parse()
-        .expect("parse apps/aus-accounting-mcp/pyproject.toml");
-    let req = pyproject["project"]["requires-python"]
-        .as_str()
-        .expect("requires-python string");
-    let cap = Regex::new(r"^>=(\d+\.\d+)$")
-        .expect("valid floor regex")
-        .captures(req)
-        .expect("requires-python floor format");
-    let floor = &cap[1];
-    assert!(common::read("README.md").contains(&format!("Python {floor}+")));
-    assert!(common::read("llms.txt").contains(&format!("Python {floor} or later")));
-}
-
-#[test]
-#[expect(
-    clippy::too_many_lines,
-    reason = "table-driven root documentation contract test"
-)]
 fn root_docs_do_not_call_rust_engines_python() {
     let packages: Vec<_> = fs::read_dir(common::repo().join("packages"))
         .expect("read packages dir")
@@ -92,17 +71,7 @@ fn root_docs_do_not_call_rust_engines_python() {
             "{name}"
         );
         assert!(
-            text.contains(
-                "published Python releases of 5 of them and, from 0.10.0, the \
-                 `australian-tax-calculators` executable"
-            ),
-            "{name}"
-        );
-        assert!(
-            text.contains(
-                "native build in this repository links the Rust crates of all 6 instead \
-                 and is not released yet"
-            ),
+            text.contains("6 of them in 1 executable, which links their Rust crates"),
             "{name}"
         );
     }

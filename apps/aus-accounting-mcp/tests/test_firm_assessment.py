@@ -22,10 +22,8 @@ PAGE = (ROOT / "docs" / "firm-assessment.md").read_text(encoding="utf-8")
 
 
 def test_the_register_entry_names_the_current_version() -> None:
-    project = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    version = re.search(r'^version = "([^"]+)"$', project, re.M)
-    assert version is not None
-    assert f"(`aus-accounting-mcp`) {version.group(1)}," in PAGE
+    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    assert f"(`aus-accounting-mcp`) {version}," in PAGE
 
 
 def test_every_question_count_matches_the_evaluation_set() -> None:

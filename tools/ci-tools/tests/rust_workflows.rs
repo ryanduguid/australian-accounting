@@ -80,10 +80,6 @@ fn ci_rust_packages_the_binstall_archive_layout() {
 }
 
 #[test]
-#[expect(
-    clippy::too_many_lines,
-    reason = "table-driven Rust workflows contract test"
-)]
 fn cargo_ci_security_and_publisher_boundary() {
     assert!(workflow("ci.yml").contains(
         "needs: [changes, packages, crates, rust, release-preflight, umbrella-parity, dependency-policy, test, dependency-audit, lint]"
@@ -103,11 +99,6 @@ fn cargo_ci_security_and_publisher_boundary() {
     assert!(!text.contains("contents: write"));
     assert!(!text.contains("id-token: write"));
     assert!(workflow("codeql.yml").contains("language: rust"));
-    let pin = Regex::new(
-        r"(?m)^    uses: ryanduguid/release-policy/\.github/workflows/release-binary\.yml@[0-9a-f]{40}$",
-    )
-    .unwrap();
-    let patch = Regex::new(r"^\d+\.\d+\.\d+$").unwrap();
     let engines = rust_engines();
     assert_eq!(engines.len(), 8, "{engines:?}");
     for name in engines {
@@ -117,49 +108,58 @@ fn cargo_ci_security_and_publisher_boundary() {
         if !binary {
             continue;
         }
-        // Only the pinned policy workflow, which holds the write scopes in its
-        // publisher job, releases a crate; the crates.io upload is separate.
-        let text = std::fs::read_to_string(release).unwrap();
-        assert!(pin.is_match(&text), "{name}");
-        assert!(text.contains(&format!("tag-prefix: {name}\n")), "{name}");
-        assert!(
-            text.contains(&format!("source-directory: packages/{name}\n")),
-            "{name}"
-        );
-        // The policy refuses a tag unless crate-registry matches Cargo.toml's
-        // publish list, VERSION and the release notes agree with the literal
-        // Cargo.toml version, and the toolchain names an exact patch.
-        let directory = format!("packages/{name}");
-        let manifest: toml::Table =
-            toml::from_str(&read(&format!("{directory}/Cargo.toml"))).unwrap();
-        let crates_io = manifest["package"]
-            .get("publish")
-            .and_then(toml::Value::as_array)
-            .is_some_and(|registries| {
-                registries.len() == 1 && registries[0].as_str() == Some("crates-io")
-            });
-        assert_eq!(
-            text.contains("      crate-registry: crates-io\n"),
-            crates_io,
-            "{name}"
-        );
-        let version = cargo_version(&directory);
-        assert_eq!(
-            read(&format!("{directory}/VERSION")),
-            format!("{version}\n"),
-            "{name}"
-        );
-        assert!(
-            read(&format!("{directory}/RELEASE_NOTES.md")).starts_with(&format!("# v{version}\n")),
-            "{name}"
-        );
-        let toolchain: toml::Table =
-            toml::from_str(&read(&format!("{directory}/rust-toolchain.toml"))).unwrap();
-        assert!(
-            patch.is_match(toolchain["toolchain"]["channel"].as_str().unwrap()),
-            "{name}"
-        );
+        binary_release_is_ready(&name, &format!("packages/{name}"));
     }
+    binary_release_is_ready("aus-accounting-mcp", "apps/aus-accounting-mcp");
+}
+
+/// Holds a binary release's caller and its crate at `directory` to what the policy asks.
+fn binary_release_is_ready(name: &str, directory: &str) {
+    let text = workflow(&format!("release-{name}.yml"));
+    let pin = Regex::new(
+        r"(?m)^    uses: ryanduguid/release-policy/\.github/workflows/release-binary\.yml@[0-9a-f]{40}$",
+    )
+    .unwrap();
+    let patch = Regex::new(r"^\d+\.\d+\.\d+$").unwrap();
+    // Only the pinned policy workflow, which holds the write scopes in its
+    // publisher job, releases a crate; the crates.io upload is separate.
+    assert!(pin.is_match(&text), "{name}");
+    assert!(text.contains(&format!("tag-prefix: {name}\n")), "{name}");
+    assert!(
+        text.contains(&format!("source-directory: {directory}\n")),
+        "{name}"
+    );
+    // The policy refuses a tag unless crate-registry matches Cargo.toml's
+    // publish list, VERSION and the release notes agree with the literal
+    // Cargo.toml version, and the toolchain names an exact patch.
+    let manifest: toml::Table = toml::from_str(&read(&format!("{directory}/Cargo.toml"))).unwrap();
+    let crates_io = manifest["package"]
+        .get("publish")
+        .and_then(toml::Value::as_array)
+        .is_some_and(|registries| {
+            registries.len() == 1 && registries[0].as_str() == Some("crates-io")
+        });
+    assert_eq!(
+        text.contains("      crate-registry: crates-io\n"),
+        crates_io,
+        "{name}"
+    );
+    let version = cargo_version(directory);
+    assert_eq!(
+        read(&format!("{directory}/VERSION")),
+        format!("{version}\n"),
+        "{name}"
+    );
+    assert!(
+        read(&format!("{directory}/RELEASE_NOTES.md")).starts_with(&format!("# v{version}\n")),
+        "{name}"
+    );
+    let toolchain: toml::Table =
+        toml::from_str(&read(&format!("{directory}/rust-toolchain.toml"))).unwrap();
+    assert!(
+        patch.is_match(toolchain["toolchain"]["channel"].as_str().unwrap()),
+        "{name}"
+    );
 }
 
 #[test]
@@ -207,13 +207,16 @@ fn release_preflight_repeats_each_binary_release_callers_inputs() {
                 .find_map(|line| line.strip_prefix(prefix.as_str()).map(str::to_owned))
         };
         let stem = input("artifact-stem").unwrap();
-        let source = format!("packages/{stem}");
-        assert_eq!(input("source-directory"), Some(source), "{name}");
+        let source = input("source-directory").unwrap();
+        assert!(
+            [format!("packages/{stem}"), format!("apps/{stem}")].contains(&source),
+            "{name}"
+        );
         assert_eq!(input("tag-prefix"), Some(stem.clone()), "{name}");
         let binary = input("binary").unwrap_or_else(|| r#""""#.to_owned());
         let registry = input("crate-registry").unwrap_or_else(|| "none".to_owned());
         let entry = format!(
-            "          - artifact-stem: {stem}\n            binary: {binary}\n            crate-registry: {registry}\n"
+            "          - artifact-stem: {stem}\n            binary: {binary}\n            crate-registry: {registry}\n            source-directory: {source}\n"
         );
         assert!(ci.contains(&entry), "{name}: {entry}");
         callers += 1;

@@ -1,8 +1,8 @@
-# Native server candidate
+# Native server
 
-This unpublished Rust 1.0.0 candidate has passed local Windows and Linux runtime
-qualification and independent review. The Python server remains the supported
-runtime. Consumer cutover, distribution and release require further qualification.
+This Rust server replaces the Python one from 1.0.0. This page records how the two were
+compared and where they differ. The Python server stays in the repository, at 0.17.2, for
+those comparisons and for anyone who pins it.
 
 The native facade links the existing Rust accounting engines. Statutory
 calculations, data, warnings and source metadata remain owned by those engines.
@@ -16,7 +16,7 @@ The repository test `dependencies_match_the_manifests` checks each pin against
 the corresponding engine's `Cargo.toml`. To test an unpacked server before the
 engines are published, supply all 6 packaged engines through a local Cargo
 source and check their SHA-256 values against the server's packaged `Cargo.lock`.
-Server publication remains disabled.
+`publish = false` keeps the server off crates.io.
 
 Run the fabricated proof from this directory with:
 
@@ -35,7 +35,7 @@ Native tests compare the full transcript with `docs/quick-proof.txt`, allowing
 only the command header and the existing native engine version and table URI
 differences below. A separate stdio test replays both calls and compares complete
 results. The original Python proof and its derived image remain tied to the
-supported Python distribution.
+Python distribution.
 
 The short-lived CI candidate archive keeps the server, demo and evaluator beside
 each other and includes `examples/group_review` (`.exe` on Windows). Extract it
@@ -60,9 +60,7 @@ This is an unsigned CI content record. It does not authenticate the producer,
 provide a complete dependency licence inventory or replace release attestations.
 CI extracts the finished archive and checks its contents and all 4 executables
 with fabricated inputs, an empty PATH and an empty working directory before
-retaining it. Hosted archive creation and macOS checks remain unverified until
-CI runs. The supported Python release, Registry entry and cutover gates remain
-unchanged.
+retaining it.
 
 The native supplementary evaluation tool preserves the full offline workflow:
 
@@ -182,17 +180,16 @@ Runtime parity alone does not justify removing the supported Python package.
 | `examples/group_review.py` | A native Cargo example preserves independent reports, metadata, byte digests and scope without an aggregate verdict. See [the group review guide](examples/GROUP-REVIEW.md) for its command, encodings and limits. Retain the supported Python example until its workflow is retired explicitly. |
 | `scripts/check_installed_worksheets.py` | The native installation test above covers every worksheet kind and period and linked engine identities. Retain this script's Python wheel/pin checks whilst Python remains supported; they describe a different distribution. |
 | `scripts/check_corpus_setup.py` | The native installation test above feeds fabricated HTML through the real native builder and registered MCP retrieval, with optional retained run files and setup report. Retain the Python helper for compatible Python builder checkouts whilst that workflow remains supported. |
-| `scripts/registry_preflight.py` | Retain for the supported PyPI/Registry release. Native distribution and provenance checks need an approved release design before replacement. |
+| `scripts/registry_preflight.py` | Checks the native release: `VERSION`, `server.json`, the README, both GitHub releases and the bundle's SHA-256. |
 | `scripts/render_demo_image.py` | Retain as optional development media tooling. Pillow renders the existing checked transcript; it is not a native server runtime dependency. A maintained Rust renderer is not required to run either native command. |
 | `scripts/publish-github-about.sh` | Retain the small native shell helper. Running it changes external metadata and requires separate authority. |
 | Python adapters, fixtures, tests and exact engine pins | Retain for the supported Python runtime and as the migration oracle until assertion coverage, packaging and consumer cutover are resolved. |
 | Root uv overrides, development tools and Dependabot ignores | Retain whilst the supported Python checks need them. Remove only with the corresponding runtime/tooling retirement. |
 
-The package's `compatibility.json`, `server.json`, Python version and external
-consumer pins still describe the supported distribution. Updating or publishing
-them is a separate release step.
+`compatibility.json` and `server.json` describe the native release. `pyproject.toml` keeps the
+Python server's own version and pins.
 
-## Scope of this candidate
+## Scope
 
 The native server exposes all 29 tool names in Python 0.15.0, plus 4 native
 tools. It lists 8 concrete resources (the 6 policy and metadata resources plus
@@ -449,127 +446,3 @@ the two agree for an error in the first chunk or at the end of the file. Rare JS
 metadata deeper than serde's default 128 containers uses a bounded larger stack,
 with a refusal above 1,000 containers. These are explicit parser limits, not
 claims of support for every malformed or Python-specific value.
-
-## Release notes for 1.0.0
-
-`RELEASE_NOTES.md` keeps 0.7.1 first until the release, as its release test
-requires; the release moves these notes there. Against the published 0.7.1:
-
-New tools and command:
-
-- `get_bas_preparation_checklist` prepares one monthly or quarterly 2026-27
-  BAS for a GST-registered business. It accepts the native calendar engine's
-  `bas-checklist` request. The response carries preparation steps, labels,
-  records, due dates, citations and the date the checklist sources were read.
-  Missing date facts can produce `UNKNOWN`. The caller supplies the basis,
-  reporting method and obligations. This tool does not determine amounts,
-  lodge a statement or make a payment. Read `sources_read` and each item's
-  citation for checklist source dates. The native server supplies this tool.
-
-- `calculate_business_days` adds or counts Australian business days over the
-  half-open interval `(start_date, end_date]` (`start_date` excluded, `end_date`
-  included) using `payday-super-checker`'s verified public-holiday calendar.
-  `all_australia_payday_super` applies the SGAA 1992 s 6(1) national definition
-  (excluding weekends and any state-wide or territory-wide public holiday);
-  `single_jurisdiction` filters to state-wide or territory-wide holidays for one
-  jurisdiction (`ACT`, `NSW`, `NT`, `QLD`, `SA`, `TAS`, `VIC`, `WA`; regional
-  show days excluded). Dates outside the verified holiday coverage window and
-  unresolved s 6(1) holidays are refused rather than approximated. The native
-  server supplies this tool.
-
-- `calculate_part_ivc_objection_deadline` calculates the ordinary statutory
-  Part IVC objection deadline for an original or amended income tax assessment
-  under TAA 1953 s 14ZW(1)(aa), (1B) and (1BA) with TAA 1953 Schedule 1
-  s 388-52 (ITAA 1997 s 995-1) and Acts Interpretation Act 1901 ss 2G and
-  36(2) nationwide weekend and state/territory public-holiday rollover within
-  verified calendar coverage, delegating date arithmetic to
-  `australian-tax-calculators`'s `objection-deadline` engine.
-  `review_period_years` (and `amended_before` for amended assessments under
-  s 14ZW(1C)) must be supplied explicitly, unsupported decision types (GST,
-  FBT, private rulings, other Part IVC decisions) are refused explicitly,
-  `notice_given_date` is never derived from an issue date, definitive
-  `OUT_OF_TIME` requires settled nationwide holiday coverage and explicit
-  `confirm_no_local_holiday_or_office_closure: true` (AIA 1901 s 36(3)), and
-  TAA 1953 s 14ZW(2) extension-of-time requests are distinguished from the
-  ordinary deadline. The native server supplies this tool.
-
-- `score_pcg_2021_4_risk` scores an individual professional practitioner's
-  (IPP's) profit allocation risk zone under ATO PCG 2021/4 (2022-23 to
-  2026-27), delegating Table 1 band scoring, Table 2 2-factor vs 3-factor
-  thresholds and paragraph 81 full-return handling to
-  `australian-tax-calculators`'s `pcg-2021-4` engine. `scope_confirmed`
-  (confirming all 4 non-gateway PCG 2021/4 paragraph 28 conditions, which with
-  Gateways 1 and 2 form the 6 paragraph 28 criteria: the IPP provides
-  professional services to clients of the firm or is actively involved in
-  managing the firm; the IPP is an equity holder in the firm, directly or
-  through an associated entity, with a legal or beneficial interest and
-  entitlement to share in firm profits; the firm's structure is legally
-  effective; and the income is not subject to the personal services income
-  (PSI) rules under ITAA 1997 Part 2-42, Divisions 85-86) and Gateways 1
-  (paragraphs 39-46) and 2 (paragraphs 47-59) must be supplied explicitly as
-  booleans (failing any returns
-  `OUTSIDE_FRAMEWORK` with no risk zone), paragraph 81 allows omitting Factor
-  2 when 100% of profit entitlement is returned to the IPP, omitting Factor 3
-  evaluates strictly on the 2-factor scale (never scoring Factor 3 as 0), and
-  every response states that Green zone is not a safe harbour. The native
-  server supplies this tool.
-
-- `get_reviewed_rate` returns one bundled, reviewed ATO rate or threshold for a
-  date in 2025-26 or 2026-27, with its source page and verbatim quote. Any other
-  date, a date outside the record's period or an unknown id is refused with no
-  figure. `get_data_freshness` lists the reviewed records.
-- `validate_abn` and `validate_acn` test the check digit arithmetic that ABN
-  Lookup and ASIC publish. A valid check digit proves neither ABR nor GST
-  registration.
-- `aus-accounting-mcp doctor` prints the version, data periods and each
-  configured folder, and exits 1 if a folder is broken.
-
-Changed tools:
-
-- The tool list no longer repeats each schema's generated title. With the 4 new tools it
-  is 216,389 bytes, about 26 KB smaller than with the titles.
-- `calculate_tax_worksheet` takes `file_note`; true also returns a Markdown note
-  restating the result for a workpaper.
-- `calc_payday_super_deadline`, and each row of
-  `review_payday_super_contributions` and `build_payday_super_evidence_pack`,
-  take `returned_by_fund`; true refuses the review, because the checker cannot
-  assess a returned contribution. Otherwise an `ON_TIME` verdict, or an `UNKNOWN`
-  listing `ON_TIME` in `horizon_verdicts`, carries `verdict_qualification`
-  saying it assumes the fund kept every receipt. The SG-charge estimate fields
-  and the disclaimer say the estimates exclude choice loading, the maximum
-  contributions base and post-assessment penalties.
-- `search_tax_legislation` and `search_tax_rates` take a plain question. Stop
-  words are dropped and listed in `dropped_words`; words of legal force such as
-  'must', 'may' and 'not' stay. Room left on a page goes to `partial_hits`,
-  ranked below every match and labelled with the words each holds and lacks.
-- All 4 searches match whole words only, and read a modal with its 'not', so
-  'must lodge' does not match 'must not lodge'. Library search lists lines whose
-  heading holds the words first, then lines holding them as a phrase. Rulings
-  search puts a paragraph whose captured page held a withdrawal notice after
-  those without, within the same tier.
-- `search_tax_legislation` and `read_tax_legislation_section` take `as_at` and
-  answer for that date from each title's compilation window: text comes back
-  only from a title whose status is captured, and other titles are refused by
-  name with their status and next step.
-- `search_tax_rates` takes `in_force_only`, which defaults to true, so a rate
-  search now leaves out rows from a compilation the corpus marks as superseded.
-  Set it to false to see them, each with a caveat. `search_tax_legislation` and
-  `define_tax_term` keep their default of true; with `as_at`, the date's status
-  decides instead.
-- An unknown industry in `get_ato_benchmarks` names
-  `list_ato_benchmark_industries` and the year to search.
-- The server instructions say to state a differing figure beside the tool's,
-  and never substitute either silently.
-
-Historical worksheet engine changes
-
-- `carry_forward_applied` in the `contribution_caps` worksheet is now only the
-  unused concessional cap needed to cover contributions over the year's general
-  cap (ITAA 1997 s 291-20, engine commit `04d493f7`). With $15,000 of eligible
-  unused cap and $40,000 contributed, it is $10,000 for 2024-25 and 2025-26
-  ($30,000 cap) and $7,500 for 2026-27 ($32,500 cap), where 0.7.1 reported
-  $15,000. Available capacity, remaining room and excess are unchanged. No other
-  figure differed in the 1,716-call parity replay against the Python server,
-  which runs 0.7.1's engine releases.
-- The PAYG withholding and FBT worksheets cite an added ATO source and extend
-  the source passage (`b4a70733`, `d8f34dc2`). Read the current catalogue for supported years and inputs.
