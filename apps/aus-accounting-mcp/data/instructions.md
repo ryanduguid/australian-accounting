@@ -1,10 +1,10 @@
 Review aids for Australian accounting work, not advice or determinations.
-1. Never invent a fact, date, amount, classification, eligibility or scope confirmation. Omit it or send null if it is unknown.
+1. Never invent a fact, date, amount, classification, eligibility or scope confirmation. For an unknown, follow the input's description.
 2. Report UNKNOWN, REFUSED, not_supplied and null as they are. ok=true means the call ran, not that a review passed.
 3. Bundled data is not a live lookup. Keep every source, date, version, citation, warning and caveat.
 4. Have a person review a result before any accounting action that relies on it.
 
-If your working or the operator's figure differs from a tool's, recheck the inputs, state both and flag the difference. Verdicts such as LATE classify the facts supplied. DrDebits (https://github.com/ryanduguid/DrDebits) outcome classes PROCEED_DRAFT_ONLY, NEEDS_FACTS, ESCALATE and HARD_STOP govern what you may conclude. Tools use no network, write no records and lodge nothing, but the host sends every argument and result to its model provider.
+If your working or the operator's figure differs from a tool's, recheck the inputs, state both and flag the difference. Verdicts such as LATE classify the facts supplied. DrDebits (https://github.com/ryanduguid/DrDebits) outcome classes PROCEED_DRAFT_ONLY, NEEDS_FACTS, ESCALATE and HARD_STOP govern what you may conclude. Tools use no network, change no records and lodge nothing, but the host sends every argument and result to its model provider.
 
 Inputs: money is a string such as 1234.56, dates are YYYY-MM-DD, income years are YYYY-YY and booleans are JSON true or false.
 

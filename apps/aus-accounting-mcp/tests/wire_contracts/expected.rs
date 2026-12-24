@@ -25,6 +25,11 @@ fn update_tools(expected: &mut Value) {
             let slot = tools.iter_mut().find(|tool| tool["name"] == name).unwrap();
             *slot = aus_accounting_mcp::contracts::tool(name).unwrap().clone();
         }
+        for name in engine::REWORDED_TOOLS {
+            let slot = tools.iter_mut().find(|tool| tool["name"] == name).unwrap();
+            slot["description"] =
+                aus_accounting_mcp::contracts::tool(name).unwrap()["description"].clone();
+        }
         for [name, field, before, after] in engine::updated_descriptions() {
             let slot = tools.iter_mut().find(|tool| tool["name"] == name).unwrap();
             let description = &mut slot["inputSchema"]["properties"][field]["description"];

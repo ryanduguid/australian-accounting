@@ -455,13 +455,17 @@ fn worksheet_summary(rows: &[Value], as_at: Option<&str>) -> Value {
     let ends = checked.as_array().map_or([UNKNOWN; 2], |days| {
         [&days[0], &days[days.len() - 1]].map(|day| day.as_str().unwrap_or(UNKNOWN))
     });
+    let kinds = rows
+        .iter()
+        .filter_map(|row| row["dataset"].as_str()?.strip_prefix("tax_worksheet:"));
     let mut summary = json!({
         "count": rows.len(),
         "engine": rows[0]["engine"],
         "engine_version": rows[0]["engine_version"],
         "earliest_source_checked": ends[0],
         "latest_source_checked": ends[1],
-        "next_step": "Pass dataset as tax_worksheet:{kind} for one worksheet's periods and sources. aus-accounting://worksheets lists every kind.",
+        "next_step": "Pass dataset as tax_worksheet:{kind} for one worksheet's periods and sources.",
+        "kinds": kinds.collect::<Vec<_>>(),
     });
     if as_at.is_some() {
         let outside: Vec<&Value> = rows
@@ -502,7 +506,7 @@ pub fn report(input: &Value) -> Result<Value, String> {
     }
     if datasets.is_empty() {
         return Err(
-            "no bundled dataset matches dataset and tool. Omit dataset to list the datasets; aus-accounting://worksheets lists the kinds for tax_worksheet:{kind}"
+            "no bundled dataset matches dataset and tool. Omit both to list the datasets, with the kinds for tax_worksheet:{kind} under worksheets"
                 .into(),
         );
     }

@@ -396,7 +396,9 @@ fn worksheet_summary(day: Option<&str>) -> Value {
     let mut summary = json!({
         "count": rows.len(), "engine": "australian-tax-calculators", "engine_version": CALCULATORS,
         "earliest_source_checked": checked().min(), "latest_source_checked": checked().max(),
-        "next_step": "Pass dataset as tax_worksheet:{kind} for one worksheet's periods and sources. aus-accounting://worksheets lists every kind."
+        "next_step": "Pass dataset as tax_worksheet:{kind} for one worksheet's periods and sources.",
+        "kinds": rows.iter().map(|row| row["dataset"].as_str().unwrap().replace("tax_worksheet:", ""))
+            .collect::<Vec<_>>()
     });
     if day.is_some() {
         let outside = rows

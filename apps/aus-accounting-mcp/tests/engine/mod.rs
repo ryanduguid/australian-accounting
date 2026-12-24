@@ -182,12 +182,13 @@ pub static WORKSHEETS: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| 
     serde_json::from_str(include_str!("../fixtures/native/worksheets-0.14.2.json")).unwrap()
 });
 
-// These 8 pre-existing tools gained inputs, output schemas or updated descriptions.
+/// Only the descriptions of these changed, so their recorded schemas are still compared.
+pub const REWORDED_TOOLS: [&str; 2] = ["get_lodgment_due_dates", "list_ato_benchmark_industries"];
+
+// These 6 pre-existing tools gained inputs, output schemas or updated descriptions.
 // `tests/activity_statement.rs` compares what `reconcile_bas` had before with the recording.
-pub const UPDATED_TOOLS: [&str; 8] = [
+pub const UPDATED_TOOLS: [&str; 6] = [
     "get_data_freshness",
-    "get_lodgment_due_dates",
-    "list_ato_benchmark_industries",
     "reconcile_bas",
     "calc_payday_super_deadline",
     "review_payday_super_contributions",
@@ -274,6 +275,13 @@ pub fn current_definitions(original: &str) -> String {
             serde_json::to_string_pretty(&tool["outputSchema"]).unwrap(),
         );
         text.replace_range(start..end, &replacement);
+    }
+    for name in REWORDED_TOOLS {
+        let tool = aus_accounting_mcp::contracts::tool(name).unwrap();
+        let heading = format!("## {name} ({})\n\n", tool["title"].as_str().unwrap());
+        let start = text.find(&heading).unwrap() + heading.len();
+        let end = start + text[start..].find("\n\nInput schema:").unwrap();
+        text.replace_range(start..end, tool["description"].as_str().unwrap().trim());
     }
     untitled_definitions(&text)
 }
