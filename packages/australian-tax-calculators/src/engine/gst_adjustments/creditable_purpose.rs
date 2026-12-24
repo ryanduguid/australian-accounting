@@ -72,8 +72,7 @@ fn months(value: &Arg) -> Result<i64> {
 /// The first day of the tax period of `months` months that ends on 30 June of
 /// `end_year`.
 fn period_start(end_year: i64, months: i64) -> i64 {
-    let july = dates::parse(&format!("{end_year}-07-01")).expect("year");
-    dates::add_months(july, -months)
+    dates::add_months(dates::july(end_year), -months)
 }
 
 /// The calendar year in which the financial year containing `day` ends.

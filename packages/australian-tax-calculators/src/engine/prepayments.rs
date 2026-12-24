@@ -13,9 +13,7 @@
 
 use serde_json::{Value, json};
 
-use super::{
-    Arg, Result, date_arg, flag, income_year, income_year_start, int, money, refuse, result, scope,
-};
+use super::{Arg, Result, date_arg, flag, income_year, int, money, refuse, result, scope};
 use crate::dates;
 use crate::decimal::Decimal;
 
@@ -140,7 +138,7 @@ fn read_dates(args: &PrepaymentsArgs, first: i64) -> Result<[i64; 4]> {
     let start = date_arg(args.service_start, "service_start")?;
     let end = date_arg(args.service_end, "service_end")?;
     let agreement = date_arg(args.agreement_date, "agreement_date")?;
-    if !(income_year_start(first)..income_year_start(first + 1)).contains(&incurred) {
+    if !(dates::july(first)..dates::july(first + 1)).contains(&incurred) {
         return dates_invalid("incurred must fall in the income year.");
     }
     if end < start {
@@ -193,7 +191,7 @@ fn service_period(facts: &Facts) -> Option<(i64, i64)> {
 
 fn treatment(facts: &Facts, first: i64, period: Option<(i64, i64)>) -> Treatment {
     use Treatment::{Apportioned, Immediate};
-    let year_end = income_year_start(first + 1) - 1;
+    let year_end = dates::july(first + 1) - 1;
     if facts.excluded {
         return Immediate("excluded_expenditure");
     }
@@ -205,7 +203,7 @@ fn treatment(facts: &Facts, first: i64, period: Option<(i64, i64)>) -> Treatment
     } else if facts.shelter {
         Apportioned("apportioned_82kzmf")
     } else if (facts.small_or_medium && !facts.chose) || (facts.individual && !facts.business) {
-        let next_year_end = income_year_start(first + 2) - 1;
+        let next_year_end = dates::july(first + 2) - 1;
         if end <= dates::months_end(start, TWELVE_MONTHS) && end <= next_year_end {
             Immediate("twelve_month_rule")
         } else {
@@ -252,9 +250,9 @@ fn schedule(
     let total = int(end - start + 1);
     let (mut rows, mut counted, mut allowed) = (Vec::new(), 0, int(0));
     let mut year = first;
-    while income_year_start(year) <= end {
-        let from = start.max(income_year_start(year));
-        let to = end.min(income_year_start(year + 1) - 1);
+    while dates::july(year) <= end {
+        let from = start.max(dates::july(year));
+        let to = end.min(dates::july(year + 1) - 1);
         let days = (to - from + 1).max(0);
         counted += days;
         let running =
