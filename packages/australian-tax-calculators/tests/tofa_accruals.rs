@@ -199,6 +199,23 @@ fn t6_a_par_bond_with_quarterly_coupons_accrues_each_coupon() {
     assert_eq!(r["rates"]["rate_of_return_per_interval"], "0.025000000000");
 }
 
+/// The income year from 1 July 2100 ends in 2101, a year no input date can have.
+#[test]
+fn a_term_can_end_in_the_second_half_of_2100() {
+    let flows = json!([
+        flow("2025-07-01", "-1000.00"),
+        flow("2100-09-30", "4010.00")
+    ]);
+    let mut v = input("2025-26", "2025-07-01", "2100-09-30", 3, flows);
+    v["method"] = json!("straight_line");
+    v["approximation_confirmed"] = json!(true);
+    let r = run(&v);
+    assert_eq!(r["amounts"]["overall_gain_or_loss"], "3010.00");
+    let years = column(&r, "income_years", "income_year");
+    assert_eq!(years.len(), 76);
+    assert_eq!(years[75], "2100-01");
+}
+
 /// A small company: (aggregated turnover, assets, financial assets).
 fn sized(kind: &str, figures: (&str, &str, &str), qualifying: bool) -> Value {
     let v = with(

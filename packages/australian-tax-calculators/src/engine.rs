@@ -5195,10 +5195,11 @@ impl LoanDates<'_> {
     }
 }
 
-/// The first day of the income year that starts in July of `first`.
+/// The first day of the income year that starts in July of `first`. Not
+/// `dates::parse`: a loan from January to June 1900 starts in the 1899 year.
 #[cfg(feature = "full")]
 fn income_year_start(first: i64) -> i64 {
-    dates::parse(&format!("{first}-07-01")).expect("income year")
+    dates::from_civil(first, 7, 1)
 }
 
 /// s 25-25(5)(c): the last day of the 5 years starting on `start`, that day

@@ -123,7 +123,8 @@ pub(super) fn days_by_year(from: i64, to: i64) -> Vec<(i64, i64)> {
     let mut day = from;
     while day <= to {
         let y = income_year(day);
-        let next = dates::parse(&format!("{}-07-01", y + 1)).expect("a date");
+        // Not `dates::parse`: a day in July to December 2100 ends its year in 2101.
+        let next = dates::from_civil(y + 1, 7, 1);
         let last = to.min(next - 1);
         out.push((y, last - day + 1));
         day = last + 1;
