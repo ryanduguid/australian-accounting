@@ -58,7 +58,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="aus-accounting-mcp-bundle/v$VERSION"
+          tag="aus-accounting-mcp-bundle-v$VERSION"
           file="aus-accounting-mcp-$VERSION.mcpb"
           cd "$RUNNER_TEMP"
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$file"

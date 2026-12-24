@@ -134,7 +134,7 @@ comparisons; neither a captured call nor this set proves every original assertio
 The source-bound [behaviour record](tests/fixtures/native/behaviour-coverage.json)
 reconciles all 594 original test functions across 43 files. It records 445 with
 native observable checks, 75 with explicit native adaptations and 74 retained
-with the supported Python distribution and its release, Registry, documentation
+with the Python package and its release, Registry, documentation
 or media workflow. The shared evaluation covers all 29 Python tools. The 4
 additional native tools sit outside that question set. The tests use the
 packaged Python reference for the current questions and scores and keep
@@ -171,20 +171,20 @@ drives a `fake-http` builder checkout via `FADDEN_SETUP_BINARY` (with optional
 ## Retained Python tooling
 
 These are explicit remaining migration decisions, not retirement approval.
-Runtime parity alone does not justify removing the supported Python package.
+The Python server stays in the repository as the reference for these comparisons.
 
 | Tool or dependency | Current disposition |
 | --- | --- |
-| `aus_accounting_mcp/demo.py` | Native command implemented above. Retain the Python command and its proof/media checks whilst Python remains supported. |
-| `evaluation/tool_selection.py` | All 3 native commands implemented above. Retain the original as the supported Python workflow and migration oracle until distribution and consumer cutover are approved. |
-| `examples/group_review.py` | A native Cargo example preserves independent reports, metadata, byte digests and scope without an aggregate verdict. See [the group review guide](examples/GROUP-REVIEW.md) for its command, encodings and limits. Retain the supported Python example until its workflow is retired explicitly. |
-| `scripts/check_installed_worksheets.py` | The native installation test above covers every worksheet kind and period and linked engine identities. Retain this script's Python wheel/pin checks whilst Python remains supported; they describe a different distribution. |
-| `scripts/check_corpus_setup.py` | The native installation test above feeds fabricated HTML through the real native builder and registered MCP retrieval, with optional retained run files and setup report. Retain the Python helper for compatible Python builder checkouts whilst that workflow remains supported. |
+| `aus_accounting_mcp/demo.py` | Native command implemented above. Retain the Python command and its proof/media checks whilst the Python server stays in the repository. |
+| `evaluation/tool_selection.py` | All 3 native commands implemented above. Retain the original as the reference that the native commands are compared with. |
+| `examples/group_review.py` | A native Cargo example preserves independent reports, metadata, byte digests and scope without an aggregate verdict. See [the group review guide](examples/GROUP-REVIEW.md) for its command, encodings and limits. Retain the Python example until its workflow is retired explicitly. |
+| `scripts/check_installed_worksheets.py` | The native installation test above covers every worksheet kind and period and linked engine identities. Retain this script's checks of the Python wheel and its pins; they describe a different distribution. |
+| `scripts/check_corpus_setup.py` | The native installation test above feeds fabricated HTML through the real native builder and registered MCP retrieval, with optional retained run files and setup report. Retain the Python helper for compatible Python builder checkouts. |
 | `scripts/registry_preflight.py` | Checks the native release: `VERSION`, `server.json`, the README, both GitHub releases and the bundle's SHA-256. |
 | `scripts/render_demo_image.py` | Retain as optional development media tooling. Pillow renders the existing checked transcript; it is not a native server runtime dependency. A maintained Rust renderer is not required to run either native command. |
 | `scripts/publish-github-about.sh` | Retain the small native shell helper. Running it changes external metadata and requires separate authority. |
-| Python adapters, fixtures, tests and exact engine pins | Retain for the supported Python runtime and as the migration oracle until assertion coverage, packaging and consumer cutover are resolved. |
-| Root uv overrides, development tools and Dependabot ignores | Retain whilst the supported Python checks need them. Remove only with the corresponding runtime/tooling retirement. |
+| Python adapters, fixtures, tests and exact engine pins | Retain as the reference for the native tests and for anyone who pins 0.17.2. |
+| Root uv overrides, development tools and Dependabot ignores | Retain whilst the Python checks need them. Remove only with the corresponding runtime/tooling retirement. |
 
 `compatibility.json` and `server.json` describe the native release. `pyproject.toml` keeps the
 Python server's own version and pins.
@@ -209,7 +209,7 @@ Use the loan review input descriptions to distinguish the agreed term from
 the remaining statutory term. Rulings search accepts both `GST determination`
 and `Goods and Services Tax Determination` as names for the same family.
 The citation retains the name used in the captured run. The family filter
-does not add words to the text search. Keep the supported Python entry points.
+does not add words to the text search.
 
 ### Worksheet compatibility
 
@@ -288,7 +288,7 @@ server's own test fixtures so the tests also run outside the repository.
 Use a calendar build with that accessor when packaging the server.
 
 The lodgment rules have 2 implementations in `packages/lodgment-calendar` until
-MCP cutover: the Python source for the supported release and rollback, and the
+MCP cutover: the Python source that the Python server uses, and the
 Rust crate bound to its results by oracle. Rust owns the rules from cutover, when
 the Python source and `NATIVE_CANDIDATES` in `tests/test_boundaries.py` and
 `tools/ci-tools/tests/rust_workflows.rs` retire.

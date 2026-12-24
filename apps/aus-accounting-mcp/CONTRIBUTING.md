@@ -96,8 +96,9 @@ To release, push each tag after the previous step succeeds:
 1. `aus-accounting-mcp/vX.Y.Z` creates the attested GitHub release. For 1.0.0 only, the
    **Publish to PyPI** step then publishes the wheels through the
    `pypi-aus-accounting-mcp` environment. It is the last PyPI release.
-2. `aus-accounting-mcp-bundle/vX.Y.Z`, on the same commit, publishes the bundle as its own
-   release. The workflow refuses any other commit.
+2. `aus-accounting-mcp-bundle-vX.Y.Z`, on the same commit, publishes the bundle as its own
+   release. The workflow refuses any other commit. This tag has no slash, because the MCP
+   Registry refuses a release URL whose tag has one.
 3. Dispatch **Publish to MCP Registry** from `main`. Its unprivileged `preflight` job runs
    `scripts/registry_preflight.py`: `server.json` and the README must name `VERSION`, and
    both GitHub releases must be published. It reads the bundle's SHA-256 from the release,

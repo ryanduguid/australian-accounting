@@ -13,7 +13,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 
 import pytest
 
@@ -31,7 +31,7 @@ NAME = "aus-accounting-mcp"
 VERSION = "9.9.9"
 DIGEST = "ab" * 32
 SERVER_TAG = f"{NAME}/v{VERSION}"
-BUNDLE_TAG = f"{NAME}-bundle/v{VERSION}"
+BUNDLE_TAG = f"{NAME}-bundle-v{VERSION}"
 README = (
     f"Release `{NAME}==0.1.0` added worksheets.\n\n"
     f"uvx {NAME}@{VERSION}\n"
@@ -104,6 +104,20 @@ def test_the_committed_server_json_binds_to_the_committed_version() -> None:
         assert "fileSha256" not in preflight.registry_package(document, version)
 
 
+def test_the_registry_accepts_the_shape_of_the_bundle_url() -> None:
+    # The registry matches the decoded path, so neither a slash nor %2F can be in the tag:
+    # modelcontextprotocol/registry v1.8.41, internal/validators/registries/mcpb.go.
+    pattern = (
+        r"/([a-zA-Z0-9]([a-zA-Z0-9\-]{0,37}[a-zA-Z0-9])?)/([a-zA-Z0-9._\-]+)"
+        r"/releases/download/([^/]+)/([^/]+)"
+    )
+    for path in (APP / "server.json", repository_root() / "server.json"):
+        [listed] = json.loads(path.read_text(encoding="utf-8"))["packages"]
+        url = urlsplit(listed["identifier"])
+        assert (url.scheme, url.netloc) == ("https", "github.com")
+        assert re.fullmatch(pattern, unquote(url.path)), url.path
+
+
 def test_a_complete_release_passes_and_reports_both_digests(tmp_path: Path) -> None:
     root = write_tree(tmp_path)
     github = FakeGitHub()
@@ -112,7 +126,7 @@ def test_a_complete_release_passes_and_reports_both_digests(tmp_path: Path) -> N
     assert lines[-3:-1] == [f"version={VERSION}", f"bundle-sha256={DIGEST}"]
     assert re.fullmatch(r"server-json-sha256=[0-9a-f]{64}", lines[-1])
     api = f"https://api.github.com/repos/{preflight.REPOSITORY}/releases/tags"
-    assert github.urls == [f"{api}/{NAME}%2Fv{VERSION}", f"{api}/{NAME}-bundle%2Fv{VERSION}"]
+    assert github.urls == [f"{api}/{NAME}%2Fv{VERSION}", f"{api}/{NAME}-bundle-v{VERSION}"]
 
 
 @pytest.mark.parametrize("tag", [SERVER_TAG, BUNDLE_TAG])

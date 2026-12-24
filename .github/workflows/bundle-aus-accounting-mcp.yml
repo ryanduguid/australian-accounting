@@ -1,12 +1,13 @@
 name: Bundle aus-accounting-mcp
 
 # Claude Desktop MCP Bundle (.mcpb) for a published aus-accounting-mcp release.
-# Push aus-accounting-mcp-bundle/vX.Y.Z on the commit tagged
+# Push aus-accounting-mcp-bundle-vX.Y.Z on the commit tagged
 # aus-accounting-mcp/vX.Y.Z once release-aus-accounting-mcp.yml has published
 # it. The bundle holds that release's attested executables for x86-64 Windows
 # and Linux, and its 2 macOS executables joined into 1 universal file. Releases
 # here are immutable and the component release takes no extra assets, so the
-# bundle gets its own release.
+# bundle gets its own release. Its tag has no slash, because the MCP Registry refuses
+# a release URL whose tag has one.
 #
 # The packer's npm dependencies are not locked, so it runs alone in the pack job,
 # whose output is untrusted. The verify job never runs npm: from a fresh checkout
@@ -19,7 +20,7 @@ name: Bundle aus-accounting-mcp
 
 on:
   push:
-    tags: ["aus-accounting-mcp-bundle/v*"]
+    tags: ["aus-accounting-mcp-bundle-v*"]
   workflow_dispatch:
     inputs:
       dry-run-id:
@@ -107,7 +108,7 @@ jobs:
           version="$(cat apps/aus-accounting-mcp/VERSION)"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
-            test "$GITHUB_REF" = "refs/tags/aus-accounting-mcp-bundle/v$version" \
+            test "$GITHUB_REF" = "refs/tags/aus-accounting-mcp-bundle-v$version" \
               || { echo "tag $GITHUB_REF_NAME does not name VERSION $version" >&2; exit 1; }
             released="$(git rev-parse --verify "refs/tags/aus-accounting-mcp/v$version^{commit}")" \
               || { echo "there is no aus-accounting-mcp/v$version tag" >&2; exit 1; }

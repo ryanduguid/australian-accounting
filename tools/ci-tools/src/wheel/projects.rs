@@ -42,9 +42,9 @@ Versions 0.2.0 and earlier were a Python package with an `austaxcalc` import API
         notes:
             "An MCP client such as Claude Desktop or Claude Code starts the command and talks to it
 over stdio. With uv, set the client to run `uvx aus-accounting-mcp@1.0.0`. The server
-needs no API key, makes no network calls. It writes no files unless you
-start it with `--audit-log PATH`. Your AI assistant's
-provider still receives the inputs and results of each tool call.
+needs no API key and makes no network calls. It writes no files unless you start it with
+`--audit-log PATH`. Your AI assistant's provider still receives the inputs and results of
+each tool call.
 
 Versions 0.17.2 and earlier are a Python package. A client that names one keeps running
 it, so change the version to move. The worksheets are part of this program, so remove

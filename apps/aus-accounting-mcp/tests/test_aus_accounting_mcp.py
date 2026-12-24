@@ -1167,7 +1167,7 @@ def test_server_metadata_names_the_released_bundle() -> None:
         {
             "registryType": "mcpb",
             "identifier": (
-                f"{CANONICAL_REPOSITORY}/releases/download/aus-accounting-mcp-bundle/v{VERSION}/"
+                f"{CANONICAL_REPOSITORY}/releases/download/aus-accounting-mcp-bundle-v{VERSION}/"
                 f"aus-accounting-mcp-{VERSION}.mcpb"
             ),
             "transport": {"type": "stdio"},

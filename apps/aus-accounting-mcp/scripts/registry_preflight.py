@@ -48,7 +48,7 @@ class PreflightError(Exception):
 def bundle_url(version: str) -> str:
     return (
         f"https://github.com/{REPOSITORY}/releases/download/"
-        f"{NAME}-bundle/v{version}/{NAME}-{version}.mcpb"
+        f"{NAME}-bundle-v{version}/{NAME}-{version}.mcpb"
     )
 
 
@@ -189,7 +189,7 @@ def run(
         raise PreflightError("server.json must leave fileSha256 to the publish workflow")
     readme_pins((root / "README.md").read_text(encoding="utf-8"), version)
     verify_github_release(fetch_json, f"{NAME}/v{version}")
-    digest = bundle_digest(verify_github_release(fetch_json, f"{NAME}-bundle/v{version}"), version)
+    digest = bundle_digest(verify_github_release(fetch_json, f"{NAME}-bundle-v{version}"), version)
     published = [verify_readback(fetch_json, server, version, digest)] if readback else []
     return [
         f"server.json names {SERVER_NAME} -> {bundle_url(version)}, matching VERSION and README",

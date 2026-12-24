@@ -98,6 +98,10 @@ the release and needs neither uv nor Python.
 - The 5 search and definition tools refuse a query that looks like it holds a TFN. The
   screen uses a check-digit pattern with no published source, so it can miss a TFN or refuse
   another number.
+- `get_lodgment_due_dates` and `get_data_freshness` give 23 December 2026 as the date the
+  lodgment program's sources were read. It was 31 October 2026. The due dates are unchanged.
+- `counts` in a `review_gst_coding` result gains `supplier_abn_invalid`. It is always 0, as
+  the tool takes no supplier ABN.
 - The tool list no longer repeats each schema's generated title. With the 4 new tools it
   is 216,389 bytes, about 26 KB smaller than with the titles.
 - Links `australian-tax-calculators` 2.3.5, `payday-super-checker` 1.0.2,

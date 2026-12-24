@@ -176,25 +176,21 @@ def test_payday_coverage_resource_uses_the_loaded_engine_tables(monkeypatch) -> 
 
 
 def test_component_versions_resource_preserves_identity_and_published_pins() -> None:
-    # The compatibility record describes published pins. Workspace engines can
-    # be ahead of those pins; the resource reports the installed versions.
+    # The compatibility record describes the native server, so take the published pins from
+    # the package. Workspace engines can be ahead; the resource reports the installed versions.
     record = json.loads((ROOT / "compatibility.json").read_text(encoding="utf-8"))
     served = json.loads(_read("aus-accounting://component-versions"))
 
     assert served["server"]["version"] == importlib.metadata.version("aus-accounting-mcp")
     assert served["server"]["registry_identity"] == record["server"]["registry_identity"]
     assert served["server"]["repository"] == record["server"]["repository"]
-    requirements = set(importlib.metadata.requires("aus-accounting-mcp") or [])
+    requirements = importlib.metadata.requires("aus-accounting-mcp") or []
     assert {engine["distribution"] for engine in served["engines"]} == {
         engine["distribution"] for engine in record["engines"]}
     for engine in served["engines"]:
         assert engine["version"] == _version(engine["distribution"])
-    for engine in record["engines"]:
-        if engine["distribution"] == tax.CALCULATORS:
-            assert engine["version"] == tax.CALCULATORS_VERSION
-            assert any(pin.startswith(f"{tax.CALCULATORS}<") for pin in requirements)
-        else:
-            assert f"{engine['distribution']}=={engine['version']}" in requirements
+        bound = "<" if engine["distribution"] == tax.CALCULATORS else "=="
+        assert any(pin.startswith(f"{engine['distribution']}{bound}") for pin in requirements)
 
 
 def test_a_missing_distribution_reports_null_rather_than_a_guess(monkeypatch, tmp_path) -> None:

@@ -34,7 +34,7 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/ryanduguid/australian-accounting/releases/download/aus-accounting-mcp-bundle/v1.0.0/aus-accounting-mcp-1.0.0.mcpb",
+      "identifier": "https://github.com/ryanduguid/australian-accounting/releases/download/aus-accounting-mcp-bundle-v1.0.0/aus-accounting-mcp-1.0.0.mcpb",
       "transport": {
         "type": "stdio"
       }

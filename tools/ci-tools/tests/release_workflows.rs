@@ -446,7 +446,6 @@ fn the_archived_projects_releases_ask_nothing_of_pypi() {
     }
 }
 
-/// The MCP release's published-pins job.
 /// The jobs of `text` named `names`, in that order, each up to the next.
 fn jobs<'a>(text: &'a str, names: &[&str]) -> Vec<&'a str> {
     let starts: Vec<usize> = names
