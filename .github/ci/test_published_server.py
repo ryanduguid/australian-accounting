@@ -43,6 +43,12 @@ PAYDAY = r"(calc_payday_super_deadline|review_payday_super_contributions" \
          r"|build_payday_super_evidence_pack)"
 
 ANY = r".*"
+#: The native server's last warning on 2026-27 contribution caps over the basic cap.
+RELIEF = ("An excess of concessional contributions, or the carried-forward cap used, may be too "
+          "high: july_2026_transitional_contributions was not given. IT(TP)A 1997 s 291-25 "
+          "disregards certain employer contributions for the June 2026 quarter, not salary "
+          "sacrificed, up to the excess over the basic concessional contributions cap. Give the "
+          "amount that meets its conditions, or 0 if there is none.")
 #: Tool, place in the reply, the published value, the native one and why they may differ.
 #: Values are JSON text, or absent. Nothing else may differ, VARIES and WORDING aside.
 DIFFERENCES = (
@@ -56,7 +62,11 @@ DIFFERENCES = (
      "the native lodgment calendar's sources were read again on 23 December 2026"),
     (r"review_gst_coding", r"/counts/supplier_abn_invalid", r"absent", r"0",
      "a count only the native server gives, always 0 as the tool takes no supplier ABN"),
+    (r"calculate_tax_worksheet", r"/warnings/2", r"absent", re.escape(f'"{RELIEF}"'),
+     "the native server says when the July 2026 relief was not given"),
 )
+#: The published and native words for the July 2026 input, whose absence the native server reports.
+INPUT = ("(Act No. 112 of 2026 Sch 6); omit for none", "(Act No. 112 of 2026 Sch 6); 0 for none")
 #: Tool, pattern, replacement and reason, applied to every string in both replies.
 VARIES = (
     (PAYDAY, r"payday-super-checker (0\.2\.3|1\.0\.2)\b", "payday-super-checker",
@@ -105,6 +115,8 @@ WORDING = (
      r"\1The experimental SG-charge range across LATE and UNPAID rows is **not assessed**: no such "
      r"row carries an estimate. See those rows' notes in the source report.",
      "a pack with no estimated row says so instead of showing $0.00"),
+    (r"calculate_tax_worksheet", r'(contribution_caps.*Obtain human review\.\\n)"$',
+     rf'\1- {RELIEF}\\n"', "the same warning, in the file note"),
 )
 
 Call = tuple[str, dict[str, Any]]
@@ -354,7 +366,9 @@ class PublishedServer(unittest.TestCase):
         found = self.compare(used)
         if found:
             self.fail(f"{len(found)} differences:\n" + "\n".join(found[:40]))
-        self.assertEqual(self.catalogues[0], self.catalogues[1])
+        published = json.dumps(self.catalogues[0])
+        self.assertEqual(published.count(INPUT[0]), 1)
+        self.assertEqual(json.loads(published.replace(*INPUT)), self.catalogues[1])
         listed = [entry[1] for entry in (*DIFFERENCES, *VARIES, *WORDING)]
         self.assertEqual([entry for entry in listed if not used[entry]], [], "unused entries")
         print(f"{len(self.calls)} calls agree")

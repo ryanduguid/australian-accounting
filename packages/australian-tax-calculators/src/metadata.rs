@@ -5081,7 +5081,7 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "july_2026_transitional_contributions",
-                "AUD, 2026-27 only: qualifying non-sacrificed June-quarter 2026 SG or 1 to 28 July 2026 industrial instrument contributions included in concessional_contributions, disregarded up to the excess over the basic cap under IT(TP)A 1997 s 291-25 (Act No. 112 of 2026 Sch 6); omit for none",
+                "AUD, 2026-27 only: qualifying non-sacrificed June-quarter 2026 SG or 1 to 28 July 2026 industrial instrument contributions included in concessional_contributions, disregarded up to the excess over the basic cap under IT(TP)A 1997 s 291-25 (Act No. 112 of 2026 Sch 6); 0 for none",
             ),
             (
                 "downsizer_contribution",
