@@ -291,7 +291,10 @@ reports `INSIDE_RECORDED_PERIOD`, `OUTSIDE_RECORDED_PERIOD` or `UNKNOWN`; inside
 recorded period means the release holds data for that date, not that the data is
 current. `currency` is always `NOT_ESTABLISHED`: a cached `uvx` release can be older
 than the latest, and the tool predicts no next change. Pass `tool` to report only
-the datasets one tool reads.
+the datasets one tool reads. The worksheets are summarised in `worksheets`: their number,
+engine version and earliest and latest source checks and, with `as_at`, the ones without
+a recorded period for that date. Pass `dataset`, such as `tax_worksheet:gst`, for one
+worksheet's periods and sources.
 
 `refuse_div7a` answers the questions this server does not review, and those arrive
 with no loan facts, so it publishes no inputs. Call it with no arguments and do not

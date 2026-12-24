@@ -1964,6 +1964,20 @@
             },
             "default": null
           }
+        },
+        "dataset": {
+          "type": "model-field",
+          "schema": {
+            "type": "default",
+            "schema": {
+              "type": "nullable",
+              "schema": {
+                "type": "str",
+                "max_length": 100
+              }
+            },
+            "default": null
+          }
         }
       }
     },

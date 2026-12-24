@@ -6,20 +6,8 @@ use super::*;
 
 fn update_instructions(expected: &mut Value) {
     for pointer in ["/result/instructions", "/result/serverInfo/instructions"] {
-        if let Some(instructions) = expected
-            .pointer(pointer)
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-        {
-            *expected.pointer_mut(pointer).unwrap() = json!(
-                engine::guidance(&instructions)
-                    + aus_accounting_mcp::contracts::BAS_GUIDANCE
-                    + aus_accounting_mcp::contracts::BUSINESS_DAYS_GUIDANCE
-                    + aus_accounting_mcp::contracts::PART_IVC_GUIDANCE
-                    + aus_accounting_mcp::contracts::PCG_2021_4_GUIDANCE
-                    + aus_accounting_mcp::contracts::RETURN_AND_FORMAT_GUIDANCE
-                    + aus_accounting_mcp::contracts::RESOURCE_CATALOGUE_GUIDANCE
-            );
+        if let Some(instructions) = expected.pointer_mut(pointer) {
+            *instructions = json!(aus_accounting_mcp::contracts::INSTRUCTIONS);
         }
     }
 }
@@ -43,14 +31,6 @@ fn update_tools(expected: &mut Value) {
             assert_eq!(*description, before);
             *description = Value::String(after);
         }
-        let freshness = tools
-            .iter_mut()
-            .find(|tool| tool["name"] == "get_data_freshness")
-            .unwrap();
-        freshness["inputSchema"]["properties"]["tool"]["anyOf"][0]["enum"]
-            .as_array_mut()
-            .unwrap()
-            .push(json!("itr_label"));
         tools.iter_mut().for_each(engine::untitled);
         tools.extend(
             engine::ADDED_TOOLS

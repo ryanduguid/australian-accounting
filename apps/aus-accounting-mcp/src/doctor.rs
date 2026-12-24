@@ -4,7 +4,7 @@
 
 //! `aus-accounting-mcp doctor`: what this install holds and whether its folders work,
 //! as the Python server's doctor.py reports it.
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::fmt::Write;
 
 pub const HELP: &str = "Print the installed version, the periods its bundled data records and each configured retrieval folder with its row count. Exits 1 if a configured folder is broken.";
@@ -101,11 +101,13 @@ pub(crate) fn judged(variable: &str, census: Result<Value, String>) -> (bool, St
 
 /// The report and the exit code: 1 if a configured folder is broken.
 pub fn report() -> (String, i32) {
-    let freshness = crate::adapters::freshness::report(&json!({})).expect("bundled data freshness");
+    let datasets = crate::adapters::freshness::DATASETS
+        .as_ref()
+        .expect("bundled data freshness");
     let mut out = String::new();
     let _ = writeln!(out, "aus-accounting-mcp {}\n", crate::VERSION);
     let _ = writeln!(out, "{NOT_CURRENT}");
-    for dataset in freshness["datasets"].as_array().unwrap() {
+    for dataset in datasets {
         let _ = writeln!(
             out,
             "  {}: {}",
