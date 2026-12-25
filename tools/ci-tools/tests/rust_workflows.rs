@@ -92,7 +92,7 @@ fn cargo_ci_security_and_publisher_boundary() {
         "cargo test --locked",
         "cargo build --locked --release",
         "cargo audit",
-        "cargo llvm-cov --locked --fail-under-lines",
+        "cargo llvm-cov nextest --locked --all-targets --no-fail-fast --fail-under-lines",
     ] {
         assert!(text.contains(gate), "{gate}");
     }

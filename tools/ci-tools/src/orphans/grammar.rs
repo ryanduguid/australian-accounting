@@ -25,7 +25,7 @@ pub(super) static WORDS: LazyLock<Regex> = LazyLock::new(|| whole(r"[\w.-]+"));
 /// The step grammar. TESTS finds the steps that name a test runner.
 pub(super) static TESTS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
-        r"\bcargo[\s\x1C-\x1F]+(?:\+[^\s\x1C-\x1F]+[\s\x1C-\x1F]+)?(?:test|llvm-cov|fuzz)\b",
+        r"\bcargo[\s\x1C-\x1F]+(?:\+[^\s\x1C-\x1F]+[\s\x1C-\x1F]+)?(?:test|nextest|llvm-cov|fuzz)\b",
         r"|\bpytest\b|\bunittest\b|\bnpm[\s\x1C-\x1F]+(?:test|run)\b|\bnode\b.*--test\b",
     ))
     .expect("a valid pattern")
@@ -42,12 +42,17 @@ pub(super) static OTHER: LazyLock<Regex> = LazyLock::new(|| {
 });
 pub(super) static CARGO_TEST: LazyLock<Regex> = LazyLock::new(|| {
     whole(&format!(
-        r"{CARGO} test(?: --locked| --release| --features {NAME}| --manifest-path (?P<manifest>{NAME}))*(?P<part> --test {NAME} -- --ignored --nocapture)?"
+        r"{CARGO} test(?: --locked| --release| --features {NAME}| --manifest-path (?P<manifest>{NAME}))*(?P<part> --test {NAME} -- --ignored --nocapture| --doc)?"
+    ))
+});
+pub(super) static CARGO_NEXTEST: LazyLock<Regex> = LazyLock::new(|| {
+    whole(&format!(
+        r"{CARGO} nextest run(?: --locked| --all-targets| --no-fail-fast| --features {NAME}| --manifest-path (?P<manifest>{NAME}))*"
     ))
 });
 pub(super) static LLVM_COV: LazyLock<Regex> = LazyLock::new(|| {
     whole(&format!(
-        r#"{CARGO} llvm-cov(?: --locked| --fail-under-lines (?:\d+|"\$[a-z_]+"))*"#
+        r#"{CARGO} llvm-cov(?: nextest)?(?: --locked| --all-targets| --no-fail-fast| --fail-under-lines (?:\d+|"\$[a-z_]+"))*"#
     ))
 });
 pub(super) static FUZZ: LazyLock<Regex> = LazyLock::new(|| {
@@ -115,6 +120,13 @@ pub(super) fn as_command(line: &str) -> Option<Command> {
         return Some(Command::Cargo {
             manifest,
             part: found.name("part").is_some(),
+        });
+    }
+    if let Some(found) = CARGO_NEXTEST.captures(line) {
+        let manifest = found.name("manifest").map(|path| path.as_str().to_owned());
+        return Some(Command::Cargo {
+            manifest,
+            part: false,
         });
     }
     if LLVM_COV.is_match(line) {

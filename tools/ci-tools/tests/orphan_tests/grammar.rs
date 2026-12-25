@@ -360,3 +360,46 @@ fn any_other_os_expression_is_refused() {
         );
     }
 }
+
+#[test]
+fn nextest_and_doc_test_commands_fit_the_step_grammar() {
+    let files = with(&[(
+        RUST,
+        swap(
+            CALLED,
+            "      - run: cargo test --locked\n",
+            "      - shell: bash\n        run: |\n          cargo nextest run --locked --all-targets --no-fail-fast\n          cargo llvm-cov nextest --locked --all-targets --no-fail-fast --fail-under-lines 90\n          cargo test --locked --doc\n",
+        ),
+    )]);
+    assert_eq!(unrun(&files), unrun(&with(&[])));
+
+    let doc_only = with(&[(
+        RUST,
+        swap(
+            CALLED,
+            "      - run: cargo test --locked\n",
+            "      - run: cargo test --locked --doc\n",
+        ),
+    )]);
+    assert!(unrun(&doc_only).contains("crates/covered"));
+    assert!(unrun(&doc_only).contains("crates/second"));
+
+    for bad in [
+        "cargo nextest run --locked --doc",
+        "cargo nextest run --locked --test smoke -- --ignored --nocapture",
+        "cargo test --locked --all-targets",
+    ] {
+        rejects(
+            bad,
+            &[(
+                RUST,
+                swap(
+                    CALLED,
+                    "      - run: cargo test --locked\n",
+                    &format!("      - run: {bad}\n"),
+                ),
+            )],
+            "outside the step grammar",
+        );
+    }
+}

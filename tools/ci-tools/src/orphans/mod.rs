@@ -36,9 +36,11 @@
 //!
 //! - cargo [+TOOLCHAIN] test with --locked, --release, --features F and
 //!   --manifest-path P: that crate, or P's. With --test T -- --ignored
-//!   --nocapture it runs part of the crate: nothing.
-//! - cargo [+TOOLCHAIN] llvm-cov with --locked and --fail-under-lines N: that
-//!   crate.
+//!   --nocapture or --doc it runs part of the crate: nothing.
+//! - cargo [+TOOLCHAIN] nextest run with --locked, --all-targets, --no-fail-fast,
+//!   --features F and --manifest-path P: that crate, or P's.
+//! - cargo [+TOOLCHAIN] llvm-cov [nextest] with --locked, --all-targets,
+//!   --no-fail-fast and --fail-under-lines N: that crate.
 //! - cargo [+TOOLCHAIN] fuzz run [--target T] TARGET [CORPUS] [-- -flag=N ...]:
 //!   the crate in fuzz/.
 //! - uv run [--locked] [--extra or --group G] pytest OPTIONS: the files under the
