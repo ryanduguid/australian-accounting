@@ -216,13 +216,31 @@ fn nearest_counterpart(
     nearest.map(|(i, _)| i)
 }
 
+/// Exact integer cents for a finite value with exponent >= -2 fitting in `i128`.
+fn exact_cents(amount: &Decimal) -> Option<i128> {
+    if !amount.is_finite() || amount.exponent() < -2 {
+        return None;
+    }
+    if amount.is_zero() {
+        return Some(0);
+    }
+    if amount.adjusted() > 36 {
+        return None;
+    }
+    let digits: String = amount
+        .fixed(2, false)
+        .bytes()
+        .filter(|&b| b != b'.')
+        .map(char::from)
+        .collect();
+    digits.parse::<i128>().ok()
+}
+
 fn matching(lines: &[BankLine<'_>], window: i64) -> Result<BTreeMap<String, String>> {
     let mut by_amount: HashMap<i128, Vec<usize>> = HashMap::new();
     let mut amounts: Vec<i128> = Vec::with_capacity(lines.len());
     for (i, line) in lines.iter().enumerate() {
-        let cents = line
-            .amount
-            .exact_cents()
+        let cents = exact_cents(&line.amount)
             .ok_or_else(|| "amount exceeds exact cents range".to_string())?;
         amounts.push(cents);
         if cents != 0 {
@@ -412,5 +430,27 @@ mod tests {
 
         let sub_cent = vec![line(&empty, "x", "E1", "2026-07-10", "1.234")];
         assert!(matching(&sub_cent, 3).is_err());
+    }
+
+    #[test]
+    fn exact_cents_handles_money_bounds_and_rejections() {
+        let d = |s: &str| Decimal::parse(s).unwrap();
+        assert_eq!(exact_cents(&d("0")), Some(0));
+        assert_eq!(exact_cents(&d("-0.00")), Some(0));
+        assert_eq!(exact_cents(&d("0E+999999")), Some(0));
+        assert_eq!(exact_cents(&d("123.45")), Some(12345));
+        assert_eq!(exact_cents(&d("-123.4")), Some(-12340));
+        assert_eq!(exact_cents(&d("0.05")), Some(5));
+        assert_eq!(exact_cents(&d("-0.05")), Some(-5));
+        assert_eq!(exact_cents(&d("1000000000000")), Some(100_000_000_000_000));
+        assert_eq!(exact_cents(&d("1E+12")), Some(100_000_000_000_000));
+        assert_eq!(exact_cents(&d("1.234")), None);
+        assert_eq!(exact_cents(&d("1E+40")), None);
+        assert_eq!(exact_cents(&d("1E+4294967296")), None);
+        assert_eq!(
+            exact_cents(&d("1701411834604692317316873037158841057.28")),
+            None
+        );
+        assert_eq!(exact_cents(&d("NaN")), None);
     }
 }

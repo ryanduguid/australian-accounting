@@ -498,21 +498,6 @@ impl Decimal {
         out
     }
 
-    /// Exact integer cents for a finite value with exponent >= -2 fitting in `i128`.
-    pub(crate) fn exact_cents(&self) -> Option<i128> {
-        if !self.is_finite() || self.exp < -2 {
-            return None;
-        }
-        if self.is_zero() {
-            return Some(0);
-        }
-        let shift = u32::try_from(self.exp + 2).ok()?;
-        let coeff = self.digits.parse::<i128>().ok()?;
-        let scale = 10i128.checked_pow(shift)?;
-        let scaled = coeff.checked_mul(scale)?;
-        Some(if self.negative { -scaled } else { scaled })
-    }
-
     /// `<`, `<=`, `>`, `>=`: any NaN raises InvalidOperation.
     pub fn compare(&self, other: &Decimal) -> Calc<Ordering> {
         if self.is_nan() || other.is_nan() {
@@ -990,25 +975,5 @@ mod tests {
         assert_eq!(d("1E-999999999").fixed(2, true), "0.00");
         assert_eq!(d("0E+3").fixed(2, true), "0.00");
         assert_eq!(d("-0.001").fixed(2, true), "-0.00");
-    }
-
-    #[test]
-    fn exact_cents_handles_money_bounds_and_rejections() {
-        assert_eq!(d("0").exact_cents(), Some(0));
-        assert_eq!(d("-0.00").exact_cents(), Some(0));
-        assert_eq!(d("0E+999999").exact_cents(), Some(0));
-        assert_eq!(d("123.45").exact_cents(), Some(12345));
-        assert_eq!(d("-123.4").exact_cents(), Some(-12340));
-        assert_eq!(d("1000000000000").exact_cents(), Some(100_000_000_000_000));
-        assert_eq!(d("1E+12").exact_cents(), Some(100_000_000_000_000));
-        assert_eq!(d("1.234").exact_cents(), None);
-        assert_eq!(d("1E+40").exact_cents(), None);
-        assert_eq!(d("1E+4294967296").exact_cents(), None);
-        assert_eq!(d(&format!("1{}", "0".repeat(39))).exact_cents(), None);
-        assert_eq!(
-            d("17014118346046923173168730371588410572E+2").exact_cents(),
-            None
-        );
-        assert_eq!(d("NaN").exact_cents(), None);
     }
 }
