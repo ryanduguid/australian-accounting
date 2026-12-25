@@ -7,7 +7,8 @@ use super::*;
 fn update_server_version(expected: &mut Value) {
     for pointer in [
         "/result/serverInfo/version",
-        "/result/_meta/io.modelcontextprotocol/serverInfo/version",
+        "/result/_meta/io.modelcontextprotocol~1serverInfo/version",
+        "/result/contents/0/text/server/version",
     ] {
         if let Some(version) = expected.pointer_mut(pointer) {
             *version = json!(env!("CARGO_PKG_VERSION"));
