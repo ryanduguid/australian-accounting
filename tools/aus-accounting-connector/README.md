@@ -83,13 +83,13 @@ receives.
 | Over 60 requests a minute from one address in one location | 429, `Retry-After: 60` |
 | Rate limiter unavailable | 503 |
 
-Each release refuses every tool call from its `serve_until` date, fixed by
-[`build.rs`](build.rs) as the earliest of the day before the next 1 July and the
-business-day calendar's `verified_until`. It refuses
+Each release refuses every tool call from its `serve_until` date (inclusive),
+fixed by [`build.rs`](build.rs) as the earliest of the day before the next
+1 July and the business-day calendar's `verified_until`. It refuses
 `calc_payday_super_deadline` earlier, from the end of the GIC table's last
-quarter (`CONNECTOR_GIC_UNTIL`). The release, its commit and `serve_until` are
-in the `x-connector-release` header of every reply; `serverInfo` gives the
-version and commit.
+quarter (`CONNECTOR_GIC_UNTIL`, inclusive). The release, its commit and
+`serve_until` are in the `x-connector-release` header of every reply;
+`serverInfo` gives the version and commit.
 
 ## Deployment status
 

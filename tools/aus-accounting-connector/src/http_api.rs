@@ -543,55 +543,60 @@ mod tests {
         );
     }
 
+    fn parse_503_error(reply: Reply) -> String {
+        assert_eq!(reply.status, 503);
+        let body: Value =
+            serde_json::from_str(reply.body.as_deref().expect("503 reply must carry a body"))
+                .expect("503 reply body must be JSON");
+        assert_eq!(body["ok"], false);
+        body["error"]
+            .as_str()
+            .expect("503 JSON must include error text")
+            .to_owned()
+    }
+
     #[test]
-    fn gic_until_refuses_only_payday_deadline_with_503() -> Result<(), Box<dyn std::error::Error>> {
-        assert!(
-            GIC_UNTIL < SERVE_UNTIL,
-            "expected GIC_UNTIL ({GIC_UNTIL}) < SERVE_UNTIL ({SERVE_UNTIL})"
-        );
-        let before = jiff::civil::Date::strptime("%Y-%m-%d", GIC_UNTIL)?
-            .yesterday()?
-            .to_string();
+    fn gic_until_refuses_only_payday_deadline_with_503() {
         let payday = admit_http(
             "POST",
             "/api/calc_payday_super_deadline",
             &json_headers(&[]),
         )
-        .map_err(|_| "admit payday failed")?;
-
-        assert_ne!(respond_http(&payday, br#"{}"#, &before).status, 503);
-
-        let refused = respond_http(&payday, br#"{}"#, GIC_UNTIL);
-        assert_eq!(refused.status, 503);
-        let body: Value = serde_json::from_str(refused.body.as_deref().ok_or("missing body")?)?;
-        assert_eq!(body["ok"], false);
-        let error = body["error"].as_str().ok_or("missing error")?;
+        .expect("payday POST route must be admitted");
+        let empty = TestHeaders(HashMap::new());
+        let freshness = admit_http("GET", "/api/get_data_freshness", &empty)
+            .expect("freshness GET route must be admitted");
+        if GIC_UNTIL >= SERVE_UNTIL {
+            let error = parse_503_error(respond_http(&payday, br#"{}"#, SERVE_UNTIL));
+            assert!(error.contains(&format!("stopped answering tool calls on {SERVE_UNTIL}")));
+            assert_eq!(respond_http(&freshness, b"", SERVE_UNTIL).status, 503);
+            return;
+        }
+        let before = jiff::civil::Date::strptime("%Y-%m-%d", GIC_UNTIL)
+            .expect("GIC_UNTIL must be YYYY-MM-DD")
+            .yesterday()
+            .expect("GIC_UNTIL must have a previous day")
+            .to_string();
+        assert_eq!(respond_http(&payday, br#"{}"#, &before).status, 400);
+        let error = parse_503_error(respond_http(&payday, br#"{}"#, GIC_UNTIL));
         assert!(
             error.contains(&format!(
                 "stopped answering calc_payday_super_deadline on {GIC_UNTIL}"
             )),
             "{error}"
         );
-        assert!(error.contains(LOCAL), "{error}");
-        assert!(error.contains("GIC rate table"), "{error}");
-
-        let empty = TestHeaders(HashMap::new());
-        let freshness = admit_http("GET", "/api/get_data_freshness", &empty)
-            .map_err(|_| "admit freshness failed")?;
+        assert!(error.contains(LOCAL) && error.contains("GIC rate table"));
         assert_eq!(respond_http(&freshness, b"", GIC_UNTIL).status, 200);
-
         let div7a = admit_http("POST", "/api/get_div7a_benchmark_rate", &json_headers(&[]))
-            .map_err(|_| "admit div7a failed")?;
-        assert_ne!(respond_http(&div7a, b"{}", GIC_UNTIL).status, 503);
-
+            .expect("div7a POST route must be admitted");
+        assert_eq!(respond_http(&div7a, b"{}", GIC_UNTIL).status, 400);
         let upcoming = admit_http("POST", "/api/upcoming_super_deadlines", &json_headers(&[]))
-            .map_err(|_| "admit upcoming failed")?;
+            .expect("upcoming POST route must be admitted");
         let ok = respond_http(
             &upcoming,
             br#"{"as_of_date":"2026-07-01","frequency":"fortnightly","anchor_date":"2026-07-02","count":2}"#,
             GIC_UNTIL,
         );
         assert_eq!(ok.status, 200);
-        Ok(())
     }
 }

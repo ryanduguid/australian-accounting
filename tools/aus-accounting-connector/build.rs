@@ -6,9 +6,10 @@
 //! `CONNECTOR_SERVE_UNTIL` is the first day every tool call is refused: the
 //! earliest of the day before the next 1 July after the build and the
 //! business-day calendar's `verified_until`. `CONNECTOR_GIC_UNTIL` is the end
-//! of the GIC table's last quarter, refusing only `calc_payday_super_deadline`.
-//! Both payday tables are watched by `.github/ci/check_rate_expiry.py`. The
-//! build date is SOURCE_DATE_EPOCH when set, so a release build is reproducible.
+//! of the GIC table's last quarter, the first day `calc_payday_super_deadline`
+//! is refused (inclusive, matching `CONNECTOR_SERVE_UNTIL`). Both payday
+//! tables are watched by `.github/ci/check_rate_expiry.py`. The build date is
+//! SOURCE_DATE_EPOCH when set, so a release build is reproducible.
 //! AUS_ACCOUNTING_CONNECTOR_SERVE_UNTIL may bring `CONNECTOR_SERVE_UNTIL`
 //! earlier, never later.
 use jiff::{Timestamp, civil::Date, tz::TimeZone};
