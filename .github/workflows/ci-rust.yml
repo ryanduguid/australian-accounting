@@ -115,8 +115,9 @@ jobs:
       - name: Run the tests
         if: runner.os == 'Windows' && inputs.windows-coverage != 'true'
         run: cargo nextest run --locked --all-targets --no-fail-fast
+      # Only lodgment-calendar has a Rust doctest; macOS runs cargo test --locked for all crates.
       - name: Run the doc tests (Windows)
-        if: runner.os == 'Windows' && inputs.windows-coverage != 'true' && inputs.package != 'au-accounting'
+        if: runner.os == 'Windows' && inputs.windows-coverage != 'true' && inputs.package == 'lodgment-calendar'
         run: cargo test --locked --doc
       - name: Run the tests (macOS)
         if: runner.os == 'macOS'
@@ -184,8 +185,9 @@ jobs:
         run: |
           floor="$(jq --exit-status --arg crate "$CRATE" '.[$crate]' "$GITHUB_WORKSPACE/.github/ci/rust_coverage_floors.json")"
           cargo llvm-cov nextest --locked --all-targets --no-fail-fast --fail-under-lines "$floor"
+      # Only lodgment-calendar has a Rust doctest; macOS runs cargo test --locked for all crates.
       - name: Run the doc tests (Linux)
-        if: runner.os == 'Linux' && inputs.package != 'au-accounting'
+        if: runner.os == 'Linux' && inputs.package == 'lodgment-calendar'
         run: cargo test --locked --doc
       # The caller's codecov-rust job uploads this crate's report of the run above
       # under the crate's own flag; report runs no tests.

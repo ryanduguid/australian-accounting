@@ -368,7 +368,7 @@ fn nextest_and_doc_test_commands_fit_the_step_grammar() {
         swap(
             CALLED,
             "      - run: cargo test --locked\n",
-            "      - shell: bash\n        run: |\n          cargo nextest run --locked --all-targets --no-fail-fast\n          cargo llvm-cov nextest --locked --all-targets --no-fail-fast --fail-under-lines 90\n          cargo test --locked --doc\n",
+            "      - shell: bash\n        run: |\n          cargo nextest run --locked --all-targets --no-fail-fast\n          cargo nextest run --locked --manifest-path sub/Cargo.toml\n          cargo llvm-cov nextest --locked --all-targets --no-fail-fast --fail-under-lines 90\n          cargo test --locked --doc\n",
         ),
     )]);
     assert_eq!(unrun(&files), unrun(&with(&[])));
