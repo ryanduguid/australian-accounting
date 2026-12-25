@@ -295,7 +295,14 @@ pub fn evaluate(
     let (regime, balance) = setup(lcb, fy)?;
     let turnover = decimal(v, "aggregated_turnover")?;
     let losses = loss_years(lcb, fy, (tax_loss.clone(), rate.clone(), turnover))?;
-    let pairs = array(lcb, "carry_backs")?
+    let carry_backs = match lcb.get("carry_backs") {
+        Some(Value::Array(a)) => a.as_slice(),
+        None | Some(Value::Null) => {
+            return Err("loss_carry_back.carry_backs is required, even when empty".into());
+        }
+        _ => return Err("carry_backs must be an array".into()),
+    };
+    let pairs = carry_backs
         .iter()
         .map(|e| pair(e, fy, regime))
         .collect::<Result<Vec<_>>>()?;

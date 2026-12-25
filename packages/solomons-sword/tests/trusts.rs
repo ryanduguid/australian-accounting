@@ -955,3 +955,26 @@ fn trustee_refuses_omitted_and_null_amounts() {
     );
     assert_eq!(r["total_trustee_tax"], "0.00");
 }
+
+#[test]
+fn trustee_requires_beneficiaries_array() {
+    let mut missing = trust_base();
+    missing
+        .as_object_mut()
+        .expect("object")
+        .remove("beneficiaries");
+    assert!(
+        err("trustee-assessment", missing).contains("beneficiaries is required"),
+        "omitted beneficiaries must be refused"
+    );
+    assert!(trust_err(json!({"beneficiaries": Value::Null})).contains("beneficiaries is required"));
+    assert_eq!(
+        trust_err(json!({"beneficiaries": "none"})),
+        "beneficiaries must be an array"
+    );
+    let empty = trust(json!({"beneficiaries": []}));
+    assert_eq!(
+        empty["no_beneficiary_presently_entitled"]["provision"],
+        "s 99A(4) ITAA 1936"
+    );
+}

@@ -142,7 +142,8 @@ for 2020-21 to 2026-27 (`financial_year` 2021 to 2027), at the rate
   `caveats`.
 - Loss carry back (Div 160): `loss_carry_back` takes
   `franking_account_balance` (required even when nil), `carry_backs`
-  (`loss_year`, `earlier_year`, `amount` required even when nil),
+  (required, `[]` when empty; entries have `loss_year`, `earlier_year`,
+  `amount` required even when nil),
   `earlier_years` (`year`, `income_tax_liability` and
   `liability_previously_used`, both required even when nil, and optional
   `net_exempt_income`), `loss_years` for loss

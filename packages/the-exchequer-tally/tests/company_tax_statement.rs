@@ -608,3 +608,35 @@ fn optional_amounts_caveat_defaults_and_clear_on_explicit_nil() {
     }
     assert_eq!(ok(&explicit)["caveats"], json!([]));
 }
+
+#[test]
+fn carry_back_requires_carry_backs_array() {
+    let mut omitted = company_a(2021, 2019, "280000");
+    omitted["loss_carry_back"]
+        .as_object_mut()
+        .expect("object")
+        .remove("carry_backs");
+    assert!(
+        run(&omitted)
+            .unwrap_err()
+            .contains("loss_carry_back.carry_backs is required")
+    );
+    let mut nulled = company_a(2021, 2019, "280000");
+    nulled["loss_carry_back"]["carry_backs"] = Value::Null;
+    assert!(
+        run(&nulled)
+            .unwrap_err()
+            .contains("loss_carry_back.carry_backs is required")
+    );
+    let mut wrong_type = company_a(2021, 2019, "280000");
+    wrong_type["loss_carry_back"]["carry_backs"] = json!("none");
+    assert_eq!(
+        run(&wrong_type).unwrap_err(),
+        "carry_backs must be an array"
+    );
+    let mut empty = company_a(2021, 2019, "280000");
+    empty["loss_carry_back"]["carry_backs"] = json!([]);
+    assert_eq!(ok(&empty)["loss_carry_back"]["offset"], "0.00");
+    let without_lcb = company(2026, "1000000", "10000", "0");
+    assert_eq!(ok(&without_lcb)["loss_carry_back"], Value::Null);
+}
