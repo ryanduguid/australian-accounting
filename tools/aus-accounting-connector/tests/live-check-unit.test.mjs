@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 // Unit tests for live-check.mjs against an in-process HTTP stub so ci.yml can
-// measure line and branch coverage without building the Worker.
+// measure line coverage without building the Worker.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -27,7 +27,7 @@ function reply(id, result) {
 function respondFor(body) {
   if (body.method === 'server/discover') return reply(body.id, '{}');
   if (body.method === 'tools/list') return reply(body.id, modern.tools);
-  const item = cases[body.id];
+  const item = cases.at(body.id);
   assert.equal(body.params.name, item.tool);
   assert.deepEqual(body.params.arguments, item.arguments);
   const recorded = modern.calls.find(call => call.name === item.id);
@@ -39,20 +39,26 @@ let endpoint;
 
 before(async () => {
   server = createServer(async (req, res) => {
-    const chunks = [];
-    for await (const chunk of req) chunks.push(chunk);
-    const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-    res.writeHead(200, {
-      'content-type': 'application/json',
-      'x-connector-release': RELEASE,
-    });
-    res.end(respondFor(body));
+    try {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      res.writeHead(200, {
+        'content-type': 'application/json',
+        'x-connector-release': RELEASE,
+      });
+      res.end(respondFor(body));
+    } catch (error) {
+      res.writeHead(500);
+      res.end(String(error));
+    }
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   endpoint = `http://127.0.0.1:${server.address().port}/mcp`;
 });
 
 after(async () => {
+  if (!server?.listening) return;
   await new Promise((resolve, reject) => server.close(err => (err ? reject(err) : resolve())));
 });
 
@@ -146,7 +152,7 @@ test('fails when a single result byte differs from the reference', async () => {
 
 function runCli(args) {
   return new Promise(resolve => {
-    execFile(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' }, (error, stdout, stderr) => {
+    execFile(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 15_000 }, (error, stdout, stderr) => {
       resolve({ status: error ? error.code : 0, stdout, stderr });
     });
   });
