@@ -604,14 +604,21 @@ def test_search_ranks_on_the_words_as_it_matches_them(
 
 
 def test_rulings_fts_fallback_zero_match_empty_run_and_lru_eviction(tmp_path, monkeypatch):
-    """Non-ASCII fallback, zero-hit runs, empty runs and LRU byte eviction stay exact."""
+    """Unicode boundaries, fallback, empty runs, overwrite and LRU eviction stay exact."""
+    import gc
+    import warnings
+
+    rulings_module._clear_validated()
     monkeypatch.setenv("AUS_ACCOUNTING_RULINGS_ROOT", str(tmp_path))
     r1 = tmp_path / "run-2099-01-01"
     r2 = tmp_path / "run-2099-01-02"
     r_empty = tmp_path / "run-2099-01-03"
     fixture.write_run(r1, "2099-01-01", [fixture.document(
         fixture.RULING, "Taxation Ruling", "Caf\u00e9 ruling",
-        [("1", "View", "A caf\u00e9 d\u00e9duction applies here.")],
+        [(
+            "1", "View",
+            "A caf\u00e9 d\u00e9duction with cafe\u0301 \u0130 tax\u20ba tax\u2066return.",
+        )],
         fetched_on="2099-01-01",
     )])
     fixture.write_run(r2, "2099-01-02", [fixture.document(
@@ -621,16 +628,34 @@ def test_rulings_fts_fallback_zero_match_empty_run_and_lru_eviction(tmp_path, mo
     )])
     fixture.write_run(r_empty, "2099-01-03", [])
 
-    # Zero-match FTS5 query returns empty matches cleanly.
-    assert rulings_module.search_rulings("nonexistentxyzzy", 5, 0)["matches"] == []  # nosec B101
-    # Non-ASCII fallback finds accented row and skips nothing valid.
-    hits = rulings_module.search_rulings("d\u00e9duction", 5, 0)["matches"]
-    assert [h["docid"] for h in hits] == [fixture.RULING]  # nosec B101
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", ResourceWarning)
+        # Zero-match FTS5 query returns empty matches cleanly.
+        assert rulings_module.search_rulings("nonexistentxyzzy", 5, 0)["matches"] == []  # nosec B101
+        # Non-ASCII fallback finds accented row and skips nothing valid.
+        hits = rulings_module.search_rulings("d\u00e9duction", 5, 0)["matches"]
+        assert [h["docid"] for h in hits] == [fixture.RULING]  # nosec B101
+        # NFD combining mark, Turkish dotted I, currency symbol and isolate control match.
+        for term in ("cafe", "i", "tax", "return"):
+            found = rulings_module.search_rulings(term, 5, 0)["matches"]
+            assert [h["docid"] for h in found] == [fixture.RULING], term  # nosec B101
 
-    # Cache eviction trims older entries when cached row bytes exceed MAX_CORPUS_BYTES.
-    rulings_module._VALIDATED.clear()
-    monkeypatch.setattr(rulings_module, "MAX_CORPUS_BYTES", 100)
-    rulings_module._load_run(r1, r1 / "manifest.json", r1 / "rulings.jsonl")
-    rulings_module._load_run(r2, r2 / "manifest.json", r2 / "rulings.jsonl")
-    assert len(rulings_module._VALIDATED) == 1  # nosec B101
-    assert r2 in rulings_module._VALIDATED  # nosec B101
+        # Concurrent eviction (closed index) falls back to streaming scan cleanly.
+        rulings_module._VALIDATED[r1][1].index.close()
+        assert [
+            h["docid"] for h in rulings_module.search_rulings("cafe", 5, 0)["matches"]
+        ] == [fixture.RULING]  # nosec B101
+
+        # Cache overwrite and eviction close displaced DBs with zero ResourceWarning.
+        rulings_module._clear_validated()
+        monkeypatch.setattr(rulings_module, "MAX_CORPUS_BYTES", 100)
+        rulings_module._load_run(r1, r1 / "manifest.json", r1 / "rulings.jsonl")
+        stat = (r1 / "rulings.jsonl").stat()
+        os.utime(r1 / "rulings.jsonl", ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
+        rulings_module._load_run(r1, r1 / "manifest.json", r1 / "rulings.jsonl")
+        rulings_module._load_run(r2, r2 / "manifest.json", r2 / "rulings.jsonl")
+        assert len(rulings_module._VALIDATED) == 1  # nosec B101
+        assert r2 in rulings_module._VALIDATED  # nosec B101
+        rulings_module._clear_validated()
+        gc.collect()
+    assert [w for w in caught if issubclass(w.category, ResourceWarning)] == []  # nosec B101

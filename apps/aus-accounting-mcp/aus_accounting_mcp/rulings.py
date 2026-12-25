@@ -30,6 +30,7 @@ a concurrent writer.
 
 from __future__ import annotations
 
+import atexit
 import heapq
 import json
 import os
@@ -48,7 +49,7 @@ from .corpus import (
     MAX_OFFSET,
     _CorpusIndex,
     _fts_clauses,
-    _fts_query_rowids,
+    _fts_text,
     _holds,
     _joined,
     _linked,
@@ -173,6 +174,17 @@ class _Catalogue:
 # modification time, so an unchanged run is parsed and indexed only once per process.
 _VALIDATED_LOCK = threading.Lock()
 _VALIDATED: OrderedDict[Path, tuple[tuple[int, int, int, int], _Run]] = OrderedDict()
+
+
+def _clear_validated() -> None:
+    with _VALIDATED_LOCK:
+        evicted = [entry[1].index for entry in _VALIDATED.values()]
+        _VALIDATED.clear()
+    for index in evicted:
+        index.close()
+
+
+atexit.register(_clear_validated)
 
 
 def _canonical(docid: str) -> str:
@@ -372,7 +384,7 @@ def _validate_rows(
                     )
                 counts[key] += 1
                 offsets.append(offset)
-                batch.append((line, _joined(row, SEARCH_FIELDS)))
+                batch.append((line, _fts_text(_joined(row, SEARCH_FIELDS))))
                 offset = next_offset
         for key, document in listed.items():
             if counts[key] != document["paragraphs"]:
@@ -421,14 +433,19 @@ def _load_run(directory: Path, manifest_path: Path, rows_path: Path) -> _Run:
         name, rows_path, fetched_on, frozenset(listed), excluded, notice, notice_url,
         index, rows_stat.st_size,
     )
-    # Drop evicted references without closing explicitly so concurrent readers never race.
+    evicted: list[_CorpusIndex] = []
     with _VALIDATED_LOCK:
+        if (previous := _VALIDATED.get(directory)) is not None:
+            evicted.append(previous[1].index)
         _VALIDATED[directory] = (signature, run)
         _VALIDATED.move_to_end(directory)
         total_bytes = sum(entry[1].rows_size for entry in _VALIDATED.values())
         while total_bytes > MAX_CORPUS_BYTES and len(_VALIDATED) > 1:
             _, (_, old) = _VALIDATED.popitem(last=False)
             total_bytes -= old.rows_size
+            evicted.append(old.index)
+    for old_index in evicted:
+        old_index.close()
     return run
 
 
@@ -558,21 +575,21 @@ def search_rulings(
 
     def iter_run_rows(run: _Run) -> Iterator[tuple[int, dict[str, Any]]]:
         if clauses is not None:
-            with run.index.lock:
-                rowids = _fts_query_rowids(run.index.conn, words, clauses, is_partial=False)
-            if not rowids:
+            rowids = run.index.query(words, clauses, is_partial=False)
+            if rowids is not None:
+                if not rowids:
+                    return
+                with run.rows_path.open("rb") as stream:
+                    cur_pos = 0
+                    for line in rowids:
+                        target = run.index.offsets[line - 1]
+                        if target != cur_pos:
+                            stream.seek(target)
+                        raw = stream.readline()
+                        cur_pos = target + len(raw)
+                        row = json.loads(raw.decode("utf-8"))
+                        yield line, row
                 return
-            with run.rows_path.open("rb") as stream:
-                cur_pos = 0
-                for line in rowids:
-                    target = run.index.offsets[line - 1]
-                    if target != cur_pos:
-                        stream.seek(target)
-                    raw = stream.readline()
-                    cur_pos = target + len(raw)
-                    row = json.loads(raw.decode("utf-8"))
-                    yield line, row
-            return
         with run.rows_path.open(encoding="utf-8") as stream:
             for line, raw in enumerate(stream, start=1):
                 row = _row(raw, prefilter)

@@ -864,6 +864,11 @@ def test_fts_index_parity_with_streaming_scan_on_edge_cases(tmp_path, monkeypatc
             "A Stra\u00dfe caf\u00e9 d\u00e9duction for alpha bravo charlie delta echo.",
             act="Synthetic Levy Act 2099", heading="4 Unicode",
         ),
+        synthetic_corpus.section(
+            "C9999A00099", "0005", "5",
+            "NFD cafe\u0301 and \u0130 with tax\u20ba and tax\u2066return boundaries.",
+            act="Synthetic Levy Act 2099", heading="5 Combining and symbols",
+        ),
     ]
     index.parent.mkdir(parents=True, exist_ok=True)
     raw = (
@@ -887,6 +892,9 @@ def test_fts_index_parity_with_streaming_scan_on_edge_cases(tmp_path, monkeypatc
         "can not claim",
         "strasse",
         "d\u00e9duction",
+        "cafe",
+        "tax",
+        "return",
         "alpha bravo charlie delta echo foxtrot golf 2026",
         "alpha bravo charlie delta echo foxtrot golf",
         "alpha bravo charlie delta echo foxtrot golf 2099",
@@ -899,38 +907,115 @@ def test_fts_index_parity_with_streaming_scan_on_edge_cases(tmp_path, monkeypatc
         monkeypatch.undo()
         monkeypatch.setenv("AUS_ACCOUNTING_CORPUS_ROOT", str(tmp_path))
         assert indexed == streamed, f"mismatch for query {query!r}"  # nosec B101
+    # Direct single-letter 'i' check for Turkish dotted capital I ('İ'.casefold() -> 'i\u0307').
+    assert [
+        m["section"] for m in corpus_module.search_sections("i", 10, 0)["matches"]
+    ] == ["5"]  # nosec B101
 
 
 def test_fts_cache_invalidates_on_change_and_bounds_entries(tmp_path, monkeypatch):
-    """Modifying an index file invalidates its cache entry; LRU caps cached indexes."""
+    """Modifying an index file invalidates its cache entry; LRU closes evicted DBs cleanly."""
+    import gc
+    import warnings
+
+    corpus_module._clear_fts_cache()
     monkeypatch.setenv("AUS_ACCOUNTING_CORPUS_ROOT", str(tmp_path))
     index = tmp_path / "markdown" / "C9999A00077" / "sections.jsonl"
     synthetic_corpus.write(index, [
         synthetic_corpus.section("C9999A00077", "0001", "1", "Initial token zebra.",
                                  act=synthetic_corpus.LEVY_ACT),
     ])
-    assert len(corpus_module.search_sections("zebra", 5, 0)["matches"]) == 1  # nosec B101
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", ResourceWarning)
+        assert len(corpus_module.search_sections("zebra", 5, 0)["matches"]) == 1  # nosec B101
 
-    synthetic_corpus.write(index, [
-        synthetic_corpus.section("C9999A00077", "0001", "1", "Updated token quokka.",
-                                 act=synthetic_corpus.LEVY_ACT),
-    ])
-    stat = index.stat()
-    os.utime(index, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
-    assert corpus_module.search_sections("zebra", 5, 0)["matches"] == []  # nosec B101
-    assert len(corpus_module.search_sections("quokka", 5, 0)["matches"]) == 1  # nosec B101
-
-    # Evict older entries once more than _FTS_CACHE_MAX corpora are indexed.
-    for i in range(corpus_module._FTS_CACHE_MAX + 2):
-        sub = tmp_path / f"evict_{i}"
-        sub_idx = sub / "markdown" / "C9999A00001" / "sections.jsonl"
-        synthetic_corpus.write(sub_idx, [
-            synthetic_corpus.section("C9999A00001", "0001", "1", f"Token evict{i}.",
+        synthetic_corpus.write(index, [
+            synthetic_corpus.section("C9999A00077", "0001", "1", "Updated token quokka.",
                                      act=synthetic_corpus.LEVY_ACT),
         ])
-        monkeypatch.setenv("AUS_ACCOUNTING_CORPUS_ROOT", str(sub))
-        corpus_module.search_sections(f"evict{i}", 5, 0)
-    assert len(corpus_module._FTS_CACHE) <= corpus_module._FTS_CACHE_MAX  # nosec B101
+        stat = index.stat()
+        os.utime(index, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
+        assert corpus_module.search_sections("zebra", 5, 0)["matches"] == []  # nosec B101
+        assert len(corpus_module.search_sections("quokka", 5, 0)["matches"]) == 1  # nosec B101
+
+        # Evict older entries once more than _FTS_CACHE_MAX corpora are indexed.
+        for i in range(corpus_module._FTS_CACHE_MAX + 2):
+            sub = tmp_path / f"evict_{i}"
+            sub_idx = sub / "markdown" / "C9999A00001" / "sections.jsonl"
+            synthetic_corpus.write(sub_idx, [
+                synthetic_corpus.section("C9999A00001", "0001", "1", f"Token evict{i}.",
+                                         act=synthetic_corpus.LEVY_ACT),
+            ])
+            monkeypatch.setenv("AUS_ACCOUNTING_CORPUS_ROOT", str(sub))
+            corpus_module.search_sections(f"evict{i}", 5, 0)
+        assert len(corpus_module._FTS_CACHE) <= corpus_module._FTS_CACHE_MAX  # nosec B101
+
+        # Overwrite of an existing key closes the displaced index without warning.
+        sub_last = tmp_path / "evict_0" / "markdown" / "C9999A00001" / "sections.jsonl"
+        corpus_module._clear_fts_cache()
+        real_new = corpus_module._new_fts_conn
+
+        def insert_then_return():
+            return real_new()
+
+        monkeypatch.setattr(corpus_module, "_new_fts_conn", insert_then_return)
+        # Closed index returns None cleanly on concurrent eviction fallback.
+        closed = corpus_module._corpus_fts_index([sub_last], corpus_module.SECTION_FIELDS)
+        # Trigger fallback when query() returns None.
+        monkeypatch.setattr(corpus_module, "_fts_clauses", lambda *_, **__: ['"evict0"'])
+        closed.close()
+        assert closed.query(["evict0"], ['"evict0"'], is_partial=False) is None  # nosec B101
+        closed.close()  # idempotent
+        monkeypatch.setenv("AUS_ACCOUNTING_CORPUS_ROOT", str(tmp_path / "evict_0"))
+        assert len(corpus_module.search_sections("evict0", 5, 0)["matches"]) == 1  # nosec B101
+
+        # Unexpected exception during index build closes the connection before re-raising.
+        def fail_decode(_):
+            raise RuntimeError("boom")
+
+        corpus_module._clear_fts_cache()
+        monkeypatch.setattr(corpus_module, "_decode_row_bytes", fail_decode)
+        with pytest.raises(RuntimeError, match="boom"):
+            corpus_module._corpus_fts_index([sub_last], corpus_module.SECTION_FIELDS)
+        monkeypatch.undo()
+        corpus_module._clear_fts_cache()
+        gc.collect()
+    assert [w for w in caught if issubclass(w.category, ResourceWarning)] == []  # nosec B101
+
+
+def test_fts_cache_closes_displaced_duplicate_key(tmp_path, monkeypatch):
+    """If two builders race on the same key, the displaced index is closed cleanly."""
+    import gc
+    import warnings
+
+    corpus_module._clear_fts_cache()
+    index = tmp_path / "markdown" / "C9999A00078" / "sections.jsonl"
+    synthetic_corpus.write(index, [
+        synthetic_corpus.section("C9999A00078", "0001", "1", "Race token.",
+                                 act=synthetic_corpus.LEVY_ACT),
+    ])
+    real_decode = corpus_module._decode_row_bytes
+    inserted = False
+
+    def race_insert(raw):
+        nonlocal inserted
+        if not inserted:
+            inserted = True
+            sig = corpus_module._signature([index])
+            key = (corpus_module.SECTION_FIELDS, sig)
+            conn = corpus_module._new_fts_conn()
+            corpus_module._FTS_CACHE[key] = corpus_module._CorpusIndex(
+                conn, corpus_module.array("I"), corpus_module.array("Q"), 0
+            )
+        return real_decode(raw)
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", ResourceWarning)
+        monkeypatch.setattr(corpus_module, "_decode_row_bytes", race_insert)
+        corpus_module._corpus_fts_index([index], corpus_module.SECTION_FIELDS)
+        corpus_module._clear_fts_cache()
+        gc.collect()
+    assert [w for w in caught if issubclass(w.category, ResourceWarning)] == []  # nosec B101
 
 
 def test_fts_read_errors_raise_input_error(tmp_path, monkeypatch):

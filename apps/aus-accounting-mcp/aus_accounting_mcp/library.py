@@ -129,24 +129,12 @@ def read_reference(path: str, start_line: int, line_count: int) -> dict[str, Any
 def _raw_may_match(raw: bytes, words: list[str]) -> bool:
     """Fast ASCII-only prefilter before UTF-8 decoding, line splitting or SHA-256."""
     lower = raw.lower()
-    for word in words:
-        if word == "can not":
-            if b"cannot" not in lower and not (b"can" in lower and b"not" in lower):
-                return False
-        elif any(part.encode("ascii") not in lower for part in word.split()):
-            return False
-    return True
+    return all(part.encode("ascii") in lower for word in words for part in word.split())
 
 
 def _text_may_match(folded: str, words: list[str]) -> bool:
     """Fast casefolded document prefilter before line splitting and per-line scanning."""
-    for word in words:
-        if word == "can not":
-            if "cannot" not in folded and not ("can" in folded and "not" in folded):
-                return False
-        elif any(part not in folded for part in word.split()):
-            return False
-    return True
+    return all(part in folded for word in words for part in word.split())
 
 
 def _raw_documents(root: Path, skipped: list[str]) -> Iterator[tuple[str, bytes]]:

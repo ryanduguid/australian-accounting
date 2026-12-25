@@ -13,6 +13,7 @@ of current law.
 
 from __future__ import annotations
 
+import atexit
 import heapq
 import json
 import os
@@ -38,6 +39,9 @@ MAX_CORPUS_BYTES = 320_000_000
 _FTS_CACHE_MAX = 4
 _FTS_TOKENIZE = "unicode61 tokenchars '_' remove_diacritics 0"
 _FTS_INSERT = "INSERT INTO docs(rowid, body) VALUES (?, ?)"
+# SQLite unicode61 treats combining marks and post-6.1 non-word symbols as token chars;
+# normalise non-ASCII text so FTS5 boundaries match Python's \w/\b definitions.
+_NON_WORD = re.compile(r"\W+")
 # The largest offset the search tools accept back. Keep this equal to the tools' own
 # offset bounds in server.py, which import it.
 MAX_OFFSET = 10000
@@ -218,18 +222,50 @@ class _CorpusIndex:
     """Contentless in-memory SQLite FTS5 index with exact JSONL byte offsets."""
 
     def __init__(
-        self, conn: sqlite3.Connection, file_ids: array[int], offsets: array[int]
+        self,
+        conn: sqlite3.Connection,
+        file_ids: array[int],
+        offsets: array[int],
+        raw_size: int = 0,
     ) -> None:
         self.conn = conn
         self.file_ids = file_ids
         self.offsets = offsets
+        self.raw_size = raw_size
         self.lock = threading.Lock()
+        self._closed = False
+
+    def query(
+        self, words: list[str], clauses: list[str], *, is_partial: bool
+    ) -> list[int] | None:
+        """Query candidate rowids, or return None if evicted and closed concurrently."""
+        with self.lock:
+            if self._closed:
+                return None
+            return _fts_query_rowids(self.conn, words, clauses, is_partial=is_partial)
+
+    def close(self) -> None:
+        with self.lock:
+            if not self._closed:
+                self._closed = True
+                self.conn.close()
 
 
 _FTS_CACHE_LOCK = threading.Lock()
 _FTS_CACHE: OrderedDict[
     tuple[tuple[str, ...], tuple[tuple[str, int, int], ...]], _CorpusIndex
 ] = OrderedDict()
+
+
+def _clear_fts_cache() -> None:
+    with _FTS_CACHE_LOCK:
+        evicted = list(_FTS_CACHE.values())
+        _FTS_CACHE.clear()
+    for index in evicted:
+        index.close()
+
+
+atexit.register(_clear_fts_cache)
 
 
 def _root() -> Path:
@@ -407,6 +443,11 @@ def _decode_row_bytes(raw: bytes) -> dict[str, Any] | None:
     return row if isinstance(row, dict) else None
 
 
+def _fts_text(text: str) -> str:
+    """Normalise non-ASCII text so SQLite unicode61 boundaries match Python \\w/\\b."""
+    return text if text.isascii() else _NON_WORD.sub(" ", text)
+
+
 def _new_fts_conn() -> sqlite3.Connection:
     conn = sqlite3.connect(":memory:", check_same_thread=False)
     conn.execute(
@@ -450,12 +491,9 @@ def _fts_query_rowids(
         clause for word, clause in zip(words, clauses) if any(ch.isdigit() for ch in word)
     ]
     if len(clauses) <= 6:
-        if MIN_PARTIAL_WORDS <= 1:
-            pair_expr = " OR ".join(clauses)
-        else:
-            pair_expr = " OR ".join(
-                f"({' AND '.join(combo)})" for combo in combinations(clauses, MIN_PARTIAL_WORDS)
-            )
+        pair_expr = " OR ".join(
+            f"({' AND '.join(combo)})" for combo in combinations(clauses, MIN_PARTIAL_WORDS)
+        )
         expr = f"{' AND '.join(num_clauses)} AND ({pair_expr})" if num_clauses else pair_expr
         return [row[0] for row in conn.execute(
             "SELECT rowid FROM docs WHERE docs MATCH ? ORDER BY rowid", (expr,)
@@ -490,7 +528,8 @@ def _signature(files: list[Path]) -> tuple[tuple[str, int, int], ...]:
 
 def _corpus_fts_index(files: list[Path], fields: tuple[str, ...]) -> _CorpusIndex:
     """Return the cached FTS5 candidate index for (fields, files), rebuilding if stale."""
-    key = (fields, _signature(files))
+    sig = _signature(files)
+    key = (fields, sig)
     with _FTS_CACHE_LOCK:
         cached = _FTS_CACHE.get(key)
         if cached is not None:
@@ -512,7 +551,7 @@ def _corpus_fts_index(files: list[Path], fields: tuple[str, ...]) -> _CorpusInde
                         if row is not None:
                             file_ids.append(file_idx)
                             offsets.append(offset)
-                            batch.append((doc_id, _joined(row, fields)))
+                            batch.append((doc_id, _fts_text(_joined(row, fields))))
                             doc_id += 1
                         offset = next_offset
                 if batch:
@@ -522,13 +561,26 @@ def _corpus_fts_index(files: list[Path], fields: tuple[str, ...]) -> _CorpusInde
         raise InputError(
             "Cannot read a UTF-8 JSONL index in the configured corpus."
         ) from exc
-    index = _CorpusIndex(conn, file_ids, offsets)
-    # Drop evicted references without closing explicitly so concurrent readers never race.
+    except Exception:
+        conn.close()
+        raise
+    raw_size = sum(size for _, size, _ in sig)
+    index = _CorpusIndex(conn, file_ids, offsets, raw_size)
+    evicted: list[_CorpusIndex] = []
     with _FTS_CACHE_LOCK:
+        if (previous := _FTS_CACHE.get(key)) is not None:
+            evicted.append(previous)
         _FTS_CACHE[key] = index
         _FTS_CACHE.move_to_end(key)
-        while len(_FTS_CACHE) > _FTS_CACHE_MAX:
-            _FTS_CACHE.popitem(last=False)
+        total_bytes = sum(entry.raw_size for entry in _FTS_CACHE.values())
+        while (len(_FTS_CACHE) > _FTS_CACHE_MAX or total_bytes > MAX_CORPUS_BYTES) and len(
+            _FTS_CACHE
+        ) > 1:
+            _, old = _FTS_CACHE.popitem(last=False)
+            total_bytes -= old.raw_size
+            evicted.append(old)
+    for old in evicted:
+        old.close()
     return index
 
 
@@ -853,9 +905,9 @@ def _scan(
             clauses := _fts_clauses(words, is_partial=is_partial)
         ) is not None:
             index = _corpus_fts_index(files, fields)
-            with index.lock:
-                rowids = _fts_query_rowids(index.conn, words, clauses, is_partial=is_partial)
-            return _iter_candidates(index, files, rowids)
+            rowids = index.query(words, clauses, is_partial=is_partial)
+            if rowids is not None:
+                return _iter_candidates(index, files, rowids)
 
         def streamed() -> Iterator[tuple[Path, dict[str, Any]]]:
             for path in _within_bounds(files):
@@ -1110,8 +1162,7 @@ def _withheld_counts(
         partial = 0
         if len(words) + bool(opposites) > MIN_PARTIAL_WORDS and words[0] not in STOP_WORDS:
             assess = _partial(
-                patterns, opposites, is_match, ("heading",), ("text",), scope,
-                lambda _, row: {"as_at": _agreeing(row, on, first)},
+                patterns, opposites, is_match, ("heading",), ("text",), scope, lambda *_: {}
             )
             for row in _rows(path, parts, lambda held: sum(held) >= MIN_PARTIAL_WORDS):
                 if assess(path, row) is not None:
