@@ -6,7 +6,8 @@
 
 The registry lists ``server.json``, which points at the MCP Bundle on GitHub. Nothing on
 the registry side checks that the version named there is the one this repository
-released, so this script does, with public reads only and no credential. It binds
+released, so this script does, with public reads only (sending an optional read-only
+GitHub token to ``api.github.com`` when set to avoid runner rate limits). It binds
 ``server.json`` and every README install pin to ``VERSION``, and requires a published
 GitHub release of both the server and its bundle.
 
@@ -202,8 +203,17 @@ def run(
     ]
 
 
+def _request_headers(url: str) -> dict[str, str]:
+    headers = {"Accept": "application/json"}
+    parsed = urllib.parse.urlparse(url)
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if parsed.scheme == "https" and parsed.netloc == "api.github.com" and token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
 def _fetch_json(url: str) -> object:
-    request = urllib.request.Request(url, headers={"Accept": "application/json"})
+    request = urllib.request.Request(url, headers=_request_headers(url))
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             return json.load(response)
