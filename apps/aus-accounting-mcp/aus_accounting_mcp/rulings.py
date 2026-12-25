@@ -34,19 +34,26 @@ import heapq
 import json
 import os
 import re
-from collections import deque
+import threading
+from array import array
+from collections import OrderedDict, deque
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any, Iterator
 
 from .corpus import (
+    _FTS_INSERT,
     MAX_CORPUS_BYTES,
     MAX_OFFSET,
+    _CorpusIndex,
+    _fts_clauses,
+    _fts_query_rowids,
     _holds,
     _joined,
     _linked,
     _matcher,
+    _new_fts_conn,
     _parts,
     _query_words,
     _row,
@@ -151,6 +158,8 @@ class _Run:
     excluded: frozenset[str]
     notice: str
     notice_url: str
+    index: _CorpusIndex
+    rows_size: int
 
 
 @dataclass(frozen=True)
@@ -161,8 +170,9 @@ class _Catalogue:
 
 
 # Validated runs, keyed by folder and checked against each file's size and
-# modification time, so an unchanged run is parsed in full only once per process.
-_VALIDATED: dict[Path, tuple[tuple[int, int, int, int], _Run]] = {}
+# modification time, so an unchanged run is parsed and indexed only once per process.
+_VALIDATED_LOCK = threading.Lock()
+_VALIDATED: OrderedDict[Path, tuple[tuple[int, int, int, int], _Run]] = OrderedDict()
 
 
 def _canonical(docid: str) -> str:
@@ -318,14 +328,20 @@ def _manifest(
 
 def _validate_rows(
     path: Path, run: str, fetched_on: str, listed: dict[str, dict[str, Any]]
-) -> None:
-    """Parse every row once: each must belong to a listed document and repeat its metadata."""
+) -> _CorpusIndex:
+    """Validate every row once and build its contentless FTS5 candidate index."""
     counts = dict.fromkeys(listed, 0)
+    conn = _new_fts_conn()
+    offsets: array[int] = array("Q")
+    batch: list[tuple[int, str]] = []
     try:
-        with path.open(encoding="utf-8") as stream:
+        with path.open("rb") as stream:
+            offset = 0
             for line, raw in enumerate(stream, start=1):
+                next_offset = offset + len(raw)
+                text = raw.decode("utf-8")
                 try:
-                    row = json.loads(raw)
+                    row = json.loads(text)
                 except json.JSONDecodeError as exc:
                     raise InputError(
                         f"Rulings run {run} has a malformed row at line {line}."
@@ -355,14 +371,25 @@ def _validate_rows(
                         f"Rulings run {run} row {line} disagrees with its manifest record."
                     )
                 counts[key] += 1
+                offsets.append(offset)
+                batch.append((line, _joined(row, SEARCH_FIELDS)))
+                offset = next_offset
+        for key, document in listed.items():
+            if counts[key] != document["paragraphs"]:
+                raise InputError(
+                    f"Rulings run {run} holds {counts[key]} rows for a document its manifest "
+                    f"counts as {document['paragraphs']}."
+                )
+        if batch:
+            with conn:
+                conn.executemany(_FTS_INSERT, batch)
     except (OSError, UnicodeError) as exc:
+        conn.close()
         raise InputError(f"Cannot read rulings run {run} as UTF-8 JSONL.") from exc
-    for key, document in listed.items():
-        if counts[key] != document["paragraphs"]:
-            raise InputError(
-                f"Rulings run {run} holds {counts[key]} rows for a document its manifest "
-                f"counts as {document['paragraphs']}."
-            )
+    except Exception:
+        conn.close()
+        raise
+    return _CorpusIndex(conn, array("I"), offsets)
 
 
 def _members(directory: Path) -> tuple[Path, Path]:
@@ -381,15 +408,27 @@ def _load_run(directory: Path, manifest_path: Path, rows_path: Path) -> _Run:
     signature = (
         manifest_stat.st_size, manifest_stat.st_mtime_ns, rows_stat.st_size, rows_stat.st_mtime_ns
     )
-    cached = _VALIDATED.get(directory)
-    if cached is not None and cached[0] == signature:
-        return cached[1]
+    with _VALIDATED_LOCK:
+        cached = _VALIDATED.get(directory)
+        if cached is not None and cached[0] == signature:
+            _VALIDATED.move_to_end(directory)
+            return cached[1]
     if manifest_stat.st_size > MAX_MANIFEST_BYTES:
         raise InputError(f"Rulings run {name} has a manifest over {MAX_MANIFEST_BYTES} bytes.")
     fetched_on, listed, excluded, notice, notice_url = _manifest(manifest_path, name)
-    _validate_rows(rows_path, name, fetched_on, listed)
-    run = _Run(name, rows_path, fetched_on, frozenset(listed), excluded, notice, notice_url)
-    _VALIDATED[directory] = (signature, run)
+    index = _validate_rows(rows_path, name, fetched_on, listed)
+    run = _Run(
+        name, rows_path, fetched_on, frozenset(listed), excluded, notice, notice_url,
+        index, rows_stat.st_size,
+    )
+    # Drop evicted references without closing explicitly so concurrent readers never race.
+    with _VALIDATED_LOCK:
+        _VALIDATED[directory] = (signature, run)
+        _VALIDATED.move_to_end(directory)
+        total_bytes = sum(entry[1].rows_size for entry in _VALIDATED.values())
+        while total_bytes > MAX_CORPUS_BYTES and len(_VALIDATED) > 1:
+            _, (_, old) = _VALIDATED.popitem(last=False)
+            total_bytes -= old.rows_size
     return run
 
 
@@ -515,33 +554,60 @@ def search_rulings(
     # only one of its 2 labels.
     prefilter = _parts(words)
 
-    def ranked() -> Iterator[tuple[tuple[int, bool, int], int, dict[str, Any]]]:
+    clauses = _fts_clauses(words, is_partial=False)
+
+    def iter_run_rows(run: _Run) -> Iterator[tuple[int, dict[str, Any]]]:
+        if clauses is not None:
+            with run.index.lock:
+                rowids = _fts_query_rowids(run.index.conn, words, clauses, is_partial=False)
+            if not rowids:
+                return
+            with run.rows_path.open("rb") as stream:
+                cur_pos = 0
+                for line in rowids:
+                    target = run.index.offsets[line - 1]
+                    if target != cur_pos:
+                        stream.seek(target)
+                    raw = stream.readline()
+                    cur_pos = target + len(raw)
+                    row = json.loads(raw.decode("utf-8"))
+                    yield line, row
+            return
+        with run.rows_path.open(encoding="utf-8") as stream:
+            for line, raw in enumerate(stream, start=1):
+                row = _row(raw, prefilter)
+                if row is not None:
+                    yield line, row
+
+    def ranked() -> Iterator[
+        tuple[tuple[int, bool, int], int, tuple[_Run, str, int, dict[str, Any]]]
+    ]:
         order = 0
         for run in catalogue.runs.values():
             try:
-                with run.rows_path.open(encoding="utf-8") as stream:
-                    for line, raw in enumerate(stream, start=1):
-                        row = _row(raw, prefilter)
-                        if row is None:
-                            continue
-                        key = _canonical(_string(row, "docid") or "")
-                        if catalogue.owner.get(key) != run.name:
-                            continue
-                        if family_terms and not _in_family(row, family_terms):
-                            continue
-                        if not holds_words(_joined(row, SEARCH_FIELDS)):
-                            continue
-                        entry = _paragraph(row, run, key, line, catalogue, SEARCH_TEXT_CHARS)
-                        withdrawn = entry["withdrawal_status"] == "NOTICE_PRESENT"
-                        yield (tier(row), withdrawn, _family_priority(row)), order, entry
-                        order += 1
+                for line, row in iter_run_rows(run):
+                    key = _canonical(_string(row, "docid") or "")
+                    if catalogue.owner.get(key) != run.name:
+                        continue
+                    if family_terms and not _in_family(row, family_terms):
+                        continue
+                    if not holds_words(_joined(row, SEARCH_FIELDS)):
+                        continue
+                    withdrawn = row.get("withdrawal_status", "UNKNOWN") == "NOTICE_PRESENT"
+                    yield (tier(row), withdrawn, _family_priority(row)), order, (
+                        run, key, line, row
+                    )
+                    order += 1
             except (OSError, UnicodeError) as exc:
                 raise InputError(
                     "Cannot read a UTF-8 rulings run in the configured folder."
                 ) from exc
 
     best = heapq.nsmallest(offset + limit + 1, ranked(), key=lambda item: item[:2])
-    matches = [entry for _, _, entry in best[offset:offset + limit]]
+    matches = [
+        _paragraph(row, run, key, line, catalogue, SEARCH_TEXT_CHARS)
+        for _, _, (run, key, line, row) in best[offset:offset + limit]
+    ]
     result = page(
         matches, offset + limit, has_more=len(best) > offset + limit, notice=NOTICE,
         max_offset=MAX_OFFSET, corpus=_provenance(catalogue),

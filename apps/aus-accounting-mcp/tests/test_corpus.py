@@ -837,3 +837,133 @@ def test_a_dictionary_paragraph_before_the_first_definition_is_not_part_of_one()
     text = "This Act uses the following expressions.\n\nlevy means the synthetic levy."
 
     assert list(corpus_module._definitions(text)) == [("levy", "levy means the synthetic levy.")]  # nosec B101: pytest outcome assertion
+
+
+def test_fts_index_parity_with_streaming_scan_on_edge_cases(tmp_path, monkeypatch):
+    """FTS5 candidate selection matches streaming scan identically across edge cases."""
+    monkeypatch.setenv("AUS_ACCOUNTING_CORPUS_ROOT", str(tmp_path))
+    index = tmp_path / "markdown" / "C9999A00099" / "sections.jsonl"
+    rows = [
+        synthetic_corpus.section(
+            "C9999A00099", "0001", "40-880",
+            "Write-off for 40-880 foo_bar alpha bravo charlie delta echo foxtrot golf 2026.",
+            act="Income Tax Assessment Act 1997", heading="40-880 Write-off",
+        ),
+        synthetic_corpus.section(
+            "C9999A00099", "0002", "2",
+            "A trustee must not lodge a return and cannot claim a car.",
+            act="Synthetic Levy Act 2099", heading="2 Duties",
+        ),
+        synthetic_corpus.section(
+            "C9999A00099", "0003", "3",
+            "A trustee must lodge a return and can claim a car.",
+            act="Synthetic Levy Act 2099", heading="3 Positive",
+        ),
+        synthetic_corpus.section(
+            "C9999A00099", "0004", "4",
+            "A Stra\u00dfe caf\u00e9 d\u00e9duction for alpha bravo charlie delta echo.",
+            act="Synthetic Levy Act 2099", heading="4 Unicode",
+        ),
+    ]
+    index.parent.mkdir(parents=True, exist_ok=True)
+    raw = (
+        "".join(json.dumps(r, ensure_ascii=True) + "\n" for r in rows)
+        + "{malformed\n"
+        + "[]\n"
+    )
+    index.write_text(raw, encoding="utf-8")
+    # Also include a title index with no valid rows to cover empty batch handling.
+    empty = tmp_path / "markdown" / "C9999A00098" / "sections.jsonl"
+    empty.parent.mkdir(parents=True, exist_ok=True)
+    empty.write_text("\n{not json\n", encoding="utf-8")
+
+    queries = [
+        "40-880 write-off",
+        "foo_bar",
+        "must lodge",
+        "must not lodge",
+        "can claim",
+        "cannot claim",
+        "can not claim",
+        "strasse",
+        "d\u00e9duction",
+        "alpha bravo charlie delta echo foxtrot golf 2026",
+        "alpha bravo charlie delta echo foxtrot golf",
+        "alpha bravo charlie delta echo foxtrot golf 2099",
+        "can lodge",
+    ]
+    for query in queries:
+        indexed = corpus_module.search_sections(query, 10, 0)
+        monkeypatch.setattr(corpus_module, "_fts_clauses", lambda *_, **__: None)
+        streamed = corpus_module.search_sections(query, 10, 0)
+        monkeypatch.undo()
+        monkeypatch.setenv("AUS_ACCOUNTING_CORPUS_ROOT", str(tmp_path))
+        assert indexed == streamed, f"mismatch for query {query!r}"  # nosec B101
+
+
+def test_fts_cache_invalidates_on_change_and_bounds_entries(tmp_path, monkeypatch):
+    """Modifying an index file invalidates its cache entry; LRU caps cached indexes."""
+    monkeypatch.setenv("AUS_ACCOUNTING_CORPUS_ROOT", str(tmp_path))
+    index = tmp_path / "markdown" / "C9999A00077" / "sections.jsonl"
+    synthetic_corpus.write(index, [
+        synthetic_corpus.section("C9999A00077", "0001", "1", "Initial token zebra.",
+                                 act=synthetic_corpus.LEVY_ACT),
+    ])
+    assert len(corpus_module.search_sections("zebra", 5, 0)["matches"]) == 1  # nosec B101
+
+    synthetic_corpus.write(index, [
+        synthetic_corpus.section("C9999A00077", "0001", "1", "Updated token quokka.",
+                                 act=synthetic_corpus.LEVY_ACT),
+    ])
+    stat = index.stat()
+    os.utime(index, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
+    assert corpus_module.search_sections("zebra", 5, 0)["matches"] == []  # nosec B101
+    assert len(corpus_module.search_sections("quokka", 5, 0)["matches"]) == 1  # nosec B101
+
+    # Evict older entries once more than _FTS_CACHE_MAX corpora are indexed.
+    for i in range(corpus_module._FTS_CACHE_MAX + 2):
+        sub = tmp_path / f"evict_{i}"
+        sub_idx = sub / "markdown" / "C9999A00001" / "sections.jsonl"
+        synthetic_corpus.write(sub_idx, [
+            synthetic_corpus.section("C9999A00001", "0001", "1", f"Token evict{i}.",
+                                     act=synthetic_corpus.LEVY_ACT),
+        ])
+        monkeypatch.setenv("AUS_ACCOUNTING_CORPUS_ROOT", str(sub))
+        corpus_module.search_sections(f"evict{i}", 5, 0)
+    assert len(corpus_module._FTS_CACHE) <= corpus_module._FTS_CACHE_MAX  # nosec B101
+
+
+def test_fts_read_errors_raise_input_error(tmp_path, monkeypatch):
+    """Invalid UTF-8 on index build and deleted/bad files on candidate read raise InputError."""
+    monkeypatch.setenv("AUS_ACCOUNTING_CORPUS_ROOT", str(tmp_path))
+    index = tmp_path / "markdown" / "C9999A00066" / "sections.jsonl"
+    index.parent.mkdir(parents=True, exist_ok=True)
+    index.write_bytes(b"\xff\xfe invalid\n")
+    with pytest.raises(corpus_module.InputError, match="Cannot read a UTF-8 JSONL index"):
+        corpus_module.search_sections("invalid", 5, 0)
+
+    # Fallback streaming scan OSError raises InputError.
+    synthetic_corpus.write(index, [
+        synthetic_corpus.section("C9999A00066", "0001", "1", "Caf\u00e9 levy.",
+                                 act=synthetic_corpus.LEVY_ACT),
+    ])
+    real_rows = corpus_module._rows
+
+    def boom(*args, **kwargs):
+        raise OSError("synthetic failure")
+
+    monkeypatch.setattr(corpus_module, "_rows", boom)
+    with pytest.raises(corpus_module.InputError, match="Cannot read a UTF-8 JSONL index"):
+        corpus_module.search_sections("caf\u00e9", 5, 0)
+    monkeypatch.setattr(corpus_module, "_rows", real_rows)
+
+    # Candidate read OSError after index build raises InputError.
+    corpus_module.search_sections("levy", 5, 0)
+    cached_index = corpus_module._corpus_fts_index([index], corpus_module.SECTION_FIELDS)
+    missing = tmp_path / "markdown" / "C9999A00066" / "gone.jsonl"
+    with pytest.raises(corpus_module.InputError, match="Cannot read a UTF-8 JSONL index"):
+        list(corpus_module._iter_candidates(cached_index, [missing], [0]))
+
+    # Candidate line turned malformed JSON is skipped safely.
+    index.write_text("{broken json\n", encoding="utf-8")
+    assert list(corpus_module._iter_candidates(cached_index, [index], [0])) == []  # nosec B101

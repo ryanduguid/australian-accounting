@@ -601,3 +601,36 @@ def test_search_ranks_on_the_words_as_it_matches_them(
     )])
     result = call("search_ato_rulings", query=query)
     assert [match["paragraph"] for match in result["matches"]] == cited  # nosec B101
+
+
+def test_rulings_fts_fallback_zero_match_empty_run_and_lru_eviction(tmp_path, monkeypatch):
+    """Non-ASCII fallback, zero-hit runs, empty runs and LRU byte eviction stay exact."""
+    monkeypatch.setenv("AUS_ACCOUNTING_RULINGS_ROOT", str(tmp_path))
+    r1 = tmp_path / "run-2099-01-01"
+    r2 = tmp_path / "run-2099-01-02"
+    r_empty = tmp_path / "run-2099-01-03"
+    fixture.write_run(r1, "2099-01-01", [fixture.document(
+        fixture.RULING, "Taxation Ruling", "Caf\u00e9 ruling",
+        [("1", "View", "A caf\u00e9 d\u00e9duction applies here.")],
+        fetched_on="2099-01-01",
+    )])
+    fixture.write_run(r2, "2099-01-02", [fixture.document(
+        fixture.GUIDELINE, "Practical Compliance Guideline", "Alpha guideline",
+        [("1", "View", "Alpha guidance text.")],
+        fetched_on="2099-01-02",
+    )])
+    fixture.write_run(r_empty, "2099-01-03", [])
+
+    # Zero-match FTS5 query returns empty matches cleanly.
+    assert rulings_module.search_rulings("nonexistentxyzzy", 5, 0)["matches"] == []  # nosec B101
+    # Non-ASCII fallback finds accented row and skips nothing valid.
+    hits = rulings_module.search_rulings("d\u00e9duction", 5, 0)["matches"]
+    assert [h["docid"] for h in hits] == [fixture.RULING]  # nosec B101
+
+    # Cache eviction trims older entries when cached row bytes exceed MAX_CORPUS_BYTES.
+    rulings_module._VALIDATED.clear()
+    monkeypatch.setattr(rulings_module, "MAX_CORPUS_BYTES", 100)
+    rulings_module._load_run(r1, r1 / "manifest.json", r1 / "rulings.jsonl")
+    rulings_module._load_run(r2, r2 / "manifest.json", r2 / "rulings.jsonl")
+    assert len(rulings_module._VALIDATED) == 1  # nosec B101
+    assert r2 in rulings_module._VALIDATED  # nosec B101
