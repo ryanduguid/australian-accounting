@@ -27,9 +27,11 @@ Before any deployment, confirm the account, set the route to fail closed when
 that allowance is spent, keep preview URLs and `workers.dev` off, and run
 [`live-check.mjs`](live-check.mjs) against the deployed endpoint.
 
-Each release stops answering tool calls on its `serve_until` date, so a release
-built with one year's tables cannot keep serving after they may have changed.
-An engine refuses periods it holds no table for.
+Each release stops answering tool calls on its `serve_until` date (inclusive),
+and stops answering `calc_payday_super_deadline` earlier on its
+`CONNECTOR_GIC_UNTIL` date (inclusive), so a release built with one year's
+tables or GIC quarter cannot keep serving after they may have changed. An
+engine refuses periods it holds no table for.
 
 Report suspected security issues through the repository's private vulnerability
 reporting process.
