@@ -393,28 +393,12 @@ pub fn compute_due(line: &ContribLine, cal: &BusinessCalendar) -> Result<Deadlin
     let first_pathway = scenario_results[0].1;
     let same_pathway = scenario_results.iter().all(|(_, p, _)| *p == first_pathway);
 
-    if possible_dues.len() == 1 {
+    let mut dl = if possible_dues.len() == 1 {
         let (due, pathway, note) = scenario_results.swap_remove(0);
         if !note.is_empty() {
             notes.push(note);
         }
-        if line.out_of_cycle && line.first_to_fund && line.next_standard_qe_day.is_some() {
-            notes.push(
-                "both the out-of-cycle and first-contribution rules apply; using the \
-                 later deadline"
-                    .into(),
-            );
-        }
-        let mut dl = Deadline::new(Some(due), pathway);
-        dl.notes = notes;
-        dl.caveats = caveats;
-        dl.item2_due = if item2_possible_dues.len() == 1 {
-            Some(item2_possible_dues[0])
-        } else {
-            None
-        };
-        dl.item2_possible_dues = item2_possible_dues;
-        Ok(dl)
+        Deadline::new(Some(due), pathway)
     } else {
         let pathway = if same_pathway {
             first_pathway
@@ -424,30 +408,27 @@ pub fn compute_due(line: &ContribLine, cal: &BusinessCalendar) -> Result<Deadlin
         if same_pathway && !scenario_results[0].2.is_empty() {
             notes.push(scenario_results[0].2.clone());
         }
-        if line.out_of_cycle && line.first_to_fund && line.next_standard_qe_day.is_some() {
-            notes.push(
-                "both the out-of-cycle and first-contribution rules apply; using the \
-                 later deadline"
-                    .into(),
-            );
-        }
         let (note, caveat) = unresolved_texts(&possible_dues, &causal_unresolved);
         caveats.push(caveat);
         let mut dl = Deadline::new(None, pathway);
-        dl.notes = notes;
-        dl.caveats = caveats;
         dl.possible_dues = possible_dues;
         dl.unresolved_days = causal_unresolved;
         dl.status = STATUS_UNRESOLVED.to_string();
         dl.due_date_note = Some(note);
-        dl.item2_due = if item2_possible_dues.len() == 1 {
-            Some(item2_possible_dues[0])
-        } else {
-            None
-        };
-        dl.item2_possible_dues = item2_possible_dues;
-        Ok(dl)
+        dl
+    };
+    if line.out_of_cycle && line.first_to_fund && line.next_standard_qe_day.is_some() {
+        notes.push(
+            "both the out-of-cycle and first-contribution rules apply; using the \
+             later deadline"
+                .into(),
+        );
     }
+    dl.notes = notes;
+    dl.caveats = caveats;
+    dl.item2_due = (item2_possible_dues.len() == 1).then(|| item2_possible_dues[0]);
+    dl.item2_possible_dues = item2_possible_dues;
+    Ok(dl)
 }
 
 /// Caveat rows that supply a next standard QE day without the flag,
