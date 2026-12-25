@@ -35,6 +35,7 @@ import heapq
 import json
 import os
 import re
+import sqlite3
 import threading
 from array import array
 from collections import OrderedDict, deque
@@ -159,7 +160,7 @@ class _Run:
     excluded: frozenset[str]
     notice: str
     notice_url: str
-    index: _CorpusIndex
+    index: _CorpusIndex | None
     rows_size: int
 
 
@@ -178,7 +179,9 @@ _VALIDATED: OrderedDict[Path, tuple[tuple[int, int, int, int], _Run]] = OrderedD
 
 def _clear_validated() -> None:
     with _VALIDATED_LOCK:
-        evicted = [entry[1].index for entry in _VALIDATED.values()]
+        evicted = [
+            entry[1].index for entry in _VALIDATED.values() if entry[1].index is not None
+        ]
         _VALIDATED.clear()
     for index in evicted:
         index.close()
@@ -338,12 +341,33 @@ def _manifest(
     return fetched_on, listed, frozenset(withheld), notice, notice_url
 
 
+def _build_run_index(
+    batch: list[tuple[int, str]], offsets: array[int]
+) -> _CorpusIndex | None:
+    """Build a fail-safe FTS5 index for one validated run, returning None on SQLite error."""
+    try:
+        conn = _new_fts_conn()
+    except sqlite3.Error:
+        return None
+    built = False
+    try:
+        if batch:
+            with conn:
+                conn.executemany(_FTS_INSERT, batch)
+        built = True
+    except sqlite3.Error:
+        return None
+    finally:
+        if not built:
+            conn.close()
+    return _CorpusIndex(conn, array("I"), offsets)
+
+
 def _validate_rows(
     path: Path, run: str, fetched_on: str, listed: dict[str, dict[str, Any]]
-) -> _CorpusIndex:
+) -> _CorpusIndex | None:
     """Validate every row once and build its contentless FTS5 candidate index."""
     counts = dict.fromkeys(listed, 0)
-    conn = _new_fts_conn()
     offsets: array[int] = array("Q")
     batch: list[tuple[int, str]] = []
     try:
@@ -392,16 +416,9 @@ def _validate_rows(
                     f"Rulings run {run} holds {counts[key]} rows for a document its manifest "
                     f"counts as {document['paragraphs']}."
                 )
-        if batch:
-            with conn:
-                conn.executemany(_FTS_INSERT, batch)
     except (OSError, UnicodeError) as exc:
-        conn.close()
         raise InputError(f"Cannot read rulings run {run} as UTF-8 JSONL.") from exc
-    except Exception:
-        conn.close()
-        raise
-    return _CorpusIndex(conn, array("I"), offsets)
+    return _build_run_index(batch, offsets)
 
 
 def _members(directory: Path) -> tuple[Path, Path]:
@@ -435,7 +452,7 @@ def _load_run(directory: Path, manifest_path: Path, rows_path: Path) -> _Run:
     )
     evicted: list[_CorpusIndex] = []
     with _VALIDATED_LOCK:
-        if (previous := _VALIDATED.get(directory)) is not None:
+        if (previous := _VALIDATED.get(directory)) is not None and previous[1].index is not None:
             evicted.append(previous[1].index)
         _VALIDATED[directory] = (signature, run)
         _VALIDATED.move_to_end(directory)
@@ -443,7 +460,8 @@ def _load_run(directory: Path, manifest_path: Path, rows_path: Path) -> _Run:
         while total_bytes > MAX_CORPUS_BYTES and len(_VALIDATED) > 1:
             _, (_, old) = _VALIDATED.popitem(last=False)
             total_bytes -= old.rows_size
-            evicted.append(old.index)
+            if old.index is not None:
+                evicted.append(old.index)
     for old_index in evicted:
         old_index.close()
     return run
@@ -550,6 +568,32 @@ def _family_priority(row: dict[str, Any]) -> int:
     return FAMILIES.index(family) if family in FAMILIES else len(FAMILIES)
 
 
+def _iter_run_rows(
+    run: _Run, words: list[str], clauses: list[str] | None, prefilter: list[str]
+) -> Iterator[tuple[int, dict[str, Any]]]:
+    """Yield (line_no, row) using FTS5 candidates when available, else streaming scan."""
+    if clauses is not None and run.index is not None:
+        rowids = run.index.query(words, clauses, is_partial=False)
+        if rowids is not None:
+            if not rowids:
+                return
+            with run.rows_path.open("rb") as stream:
+                cur_pos = 0
+                for line in rowids:
+                    target = run.index.offsets[line - 1]
+                    if target != cur_pos:
+                        stream.seek(target)
+                    raw = stream.readline()
+                    cur_pos = target + len(raw)
+                    yield line, json.loads(raw.decode("utf-8"))
+            return
+    with run.rows_path.open(encoding="utf-8") as stream:
+        for line, raw in enumerate(stream, start=1):
+            row = _row(raw, prefilter)
+            if row is not None:
+                yield line, row
+
+
 def search_rulings(
     query: str, limit: int, offset: int, family: str | None = None
 ) -> dict[str, Any]:
@@ -570,31 +614,7 @@ def search_rulings(
     # The family's words stay out of the line filter: a GST determination's line holds
     # only one of its 2 labels.
     prefilter = _parts(words)
-
     clauses = _fts_clauses(words, is_partial=False)
-
-    def iter_run_rows(run: _Run) -> Iterator[tuple[int, dict[str, Any]]]:
-        if clauses is not None:
-            rowids = run.index.query(words, clauses, is_partial=False)
-            if rowids is not None:
-                if not rowids:
-                    return
-                with run.rows_path.open("rb") as stream:
-                    cur_pos = 0
-                    for line in rowids:
-                        target = run.index.offsets[line - 1]
-                        if target != cur_pos:
-                            stream.seek(target)
-                        raw = stream.readline()
-                        cur_pos = target + len(raw)
-                        row = json.loads(raw.decode("utf-8"))
-                        yield line, row
-                return
-        with run.rows_path.open(encoding="utf-8") as stream:
-            for line, raw in enumerate(stream, start=1):
-                row = _row(raw, prefilter)
-                if row is not None:
-                    yield line, row
 
     def ranked() -> Iterator[
         tuple[tuple[int, bool, int], int, tuple[_Run, str, int, dict[str, Any]]]
@@ -602,7 +622,7 @@ def search_rulings(
         order = 0
         for run in catalogue.runs.values():
             try:
-                for line, row in iter_run_rows(run):
+                for line, row in _iter_run_rows(run, words, clauses, prefilter):
                     key = _canonical(_string(row, "docid") or "")
                     if catalogue.owner.get(key) != run.name:
                         continue

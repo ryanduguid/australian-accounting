@@ -238,11 +238,16 @@ class _CorpusIndex:
     def query(
         self, words: list[str], clauses: list[str], *, is_partial: bool
     ) -> list[int] | None:
-        """Query candidate rowids, or return None if evicted and closed concurrently."""
+        """Query candidate rowids, or return None if closed or SQLite fails."""
         with self.lock:
             if self._closed:
                 return None
-            return _fts_query_rowids(self.conn, words, clauses, is_partial=is_partial)
+            try:
+                return _fts_query_rowids(self.conn, words, clauses, is_partial=is_partial)
+            except sqlite3.Error:
+                self._closed = True
+                self.conn.close()
+                return None
 
     def close(self) -> None:
         with self.lock:
@@ -450,9 +455,13 @@ def _fts_text(text: str) -> str:
 
 def _new_fts_conn() -> sqlite3.Connection:
     conn = sqlite3.connect(":memory:", check_same_thread=False)
-    conn.execute(
-        f'CREATE VIRTUAL TABLE docs USING fts5(body, tokenize="{_FTS_TOKENIZE}", content=\'\')'
-    )
+    try:
+        conn.execute(
+            f'CREATE VIRTUAL TABLE docs USING fts5(body, tokenize="{_FTS_TOKENIZE}", content=\'\')'
+        )
+    except Exception:
+        conn.close()
+        raise
     return conn
 
 
@@ -488,7 +497,9 @@ def _fts_query_rowids(
             "SELECT rowid FROM docs WHERE docs MATCH ? ORDER BY rowid", (expr,)
         )]
     num_clauses = [
-        clause for word, clause in zip(words, clauses) if any(ch.isdigit() for ch in word)
+        clause
+        for word, clause in zip(words, clauses, strict=True)
+        if any(ch.isdigit() for ch in word)
     ]
     if len(clauses) <= 6:
         pair_expr = " OR ".join(
@@ -526,8 +537,8 @@ def _signature(files: list[Path]) -> tuple[tuple[str, int, int], ...]:
     return tuple(entries)
 
 
-def _corpus_fts_index(files: list[Path], fields: tuple[str, ...]) -> _CorpusIndex:
-    """Return the cached FTS5 candidate index for (fields, files), rebuilding if stale."""
+def _corpus_fts_index(files: list[Path], fields: tuple[str, ...]) -> _CorpusIndex | None:
+    """Return the cached FTS5 index for (fields, files), or None if SQLite fails."""
     sig = _signature(files)
     key = (fields, sig)
     with _FTS_CACHE_LOCK:
@@ -535,7 +546,11 @@ def _corpus_fts_index(files: list[Path], fields: tuple[str, ...]) -> _CorpusInde
         if cached is not None:
             _FTS_CACHE.move_to_end(key)
             return cached
-    conn = _new_fts_conn()
+    try:
+        conn = _new_fts_conn()
+    except sqlite3.Error:
+        return None
+    built = False
     file_ids: array[int] = array("I")
     offsets: array[int] = array("Q")
     doc_id = 0
@@ -556,14 +571,16 @@ def _corpus_fts_index(files: list[Path], fields: tuple[str, ...]) -> _CorpusInde
                         offset = next_offset
                 if batch:
                     conn.executemany(_FTS_INSERT, batch)
+        built = True
     except (OSError, UnicodeError) as exc:
-        conn.close()
         raise InputError(
             "Cannot read a UTF-8 JSONL index in the configured corpus."
         ) from exc
-    except Exception:
-        conn.close()
-        raise
+    except sqlite3.Error:
+        return None
+    finally:
+        if not built:
+            conn.close()
     raw_size = sum(size for _, size, _ in sig)
     index = _CorpusIndex(conn, file_ids, offsets, raw_size)
     evicted: list[_CorpusIndex] = []
@@ -905,9 +922,10 @@ def _scan(
             clauses := _fts_clauses(words, is_partial=is_partial)
         ) is not None:
             index = _corpus_fts_index(files, fields)
-            rowids = index.query(words, clauses, is_partial=is_partial)
-            if rowids is not None:
-                return _iter_candidates(index, files, rowids)
+            if index is not None:
+                rowids = index.query(words, clauses, is_partial=is_partial)
+                if rowids is not None:
+                    return _iter_candidates(index, files, rowids)
 
         def streamed() -> Iterator[tuple[Path, dict[str, Any]]]:
             for path in _within_bounds(files):
