@@ -75,7 +75,7 @@ fn ci_rust_packages_the_binstall_archive_layout() {
         r#"7z a -tzip "$base.zip" "$base""#,
         r#"tar -C dist -czf "dist/$base.tgz" "$base""#,
     ] {
-        assert!(text.contains(line), "{line}");
+        assert_eq!(text.matches(line).count(), 2, "{line}");
     }
 }
 
@@ -186,7 +186,10 @@ fn pull_requests_leave_the_slow_systems_to_main() {
             .lines()
             .filter_map(|line| line.strip_prefix("        os: "))
             .collect();
-        assert_eq!(axes, [list], "{file}");
+        assert!(
+            !axes.is_empty() && axes.iter().all(|axis| *axis == list),
+            "{file}: {axes:?}"
+        );
     }
 }
 

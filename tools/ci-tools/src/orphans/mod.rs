@@ -160,7 +160,7 @@ const HOSTED: [(&str, &str); 3] = [
     ("macos-latest", "macOS"),
 ];
 /// The environment main's test steps have; another variable could change what a runner runs.
-pub const ENVIRONMENT: [&str; 17] = [
+pub const ENVIRONMENT: [&str; 19] = [
     "ACTIONLINT_SHA256",
     "ACTIONLINT_VERSION",
     "AU_ACCOUNTING_PARITY_BIN",
@@ -169,6 +169,8 @@ pub const ENVIRONMENT: [&str; 17] = [
     "BINARY",
     "CALCULATORS_CLI",
     "CARGO_BUILD_JOBS",
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS",
+    "CARGO_PROFILE_RELEASE_LTO",
     "CRATE",
     "ENGINE",
     "PYTEST_ADDOPTS",
