@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+A `--rates-override` file with JSON nested more than 490 levels deep is now refused
+as not valid JSON. Deep enough nesting used to crash the program.
+
 ## 1.0.2 (unreleased)
 
 This is the final PyPI release. `pip install div7a-loan-review==1.0.2` installs the

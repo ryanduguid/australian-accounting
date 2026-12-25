@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased
+
+A `--mapping-file` or `--holidays-override` file with JSON nested more than 490
+levels deep is now refused as not valid JSON. Deep enough nesting used to crash the
+program.
+
 ## 1.0.2 (unreleased)
 
 This is the final PyPI release. `pip install payday-super-checker==1.0.2` installs
@@ -267,7 +273,8 @@ root.
 - The JSON boundary keeps every JSON integer exact, as Python's `int` does, and
   refuses input over 8 MiB and lone Unicode surrogate escapes. An integer of
   more than 4,300 digits is refused as Python's `json.loads` refused it. Deeply
-  nested JSON is not refused for depth, where Python raised `RecursionError`.
+  nested JSON in a file crashed the program, where Python raised
+  `RecursionError`; later versions refuse more than 490 levels.
 - Date parsing follows the `strptime` patterns and `fromisoformat` shapes of
   Python 3.15.0, and name and header normalisation use Unicode 17.0.0 tables,
   the version Python 3.15.0 ships; Python on another version used its own.

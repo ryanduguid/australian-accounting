@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+A `--mapping-file` with JSON nested more than 490 levels deep is now refused as not
+JSON. Deep enough nesting used to crash the program.
+
 ## 1.0.2 (unreleased)
 
 This is the final PyPI release. `pip install the-wip-tally==1.0.2` installs the Rust

@@ -43,6 +43,10 @@ fn is_ws(c: char) -> bool {
     matches!(c, ' ' | '\t' | '\n' | '\r')
 }
 
+/// The deepest nesting read, a limit of this reader and not Python's: callers walk
+/// and drop the value recursively.
+const MAX_DEPTH: usize = 490;
+
 enum Frame {
     Array(Vec<Json>),
     Object(Vec<(String, Json)>, String),
@@ -93,6 +97,9 @@ pub fn loads(text: &str) -> Result<Json, DecodeError> {
             return Err(expecting_value(idx));
         }
         let mut value = match s[idx] {
+            '{' | '[' if stack.len() >= MAX_DEPTH => {
+                return Err(decode_error("Maximum nesting depth exceeded", &s, idx));
+            }
             '"' => {
                 let (string, next) = scanstring(&s, idx + 1)?;
                 idx = next;
@@ -437,6 +444,25 @@ mod tests {
                 ("b".into(), Json::Int(2.into()))
             ])
         );
+    }
+
+    #[test]
+    fn nesting_is_read_to_the_limit_and_refused_past_it() {
+        for (open, inner, close) in [("[", "[]", "]"), ("{\"a\":", "{}", "}")] {
+            let nested = |levels: usize| {
+                let outer = levels - 1;
+                format!("{}{inner}{}", open.repeat(outer), close.repeat(outer))
+            };
+            assert!(loads(&nested(490)).is_ok());
+            let at = 490 * open.len();
+            assert_eq!(
+                err(&nested(491)),
+                format!(
+                    "Maximum nesting depth exceeded: line 1 column {} (char {at})",
+                    at + 1
+                )
+            );
+        }
     }
 
     // Each expected value and message below is what CPython's json.loads gives.
