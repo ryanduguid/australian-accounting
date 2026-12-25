@@ -19,10 +19,10 @@ pub const YEARS: std::ops::RangeInclusive<i64> = 2021..=2027;
 pub fn refuse(reason: impl std::fmt::Display, provision: &str) -> String {
     format!("refused: {reason} ({provision})")
 }
-/// A non-negative amount in dollars and cents; omitted or null is nil.
+/// A required non-negative amount in dollars and cents.
 pub fn money(v: &Value, key: &str) -> Result<D> {
     if v.get(key).is_none_or(Value::is_null) {
-        return Ok(d("0"));
+        return Err(format!("{key} is required, even when nil"));
     }
     let x = decimal(v, key)?;
     if !x.is_finite() || x < d("0") || q(&x, Rounding::Down)? != x {
@@ -31,6 +31,34 @@ pub fn money(v: &Value, key: &str) -> Result<D> {
         ));
     }
     Ok(x)
+}
+
+/// An optional non-negative amount; when omitted or null it defaults to nil
+/// and records `label` so the response emits a caveat.
+pub fn optional_money(
+    v: &Value,
+    key: &str,
+    label: &str,
+    nil_defaults: &mut Vec<String>,
+) -> Result<D> {
+    if v.get(key).is_none_or(Value::is_null) {
+        if !nil_defaults.iter().any(|k| k == label) {
+            nil_defaults.push(label.to_string());
+        }
+        return Ok(d("0"));
+    }
+    money(v, key)
+}
+
+fn nil_caveats(nil_defaults: &[String]) -> Vec<String> {
+    if nil_defaults.is_empty() {
+        return Vec::new();
+    }
+    vec![format!(
+        "A nil default cannot be told apart from a figure that was never supplied. \
+         Confirm each defaulted field is nil: {}",
+        nil_defaults.join(", ")
+    )]
 }
 pub fn flag(v: &Value, key: &str) -> Result<bool> {
     match v.get(key) {
@@ -181,7 +209,7 @@ fn chosen(v: &Value, cap: &D, excess: &D) -> Result<D> {
     }
     Ok(c)
 }
-fn income(v: &Value, fy: i64) -> Result<Income> {
+fn income(v: &Value, fy: i64, nil_defaults: &mut Vec<String>) -> Result<Income> {
     let mut losses = array(v, "prior_year_losses")?
         .iter()
         .map(|e| loss(e, fy))
@@ -195,7 +223,7 @@ fn income(v: &Value, fy: i64) -> Result<Income> {
     }
     let assessable = money(v, "assessable_income")?;
     let deductions = money(v, "deductions")?;
-    let nei = money(v, "net_exempt_income")?;
+    let nei = optional_money(v, "net_exempt_income", "net_exempt_income", nil_defaults)?;
     let excess = assessable.sub(&deductions);
     let available = losses
         .iter()
@@ -244,9 +272,19 @@ fn income_json(losses: &[Loss], used: &D, figures: [&D; 5]) -> Value {
 }
 
 /// Offsets that would need rules this command does not model.
-fn offset_limits(v: &Value, inc: &Income, gross: &D) -> Result<()> {
-    let c = money(v, "non_refundable_non_carry_forward_offsets")?;
-    let franking = money(v, "franking_tax_offsets")?;
+fn offset_limits(v: &Value, inc: &Income, gross: &D, nil_defaults: &mut Vec<String>) -> Result<()> {
+    let c = optional_money(
+        v,
+        "non_refundable_non_carry_forward_offsets",
+        "non_refundable_non_carry_forward_offsets",
+        nil_defaults,
+    )?;
+    let franking = optional_money(
+        v,
+        "franking_tax_offsets",
+        "franking_tax_offsets",
+        nil_defaults,
+    )?;
     if franking > c {
         return Err("franking_tax_offsets is part of non_refundable_non_carry_forward_offsets and cannot exceed it".into());
     }
@@ -262,7 +300,14 @@ fn offset_limits(v: &Value, inc: &Income, gross: &D) -> Result<()> {
             "s 36-55 ITAA 1997",
         ));
     }
-    if money(v, "non_refundable_carry_forward_offsets")? > d("0") && inc.nei > d("0") {
+    if optional_money(
+        v,
+        "non_refundable_carry_forward_offsets",
+        "non_refundable_carry_forward_offsets",
+        nil_defaults,
+    )? > d("0")
+        && inc.nei > d("0")
+    {
         return Err(refuse(
             "carry forward tax offsets first reduce net exempt income",
             "Div 65 ITAA 1997; CTR 2026 label D",
@@ -272,8 +317,14 @@ fn offset_limits(v: &Value, inc: &Income, gross: &D) -> Result<()> {
 }
 
 /// The calculation statement, labels A to S (CTR 2026 steps 1 to 9).
-fn statement(v: &Value, taxable: &D, gross: &D, carry_back: &D) -> Result<(Value, Value)> {
-    let get = |k| money(v, k);
+fn statement(
+    v: &Value,
+    taxable: &D,
+    gross: &D,
+    carry_back: &D,
+    nil_defaults: &mut Vec<String>,
+) -> Result<(Value, Value)> {
+    let mut get = |k| optional_money(v, k, k, nil_defaults);
     let (c, dd, f) = (
         get("non_refundable_non_carry_forward_offsets")?,
         get("non_refundable_carry_forward_offsets")?,
@@ -315,13 +366,14 @@ pub fn evaluate(v: &Value) -> Result<Value> {
     let fy = number(v, "financial_year")?;
     scope(v, fy)?;
     let rate = bre(v)?.corporate_tax()?;
-    let inc = income(v, fy)?;
+    let mut nil_defaults = Vec::new();
+    let inc = income(v, fy, &mut nil_defaults)?;
     let gross = cents(&inc.taxable.mul(&rate.rate))?;
-    offset_limits(v, &inc, &gross)?;
-    let lcb = carry_back::evaluate(v, fy, &rate.rate, &inc.tax_loss)?;
+    offset_limits(v, &inc, &gross, &mut nil_defaults)?;
+    let lcb = carry_back::evaluate(v, fy, &rate.rate, &inc.tax_loss, &mut nil_defaults)?;
     let offset = lcb.as_ref().map_or(d("0"), |c| c.offset.clone());
     let back = lcb.as_ref().map_or(d("0"), |c| c.from_current_year.clone());
-    let (labels, rest) = statement(v, &inc.taxable, &gross, &offset)?;
+    let (labels, rest) = statement(v, &inc.taxable, &gross, &offset, &mut nil_defaults)?;
     let mut taxable = inc.json;
     taxable["taxable_income"] = amount(&inc.taxable);
     taxable["tax_loss"] = amount(&inc.tax_loss);
@@ -330,6 +382,6 @@ pub fn evaluate(v: &Value) -> Result<Value> {
     Ok(
         json!({"financial_year": fy, "corporate_tax": rate.json(), "taxable_income": taxable,
         "loss_carry_back": lcb.map(|c| c.json), "calculation_statement": labels,
-        "offsets_not_used": rest, "steps": STEPS}),
+        "offsets_not_used": rest, "caveats": nil_caveats(&nil_defaults), "steps": STEPS}),
     )
 }

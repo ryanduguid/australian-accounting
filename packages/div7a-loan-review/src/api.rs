@@ -64,8 +64,12 @@ pub fn decode(bytes: &[u8]) -> Result<Value> {
     }
 }
 
-fn failure(f: Failure) -> String {
+pub(crate) fn failure(f: Failure) -> String {
     f.to_string()
+}
+
+pub(crate) fn signal(s: crate::decimal::Signal) -> String {
+    format!("decimal.{}", s.name())
 }
 
 fn text<'a>(v: &'a Value, key: &str) -> Result<&'a str> {
@@ -85,10 +89,18 @@ fn optional_text<'a>(v: &'a Value, key: &str) -> Result<Option<&'a str>> {
 fn decimal(v: &Value, key: &str) -> Result<Option<Decimal>> {
     match optional_text(v, key)? {
         None => Ok(None),
-        Some(text) => Decimal::parse(text)
-            .map(Some)
-            .map_err(|s| format!("decimal.{}", s.name())),
+        Some(text) => Decimal::parse(text).map(Some).map_err(signal),
     }
+}
+
+fn parsed(
+    v: &Value,
+    key: &str,
+    parse: fn(&Raw, &str) -> Result<Decimal>,
+) -> Result<Option<Decimal>> {
+    optional_text(v, key)?
+        .map(|text| parse(&Raw::text(text), key))
+        .transpose()
 }
 
 fn boolean(v: &Value, key: &str) -> Result<Option<bool>> {
@@ -145,17 +157,18 @@ fn gate_facts(v: &Value) -> Result<GateFacts> {
     }
     let f = v.get("facts").ok_or("facts or mapping is required")?;
     Ok(GateFacts {
-        maximum_term_years: decimal(f, "maximum_term_years")?,
+        maximum_term_years: parsed(f, "maximum_term_years", parse_ratio)?,
         written_agreement: boolean(f, "written_agreement")?,
         terms_in_place_before_lodgment_day: boolean(f, "terms_in_place_before_lodgment_day")?,
         secured_by_registered_mortgage_over_real_property: boolean(
             f,
             "secured_by_registered_mortgage_over_real_property",
         )?,
-        security_coverage_at_first_made: decimal(f, "security_coverage_at_first_made")?,
-        interest_rate_for_years_after_year_loan_made: decimal(
+        security_coverage_at_first_made: parsed(f, "security_coverage_at_first_made", parse_ratio)?,
+        interest_rate_for_years_after_year_loan_made: parsed(
             f,
             "interest_rate_for_years_after_year_loan_made",
+            parse_rate,
         )?,
         year_of_income_being_tested: year(f, "year_of_income_being_tested")?,
         year_loan_made: year(f, "year_loan_made")?,
@@ -230,12 +243,17 @@ pub(crate) fn myr_facts(v: &Value) -> Result<MyrFacts> {
     let f = v.get("facts").ok_or("facts or mapping is required")?;
     Ok(MyrFacts {
         year_of_income: year(f, "year_of_income")?,
-        amalgamated_loan_unpaid_at_end_of_previous_year: decimal(
+        amalgamated_loan_unpaid_at_end_of_previous_year: parsed(
             f,
             "amalgamated_loan_unpaid_at_end_of_previous_year",
+            parse_money,
         )?,
-        remaining_term_years: decimal(f, "remaining_term_years")?,
-        payments_applied_during_the_year: decimal(f, "payments_applied_during_the_year")?,
+        remaining_term_years: parsed(f, "remaining_term_years", parse_ratio)?,
+        payments_applied_during_the_year: parsed(
+            f,
+            "payments_applied_during_the_year",
+            parse_money,
+        )?,
         gate_result: gate_summary(f)?,
         year_loan_made: year(f, "year_loan_made")?,
         loan_id: optional_text(f, "loan_id")?.unwrap_or_default().to_string(),
@@ -251,9 +269,10 @@ pub(crate) fn myr_loan_term(v: &Value) -> Result<Option<Decimal>> {
             &format!("{} maximum_term_years", where_(v, "row")?),
         );
     }
-    decimal(
+    parsed(
         v.get("facts").ok_or("facts or mapping is required")?,
         "maximum_term_years",
+        parse_ratio,
     )
 }
 
@@ -347,9 +366,7 @@ pub fn evaluate(command: &str, v: &Value) -> Result<Value> {
             let result =
                 repayment_within(&facts, None, term.as_ref(), table.as_ref(), over.as_ref())
                     .map_err(failure)?;
-            result
-                .to_json()
-                .map_err(|s| format!("decimal.{}", s.name()))
+            result.to_json().map_err(signal)
         }
         "minimum-yearly-repayment-amount" => {
             let get = |key: &str| decimal(v, key)?.ok_or(format!("{key} is required"));
@@ -357,7 +374,7 @@ pub fn evaluate(command: &str, v: &Value) -> Result<Value> {
             match minimum_yearly_repayment_amount(&p, &r, &t) {
                 Ok(amount) => Ok(json!(amount.to_sci_string())),
                 Err(FormulaError::Value(message)) => Err(message.into()),
-                Err(FormulaError::Signal(s)) => Err(format!("decimal.{}", s.name())),
+                Err(FormulaError::Signal(s)) => Err(signal(s)),
             }
         }
         "review-register" | "review-register-file" => {
@@ -384,7 +401,7 @@ pub fn evaluate(command: &str, v: &Value) -> Result<Value> {
                 )
             }
             .map_err(failure)?;
-            report.to_json().map_err(crate::derivation::signal)
+            report.to_json().map_err(signal)
         }
         "parse-year" => {
             let raw = Raw::from_value(v.get("raw").unwrap_or(&Value::Null));
@@ -447,7 +464,7 @@ pub fn evaluate(command: &str, v: &Value) -> Result<Value> {
             let supplied = decimal(v, "supplied")?.ok_or("supplied is required")?;
             statutory_remaining_term(&supplied)
                 .map(|d| json!(d.to_sci_string()))
-                .map_err(|s| format!("decimal.{}", s.name()))
+                .map_err(signal)
         }
         "year-of-income" => match v.get("start_year") {
             Some(Value::Number(n)) if n.is_i64() => {
