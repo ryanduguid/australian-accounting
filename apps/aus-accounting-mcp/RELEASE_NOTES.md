@@ -283,11 +283,14 @@ This release follows 0.17.0. Version 0.17.1 was not published.
 
 # v0.14.2
 
+**Correction (26 December 2026):** The published Python wheels for `0.14.2` through
+`0.17.2` did not include `--audit-log`, raw-TFN and BSB leak guards or prompt safety
+tags. Those controls shipped in the native Rust server from `1.0.0` (with startup
+`--audit-log` failure handling fixed in `1.0.1`). Do not rely on any `0.x` Python wheel
+for audit logging or query leak blocking.
+
 ## Changed
 
-- Adds optional PII-free JSONL `--audit-log <path>` recording with per-session
-  isolated opaque hashes, raw-TFN and BSB leak guards on free-text query tools,
-  and `[READ-ONLY]` / `[PREPARE FOR APPROVAL]` safety tags on MCP prompts.
 - Retains `payday-super-checker` 0.2.3, `ato-benchmark-compare` 0.2.2,
   `div7a-loan-review` 0.3.2, `gst-review` 0.1.0, `lodgment-calendar` 0.2.0 and
   `australian-tax-calculators` 2.0.0 unchanged, with the same 179 worksheet kinds.
