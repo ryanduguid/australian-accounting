@@ -53,6 +53,12 @@ jobs:
       - name: Install the pinned toolchain
         working-directory: tools/ci-tools
         run: rustup toolchain install
+      - name: Restore the ci-tools build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: tools/ci-tools
+          shared-key: ci-tools
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build ci-tools
         working-directory: tools/ci-tools
         run: cargo build --locked --quiet
@@ -105,6 +111,12 @@ jobs:
       - name: Install the pinned toolchain
         working-directory: tools/ci-tools
         run: rustup toolchain install
+      - name: Restore the ci-tools build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: tools/ci-tools
+          shared-key: ci-tools
+          save-if: false
       - name: Build ci-tools
         working-directory: tools/ci-tools
         run: cargo build --locked --quiet
@@ -311,6 +323,13 @@ jobs:
           prune-cache: true
       # The tax worksheets run the calculators executable, which the adapter finds
       # on PATH: a debug build of this commit's crate, on its pinned toolchain.
+      - name: Restore the calculators build cache
+        if: runner.os == 'Linux'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: packages/australian-tax-calculators
+          shared-key: tax-calculators-dev
+          save-if: false
       - name: Build the calculators executable
         shell: bash
         working-directory: packages/australian-tax-calculators
@@ -592,6 +611,12 @@ jobs:
       - name: Install the pinned toolchain
         working-directory: tools/ci-tools
         run: rustup toolchain install
+      - name: Restore the ci-tools build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: tools/ci-tools
+          shared-key: ci-tools
+          save-if: false
       - name: Build ci-tools
         working-directory: tools/ci-tools
         run: cargo build --locked --quiet
