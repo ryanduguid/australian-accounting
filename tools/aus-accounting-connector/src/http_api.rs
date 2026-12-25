@@ -6,7 +6,7 @@
 //! `/openai/tools.json`, `/api/<tool>`) for the 8 allowlisted hosted tools.
 //! Zero storage, zero logging, zero outbound fetch, and TFN validation is never exposed.
 
-use crate::{BODY_LIMIT, COMMIT, Headers, LOCAL, ORIGINS, Reply, SERVE_UNTIL};
+use crate::{BODY_LIMIT, COMMIT, Headers, ORIGINS, Reply, SERVE_UNTIL, expiry_message};
 use aus_accounting_mcp_core::contracts;
 use serde_json::{Map, Value, json};
 
@@ -129,16 +129,8 @@ pub fn respond_http(route: &HttpRoute, body: &[u8], today: &str) -> Reply {
 }
 
 fn call_api(tool: &str, arguments: &Value, today: &str) -> Reply {
-    if today >= SERVE_UNTIL {
-        return Reply::json(
-            503,
-            &json!({
-                "ok": false,
-                "error": format!(
-                    "This hosted connector release stopped answering tool calls on {SERVE_UNTIL}, when the tables it was built with could be out of date. Run the local Aus Accounting MCP server instead: {LOCAL}"
-                )
-            }),
-        );
+    if let Some(error) = expiry_message(tool, today) {
+        return Reply::json(503, &json!({"ok": false, "error": error}));
     }
     let reply = aus_accounting_mcp_core::call(tool, arguments);
     if reply["isError"] == true {
@@ -261,6 +253,7 @@ fn tool_path_item(name: &str, tool: &Value) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{GIC_UNTIL, LOCAL};
     use std::collections::HashMap;
 
     struct TestHeaders(HashMap<&'static str, String>);
@@ -548,5 +541,57 @@ mod tests {
                 .unwrap()
                 .contains("OUT_OF_COVERAGE")
         );
+    }
+
+    #[test]
+    fn gic_until_refuses_only_payday_deadline_with_503() -> Result<(), Box<dyn std::error::Error>> {
+        assert!(
+            GIC_UNTIL < SERVE_UNTIL,
+            "expected GIC_UNTIL ({GIC_UNTIL}) < SERVE_UNTIL ({SERVE_UNTIL})"
+        );
+        let before = jiff::civil::Date::strptime("%Y-%m-%d", GIC_UNTIL)?
+            .yesterday()?
+            .to_string();
+        let payday = admit_http(
+            "POST",
+            "/api/calc_payday_super_deadline",
+            &json_headers(&[]),
+        )
+        .map_err(|_| "admit payday failed")?;
+
+        assert_ne!(respond_http(&payday, br#"{}"#, &before).status, 503);
+
+        let refused = respond_http(&payday, br#"{}"#, GIC_UNTIL);
+        assert_eq!(refused.status, 503);
+        let body: Value = serde_json::from_str(refused.body.as_deref().ok_or("missing body")?)?;
+        assert_eq!(body["ok"], false);
+        let error = body["error"].as_str().ok_or("missing error")?;
+        assert!(
+            error.contains(&format!(
+                "stopped answering calc_payday_super_deadline on {GIC_UNTIL}"
+            )),
+            "{error}"
+        );
+        assert!(error.contains(LOCAL), "{error}");
+        assert!(error.contains("GIC rate table"), "{error}");
+
+        let empty = TestHeaders(HashMap::new());
+        let freshness = admit_http("GET", "/api/get_data_freshness", &empty)
+            .map_err(|_| "admit freshness failed")?;
+        assert_eq!(respond_http(&freshness, b"", GIC_UNTIL).status, 200);
+
+        let div7a = admit_http("POST", "/api/get_div7a_benchmark_rate", &json_headers(&[]))
+            .map_err(|_| "admit div7a failed")?;
+        assert_ne!(respond_http(&div7a, b"{}", GIC_UNTIL).status, 503);
+
+        let upcoming = admit_http("POST", "/api/upcoming_super_deadlines", &json_headers(&[]))
+            .map_err(|_| "admit upcoming failed")?;
+        let ok = respond_http(
+            &upcoming,
+            br#"{"as_of_date":"2026-07-01","frequency":"fortnightly","anchor_date":"2026-07-02","count":2}"#,
+            GIC_UNTIL,
+        );
+        assert_eq!(ok.status, 200);
+        Ok(())
     }
 }

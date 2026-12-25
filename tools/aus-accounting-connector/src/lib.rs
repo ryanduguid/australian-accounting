@@ -19,6 +19,8 @@ pub const RELEASE: &str = concat!("aus-accounting-connector/v", env!("CARGO_PKG_
 pub const COMMIT: &str = env!("CONNECTOR_COMMIT");
 /// The first day every tool call is refused (build.rs).
 pub const SERVE_UNTIL: &str = env!("CONNECTOR_SERVE_UNTIL");
+/// The first day `calc_payday_super_deadline` is refused (build.rs).
+pub const GIC_UNTIL: &str = env!("CONNECTOR_GIC_UNTIL");
 pub const MODERN: &str = "2026-07-28";
 const LEGACY: [&str; 2] = ["2025-11-25", "2025-06-18"];
 const VERSION_KEY: &str = "io.modelcontextprotocol/protocolVersion";
@@ -352,6 +354,22 @@ fn legacy(id: &Value, method: &str, params: &Value, header: Option<&str>, today:
     Reply::json(200, &json!({"jsonrpc":"2.0","id":id,"result":result}))
 }
 
+/// Refusal message when `today` (UTC, YYYY-MM-DD) has reached an expiry date
+/// covering `tool`.
+pub(crate) fn expiry_message(tool: &str, today: &str) -> Option<String> {
+    if today >= SERVE_UNTIL {
+        Some(format!(
+            "This hosted connector release stopped answering tool calls on {SERVE_UNTIL}, when the tables it was built with could be out of date. Run the local Aus Accounting MCP server instead: {LOCAL}"
+        ))
+    } else if tool == "calc_payday_super_deadline" && today >= GIC_UNTIL {
+        Some(format!(
+            "This hosted connector release stopped answering calc_payday_super_deadline on {GIC_UNTIL}, when the GIC rate table it was built with could be out of date. Run the local Aus Accounting MCP server instead: {LOCAL}"
+        ))
+    } else {
+        None
+    }
+}
+
 /// A `tools/call` result: the core's, inside `resultType` and `_meta` when `modern`.
 fn call(id: &Value, params: &Value, today: &str, modern: bool) -> Reply {
     let name = params["name"].as_str().unwrap_or_default();
@@ -361,10 +379,8 @@ fn call(id: &Value, params: &Value, today: &str, modern: bool) -> Reply {
         );
         return Reply::error(200, id, -32602, &message, None);
     }
-    let result = if today >= SERVE_UNTIL {
-        contracts::error(format!(
-            "This hosted connector release stopped answering tool calls on {SERVE_UNTIL}, when the tables it was built with could be out of date. Run the local Aus Accounting MCP server instead: {LOCAL}"
-        ))
+    let result = if let Some(message) = expiry_message(name, today) {
+        contracts::error(message)
     } else {
         let arguments = params.get("arguments").cloned().unwrap_or(json!({}));
         aus_accounting_mcp_core::call(name, &arguments)
@@ -462,7 +478,7 @@ mod tests {
 
     #[test]
     fn every_tool_call_is_refused_from_serve_until() {
-        let day = jiff::civil::Date::strptime("%Y-%m-%d", SERVE_UNTIL).unwrap();
+        let day = jiff::civil::Date::strptime("%Y-%m-%d", SERVE_UNTIL.min(GIC_UNTIL)).unwrap();
         let before = day.yesterday().unwrap().to_string();
         for tool in contracts::CATALOGUE["tools"].as_array().unwrap() {
             let name = tool["name"].as_str().unwrap();
@@ -486,6 +502,57 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn only_payday_deadline_is_refused_from_gic_until() -> Result<(), Box<dyn std::error::Error>> {
+        assert!(
+            GIC_UNTIL < SERVE_UNTIL,
+            "expected GIC_UNTIL ({GIC_UNTIL}) < SERVE_UNTIL ({SERVE_UNTIL})"
+        );
+        let before = jiff::civil::Date::strptime("%Y-%m-%d", GIC_UNTIL)?
+            .yesterday()?
+            .to_string();
+        let served = call_on(
+            &before,
+            "calc_payday_super_deadline",
+            "calc_payday_super_deadline",
+        );
+        let served_text = served["result"]["content"][0]["text"]
+            .as_str()
+            .ok_or("missing content text")?;
+        assert!(!served_text.contains("stopped answering"), "{served_text}");
+
+        let refused = call_on(
+            GIC_UNTIL,
+            "calc_payday_super_deadline",
+            "calc_payday_super_deadline",
+        );
+        assert_eq!(refused["result"]["isError"], true);
+        let refused_text = refused["result"]["content"][0]["text"]
+            .as_str()
+            .ok_or("missing refusal text")?;
+        assert!(
+            refused_text.contains(&format!(
+                "stopped answering calc_payday_super_deadline on {GIC_UNTIL}"
+            )),
+            "{refused_text}"
+        );
+        assert!(refused_text.contains(LOCAL), "{refused_text}");
+        assert!(refused_text.contains("GIC rate table"), "{refused_text}");
+
+        for name in [
+            "get_div7a_benchmark_rate",
+            "get_data_freshness",
+            "upcoming_super_deadlines",
+        ] {
+            let other = call_on(GIC_UNTIL, name, name);
+            let text = other["result"]["content"][0]["text"]
+                .as_str()
+                .ok_or("missing other content text")?;
+            assert!(!text.contains("stopped answering"), "{name}: {text}");
+        }
+        Ok(())
     }
 
     #[test]

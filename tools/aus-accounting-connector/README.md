@@ -84,11 +84,12 @@ receives.
 | Rate limiter unavailable | 503 |
 
 Each release refuses every tool call from its `serve_until` date, fixed by
-[`build.rs`](build.rs) as the earliest of the day before the next 1 July, the end
-of the GIC table's last quarter and the business-day calendar's
-`verified_until`. The release, its commit and that date are in the
-`x-connector-release` header of every reply; `serverInfo` gives the version and
-commit.
+[`build.rs`](build.rs) as the earliest of the day before the next 1 July and the
+business-day calendar's `verified_until`. It refuses
+`calc_payday_super_deadline` earlier, from the end of the GIC table's last
+quarter (`CONNECTOR_GIC_UNTIL`). The release, its commit and `serve_until` are
+in the `x-connector-release` header of every reply; `serverInfo` gives the
+version and commit.
 
 ## Deployment status
 
