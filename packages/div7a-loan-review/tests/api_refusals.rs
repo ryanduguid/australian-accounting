@@ -93,9 +93,7 @@ fn a_signalling_nan_term_is_refused_as_a_decimal_signal() {
 }
 
 #[test]
-fn a_balance_that_cannot_be_shown_in_cents_is_refused_as_a_decimal_signal() {
-    // A nil term is refused before the formula runs, yet the huge balance
-    // still cannot be written out in cents.
+fn a_balance_above_the_money_ceiling_is_refused() {
     let refused = refusal(
         "minimum-yearly-repayment",
         json!({ "facts": {
@@ -108,5 +106,95 @@ fn a_balance_that_cannot_be_shown_in_cents_is_refused_as_a_decimal_signal() {
                              "reasons": [], "caveats": [] },
         } }),
     );
-    assert!(refused.starts_with("decimal."), "{refused}");
+    assert!(
+        refused.contains("amounts cannot exceed 1000000000000.00 AUD"),
+        "{refused}"
+    );
+}
+
+#[test]
+fn gate_facts_validate_rate_term_and_coverage() {
+    let base = |override_key: &str, value: Value| {
+        let mut facts = json!({
+            "written_agreement": true,
+            "terms_in_place_before_lodgment_day": true,
+            "maximum_term_years": "7",
+            "secured_by_registered_mortgage_over_real_property": false,
+            "security_coverage_at_first_made": null,
+            "interest_rate_for_years_after_year_loan_made": "0.0877",
+            "year_loan_made": "2026-27",
+        });
+        facts[override_key] = value;
+        json!({ "facts": facts })
+    };
+    let ok = evaluate(
+        "complying-loan-gate",
+        &base(
+            "interest_rate_for_years_after_year_loan_made",
+            json!("0.0877"),
+        ),
+    )
+    .expect("valid gate facts");
+    assert_eq!(ok["verdict"], "COMPLYING");
+
+    for (key, value, needle) in [
+        (
+            "interest_rate_for_years_after_year_loan_made",
+            json!("7.5"),
+            "above 1",
+        ),
+        (
+            "interest_rate_for_years_after_year_loan_made",
+            json!("-0.01"),
+            "cannot be negative",
+        ),
+        (
+            "interest_rate_for_years_after_year_loan_made",
+            json!("NaN"),
+            "nan and infinity",
+        ),
+        ("maximum_term_years", json!("-1"), "cannot be negative"),
+        (
+            "security_coverage_at_first_made",
+            json!("-0.5"),
+            "cannot be negative",
+        ),
+    ] {
+        let err = refusal("complying-loan-gate", base(key, value));
+        assert!(err.contains(needle), "{key}: {err}");
+    }
+}
+
+#[test]
+fn myr_facts_validate_money_and_term_bounds() {
+    let base = |key: &str, value: Value| {
+        let mut facts = json!({
+            "year_of_income": "2026-27", "year_loan_made": "2023-24",
+            "amalgamated_loan_unpaid_at_end_of_previous_year": "100000.00",
+            "remaining_term_years": "5", "payments_applied_during_the_year": "100000.00",
+            "gate_result": { "verdict": "COMPLYING", "benchmark_year_used": "2023-24",
+                             "reasons": [], "caveats": [] },
+        });
+        facts[key] = value;
+        json!({ "facts": facts })
+    };
+    let bal = "amalgamated_loan_unpaid_at_end_of_previous_year";
+    let pay = "payments_applied_during_the_year";
+    assert_eq!(
+        evaluate("minimum-yearly-repayment", &base(bal, json!("100000.00"))).unwrap()["verdict"],
+        "MYR_MET"
+    );
+    for (key, value, needle) in [
+        (bal, json!("-100.00"), "negative amount"),
+        (pay, json!("-1.00"), "negative amount"),
+        (bal, json!("1000000000000.01"), "cannot exceed"),
+        (pay, json!("1000000000000.01"), "cannot exceed"),
+        (bal, json!("100.001"), "2 decimal places"),
+        (pay, json!("10.005"), "2 decimal places"),
+        ("remaining_term_years", json!("-1"), "cannot be negative"),
+        ("maximum_term_years", json!("-1"), "cannot be negative"),
+    ] {
+        let err = refusal("minimum-yearly-repayment", base(key, value));
+        assert!(err.contains(needle), "{key}: {err}");
+    }
 }

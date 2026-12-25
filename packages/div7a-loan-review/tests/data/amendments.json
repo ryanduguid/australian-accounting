@@ -2992,6 +2992,321 @@
      }
     }
    }
+  },
+  {
+   "change": "The complying-loan-gate and minimum-yearly-repayment JSON API facts path now validates monetary, rate and ratio fields with parse_money, parse_rate and parse_ratio, matching from_mapping and the command line. Negative or non-finite remaining_term_years values are refused as API errors rather than passing raw Decimal::parse into repayment_within.",
+   "cases": {
+    "433": {
+     "test": "test_a_negative_remaining_term_is_refused",
+     "was": {
+      "answer": "660c0668d19e260d"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "763": {
+     "test": "review",
+     "was": {
+      "answer": "67addc406a679fed"
+     },
+     "expected": {
+      "error": "remaining_term_years is 'Infinity'; nan and infinity compare false against every threshold in this engine and would silently produce a clean verdict"
+     },
+     "status_changes": true
+    },
+    "965": {
+     "test": "generated",
+     "was": {
+      "answer": "95852c220d7be081"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "975": {
+     "test": "generated",
+     "was": {
+      "answer": "ce95a8ba4e6b2221"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "976": {
+     "test": "generated",
+     "was": {
+      "answer": "bc4389e53354c719"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1006": {
+     "test": "generated",
+     "was": {
+      "answer": "03aa814636b8baf8"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1105": {
+     "test": "generated",
+     "was": {
+      "answer": "45c05ae1900485c0"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1135": {
+     "test": "generated",
+     "was": {
+      "answer": "a37931a2ec56cf78"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1176": {
+     "test": "generated",
+     "was": {
+      "answer": "55f33e84c0fcf7d0"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1186": {
+     "test": "generated",
+     "was": {
+      "answer": "44e0e011499649cf"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1285": {
+     "test": "generated",
+     "was": {
+      "answer": "f395aa7cfb6c705c"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1305": {
+     "test": "generated",
+     "was": {
+      "answer": "666118281f819df4"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1426": {
+     "test": "generated",
+     "was": {
+      "answer": "0a5a12ee85868e99"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1505": {
+     "test": "generated",
+     "was": {
+      "answer": "f685ab805f5e21b0"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1535": {
+     "test": "generated",
+     "was": {
+      "answer": "d3c2fb5b14eeca48"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1545": {
+     "test": "generated",
+     "was": {
+      "answer": "c2da01de58e89d00"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1546": {
+     "test": "generated",
+     "was": {
+      "answer": "449faa213f724097"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1556": {
+     "test": "generated",
+     "was": {
+      "answer": "80e6612c35dda6ab"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1586": {
+     "test": "generated",
+     "was": {
+      "answer": "295fbf470a0f8a4b"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1605": {
+     "test": "generated",
+     "was": {
+      "answer": "d1ca487755198105"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1635": {
+     "test": "generated",
+     "was": {
+      "answer": "98a4f24454f988c6"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1656": {
+     "test": "generated",
+     "was": {
+      "answer": "ec9d26fc53a04f60"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1796": {
+     "test": "generated",
+     "was": {
+      "answer": "274d3a1c2a531428"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "1925": {
+     "test": "generated",
+     "was": {
+      "answer": "e2bc017129fcc439"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "2165": {
+     "test": "generated",
+     "was": {
+      "answer": "0cc504e4d68c0ab0"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "2325": {
+     "test": "generated",
+     "was": {
+      "answer": "9315da5e997fbae7"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "2376": {
+     "test": "generated",
+     "was": {
+      "answer": "ce22ead51c36af28"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "2396": {
+     "test": "generated",
+     "was": {
+      "answer": "743525c7e06f7cba"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "2435": {
+     "test": "generated",
+     "was": {
+      "answer": "3d3dc5088839b894"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "2586": {
+     "test": "generated",
+     "was": {
+      "answer": "74738091d1b41460"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    },
+    "2806": {
+     "test": "generated",
+     "was": {
+      "answer": "a0beb95a01db75ce"
+     },
+     "expected": {
+      "error": "remaining_term_years is '-1'; a coverage ratio cannot be negative"
+     },
+     "status_changes": true
+    }
+   }
   }
  ]
 }

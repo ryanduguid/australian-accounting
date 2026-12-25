@@ -431,15 +431,19 @@ mod tests {
 
     #[test]
     fn the_formula_shows_the_principal_it_used() {
-        // 0.0151 at 8.77% over 5 years is 0.00386, so 0.00; the cents display
-        // 0.02 would give 0.01.
         let mut input = met();
         input["facts"]["amalgamated_loan_unpaid_at_end_of_previous_year"] = json!("0.0151");
         input["facts"]["payments_applied_during_the_year"] = json!("0");
+        assert!(
+            derive(&input)
+                .unwrap_err()
+                .contains("cannot have more than 2 decimal places")
+        );
+        input["facts"]["amalgamated_loan_unpaid_at_end_of_previous_year"] = json!("0.02");
         let d = derive(&input).unwrap();
         let working = d["steps"][6]["working"].as_str().unwrap();
-        assert!(working.contains("= (0.0151 x 0.0877) / "), "{working}");
-        assert_eq!(d["steps"][6]["value"], "0.00");
+        assert!(working.contains("= (0.02 x 0.0877) / "), "{working}");
+        assert_eq!(d["steps"][6]["value"], "0.01");
         let engine = api::evaluate("minimum-yearly-repayment", &input).unwrap();
         assert_eq!(d["result"], engine);
     }

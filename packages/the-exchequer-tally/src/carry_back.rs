@@ -7,7 +7,7 @@
 //! Amendment (Tax Reform No. 2) Act 2026 Sch 1 substituted for income years
 //! starting on or after 1 July 2026. Eligibility facts are stated, never judged.
 use crate::api::{array, decimal, number};
-use crate::company_tax::{amount, flag, floor, least, money, refuse};
+use crate::company_tax::{amount, flag, floor, least, money, optional_money, refuse};
 use crate::decimal::Decimal as D;
 use crate::engine::{Bre, Result, cents, d};
 use serde_json::{Value, json};
@@ -78,7 +78,7 @@ struct Earlier {
     nei: D,
     used: D,
 }
-fn earlier_years(lcb: &Value) -> Result<BTreeMap<i64, Earlier>> {
+fn earlier_years(lcb: &Value, nil_defaults: &mut Vec<String>) -> Result<BTreeMap<i64, Earlier>> {
     let mut years = BTreeMap::new();
     for e in array(lcb, "earlier_years")? {
         // Stated even when nil: a missing amount must not reuse liability an earlier
@@ -88,9 +88,15 @@ fn earlier_years(lcb: &Value) -> Result<BTreeMap<i64, Earlier>> {
                 return Err(format!("earlier_years.{key} is required, even when nil"));
             }
         }
+        let year = number(e, "year")?;
         let row = Earlier {
             liability: money(e, "income_tax_liability")?,
-            nei: money(e, "net_exempt_income")?,
+            nei: optional_money(
+                e,
+                "net_exempt_income",
+                &format!("earlier_years[{year}].net_exempt_income"),
+                nil_defaults,
+            )?,
             used: money(e, "liability_previously_used")?,
         };
         if row.used > row.liability {
@@ -98,7 +104,7 @@ fn earlier_years(lcb: &Value) -> Result<BTreeMap<i64, Earlier>> {
                 "earlier_years.liability_previously_used exceeds income_tax_liability".into(),
             );
         }
-        if years.insert(number(e, "year")?, row).is_some() {
+        if years.insert(year, row).is_some() {
             return Err("earlier_years lists a year twice".into());
         }
     }
@@ -242,8 +248,9 @@ fn components(
     pairs: &[Pair],
     losses: &BTreeMap<i64, (D, D, D)>,
     regime: Regime,
+    nil_defaults: &mut Vec<String>,
 ) -> Result<(D, Vec<Value>)> {
-    let earlier = earlier_years(lcb)?;
+    let earlier = earlier_years(lcb, nil_defaults)?;
     let mut targets: Vec<i64> = pairs.iter().map(|p| p.earlier).collect();
     targets.sort_unstable();
     targets.dedup();
@@ -275,7 +282,13 @@ fn setup(lcb: &Value, fy: i64) -> Result<(Regime, D)> {
     }
     Ok((regime, money(lcb, "franking_account_balance")?))
 }
-pub fn evaluate(v: &Value, fy: i64, rate: &D, tax_loss: &D) -> Result<Option<CarryBack>> {
+pub fn evaluate(
+    v: &Value,
+    fy: i64,
+    rate: &D,
+    tax_loss: &D,
+    nil_defaults: &mut Vec<String>,
+) -> Result<Option<CarryBack>> {
     let Some(lcb) = v.get("loss_carry_back").filter(|x| !x.is_null()) else {
         return Ok(None);
     };
@@ -293,7 +306,7 @@ pub fn evaluate(v: &Value, fy: i64, rate: &D, tax_loss: &D) -> Result<Option<Car
         ));
     }
     check_losses(&pairs, &losses, regime)?;
-    let (total, rows) = components(lcb, &pairs, &losses, regime)?;
+    let (total, rows) = components(lcb, &pairs, &losses, regime, nil_defaults)?;
     let offset = least(total.clone(), balance.clone());
     let from_current_year = pairs
         .iter()

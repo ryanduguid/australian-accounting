@@ -886,3 +886,69 @@ fn api_help_lists_the_new_commands() {
         assert!(solomons_sword::api::COMMANDS.contains(&c));
     }
 }
+
+#[test]
+fn partnership_handles_omitted_null_and_explicit_nil() {
+    for key in ["assessable_income", "deductions"] {
+        let mut v = json!({"financial_year": 2025, "assessable_income": "1000", "deductions": "0",
+            "partners": [partner("A", "50"), partner("B", "50")]});
+        v.as_object_mut().unwrap().remove(key);
+        assert!(
+            err("partnership-net-income", v).contains("is required, even when nil"),
+            "{key}"
+        );
+        let e = partnership_err(json!({ key: Value::Null }));
+        assert!(e.contains("is required, even when nil"), "{key}: {e}");
+    }
+    let omitted = partnership(json!({}));
+    let caveat = omitted["caveats"][0].as_str().expect("nil caveat");
+    for key in [
+        "excluded_deductions",
+        "exempt_income",
+        "non_assessable_non_exempt_income",
+    ] {
+        assert!(caveat.contains(key), "{key}: {caveat}");
+    }
+    let nulled = partnership(json!({"excluded_deductions": Value::Null}));
+    assert!(
+        nulled["caveats"][0]
+            .as_str()
+            .unwrap()
+            .contains("excluded_deductions")
+    );
+    let explicit = partnership(json!({
+        "assessable_income": "0.00",
+        "deductions": "0.00",
+        "excluded_deductions": "0.00",
+        "exempt_income": "0.00",
+        "non_assessable_non_exempt_income": "0.00",
+    }));
+    assert_eq!(explicit["caveats"], json!([]));
+}
+
+#[test]
+fn trustee_refuses_omitted_and_null_amounts() {
+    for key in ["net_income", "income_of_trust_estate"] {
+        let mut v = trust_base();
+        v.as_object_mut().unwrap().remove(key);
+        assert!(
+            err("trustee-assessment", v).contains("is required, even when nil"),
+            "{key}"
+        );
+        assert!(trust_err(json!({ key: Value::Null })).contains("is required, even when nil"));
+    }
+    let mut missing_ent = ben("A", "1", json!({}));
+    missing_ent.as_object_mut().unwrap().remove("entitlement");
+    assert!(
+        trust_err(json!({"beneficiaries": [missing_ent]})).contains("is required, even when nil")
+    );
+    assert!(
+        trust_err(json!({"beneficiaries": [ben("A", "1", json!({"entitlement": Value::Null}))]}))
+            .contains("is required, even when nil")
+    );
+    let r = trust(
+        json!({"net_income": "0.00", "income_of_trust_estate": "0.00",
+        "beneficiaries": [ben("A", "0.00", json!({}))]}),
+    );
+    assert_eq!(r["total_trustee_tax"], "0.00");
+}
