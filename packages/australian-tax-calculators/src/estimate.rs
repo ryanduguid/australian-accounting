@@ -1384,6 +1384,10 @@ fn pays_in_year(v: &Value, pay: &str, regular: &Value) -> Result<i64, Refusal> {
 /// exemption and declaration confirmation), study loan and pay date.
 fn bonus_input(v: &Value, pay: &str) -> Value {
     let mut input = part_input(v, BONUS, false);
+    if !input.is_object() {
+        // The part's own refusal says so.
+        return input;
+    }
     for key in BONUS_FROM_PAY {
         if let Some(value) = v[pay].get(key) {
             input[key] = value.clone();

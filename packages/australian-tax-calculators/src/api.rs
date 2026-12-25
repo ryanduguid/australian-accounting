@@ -2365,17 +2365,24 @@ const DERIVED: [&str; 114] = [
     "carer-payment",
 ];
 
+/// Refuse a field `command` does not take, `known` being those it does.
+#[cfg(feature = "full")]
+fn only(command: &str, v: &Value, known: &[&str]) -> Result<()> {
+    let mut keys = v.as_object().into_iter().flat_map(|o| o.keys());
+    match keys.find(|k| !known.contains(&k.as_str())) {
+        Some(key) => refusal(
+            "input.field_unknown",
+            format!("{key} is not an input of {command}"),
+        ),
+        None => Ok(()),
+    }
+}
+
 /// `derive`: `{"command", "input"}` gives the command's result with the step
 /// behind each amount. A refused input gives the command's own refusal.
 #[cfg(feature = "full")]
 fn derive(v: &Value) -> Result<Value> {
-    let mut keys = v.as_object().into_iter().flat_map(|o| o.keys());
-    if let Some(key) = keys.find(|k| !matches!(k.as_str(), "command" | "input")) {
-        return refusal(
-            "input.field_unknown",
-            format!("{key} is not an input of derive"),
-        );
-    }
+    only("derive", v, &["command", "input"])?;
     let Some(command) = v.get("command") else {
         return refusal("input.missing_field", "command is required");
     };
@@ -2765,7 +2772,10 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
     }
     int_limit(v)?;
     match command {
-        "worksheet-catalogue" => return Ok(engine::worksheet_catalogue()),
+        "worksheet-catalogue" => {
+            only(command, v, &[])?;
+            return Ok(engine::worksheet_catalogue());
+        }
         "derive" => return derive(v),
         "personal-tax-estimate" => return crate::estimate::compose(v),
         "contribution-caps" if CARRY_FORWARD_INPUTS.iter().any(|k| v.get(k).is_some()) => {
@@ -2775,6 +2785,7 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
         "charity-check" => return crate::charity::check(v),
         "fbt-return" => return crate::fbt_return::compose(v),
         "periods" => {
+            only(command, v, &["kind"])?;
             let kind = match v.get("kind") {
                 None => return refusal("input.missing_field", "kind is required"),
                 Some(Value::String(kind)) => kind.as_str(),
