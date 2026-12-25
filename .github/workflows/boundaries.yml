@@ -96,6 +96,12 @@ jobs:
       - run: uv run --locked --group dev pyright  # NOSONAR: unprivileged job; uv installs the hash-locked set
       # The MCP application's suite, which pytest runs below, runs the calculators
       # executable from PATH, as ci.yml's test job does.
+      - name: Restore the calculators build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: packages/australian-tax-calculators
+          shared-key: tax-calculators-dev
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build the calculators executable
         working-directory: packages/australian-tax-calculators
         env:
@@ -122,6 +128,12 @@ jobs:
           persist-credentials: false
       - name: Install pinned toolchain
         run: rustup toolchain install 1.99 --profile minimal --component rustfmt,clippy
+      - name: Restore the fixture-screen build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: tools/fixture-screen
+          shared-key: fixture-screen
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked --release
@@ -143,6 +155,12 @@ jobs:
           persist-credentials: false
       - name: Install pinned toolchain
         run: rustup toolchain install 1.99 --profile minimal --component rustfmt,clippy,llvm-tools
+      - name: Restore the ci-tools coverage build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: tools/ci-tools
+          shared-key: ci-tools-cov
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         id: install-cargo-llvm-cov
         continue-on-error: true

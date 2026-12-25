@@ -98,7 +98,7 @@ fn cargo_ci_security_and_publisher_boundary() {
     }
     assert!(!text.contains("contents: write"));
     assert!(!text.contains("id-token: write"));
-    assert!(workflow("codeql.yml").contains("language: rust"));
+    assert!(workflow("codeql.yml").contains(r#""language":"rust""#));
     let engines = rust_engines();
     assert_eq!(engines.len(), 8, "{engines:?}");
     for name in engines {

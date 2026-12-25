@@ -39,6 +39,12 @@ jobs:
       - name: Install the pinned toolchain
         working-directory: tools/ci-tools
         run: rustup toolchain install
+      - name: Restore the ci-tools build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: tools/ci-tools
+          shared-key: ci-tools
+          save-if: false
       - name: Build ci-tools
         working-directory: tools/ci-tools
         run: cargo build --locked --quiet
@@ -173,6 +179,12 @@ jobs:
       - name: Install the pinned toolchain
         working-directory: tools/ci-tools
         run: rustup toolchain install
+      - name: Restore the ci-tools build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: tools/ci-tools
+          shared-key: ci-tools
+          save-if: false
       - name: Build ci-tools
         working-directory: tools/ci-tools
         run: cargo build --locked --quiet
