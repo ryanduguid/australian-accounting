@@ -577,7 +577,8 @@ jobs:
           flags: ${{ matrix.tool }}
 
   # codecov.yml sets manual_trigger, so Codecov posts its statuses only when
-  # told, here, once every upload of this run has finished or been skipped.
+  # told, here, once every upload of this run and every sibling uploading
+  # workflow for the same commit and event have finished.
   codecov-notify:
     name: send Codecov statuses after the uploads
     needs: [packages, codecov, codecov-rust, codecov-tools]
@@ -585,14 +586,67 @@ jobs:
       !cancelled()
       && (github.event_name == 'push' || github.event_name == 'pull_request')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     permissions:
+      actions: read
       contents: read
       id-token: write # Authenticate with OIDC; no stored token.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Wait for sibling uploading workflows to complete
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          # GitHub records pull_request workflow runs under the PR head SHA, not the merge commit github.sha.
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          deadline=$((SECONDS + 1800))
+          api_failures=0
+          while true; do
+            if ! runs="$(gh api --paginate --slurp \
+              "repos/${REPO}/actions/runs?head_sha=${HEAD_SHA}&event=${EVENT}&per_page=100")"; then
+              api_failures=$((api_failures + 1))
+              if [ "$api_failures" -ge 3 ] || [ "$SECONDS" -ge "$deadline" ]; then
+                echo "Failed to query workflow runs for ${HEAD_SHA} (${EVENT})." >&2
+                exit 1
+              fi
+              sleep 10
+              continue
+            fi
+            api_failures=0
+            pending="$(jq -r --arg event "$EVENT" '
+              [.[].workflow_runs[]] as $runs
+              | [
+                  {path: ".github/workflows/boundaries.yml", required: true},
+                  {path: ".github/workflows/ci-lodgeit-adapter.yml", required: true},
+                  {path: ".github/workflows/calculators-npm.yml", required: ($event == "pull_request")}
+                ][]
+              | .path as $p
+              | ([$runs[] | select(.path == $p)]) as $found
+              | if ($found | length) == 0 then
+                  if .required then "\($p) (not started)" else empty end
+                elif ([$found[] | select(.status != "completed")] | length) > 0 then
+                  "\($p) (running)"
+                else
+                  empty
+                end
+            ' <<<"$runs")"
+            if [ -z "$pending" ]; then
+              echo "All sibling uploading workflows for ${HEAD_SHA} (${EVENT}) have completed."
+              break
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "Timed out waiting for sibling uploading workflows:" >&2
+              echo "$pending" >&2
+              exit 1
+            fi
+            echo "Waiting for: $(tr '\n' ' ' <<<"$pending")"
+            sleep 10
+          done
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           use_oidc: true
