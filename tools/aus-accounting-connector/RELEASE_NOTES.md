@@ -1,3 +1,28 @@
+# v0.4.0
+
+Upgrades the linked core to `aus-accounting-mcp-core` `1.0.1` and
+`australian-tax-calculators/v2.3.7`, and scopes the General Interest Charge (GIC) table
+end date (`2027-03-31`) to `calc_payday_super_deadline` instead of stopping all 8 hosted
+tools. The tools and 159 served worksheet kinds are unchanged from `0.3.0`.
+
+- **Unknown inputs refused.** Every worksheet in `calculate_tax_worksheet` now refuses
+  an unknown input field instead of ignoring it and returning a figure (including a
+  missing `s` in `july_2026_transitional_contributions` on `contribution_caps`, which
+  previously returned an excess instead of refusing).
+- **Scoped GIC expiry.** From `2027-03-31` UTC inclusive (whilst before
+  `serve_until=2027-06-30`), only `calc_payday_super_deadline` refuses with a message
+  naming the GIC end date and pointing to the local server. The other 7 tools keep
+  answering until `2027-06-30` UTC inclusive (`serve_until=2027-06-30`), whilst the 3
+  interest-bearing worksheet kinds (`ato_interest_penalties`, `transfer_balance` and
+  `excess_contributions`) still fail closed against their own compiled-in table and
+  `get_data_freshness` reports `OUTSIDE_RECORDED_PERIOD` past `2027-03-31`.
+- **Other `2.3.7` fixes.** Removes `-0.00` output in `chattel_mortgage_schedule`, warns
+  when `contribution_caps` omits `july_2026_transitional_contributions` on a 2026-27
+  concessional excess, and fixes 5 extreme-date crashes near 1900 and 2100.
+
+The [calculators changelog](https://github.com/ryanduguid/australian-accounting/blob/australian-tax-calculators/v2.3.7/packages/australian-tax-calculators/CHANGELOG.md)
+lists every worksheet change.
+
 # v0.3.0
 
 Upgrades the linked worksheet engine from `australian-tax-calculators/v2.1.1` to
