@@ -142,6 +142,20 @@ pub(crate) fn failed<E: Display>(what: &str) -> impl FnOnce(E) -> Stop + '_ {
     move |error| Stop::Failed(format!("{what}: {error}"))
 }
 
+/// True for a top-level `.github/workflows/release-*.yml` caller workflow.
+///
+/// `boundaries.yml` runs `ci-tools` unconditionally and tests every release
+/// caller, whilst engine crates, `lodgeit-calculator-adapter` and Python
+/// packages do not read release workflows. `aus-accounting-mcp` still runs
+/// because its Python tests inspect every workflow for the PyPI publisher.
+pub fn is_release_workflow(path: &str) -> bool {
+    clean(path)
+        && path
+            .strip_prefix(".github/workflows/release-")
+            .and_then(|rest| rest.strip_suffix(".yml"))
+            .is_some_and(|stem| !stem.is_empty() && !stem.contains('/'))
+}
+
 /// True when `path` governs every engine rather than one of them.
 pub fn is_shared(path: &str) -> bool {
     SHARED_PATHS.contains(&path) || path.starts_with(SHARED_PREFIX)
@@ -174,9 +188,9 @@ pub fn parse_changed_paths(raw: &[u8]) -> Vec<String> {
 pub fn should_run(package: &str, changed_paths: &[String]) -> bool {
     let prefix = format!("{PACKAGE_ROOT}{package}/");
     changed_paths.is_empty()
-        || changed_paths
-            .iter()
-            .any(|path| is_shared(path) || path.starts_with(&prefix))
+        || changed_paths.iter().any(|path| {
+            (is_shared(path) && !is_release_workflow(path)) || path.starts_with(&prefix)
+        })
 }
 
 /// The static `version` in the package's `[project]` table, or its
