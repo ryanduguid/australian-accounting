@@ -6,6 +6,50 @@
 use super::{Issue, issue, python};
 use div7a_loan_review::raw::Raw;
 use serde_json::Value;
+use std::collections::HashMap;
+use std::sync::{LazyLock, Mutex};
+
+fn matches_pattern(pattern: &str, text: &str) -> bool {
+    let bytes = text.as_bytes();
+    match pattern {
+        "^[0-9]{4}-[0-9]{2}$" => {
+            bytes.len() == 7
+                && bytes[4] == b'-'
+                && bytes[..4].iter().chain(&bytes[5..]).all(u8::is_ascii_digit)
+        }
+        "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" => {
+            bytes.len() == 10
+                && bytes[4] == b'-'
+                && bytes[7] == b'-'
+                && bytes[..4]
+                    .iter()
+                    .chain(&bytes[5..7])
+                    .chain(&bytes[8..])
+                    .all(u8::is_ascii_digit)
+        }
+        "^[a-z][a-z0-9_]*$" => {
+            bytes.first().is_some_and(u8::is_ascii_lowercase)
+                && bytes[1..]
+                    .iter()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'_')
+        }
+        _ => {
+            static CACHE: LazyLock<Mutex<HashMap<String, regex::Regex>>> =
+                LazyLock::new(|| Mutex::new(HashMap::new()));
+            if let Some(regex) = CACHE.lock().expect("pattern cache").get(pattern) {
+                return regex.is_match(text);
+            }
+            let regex = regex::Regex::new(pattern).expect("embedded pattern");
+            let matched = regex.is_match(text);
+            CACHE
+                .lock()
+                .expect("pattern cache")
+                .entry(pattern.to_owned())
+                .or_insert(regex);
+            matched
+        }
+    }
+}
 
 fn integer(value: &Value) -> Option<String> {
     match Raw::from_value(value) {
@@ -125,9 +169,7 @@ fn string_problem(rule: &Value, text: &str) -> Option<(&'static str, String)> {
         return Some(("string_too_long", message));
     }
     if let Some(pattern) = rule["pattern"].as_str()
-        && !regex::Regex::new(pattern)
-            .expect("embedded pattern")
-            .is_match(text)
+        && !matches_pattern(pattern, text)
     {
         let message = format!("String should match pattern '{pattern}'");
         return Some(("string_pattern_mismatch", message));
@@ -316,5 +358,23 @@ mod tests {
         super::literal(&lit_rule, &json!(1), "l", &mut errors);
         assert_eq!(errors.len(), 1);
         assert_eq!(errors[0].code, "literal_error");
+    }
+
+    #[test]
+    fn pattern_fast_paths_and_regex_cache_match_regex_semantics() {
+        for (pattern, ok, bad) in [
+            ("^[0-9]{4}-[0-9]{2}$", "2026-07", "2026-07\n"),
+            ("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "2026-07-01", "2026/07/01"),
+            ("^[a-z][a-z0-9_]*$", "tax_26", "Tax_26"),
+            ("^[A-Z]{2}$", "AU", "au"),
+        ] {
+            assert!(super::matches_pattern(pattern, ok), "{pattern}: {ok}");
+            assert!(
+                super::matches_pattern(pattern, ok),
+                "{pattern} cached: {ok}"
+            );
+            assert!(!super::matches_pattern(pattern, bad), "{pattern}: {bad}");
+        }
+        assert!(!super::matches_pattern("^[a-z][a-z0-9_]*$", ""));
     }
 }

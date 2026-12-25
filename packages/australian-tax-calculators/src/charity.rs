@@ -13,6 +13,7 @@ use crate::dates;
 use crate::dgr::abn_digits;
 use crate::engine;
 use serde_json::{Value, json};
+use std::borrow::Cow;
 use std::sync::OnceLock;
 
 const COMMAND: &str = "charity-check";
@@ -66,35 +67,103 @@ const WARNINGS: [&str; 2] = [
 pub(crate) struct Register {
     header: Value,
     snapshot_date: String,
-    entries: Vec<(String, String, Option<String>, Vec<usize>)>,
+    text: Cow<'static, str>,
+    rows: Vec<u32>,
+}
+
+type CharityRow = (String, String, Option<String>, Vec<usize>);
+
+impl Register {
+    fn len(&self) -> usize {
+        self.rows.len()
+    }
+
+    fn find_abn(&self, abn: &str) -> Option<CharityRow> {
+        let bytes = self.text.as_bytes();
+        let at = self
+            .rows
+            .binary_search_by(|&start| {
+                let start = start as usize;
+                bytes[start + 2..start + 13].cmp(abn.as_bytes())
+            })
+            .ok()?;
+        let line = row_at(&self.text, self.rows[at]);
+        Some(serde_json::from_str(line).expect("a register row"))
+    }
 }
 
 fn register() -> &'static Register {
     static REGISTER: OnceLock<Register> = OnceLock::new();
-    REGISTER.get_or_init(|| parse_register(include_str!("../data/acnc-register.jsonl")))
+    REGISTER.get_or_init(|| load_bundled(include_str!("../data/acnc-register.jsonl")))
+}
+
+fn row_offsets(text: &str) -> (&str, Vec<u32>) {
+    let mut lines = text.lines();
+    let header_line = lines.next().expect("a header");
+    let base = text.as_ptr() as usize;
+    let rows = lines
+        .map(|line| u32::try_from(line.as_ptr() as usize - base).expect("register fits in u32"))
+        .collect();
+    (header_line, rows)
+}
+
+fn row_at(text: &str, start: u32) -> &str {
+    let rest = &text[start as usize..];
+    let end = rest.find('\n').unwrap_or(rest.len());
+    rest[..end].trim_end_matches('\r')
+}
+
+fn parse_header(header_line: &str) -> (Value, String) {
+    let header: Value = serde_json::from_str(header_line).expect("JSON header");
+    let snapshot_date = header["snapshot_date"]
+        .as_str()
+        .expect("a snapshot date")
+        .to_string();
+    assert!(
+        dates::parse(&snapshot_date).is_some(),
+        "a YYYY-MM-DD snapshot date"
+    );
+    (header, snapshot_date)
+}
+
+/// Indexes the bundled register without parsing every row; `src/charity/tests.rs`
+/// validates the entire file via `parse_register`.
+fn load_bundled(text: &'static str) -> Register {
+    let (header_line, rows) = row_offsets(text);
+    let (header, snapshot_date) = parse_header(header_line);
+    Register {
+        header,
+        snapshot_date,
+        text: Cow::Borrowed(text),
+        rows,
+    }
 }
 
 /// The register from its JSONL text; panics on a malformed file, which the
 /// tests read in full.
+#[cfg(test)]
 pub(crate) fn parse_register(text: &str) -> Register {
-    let mut lines = text.lines();
-    let header: Value = serde_json::from_str(lines.next().expect("a header")).expect("JSON header");
-    let snapshot_date = header["snapshot_date"].as_str().expect("a snapshot date");
-    assert!(
-        dates::parse(snapshot_date).is_some(),
-        "a YYYY-MM-DD snapshot date"
-    );
-    let mut entries: Vec<(String, String, Option<String>, Vec<usize>)> = Vec::new();
-    for line in lines {
-        let row: (String, String, Option<String>, Vec<usize>) =
-            serde_json::from_str(line).expect("a register row");
+    let (header_line, rows) = row_offsets(text);
+    let (header, snapshot_date) = parse_header(header_line);
+    let mut prev_abn: Option<String> = None;
+    for &start in &rows {
+        let line = row_at(text, start);
+        let row: CharityRow = serde_json::from_str(line).expect("a register row");
+        let raw = line.as_bytes();
+        assert!(
+            raw.len() >= 14
+                && &raw[..2] == b"[\""
+                && raw[13] == b'"'
+                && &raw[2..13] == row.0.as_bytes(),
+            "register row must start with compact [\"<11-digit ABN>\""
+        );
         assert!(
             abn_digits(&row.0).as_deref() == Some(row.0.as_str()),
             "{}: an ABN",
             row.0
         );
         assert!(
-            entries.last().is_none_or(|e| e.0 < row.0),
+            prev_abn.as_deref().is_none_or(|p| p < row.0.as_str()),
             "{}: sorted",
             row.0
         );
@@ -109,17 +178,18 @@ pub(crate) fn parse_register(text: &str) -> Register {
             row.0
         );
         assert!(row.3.is_sorted(), "{}: subtype order", row.0);
-        entries.push(row);
+        prev_abn = Some(row.0);
     }
     assert_eq!(
         header["charities"].as_u64(),
-        Some(entries.len() as u64),
+        Some(rows.len() as u64),
         "charity count"
     );
     Register {
-        snapshot_date: snapshot_date.to_string(),
+        snapshot_date,
         header,
-        entries,
+        text: Cow::Owned(text.to_owned()),
+        rows,
     }
 }
 
@@ -225,18 +295,17 @@ fn lookup(register: &Register, at: usize, abn: &str, old: Option<(i64, &str)>) -
         }
     };
     let spaced = format!("{} {} {} {}", &abn[..2], &abn[2..5], &abn[5..8], &abn[8..]);
-    let mut out = match register.entries.binary_search_by(|e| e.0.as_str().cmp(abn)) {
-        Ok(found) => {
-            let (_, name, registered, items) = &register.entries[found];
+    let mut out = match register.find_abn(abn) {
+        Some((_, name, registered, items)) => {
             json!({
                 "on_register_snapshot": true,
                 "finding": format!("ABN {spaced} ({name}) {verb} on the ACNC register in the data of {when}.{now}"),
                 "legal_name": name,
                 "registration_date": registered,
-                "subtypes": subtypes(items),
+                "subtypes": subtypes(&items),
             })
         }
-        Err(_) => json!({
+        None => json!({
             "on_register_snapshot": false,
             "finding": format!("ABN {spaced} {verb} not on the ACNC register in the data of {when}. That does not establish that the entity is not a registered charity{absent}"),
         }),
@@ -289,7 +358,7 @@ pub(crate) fn check_with(register: &Register, v: &Value) -> Result<Value, Refusa
             "snapshot_date": snapshot,
             "answers_until": stale_after(register),
             "csv_sha256": header["csv_sha256"],
-            "charities": register.entries.len(),
+            "charities": register.len(),
             "licence": header["licence"],
             "licence_url": LICENCE_URL,
             "copyright": header["copyright"],

@@ -244,3 +244,19 @@ fn the_notice_and_evidence_name_the_committed_copy() {
         assert!(evidence.contains(text(field)), "{field}: {}", text(field));
     }
 }
+
+#[test]
+fn bundled_register_passes_full_validation_and_matches_lazy_index() {
+    let full = parse_register(include_str!("../../data/acnc-register.jsonl"));
+    let bundled = register();
+    assert_eq!(bundled.len(), full.len());
+    assert_eq!(bundled.snapshot_date, full.snapshot_date);
+    let input = json!({
+        "abns": ["11000047950", "42000000003"],
+        "as_at": bundled.snapshot_date,
+    });
+    assert_eq!(
+        check_with(bundled, &input).unwrap(),
+        check_with(&full, &input).unwrap()
+    );
+}

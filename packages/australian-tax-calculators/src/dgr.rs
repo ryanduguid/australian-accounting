@@ -253,13 +253,10 @@ fn by_abn(
     donation: &Donation,
 ) -> Result<Map<String, Value>, Refusal> {
     let data_date = &register.data_date;
-    let found = register
-        .entries
-        .binary_search_by(|e| e.abn.as_str().cmp(abn));
-    let Ok(at) = found else {
+    let Some(entry) = register.find_abn(abn) else {
         return not_in_data(abn, data_date, donation);
     };
-    let entry = &register.entries[at];
+    let entry = &entry;
     let mut out = Map::new();
     out.insert("abn".into(), json!(abn));
     let (status, reading) = on_date(entry, donation.date.as_deref(), data_date);
@@ -340,11 +337,12 @@ fn by_name(
     name: &str,
     donation: &Donation,
 ) -> Result<Map<String, Value>, Refusal> {
+    let word_index = register.words();
     let mut words = name_words(name);
-    words.sort_by_key(|w| register.words.get(w).map_or(0, Vec::len));
-    let mut hits: Vec<(usize, usize)> = register.words.get(&words[0]).cloned().unwrap_or_default();
+    words.sort_by_key(|w| word_index.get(w).map_or(0, Vec::len));
+    let mut hits: Vec<(usize, usize)> = word_index.get(&words[0]).cloned().unwrap_or_default();
     for word in &words[1..] {
-        let postings = register.words.get(word).map_or(&[][..], Vec::as_slice);
+        let postings = word_index.get(word).map_or(&[][..], Vec::as_slice);
         hits.retain(|hit| postings.binary_search(hit).is_ok());
     }
     hits.dedup_by_key(|(entry, _)| *entry);
@@ -352,12 +350,12 @@ fn by_name(
         .iter()
         .take(MAX_CANDIDATES)
         .map(|&(at, name_at)| {
-            let entry = &register.entries[at];
+            let entry = register.entry(at);
             json!({
                 "status": "unconfirmed",
                 "matched_name": entry.names[name_at],
-                "entity": entity(entry),
-                "dgr_entries": dgr_entries(entry),
+                "entity": entity(&entry),
+                "dgr_entries": dgr_entries(&entry),
             })
         })
         .collect();
@@ -455,7 +453,7 @@ fn envelope(register: &Register, results: Vec<Value>) -> Value {
             "data_date": register.data_date,
             "licence": "Creative Commons Attribution 3.0 Australia",
             "attribution": "Contains deductible gift recipient entries from the ABN Bulk Extract, Australian Business Register, licensed under CC BY 3.0 AU.",
-            "abns_with_dgr_entries": register.entries.len(),
+            "abns_with_dgr_entries": register.len(),
         },
         "donations": results,
         "scope": SCOPE,

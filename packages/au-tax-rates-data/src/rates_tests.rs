@@ -2576,3 +2576,26 @@ fn scalar_quote_pattern_fail_closed_boundaries() {
         Some(r"Note:(?: (foo))?")
     ));
 }
+
+#[test]
+fn pattern_search_single_pass_handles_non_ascii_surrogates_and_caching() {
+    let pat = compile(&Json::str(r"(\u2013)(\w+)(?: (opt))?$")).unwrap();
+    let pat_cached = compile(&Json::str(r"(\u2013)(\w+)(?: (opt))?$")).unwrap();
+    assert_eq!(pat.groups, pat_cached.groups);
+    assert!(compile(&Json::str("(")).is_err());
+
+    let mut subject = s("a\u{2013}end");
+    subject.insert(0, 0xD800);
+    let found = pat_cached.search(&subject).unwrap();
+    assert_eq!(found.span(0), Some((2, 6)));
+    assert_eq!(found.span(1), Some((2, 3)));
+    assert_eq!(found.span(2), Some((3, 6)));
+    assert_eq!(found.span(3), None);
+
+    let early = pat.search(&s("a\u{2013}end")).unwrap();
+    assert_eq!(early.span(2), Some((2, 5)));
+
+    let mid = compile(&Json::str("(\u{2013})(\\w+)")).unwrap();
+    let mid_found = mid.search(&s("a\u{2013}end trailing")).unwrap();
+    assert_eq!(mid_found.span(2), Some((2, 5)));
+}

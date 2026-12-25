@@ -20,11 +20,13 @@
 //! `RATES_TODAY` the local date, `RATES_ATO_TABLES` a folder of
 //! `<table>.json` bodies (with optional `<table>.status` and `<table>.error`)
 //! the ATO's server, and `RATES_NO_SLEEP` the 2-second pause between pages.
+use std::cell::RefCell;
 use std::cmp::Ordering;
+use std::collections::HashMap;
 use std::ffi::OsString;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
+use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use num_bigint::BigInt;
@@ -152,6 +154,7 @@ const ATO_TABLE_FIGURES: [(&str, &str, (&str, &str), Reader); 7] = [
     ),
 ];
 
+#[derive(Clone)]
 struct Pattern {
     regex: Regex,
     groups: usize,
@@ -167,6 +170,52 @@ impl Match {
     }
 }
 
+/// Converts capture byte spans into code-point spans in one forward pass over `s`.
+fn char_spans(
+    s: &str,
+    caps: &regex::Captures<'_>,
+    groups: usize,
+    ascii: bool,
+) -> Vec<Option<(usize, usize)>> {
+    if ascii {
+        return (0..=groups)
+            .map(|i| caps.get(i).map(|m| (m.start(), m.end())))
+            .collect();
+    }
+    let mut raw = Vec::with_capacity(groups + 1);
+    let mut offsets = Vec::with_capacity((groups + 1) * 2);
+    for i in 0..=groups {
+        let span = caps.get(i).map(|m| (m.start(), m.end()));
+        if let Some((start, end)) = span {
+            offsets.push(start);
+            offsets.push(end);
+        }
+        raw.push(span);
+    }
+    offsets.sort_unstable();
+    offsets.dedup();
+    let mut mapped = Vec::with_capacity(offsets.len());
+    let mut next = 0;
+    let mut char_idx = 0;
+    for (byte_idx, _) in s.char_indices() {
+        if next < offsets.len() && offsets[next] == byte_idx {
+            mapped.push(char_idx);
+            next += 1;
+        }
+        if next == offsets.len() {
+            break;
+        }
+        char_idx += 1;
+    }
+    if next < offsets.len() {
+        mapped.push(char_idx);
+    }
+    let char_at = |byte: usize| mapped[offsets.binary_search(&byte).unwrap()];
+    raw.into_iter()
+        .map(|span| span.map(|(start, end)| (char_at(start), char_at(end))))
+        .collect()
+}
+
 impl Pattern {
     fn new(pattern: &str) -> Result<Self, regex::Error> {
         let regex = Regex::new(pattern)?;
@@ -176,21 +225,30 @@ impl Pattern {
 
     /// Searches `text` and returns capture spans as code-point indices into `text`.
     /// Any lone surrogate (`U+D800..=U+DFFF`) in `text` is replaced with `U+FFFD`
-    /// (`'\u{FFFD}'`) so `s` keeps a 1-to-1 code-point index mapping for `regex::Regex`;
+    /// (`'\u{FFFD}'`) so `buf` keeps a 1-to-1 code-point index mapping for `regex::Regex`;
     /// raw surrogates in a subject therefore never match directly.
     fn search(&self, text: &[u32]) -> Option<Match> {
-        let s: String = text
-            .iter()
-            .map(|&cp| char::from_u32(cp).unwrap_or('\u{FFFD}'))
-            .collect();
-        let caps = self.regex.captures(&s)?;
-        let spans = (0..=self.groups)
-            .map(|i| {
-                caps.get(i)
-                    .map(|m| (s[..m.start()].chars().count(), s[..m.end()].chars().count()))
+        thread_local! {
+            static SEARCH_BUF: RefCell<String> = const { RefCell::new(String::new()) };
+        }
+        SEARCH_BUF.with(|cell| {
+            let mut buf = cell.borrow_mut();
+            buf.clear();
+            buf.reserve(text.len());
+            let mut ascii = true;
+            for &cp in text {
+                if cp < 0x80 {
+                    buf.push(cp as u8 as char);
+                } else {
+                    ascii = false;
+                    buf.push(char::from_u32(cp).unwrap_or('\u{FFFD}'));
+                }
+            }
+            let caps = self.regex.captures(&buf)?;
+            Some(Match {
+                spans: char_spans(&buf, &caps, self.groups, ascii),
             })
-            .collect();
-        Some(Match { spans })
+        })
     }
 }
 
@@ -1912,7 +1970,16 @@ fn compile(pattern: &Json) -> R<Pattern> {
         .map(char::from_u32)
         .collect::<Option<String>>()
         .ok_or_else(|| Exc::msg("re.PatternError", "lone surrogate in pattern"))?;
-    Pattern::new(&text).map_err(|e| Exc::new("re.PatternError", pts(&e.to_string())))
+    static PATTERN_CACHE: LazyLock<Mutex<HashMap<String, Pattern>>> =
+        LazyLock::new(|| Mutex::new(HashMap::new()));
+    let mut cache = PATTERN_CACHE.lock().expect("pattern cache");
+    if let Some(cached) = cache.get(&text) {
+        return Ok(cached.clone());
+    }
+    let compiled =
+        Pattern::new(&text).map_err(|e| Exc::new("re.PatternError", pts(&e.to_string())))?;
+    cache.insert(text, compiled.clone());
+    Ok(compiled)
 }
 
 /// What `parse_text` found: an ISO date for a date, else a number.

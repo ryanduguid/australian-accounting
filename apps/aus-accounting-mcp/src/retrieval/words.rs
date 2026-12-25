@@ -7,6 +7,17 @@
 //! word, and a plain question's stop words dropped.
 use super::POLICY;
 use payday_super_checker::pyre::{is_digit, is_space, is_word};
+use std::collections::HashSet;
+use std::sync::LazyLock;
+
+static MODALS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
+    POLICY["corpus"]["MODALS"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|w| w.as_str().unwrap())
+        .collect()
+});
 
 fn listed(name: &str, word: &str) -> bool {
     POLICY["corpus"][name]
@@ -21,7 +32,7 @@ pub(super) fn is_stop(word: &str) -> bool {
 }
 
 pub(super) fn is_modal(word: &str) -> bool {
-    listed("MODALS", word)
+    MODALS.contains(word)
 }
 
 /// The distinct words of terms: a modal and the "not" after it are one word, as
@@ -71,53 +82,62 @@ pub(super) fn has_digit(term: &str) -> bool {
     term.chars().any(|c| is_digit(c as u32))
 }
 
-fn word_char(text: &[char], at: usize) -> bool {
-    text.get(at).is_some_and(|c| is_word(*c as u32))
+fn word_before(text: &str, at: usize) -> bool {
+    text[..at]
+        .chars()
+        .next_back()
+        .is_some_and(|c| is_word(c as u32))
 }
 
-/// Whether `word` sits at `at` with a word boundary before it.
-fn starts(text: &[char], at: usize, word: &str) -> bool {
-    (at == 0 || !word_char(text, at - 1)) && starts_unbounded(text, at, word)
+fn word_after(text: &str, at: usize) -> bool {
+    text[at..].chars().next().is_some_and(|c| is_word(c as u32))
 }
 
-/// `\s+not\b` at `at`: the end of the match, if any.
-fn then_not(text: &[char], at: usize) -> Option<usize> {
-    let mut next = at;
-    while text.get(next).is_some_and(|c| is_space(*c as u32)) {
-        next += 1;
+/// `\s+not\b` immediately at byte offset `at`.
+fn then_not(text: &str, at: usize) -> bool {
+    let trimmed = text[at..].trim_start_matches(|c: char| is_space(c as u32));
+    trimmed.len() < text.len() - at
+        && trimmed
+            .strip_prefix("not")
+            .is_some_and(|rest| !word_after(rest, 0))
+}
+
+/// Scans `text` for any occurrence of `needle` (including overlaps) accepted by `accept`.
+fn has_word(text: &str, needle: &str, mut accept: impl FnMut(usize) -> bool) -> bool {
+    if needle.is_empty() {
+        return false;
     }
-    let end = next + 3;
-    (next > at && starts_unbounded(text, next, "not") && !word_char(text, end)).then_some(end)
-}
-
-fn starts_unbounded(text: &[char], at: usize, word: &str) -> bool {
-    word.chars()
-        .enumerate()
-        .all(|(i, c)| text.get(at + i) == Some(&c))
-}
-
-/// corpus.py's `_pattern(term).search(text)`: the whole-word test for one query word.
-/// A modal alone refuses its negated form.
-fn search(term: &str, text: &[char]) -> bool {
-    (0..text.len()).any(|at| {
-        if term == "can not" {
-            (starts(text, at, "cannot") && !word_char(text, at + 6))
-                || (starts(text, at, "can") && then_not(text, at + 3).is_some())
-        } else if let Some(modal) = term.strip_suffix(" not") {
-            starts(text, at, modal) && then_not(text, at + modal.chars().count()).is_some()
-        } else {
-            let end = at + term.chars().count();
-            starts(text, at, term)
-                && !word_char(text, end)
-                && !(is_modal(term) && then_not(text, end).is_some())
+    let mut from = 0;
+    while let Some(rel) = text[from..].find(needle) {
+        let at = from + rel;
+        if accept(at) {
+            return true;
         }
-    })
+        from = at + text[at..].chars().next().unwrap().len_utf8();
+    }
+    false
 }
 
 /// corpus.py's `_has`: whether casefolded text holds term as `_pattern` reads it.
+/// A modal alone refuses its negated form.
 pub(super) fn has(term: &str, text: &str) -> bool {
-    let first = term.split(' ').next().unwrap();
-    text.contains(first) && search(term, &text.chars().collect::<Vec<_>>())
+    if term == "can not" {
+        return has_word(text, "cannot", |at| {
+            !word_before(text, at) && !word_after(text, at + 6)
+        }) || has_word(text, "can", |at| {
+            !word_before(text, at) && then_not(text, at + 3)
+        });
+    }
+    if let Some(modal) = term.strip_suffix(" not") {
+        return has_word(text, modal, |at| {
+            !word_before(text, at) && then_not(text, at + modal.len())
+        });
+    }
+    let modal = is_modal(term);
+    has_word(text, term, |at| {
+        let end = at + term.len();
+        !word_before(text, at) && !word_after(text, end) && !(modal && then_not(text, end))
+    })
 }
 
 /// Whether casefolded text holds every word of words.
@@ -153,6 +173,10 @@ mod tests {
         assert!(!has("can", "it cannot"));
         assert!(!has("car", "scar limit"));
         assert!(has("40", "s 40-230"));
+        assert!(has("ba-ba", "xba-ba-ba"));
+        assert!(has("must not", "you must\u{a0}not lodge"));
+        assert!(!has("", ""));
+        assert!(!has("a", ""));
     }
 
     #[test]

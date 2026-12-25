@@ -444,3 +444,16 @@ fn a_decimal_signal_is_refused_with_its_code_and_name() {
     assert_eq!(refusal.code, "decimal.overflow");
     assert_eq!(refusal.message, "decimal.Overflow");
 }
+
+#[test]
+fn bundled_register_passes_full_validation_and_matches_lazy_index() {
+    let full = parse_register(include_str!("../../data/dgr-register.jsonl"));
+    let bundled = register();
+    assert_eq!(bundled.len(), full.len());
+    assert_eq!(bundled.data_date, full.data_date);
+    let input = json!({"donations": [{"abn": "11000047950"}, {"abn": ABSENT}, {"name": "killarney school"}]});
+    assert_eq!(
+        check_with(bundled, &input).unwrap(),
+        check_with(&full, &input).unwrap()
+    );
+}
