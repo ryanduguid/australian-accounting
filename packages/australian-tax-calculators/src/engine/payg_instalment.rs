@@ -61,28 +61,13 @@ fn fields(method: &str) -> Option<&'static [usize]> {
 
 /// Each of the method's facts given, and no other.
 fn checked<'a>(args: &PaygInstalmentArgs<'a>, wanted: &[usize]) -> Result<[Option<&'a Arg>; 11]> {
-    for (i, (key, given)) in PAYG_INSTALMENT_OPTIONAL
-        .iter()
-        .zip(args.optional)
-        .enumerate()
-    {
-        match (wanted.contains(&i), given) {
-            (true, None) => {
-                return refuse(
-                    "input.missing_field",
-                    format!("{key} is required for this method."),
-                );
-            }
-            (false, Some(_)) => {
-                return refuse(
-                    "input.field_unknown",
-                    format!("{key} is not an input for this method"),
-                );
-            }
-            _ => {}
-        }
-    }
-    Ok(args.optional)
+    let want = std::array::from_fn(|i| wanted.contains(&i));
+    super::stated::optional_facts_for(
+        &PAYG_INSTALMENT_OPTIONAL,
+        args.optional,
+        want,
+        "this method",
+    )
 }
 
 /// The method's facts, each present once [`checked`] has passed.
