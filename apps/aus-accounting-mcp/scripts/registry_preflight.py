@@ -203,17 +203,29 @@ def run(
     ]
 
 
-def _request_headers(url: str) -> dict[str, str]:
-    headers = {"Accept": "application/json"}
+def _github_token() -> str | None:
+    token = (os.environ.get("GH_TOKEN") or "").strip() or (
+        os.environ.get("GITHUB_TOKEN") or ""
+    ).strip()
+    if not token:
+        return None
+    if re.fullmatch(r"[\x21-\x7e]+", token) is None:
+        raise PreflightError("GitHub token contains invalid header characters")
+    return token
+
+
+def _build_request(url: str) -> urllib.request.Request:
+    request = urllib.request.Request(url, headers={"Accept": "application/json"})
     parsed = urllib.parse.urlparse(url)
-    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-    if parsed.scheme == "https" and parsed.netloc == "api.github.com" and token:
-        headers["Authorization"] = f"Bearer {token}"
-    return headers
+    if parsed.scheme == "https" and parsed.netloc == "api.github.com":
+        token = _github_token()
+        if token is not None:
+            request.add_unredirected_header("Authorization", f"Bearer {token}")
+    return request
 
 
 def _fetch_json(url: str) -> object:
-    request = urllib.request.Request(url, headers=_request_headers(url))
+    request = _build_request(url)
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             return json.load(response)
