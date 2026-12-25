@@ -1,0 +1,1550 @@
+{
+  "schema_version": 1,
+  "covered_kinds": [
+    "fbt",
+    "fbt_car_statutory",
+    "fbt_car_operating_cost",
+    "fbt_ev_exemption_check",
+    "fbt_instalment",
+    "fbt_loan",
+    "fbt_meal_entertainment",
+    "fbt_meal_entertainment_register",
+    "fbt_car_parking",
+    "fbt_debt_waiver",
+    "fbt_expense_payment",
+    "fbt_property",
+    "fbt_residual",
+    "fbt_housing",
+    "fbt_lafha",
+    "fbt_board",
+    "fbt_tax_exempt_body_entertainment",
+    "fbt_entertainment_classifier",
+    "fbt_minor_benefit_check"
+  ],
+  "cases": [
+    {
+      "kind": "fbt",
+      "id": "fbt-return-2026-examples-2-and-4",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 5B(1A)-(1C), s 66; FBT return 2026 calculation details examples 2 and 4",
+      "source_url": "https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/fbt-return-2026-calculation-details-for-taxable-employers",
+      "checked": "2026-12-26",
+      "input": {
+        "type_one_value": "11000.00",
+        "type_two_value": "9000.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "type_one_grossed_up": "22882.38",
+        "type_two_grossed_up": "16981.13",
+        "fbt_estimate": "18735.85",
+        "return_item_14a": "22882.00",
+        "return_item_14b": "16981.00",
+        "return_item_15": "39863.00",
+        "return_item_16": "18735.61"
+      }
+    },
+    {
+      "kind": "fbt",
+      "id": "ato-mantco-example-2027",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 5B(1A)-(1C), s 66; Calculating your FBT MantCo example",
+      "source_url": "https://www.ato.gov.au/businesses-and-organisations/hiring-and-paying-your-workers/fringe-benefits-tax/calculating-your-fbt",
+      "checked": "2026-12-26",
+      "input": {
+        "type_one_value": "16500.00",
+        "type_two_value": "6000.00",
+        "year_ended": 2027,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "type_one_grossed_up": "34323.56",
+        "type_two_grossed_up": "11320.75",
+        "fbt_estimate": "21452.83",
+        "return_item_14a": "34324.00",
+        "return_item_14b": "11321.00",
+        "return_item_15": "45645.00",
+        "return_item_16": "21453.15"
+      }
+    },
+    {
+      "kind": "fbt",
+      "id": "fbtaa-s5b-large-amounts-precision",
+      "origin": "act",
+      "provision": "FBTAA 1986 s 5B(1B)-(1C), s 66 (1000000 * 57000/27401; 1000000 * 100/53)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=PAC/19860039/5B",
+      "checked": "2026-12-26",
+      "input": {
+        "type_one_value": "1000000.00",
+        "type_two_value": "1000000.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "type_one_grossed_up": "2080216.05",
+        "type_two_grossed_up": "1886792.45",
+        "return_item_14a": "2080216.00",
+        "return_item_14b": "1886792.00",
+        "return_item_15": "3967008.00",
+        "return_item_16": "1864493.76"
+      }
+    },
+    {
+      "kind": "fbt_car_statutory",
+      "id": "fbt-return-2026-item-23a-example-6",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 9; FBT return 2026 item 23A example 6",
+      "source_url": "https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026",
+      "checked": "2026-12-26",
+      "input": {
+        "cost_price": "32000.00",
+        "later_accessories": "0.00",
+        "one_third_reduction": false,
+        "days_available": 274,
+        "employee_contribution": "0.00",
+        "electric_car_exempt": false,
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "base_value": "32000.00",
+        "gross_taxable_value": "4804.38",
+        "taxable_value": "4804.38",
+        "reportable_taxable_value": "4804.38"
+      }
+    },
+    {
+      "kind": "fbt_car_statutory",
+      "id": "fbt-guide-example-26-one-third-reduction",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 9(2)(a); FBT guide for employers ch 7 example 26",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00008",
+      "checked": "2026-12-26",
+      "input": {
+        "cost_price": "30000.00",
+        "later_accessories": "1000.00",
+        "one_third_reduction": true,
+        "days_available": 365,
+        "employee_contribution": "0.00",
+        "electric_car_exempt": false,
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "base_value": "21000.00",
+        "gross_taxable_value": "4200.00",
+        "taxable_value": "4200.00"
+      }
+    },
+    {
+      "kind": "fbt_car_statutory",
+      "id": "fbtaa-s8a-s9-electric-car-reportable",
+      "origin": "act",
+      "provision": "FBTAA 1986 s 8A, s 9, s 135P(3) (50000 * 0.20 = 10000.00 exempt but reportable)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=PAC/19860039/8A",
+      "checked": "2026-12-26",
+      "input": {
+        "cost_price": "50000.00",
+        "later_accessories": "0.00",
+        "one_third_reduction": false,
+        "days_available": 365,
+        "employee_contribution": "0.00",
+        "electric_car_exempt": true,
+        "year_ended": 2027,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "gross_taxable_value": "10000.00",
+        "taxable_value_before_exemption": "10000.00",
+        "taxable_value": "0.00",
+        "reportable_taxable_value": "10000.00"
+      }
+    },
+    {
+      "kind": "fbt_car_operating_cost",
+      "id": "fbt-return-2026-item-23b-example-7",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 10; FBT return 2026 item 23B example 7",
+      "source_url": "https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026",
+      "checked": "2026-12-26",
+      "input": {
+        "running_costs": "10000.00",
+        "lease_charges": "0.00",
+        "depreciated_value": "0.00",
+        "effective_life_years": "8",
+        "days_held": 365,
+        "business_use": "0.7",
+        "employee_contribution": "0.00",
+        "statutory_formula_taxable_value": "8500.00",
+        "electric_car_exempt": false,
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "operating_costs": "10000.00",
+        "taxable_value": "3000.00"
+      }
+    },
+    {
+      "kind": "fbt_car_operating_cost",
+      "id": "fbt-guide-example-31-2026-rate",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 10, s 11; FBT guide for employers ch 7 example 31 at 2026 rate (8.62%)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00008",
+      "checked": "2026-12-26",
+      "input": {
+        "running_costs": "7500.00",
+        "lease_charges": "0.00",
+        "depreciated_value": "40000.00",
+        "effective_life_years": "8",
+        "days_held": 365,
+        "business_use": "0.75",
+        "employee_contribution": "2000.00",
+        "statutory_formula_taxable_value": "8500.00",
+        "electric_car_exempt": false,
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "deemed_depreciation": "10000.00",
+        "deemed_interest": "3448.00",
+        "operating_costs": "20948.00",
+        "taxable_value": "3237.00"
+      }
+    },
+    {
+      "kind": "fbt_car_operating_cost",
+      "id": "fbt-guide-example-31-2027-rate",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 10, s 11; FBT guide for employers ch 7 example 31 at 2027 rate (8.27%)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00008",
+      "checked": "2026-12-26",
+      "input": {
+        "running_costs": "7500.00",
+        "lease_charges": "0.00",
+        "depreciated_value": "40000.00",
+        "effective_life_years": "8",
+        "days_held": 365,
+        "business_use": "0.75",
+        "employee_contribution": "2000.00",
+        "statutory_formula_taxable_value": "8500.00",
+        "electric_car_exempt": false,
+        "year_ended": 2027,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "deemed_depreciation": "10000.00",
+        "deemed_interest": "3308.00",
+        "operating_costs": "20808.00",
+        "taxable_value": "3202.00"
+      }
+    },
+    {
+      "kind": "fbt_car_operating_cost",
+      "id": "fbtaa-s10-s11-12yr-life-2026",
+      "origin": "act",
+      "provision": "FBTAA 1986 s 10, s 11(1AA) ((8346.68 + 36350*2/12 + 36350*0.0862) * 0.30 = 5261.52)",
+      "source_url": "https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html",
+      "checked": "2026-12-26",
+      "input": {
+        "running_costs": "8346.68",
+        "lease_charges": "0.00",
+        "depreciated_value": "36350.00",
+        "effective_life_years": "12",
+        "days_held": 365,
+        "business_use": "0.7",
+        "employee_contribution": "0.00",
+        "statutory_formula_taxable_value": "8000.00",
+        "electric_car_exempt": false,
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "deemed_depreciation": "6058.33",
+        "deemed_interest": "3133.37",
+        "operating_costs": "17538.38",
+        "gross_taxable_value": "5261.52",
+        "taxable_value": "5261.52"
+      }
+    },
+    {
+      "kind": "fbt_ev_exemption_check",
+      "id": "ato-john-first-used-from-1-july-2022",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 8A; ATO Electric cars exemption, John example",
+      "source_url": "https://www.ato.gov.au/businesses-and-organisations/hiring-and-paying-your-workers/fringe-benefits-tax/types-of-fringe-benefits/fbt-on-cars-other-vehicles-parking-and-tolls/electric-cars-exemption",
+      "checked": "2026-12-26",
+      "input": {
+        "vehicle": "battery_electric",
+        "car": true,
+        "current_employee": true,
+        "first_held_and_used": "2022-07-05",
+        "first_retail_sale": "2022-06-15",
+        "luxury_car_tax_value": "60000.00",
+        "luxury_car_tax_on_other_supply": false,
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "luxury_car_tax_value": "60000.00"
+      },
+      "expected_fields": {
+        "/exempt": true,
+        "/failing_conditions": [],
+        "/car_worksheet_input/electric_car_exempt": true
+      }
+    },
+    {
+      "kind": "fbt_ev_exemption_check",
+      "id": "ato-shelly-before-1-july-2022",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 8A; TLA (Electric Car Discount) Act 2022 Sch 1 item 7; Shelly example",
+      "source_url": "https://www.ato.gov.au/businesses-and-organisations/hiring-and-paying-your-workers/fringe-benefits-tax/types-of-fringe-benefits/fbt-on-cars-other-vehicles-parking-and-tolls/electric-cars-exemption",
+      "checked": "2026-12-26",
+      "input": {
+        "vehicle": "battery_electric",
+        "car": true,
+        "current_employee": true,
+        "first_held_and_used": "2022-04-01",
+        "first_retail_sale": "2022-04-01",
+        "luxury_car_tax_value": "60000.00",
+        "luxury_car_tax_on_other_supply": false,
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_fields": {
+        "/exempt": false,
+        "/failing_conditions": ["first_held_and_used_from_1_july_2022"],
+        "/car_worksheet_input/electric_car_exempt": false
+      }
+    },
+    {
+      "kind": "fbt_ev_exemption_check",
+      "id": "ato-ghi-above-2022-23-lct-threshold",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 8A(1)(c); LCT Act 1999 s 25-1; ATO Electric cars exemption, GHI Co example",
+      "source_url": "https://www.ato.gov.au/businesses-and-organisations/hiring-and-paying-your-workers/fringe-benefits-tax/types-of-fringe-benefits/fbt-on-cars-other-vehicles-parking-and-tolls/electric-cars-exemption",
+      "checked": "2026-12-26",
+      "input": {
+        "vehicle": "battery_electric",
+        "car": true,
+        "current_employee": true,
+        "first_held_and_used": "2022-07-01",
+        "first_retail_sale": "2022-07-01",
+        "luxury_car_tax_value": "85000.00",
+        "luxury_car_tax_on_other_supply": false,
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_fields": {
+        "/exempt": false,
+        "/failing_conditions": ["no_luxury_car_tax_at_first_retail_sale"],
+        "/rates/fuel_efficient_luxury_car_tax_threshold": "84916"
+      }
+    },
+    {
+      "kind": "fbt_ev_exemption_check",
+      "id": "ato-simon-phev-pre-april-2025-commitment",
+      "origin": "regulator",
+      "provision": "TLA (Electric Car Discount) Act 2022 Sch 2 item 5; ATO PHEV page, Simon example",
+      "source_url": "https://www.ato.gov.au/businesses-and-organisations/hiring-and-paying-your-workers/fringe-benefits-tax/types-of-fringe-benefits/fbt-on-cars-other-vehicles-parking-and-tolls/fbt-on-plug-in-hybrid-electric-vehicles",
+      "checked": "2026-12-26",
+      "input": {
+        "vehicle": "plug_in_hybrid_electric",
+        "car": true,
+        "current_employee": true,
+        "first_held_and_used": "2024-04-01",
+        "first_retail_sale": "2023-07-01",
+        "luxury_car_tax_value": "60000.00",
+        "luxury_car_tax_on_other_supply": false,
+        "commitment_before_1_april_2025": true,
+        "new_commitment_from_1_april_2025": false,
+        "exempt_benefit_before_1_april_2025": true,
+        "year_ended": 2027,
+        "scope_confirmed": true
+      },
+      "expected_fields": {
+        "/exempt": true,
+        "/failing_conditions": []
+      }
+    },
+    {
+      "kind": "fbt_instalment",
+      "id": "ato-instalment-december-varying-example",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 109, s 111(1), s 112; ATO FBT instalment page December quarter example",
+      "source_url": "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/fringe-benefits-tax-fbt-instalment",
+      "checked": "2026-12-26",
+      "input": {
+        "year_ended": 2027,
+        "quarter": 3,
+        "estimated_tax": "28000.00",
+        "previous_instalments": "20000.00",
+        "previous_credits": "0.00",
+        "reason_code": 31,
+        "scope_confirmed": true
+      },
+      "expected_fields": {
+        "/activity_statement_labels/F2": "28000.00",
+        "/activity_statement_labels/F3": "1000.00",
+        "/activity_statement_labels/F4": 31,
+        "/activity_statement_labels/6A": "1000.00",
+        "/activity_statement_labels/6B": "0.00"
+      }
+    },
+    {
+      "kind": "fbt_instalment",
+      "id": "fbt-guide-ch3-second-quarter-varied",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 109, s 111(1); FBT guide for employers ch 3 varied instalment example",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00004",
+      "checked": "2026-12-26",
+      "input": {
+        "year_ended": 2027,
+        "quarter": 2,
+        "estimated_tax": "16000.00",
+        "previous_instalments": "5000.00",
+        "reason_code": 31,
+        "scope_confirmed": true
+      },
+      "expected_fields": {
+        "/activity_statement_labels/F3": "3000.00",
+        "/activity_statement_labels/6A": "3000.00",
+        "/rates/relevant_fraction": "0.50"
+      }
+    },
+    {
+      "kind": "fbt_instalment",
+      "id": "fbtaa-s112a-credit-at-6b",
+      "origin": "act",
+      "provision": "FBTAA 1986 s 111(1), s 112A (8000 * 0.50 - 5000 = -1000 credit at label 6B)",
+      "source_url": "https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_2/document_2.html",
+      "checked": "2026-12-26",
+      "input": {
+        "year_ended": 2027,
+        "quarter": 2,
+        "estimated_tax": "8000.00",
+        "previous_instalments": "5000.00",
+        "reason_code": 31,
+        "scope_confirmed": true
+      },
+      "expected_fields": {
+        "/activity_statement_labels/F3": "0.00",
+        "/activity_statement_labels/6A": "0.00",
+        "/activity_statement_labels/6B": "1000.00"
+      }
+    },
+    {
+      "kind": "fbt_loan",
+      "id": "fbt-return-2026-item-23c-example-8",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 18; FBT return 2026 item 23C example 8",
+      "source_url": "https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026",
+      "checked": "2026-12-26",
+      "input": {
+        "daily_balance_total": "7300000.00",
+        "interest_accrued": "0.00",
+        "income_use": "0",
+        "accrued_interest_deduction": "0.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "notional_interest": "1724.00",
+        "taxable_value": "1724.00"
+      }
+    },
+    {
+      "kind": "fbt_loan",
+      "id": "fbt-guide-8-5-rerun-2027",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 18; FBT guide for employers ch 8 (8.5) rerun at 2027 rate (8.27%)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00009",
+      "checked": "2026-12-26",
+      "input": {
+        "daily_balance_total": "18250000.00",
+        "interest_accrued": "2500.00",
+        "income_use": "0",
+        "accrued_interest_deduction": "0.00",
+        "year_ended": 2027,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "notional_interest": "4135.00",
+        "taxable_value": "1635.00"
+      }
+    },
+    {
+      "kind": "fbt_loan",
+      "id": "fbt-guide-8-8-otherwise-deductible-2026",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 18, s 19; FBT guide for employers ch 8 (8.8) rerun at 2026 rate (8.62%)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00009",
+      "checked": "2026-12-26",
+      "input": {
+        "daily_balance_total": "18250000.00",
+        "interest_accrued": "2000.00",
+        "income_use": "0.6",
+        "accrued_interest_deduction": "1200.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "gross_taxable_value": "2310.00",
+        "gross_deduction": "2586.00",
+        "notional_deduction": "1386.00",
+        "taxable_value": "924.00"
+      }
+    },
+    {
+      "kind": "fbt_meal_entertainment",
+      "id": "fbt-return-2026-item-23p-example-18",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 37BA; FBT return 2026 item 23P example 18",
+      "source_url": "https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "50_50_split",
+        "meal_entertainment_expenditure": "4000.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "taxable_value": "2000.00"
+      }
+    },
+    {
+      "kind": "fbt_meal_entertainment",
+      "id": "fbtaa-s37cb-exact-register-fraction",
+      "origin": "act",
+      "provision": "FBTAA 1986 s 37CB(2), s 37CD (900 * 1000/3000 = 300.00 exact, not 299.97)",
+      "source_url": "https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "12_week_register",
+        "meal_entertainment_expenditure": "900.00",
+        "register_fringe_benefits_value": "1000.00",
+        "register_meal_entertainment_value": "3000.00",
+        "register_first_year": 2026,
+        "register_years_expenditure": [],
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "register_percentage": "33.33",
+        "taxable_value": "300.00"
+      }
+    },
+    {
+      "kind": "fbt_meal_entertainment",
+      "id": "fbtaa-s37cd-fifth-valid-year-20pct-boundary",
+      "origin": "act",
+      "provision": "FBTAA 1986 s 37CD(1), s 37CD(3) (year 5 valid at exact +20% increase: 1500 * 40% = 600.00)",
+      "source_url": "https://www.ato.gov.au/law/view/document?docid=PAC/19860039/37CD",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "12_week_register",
+        "meal_entertainment_expenditure": "1500.00",
+        "register_fringe_benefits_value": "400.00",
+        "register_meal_entertainment_value": "1000.00",
+        "register_first_year": 2023,
+        "register_years_expenditure": [
+          "1000.00",
+          "1200.00",
+          "1200.00",
+          "1200.00"
+        ],
+        "year_ended": 2027,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "register_percentage": "40.00",
+        "taxable_value": "600.00"
+      }
+    },
+    {
+      "kind": "fbt_meal_entertainment_register",
+      "id": "fbtaa-s37cc-s37ce-complete-84-day-register",
+      "origin": "act",
+      "provision": "FBTAA 1986 ss 37CB-37CE (84 days, 1500/1700 = 88.24%)",
+      "source_url": "https://www.ato.gov.au/law/view/document?docid=PAC/19860039/37CC",
+      "checked": "2026-12-26",
+      "input": {
+        "register_start": "2025-05-01",
+        "register_end": "2025-07-23",
+        "year_ended": 2026,
+        "entries": [
+          {
+            "date": "2025-05-14",
+            "recipients": {
+              "employees": 3,
+              "associates": 0,
+              "others": 2
+            },
+            "cost": "500.00",
+            "kind": "client dinner",
+            "location": "restaurant",
+            "on_premises": false,
+            "fringe_benefits_value": "300.00"
+          },
+          {
+            "date": "2025-07-02",
+            "recipients": {
+              "employees": 10,
+              "associates": 2,
+              "others": 0
+            },
+            "cost": "1200.00",
+            "kind": "staff party",
+            "location": "the employer's office",
+            "on_premises": true,
+            "in_house_dining_facility": false,
+            "fringe_benefits_value": "1200.00"
+          }
+        ],
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "register_meal_entertainment_value": "1700.00",
+        "register_fringe_benefits_value": "1500.00",
+        "register_percentage": "88.24"
+      },
+      "expected_fields": {
+        "/valid": true,
+        "/rates/register_days": "84"
+      }
+    },
+    {
+      "kind": "fbt_meal_entertainment_register",
+      "id": "fbtaa-s37cc-83-days-invalid",
+      "origin": "act",
+      "provision": "FBTAA 1986 s 37CC(1), (3) (83 days is less than 12 continuous weeks)",
+      "source_url": "https://www.ato.gov.au/law/view/document?docid=PAC/19860039/37CC",
+      "checked": "2026-12-26",
+      "input": {
+        "register_start": "2025-05-01",
+        "register_end": "2025-07-22",
+        "year_ended": 2026,
+        "entries": [
+          {
+            "date": "2025-05-14",
+            "recipients": {
+              "employees": 3,
+              "associates": 0,
+              "others": 2
+            },
+            "cost": "500.00",
+            "kind": "client dinner",
+            "location": "restaurant",
+            "on_premises": false,
+            "fringe_benefits_value": "300.00"
+          }
+        ],
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "register_meal_entertainment_value": "500.00",
+        "register_fringe_benefits_value": "300.00"
+      },
+      "expected_fields": {
+        "/valid": false
+      }
+    },
+    {
+      "kind": "fbt_meal_entertainment_register",
+      "id": "fbtaa-s37cd-20pct-boundary-valid",
+      "origin": "act",
+      "provision": "FBTAA 1986 s 37CD(3) (12000.00 is exactly 20% above 10000.00 so register remains valid)",
+      "source_url": "https://www.ato.gov.au/law/view/document?docid=PAC/19860039/37CD",
+      "checked": "2026-12-26",
+      "input": {
+        "register_start": "2024-05-01",
+        "register_end": "2024-07-31",
+        "year_ended": 2027,
+        "register_years_expenditure": [
+          "10000.00",
+          "12000.00"
+        ],
+        "entries": [
+          {
+            "date": "2024-06-03",
+            "recipients": {
+              "employees": 1,
+              "associates": 1,
+              "others": 0
+            },
+            "cost": "250.00",
+            "kind": "dinner",
+            "location": "restaurant",
+            "on_premises": false,
+            "fringe_benefits_value": "250.00"
+          }
+        ],
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "register_meal_entertainment_value": "250.00",
+        "register_fringe_benefits_value": "250.00",
+        "register_percentage": "100.00"
+      },
+      "expected_fields": {
+        "/valid": true
+      }
+    },
+    {
+      "kind": "fbt_car_parking",
+      "id": "fbt-guide-example-13-monthly-fee-daily-rate",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 39C, s 39E; FBT guide for employers ch 16 example 13",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00017",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "commercial_parking_station",
+        "first_business_day_fee": "18.00",
+        "benefits": 22,
+        "lowest_fee": "12.36",
+        "employee_contribution": "0.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "taxable_value": "271.92"
+      }
+    },
+    {
+      "kind": "fbt_car_parking",
+      "id": "fbt-guide-example-15-average-cost-car-park-a",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 39DA; FBT guide for employers ch 16 example 15 car park A",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00017",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "average_cost",
+        "first_business_day_fee": "17.00",
+        "benefits": 1,
+        "first_day_fee": "17.00",
+        "last_day_fee": "20.00",
+        "employee_contribution": "0.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "average_cost": "18.50",
+        "taxable_value": "18.50"
+      }
+    },
+    {
+      "kind": "fbt_car_parking",
+      "id": "fbt-guide-example-17-12-week-register",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 39GB; FBT guide for employers ch 16 example 17",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00017",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "12_week_register",
+        "first_business_day_fee": "20.00",
+        "register_value": "2500.00",
+        "availability_days": 183,
+        "register_first_year": 2026,
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "annual_value": "10833.33",
+        "gross_taxable_value": "5416.67",
+        "taxable_value": "5416.67"
+      }
+    },
+    {
+      "kind": "fbt_car_parking",
+      "id": "fbt-guide-example-18-spaces-method",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 ss 39FA-39FB; FBT guide for employers ch 16 example 18",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00017",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "spaces",
+        "space_groups": [
+          {
+            "first_business_day_fee": "12.00",
+            "daily_rate_amount": "10.00",
+            "availability_days": 182,
+            "spaces": 4
+          }
+        ],
+        "employees_at_start": 3,
+        "employees_at_end": 3,
+        "eligible_spaces_at_start": 4,
+        "eligible_spaces_at_end": 4,
+        "employee_contribution": "2340.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "total_statutory_benefit": "4535.08",
+        "gross_taxable_value": "3401.31",
+        "taxable_value": "1061.31"
+      }
+    },
+    {
+      "kind": "fbt_debt_waiver",
+      "id": "fbt-return-2026-item-23d-example-9",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 15; FBT return 2026 item 23D example 9",
+      "source_url": "https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026",
+      "checked": "2026-12-26",
+      "input": {
+        "amount_waived": "500.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "taxable_value": "500.00"
+      }
+    },
+    {
+      "kind": "fbt_debt_waiver",
+      "id": "fbt-guide-8-2-loan-released",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 15; FBT guide for employers ch 8 (8.2) loan released",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00009",
+      "checked": "2026-12-26",
+      "input": {
+        "amount_waived": "1000.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "taxable_value": "1000.00"
+      }
+    },
+    {
+      "kind": "fbt_debt_waiver",
+      "id": "fbt-guide-8-2-principal-and-interest-2027",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 15; FBT guide for employers ch 8 (8.2) principal and interest waived",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00009",
+      "checked": "2026-12-26",
+      "input": {
+        "amount_waived": "1100.00",
+        "year_ended": 2027,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "taxable_value": "1100.00"
+      }
+    },
+    {
+      "kind": "fbt_expense_payment",
+      "id": "fbt-return-2026-item-23e-example-10",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 23, s 24; FBT return 2026 item 23E example 10",
+      "source_url": "https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "external",
+        "recipients_expenditure": "1200.00",
+        "amount_paid": "1200.00",
+        "employee_contribution": "0.00",
+        "income_use": "0.6",
+        "recipients_portion_deduction": "0.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "gross_deduction": "720.00",
+        "taxable_value": "480.00"
+      }
+    },
+    {
+      "kind": "fbt_expense_payment",
+      "id": "fbt-guide-9-4-partial-reimbursement",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 23, s 24; FBT guide for employers ch 9 (9.4)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00010",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "external",
+        "recipients_expenditure": "500.00",
+        "amount_paid": "250.00",
+        "employee_contribution": "0.00",
+        "income_use": "0.8",
+        "recipients_portion_deduction": "200.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "gross_taxable_value": "250.00",
+        "gross_deduction": "400.00",
+        "notional_deduction": "200.00",
+        "taxable_value": "50.00"
+      }
+    },
+    {
+      "kind": "fbt_expense_payment",
+      "id": "fbt-guide-9-3-in-house-petrol",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 22A(1), s 42(1)(b); FBT guide for employers ch 9 (9.3)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00010",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "in_house_acquired",
+        "recipients_expenditure": "1000.00",
+        "amount_paid": "250.00",
+        "employee_contribution": "0.00",
+        "arms_length_price": "800.00",
+        "notional_value": "1000.00",
+        "in_house_reduction_available": "0.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "gross_taxable_value": "800.00",
+        "recipients_portion": "750.00",
+        "taxable_value": "50.00"
+      }
+    },
+    {
+      "kind": "fbt_property",
+      "id": "fbt-guide-17-3-retail-desk",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 42(1)(a)(ii); FBT guide for employers ch 17 (17.3)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00018",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "in_house_public_price",
+        "lowest_price": "900.00",
+        "employee_contribution": "500.00",
+        "income_use": "0",
+        "contribution_deduction": "0.00",
+        "in_house_reduction_available": "0.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "gross_taxable_value": "675.00",
+        "taxable_value": "175.00"
+      }
+    },
+    {
+      "kind": "fbt_property",
+      "id": "fbt-return-2026-item-23k-example-14",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 42(1)(a)(ii), s 62(1); FBT return 2026 item 23K example 14",
+      "source_url": "https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "in_house_public_price",
+        "lowest_price": "3600.00",
+        "employee_contribution": "300.00",
+        "income_use": "0",
+        "contribution_deduction": "0.00",
+        "in_house_reduction_available": "1000.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "gross_taxable_value": "2700.00",
+        "in_house_reduction_applied": "1000.00",
+        "taxable_value": "1400.00"
+      }
+    },
+    {
+      "kind": "fbt_property",
+      "id": "fbt-guide-17-5-external-otherwise-deductible",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 43, s 44; FBT guide for employers ch 17 (17.5)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00018",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "external_notional_value",
+        "notional_value": "500.00",
+        "employee_contribution": "250.00",
+        "income_use": "0.8",
+        "contribution_deduction": "200.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "gross_deduction": "400.00",
+        "notional_deduction": "200.00",
+        "taxable_value": "50.00"
+      }
+    },
+    {
+      "kind": "fbt_residual",
+      "id": "fbt-return-2026-item-23m-example-16",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 51, s 52; FBT return 2026 item 23M example 16",
+      "source_url": "https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "external_notional_value",
+        "notional_value": "8000.00",
+        "employee_contribution": "0.00",
+        "income_use": "0.75",
+        "contribution_deduction": "0.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "gross_deduction": "6000.00",
+        "taxable_value": "2000.00"
+      }
+    },
+    {
+      "kind": "fbt_residual",
+      "id": "fbt-guide-18-4-in-house-rental",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 48, s 49; FBT guide for employers ch 18 (18.4)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00019",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "in_house_public_price",
+        "lowest_price": "100.00",
+        "employee_contribution": "50.00",
+        "income_use": "0",
+        "contribution_deduction": "0.00",
+        "in_house_reduction_available": "0.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "gross_taxable_value": "75.00",
+        "taxable_value": "25.00"
+      }
+    },
+    {
+      "kind": "fbt_residual",
+      "id": "fbt-guide-18-7-external-hired-goods",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 51, s 52; FBT guide for employers ch 18 (18.7)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00019",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "external_cost_price",
+        "cost_price": "500.00",
+        "employee_contribution": "250.00",
+        "income_use": "0.8",
+        "contribution_deduction": "200.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "gross_deduction": "400.00",
+        "notional_deduction": "200.00",
+        "taxable_value": "50.00"
+      }
+    },
+    {
+      "kind": "fbt_housing",
+      "id": "fbt-return-2026-item-23f-example-11",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 26(1)(c); FBT return 2026 item 23F example 11",
+      "source_url": "https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "base_year",
+        "market_value": "41600.00",
+        "tenancy_days": 365,
+        "employee_contribution": "5200.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "statutory_annual_value": "41600.00",
+        "taxable_value": "36400.00"
+      }
+    },
+    {
+      "kind": "fbt_housing",
+      "id": "fbt-guide-10-5-base-year-annualised",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 26(2)(a); FBT guide for employers ch 10 (10.5)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00011",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "base_year",
+        "market_value": "11820.00",
+        "tenancy_days": 274,
+        "employee_contribution": "0.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "statutory_annual_value": "15745.62",
+        "taxable_value": "11820.00"
+      }
+    },
+    {
+      "kind": "fbt_housing",
+      "id": "fbt-guide-10-5-nsw-indexed-2027",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 26(2)(b), s 28; FBT guide for employers ch 10 (10.5) NSW 2027 factor 1.040",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00011",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "indexed",
+        "prior_statutory_annual_value": "15745.62",
+        "state": "NSW",
+        "base_year_ended": 2025,
+        "tenancy_days": 91,
+        "employee_contribution": "0.00",
+        "year_ended": 2027,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "statutory_annual_value": "16375.44",
+        "taxable_value": "4082.64"
+      }
+    },
+    {
+      "kind": "fbt_lafha",
+      "id": "fbt-return-2026-item-23g-example-12-40w",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 31; FBT return 2026 item 23G example 12 first 40 weeks",
+      "source_url": "https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "maintains_home",
+        "allowance": "23640.00",
+        "accommodation_component": "14000.00",
+        "accommodation_expenses": "14000.00",
+        "food_component": "9640.00",
+        "food_expenses": "9640.00",
+        "normal_food_amount": "0.00",
+        "adult_days": 280,
+        "child_days": 0,
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "exempt_accommodation_component": "14000.00",
+        "statutory_food_total": "1680.00",
+        "exempt_food_component": "7960.00",
+        "taxable_value": "1680.00"
+      }
+    },
+    {
+      "kind": "fbt_lafha",
+      "id": "fbt-return-2026-item-23g-example-12-12w",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 31B; FBT return 2026 item 23G example 12 remaining 12 weeks",
+      "source_url": "https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "other",
+        "allowance": "7092.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "taxable_value": "7092.00"
+      }
+    },
+    {
+      "kind": "fbt_lafha",
+      "id": "fbt-guide-11-6-total-food-320",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 31; FBT guide for employers ch 11 (11.6)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00012",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "maintains_home",
+        "allowance": "900.00",
+        "accommodation_component": "500.00",
+        "accommodation_expenses": "500.00",
+        "food_component": "320.00",
+        "food_expenses": "260.00",
+        "normal_food_amount": "0.00",
+        "adult_days": 7,
+        "child_days": 0,
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "exempt_food_component": "260.00",
+        "taxable_value": "140.00"
+      }
+    },
+    {
+      "kind": "fbt_board",
+      "id": "fbt-return-2026-item-23j-example-13",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 36; FBT return 2026 item 23J example 13",
+      "source_url": "https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026",
+      "checked": "2026-12-26",
+      "input": {
+        "adult_meals": 10950,
+        "child_meals": 0,
+        "employee_contribution": "0.00",
+        "income_use": "0",
+        "contribution_deduction": "0.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "gross_taxable_value": "21900.00",
+        "taxable_value": "21900.00"
+      }
+    },
+    {
+      "kind": "fbt_board",
+      "id": "fbt-guide-13-2-contribution-to-nil",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 36; FBT guide for employers ch 13 (13.2)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00014",
+      "checked": "2026-12-26",
+      "input": {
+        "adult_meals": 3,
+        "child_meals": 0,
+        "employee_contribution": "6.00",
+        "income_use": "0",
+        "contribution_deduction": "0.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "gross_taxable_value": "6.00",
+        "employee_contribution_applied": "6.00",
+        "taxable_value": "0.00"
+      }
+    },
+    {
+      "kind": "fbt_board",
+      "id": "fbtaa-s36-adult-and-child-meals",
+      "origin": "act",
+      "provision": "FBTAA 1986 s 36 (2 * $2.00 + 3 * $1.00 - $1.50 = $5.50)",
+      "source_url": "https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html",
+      "checked": "2026-12-26",
+      "input": {
+        "adult_meals": 2,
+        "child_meals": 3,
+        "employee_contribution": "1.50",
+        "income_use": "0",
+        "contribution_deduction": "0.00",
+        "year_ended": 2027,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "gross_taxable_value": "7.00",
+        "taxable_value": "5.50"
+      }
+    },
+    {
+      "kind": "fbt_tax_exempt_body_entertainment",
+      "id": "fbt-return-2026-item-23l-example-15",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 39; FBT return 2026 item 23L example 15",
+      "source_url": "https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "actual",
+        "entertainment_expenditure": "5000.00",
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "taxable_value": "5000.00"
+      }
+    },
+    {
+      "kind": "fbt_tax_exempt_body_entertainment",
+      "id": "fbt-guide-15-9-per-head",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 39; FBT guide for employers ch 15 (15.9)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00016",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "per_head",
+        "entertainment_expenditure": "400.00",
+        "employee_heads": 1,
+        "total_heads": 4,
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "taxable_value": "100.00"
+      }
+    },
+    {
+      "kind": "fbt_tax_exempt_body_entertainment",
+      "id": "fbtaa-s39-per-head-third-rounding",
+      "origin": "act",
+      "provision": "FBTAA 1986 s 39 (100.00 * 1 / 3 = 33.33 rounded half up)",
+      "source_url": "https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html",
+      "checked": "2026-12-26",
+      "input": {
+        "method": "per_head",
+        "entertainment_expenditure": "100.00",
+        "employee_heads": 1,
+        "total_heads": 3,
+        "year_ended": 2027,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "taxable_value": "33.33"
+      }
+    },
+    {
+      "kind": "fbt_entertainment_classifier",
+      "id": "tr97-17-example-1-1-eofy-function",
+      "origin": "regulator",
+      "provision": "TR 97/17 example 1.1 (paras 49-52); FBTAA 1986 s 41",
+      "source_url": "https://www.ato.gov.au/law/view/document?docid=TXR/TR9717/NAT/ATO/00001",
+      "checked": "2026-12-26",
+      "input": {
+        "income_tax_exempt": false,
+        "method": "actual",
+        "year_ended": 2027,
+        "lines": [
+          {
+            "cost": "1100.00",
+            "gst_status": "includes_gst",
+            "provided": "food_or_drink",
+            "occasion": "social_function",
+            "venue": "business_premises_working_day",
+            "paid_by": "employer",
+            "attendees": {
+              "employees": 6,
+              "associates": 2,
+              "others": 2
+            }
+          }
+        ],
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "cost": "1100.00",
+        "deductible": "200.00",
+        "gst_credit": "20.00",
+        "minor_benefit_possible_cost": "220.00",
+        "undetermined_cost": "0.00"
+      },
+      "expected_fields": {
+        "/lines/0/entertainment": "meal_entertainment",
+        "/lines/0/classes/0/fringe_benefit": "exempt",
+        "/lines/0/classes/1/benefit_type": "property",
+        "/lines/0/classes/2/fringe_benefit": "none"
+      }
+    },
+    {
+      "kind": "fbt_entertainment_classifier",
+      "id": "tr97-17-example-1-3-light-refreshments",
+      "origin": "regulator",
+      "provision": "TR 97/17 example 1.3 (paras 55-56); FBTAA 1986 s 41",
+      "source_url": "https://www.ato.gov.au/law/view/document?docid=TXR/TR9717/NAT/ATO/00001",
+      "checked": "2026-12-26",
+      "input": {
+        "income_tax_exempt": false,
+        "year_ended": 2027,
+        "lines": [
+          {
+            "cost": "55.00",
+            "gst_status": "includes_gst",
+            "provided": "food_or_drink",
+            "occasion": "light_refreshments",
+            "venue": "business_premises_working_day",
+            "paid_by": "employer",
+            "attendees": {
+              "employees": 5
+            }
+          }
+        ],
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "cost": "55.00",
+        "deductible": "50.00",
+        "gst_credit": "5.00"
+      },
+      "expected_fields": {
+        "/lines/0/entertainment": "not_entertainment",
+        "/lines/0/classes/0/fringe_benefit": "exempt"
+      }
+    },
+    {
+      "kind": "fbt_entertainment_classifier",
+      "id": "tr97-17-example-11-1-reimbursed-lunch",
+      "origin": "regulator",
+      "provision": "TR 97/17 example 11.1 (paras 100-101)",
+      "source_url": "https://www.ato.gov.au/law/view/document?docid=TXR/TR9717/NAT/ATO/00001",
+      "checked": "2026-12-26",
+      "input": {
+        "income_tax_exempt": false,
+        "method": "actual",
+        "year_ended": 2027,
+        "lines": [
+          {
+            "cost": "200.00",
+            "gst_status": "no_gst",
+            "provided": "food_or_drink",
+            "occasion": "business_meal",
+            "venue": "elsewhere",
+            "paid_by": "reimbursed",
+            "attendees": {
+              "employees": 2
+            }
+          }
+        ],
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "cost": "200.00",
+        "deductible": "200.00",
+        "gst_credit": "0.00"
+      },
+      "expected_fields": {
+        "/lines/0/classes/0/fringe_benefit": "arises",
+        "/lines/0/classes/0/benefit_type": "expense_payment_and_property"
+      }
+    },
+    {
+      "kind": "fbt_entertainment_classifier",
+      "id": "tr97-17-example-17-1-discounted-bill",
+      "origin": "regulator",
+      "provision": "TR 97/17 example 17.1 (para 134)",
+      "source_url": "https://www.ato.gov.au/law/view/document?docid=TXR/TR9717/NAT/ATO/00001",
+      "checked": "2026-12-26",
+      "input": {
+        "income_tax_exempt": false,
+        "method": "actual",
+        "year_ended": 2027,
+        "lines": [
+          {
+            "cost": "50.00",
+            "gst_status": "no_gst",
+            "provided": "food_or_drink",
+            "occasion": "business_meal",
+            "venue": "elsewhere",
+            "paid_by": "reimbursed",
+            "attendees": {
+              "employees": 1,
+              "others": 1
+            }
+          }
+        ],
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "cost": "50.00",
+        "deductible": "25.00",
+        "gst_credit": "0.00"
+      },
+      "expected_fields": {
+        "/lines/0/classes/0/cost": "25.00",
+        "/lines/0/classes/1/fringe_benefit": "none"
+      }
+    },
+    {
+      "kind": "fbt_minor_benefit_check",
+      "id": "tr2007-12-example-1-christmas-gift",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 58P; TR 2007/12 example 1 (annual Christmas gift under $300)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=TXR/TR200712/NAT/ATO/00001",
+      "checked": "2026-12-26",
+      "input": {
+        "category": "property",
+        "notional_taxable_value": "150.00",
+        "salary_sacrifice": false,
+        "frequency": "infrequent_and_regular",
+        "similar_benefits_substantial": false,
+        "other_associated_benefits_substantial": false,
+        "valuation_difficult": false,
+        "unexpected_event": false,
+        "reward_for_services": false,
+        "in_house": false,
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_amounts": {
+        "notional_taxable_value": "150.00"
+      },
+      "expected_fields": {
+        "/exempt": true,
+        "/screen": "exempt",
+        "/failing_conditions": []
+      }
+    },
+    {
+      "kind": "fbt_minor_benefit_check",
+      "id": "tr2007-12-example-8-incentive-vouchers",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 58P(1)(f); TR 2007/12 example 8 (frequent reward vouchers)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=TXR/TR200712/NAT/ATO/00001",
+      "checked": "2026-12-26",
+      "input": {
+        "category": "property",
+        "notional_taxable_value": "250.00",
+        "salary_sacrifice": false,
+        "frequency": "frequent",
+        "similar_benefits_substantial": true,
+        "other_associated_benefits_substantial": false,
+        "valuation_difficult": false,
+        "unexpected_event": false,
+        "reward_for_services": true,
+        "in_house": false,
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_fields": {
+        "/exempt": false,
+        "/screen": "not_exempt",
+        "/failing_conditions": []
+      }
+    },
+    {
+      "kind": "fbt_minor_benefit_check",
+      "id": "fbtaa-s58p-300-boundary",
+      "origin": "act",
+      "provision": "FBTAA 1986 s 58P(1)(e) ($300.00 is not less than $300)",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=PAC/19860039/58P",
+      "checked": "2026-12-26",
+      "input": {
+        "category": "property",
+        "notional_taxable_value": "300.00",
+        "salary_sacrifice": false,
+        "frequency": "infrequent_and_irregular",
+        "similar_benefits_substantial": false,
+        "other_associated_benefits_substantial": false,
+        "valuation_difficult": false,
+        "unexpected_event": false,
+        "reward_for_services": false,
+        "in_house": false,
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_fields": {
+        "/exempt": false,
+        "/failing_conditions": ["less_than_300"]
+      }
+    },
+    {
+      "kind": "fbt_minor_benefit_check",
+      "id": "tr2007-12-example-12-tax-exempt-body-tickets",
+      "origin": "regulator",
+      "provision": "FBTAA 1986 s 58P(1)(d); TR 2007/12 example 12",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=TXR/TR200712/NAT/ATO/00001",
+      "checked": "2026-12-26",
+      "input": {
+        "category": "tax_exempt_body_entertainment",
+        "notional_taxable_value": "40.00",
+        "tax_exempt_body_exception": "none",
+        "salary_sacrifice": false,
+        "frequency": "infrequent_and_irregular",
+        "similar_benefits_substantial": false,
+        "other_associated_benefits_substantial": false,
+        "valuation_difficult": false,
+        "unexpected_event": false,
+        "reward_for_services": false,
+        "year_ended": 2026,
+        "scope_confirmed": true
+      },
+      "expected_fields": {
+        "/exempt": false,
+        "/failing_conditions": ["tax_exempt_body_exception"]
+      }
+    }
+  ]
+}

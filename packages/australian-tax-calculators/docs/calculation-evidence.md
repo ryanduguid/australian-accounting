@@ -477,6 +477,11 @@ using the full formulas on $1,000,000 of each type of benefit.
 
 ## FBT car benefits
 
+Official sources:
+[FBTAA 1986 Part 1 (compilation 97, ss 7 to 13)](https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html),
+[FBT return 2026 instructions, item 23](https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026)
+and [Fringe benefits tax - a guide for employers, chapter 7](https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00008).
+
 These worksheets were added on 29 October 2026, after the 15 September check;
 their example evidence was read that day. `tests/fbt_car.rs` holds each case.
 
@@ -550,6 +555,13 @@ equality on every seeded result.
 
 ## FBT EV exemption check
 
+Official sources:
+[FBTAA 1986 s 8A](https://www.ato.gov.au/law/view/document?DocID=PAC/19860039/8A),
+[Treasury Laws Amendment (Electric Car Discount) Act 2022](https://www.legislation.gov.au/C2022A00086/asmade/text),
+[A New Tax System (Luxury Car Tax) Act 1999](https://www.legislation.gov.au/C2004A00463/latest/text),
+[ATO Electric cars exemption](https://www.ato.gov.au/businesses-and-organisations/hiring-and-paying-your-workers/fringe-benefits-tax/types-of-fringe-benefits/fbt-on-cars-other-vehicles-parking-and-tolls/electric-cars-exemption)
+and [ATO FBT on plug-in hybrid electric vehicles](https://www.ato.gov.au/businesses-and-organisations/hiring-and-paying-your-workers/fringe-benefits-tax/types-of-fringe-benefits/fbt-on-cars-other-vehicles-parking-and-tolls/fbt-on-plug-in-hybrid-electric-vehicles).
+
 Added on 19 November 2026. Its sources were read that morning, 9.34 am to
 9.55 am AEDT: the FBTAA (C2004A03280, compilation 97, from 1 July 2026) ss
 7(1), 8A, 45, 53(1), 135P and 136(1), from the Federal Register of
@@ -601,6 +613,12 @@ hydrogen fuel cell car, a motor cycle, the check's input feeding
 
 ## FBT loan
 
+Official sources:
+[FBTAA 1986 Part 1 (compilation 97, ss 16 to 19)](https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html),
+[FBT return 2026 instructions, item 23](https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026),
+[FBT rates and thresholds](https://www.ato.gov.au/tax-rates-and-codes/fringe-benefits-tax-rates-and-thresholds)
+and [Fringe benefits tax - a guide for employers, chapter 8](https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00009).
+
 These worksheets were added on 15 November 2026. Their sources were read that
 morning, 7.58 am to 8.17 am AEDT: the FBTAA as compiled on 1 July 2026
 (C2004A03280, compilation 97, EPUB documents 1 and 2), the FBT return 2026
@@ -636,6 +654,12 @@ gross taxable value; RD above GD leaves no notional deduction.
 
 ## FBT meal entertainment
 
+Official sources:
+[FBTAA 1986 Part 1 (compilation 97, Division 9A)](https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html),
+[FBTAA 1986 s 37CD](https://www.ato.gov.au/law/view/document?docid=PAC/19860039/37CD),
+[FBT return 2026 instructions, item 23](https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026)
+and [Fringe benefits tax - a guide for employers, chapter 14](https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00015).
+
 Item 23P example 18: $4,000 of meal entertainment under the 50/50 split,
 **$2,000.00**. ¶3-220 (review date 30 June 2026): $177,500 for 2025-26 gives
 **$88,750.00** under the 50/50 split, and a register showing 40% gives
@@ -662,6 +686,11 @@ year-on-year test; the Act compares every year with the first, and the
 worksheet follows the Act.
 
 ## FBT car parking
+
+Official sources:
+[FBTAA 1986 Part 1 (compilation 97, Division 10A)](https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html),
+[Fringe benefits tax - a guide for employers, chapter 16](https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00017)
+and [Car parking and FBT](https://www.ato.gov.au/businesses-and-organisations/hiring-and-paying-your-workers/fringe-benefits-tax/types-of-fringe-benefits/fbt-on-cars-other-vehicles-parking-and-tolls/car-parking-and-fbt).
 
 The employer's guide, chapter 16. Example 12: one station's $10 fee above the
 2023 threshold of $9.72 makes benefits arise, and they are valued at another's
@@ -723,6 +752,11 @@ still checks the register's age.
 
 ## FBT debt waiver
 
+Official sources:
+[FBTAA 1986 Part 1 (compilation 97, s 15)](https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html),
+[FBT return 2026 instructions, item 23](https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026)
+and [Fringe benefits tax - a guide for employers, chapter 8](https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00009).
+
 These worksheets were added on 15 November 2026. Their sources were read that
 day, 12.25 pm to 12.31 pm AEDT: the FBTAA as compiled on 1 July 2026
 (C2004A03280, compilation 97, EPUB documents 1 and 2, with the formulas' text
@@ -762,6 +796,12 @@ waived and nothing against it (s 15), and item 23D leaves the contribution and
 reduction columns blank, so the worksheet takes no other input.
 
 ## FBT expense payment
+
+Official sources:
+[FBTAA 1986 Part 1 (compilation 97, ss 20 to 24)](https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html),
+[FBT return 2026 instructions, item 23](https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026),
+[Fringe benefits tax - a guide for employers, chapter 9](https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00010)
+and [chapter 19 (reductions)](https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00020).
 
 Item 23E example 10: a $1,200 telephone bill paid, 60% for business: GD
 `1200 × 0.6 = 720`, so **$480.00**. The guide's 9.4: $500 spent, 80%
@@ -806,6 +846,12 @@ hand-worked from the 18.4 example.
 
 ## FBT property
 
+Official sources:
+[FBTAA 1986 Part 1 (compilation 97, ss 40 to 44)](https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html),
+[FBT return 2026 instructions, item 23](https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026),
+[Fringe benefits tax - a guide for employers, chapter 17](https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00018)
+and [chapter 19 (reductions)](https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00020).
+
 The guide's 17.3: identical goods sold to wholesalers for $1,000 less 5% for
 early payment, **$950.00**; a desk at a lowest public price of $900 sold to an
 employee for $500, `0.75 × 900 − 500`, **$175.00**; a damaged racquet worth $30
@@ -833,6 +879,11 @@ employee and an associate (s 44(5), the guide's 17.5A) are not covered.
 
 ## FBT residual
 
+Official sources:
+[FBTAA 1986 Part 1 (compilation 97, ss 45 to 52)](https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html),
+[FBT return 2026 instructions, item 23](https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026)
+and [Fringe benefits tax - a guide for employers, chapter 18](https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00019).
+
 These 5 worksheets were added on 15 November 2026. Their sources were read
 that afternoon, 12.43 pm to 12.52 pm AEDT: the FBTAA as compiled on 1 July 2026
 (C2004A03280, compilation 97, EPUB documents 1 and 2, with the alternative text
@@ -857,6 +908,11 @@ does not follow from its facts.
 
 ## FBT housing
 
+Official sources:
+[FBTAA 1986 Part 1 (compilation 97, ss 25 to 28)](https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html),
+[FBT return 2026 instructions, item 23](https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026)
+and [Fringe benefits tax - a guide for employers, chapter 10](https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00011).
+
 Item 23F example 11: a market rent of $41,600 for the year less $5,200 rent,
 **$36,400.00**. The guide's 10.5: $11,820 for 274 days of the base year is a
 statutory annual value of `11820 × 365 / 274 = 15745.62`; indexed by NSW's
@@ -875,6 +931,11 @@ The indexation factors are the rates page's for each State and Territory for
 
 ## FBT LAFHA
 
+Official sources:
+[FBTAA 1986 Part 1 (compilation 97, ss 30 to 31B)](https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html),
+[FBT return 2026 instructions, item 23](https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026)
+and [Fringe benefits tax - a guide for employers, chapter 11](https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00012).
+
 Item 23G example 12: $591 a week, $350 for accommodation and $241 for food, the
 first 40 weeks reducible: `23640 - 14000 - (9640 - 1680) = 1680`; the other 12
 weeks' $7,092 is taxed whole (s 31B), for the year's **$8,772.00**. The guide's
@@ -885,16 +946,31 @@ $200 for total food costs, both **$42.00**.
 
 ## FBT board
 
+Official sources:
+[FBTAA 1986 Part 1 (compilation 97, ss 35 to 37)](https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html),
+[FBT return 2026 instructions, item 23](https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026)
+and [Fringe benefits tax - a guide for employers, chapter 13](https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00014).
+
 Item 23J example 13: board valued at **$21,900.00**, 10,950 meals at $2. The
 guide's 13.2: $6 a day towards 3 meals takes each day's value to nil.
 
 ## FBT tax-exempt body entertainment
+
+Official sources:
+[FBTAA 1986 Part 1 (compilation 97, ss 38 to 39)](https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html),
+[FBT return 2026 instructions, item 23](https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026)
+and [Fringe benefits tax - a guide for employers, chapter 15](https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00016).
 
 Item 23L example 15: a council's Christmas function, **$5,000.00**. The guide's
 15.9: Mary entertains 3 clients and is reimbursed; her share per head is 1 of
 4, 25%.
 
 ## FBT entertainment classifier
+
+Official sources:
+[FBTAA 1986 Part 1 (compilation 97)](https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html),
+[TR 97/17](https://www.ato.gov.au/law/view/document?docid=TXR/TR9717/NAT/ATO/00001)
+and [TR 2007/12](https://www.ato.gov.au/law/view/document?docid=TXR/TR200712/NAT/ATO/00001).
 
 Added on 16 November 2026. Its sources were read that evening, 5.58 pm to 6.11
 pm AEDT, from the Federal Register of Legislation's current compilations, each
@@ -1203,6 +1279,11 @@ flagged, not refused.
 
 ## FBT instalment
 
+Official sources:
+[FBTAA 1986 Part 2 (compilation 97, Part VII Division 2)](https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_2/document_2.html),
+[ATO Fringe benefits tax (FBT) instalment](https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/fringe-benefits-tax-fbt-instalment)
+and [Fringe benefits tax - a guide for employers, chapter 3](https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00004).
+
 Added on 22 November 2026. Its sources were read that afternoon, 5.30 pm to
 6.00 pm AEDT:
 
@@ -1244,6 +1325,10 @@ rounds it half up to the cent. `tests/fbt_instalment.rs` holds each case.
 | $500.01 of credits after $500 of instalments | s 112A | Refused: a credit is at most the instalments before it |
 
 ## FBT minor benefit check
+
+Official sources:
+[FBTAA 1986 s 58P](https://www.ato.gov.au/law/view/document?DocID=PAC/19860039/58P)
+and [TR 2007/12](https://www.ato.gov.au/law/view/document?DocID=TXR/TR200712/NAT/ATO/00001).
 
 Added on 19 November 2026. Its sources were read that afternoon, 3.00 pm to
 3.10 pm AEDT, from the ATO's legal database: FBTAA s 58P (s 58P(1)(b), the
