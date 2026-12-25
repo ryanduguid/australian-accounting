@@ -64,6 +64,19 @@ jobs:
           persist-credentials: false
       - name: Install pinned toolchain
         run: rustup toolchain install 1.99 --profile minimal --component rustfmt,clippy
+      # Configure rust-lld before Swatinem/rust-cache so its key hashes the linker.
+      - name: Configure rust-lld linker
+        if: runner.os == 'Windows'
+        run: |
+          set -euo pipefail
+          lld_dir="$(cygpath -w "$(rustc --print sysroot | tr -d '\r')/lib/rustlib/x86_64-pc-windows-msvc/bin")"
+          if [[ -f "$lld_dir\\rust-lld.exe" ]]; then
+            echo "$lld_dir" >> "$GITHUB_PATH"
+            echo "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=rust-lld" >> "$GITHUB_ENV"
+            echo "Using rust-lld from $lld_dir"
+          else
+            echo "rust-lld not found; falling back to default MSVC linker."
+          fi
       # Only the Windows legs, the slowest, restore a dependency cache, which
       # keeps 11 crates' entries within the repository's cache budget. Only main
       # saves, so pull requests cannot replace the shared entries. shortcut: the
@@ -75,6 +88,7 @@ jobs:
         with:
           workspaces: ${{ inputs.root }}/${{ inputs.package }}
           key: ${{ inputs.package }}
+          cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
@@ -84,8 +98,29 @@ jobs:
       # feature fixes the clock and reads harness variables, and the harness that
       # compares against Python is kept outside the repository.
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
+      - name: Install cargo-nextest
+        id: install-cargo-nextest
+        continue-on-error: true
+        if: runner.os == 'Linux' || (runner.os == 'Windows' && inputs.windows-coverage != 'true')
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-nextest@0.9.154
+          fallback: none
+      - name: Install cargo-nextest (retry)
+        if: steps.install-cargo-nextest.outcome == 'failure'
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-nextest@0.9.154
+          fallback: none
       - name: Run the tests
-        if: runner.os != 'Linux' && (runner.os != 'Windows' || inputs.windows-coverage != 'true')
+        if: runner.os == 'Windows' && inputs.windows-coverage != 'true'
+        run: cargo nextest run --locked --all-targets --no-fail-fast
+      # Only lodgment-calendar has a Rust doctest; macOS runs cargo test --locked for all crates.
+      - name: Run the doc tests (Windows)
+        if: runner.os == 'Windows' && inputs.windows-coverage != 'true' && inputs.package == 'lodgment-calendar'
+        run: cargo test --locked --doc
+      - name: Run the tests (macOS)
+        if: runner.os == 'macOS'
         run: cargo test --locked
       # A crate with [package.metadata.ci] windows-coverage also keeps a report
       # of its Windows run, which the caller's codecov-rust job uploads under the
@@ -149,7 +184,11 @@ jobs:
           REQUIRE_STRACE: "1"
         run: |
           floor="$(jq --exit-status --arg crate "$CRATE" '.[$crate]' "$GITHUB_WORKSPACE/.github/ci/rust_coverage_floors.json")"
-          cargo llvm-cov --locked --fail-under-lines "$floor"
+          cargo llvm-cov nextest --locked --all-targets --no-fail-fast --fail-under-lines "$floor"
+      # Only lodgment-calendar has a Rust doctest; macOS runs cargo test --locked for all crates.
+      - name: Run the doc tests (Linux)
+        if: runner.os == 'Linux' && inputs.package == 'lodgment-calendar'
+        run: cargo test --locked --doc
       # The caller's codecov-rust job uploads this crate's report of the run above
       # under the crate's own flag; report runs no tests.
       - name: Write the coverage report for the Codecov upload
