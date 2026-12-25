@@ -996,6 +996,21 @@ fn print_myr(out: &mut String, myr: &MyrResult) -> Calc<()> {
     Ok(())
 }
 
+/// `text` from an input file with its terminal control characters written as
+/// escapes, so a cell cannot move the cursor, clear the screen or set a title.
+/// NUL, tab and newline stay: none starts a sequence.
+fn visible(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        if c.is_control() && !matches!(c, '\0' | '\n' | '\t') {
+            out.extend(c.escape_default());
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
 fn print_report(out: &mut String, report: &ReviewReport, show_trace: bool) -> Calc<()> {
     out.push_str(&format!(
         "Loan register review for {}\n",
@@ -1022,10 +1037,10 @@ fn print_report(out: &mut String, report: &ReviewReport, show_trace: bool) -> Ca
         if !line.borrower_reference.is_empty() {
             label.push_str(&format!(" ({})", line.borrower_reference));
         }
-        out.push_str(&label);
+        out.push_str(&visible(&label));
         out.push('\n');
         if line.is_skipped() {
-            out.push_str(&format!("  SKIPPED: {}\n\n", line.skipped_reason));
+            out.push_str(&format!("  SKIPPED: {}\n\n", visible(&line.skipped_reason)));
             continue;
         }
         if let Some(gate) = &line.gate {

@@ -5,6 +5,9 @@
 A `--rates-override` file with JSON nested more than 490 levels deep is now refused
 as not valid JSON. Deep enough nesting used to crash the program.
 
+- `review` prints a terminal control character in a loan ID, borrower reference or
+  out-of-scope reason as its escape, such as `\u{1b}`. JSON output is unchanged.
+
 ## 1.0.2 (unreleased)
 
 This is the final PyPI release. `pip install div7a-loan-review==1.0.2` installs the

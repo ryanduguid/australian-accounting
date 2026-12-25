@@ -68,6 +68,29 @@ fn stdin_over_8_mib_is_refused_before_it_is_parsed() {
     );
 }
 
+#[test]
+fn a_register_cell_cannot_send_the_terminal_an_escape_sequence() {
+    let path = std::env::temp_dir().join(format!("div7a-escape-{}.csv", std::process::id()));
+    let columns = include_str!("../examples/sample_loans_mixed.csv")
+        .lines()
+        .next()
+        .expect("header");
+    let row =
+        "\x1b[2JL-1,\u{9b}31mA,2023-24,true,true,7,false,unknown,0.0827,1.00,3,1.00,\x1b]0;x\x07,";
+    std::fs::write(&path, format!("{columns}\n{row}\n")).expect("register written");
+    let input = path.to_str().expect("UTF-8 path");
+    let args = ["review", "--input", input, "--year", "2026-27"].map(String::from);
+    let (code, out, err) = div7a_loan_review::cli::run(&args);
+    std::fs::remove_file(&path).expect("register removed");
+    assert_eq!((code, err.as_str()), (0, ""), "{out:?}");
+    assert!(out.contains(r"[1] \u{1b}[2JL-1 (\u{9b}31mA)"), "{out:?}");
+    assert!(out.contains(r"scope: \u{1b}]0;x\u{7}"), "{out:?}");
+    assert!(
+        !out.contains(|c: char| c.is_control() && c != '\n'),
+        "{out:?}"
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn an_undecodable_argument_byte_is_written_as_its_escape() {
