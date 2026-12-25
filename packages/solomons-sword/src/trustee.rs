@@ -5,7 +5,7 @@
 //! `trustee-assessment`: who is assessed on each share of a resident trust's net
 //! income (ITAA 1936 ss 97, 98, 99, 99A) and the trustee's tax at the Income Tax
 //! Rates Act 1986 rates. Added after the Python port.
-use crate::api::{array, is_absent, text};
+use crate::api::{is_absent, text};
 use crate::decimal::{Decimal, Rounding};
 use crate::engine::d;
 use crate::figures::{
@@ -443,7 +443,17 @@ pub fn evaluate(v: &Value) -> Result<Value> {
     let net = money(v, "net_income")?;
     let income = money(v, "income_of_trust_estate")?;
     let australian = fact(v, "all_net_income_from_australian_sources")?;
-    let rows = array(v, "beneficiaries")?
+    let beneficiaries = match v.get("beneficiaries") {
+        Some(Value::Array(a)) => a.as_slice(),
+        None | Some(Value::Null) => {
+            return Err(
+                "beneficiaries is required; supply [] when no beneficiary is presently entitled"
+                    .into(),
+            );
+        }
+        _ => return Err("beneficiaries must be an array".into()),
+    };
+    let rows = beneficiaries
         .iter()
         .map(|b| row(b, australian))
         .collect::<Result<Vec<_>>>()?;
