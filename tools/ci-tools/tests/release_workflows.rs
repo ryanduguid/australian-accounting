@@ -14,12 +14,7 @@ use regex::Regex;
 
 const CALENDAR: &str = "release-lodgment-calendar.yml";
 const CONNECTOR: &str = "release-aus-accounting-connector.yml";
-const CONNECTOR_CHECKS: [&str; 13] = [
-    ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
-    ".github/workflows/aus-accounting-connector.yml: core",
-    ".github/workflows/aus-accounting-connector.yml: dependency-audit (apps/aus-accounting-mcp/core)",
-    ".github/workflows/aus-accounting-connector.yml: dependency-audit (tools/aus-accounting-connector)",
-    ".github/workflows/aus-accounting-connector.yml: worker",
+const SHARED_RELEASE_CHECKS: [&str; 8] = [
     ".github/workflows/boundaries.yml: boundaries",
     ".github/workflows/boundaries.yml: ci-tools",
     ".github/workflows/codeql.yml: Analyze Rust",
@@ -29,19 +24,18 @@ const CONNECTOR_CHECKS: [&str; 13] = [
     ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
     ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
 ];
+const ATTRIBUTION_CHECK: &str =
+    ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner";
+const CONNECTOR_OWN_CHECKS: [&str; 4] = [
+    ".github/workflows/aus-accounting-connector.yml: core",
+    ".github/workflows/aus-accounting-connector.yml: dependency-audit (apps/aus-accounting-mcp/core)",
+    ".github/workflows/aus-accounting-connector.yml: dependency-audit (tools/aus-accounting-connector)",
+    ".github/workflows/aus-accounting-connector.yml: worker",
+];
 const PAYG_NPM: &str = "release-payg-withholding-npm.yml";
-const PAYG_NPM_CHECKS: [&str; 11] = [
-    ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
+const PAYG_NPM_OWN_CHECKS: [&str; 2] = [
     ".github/workflows/calculators-npm.yml: package",
     ".github/workflows/calculators-npm.yml: dependency-audit",
-    ".github/workflows/boundaries.yml: boundaries",
-    ".github/workflows/boundaries.yml: ci-tools",
-    ".github/workflows/codeql.yml: Analyze Rust",
-    ".github/workflows/codeql.yml: codeql-gates",
-    ".github/workflows/ci.yml: tests-gates",
-    ".github/workflows/boundaries.yml: boundaries-gates",
-    ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
-    ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
 ];
 const MCP_RELEASE: &str = "release-aus-accounting-mcp.yml";
 const MCP_BUNDLE: &str = "bundle-aus-accounting-mcp.yml";
@@ -287,16 +281,17 @@ fn calendar_tags_select_one_release_family() {
     }
 }
 
-#[test]
-fn the_connector_release_requires_its_checks_and_holds_no_secret() {
-    // No reusable release-policy workflow builds a Worker bundle, so this caller
-    // runs the policy's gates itself. It never deploys, so it needs no secret.
-    let text = workflow(CONNECTOR);
+fn checked_release_workflow(file: &str, own_checks: &[&str], directory: &str) -> (String, String) {
+    let text = workflow(file);
     let block =
         Regex::new(r"(?m)^          REQUIRED_CHECKS: \|\n((?:            [^\n]*\n)+)").unwrap();
     let found = block.captures(&text).expect("a REQUIRED_CHECKS block");
     let actual: Vec<&str> = found[1].lines().map(str::trim).collect();
-    assert_eq!(actual, CONNECTOR_CHECKS);
+    let expected: Vec<&str> = std::iter::once(ATTRIBUTION_CHECK)
+        .chain(own_checks.iter().copied())
+        .chain(SHARED_RELEASE_CHECKS)
+        .collect();
+    assert_eq!(actual, expected);
     for selector in actual {
         assert!(
             repo().join(selector.split(": ").next().unwrap()).is_file(),
@@ -304,7 +299,6 @@ fn the_connector_release_requires_its_checks_and_holds_no_secret() {
         );
     }
     assert!(!text.contains("secrets."));
-    assert!(!text.contains("wrangler deploy"));
     let pinned = Regex::new(r"@[0-9a-f]{40}$").unwrap();
     for used in Regex::new(r"(?m)^\s*(?:- )?uses: (\S+)")
         .unwrap()
@@ -312,29 +306,30 @@ fn the_connector_release_requires_its_checks_and_holds_no_secret() {
     {
         assert!(pinned.is_match(&used[1]), "{}", &used[1]);
     }
-    let directory = "tools/aus-accounting-connector";
     let version = toml_at(&format!("{directory}/Cargo.toml"))["package"]["version"]
         .as_str()
         .unwrap()
         .to_owned();
     assert!(read(&format!("{directory}/RELEASE_NOTES.md")).starts_with(&format!("# v{version}\n")));
+    (text, version)
+}
+
+#[test]
+fn the_connector_release_requires_its_checks_and_holds_no_secret() {
+    // No reusable release-policy workflow builds a Worker bundle, so this caller
+    // runs the policy's gates itself. It never deploys, so it needs no secret.
+    let (text, _) = checked_release_workflow(
+        CONNECTOR,
+        &CONNECTOR_OWN_CHECKS,
+        "tools/aus-accounting-connector",
+    );
+    assert!(!text.contains("wrangler deploy"));
 }
 
 #[test]
 fn the_payg_npm_release_requires_its_checks_and_holds_no_secret() {
-    let text = workflow(PAYG_NPM);
-    let block =
-        Regex::new(r"(?m)^          REQUIRED_CHECKS: \|\n((?:            [^\n]*\n)+)").unwrap();
-    let found = block.captures(&text).expect("a REQUIRED_CHECKS block");
-    let actual: Vec<&str> = found[1].lines().map(str::trim).collect();
-    assert_eq!(actual, PAYG_NPM_CHECKS);
-    for selector in actual {
-        assert!(
-            repo().join(selector.split(": ").next().unwrap()).is_file(),
-            "{selector}"
-        );
-    }
-    assert!(!text.contains("secrets."));
+    let directory = "tools/payg-withholding-npm";
+    let (text, cargo_version) = checked_release_workflow(PAYG_NPM, &PAYG_NPM_OWN_CHECKS, directory);
     assert!(!text.contains("NODE_AUTH_TOKEN"));
     assert!(
         text.lines().any(|line| line.trim()
@@ -345,28 +340,12 @@ fn the_payg_npm_release_requires_its_checks_and_holds_no_secret() {
             .iter()
             .all(|byte| (32..127).contains(byte) || matches!(byte, 9 | 10))
     );
-    let pinned = Regex::new(r"@[0-9a-f]{40}$").unwrap();
-    for used in Regex::new(r"(?m)^\s*(?:- )?uses: (\S+)")
-        .unwrap()
-        .captures_iter(&text)
-    {
-        assert!(pinned.is_match(&used[1]), "{}", &used[1]);
-    }
-    let directory = "tools/payg-withholding-npm";
-    let cargo_version = toml_at(&format!("{directory}/Cargo.toml"))["package"]["version"]
-        .as_str()
-        .unwrap()
-        .to_owned();
     let pkg: serde_json::Value =
         serde_json::from_str(&read(&format!("{directory}/package.json"))).unwrap();
     assert_eq!(pkg["name"].as_str(), Some("payg-withholding"));
     assert_eq!(pkg["version"].as_str(), Some(cargo_version.as_str()));
     assert_eq!(pkg["publishConfig"]["access"].as_str(), Some("public"));
     assert_ne!(pkg["private"].as_bool(), Some(true));
-    assert!(
-        read(&format!("{directory}/RELEASE_NOTES.md"))
-            .starts_with(&format!("# v{cargo_version}\n"))
-    );
 }
 
 #[test]
