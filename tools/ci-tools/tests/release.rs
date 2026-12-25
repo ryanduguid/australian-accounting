@@ -809,194 +809,8 @@ fn reads_the_required_checks_block_as_python_did() {
 /// job they hold succeeded. A package's own ` / gates` job still tolerates
 /// skips on main, so it is never listed and the component jobs stay. Review
 /// the list when a component's CI contract changes.
-const REQUIRED: [(&str, &[&str]); 10] = [
-    (
-        "release-ato-benchmark-compare.yml",
-        &[
-            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
-            ".github/workflows/ci.yml: rust ato-benchmark-compare / check (ubuntu-latest)",
-            ".github/workflows/ci.yml: rust ato-benchmark-compare / check (windows-latest)",
-            ".github/workflows/ci.yml: rust ato-benchmark-compare / check (macos-latest)",
-            ".github/workflows/ci.yml: rust ato-benchmark-compare / dependency-audit",
-            ".github/workflows/boundaries.yml: boundaries",
-            ".github/workflows/boundaries.yml: ci-tools",
-            ".github/workflows/codeql.yml: Analyze Rust",
-            ".github/workflows/codeql.yml: codeql-gates",
-            ".github/workflows/ci.yml: tests-gates",
-            ".github/workflows/boundaries.yml: boundaries-gates",
-            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
-            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
-        ],
-    ),
-    (
-        "release-aus-accounting-mcp.yml",
-        &[
-            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
-            ".github/workflows/ci.yml: rust aus-accounting-mcp / check (ubuntu-latest)",
-            ".github/workflows/ci.yml: rust aus-accounting-mcp / check (windows-latest)",
-            ".github/workflows/ci.yml: rust aus-accounting-mcp / check (macos-latest)",
-            ".github/workflows/ci.yml: rust aus-accounting-mcp / dependency-audit",
-            ".github/workflows/boundaries.yml: boundaries",
-            ".github/workflows/boundaries.yml: ci-tools",
-            ".github/workflows/codeql.yml: Analyze Rust",
-            ".github/workflows/codeql.yml: codeql-gates",
-            ".github/workflows/ci.yml: tests-gates",
-            ".github/workflows/boundaries.yml: boundaries-gates",
-            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
-            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
-        ],
-    ),
-    (
-        "release-australian-tax-calculators.yml",
-        &[
-            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
-            ".github/workflows/ci.yml: rust australian-tax-calculators / check (ubuntu-latest)",
-            ".github/workflows/ci.yml: rust australian-tax-calculators / check (windows-latest)",
-            ".github/workflows/ci.yml: rust australian-tax-calculators / check (macos-latest)",
-            ".github/workflows/ci.yml: rust australian-tax-calculators / dependency-audit",
-            ".github/workflows/boundaries.yml: boundaries",
-            ".github/workflows/boundaries.yml: ci-tools",
-            ".github/workflows/codeql.yml: Analyze Rust",
-            ".github/workflows/codeql.yml: codeql-gates",
-            ".github/workflows/ci.yml: tests-gates",
-            ".github/workflows/boundaries.yml: boundaries-gates",
-            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
-            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
-        ],
-    ),
-    (
-        "release-div7a-loan-review.yml",
-        &[
-            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
-            ".github/workflows/ci.yml: rust div7a-loan-review / check (ubuntu-latest)",
-            ".github/workflows/ci.yml: rust div7a-loan-review / check (windows-latest)",
-            ".github/workflows/ci.yml: rust div7a-loan-review / check (macos-latest)",
-            ".github/workflows/ci.yml: rust div7a-loan-review / dependency-audit",
-            ".github/workflows/boundaries.yml: boundaries",
-            ".github/workflows/boundaries.yml: ci-tools",
-            ".github/workflows/codeql.yml: Analyze Rust",
-            ".github/workflows/codeql.yml: codeql-gates",
-            ".github/workflows/ci.yml: tests-gates",
-            ".github/workflows/boundaries.yml: boundaries-gates",
-            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
-            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
-        ],
-    ),
-    (
-        "release-gst-review.yml",
-        &[
-            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
-            ".github/workflows/ci.yml: rust gst-review / check (ubuntu-latest)",
-            ".github/workflows/ci.yml: rust gst-review / check (windows-latest)",
-            ".github/workflows/ci.yml: rust gst-review / check (macos-latest)",
-            ".github/workflows/ci.yml: rust gst-review / dependency-audit",
-            ".github/workflows/boundaries.yml: boundaries",
-            ".github/workflows/boundaries.yml: ci-tools",
-            ".github/workflows/codeql.yml: Analyze Rust",
-            ".github/workflows/codeql.yml: codeql-gates",
-            ".github/workflows/ci.yml: tests-gates",
-            ".github/workflows/boundaries.yml: boundaries-gates",
-            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
-            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
-        ],
-    ),
-    (
-        "release-lodgment-calendar.yml",
-        &[
-            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
-            ".github/workflows/ci.yml: package lodgment-calendar / build",
-            ".github/workflows/ci.yml: package lodgment-calendar / dependency-audit",
-            ".github/workflows/ci.yml: package lodgment-calendar / lint",
-            ".github/workflows/ci.yml: package lodgment-calendar / test (3.14)",
-            ".github/workflows/boundaries.yml: boundaries",
-            ".github/workflows/boundaries.yml: ci-tools",
-            ".github/workflows/codeql.yml: Analyze Python",
-            ".github/workflows/codeql.yml: codeql-gates",
-            ".github/workflows/ci.yml: tests-gates",
-            ".github/workflows/boundaries.yml: boundaries-gates",
-            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
-            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
-        ],
-    ),
-    (
-        "release-payday-super-checker.yml",
-        &[
-            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
-            ".github/workflows/ci.yml: rust payday-super-checker / check (ubuntu-latest)",
-            ".github/workflows/ci.yml: rust payday-super-checker / check (windows-latest)",
-            ".github/workflows/ci.yml: rust payday-super-checker / check (macos-latest)",
-            ".github/workflows/ci.yml: rust payday-super-checker / dependency-audit",
-            ".github/workflows/boundaries.yml: boundaries",
-            ".github/workflows/boundaries.yml: ci-tools",
-            ".github/workflows/codeql.yml: Analyze Rust",
-            ".github/workflows/codeql.yml: codeql-gates",
-            ".github/workflows/ci.yml: tests-gates",
-            ".github/workflows/boundaries.yml: boundaries-gates",
-            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
-            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
-        ],
-    ),
-    (
-        "release-solomons-sword.yml",
-        &[
-            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
-            ".github/workflows/ci.yml: rust solomons-sword / check (ubuntu-latest)",
-            ".github/workflows/ci.yml: rust solomons-sword / check (windows-latest)",
-            ".github/workflows/ci.yml: rust solomons-sword / check (macos-latest)",
-            ".github/workflows/ci.yml: rust solomons-sword / dependency-audit",
-            ".github/workflows/boundaries.yml: boundaries",
-            ".github/workflows/boundaries.yml: ci-tools",
-            ".github/workflows/codeql.yml: Analyze Rust",
-            ".github/workflows/codeql.yml: codeql-gates",
-            ".github/workflows/ci.yml: tests-gates",
-            ".github/workflows/boundaries.yml: boundaries-gates",
-            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
-            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
-        ],
-    ),
-    (
-        "release-the-exchequer-tally.yml",
-        &[
-            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
-            ".github/workflows/ci.yml: rust the-exchequer-tally / check (ubuntu-latest)",
-            ".github/workflows/ci.yml: rust the-exchequer-tally / check (windows-latest)",
-            ".github/workflows/ci.yml: rust the-exchequer-tally / check (macos-latest)",
-            ".github/workflows/ci.yml: rust the-exchequer-tally / dependency-audit",
-            ".github/workflows/boundaries.yml: boundaries",
-            ".github/workflows/boundaries.yml: ci-tools",
-            ".github/workflows/codeql.yml: Analyze Rust",
-            ".github/workflows/codeql.yml: codeql-gates",
-            ".github/workflows/ci.yml: tests-gates",
-            ".github/workflows/boundaries.yml: boundaries-gates",
-            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
-            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
-        ],
-    ),
-    (
-        "release-the-wip-tally.yml",
-        &[
-            ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
-            ".github/workflows/ci.yml: rust the-wip-tally / check (ubuntu-latest)",
-            ".github/workflows/ci.yml: rust the-wip-tally / check (windows-latest)",
-            ".github/workflows/ci.yml: rust the-wip-tally / check (macos-latest)",
-            ".github/workflows/ci.yml: rust the-wip-tally / dependency-audit",
-            ".github/workflows/boundaries.yml: boundaries",
-            ".github/workflows/boundaries.yml: ci-tools",
-            ".github/workflows/codeql.yml: Analyze Rust",
-            ".github/workflows/codeql.yml: codeql-gates",
-            ".github/workflows/ci.yml: tests-gates",
-            ".github/workflows/boundaries.yml: boundaries-gates",
-            ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
-            ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
-        ],
-    ),
-];
-const CALENDAR_NATIVE_CHECKS: [&str; 13] = [
+const SHARED_GATES: [&str; 9] = [
     ".github/workflows/no-ai-attribution.yml: Attribution policy / Attribution policy runner",
-    ".github/workflows/ci.yml: rust lodgment-calendar / check (ubuntu-latest)",
-    ".github/workflows/ci.yml: rust lodgment-calendar / check (windows-latest)",
-    ".github/workflows/ci.yml: rust lodgment-calendar / check (macos-latest)",
-    ".github/workflows/ci.yml: rust lodgment-calendar / Rust dependency-audit",
     ".github/workflows/boundaries.yml: boundaries",
     ".github/workflows/boundaries.yml: ci-tools",
     ".github/workflows/codeql.yml: Analyze Rust",
@@ -1005,6 +819,63 @@ const CALENDAR_NATIVE_CHECKS: [&str; 13] = [
     ".github/workflows/boundaries.yml: boundaries-gates",
     ".github/workflows/ci-lodgeit-adapter.yml: lodgeit-gates",
     ".github/workflows/joined-fixtures.yml: public-fixtures-gates",
+];
+
+fn rust_checks(component: &str, audit_job: &str) -> Vec<String> {
+    let mut checks: Vec<String> = SHARED_GATES.iter().map(|s| (*s).to_owned()).collect();
+    checks.extend([
+        format!(".github/workflows/ci.yml: rust {component} / check (ubuntu-latest)"),
+        format!(".github/workflows/ci.yml: rust {component} / check (windows-latest)"),
+        format!(".github/workflows/ci.yml: rust {component} / check (macos-latest)"),
+        format!(".github/workflows/ci.yml: rust {component} / {audit_job}"),
+    ]);
+    checks
+}
+
+fn python_calendar_checks() -> Vec<String> {
+    let mut checks: Vec<String> = SHARED_GATES
+        .iter()
+        .map(|s| {
+            if *s == ".github/workflows/codeql.yml: Analyze Rust" {
+                ".github/workflows/codeql.yml: Analyze Python".to_owned()
+            } else {
+                (*s).to_owned()
+            }
+        })
+        .collect();
+    checks.extend([
+        ".github/workflows/ci.yml: package lodgment-calendar / build".to_owned(),
+        ".github/workflows/ci.yml: package lodgment-calendar / dependency-audit".to_owned(),
+        ".github/workflows/ci.yml: package lodgment-calendar / lint".to_owned(),
+        ".github/workflows/ci.yml: package lodgment-calendar / test (3.14)".to_owned(),
+    ]);
+    checks
+}
+
+fn release_checks(caller: &str) -> Vec<String> {
+    if caller == "release-lodgment-calendar.yml" {
+        python_calendar_checks()
+    } else {
+        let component = caller
+            .strip_prefix("release-")
+            .unwrap()
+            .strip_suffix(".yml")
+            .unwrap();
+        rust_checks(component, "dependency-audit")
+    }
+}
+
+const REQUIRED: [&str; 10] = [
+    "release-ato-benchmark-compare.yml",
+    "release-aus-accounting-mcp.yml",
+    "release-australian-tax-calculators.yml",
+    "release-div7a-loan-review.yml",
+    "release-gst-review.yml",
+    "release-lodgment-calendar.yml",
+    "release-payday-super-checker.yml",
+    "release-solomons-sword.yml",
+    "release-the-exchequer-tally.yml",
+    "release-the-wip-tally.yml",
 ];
 
 #[test]
@@ -1023,7 +894,7 @@ fn every_release_caller_requires_its_component_checks() {
         })
         .collect();
     callers.sort();
-    let mut expected_callers: Vec<&str> = REQUIRED.iter().map(|(caller, _)| *caller).collect();
+    let mut expected_callers: Vec<&str> = REQUIRED.to_vec();
     expected_callers.push("release-aus-accounting-connector.yml");
     expected_callers.push("release-payg-withholding-npm.yml");
     expected_callers.sort_unstable();
@@ -1038,14 +909,14 @@ fn every_release_caller_requires_its_component_checks() {
         regex::Regex::new(r"(?m)^      required-checks: \|\n((?:        [^\n]*\n)+)").unwrap();
     // The pin is the callers' to set; a re-pin edits the callers and nothing here.
     let mut pins = HashSet::new();
-    let mut jobs: Vec<(&str, &str, &[&str])> = REQUIRED
+    let mut jobs: Vec<(&str, &str, Vec<String>)> = REQUIRED
         .iter()
-        .map(|(caller, checks)| (*caller, "release", *checks))
+        .map(|caller| (*caller, "release", release_checks(caller)))
         .collect();
     jobs.push((
         "release-lodgment-calendar.yml",
         "native",
-        &CALENDAR_NATIVE_CHECKS,
+        rust_checks("lodgment-calendar", "Rust dependency-audit"),
     ));
     for (caller, name, expected) in jobs {
         let text = std::fs::read_to_string(workflows.join(caller)).unwrap();
@@ -1069,7 +940,7 @@ fn every_release_caller_requires_its_component_checks() {
         let mut actual: Vec<&str> = listed[1].lines().map(str::trim).collect();
         let count = actual.len();
         actual.sort_unstable();
-        let mut wanted = expected.to_vec();
+        let mut wanted: Vec<&str> = expected.iter().map(String::as_str).collect();
         wanted.sort_unstable();
         assert_eq!(actual, wanted, "{caller} {name}");
         actual.dedup();
@@ -1106,7 +977,9 @@ fn every_release_caller_requires_its_component_checks() {
 )]
 fn reads_every_selector_from_each_release_caller() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    for (caller, expected) in REQUIRED {
+    for caller in REQUIRED {
+        let expected = release_checks(caller);
+        let expected_refs: Vec<&str> = expected.iter().map(String::as_str).collect();
         let component = caller
             .strip_prefix("release-")
             .unwrap()
@@ -1128,7 +1001,7 @@ fn reads_every_selector_from_each_release_caller() {
         );
         fake.ci.clear();
         let mut paths: Vec<&str> = Vec::new();
-        for selector in expected {
+        for selector in &expected_refs {
             let (path, job) = selector.split_once(": ").unwrap();
             if !paths.contains(&path) {
                 paths.push(path);
@@ -1141,7 +1014,7 @@ fn reads_every_selector_from_each_release_caller() {
         assert_eq!(code, 0, "{caller}: {err}");
         assert!(out.contains(&format!("  {component}/v1.0.0")), "{out}");
         let full = fake.ci.clone();
-        for selector in expected {
+        for selector in &expected_refs {
             let (path, job) = selector.split_once(": ").unwrap();
             let id = 200 + paths.iter().position(|p| *p == path).unwrap() as u64;
             fake.ci = full.clone();

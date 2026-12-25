@@ -6,7 +6,7 @@
 //! `/openai/tools.json`, `/api/<tool>`) for the 8 allowlisted hosted tools.
 //! Zero storage, zero logging, zero outbound fetch, and TFN validation is never exposed.
 
-use crate::{BODY_LIMIT, COMMIT, Headers, LOCAL, ORIGINS, Reply, SERVE_UNTIL};
+use crate::{BODY_LIMIT, COMMIT, Headers, ORIGINS, Reply, SERVE_UNTIL, expiry_message};
 use aus_accounting_mcp_core::contracts;
 use serde_json::{Map, Value, json};
 
@@ -129,16 +129,8 @@ pub fn respond_http(route: &HttpRoute, body: &[u8], today: &str) -> Reply {
 }
 
 fn call_api(tool: &str, arguments: &Value, today: &str) -> Reply {
-    if today >= SERVE_UNTIL {
-        return Reply::json(
-            503,
-            &json!({
-                "ok": false,
-                "error": format!(
-                    "This hosted connector release stopped answering tool calls on {SERVE_UNTIL}, when the tables it was built with could be out of date. Run the local Aus Accounting MCP server instead: {LOCAL}"
-                )
-            }),
-        );
+    if let Some(error) = expiry_message(tool, today) {
+        return Reply::json(503, &json!({"ok": false, "error": error}));
     }
     let reply = aus_accounting_mcp_core::call(tool, arguments);
     if reply["isError"] == true {
@@ -261,6 +253,7 @@ fn tool_path_item(name: &str, tool: &Value) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{GIC_UNTIL, LOCAL};
     use std::collections::HashMap;
 
     struct TestHeaders(HashMap<&'static str, String>);
@@ -548,5 +541,62 @@ mod tests {
                 .unwrap()
                 .contains("OUT_OF_COVERAGE")
         );
+    }
+
+    fn parse_503_error(reply: Reply) -> String {
+        assert_eq!(reply.status, 503);
+        let body: Value =
+            serde_json::from_str(reply.body.as_deref().expect("503 reply must carry a body"))
+                .expect("503 reply body must be JSON");
+        assert_eq!(body["ok"], false);
+        body["error"]
+            .as_str()
+            .expect("503 JSON must include error text")
+            .to_owned()
+    }
+
+    #[test]
+    fn gic_until_refuses_only_payday_deadline_with_503() {
+        let payday = admit_http(
+            "POST",
+            "/api/calc_payday_super_deadline",
+            &json_headers(&[]),
+        )
+        .expect("payday POST route must be admitted");
+        let empty = TestHeaders(HashMap::new());
+        let freshness = admit_http("GET", "/api/get_data_freshness", &empty)
+            .expect("freshness GET route must be admitted");
+        if GIC_UNTIL >= SERVE_UNTIL {
+            let error = parse_503_error(respond_http(&payday, br#"{}"#, SERVE_UNTIL));
+            assert!(error.contains(&format!("stopped answering tool calls on {SERVE_UNTIL}")));
+            assert_eq!(respond_http(&freshness, b"", SERVE_UNTIL).status, 503);
+            return;
+        }
+        let before = jiff::civil::Date::strptime("%Y-%m-%d", GIC_UNTIL)
+            .expect("GIC_UNTIL must be YYYY-MM-DD")
+            .yesterday()
+            .expect("GIC_UNTIL must have a previous day")
+            .to_string();
+        assert_eq!(respond_http(&payday, br#"{}"#, &before).status, 400);
+        let error = parse_503_error(respond_http(&payday, br#"{}"#, GIC_UNTIL));
+        assert!(
+            error.contains(&format!(
+                "stopped answering calc_payday_super_deadline on {GIC_UNTIL}"
+            )),
+            "{error}"
+        );
+        assert!(error.contains(LOCAL) && error.contains("GIC rate table"));
+        assert_eq!(respond_http(&freshness, b"", GIC_UNTIL).status, 200);
+        let div7a = admit_http("POST", "/api/get_div7a_benchmark_rate", &json_headers(&[]))
+            .expect("div7a POST route must be admitted");
+        assert_eq!(respond_http(&div7a, b"{}", GIC_UNTIL).status, 400);
+        let upcoming = admit_http("POST", "/api/upcoming_super_deadlines", &json_headers(&[]))
+            .expect("upcoming POST route must be admitted");
+        let ok = respond_http(
+            &upcoming,
+            br#"{"as_of_date":"2026-07-01","frequency":"fortnightly","anchor_date":"2026-07-02","count":2}"#,
+            GIC_UNTIL,
+        );
+        assert_eq!(ok.status, 200);
     }
 }
