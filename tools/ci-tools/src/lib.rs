@@ -243,7 +243,7 @@ fn rate_expiry(
 
 /// Exactly 4 digits, '-', 2 digits, '-', 2 digits, as a Python `date`
 /// (years 1 to 9999). chrono alone also takes `2030-3-1`, a leading space or a sign.
-fn date(text: &str) -> Result<NaiveDate, String> {
+pub(crate) fn date(text: &str) -> Result<NaiveDate, String> {
     let shaped = text.len() == 10
         && text.bytes().enumerate().all(|(i, b)| match i {
             4 | 7 => b == b'-',

@@ -4,11 +4,14 @@
 
 //! Check or synchronise the MCP server's bundled rate copies from their
 //! canonical package sources (`packages/au-tax-rates-data/data/` and
-//! `packages/payday-super-checker/data/gic_rates.json`).
+//! `packages/payday-super-checker/data/gic_rates.json`, and
+//! `packages/australian-tax-calculators/src/engine/ato_interest_penalties/rates.rs`).
 //!
 //! `apps/aus-accounting-mcp` builds as a standalone PyPI sdist from its own
 //! subdirectory, so the bundled copies stay committed whilst this command keeps
 //! them byte-identical without manual copying.
+
+mod gic;
 
 use std::collections::BTreeMap;
 use std::fmt::Display;
@@ -18,7 +21,7 @@ use std::path::{Path, PathBuf};
 
 const RATE_DATA_SRC: &str = "packages/au-tax-rates-data/data";
 const RATE_DATA_DST: &str = "apps/aus-accounting-mcp/aus_accounting_mcp/rate_records";
-const PAYDAY_GIC_SRC: &str = "packages/payday-super-checker/data/gic_rates.json";
+pub(crate) const PAYDAY_GIC_SRC: &str = "packages/payday-super-checker/data/gic_rates.json";
 const PAYDAY_GIC_DST: &str = "apps/aus-accounting-mcp/aus_accounting_mcp/payday_gic_rates.json";
 
 const USAGE: &str = "usage: ci-tools sync-rates [--check | --write | --help]";
@@ -99,6 +102,7 @@ pub fn check_sync(root: &Path) -> Result<Vec<String>, String> {
             drift.push(format!("stale bundled rate record: {name}"));
         }
     }
+    drift.extend(gic::check_targets(root, &src_map)?);
     let gic_src = read_file_bytes(&root.join(PAYDAY_GIC_SRC))?;
     let gic_dst = read_file_bytes(&root.join(PAYDAY_GIC_DST))?;
     if gic_src != gic_dst {
@@ -107,7 +111,7 @@ pub fn check_sync(root: &Path) -> Result<Vec<String>, String> {
     Ok(drift)
 }
 
-fn write_file_bytes(path: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn write_file_bytes(path: &Path, bytes: &[u8]) -> Result<(), String> {
     refuse_symlink(path)?;
     check_io(path, fs::write(path, bytes))
 }
@@ -135,6 +139,7 @@ pub fn write_sync(root: &Path) -> Result<usize, String> {
             changed += 1;
         }
     }
+    changed += gic::write_targets(root, &src_map)?;
     let gic_src = read_file_bytes(&root.join(PAYDAY_GIC_SRC))?;
     let gic_dst_path = root.join(PAYDAY_GIC_DST);
     refuse_symlink(&gic_dst_path)?;
