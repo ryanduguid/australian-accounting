@@ -2,7 +2,7 @@
 name = "aus-accounting-mcp-core"
 # Versioned with the native aus-accounting-mcp server whose tool results it
 # reproduces: get_data_freshness reports this as that server's version.
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 rust-version = "1.99"
 description = "Transport-free calls to the hosted tools of the native Aus Accounting MCP server"
@@ -12,14 +12,14 @@ publish = false
 
 [dependencies]
 div7a-loan-review = { path = "../../../packages/div7a-loan-review" }
-australian-tax-calculators = { git = "https://github.com/ryanduguid/australian-accounting", tag = "australian-tax-calculators/v2.3.6" }
+australian-tax-calculators = { git = "https://github.com/ryanduguid/australian-accounting", tag = "australian-tax-calculators/v2.3.7" }
 payday-super-checker = { path = "../../../packages/payday-super-checker" }
 jiff = { version = "1.0.0", default-features = false, features = ["std"] }
 regex = "=1.13.2"
 serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
 
 [build-dependencies]
-australian-tax-calculators = { git = "https://github.com/ryanduguid/australian-accounting", tag = "australian-tax-calculators/v2.3.6" }
+australian-tax-calculators = { git = "https://github.com/ryanduguid/australian-accounting", tag = "australian-tax-calculators/v2.3.7" }
 serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
 
 [lints.clippy]
