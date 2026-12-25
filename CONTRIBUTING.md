@@ -388,6 +388,11 @@ publishes its attested executables to PyPI as wheels, under its own
 `pypi-aus-accounting-mcp` environment and trusted publisher. The MCP application
 additionally publishes to the MCP Registry through `publish-mcp.yml`.
 
+Release `australian-tax-calculators` at most once a week. Release sooner only when an
+answer is wrong or a period's figures are about to run out. Collect other changes on
+`main`. Each release is followed once by its install test, the Homebrew formula and the
+pins in Australian Accounting Skills.
+
 | Component | Tag | Workflow | Version source | PyPI environment |
 |---|---|---|---|---|
 | aus-accounting-mcp (Rust) | `aus-accounting-mcp/vX.Y.Z` | `release-aus-accounting-mcp.yml`, GitHub Releases, then PyPI wheels for 1.0.0 only | `Cargo.toml` and `VERSION` | `pypi-aus-accounting-mcp` |
