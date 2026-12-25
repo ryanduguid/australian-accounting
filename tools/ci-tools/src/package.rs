@@ -10,7 +10,8 @@
 //! every gate keeps a stable check name. The path filter therefore lives here
 //! instead of on the workflow trigger: a change under `packages/<name>/` runs
 //! that engine, a change to a root policy file or to anything under `.github/`
-//! runs every engine, and anything else runs none of them.
+//! (except non-`lodgment-calendar` top-level `release-*.yml` callers) runs
+//! every engine, and anything else runs none of them.
 //!
 //! It reads NUL-delimited Git paths from standard input and writes the GitHub
 //! Actions output line to standard output:
@@ -142,14 +143,21 @@ pub(crate) fn failed<E: Display>(what: &str) -> impl FnOnce(E) -> Stop + '_ {
     move |error| Stop::Failed(format!("{what}: {error}"))
 }
 
-/// True for a top-level `.github/workflows/release-*.yml` caller workflow.
+/// The release workflow `.github/ci/audit_locks.sh` reads for the pinned
+/// `osv-scanner` and `release-policy` tools used by every lock audit.
+const AUDIT_LOCKS_WORKFLOW: &str = ".github/workflows/release-lodgment-calendar.yml";
+
+/// True for a top-level `.github/workflows/release-*.yml` caller workflow that
+/// no engine crate, `lodgeit-calculator-adapter` or Python package reads.
 ///
+/// `release-lodgment-calendar.yml` is excluded because `.github/ci/audit_locks.sh`
+/// reads its `release-python.yml` pin for every `dependency-audit` job.
 /// `boundaries.yml` runs `ci-tools` unconditionally and tests every release
-/// caller, whilst engine crates, `lodgeit-calculator-adapter` and Python
-/// packages do not read release workflows. `aus-accounting-mcp` still runs
-/// because its Python tests inspect every workflow for the PyPI publisher.
+/// caller, whilst `aus-accounting-mcp` still runs its Python workflow tests.
+#[must_use]
 pub fn is_release_workflow(path: &str) -> bool {
-    clean(path)
+    path != AUDIT_LOCKS_WORKFLOW
+        && clean(path)
         && path
             .strip_prefix(".github/workflows/release-")
             .and_then(|rest| rest.strip_suffix(".yml"))

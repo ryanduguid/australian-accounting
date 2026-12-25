@@ -15,8 +15,10 @@ name: package
 #
 # The path filter lives in the changes job rather than on the trigger. A change
 # under packages/<name>/ runs that engine; a change to a root policy file, a root
-# workspace file or anything under .github/ runs every engine, because the root
-# uv.lock is what `uv run --locked` validates from inside every engine directory.
+# workspace file or anything under .github/ (except top-level release-*.yml
+# callers other than release-lodgment-calendar.yml) runs every engine, because
+# the root uv.lock is what `uv run --locked` validates from inside every engine
+# directory.
 # The Linux matrix always runs so Python 3.14 can upload the coverage report.
 # Branch protection requires the caller's aggregate, which needs the gates job below.
 

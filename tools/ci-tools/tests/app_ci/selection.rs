@@ -182,6 +182,7 @@ fn shared_or_uncertain_changes_require_every_crate_and_full_parity() {
         &[".github/workflows/release-foo/bar.yml"],
         &[".github/workflows/release-foo.yaml"],
         &[".github/workflows/release-a/../ci.yml"],
+        &[".github/workflows/release-lodgment-calendar.yml"],
         &["README.md", ".github/workflows/ci.yml"],
         &["packages/solomons-sword/../gst-review/src/lib.rs"],
         &[""],
@@ -196,25 +197,53 @@ fn shared_or_uncertain_changes_require_every_crate_and_full_parity() {
 #[test]
 fn release_workflows_skip_adapter_but_still_run_mcp_python_tests() {
     let wf = ".github/workflows/release-gst-review.yml";
-    assert!(!should_run("lodgeit-calculator-adapter", &strings(&[wf])));
-    assert!(should_run(
-        "lodgeit-calculator-adapter",
-        &strings(&[wf, ".github/workflows/ci.yml"])
-    ));
-    assert!(should_run(
-        "lodgeit-calculator-adapter",
-        &strings(&[wf, "apps/lodgeit-calculator-adapter/src/lib.rs"])
-    ));
-    assert!(should_run(
-        "lodgeit-calculator-adapter",
-        &strings(&[".github/workflows/release-a/../ci.yml"])
-    ));
-    assert!(should_run(
-        "lodgeit-calculator-adapter",
-        &strings(&[".github/workflows/release-.yml"])
-    ));
-    assert!(should_run("lodgeit-calculator-adapter", &[]));
-    assert!(should_run(app_ci::MCP, &strings(&[wf])));
+    assert!(
+        !should_run("lodgeit-calculator-adapter", &strings(&[wf])),
+        "unrelated release workflow skips adapter"
+    );
+    assert!(
+        should_run(
+            "lodgeit-calculator-adapter",
+            &strings(&[".github/workflows/release-lodgment-calendar.yml"])
+        ),
+        "audit_locks.sh reads release-lodgment-calendar.yml"
+    );
+    assert!(
+        should_run(
+            "lodgeit-calculator-adapter",
+            &strings(&[wf, ".github/workflows/ci.yml"])
+        ),
+        "mixed with ci.yml runs adapter"
+    );
+    assert!(
+        should_run(
+            "lodgeit-calculator-adapter",
+            &strings(&[wf, "apps/lodgeit-calculator-adapter/src/lib.rs"])
+        ),
+        "mixed with adapter source runs adapter"
+    );
+    assert!(
+        should_run(
+            "lodgeit-calculator-adapter",
+            &strings(&[".github/workflows/release-a/../ci.yml"])
+        ),
+        "traversal path fails closed"
+    );
+    assert!(
+        should_run(
+            "lodgeit-calculator-adapter",
+            &strings(&[".github/workflows/release-.yml"])
+        ),
+        "empty stem fails closed"
+    );
+    assert!(
+        should_run("lodgeit-calculator-adapter", &[]),
+        "empty path list fails closed"
+    );
+    assert!(
+        should_run(app_ci::MCP, &strings(&[wf])),
+        "MCP workflow tests still run"
+    );
 }
 
 #[test]

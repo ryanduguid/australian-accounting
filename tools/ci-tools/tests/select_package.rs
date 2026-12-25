@@ -410,8 +410,12 @@ fn root_policy_changes_run_every_engine() {
 
 #[test]
 fn release_workflows_skip_package_gates_whilst_non_release_workflows_run() {
-    let wf = ".github/workflows/release-lodgment-calendar.yml".to_owned();
+    let wf = ".github/workflows/release-gst-review.yml".to_owned();
     assert!(!should_run("lodgment-calendar", std::slice::from_ref(&wf)));
+    assert!(should_run(
+        "lodgment-calendar",
+        &[".github/workflows/release-lodgment-calendar.yml".to_owned()]
+    ));
     assert!(should_run(
         "lodgment-calendar",
         &[".github/workflows/release-.yml".to_owned()]
@@ -419,6 +423,14 @@ fn release_workflows_skip_package_gates_whilst_non_release_workflows_run() {
     assert!(should_run(
         "lodgment-calendar",
         &[".github/workflows/release-foo/bar.yml".to_owned()]
+    ));
+    assert!(should_run(
+        "lodgment-calendar",
+        &[".github/workflows/release-foo.yaml".to_owned()]
+    ));
+    assert!(should_run(
+        "lodgment-calendar",
+        &[".github/workflows/release-a/../ci.yml".to_owned()]
     ));
     assert!(should_run(
         "lodgment-calendar",
