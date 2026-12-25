@@ -23,7 +23,7 @@ use chrono::{Datelike, NaiveDate};
 use serde_json::Value;
 
 use crate::date;
-use crate::indexation_drift::{DriftContext, family_key, parse_drift_args};
+use crate::indexation_drift::{DriftContext, ParsedArgs, family_key, parse_drift_args};
 use crate::sync_rates::{list_json_paths, path_err, read_file_bytes};
 
 pub use remote::{
@@ -107,18 +107,25 @@ impl CanonicalFacts {
 /// Normalise an unsigned decimal literal without floating-point conversion.
 #[must_use]
 pub fn norm_decimal(raw: &str) -> Option<String> {
-    let cleaned = raw.trim().replace(',', "");
-    if cleaned.is_empty() || cleaned.starts_with('.') || cleaned.ends_with('.') {
+    let s = raw.trim();
+    if s.is_empty() || s.starts_with('.') || s.ends_with('.') {
         return None;
     }
-    let (whole, frac) = cleaned.split_once('.').unwrap_or((&cleaned, ""));
-    if whole.is_empty()
-        || !whole.bytes().all(|b| b.is_ascii_digit())
-        || !frac.bytes().all(|b| b.is_ascii_digit())
-    {
+    let (whole, frac) = s.split_once('.').unwrap_or((s, ""));
+    let whole_ok = if whole.contains(',') {
+        let mut parts = whole.split(',');
+        let first = parts.next().expect("split yields first");
+        (1..=3).contains(&first.len())
+            && first.bytes().all(|b| b.is_ascii_digit())
+            && parts.all(|g| g.len() == 3 && g.bytes().all(|b| b.is_ascii_digit()))
+    } else {
+        !whole.is_empty() && whole.bytes().all(|b| b.is_ascii_digit())
+    };
+    if !whole_ok || !frac.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    let whole = whole.trim_start_matches('0');
+    let cleaned = whole.replace(',', "");
+    let whole = cleaned.trim_start_matches('0');
     let whole = if whole.is_empty() { "0" } else { whole };
     let frac = frac.trim_end_matches('0');
     if frac.is_empty() {
@@ -157,14 +164,32 @@ fn bp_to_pct(bp: u32) -> String {
     norm_decimal(&format!("{}.{:02}", bp / 100, bp % 100)).expect("valid bp decimal")
 }
 
-/// Return the current Australian income year (July to June), e.g. `2026-27`.
-fn current_income_year(today: NaiveDate) -> String {
-    let start = if today.month() >= 7 {
+fn parse_income_year(raw: &str) -> Option<u32> {
+    let (start_s, end_s) = raw.split_once('-')?;
+    if start_s.len() != 4
+        || end_s.len() != 2
+        || !start_s.bytes().all(|b| b.is_ascii_digit())
+        || !end_s.bytes().all(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
+    let start: u32 = start_s.parse().expect("4 ASCII digits");
+    let end: u32 = end_s.parse().expect("2 ASCII digits");
+    (end == (start + 1) % 100).then_some(start)
+}
+
+fn fmt_income_year(start: u32) -> String {
+    format!("{start:04}-{:02}", (start + 1) % 100)
+}
+
+/// Return the start year of the current Australian income year (July to June).
+fn current_income_year_start(today: NaiveDate) -> u32 {
+    let year = if today.month() >= 7 {
         today.year()
     } else {
         today.year() - 1
     };
-    format!("{start}-{:02}", (start + 1).rem_euclid(100))
+    u32::try_from(year).expect("positive Gregorian year")
 }
 
 fn rates_rs_bp(text: &str, name: &str, quarter: &str) -> Result<u32, String> {
@@ -210,11 +235,11 @@ fn load_unresolved_days(root: &Path) -> Result<Vec<String>, String> {
 }
 
 fn check_income_years(
-    families: BTreeMap<String, String>,
+    families: BTreeMap<String, u32>,
     today: NaiveDate,
     findings: &mut Vec<String>,
 ) {
-    let current_fy = current_income_year(today);
+    let current_fy = current_income_year_start(today);
     for (family, latest) in families {
         if latest >= current_fy {
             continue;
@@ -229,18 +254,43 @@ fn check_income_years(
             }
         } else {
             findings.push(format!(
-                "income_year family {family} ends at {latest}, before {current_fy}"
+                "income_year family {family} ends at {}, before {}",
+                fmt_income_year(latest),
+                fmt_income_year(current_fy)
             ));
         }
     }
 }
 
-type StringMap = BTreeMap<String, String>;
+struct LoadedRates {
+    values: BTreeMap<String, String>,
+    families: BTreeMap<String, u32>,
+}
 
-fn load_rate_values(root: &Path) -> Result<(StringMap, StringMap), String> {
+fn record_income_year(
+    path: &Path,
+    id: &str,
+    val: &Value,
+    families: &mut BTreeMap<String, u32>,
+) -> Result<(), String> {
+    let Some(raw_iy) = val.pointer("/period/income_year") else {
+        return Ok(());
+    };
+    let start = raw_iy
+        .as_str()
+        .and_then(parse_income_year)
+        .ok_or_else(|| format!("{}: invalid income_year {raw_iy}", path.display()))?;
+    let entry = families.entry(family_key(id)).or_default();
+    if start > *entry {
+        *entry = start;
+    }
+    Ok(())
+}
+
+fn load_rate_values(root: &Path) -> Result<LoadedRates, String> {
     let dir = root.join(RATE_DATA_DIR);
     let mut values = BTreeMap::new();
-    let mut families: BTreeMap<String, String> = BTreeMap::new();
+    let mut families = BTreeMap::new();
     for path in list_json_paths(&dir)? {
         let bytes = read_file_bytes(&path)?;
         let val: Value = serde_json::from_slice(&bytes).map_err(|err| path_err(&path, &err))?;
@@ -254,42 +304,39 @@ fn load_rate_values(root: &Path) -> Result<(StringMap, StringMap), String> {
                 .get("value")
                 .and_then(json_decimal)
                 .ok_or_else(|| format!("{}: invalid or missing value", path.display()))?;
-            values.insert(id.to_owned(), num);
-        }
-        if let Some(iy) = val.pointer("/period/income_year").and_then(Value::as_str) {
-            let entry = families.entry(family_key(id)).or_default();
-            if iy > entry.as_str() {
-                *entry = iy.to_owned();
+            if values.insert(id.to_owned(), num).is_some() {
+                return Err(format!("{}: duplicate canonical id {id}", path.display()));
             }
         }
+        record_income_year(&path, id, &val, &mut families)?;
     }
     for &id in REQUIRED_CANONICAL_IDS {
         if !values.contains_key(id) {
             return Err(format!("missing canonical rate record {id}"));
         }
     }
-    Ok((values, families))
+    Ok(LoadedRates { values, families })
 }
 
 fn load_canonical(root: &Path, today: NaiveDate) -> Result<(CanonicalFacts, Vec<String>), String> {
-    let (values, families) = load_rate_values(root)?;
+    let loaded = load_rate_values(root)?;
     let mut findings = Vec::new();
-    check_income_years(families, today, &mut findings);
+    check_income_years(loaded.families, today, &mut findings);
     let rs_path = root.join(RATES_RS_PATH);
     let rs_bytes = read_file_bytes(&rs_path)?;
     let rs_text = String::from_utf8(rs_bytes).map_err(|err| path_err(&rs_path, &err))?;
     let gic_pct = bp_to_pct(rates_rs_bp(&rs_text, "GIC", GIC_QUARTER_START)?);
     let sic_pct = bp_to_pct(rates_rs_bp(&rs_text, "SIC", GIC_QUARTER_START)?);
-    if gic_pct != values[GIC_ID] {
+    if gic_pct != loaded.values[GIC_ID] {
         findings.push(format!(
             "rates.rs GIC {GIC_QUARTER_START} is {gic_pct}, expected {}",
-            values[GIC_ID]
+            loaded.values[GIC_ID]
         ));
     }
     let unresolved_days = load_unresolved_days(root)?;
     Ok((
         CanonicalFacts {
-            values,
+            values: loaded.values,
             gic_pct,
             sic_pct,
             unresolved_days,
@@ -307,11 +354,11 @@ pub fn run(
     err: &mut dyn Write,
 ) -> u8 {
     let (offline, today) = match parse_drift_args(args, ctx.default_today, USAGE) {
-        Ok(None) => {
+        Ok(ParsedArgs::Help) => {
             let _ = writeln!(out, "{USAGE}");
             return 0;
         }
-        Ok(Some(parsed)) => parsed,
+        Ok(ParsedArgs::Run { offline, today }) => (offline, today),
         Err(msg) => {
             let _ = writeln!(err, "{msg}");
             return 2;

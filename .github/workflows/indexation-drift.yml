@@ -33,6 +33,19 @@ jobs:
       - name: Check ABS and statutory indexation drift
         working-directory: tools/ci-tools
         run: cargo run --locked --quiet -- indexation-drift
+
+  portfolio-drift:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned toolchain
+        working-directory: tools/ci-tools
+        run: rustup toolchain install
       - name: Check cross-repo portfolio tax-fact drift
         working-directory: tools/ci-tools
         run: cargo run --locked --quiet -- portfolio-drift

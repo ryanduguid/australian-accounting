@@ -12,7 +12,10 @@ use regex::Regex;
 use serde_json::Value;
 
 use super::{CanonicalFacts, GIC_ID, GIC_QUARTER_START, json_decimal, norm_decimal, scale_100};
+use crate::date;
 use crate::indexation_drift::HttpFetcher;
+
+const SG_AS_OF: &str = "2026-07-01";
 
 pub const SKILLS_PENALTIES_URL: &str = "https://raw.githubusercontent.com/ryanduguid/australian-accounting-skills/main/.claude/skills/au-ato-penalties-interest/sources.json";
 pub const SKILLS_CAPS_URL: &str = "https://raw.githubusercontent.com/ryanduguid/australian-accounting-skills/main/.claude/skills/au-super-contribution-caps/sources.json";
@@ -183,6 +186,29 @@ fn check_skills(f: &dyn HttpFetcher, c: &CanonicalFacts, out: &mut Vec<String>) 
     }
 }
 
+fn unique_cap<'a>(text: &'a str, regex: &Regex) -> Option<&'a str> {
+    let mut iter = regex.captures_iter(text);
+    let first = iter.next()?.get(1)?.as_str();
+    iter.next().is_none().then_some(first)
+}
+
+fn site_sg_rate(tables: &[Value]) -> Option<String> {
+    let as_of = date(SG_AS_OF).expect("valid SG_AS_OF");
+    tables
+        .iter()
+        .find(|t| t.get("table").and_then(Value::as_str) == Some("super-guarantee"))
+        .and_then(|t| t.get("rows"))
+        .and_then(Value::as_array)?
+        .iter()
+        .filter_map(|r| {
+            let start = r.get("period_start").and_then(Value::as_str)?;
+            let parsed = date(start).ok()?;
+            (parsed <= as_of).then_some((parsed, r.get("general_sg_rate_percent")?))
+        })
+        .max_by_key(|(parsed, _)| *parsed)
+        .and_then(|(_, val)| json_decimal(val))
+}
+
 fn check_site_row(
     out: &mut Vec<String>,
     tables: &[Value],
@@ -216,13 +242,6 @@ const SITE_SPECS: &[(&str, &str, &str, &str, &str)] = &[
         GIC_QUARTER_START,
         "annual_rate_percent",
         GIC_ID,
-    ),
-    (
-        "super-guarantee",
-        "period_start",
-        "2025-07-01",
-        "general_sg_rate_percent",
-        "super-guarantee-rate-2026-27",
     ),
     (
         "maximum-contribution-base",
@@ -286,21 +305,57 @@ fn check_site(f: &dyn HttpFetcher, c: &CanonicalFacts, out: &mut Vec<String>) {
     for &(table, key, at, field, id) in SITE_SPECS {
         check_site_row(out, ts, (table, key, at, field), c.get(id));
     }
+    check_eq(
+        out,
+        "ryanduguid.github.io super-guarantee.general_sg_rate_percent",
+        site_sg_rate(ts),
+        c.get("super-guarantee-rate-2026-27"),
+    );
+}
+
+fn yaml_schedule_entries(text: &str) -> Vec<(String, String)> {
+    let (mut in_sched, mut cur_from, mut rows) = (false, None, Vec::new());
+    for raw in text.lines() {
+        let line = raw.split_once('#').map_or(raw, |(l, _)| l);
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if !line.starts_with([' ', '\t']) {
+            in_sched = trimmed == "schedule:";
+            cur_from = None;
+        } else if in_sched {
+            if let Some(rest) = trimmed.strip_prefix("- from:") {
+                cur_from = Some(rest.trim().to_owned());
+            } else if let Some(rest) = trimmed.strip_prefix("rate:")
+                && let Some(from) = cur_from.take()
+            {
+                rows.push((from, rest.trim().to_owned()));
+            } else if trimmed.starts_with("- ") {
+                cur_from = None;
+            }
+        }
+    }
+    rows
 }
 
 fn yaml_rate(text: &str, from: &str) -> Option<String> {
-    let mut matched = false;
-    for raw in text.lines() {
-        let line = raw.split_once('#').map_or(raw, |(l, _)| l).trim();
-        if let Some(rest) = line.strip_prefix("- from:") {
-            matched = rest.trim() == from;
-        } else if matched && let Some(rest) = line.strip_prefix("rate:") {
-            return scale_100(rest.trim());
-        } else if line.starts_with("- ") {
-            matched = false;
-        }
-    }
-    None
+    yaml_schedule_entries(text)
+        .into_iter()
+        .find(|(d, _)| d == from)
+        .and_then(|(_, r)| scale_100(&r))
+}
+
+fn yaml_sg_rate(text: &str, as_of: &str) -> Option<String> {
+    let limit = date(as_of).expect("valid SG_AS_OF");
+    yaml_schedule_entries(text)
+        .into_iter()
+        .filter_map(|(d, r)| {
+            let parsed = date(&d).ok()?;
+            (parsed <= limit).then_some((parsed, r))
+        })
+        .max_by_key(|(parsed, _)| *parsed)
+        .and_then(|(_, r)| scale_100(&r))
 }
 
 fn yaml_scalar(text: &str, key: &str) -> Option<String> {
@@ -312,8 +367,18 @@ fn yaml_scalar(text: &str, key: &str) -> Option<String> {
         .and_then(|rest| norm_decimal(rest.trim()))
 }
 
+fn strip_matching_quotes(s: &str) -> &str {
+    if s.len() >= 2
+        && ((s.starts_with('"') && s.ends_with('"')) || (s.starts_with('\'') && s.ends_with('\'')))
+    {
+        &s[1..s.len() - 1]
+    } else {
+        s
+    }
+}
+
 fn yaml_holidays(text: &str) -> Option<BTreeSet<String>> {
-    let (mut found, mut in_block, mut days) = (false, false, BTreeSet::new());
+    let (mut in_block, mut days) = (false, BTreeSet::new());
     for raw in text.lines() {
         let line = raw.split_once('#').map_or(raw, |(l, _)| l);
         let trimmed = line.trim();
@@ -322,12 +387,34 @@ fn yaml_holidays(text: &str) -> Option<BTreeSet<String>> {
         }
         if !line.starts_with([' ', '\t']) {
             in_block = trimmed == "holidays:";
-            found |= in_block;
-        } else if in_block && let Some((day, _)) = trimmed.split_once(':') {
-            days.insert(day.trim().to_owned());
+        } else if in_block
+            && !trimmed.starts_with('-')
+            && let Some((key, _)) = trimmed.split_once(':')
+        {
+            let day = strip_matching_quotes(key.trim());
+            if date(day).is_ok() {
+                days.insert(day.to_owned());
+            }
         }
     }
-    found.then_some(days)
+    (!days.is_empty()).then_some(days)
+}
+
+fn check_ozfpa_holidays(f: &dyn HttpFetcher, c: &CanonicalFacts, out: &mut Vec<String>) {
+    let Some(b) = fetch(f, OZFPA_HOLIDAYS_URL, "text/yaml, text/plain", out) else {
+        return;
+    };
+    let Some(days) = yaml_holidays(&b) else {
+        out.push("OzFPA public_holidays.yaml: missing holidays section or no valid dates".into());
+        return;
+    };
+    for day in &c.unresolved_days {
+        if days.contains(day) {
+            out.push(format!(
+                "OzFPA public_holidays.yaml lists unresolved day {day}"
+            ));
+        }
+    }
 }
 
 fn check_ozfpa(f: &dyn HttpFetcher, c: &CanonicalFacts, out: &mut Vec<String>) {
@@ -341,11 +428,10 @@ fn check_ozfpa(f: &dyn HttpFetcher, c: &CanonicalFacts, out: &mut Vec<String>) {
         );
     }
     if let Some(b) = fetch(f, OZFPA_SG_URL, ACCEPT, out) {
-        let sg = yaml_rate(&b, "2025-07-01");
         check_eq(
             out,
-            "OzFPA super_guarantee.yaml 2025-07-01",
-            sg,
+            "OzFPA super_guarantee.yaml 2026-07-01",
+            yaml_sg_rate(&b, SG_AS_OF),
             c.get("super-guarantee-rate-2026-27"),
         );
     }
@@ -365,19 +451,7 @@ fn check_ozfpa(f: &dyn HttpFetcher, c: &CanonicalFacts, out: &mut Vec<String>) {
             c.get("gst-registration-threshold-non-profit"),
         );
     }
-    if let Some(b) = fetch(f, OZFPA_HOLIDAYS_URL, ACCEPT, out) {
-        let Some(days) = yaml_holidays(&b) else {
-            out.push("OzFPA public_holidays.yaml: missing holidays section".into());
-            return;
-        };
-        for day in &c.unresolved_days {
-            if days.contains(day) {
-                out.push(format!(
-                    "OzFPA public_holidays.yaml lists unresolved day {day}"
-                ));
-            }
-        }
-    }
+    check_ozfpa_holidays(f, c, out);
 }
 
 fn ozzit_list(text: &str, name: &str) -> Option<Vec<String>> {
@@ -391,12 +465,13 @@ fn ozzit_list(text: &str, name: &str) -> Option<Vec<String>> {
 }
 
 fn ozzit_cap(text: &str, year: &str) -> Option<String> {
-    let idx = ozzit_list(text, "CapYears")?
-        .iter()
-        .position(|y| y == year)?;
-    ozzit_list(text, "CapAmounts")?
-        .get(idx)
-        .and_then(|v| norm_decimal(v))
+    let years = ozzit_list(text, "CapYears")?;
+    let amounts = ozzit_list(text, "CapAmounts")?;
+    if years.len() != amounts.len() {
+        return None;
+    }
+    let idx = years.iter().position(|y| y == year)?;
+    norm_decimal(&amounts[idx])
 }
 
 fn check_ozzit(f: &dyn HttpFetcher, c: &CanonicalFacts, out: &mut Vec<String>) {
@@ -423,7 +498,12 @@ fn check_ozzit(f: &dyn HttpFetcher, c: &CanonicalFacts, out: &mut Vec<String>) {
             "medicare-levy-rate",
         ),
     ] {
-        check_eq(out, label, cap(&b, regex).and_then(scale_100), c.get(id));
+        check_eq(
+            out,
+            label,
+            unique_cap(&b, regex).and_then(scale_100),
+            c.get(id),
+        );
     }
 }
 

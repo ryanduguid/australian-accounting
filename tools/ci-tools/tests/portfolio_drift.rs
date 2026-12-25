@@ -224,7 +224,7 @@ fn missing_and_malformed_remote_files_fail_with_exit_one() {
     bad.insert(SITE_RATES_URL.to_owned(), Ok("{}".into()));
     bad.insert(
         OZFPA_HOLIDAYS_URL.to_owned(),
-        Ok("meta:\n  note: skip\nreviewed_until: 2027-08-31\n".into()),
+        Ok("reviewed_until: 2027-08-31\n\nholidays:\n  - 2026-12-24\n  note: x\n".into()),
     );
     bad.insert(
         OZFPA_GST_URL.to_owned(),
@@ -232,7 +232,11 @@ fn missing_and_malformed_remote_files_fail_with_exit_one() {
     );
     bad.insert(
         OZFPA_SG_URL.to_owned(),
-        Ok("schedule:\n  - from: 2025-07-01\n  - other: 1\n".into()),
+        Ok("schedule:\n\n  - from: 2025-07-01\n    to: 2026-06-30\n  - other: 1\n".into()),
+    );
+    bad.insert(
+        OZFPA_GIC_URL.to_owned(),
+        Ok("schedule:\n  - from: 2027-01-01\nother:\n  rate: 0.1193\n".into()),
     );
     bad.insert(OZZIT_FINANCIAL_URL.to_owned(), Ok("empty".into()));
     bad.insert(ARP_PAYROLL_URL.to_owned(), Ok("empty".into()));
@@ -247,6 +251,7 @@ fn missing_and_malformed_remote_files_fail_with_exit_one() {
         "invalid JSON",
         "missing tables array",
         "missing holidays section",
+        "OzFPA gic.yaml 2027-01-01",
         "gst_bas.yaml registration_threshold",
         "Ozzit Financial.txt",
         "payroll.rs SG_PERCENT",
@@ -256,15 +261,57 @@ fn missing_and_malformed_remote_files_fail_with_exit_one() {
 }
 
 #[test]
-fn ozzit_malformed_lists_return_exit_one() {
+fn superseding_sg_rows_and_quoted_holidays_are_detected() {
+    let dir = TempDir::new().expect("tempdir");
+    seed_local(dir.path());
+    let mut m = clean_remote();
+    m.insert(
+        SITE_RATES_URL.to_owned(),
+        Ok(SITE_OK.replace(
+            r#"{"period_start":"2025-07-01","general_sg_rate_percent":"12.00"}"#,
+            r#"{"period_start":"2025-07-01","general_sg_rate_percent":"12.00"},{"period_start":"2026-07-01","general_sg_rate_percent":"12.50"},{"period_start":"2027-07-01","general_sg_rate_percent":"13.00"}"#,
+        )),
+    );
+    m.insert(
+        OZFPA_SG_URL.to_owned(),
+        Ok(format!(
+            "{OZFPA_SG_OK}  - from: 2026-07-01\n    rate: 0.125\n  - from: 2027-07-01\n    rate: 0.13\n"
+        )),
+    );
+    m.insert(
+        OZFPA_HOLIDAYS_URL.to_owned(),
+        Ok("holidays:\n  '2026-12-24': Eve\n  \"2026-12-31\": NYE\n".into()),
+    );
+    let ctx = DriftContext {
+        default_today: d(2026, 12, 26),
+        fetcher: &StubFetcher(m),
+    };
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    assert_eq!(run(dir.path(), &[], &ctx, &mut out, &mut err), 1);
+    let text = String::from_utf8_lossy(&err);
+    for needle in [
+        "super-guarantee.general_sg_rate_percent: found 12.5, expected 12",
+        "OzFPA super_guarantee.yaml 2026-07-01: found 12.5, expected 12",
+        "unresolved day 2026-12-24",
+        "unresolved day 2026-12-31",
+    ] {
+        assert!(text.contains(needle), "{needle} in {text}");
+    }
+}
+
+#[test]
+fn ozzit_malformed_lists_and_duplicates_return_exit_one() {
     let dir = TempDir::new().expect("tempdir");
     seed_local(dir.path());
     let (mut out, mut err) = (Vec::new(), Vec::new());
+    let dup_fbt = format!("{OZZIT_OK}  FBT, 0.47,\n");
     for bad_ozzit in [
         "CapYears, no-brace\n",
         "CapYears, {2027\n",
         "CapYears, {2026}\n",
         "CapYears, {2027}\n",
+        "CapYears, {2026; 2027}\nCapAmounts, {30000}\n",
+        dup_fbt.as_str(),
     ] {
         let mut m = clean_remote();
         m.insert(OZZIT_FINANCIAL_URL.to_owned(), Ok(bad_ozzit.into()));
@@ -297,21 +344,28 @@ fn income_year_exceptions_and_cli_args_work() {
     assert_eq!(code, 1);
     assert!(err.contains("medicare-low-income-lower-threshold"));
     fs::write(
-        dir.path().join(DATA_REL).join("lapsed-item-2025-26.json"),
-        r#"{"id":"lapsed-item-2025-26","period":{"income_year":"2025-26"}}"#,
+        dir.path().join(DATA_REL).join("lapsed-item-0999-00.json"),
+        r#"{"id":"lapsed-item-0999-00","period":{"income_year":"0999-00"}}"#,
     )
     .expect("write lapsed");
     let (code, _, err) = run_offline(dir.path(), &["--offline"], d(2027, 1, 15));
     assert_eq!(code, 1);
-    assert!(err.contains("lapsed-item ends at 2025-26, before 2026-27"));
+    assert!(err.contains("lapsed-item ends at 0999-00, before 2026-27"));
 }
 
 #[test]
 fn decimal_helpers_normalise_and_scale() {
     for (raw, want) in [
         (" 32,500.00 ", Some("32500")),
+        ("1,234,567", Some("1234567")),
         ("0.00", Some("0")),
         ("12.340", Some("12.34")),
+        ("1,2", None),
+        ("1,,000", None),
+        (",500", None),
+        ("5,", None),
+        ("1234,567", None),
+        ("0.12,34", None),
         ("", None),
         (".5", None),
         ("5.", None),
@@ -325,11 +379,23 @@ fn decimal_helpers_normalise_and_scale() {
     assert_eq!(scale_100("bad"), None);
 }
 
+fn assert_local_errors(cases: &[(&str, &[u8])]) {
+    for &(rel, bytes) in cases {
+        let dir = TempDir::new().expect("case dir");
+        seed_local(dir.path());
+        fs::write(dir.path().join(rel), bytes).expect("write case");
+        assert_eq!(
+            run_offline(dir.path(), &["--offline"], d(2026, 12, 26)).0,
+            1,
+            "{rel}"
+        );
+    }
+}
+
 #[test]
-fn local_canonical_errors_return_exit_1() {
-    // Every malformed local file path returns exit 1.
+fn local_rates_and_holiday_errors_return_exit_1() {
     let bad_gic = RATES_RS.replace("1193", "1150");
-    let cases: &[(&str, &[u8])] = &[
+    assert_local_errors(&[
         (RS_REL, b"const NO_TABLE: u32 = 0;"),
         (RS_REL, b"pub(super) const GIC: [(&str, u32); 0] = [];"),
         (
@@ -343,6 +409,19 @@ fn local_canonical_errors_return_exit_1() {
         (BD_REL, br#"{"unresolved_days":[]}"#),
         (BD_REL, br#"{"unresolved_days":[{}]}"#),
         (BD_REL, br#"{"unresolved_days":[{"date":"bad"}]}"#),
+    ]);
+    let missing = TempDir::new().expect("missing");
+    seed_local(missing.path());
+    fs::remove_file(missing.path().join(DATA_REL).join("fbt-rate.json")).expect("rm");
+    assert_eq!(
+        run_offline(missing.path(), &["--offline"], d(2026, 12, 26)).0,
+        1
+    );
+}
+
+#[test]
+fn local_income_year_and_duplicate_id_errors_return_exit_1() {
+    assert_local_errors(&[
         ("packages/au-tax-rates-data/data/fbt-rate.json", b"{bad"),
         (
             "packages/au-tax-rates-data/data/fbt-rate.json",
@@ -352,22 +431,25 @@ fn local_canonical_errors_return_exit_1() {
             "packages/au-tax-rates-data/data/fbt-rate.json",
             br#"{"id":"fbt-rate","value":true}"#,
         ),
-    ];
-    for &(rel, bytes) in cases {
-        let dir = TempDir::new().expect("case dir");
-        seed_local(dir.path());
-        fs::write(dir.path().join(rel), bytes).expect("write case");
-        assert_eq!(
-            run_offline(dir.path(), &["--offline"], d(2026, 12, 26)).0,
-            1,
-            "{rel}"
-        );
-    }
-    let missing = TempDir::new().expect("missing");
-    seed_local(missing.path());
-    fs::remove_file(missing.path().join(DATA_REL).join("fbt-rate.json")).expect("rm");
-    assert_eq!(
-        run_offline(missing.path(), &["--offline"], d(2026, 12, 26)).0,
-        1
-    );
+        (
+            "packages/au-tax-rates-data/data/dup-fbt.json",
+            br#"{"id":"fbt-rate","value":47}"#,
+        ),
+        (
+            "packages/au-tax-rates-data/data/bad-iy-type.json",
+            br#"{"id":"bad-iy-type","period":{"income_year":2026}}"#,
+        ),
+        (
+            "packages/au-tax-rates-data/data/bad-iy-span.json",
+            br#"{"id":"bad-iy-span","period":{"income_year":"2025-27"}}"#,
+        ),
+        (
+            "packages/au-tax-rates-data/data/bad-iy-short.json",
+            br#"{"id":"bad-iy-short","period":{"income_year":"999-00"}}"#,
+        ),
+        (
+            "packages/au-tax-rates-data/data/bad-iy-nodash.json",
+            br#"{"id":"bad-iy-nodash","period":{"income_year":"202627"}}"#,
+        ),
+    ]);
 }

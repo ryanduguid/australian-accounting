@@ -71,7 +71,7 @@ pub trait HttpFetcher {
     }
 }
 
-/// Strict HTTPS-only ABS CSV fetcher (no redirects, 30 s timeout, 2 MiB cap).
+/// Strict HTTPS-only fetcher (no redirects, 30 s timeout, 2 MiB cap).
 pub struct LiveFetcher;
 
 /// Context passed into [`run`] (`<= 5` parameters).
@@ -339,17 +339,22 @@ fn inspect_rate_records(root: &Path, today: NaiveDate) -> Result<(NaiveDate, Vec
     Ok((newest, warnings))
 }
 
+pub(crate) enum ParsedArgs {
+    Help,
+    Run { offline: bool, today: NaiveDate },
+}
+
 pub(crate) fn parse_drift_args(
     args: &[String],
     default_today: NaiveDate,
     usage: &str,
-) -> Result<Option<(bool, NaiveDate)>, String> {
+) -> Result<ParsedArgs, String> {
     let mut offline = false;
     let mut today = default_today;
     let mut iter = args.iter();
     while let Some(arg) = iter.next() {
         if arg == "--help" || arg == "-h" {
-            return Ok(None);
+            return Ok(ParsedArgs::Help);
         } else if arg == "--offline" {
             offline = true;
         } else if arg == "--today" {
@@ -360,7 +365,7 @@ pub(crate) fn parse_drift_args(
             return Err(usage.to_owned());
         }
     }
-    Ok(Some((offline, today)))
+    Ok(ParsedArgs::Run { offline, today })
 }
 
 fn check_abs_series(fetcher: &dyn HttpFetcher, out: &mut dyn Write, failures: &mut Vec<String>) {
@@ -400,11 +405,11 @@ pub fn run(
     err: &mut dyn Write,
 ) -> u8 {
     let (offline, today) = match parse_drift_args(args, ctx.default_today, USAGE) {
-        Ok(None) => {
+        Ok(ParsedArgs::Help) => {
             let _ = writeln!(out, "{USAGE}");
             return 0;
         }
-        Ok(Some(parsed)) => parsed,
+        Ok(ParsedArgs::Run { offline, today }) => (offline, today),
         Err(msg) => {
             let _ = writeln!(err, "{msg}");
             return 2;
