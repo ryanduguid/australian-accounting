@@ -62,12 +62,16 @@ pub const ABS_SERIES: &[(&str, &str, &str)] = &[
     ),
 ];
 
-/// Transport abstraction so live ABS drift checks stay 100% testable offline.
+/// Transport abstraction so live drift checks stay 100% testable offline.
 pub trait HttpFetcher {
-    fn fetch_csv(&self, url: &str) -> Result<String, String>;
+    fn fetch_text(&self, url: &str, accept: &str) -> Result<String, String>;
+
+    fn fetch_csv(&self, url: &str) -> Result<String, String> {
+        self.fetch_text(url, "text/csv")
+    }
 }
 
-/// Strict HTTPS-only ABS CSV fetcher (no redirects, 30 s timeout, 2 MiB cap).
+/// Strict HTTPS-only fetcher (no redirects, 30 s timeout, 2 MiB cap).
 pub struct LiveFetcher;
 
 /// Context passed into [`run`] (`<= 5` parameters).
@@ -95,7 +99,7 @@ fn read_bounded(reader: &mut dyn Read, url: &str, max_bytes: u64) -> Result<Stri
     String::from_utf8(buf).map_err(|err| format!("non-UTF-8 response from {url}: {err}"))
 }
 
-fn fetch_with_policy(url: &str, policy: TlsPolicy) -> Result<String, String> {
+fn fetch_with_policy(url: &str, accept: &str, policy: TlsPolicy) -> Result<String, String> {
     let https_only = policy == TlsPolicy::HttpsOnly;
     if https_only && !url.starts_with("https://") {
         return Err(format!("refusing non-HTTPS URL: {url}"));
@@ -109,7 +113,7 @@ fn fetch_with_policy(url: &str, policy: TlsPolicy) -> Result<String, String> {
         .into();
     let response = agent
         .get(url)
-        .header("Accept", "text/csv")
+        .header("Accept", accept)
         .header("User-Agent", "australian-accounting ci-tools")
         .call()
         .map_err(|err| format!("GET {url}: {err}"))?;
@@ -118,8 +122,8 @@ fn fetch_with_policy(url: &str, policy: TlsPolicy) -> Result<String, String> {
 }
 
 impl HttpFetcher for LiveFetcher {
-    fn fetch_csv(&self, url: &str) -> Result<String, String> {
-        fetch_with_policy(url, TlsPolicy::HttpsOnly)
+    fn fetch_text(&self, url: &str, accept: &str) -> Result<String, String> {
+        fetch_with_policy(url, accept, TlsPolicy::HttpsOnly)
     }
 }
 
@@ -224,7 +228,7 @@ fn is_digits(s: &str, len: usize) -> bool {
     s.len() == len && s.bytes().all(|b| b.is_ascii_digit())
 }
 
-fn family_key(id: &str) -> String {
+pub(crate) fn family_key(id: &str) -> String {
     let p: Vec<&str> = id.split('-').collect();
     let n = p.len();
     if n >= 5
@@ -335,12 +339,16 @@ fn inspect_rate_records(root: &Path, today: NaiveDate) -> Result<(NaiveDate, Vec
     Ok((newest, warnings))
 }
 
-enum ParsedArgs {
+pub(crate) enum ParsedArgs {
     Help,
     Run { offline: bool, today: NaiveDate },
 }
 
-fn parse_args(args: &[String], default_today: NaiveDate) -> Result<ParsedArgs, String> {
+pub(crate) fn parse_drift_args(
+    args: &[String],
+    default_today: NaiveDate,
+    usage: &str,
+) -> Result<ParsedArgs, String> {
     let mut offline = false;
     let mut today = default_today;
     let mut iter = args.iter();
@@ -350,11 +358,11 @@ fn parse_args(args: &[String], default_today: NaiveDate) -> Result<ParsedArgs, S
         } else if arg == "--offline" {
             offline = true;
         } else if arg == "--today" {
-            let raw = iter.next().ok_or_else(|| USAGE.to_owned())?;
+            let raw = iter.next().ok_or_else(|| usage.to_owned())?;
             today = strict_iso_date(raw)
-                .ok_or_else(|| format!("invalid --today date: {raw}\n{USAGE}"))?;
+                .ok_or_else(|| format!("invalid --today date: {raw}\n{usage}"))?;
         } else {
-            return Err(USAGE.to_owned());
+            return Err(usage.to_owned());
         }
     }
     Ok(ParsedArgs::Run { offline, today })
@@ -396,7 +404,7 @@ pub fn run(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> u8 {
-    let (offline, today) = match parse_args(args, ctx.default_today) {
+    let (offline, today) = match parse_drift_args(args, ctx.default_today, USAGE) {
         Ok(ParsedArgs::Help) => {
             let _ = writeln!(out, "{USAGE}");
             return 0;
@@ -474,15 +482,24 @@ mod unit_tests {
             );
             let _ = stream.write_all(resp.as_bytes());
         });
-        let csv =
-            fetch_with_policy(&format!("http://{addr}/csv"), TlsPolicy::LoopbackHttp).expect("ok");
+        let csv = fetch_with_policy(
+            &format!("http://{addr}/csv"),
+            "text/csv",
+            TlsPolicy::LoopbackHttp,
+        )
+        .expect("ok");
         server.join().expect("server join");
         assert_eq!(
             parse_latest_abs_csv(&csv).expect("parse quoted csv"),
             ("2026-Q3".into(), "103.64".into())
         );
         assert!(
-            fetch_with_policy(&format!("http://{addr}/closed"), TlsPolicy::LoopbackHttp).is_err()
+            fetch_with_policy(
+                &format!("http://{addr}/closed"),
+                "text/csv",
+                TlsPolicy::LoopbackHttp
+            )
+            .is_err()
         );
     }
 
