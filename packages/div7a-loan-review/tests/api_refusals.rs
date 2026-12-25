@@ -93,6 +93,21 @@ fn a_signalling_nan_term_is_refused_as_a_decimal_signal() {
 }
 
 #[test]
+fn myr_amount_refuses_missing_and_invalid_decimal_text() {
+    assert_eq!(
+        refusal("minimum-yearly-repayment-amount", json!({})),
+        "principal is required"
+    );
+    assert_eq!(
+        refusal(
+            "minimum-yearly-repayment-amount",
+            json!({ "principal": "not-a-number", "rate": "0.0877", "remaining_term": "5" })
+        ),
+        "decimal.InvalidOperation"
+    );
+}
+
+#[test]
 fn a_balance_above_the_money_ceiling_is_refused() {
     let refused = refusal(
         "minimum-yearly-repayment",

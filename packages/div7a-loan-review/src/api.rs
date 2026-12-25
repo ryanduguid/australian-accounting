@@ -64,8 +64,12 @@ pub fn decode(bytes: &[u8]) -> Result<Value> {
     }
 }
 
-fn failure(f: Failure) -> String {
+pub(crate) fn failure(f: Failure) -> String {
     f.to_string()
+}
+
+pub(crate) fn signal(s: crate::decimal::Signal) -> String {
+    format!("decimal.{}", s.name())
 }
 
 fn text<'a>(v: &'a Value, key: &str) -> Result<&'a str> {
@@ -85,9 +89,7 @@ fn optional_text<'a>(v: &'a Value, key: &str) -> Result<Option<&'a str>> {
 fn decimal(v: &Value, key: &str) -> Result<Option<Decimal>> {
     match optional_text(v, key)? {
         None => Ok(None),
-        Some(text) => Decimal::parse(text)
-            .map(Some)
-            .map_err(|s| format!("decimal.{}", s.name())),
+        Some(text) => Decimal::parse(text).map(Some).map_err(signal),
     }
 }
 
@@ -364,9 +366,7 @@ pub fn evaluate(command: &str, v: &Value) -> Result<Value> {
             let result =
                 repayment_within(&facts, None, term.as_ref(), table.as_ref(), over.as_ref())
                     .map_err(failure)?;
-            result
-                .to_json()
-                .map_err(|s| format!("decimal.{}", s.name()))
+            result.to_json().map_err(signal)
         }
         "minimum-yearly-repayment-amount" => {
             let get = |key: &str| decimal(v, key)?.ok_or(format!("{key} is required"));
@@ -374,7 +374,7 @@ pub fn evaluate(command: &str, v: &Value) -> Result<Value> {
             match minimum_yearly_repayment_amount(&p, &r, &t) {
                 Ok(amount) => Ok(json!(amount.to_sci_string())),
                 Err(FormulaError::Value(message)) => Err(message.into()),
-                Err(FormulaError::Signal(s)) => Err(format!("decimal.{}", s.name())),
+                Err(FormulaError::Signal(s)) => Err(signal(s)),
             }
         }
         "review-register" | "review-register-file" => {
@@ -401,7 +401,7 @@ pub fn evaluate(command: &str, v: &Value) -> Result<Value> {
                 )
             }
             .map_err(failure)?;
-            report.to_json().map_err(crate::derivation::signal)
+            report.to_json().map_err(signal)
         }
         "parse-year" => {
             let raw = Raw::from_value(v.get("raw").unwrap_or(&Value::Null));
@@ -464,7 +464,7 @@ pub fn evaluate(command: &str, v: &Value) -> Result<Value> {
             let supplied = decimal(v, "supplied")?.ok_or("supplied is required")?;
             statutory_remaining_term(&supplied)
                 .map(|d| json!(d.to_sci_string()))
-                .map_err(|s| format!("decimal.{}", s.name()))
+                .map_err(signal)
         }
         "year-of-income" => match v.get("start_year") {
             Some(Value::Number(n)) if n.is_i64() => {

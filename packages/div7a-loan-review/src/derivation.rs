@@ -12,7 +12,6 @@
 
 use serde_json::{Value, json};
 
-use crate::Failure;
 use crate::api;
 use crate::decimal::{Calc, Decimal};
 use crate::money::{ROUNDING, cents_str};
@@ -215,14 +214,6 @@ fn steps(facts: &MyrFacts, result: &MyrResult) -> Calc<Vec<Value>> {
     ])
 }
 
-fn failure(f: Failure) -> String {
-    f.to_string()
-}
-
-pub(crate) fn signal(s: crate::decimal::Signal) -> String {
-    format!("decimal.{}", s.name())
-}
-
 /// The derivation of one minimum yearly repayment. `input` is the
 /// `minimum-yearly-repayment` command's input without a rate table or override.
 pub fn derive(input: &Value) -> Result<Value, String> {
@@ -238,15 +229,15 @@ pub fn derive(input: &Value) -> Result<Value, String> {
         }
     }
     let (facts, term) = (api::myr_facts(input)?, api::myr_loan_term(input)?);
-    let result = repayment_within(&facts, None, term.as_ref(), None, None).map_err(failure)?;
+    let result = repayment_within(&facts, None, term.as_ref(), None, None).map_err(api::failure)?;
     Ok(json!({
         "format": FORMAT,
         "engine": "div7a-loan-review",
         "engine_version": crate::VERSION,
         "calculation": CALCULATION,
         "input": input,
-        "steps": steps(&facts, &result).map_err(signal)?,
-        "result": result.to_json().map_err(signal)?,
+        "steps": steps(&facts, &result).map_err(api::signal)?,
+        "result": result.to_json().map_err(api::signal)?,
     }))
 }
 
