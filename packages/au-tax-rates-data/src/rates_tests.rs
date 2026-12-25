@@ -196,66 +196,6 @@ fn dumps(value: &Json) -> Vec<u8> {
         .into_bytes()
 }
 
-/// `json.dumps(value, indent=2, ensure_ascii=False)`.
-fn dumps_indented(value: &Json, level: usize, out: &mut String) {
-    let pad = |level: usize| "  ".repeat(level);
-    match value {
-        Json::Null => out.push_str("null"),
-        Json::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
-        Json::Int(i) => out.push_str(&i.to_string()),
-        Json::Float(f) => out.push_str(&py::float_repr(*f)),
-        Json::Str(text) => dump_text(&text.code_points(), out),
-        Json::Array(items) if items.is_empty() => out.push_str("[]"),
-        Json::Array(items) => {
-            out.push_str("[\n");
-            for (i, item) in items.iter().enumerate() {
-                if i > 0 {
-                    out.push_str(",\n");
-                }
-                out.push_str(&pad(level + 1));
-                dumps_indented(item, level + 1, out);
-            }
-            out.push('\n');
-            out.push_str(&pad(level));
-            out.push(']');
-        }
-        Json::Object(pairs) if pairs.is_empty() => out.push_str("{}"),
-        Json::Object(pairs) => {
-            out.push_str("{\n");
-            for (i, (key, item)) in pairs.iter().enumerate() {
-                if i > 0 {
-                    out.push_str(",\n");
-                }
-                out.push_str(&pad(level + 1));
-                dump_text(&key.code_points(), out);
-                out.push_str(": ");
-                dumps_indented(item, level + 1, out);
-            }
-            out.push('\n');
-            out.push_str(&pad(level));
-            out.push('}');
-        }
-    }
-}
-
-fn dump_text(points: &[u32], out: &mut String) {
-    out.push('"');
-    for &cp in points {
-        match cp {
-            0x22 => out.push_str("\\\""),
-            0x5c => out.push_str("\\\\"),
-            0x0a => out.push_str("\\n"),
-            0x0d => out.push_str("\\r"),
-            0x09 => out.push_str("\\t"),
-            0x08 => out.push_str("\\b"),
-            0x0c => out.push_str("\\f"),
-            0..0x20 => out.push_str(&format!("\\u{cp:04x}")),
-            _ => out.push(char::from_u32(cp).expect("no lone surrogate in the data")),
-        }
-    }
-    out.push('"');
-}
-
 // ------------------------------------------------------------------ test_dataset.py
 
 #[test]
@@ -828,8 +768,11 @@ fn a_scale_taxed_from_the_first_dollar_renders_without_an_over_amount() {
 fn data_files_are_stable_json() {
     for entry in glob_json(&ctx().data).expect("the data folder lists") {
         let text = read_text(&entry.path, &entry.display).unwrap();
-        let mut canonical = String::new();
-        dumps_indented(&loads(&text).unwrap(), 0, &mut canonical);
+        let mut canonical: String =
+            pyvalue::dumps_with(&loads(&text).unwrap(), Some(2), false, false)
+                .into_iter()
+                .map(|cp| char::from_u32(cp).expect("no lone surrogate in the data"))
+                .collect();
         canonical.push('\n');
         assert_eq!(text, canonical, "{}", entry.display);
     }
