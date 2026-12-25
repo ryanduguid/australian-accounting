@@ -9,7 +9,7 @@ use crate::{
 };
 use jiff::civil::Date;
 use serde_json::{Map, Value, json};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 #[derive(Clone)]
 pub struct Registration {
@@ -191,33 +191,60 @@ fn abn_check_digit_valid(text: &str) -> bool {
     // Subtracting 1 from the first digit takes its weight off the sum once.
     (total - WEIGHTS[0]).is_multiple_of(89)
 }
+fn nearest_counterpart(
+    line: &BankLine<'_>,
+    bucket: &[usize],
+    lines: &[BankLine<'_>],
+    is_matched: &[bool],
+    window: i64,
+) -> Option<usize> {
+    let day_offset = |i: usize| i64::from((lines[i].date - line.date).get_days());
+    let lo = bucket.partition_point(|&i| day_offset(i) < -window);
+    let hi = lo + bucket[lo..].partition_point(|&i| day_offset(i) <= window);
+    let mut nearest: Option<(usize, i64)> = None;
+    for &i in &bucket[lo..hi] {
+        let other = &lines[i];
+        let gap = day_offset(i).abs();
+        if !is_matched[i]
+            && other.entity != line.entity
+            && gap <= window
+            && nearest.is_none_or(|(best_i, best_gap)| (gap, i) < (best_gap, best_i))
+        {
+            nearest = Some((i, gap));
+        }
+    }
+    nearest.map(|(i, _)| i)
+}
+
 fn matching(lines: &[BankLine<'_>], window: i64) -> Result<BTreeMap<String, String>> {
-    let mut by_amount: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    let mut by_amount: HashMap<i128, Vec<usize>> = HashMap::new();
+    let mut amounts: Vec<i128> = Vec::with_capacity(lines.len());
     for (i, line) in lines.iter().enumerate() {
-        by_amount
-            .entry(line.amount.fixed(2, false))
-            .or_default()
-            .push(i);
+        let cents = line
+            .amount
+            .exact_cents()
+            .ok_or_else(|| "amount exceeds exact cents range".to_string())?;
+        amounts.push(cents);
+        if cents != 0 {
+            by_amount.entry(cents).or_default().push(i);
+        }
+    }
+    for bucket in by_amount.values_mut() {
+        bucket.sort_by_key(|&i| (lines[i].date, i));
     }
     let mut matched = BTreeMap::new();
-    for line in lines {
-        if matched.contains_key(line.id) || line.amount.is_zero() {
+    let mut is_matched = vec![false; lines.len()];
+    for (idx, line) in lines.iter().enumerate() {
+        let target = -amounts[idx];
+        if is_matched[idx] || target == 0 {
             continue;
         }
-        let key = crate::arithmetic(line.amount.neg())?.fixed(2, false);
-        let mut nearest = None;
-        for &i in by_amount.get(&key).into_iter().flatten() {
-            let other = &lines[i];
-            let gap = i64::from((other.date - line.date).get_days()).abs();
-            if !matched.contains_key(other.id)
-                && other.entity != line.entity
-                && gap <= window
-                && nearest.is_none_or(|(_, distance)| gap < distance)
-            {
-                nearest = Some((i, gap));
-            }
-        }
-        if let Some((i, _)) = nearest {
+        let Some(bucket) = by_amount.get(&target) else {
+            continue;
+        };
+        if let Some(i) = nearest_counterpart(line, bucket, lines, &is_matched, window) {
+            is_matched[idx] = true;
+            is_matched[i] = true;
             matched.insert(line.id.into(), lines[i].id.into());
             matched.insert(lines[i].id.into(), line.id.into());
         }
@@ -321,4 +348,69 @@ fn state(
         "No account or GST code proposed.".into(),
         vec![],
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn line<'a>(
+        raw: &'a Value,
+        id: &'a str,
+        entity: &'a str,
+        day: &str,
+        amt: &str,
+    ) -> BankLine<'a> {
+        BankLine {
+            raw,
+            id,
+            entity,
+            date: Date::strptime("%Y-%m-%d", day).unwrap(),
+            amount: Decimal::parse(amt).unwrap(),
+        }
+    }
+
+    #[test]
+    fn matching_preserves_earliest_index_tie_break_and_mixed_scales() {
+        let empty = json!({});
+        let lines = vec![
+            line(&empty, "a", "E1", "2026-07-10", "100"),
+            line(&empty, "b", "E2", "2026-07-12", "-100.00"),
+            line(&empty, "c", "E2", "2026-07-08", "-1E+2"),
+            line(&empty, "d", "E1", "2026-07-10", "0"),
+            line(&empty, "e", "E2", "2026-07-10", "-0.00"),
+            line(&empty, "f", "E1", "2026-07-10", "50.00"),
+            line(&empty, "g", "E1", "2026-07-10", "-50.00"),
+            line(&empty, "h", "E2", "2026-07-14", "-50.00"),
+            line(&empty, "i", "E2", "2026-07-13", "-50.00"),
+            line(&empty, "solo", "E1", "2026-07-10", "77.77"),
+        ];
+        let matched = matching(&lines, 3).unwrap();
+        assert_eq!(matched.get("a").map(String::as_str), Some("b"));
+        assert_eq!(matched.get("b").map(String::as_str), Some("a"));
+        assert!(!matched.contains_key("c"));
+        assert!(!matched.contains_key("d"));
+        assert!(!matched.contains_key("e"));
+        assert_eq!(matched.get("f").map(String::as_str), Some("i"));
+        assert!(!matched.contains_key("g"));
+        assert!(!matched.contains_key("h"));
+        assert!(!matched.contains_key("solo"));
+    }
+
+    #[test]
+    fn matching_handles_date_extremes_and_rejects_sub_cent_amounts() {
+        let empty = json!({});
+        let extremes = vec![
+            line(&empty, "early", "E1", "0001-01-01", "10.00"),
+            line(&empty, "early_hit", "E2", "0001-01-02", "-10.00"),
+            line(&empty, "late", "E1", "9999-12-31", "20.00"),
+            line(&empty, "late_hit", "E2", "9999-12-30", "-20.00"),
+        ];
+        let matched = matching(&extremes, 3).unwrap();
+        assert_eq!(matched.get("early").map(String::as_str), Some("early_hit"));
+        assert_eq!(matched.get("late").map(String::as_str), Some("late_hit"));
+
+        let sub_cent = vec![line(&empty, "x", "E1", "2026-07-10", "1.234")];
+        assert!(matching(&sub_cent, 3).is_err());
+    }
 }

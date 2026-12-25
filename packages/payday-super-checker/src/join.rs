@@ -5,6 +5,8 @@
 //! Join a payroll export to a super-payments export.
 
 use std::cmp::Ordering;
+use std::collections::HashMap;
+use std::ops::Range;
 
 use crate::csv_io::{cents, dmin, zero};
 use crate::decimal::Decimal;
@@ -130,15 +132,16 @@ fn check_reversed_periods(super_rows: &[SuperRow]) -> Result<()> {
     Ok(())
 }
 
-fn coverage(s: &SuperRow, candidates: &[usize], payroll: &[PayrollRow]) -> Vec<usize> {
-    if s.period_start.is_none() && s.period_end.is_none() {
-        return candidates.to_vec();
-    }
-    candidates
-        .iter()
-        .copied()
-        .filter(|&r| covers(s, payroll[r].effective_period_end()))
-        .collect()
+fn coverage_range(s: &SuperRow, candidates: &[usize], payroll: &[PayrollRow]) -> Range<usize> {
+    let (low, high) = match (s.period_start, s.period_end) {
+        (None, None) => return 0..candidates.len(),
+        (None, Some(end)) => (end, end),
+        (Some(start), None) => (start, start),
+        (Some(start), Some(end)) => (start, end),
+    };
+    let lo = candidates.partition_point(|&r| payroll[r].effective_period_end() < low);
+    let hi = lo + candidates[lo..].partition_point(|&r| payroll[r].effective_period_end() <= high);
+    lo..hi
 }
 
 fn unmet(row: usize, payroll: &[PayrollRow], allocated: &[Decimal]) -> Result<Decimal> {
@@ -165,53 +168,58 @@ fn check_defensible(
         return Ok(());
     }
     let mut groups: Vec<Vec<usize>> = Vec::new();
+    let mut by_dates: HashMap<(Date, Date), Vec<usize>> = HashMap::new();
     for &r in competing {
         let row = &payroll[r];
+        let bucket = by_dates
+            .entry((row.payday, row.effective_period_end()))
+            .or_default();
         let mut found = None;
-        for (g, members) in groups.iter().enumerate() {
-            let first = &payroll[members[0]];
-            if first.payday == row.payday
-                && first.effective_period_end() == row.effective_period_end()
-                && first.sg_amount.equals(&row.sg_amount)?
-            {
+        for &g in bucket.iter() {
+            if payroll[groups[g][0]].sg_amount.equals(&row.sg_amount)? {
                 found = Some(g);
                 break;
             }
         }
         match found {
             Some(g) => groups[g].push(r),
-            None => groups.push(vec![r]),
+            None => {
+                let g = groups.len();
+                groups.push(vec![r]);
+                bucket.push(g);
+            }
         }
     }
-    for members in groups {
-        if members.len() <= 1 {
-            continue;
-        }
-        let mut numbers: Vec<i64> = members.iter().map(|&r| payroll[r].row).collect();
-        numbers.sort();
-        let numbers: Vec<String> = numbers.iter().map(i64::to_string).collect();
-        let numbers = numbers.join(", ");
-        if s.period_start.is_none() && s.period_end.is_none() {
-            return Err(Failure::Value(format!(
-                "super row {} has no pay period on record, so it is treated as \
-                 covering every payday for this employee, and rows {numbers} are \
-                 identical in payday, pay period and amount as well, so there is no \
-                 defensible way to decide which of them the payment settled. The \
-                 super file is missing its pay period column(s) -- add them so the \
-                 payment can be matched to a specific payday, or give the payroll \
-                 rows distinct pay periods or amounts.",
-                s.row
-            )));
-        }
+    let Some(members) = groups
+        .into_iter()
+        .filter(|m| m.len() > 1)
+        .min_by_key(|m| m.iter().copied().min())
+    else {
+        return Ok(());
+    };
+    let mut numbers: Vec<i64> = members.iter().map(|&r| payroll[r].row).collect();
+    numbers.sort();
+    let numbers: Vec<String> = numbers.iter().map(i64::to_string).collect();
+    let numbers = numbers.join(", ");
+    if s.period_start.is_none() && s.period_end.is_none() {
         return Err(Failure::Value(format!(
-            "super row {} covers rows {numbers}, which are identical in payday, \
-             pay period and amount, so there is no defensible way to decide which of \
-             them the payment settled. Give them distinct pay periods or amounts, or \
-             merge the duplicate.",
+            "super row {} has no pay period on record, so it is treated as \
+             covering every payday for this employee, and rows {numbers} are \
+             identical in payday, pay period and amount as well, so there is no \
+             defensible way to decide which of them the payment settled. The \
+             super file is missing its pay period column(s) -- add them so the \
+             payment can be matched to a specific payday, or give the payroll \
+             rows distinct pay periods or amounts.",
             s.row
         )));
     }
-    Ok(())
+    Err(Failure::Value(format!(
+        "super row {} covers rows {numbers}, which are identical in payday, \
+         pay period and amount, so there is no defensible way to decide which of \
+         them the payment settled. Give them distinct pay periods or amounts, or \
+         merge the duplicate.",
+        s.row
+    )))
 }
 
 fn order_key(row: &PayrollRow) -> (Date, Date, i64) {
@@ -224,11 +232,21 @@ fn allocate(
     payroll: &[PayrollRow],
     allocated: &[Decimal],
 ) -> Result<Vec<(usize, Decimal)>> {
-    let mut ordered = covered.to_vec();
-    ordered.sort_by_key(|&r| order_key(&payroll[r]));
+    let ordered_buf: Vec<usize>;
+    let ordered: &[usize] = if covered
+        .windows(2)
+        .all(|w| order_key(&payroll[w[0]]) <= order_key(&payroll[w[1]]))
+    {
+        covered
+    } else {
+        let mut buf = covered.to_vec();
+        buf.sort_by_key(|&r| order_key(&payroll[r]));
+        ordered_buf = buf;
+        &ordered_buf
+    };
     let mut remaining = s.amount.clone();
     let mut allocations: Vec<(usize, Decimal)> = Vec::new();
-    for r in ordered {
+    for &r in ordered {
         if remaining.le(&zero())? {
             break;
         }
@@ -435,12 +453,19 @@ pub fn join(
         }
         grouped.push(k, i);
     }
-    let coverage_of: Vec<Vec<usize>> = super_rows
+    for (_, candidates) in &mut grouped.entries {
+        candidates.sort_by_key(|&r| {
+            let row = &payroll_rows[r];
+            (row.effective_period_end(), row.payday, row.row)
+        });
+    }
+    let coverage_of: Vec<Option<(usize, Range<usize>)>> = super_rows
         .iter()
         .map(|s| {
             let k = super_key(s, key_mode);
-            let candidates = grouped.get(&k).map_or(&[][..], Vec::as_slice);
-            coverage(s, candidates, &payroll_rows)
+            let gi = grouped.get_index(&k)?;
+            let candidates = &grouped.entries[gi].1;
+            Some((gi, coverage_range(s, candidates, &payroll_rows)))
         })
         .collect();
 
@@ -459,7 +484,10 @@ pub fn join(
     })?;
     for si in order {
         let s = &super_rows[si];
-        let covered = &coverage_of[si];
+        let covered: &[usize] = match &coverage_of[si] {
+            Some((gi, range)) => &grouped.entries[*gi].1[range.clone()],
+            None => &[],
+        };
         let mut competing = Vec::new();
         for &r in covered {
             if unmet(r, &payroll_rows, &allocated)?.gt(&zero())? {
@@ -592,7 +620,11 @@ pub fn join(
     })?;
     let mut orphan_reasons = Vec::new();
     for &si in &orphans {
-        let (code, message) = why_orphaned(&coverage_of[si], &payroll_rows, &allocated)?;
+        let covered: &[usize] = match &coverage_of[si] {
+            Some((gi, range)) => &grouped.entries[*gi].1[range.clone()],
+            None => &[],
+        };
+        let (code, message) = why_orphaned(covered, &payroll_rows, &allocated)?;
         orphan_reasons.push(OrphanReason {
             super_row: si,
             code,
@@ -642,5 +674,140 @@ mod tests {
     #[test]
     fn a_period_less_row_covers_nothing() {
         assert!(!covers(&row(None, None), day(2026, 7, 9)));
+    }
+
+    fn payroll_row(id: &str, payday: Date, end: Option<Date>, sg: &str, row: i64) -> PayrollRow {
+        PayrollRow {
+            employee_id: Some(id.into()),
+            employee_name: None,
+            payday,
+            period_end: end,
+            sg_amount: Decimal::parse(sg).unwrap(),
+            row,
+        }
+    }
+
+    fn super_row(
+        id: &str,
+        start: Option<Date>,
+        end: Option<Date>,
+        amt: &str,
+        row: i64,
+    ) -> SuperRow {
+        SuperRow {
+            employee_id: Some(id.into()),
+            employee_name: None,
+            period_start: start,
+            period_end: end,
+            paid_date: Some(day(2026, 7, 28)),
+            amount: Decimal::parse(amt).unwrap(),
+            row,
+            unpaid_status: None,
+            refund_unreconciled: false,
+        }
+    }
+
+    #[test]
+    fn coverage_range_handles_all_period_bounds() {
+        let payroll = vec![
+            payroll_row("E1", day(2026, 7, 10), Some(day(2026, 7, 5)), "100.0", 2),
+            payroll_row("E1", day(2026, 7, 3), Some(day(2026, 7, 12)), "50.00", 3),
+        ];
+        let idx = vec![0, 1];
+        assert_eq!(
+            coverage_range(&super_row("E1", None, None, "1", 2), &idx, &payroll),
+            0..2
+        );
+        assert_eq!(
+            coverage_range(
+                &super_row("E1", None, Some(day(2026, 7, 5)), "1", 2),
+                &idx,
+                &payroll
+            ),
+            0..1
+        );
+        assert_eq!(
+            coverage_range(
+                &super_row("E1", Some(day(2026, 7, 12)), None, "1", 2),
+                &idx,
+                &payroll
+            ),
+            1..2
+        );
+        assert_eq!(
+            coverage_range(
+                &super_row("E1", Some(day(2026, 7, 1)), Some(day(2026, 7, 12)), "1", 2),
+                &idx,
+                &payroll
+            ),
+            0..2
+        );
+    }
+
+    #[test]
+    fn join_preserves_payday_order_and_missing_employee_orphan() {
+        let payroll = vec![
+            payroll_row("E1", day(2026, 7, 10), Some(day(2026, 7, 5)), "100.0", 2),
+            payroll_row("E1", day(2026, 7, 3), Some(day(2026, 7, 12)), "50.00", 3),
+        ];
+        let supers = vec![
+            super_row("E1", None, None, "50.00", 2),
+            super_row("MISSING", None, None, "10.00", 3),
+        ];
+        let cols = Columns {
+            payroll_has_period_end: true,
+            super_has_period_start: false,
+            super_has_period_end: false,
+        };
+        let res = join(payroll, supers, cols).unwrap();
+        // Earlier payday (row 3, Jul 3) must be settled before row 2 (Jul 10).
+        let matched: Vec<String> = res
+            .outcomes
+            .iter()
+            .map(|o| o.matched_amount.as_ref().unwrap().to_sci_string())
+            .collect();
+        assert_eq!(matched, vec!["0", "50.00"]);
+        assert_eq!(res.orphan_reasons[0].code, ORPHAN_NO_PAYDAY);
+    }
+
+    #[test]
+    fn check_defensible_buckets_by_dates_and_keeps_snan_traps() {
+        let payroll = vec![
+            payroll_row("E1", day(2026, 7, 10), Some(day(2026, 7, 10)), "100.0", 2),
+            payroll_row("E1", day(2026, 7, 10), Some(day(2026, 7, 10)), "100.00", 3),
+            payroll_row("E1", day(2026, 7, 10), Some(day(2026, 7, 10)), "80.00", 4),
+            payroll_row("E1", day(2026, 7, 17), Some(day(2026, 7, 17)), "100.0", 5),
+        ];
+        let s = super_row("E1", None, None, "50.00", 2);
+        let zero_alloc = vec![zero(); 4];
+        let err = check_defensible(&s, &[0, 1], &payroll, &zero_alloc).unwrap_err();
+        assert!(err.message().contains("rows 2, 3"));
+        assert!(check_defensible(&s, &[0, 2, 3], &payroll, &zero_alloc).is_ok());
+
+        let trap = vec![
+            payroll_row("E1", day(2026, 7, 10), Some(day(2026, 7, 10)), "100.0", 2),
+            payroll_row("E1", day(2026, 7, 10), Some(day(2026, 7, 10)), "sNaN", 3),
+        ];
+        let mut t = s;
+        t.amount = Decimal::parse("-1").unwrap();
+        assert!(check_defensible(&t, &[0, 1], &trap, &zero_alloc[..2]).is_err());
+    }
+
+    #[test]
+    fn check_defensible_reports_first_duplicate_group_in_input_order() {
+        let payroll = vec![
+            payroll_row("E1", day(2026, 7, 17), Some(day(2026, 7, 17)), "100.00", 2),
+            payroll_row("E1", day(2026, 7, 17), Some(day(2026, 7, 17)), "100.00", 3),
+            payroll_row("E1", day(2026, 7, 10), Some(day(2026, 7, 10)), "100.00", 4),
+            payroll_row("E1", day(2026, 7, 10), Some(day(2026, 7, 10)), "100.00", 5),
+        ];
+        let supers = vec![super_row("E1", None, None, "50.00", 2)];
+        let cols = Columns {
+            payroll_has_period_end: true,
+            super_has_period_start: false,
+            super_has_period_end: false,
+        };
+        let err = join(payroll, supers, cols).unwrap_err();
+        assert!(err.message().contains("rows 2, 3"), "{}", err.message());
     }
 }

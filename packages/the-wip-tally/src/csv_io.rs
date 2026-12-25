@@ -4,6 +4,8 @@
 
 //! Read the contract CSV and the optional heading map, as `wiptally.csv_io` did.
 
+use std::collections::HashMap;
+
 use crate::csvread::{ReadError, Reader};
 use crate::decimal::{Decimal, Signal};
 use crate::engine::{
@@ -148,33 +150,98 @@ pub fn load_mapping(path: Option<&PyPath>) -> Result<Mapping, Failure> {
     Ok(mapping)
 }
 
+/// Resolved column position for each canonical field.
+#[derive(Clone, Copy)]
+struct FieldColumns {
+    contract_id: Option<usize>,
+    customer: Option<usize>,
+    description: Option<usize>,
+    original_contract_sum: Option<usize>,
+    approved_variations: Option<usize>,
+    unapproved_variations_estimate: Option<usize>,
+    constraint_include_ratio: Option<usize>,
+    costs_incurred: Option<usize>,
+    inefficiency_rework_wastage: Option<usize>,
+    uninstalled_materials: Option<usize>,
+    estimated_cost_to_complete: Option<usize>,
+    certified_billings: Option<usize>,
+    uncertified_claims: Option<usize>,
+    retention_withheld: Option<usize>,
+    retention_classification: Option<usize>,
+    committed_outstanding: Option<usize>,
+    outcome_reasonably_measurable: Option<usize>,
+    recoverable_costs: Option<usize>,
+    progress_method: Option<usize>,
+    output_percent: Option<usize>,
+    prior_transaction_price: Option<usize>,
+    prior_estimated_cost_at_completion: Option<usize>,
+    prior_costs_incurred: Option<usize>,
+    prior_estimated_cost_to_complete: Option<usize>,
+    prior_revenue_to_date: Option<usize>,
+    gst_rate: Option<usize>,
+    assets_used_carrying: Option<usize>,
+}
+
+impl FieldColumns {
+    fn resolve(index: &HashMap<String, usize>, mapping: &Mapping) -> Self {
+        let col = |field: &str| lookup(index, heading(mapping, field));
+        Self {
+            contract_id: col("contract_id"),
+            customer: col("customer"),
+            description: col("description"),
+            original_contract_sum: col("original_contract_sum"),
+            approved_variations: col("approved_variations"),
+            unapproved_variations_estimate: col("unapproved_variations_estimate"),
+            constraint_include_ratio: col("constraint_include_ratio"),
+            costs_incurred: col("costs_incurred"),
+            inefficiency_rework_wastage: col("inefficiency_rework_wastage"),
+            uninstalled_materials: col("uninstalled_materials"),
+            estimated_cost_to_complete: col("estimated_cost_to_complete"),
+            certified_billings: col("certified_billings"),
+            uncertified_claims: col("uncertified_claims"),
+            retention_withheld: col("retention_withheld"),
+            retention_classification: col("retention_classification"),
+            committed_outstanding: col("committed_outstanding"),
+            outcome_reasonably_measurable: col("outcome_reasonably_measurable"),
+            recoverable_costs: col("recoverable_costs"),
+            progress_method: col("progress_method"),
+            output_percent: col("output_percent"),
+            prior_transaction_price: col("prior_transaction_price"),
+            prior_estimated_cost_at_completion: col("prior_estimated_cost_at_completion"),
+            prior_costs_incurred: col("prior_costs_incurred"),
+            prior_estimated_cost_to_complete: col("prior_estimated_cost_to_complete"),
+            prior_revenue_to_date: col("prior_revenue_to_date"),
+            gst_rate: col("gst_rate"),
+            assets_used_carrying: col("assets_used_carrying"),
+        }
+    }
+}
+
 /// Heading (casefolded) to column position; a repeated heading is refused.
-fn heading_index(header: &[String]) -> Result<Vec<(String, usize)>, Failure> {
-    let mut index: Vec<(String, usize)> = Vec::new();
+fn heading_index(header: &[String]) -> Result<HashMap<String, usize>, Failure> {
+    let mut index: HashMap<String, usize> = HashMap::with_capacity(header.len());
     for (position, raw) in header.iter().enumerate() {
         let name = pytext::strip(raw);
         if name.is_empty() {
             continue;
         }
         let key = py::casefold(name);
-        if index.iter().any(|(k, _)| *k == key) {
+        if index.contains_key(&key) {
             return fail(format!("duplicated column heading {}", pytext::repr(name)));
         }
-        index.push((key, position));
+        index.insert(key, position);
     }
     Ok(index)
 }
 
-fn lookup(index: &[(String, usize)], heading: &str) -> Option<usize> {
-    let key = py::casefold(heading);
-    index.iter().find(|(k, _)| *k == key).map(|(_, p)| *p)
+fn lookup(index: &HashMap<String, usize>, heading: &str) -> Option<usize> {
+    index.get(&py::casefold(heading)).copied()
 }
 
 /// `_cell`: the stripped value, or None where absent or blank.
-fn cell(row: &[String], index: &[(String, usize)], heading: &str) -> Option<String> {
-    let position = lookup(index, heading)?;
-    let value = pytext::strip(row.get(position)?);
-    (!value.is_empty()).then(|| value.to_string())
+fn cell_str(row: &[String], position: Option<usize>) -> Option<&str> {
+    let value = pytext::strip(row.get(position?)?);
+    (!value.is_empty()).then_some(value)
 }
 
 /// `read_contracts`. `shown` is `str(path)`; `bytes` the file or the snapshot.
@@ -213,9 +280,10 @@ pub fn read_contracts(
             missing.join(", ")
         ));
     }
+    let cols = FieldColumns::resolve(&index, mapping);
 
     let mut contracts: Vec<ContractInput> = Vec::new();
-    let mut seen: Vec<(String, i64)> = Vec::new();
+    let mut seen: HashMap<String, i64> = HashMap::new();
     let mut errors: Vec<String> = Vec::new();
     let mut line_number: i64 = 1;
     while let Some(row) = next(&mut reader)? {
@@ -231,7 +299,7 @@ pub fn read_contracts(
                 header.len()
             )))
         } else {
-            parse_row(&row, &index, mapping, line_number)
+            parse_row(&row, &cols, line_number)
         };
         let contract = match parsed {
             Err(Failure::Message(message)) => {
@@ -246,14 +314,14 @@ pub fn read_contracts(
             // reader caps a field at 131,072 characters, so this is always Ok.
             other => other?,
         };
-        if let Some((_, previous)) = seen.iter().find(|(id, _)| *id == contract.contract_id) {
+        if let Some(previous) = seen.get(&contract.contract_id) {
             errors.push(format!(
                 "row {line_number}: contract_id {} already used on row {previous}",
                 pytext::repr(&contract.contract_id)
             ));
             continue;
         }
-        seen.push((contract.contract_id.clone(), line_number));
+        seen.insert(contract.contract_id.clone(), line_number);
         contracts.push(contract);
     }
 
@@ -277,49 +345,52 @@ pub fn read_contracts(
     clippy::too_many_lines,
     reason = "cohesive contract row parser preserving exact refusal precedence"
 )]
-fn parse_row(
-    row: &[String],
-    index: &[(String, usize)],
-    mapping: &Mapping,
-    line: i64,
-) -> Result<ContractInput, Failure> {
-    let get = |field: &str| cell(row, index, heading(mapping, field));
-    let Some(contract_id) = get("contract_id") else {
+fn parse_row(row: &[String], cols: &FieldColumns, line: i64) -> Result<ContractInput, Failure> {
+    let get = |col: Option<usize>| cell_str(row, col);
+    let Some(contract_id) = get(cols.contract_id) else {
         return fail(format!("row {line}: contract_id is blank"));
     };
     let where_ = |field: &str| format!("row {line} ({contract_id}): {field}");
-    let money_req = |field: &str| -> Result<Decimal, Failure> {
-        match get(field) {
+    let money_req = |field: &str, col: Option<usize>| -> Result<Decimal, Failure> {
+        match get(col) {
             None => fail(format!("{} is blank", where_(field))),
-            Some(raw) => Ok(parse_money(&raw, &where_(field))?),
+            Some(raw) => Ok(parse_money(raw, &where_(field))?),
         }
     };
-    let money_zero = |field: &str| -> Result<Decimal, Failure> {
-        match get(field) {
+    let money_zero = |field: &str, col: Option<usize>| -> Result<Decimal, Failure> {
+        match get(col) {
             None => Ok(d("0.00")),
-            Some(raw) => Ok(parse_money(&raw, &where_(field))?),
+            Some(raw) => Ok(parse_money(raw, &where_(field))?),
         }
     };
-    let money_none = |field: &str| -> Result<Option<Decimal>, Failure> {
-        match get(field) {
+    let money_none = |field: &str, col: Option<usize>| -> Result<Option<Decimal>, Failure> {
+        match get(col) {
             None => Ok(None),
-            Some(raw) => Ok(Some(parse_money(&raw, &where_(field))?)),
+            Some(raw) => Ok(Some(parse_money(raw, &where_(field))?)),
         }
     };
-    let ratio = |field: &str, default: Option<&str>| -> Result<Option<Decimal>, Failure> {
-        match get(field) {
+    let ratio = |field: &str,
+                 col: Option<usize>,
+                 default: Option<&str>|
+     -> Result<Option<Decimal>, Failure> {
+        match get(col) {
             None => Ok(default.map(d)),
-            Some(raw) => Ok(Some(parse_ratio(&raw, &where_(field))?)),
+            Some(raw) => Ok(Some(parse_ratio(raw, &where_(field))?)),
         }
     };
 
-    let constraint = ratio("constraint_include_ratio", Some("0"))?.expect("default");
-    let measurable = match get("outcome_reasonably_measurable") {
+    let constraint = ratio(
+        "constraint_include_ratio",
+        cols.constraint_include_ratio,
+        Some("0"),
+    )?
+    .expect("default");
+    let measurable = match get(cols.outcome_reasonably_measurable) {
         None => None,
-        Some(raw) => Some(parse_bool(&raw, &where_("outcome_reasonably_measurable"))?),
+        Some(raw) => Some(parse_bool(raw, &where_("outcome_reasonably_measurable"))?),
     };
     let method = py::casefold(pytext::strip(
-        &get("progress_method").unwrap_or_else(|| PROGRESS_COST_TO_COST.into()),
+        get(cols.progress_method).unwrap_or(PROGRESS_COST_TO_COST),
     ));
     if !PROGRESS_METHODS.contains(&method.as_str()) {
         return fail(format!(
@@ -329,9 +400,9 @@ fn parse_row(
             list_repr(&PROGRESS_METHODS)
         ));
     }
-    let output_percent = ratio("output_percent", None)?;
+    let output_percent = ratio("output_percent", cols.output_percent, None)?;
     let retention = py::casefold(pytext::strip(
-        &get("retention_classification").unwrap_or_else(|| RETENTION_REVIEW.into()),
+        get(cols.retention_classification).unwrap_or(RETENTION_REVIEW),
     ));
     if !RETENTION_CLASSES.contains(&retention.as_str()) {
         return fail(format!(
@@ -341,37 +412,55 @@ fn parse_row(
             list_repr(&RETENTION_CLASSES)
         ));
     }
-    let gst_rate = ratio("gst_rate", Some("0.10"))?.expect("default");
+    let gst_rate = ratio("gst_rate", cols.gst_rate, Some("0.10"))?.expect("default");
 
     Ok(ContractInput {
-        contract_id: contract_id.clone(),
+        contract_id: contract_id.to_string(),
         line_number: line.to_string(),
-        customer: get("customer").unwrap_or_default(),
-        description: get("description").unwrap_or_default(),
-        original_contract_sum: money_req("original_contract_sum")?,
-        approved_variations: money_zero("approved_variations")?,
-        unapproved_variations_estimate: money_zero("unapproved_variations_estimate")?,
+        customer: get(cols.customer).unwrap_or_default().to_string(),
+        description: get(cols.description).unwrap_or_default().to_string(),
+        original_contract_sum: money_req("original_contract_sum", cols.original_contract_sum)?,
+        approved_variations: money_zero("approved_variations", cols.approved_variations)?,
+        unapproved_variations_estimate: money_zero(
+            "unapproved_variations_estimate",
+            cols.unapproved_variations_estimate,
+        )?,
         constraint_include_ratio: constraint,
-        costs_incurred: money_req("costs_incurred")?,
-        inefficiency_rework_wastage: money_zero("inefficiency_rework_wastage")?,
-        uninstalled_materials: money_zero("uninstalled_materials")?,
-        estimated_cost_to_complete: money_req("estimated_cost_to_complete")?,
-        certified_billings: money_req("certified_billings")?,
-        uncertified_claims: money_zero("uncertified_claims")?,
-        retention_withheld: money_zero("retention_withheld")?,
+        costs_incurred: money_req("costs_incurred", cols.costs_incurred)?,
+        inefficiency_rework_wastage: money_zero(
+            "inefficiency_rework_wastage",
+            cols.inefficiency_rework_wastage,
+        )?,
+        uninstalled_materials: money_zero("uninstalled_materials", cols.uninstalled_materials)?,
+        estimated_cost_to_complete: money_req(
+            "estimated_cost_to_complete",
+            cols.estimated_cost_to_complete,
+        )?,
+        certified_billings: money_req("certified_billings", cols.certified_billings)?,
+        uncertified_claims: money_zero("uncertified_claims", cols.uncertified_claims)?,
+        retention_withheld: money_zero("retention_withheld", cols.retention_withheld)?,
         retention_classification: retention,
-        committed_outstanding: money_zero("committed_outstanding")?,
+        committed_outstanding: money_zero("committed_outstanding", cols.committed_outstanding)?,
         outcome_reasonably_measurable: measurable,
-        recoverable_costs: money_none("recoverable_costs")?,
+        recoverable_costs: money_none("recoverable_costs", cols.recoverable_costs)?,
         progress_method: method,
         output_percent,
-        prior_transaction_price: money_none("prior_transaction_price")?,
-        prior_estimated_cost_at_completion: money_none("prior_estimated_cost_at_completion")?,
-        prior_costs_incurred: money_none("prior_costs_incurred")?,
-        prior_estimated_cost_to_complete: money_none("prior_estimated_cost_to_complete")?,
-        prior_revenue_to_date: money_none("prior_revenue_to_date")?,
+        prior_transaction_price: money_none(
+            "prior_transaction_price",
+            cols.prior_transaction_price,
+        )?,
+        prior_estimated_cost_at_completion: money_none(
+            "prior_estimated_cost_at_completion",
+            cols.prior_estimated_cost_at_completion,
+        )?,
+        prior_costs_incurred: money_none("prior_costs_incurred", cols.prior_costs_incurred)?,
+        prior_estimated_cost_to_complete: money_none(
+            "prior_estimated_cost_to_complete",
+            cols.prior_estimated_cost_to_complete,
+        )?,
+        prior_revenue_to_date: money_none("prior_revenue_to_date", cols.prior_revenue_to_date)?,
         gst_rate,
-        assets_used_carrying: money_none("assets_used_carrying")?,
+        assets_used_carrying: money_none("assets_used_carrying", cols.assets_used_carrying)?,
     })
 }
 
@@ -388,7 +477,44 @@ mod tests {
     #[test]
     fn a_cell_past_the_end_of_its_row_reads_as_absent() {
         // read_contracts refuses short rows first; the helper still answers None.
-        let index = vec![("customer".to_string(), 3)];
-        assert_eq!(cell(&["JOB-1".to_string()], &index, "Customer"), None);
+        assert_eq!(cell_str(&["JOB-1".to_string()], Some(3)), None);
+    }
+
+    #[test]
+    fn read_contracts_resolves_headings_and_catches_duplicates() {
+        let mapping = load_mapping(None).unwrap();
+        let header = "CONTRACT_ID,Customer,Description,Original_Contract_Sum,\
+            Approved_Variations,Unapproved_Variations_Estimate,Constraint_Include_Ratio,\
+            Costs_Incurred,Inefficiency_Rework_Wastage,Uninstalled_Materials,\
+            Estimated_Cost_To_Complete,Certified_Billings,Uncertified_Claims,\
+            Retention_Withheld,Retention_Classification,Committed_Outstanding,\
+            Outcome_Reasonably_Measurable,Recoverable_Costs,Progress_Method,\
+            Output_Percent,Prior_Transaction_Price,Prior_Estimated_Cost_At_Completion,\
+            Prior_Costs_Incurred,Prior_Estimated_Cost_To_Complete,Prior_Revenue_To_Date,\
+            Gst_Rate,Assets_Used_Carrying";
+        let row1 = "J1,Acme,Build,1000,0,0,0,400,0,0,600,300,0,0,review,0,yes,,\
+            cost_to_cost,,,,,,,0.10,";
+        let csv = format!("{header}\n{row1}\n");
+        let parsed = read_contracts("jobs.csv", csv.as_bytes(), &mapping).unwrap();
+        assert_eq!(parsed.len(), 1);
+        assert_eq!(parsed[0].contract_id, "J1");
+        assert_eq!(parsed[0].customer, "Acme");
+
+        let dup_row = format!("{header}\n{row1}\n{row1}\n");
+        let err = read_contracts("jobs.csv", dup_row.as_bytes(), &mapping).unwrap_err();
+        assert_eq!(
+            err,
+            Failure::Message(
+                "jobs.csv has unreadable cells:\n  row 3: contract_id 'J1' already used on row 2"
+                    .into()
+            )
+        );
+
+        let dup_hdr = "contract_id,CONTRACT_ID\nJ1,J1\n";
+        let err = read_contracts("dup.csv", dup_hdr.as_bytes(), &mapping).unwrap_err();
+        assert_eq!(
+            err,
+            Failure::Message("duplicated column heading 'CONTRACT_ID'".into())
+        );
     }
 }
