@@ -1,5 +1,43 @@
 # Changes
 
+## 2.3.7 - 2026-12-25
+
+### Fixed
+
+- All 181 worksheets now refuse an unknown input field with code
+  `input.field_unknown` and name the field, replacing the list that new
+  worksheets had to join. Previously 14 worksheets ignored unknown fields, so a
+  misspelt optional input was dropped silently and produced the wrong answer:
+  `gst`, `resident-tax`, `capital-gains`, `main-residence`,
+  `borrowing-expenses`, `fbt`, `fbt-car-statutory`, `fbt-car-operating-cost`,
+  `quarterly-sg`, `low-income-tax-offset`, `division-293`,
+  `study-loan-repayment`, `contribution-caps` and `pension-minimum`. For
+  example, `contribution-caps` for 2026-27 with `$40,000` concessional and
+  `$10,000` under misspelt `july_2026_transitional_contribution` (missing `s`)
+  previously returned an excess of `$7,500.00` with exit code 0; it now exits 2
+  with `error: july_2026_transitional_contribution is not an input of
+  contribution-caps`. Any extra field on those 14 worksheets is now refused,
+  including the catalogue's own `kind` field, which the other 167 already
+  refused.
+- Five places that derived 1 July by formatting and re-parsing a date crashed on
+  dates near 1900 and 2100 because the parser refuses years outside 1900 to
+  2100. They now share `dates::july`, which computes the date directly:
+  `tofa-accruals`, `borrowing-expenses` (and `prepayments` through the same
+  function), GST changes in creditable purpose, `contract-register` and CGT cost
+  base events given as an income year. Hire purchase also uses `dates::july`.
+- `chattel-mortgage-schedule` shows a nil `final_adjustment` as `0.00` instead
+  of `-0.00`. The README notes that an exact half-cent adjustment rounds away
+  from nil.
+
+### Changed
+
+- `contribution-caps` for 2026-27 adds a warning when concessional
+  contributions (including any proposed contribution) exceed the `$32,500` basic
+  cap and `july_2026_transitional_contributions` is omitted, explaining that the
+  excess may be too high because July 2026 transitional relief was not given.
+  Supplying `0` confirms there is none and suppresses the warning. No amount,
+  rate, source or scope changes.
+
 ## 2.3.6 - 2026-12-24
 
 ### Fixed

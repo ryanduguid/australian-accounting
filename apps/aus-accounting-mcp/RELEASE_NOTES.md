@@ -15,7 +15,7 @@
   that read worksheet rows from that reply must now ask for each by name.
 - The server's instructions are 3,374 characters, not 10,669, with the safety rules first.
   Some hosts cut the old text before it reached them.
-- The server uses `gst-review` 1.3.0.
+- The server uses `gst-review` 1.3.0 and `australian-tax-calculators` 2.3.7.
 
 # v1.0.0
 
