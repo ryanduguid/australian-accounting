@@ -741,3 +741,25 @@ fn a_half_of_a_percentage_rounds_up() {
     assert_eq!(r["distributions"][1]["compared_with"], "7.97");
     assert_eq!(r["franking_periods"][0]["benchmark_percentage"], "7.97");
 }
+
+/// At 30% the gross-up rate, 7/3, never ends, so dividing by it first put a
+/// fully franked distribution a sliver under 100% and its maximum a sliver over
+/// the credit: a false under-franking debit, then a false deficit.
+#[test]
+fn equally_franked_distributions_leave_no_debit_or_deficit() {
+    let r = run(json!({
+        "private_company": true, "opening_balance": "510030.00",
+        "distributions": [
+            dist("2025-09-30", "70.00", "30.00"),
+            dist("2025-10-30", "1190000.00", "510000.00"),
+        ],
+    }));
+    assert_eq!(r["ledger"].as_array().unwrap().len(), 2);
+    assert_eq!(amount(&r, "closing_balance"), "0.00");
+    assert_eq!(amount(&r, "franking_deficit_tax"), "0.00");
+    assert_eq!(r["rates"]["balance_code"], "S");
+    assert_eq!(r["rates"]["return_required"], "false");
+    for d in r["distributions"].as_array().unwrap() {
+        assert_eq!(d["franking_percentage"], "100.00");
+    }
+}

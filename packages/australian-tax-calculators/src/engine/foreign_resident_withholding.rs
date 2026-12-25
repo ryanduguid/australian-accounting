@@ -312,7 +312,9 @@ fn allocate(rows: &mut [Row], payable: &Decimal) -> Result<()> {
     let mut left = payable.clone();
     for (i, row) in rows.iter_mut().enumerate() {
         let down = row.1.quantize(-2, Rounding::Down)?;
-        remainders.push((row.1.sub(&down)?, i));
+        // Past 24 places equal remainders differ only by where each row was cut.
+        let remainder = row.1.sub(&down)?.quantize(-24, Rounding::HalfEven)?;
+        remainders.push((remainder, i));
         left = left.sub(&down)?;
         row.1 = down;
     }
