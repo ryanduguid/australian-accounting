@@ -1,10 +1,8 @@
 //! CPython text rules argparse formatting depends on: `str.isspace`, `str.strip`,
 //! decimal digit values and `repr()` of a string.
 
+use crate::py;
 use crate::pycase;
-use crate::pyunicode::{
-    DECIMAL_ZERO as DECIMAL_ZEROS, NOT_PRINTABLE as PY_NOT_PRINTABLE, SPACE as PY_SPACE,
-};
 
 fn in_ranges(table: &[(u32, u32)], cp: u32) -> bool {
     table
@@ -28,63 +26,21 @@ pub fn code_points(text: &str) -> impl Iterator<Item = u32> + '_ {
 
 /// `len(text)` in Python: code points.
 pub fn py_len(text: &str) -> usize {
-    code_points(text).count()
+    py::char_len(text)
 }
 
 pub fn is_space(cp: u32) -> bool {
-    in_ranges(PY_SPACE, cp)
+    char::from_u32(cp).is_some_and(py::is_space)
 }
 
 /// `str.strip()` with no argument.
 pub fn strip(text: &str) -> &str {
-    text.trim_matches(|ch: char| is_space(ch as u32))
+    py::strip(text)
 }
 
 /// The digit value of a Unicode decimal digit (category Nd), as `unicodedata.decimal`.
 pub fn decimal_value(cp: u32) -> Option<u32> {
-    let index = DECIMAL_ZEROS.partition_point(|&zero| zero <= cp);
-    let zero = *DECIMAL_ZEROS.get(index.checked_sub(1)?)?;
-    (cp - zero < 10).then_some(cp - zero)
-}
-
-/// The gateway's control-character rule: any code point below 32, or 127.
-/// `repr()` of a Python string given as code points (lone surrogates allowed).
-pub fn repr_code_points(cps: &[u32]) -> String {
-    let has_single = cps.contains(&('\'' as u32));
-    let has_double = cps.contains(&('"' as u32));
-    let quote = if has_single && !has_double { '"' } else { '\'' };
-    let mut out = String::with_capacity(cps.len() + 2);
-    out.push(quote);
-    for &cp in cps {
-        match cp {
-            0x5C => out.push_str("\\\\"),
-            0x09 => out.push_str("\\t"),
-            0x0A => out.push_str("\\n"),
-            0x0D => out.push_str("\\r"),
-            _ if cp == quote as u32 => {
-                out.push('\\');
-                out.push(quote);
-            }
-            _ if in_ranges(PY_NOT_PRINTABLE, cp) => {
-                if cp < 0x100 {
-                    out.push_str(&format!("\\x{cp:02x}"));
-                } else if cp < 0x10000 {
-                    out.push_str(&format!("\\u{cp:04x}"));
-                } else {
-                    out.push_str(&format!("\\U{cp:08x}"));
-                }
-            }
-            _ => out.push(char::from_u32(cp).expect("printable code points are scalar values")),
-        }
-    }
-    out.push(quote);
-    out
-}
-
-/// `repr(text)` for text read from a file or built by the program.
-pub fn repr(text: &str) -> String {
-    let cps: Vec<u32> = text.chars().map(u32::from).collect();
-    repr_code_points(&cps)
+    char::from_u32(cp).and_then(py::decimal_value)
 }
 
 fn mapped(cp: u32, table: &[(u32, u32)]) -> u32 {
@@ -201,14 +157,16 @@ mod tests {
     fn repr_matches_python() {
         // Plane 16 private-use code points print as escapes, from a file or an argument.
         let pair = "\u{10F7FF}\u{10F800}";
-        assert_eq!(repr(pair), r"'\U0010f7ff\U0010f800'");
-        assert_eq!(repr("200"), "'200'");
-        assert_eq!(repr("it's"), "\"it's\"");
-        assert_eq!(repr("a'b\"c"), "'a\\'b\"c'");
-        assert_eq!(repr("x\u{85}y\u{a0}z\u{200b}"), "'x\\x85y\\xa0z\\u200b'");
-        assert_eq!(repr("caf\u{e9}"), "'caf\u{e9}'");
-        assert_eq!(repr_code_points(&[0xD800]), "'\\ud800'");
-        assert_eq!(repr("\u{e0001}"), "'\\U000e0001'");
+        assert_eq!(py::repr_str(pair), r"'\U0010f7ff\U0010f800'");
+        assert_eq!(py::repr_str("200"), "'200'");
+        assert_eq!(py::repr_str("it's"), "\"it's\"");
+        assert_eq!(py::repr_str("a'b\"c"), "'a\\'b\"c'");
+        assert_eq!(
+            py::repr_str("x\u{85}y\u{a0}z\u{200b}"),
+            "'x\\x85y\\xa0z\\u200b'"
+        );
+        assert_eq!(py::repr_str("caf\u{e9}"), "'caf\u{e9}'");
+        assert_eq!(py::repr_str("\u{e0001}"), "'\\U000e0001'");
     }
 }
 
