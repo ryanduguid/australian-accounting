@@ -6,33 +6,65 @@
 //! `fbt*` worksheet kind (`tests/data/independent_cases.json`).
 use std::collections::{BTreeMap, BTreeSet};
 
-use australian_tax_calculators::{api, engine::worksheet_catalogue};
-use serde_json::Value;
+use australian_tax_calculators::api;
+use australian_tax_calculators::engine::worksheet_catalogue;
+use serde_json::{Map, Value};
 
 const MANIFEST: &str = include_str!("data/independent_cases.json");
+const ALLOWED_CASE_KEYS: [&str; 9] = [
+    "kind",
+    "id",
+    "origin",
+    "provision",
+    "source_url",
+    "checked",
+    "input",
+    "expected_amounts",
+    "expected_fields",
+];
 
 fn load_manifest() -> Value {
     serde_json::from_str(MANIFEST).expect("independent_cases.json must be valid JSON")
+}
+
+fn is_valid_host_label(label: &str) -> bool {
+    let bytes = label.as_bytes();
+    !bytes.is_empty()
+        && bytes[0].is_ascii_alphanumeric()
+        && bytes[bytes.len() - 1].is_ascii_alphanumeric()
+        && bytes
+            .iter()
+            .all(|b| b.is_ascii_alphanumeric() || *b == b'-')
 }
 
 fn is_official_gov_au_url(url: &str) -> bool {
     let Some(rest) = url.strip_prefix("https://") else {
         return false;
     };
-    if url.chars().any(|c| c.is_whitespace() || c.is_control()) {
+    if url
+        .chars()
+        .any(|c| c.is_whitespace() || c.is_control() || matches!(c, '\\' | '@'))
+    {
         return false;
     }
-    let host = rest
-        .split(['/', '?', '#'])
-        .next()
-        .unwrap_or("")
-        .to_ascii_lowercase();
-    !host.is_empty()
-        && !host.contains('@')
-        && !host.contains(':')
+    let Some((raw_host, after_slash)) = rest.split_once('/') else {
+        return false;
+    };
+    if raw_host.contains([':', '?', '#']) {
+        return false;
+    }
+    let path = after_slash.split(['?', '#']).next().unwrap_or("");
+    if path.is_empty() {
+        return false;
+    }
+    let host = raw_host.to_ascii_lowercase();
+    let Some(prefix) = host.strip_suffix(".gov.au") else {
+        return false;
+    };
+    !prefix.is_empty()
         && !host.contains("duguid.com.au")
         && !host.contains("github.com")
-        && host.ends_with(".gov.au")
+        && host.split('.').all(is_valid_host_label)
 }
 
 fn is_iso_date(date: &str) -> bool {
@@ -61,62 +93,106 @@ fn is_iso_date(date: &str) -> bool {
     (2000..=2100).contains(&year) && (1..=max_day).contains(&day)
 }
 
-fn non_empty_object(value: Option<&Value>) -> Option<&serde_json::Map<String, Value>> {
-    value.and_then(Value::as_object).filter(|m| !m.is_empty())
+fn check_expected_object(obj: &Map<String, Value>, field: &str, id: &str) -> bool {
+    let Some(value) = obj.get(field) else {
+        return false;
+    };
+    let map = value
+        .as_object()
+        .unwrap_or_else(|| panic!("{id}: {field} must be an object"));
+    assert!(!map.is_empty(), "{id}: {field} must not be empty");
+    true
 }
 
-fn validate_case_metadata(
-    case: &Value,
-    covered: &BTreeSet<&str>,
-    seen_ids: &mut BTreeSet<String>,
-) -> String {
-    let id = case["id"].as_str().expect("case.id must be a string");
-    let kind = case["kind"].as_str().expect("case.kind must be a string");
-    assert!(
-        covered.contains(kind),
-        "{id}: kind '{kind}' is not in covered_kinds"
-    );
-    assert!(seen_ids.insert(id.to_owned()), "duplicate case id: {id}");
-
-    let origin = case["origin"]
-        .as_str()
+fn validate_case_provenance(obj: &serde_json::Map<String, Value>, id: &str) {
+    let origin = obj
+        .get("origin")
+        .and_then(Value::as_str)
         .expect("case.origin must be a string");
     assert!(
         matches!(origin, "act" | "regulator"),
         "{id}: invalid origin '{origin}'"
     );
 
-    let provision = case["provision"]
-        .as_str()
+    let provision = obj
+        .get("provision")
+        .and_then(Value::as_str)
         .expect("case.provision must be a string");
     assert!(!provision.trim().is_empty(), "{id}: empty provision");
 
-    let url = case["source_url"]
-        .as_str()
+    let url = obj
+        .get("source_url")
+        .and_then(Value::as_str)
         .expect("case.source_url must be a string");
     assert!(
         is_official_gov_au_url(url),
-        "{id}: source_url must be an https .gov.au URL: {url}"
+        "{id}: source_url must be an https .gov.au URL with a path: {url}"
     );
 
-    let checked = case["checked"]
-        .as_str()
+    let checked = obj
+        .get("checked")
+        .and_then(Value::as_str)
         .expect("case.checked must be a string");
     assert!(is_iso_date(checked), "{id}: invalid checked date {checked}");
 
-    let has_amounts = non_empty_object(case.get("expected_amounts")).is_some();
-    let has_fields = non_empty_object(case.get("expected_fields")).is_some();
+    let has_amounts = check_expected_object(obj, "expected_amounts", id);
+    let has_fields = check_expected_object(obj, "expected_fields", id);
     assert!(
         has_amounts || has_fields,
         "{id}: must specify expected_amounts or expected_fields"
     );
+}
+
+fn validate_case_metadata<'a>(
+    case: &'a Value,
+    covered: &BTreeSet<&str>,
+    seen_ids: &mut BTreeSet<String>,
+    seen_inputs: &mut BTreeMap<String, Vec<&'a Value>>,
+) -> String {
+    let obj = case.as_object().expect("each case must be an object");
+    let id = obj
+        .get("id")
+        .and_then(Value::as_str)
+        .expect("case.id must be a string");
+    assert!(
+        !id.trim().is_empty() && id == id.trim(),
+        "invalid case id: {id:?}"
+    );
+    for key in obj.keys() {
+        assert!(
+            ALLOWED_CASE_KEYS.contains(&key.as_str()),
+            "{id}: unknown case field '{key}'"
+        );
+    }
+    let kind = obj
+        .get("kind")
+        .and_then(Value::as_str)
+        .expect("case.kind must be a string");
+    assert!(
+        covered.contains(kind),
+        "{id}: kind '{kind}' is not in covered_kinds"
+    );
+    assert!(seen_ids.insert(id.to_owned()), "duplicate case id: {id}");
+
+    let input = obj.get("input").expect("case.input is required");
+    assert!(input.is_object(), "{id}: input must be an object");
+    let kind_inputs = seen_inputs.entry(kind.to_owned()).or_default();
+    assert!(
+        !kind_inputs.contains(&input),
+        "{id}: duplicate input for kind '{kind}'"
+    );
+    kind_inputs.push(input);
+    validate_case_provenance(obj, id);
     kind.to_owned()
 }
 
 #[test]
 fn manifest_covers_every_fbt_kind_with_official_sources() {
     let manifest = load_manifest();
-    assert_eq!(manifest["schema_version"], 1);
+    assert_eq!(
+        manifest["schema_version"], 1,
+        "manifest schema_version must be 1"
+    );
 
     let catalogue = worksheet_catalogue();
     let cat_map = catalogue.as_object().expect("catalogue object");
@@ -144,9 +220,10 @@ fn manifest_covers_every_fbt_kind_with_official_sources() {
         .as_array()
         .expect("cases must be an array");
     let mut seen_ids = BTreeSet::new();
+    let mut seen_inputs = BTreeMap::new();
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     for case in cases {
-        let kind = validate_case_metadata(case, &covered, &mut seen_ids);
+        let kind = validate_case_metadata(case, &covered, &mut seen_ids, &mut seen_inputs);
         *counts.entry(kind).or_default() += 1;
     }
     for kind in covered {
@@ -170,6 +247,7 @@ fn every_independent_case_matches_api_evaluate() {
         let command = kind.replace('_', "-");
         let result = api::evaluate(&command, &case["input"])
             .unwrap_or_else(|err| panic!("{id} ({command}) refused: {err}"));
+        assert_eq!(result["calculation"], kind, "{id}: calculation mismatch");
 
         if let Some(expected) = case.get("expected_amounts").and_then(Value::as_object) {
             for (key, value) in expected {

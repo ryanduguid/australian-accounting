@@ -932,7 +932,7 @@ The indexation factors are the rates page's for each State and Territory for
 ## FBT LAFHA
 
 Official sources:
-[FBTAA 1986 Part 1 (compilation 97, ss 30 to 31B)](https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html),
+[FBTAA 1986 Part 1 (compilation 97, ss 30 to 31H)](https://www.legislation.gov.au/C2004A03280/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html),
 [FBT return 2026 instructions, item 23](https://www.ato.gov.au/forms-and-instructions/fringe-benefits-tax-return-2026-instructions/item-23-fringe-benefit-categories-for-fbt-return-2026)
 and [Fringe benefits tax - a guide for employers, chapter 11](https://www.ato.gov.au/law/view/document?DocID=SAV/FBTGEMP/00012).
 
