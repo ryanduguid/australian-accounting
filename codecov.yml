@@ -1,6 +1,6 @@
 # A run uploads one report per selected crate, so the count varies by commit and
 # no upload count can say when the last report has arrived. Statuses wait for
-# the codecov-notify job each uploading workflow runs after its uploads.
+# ci.yml's codecov-notify job after its uploads and sibling workflows finish.
 codecov:
   notify:
     manual_trigger: true
