@@ -48,6 +48,8 @@ jobs:
           python-version: "3.14"
       - name: Check server.json against VERSION, the README and the GitHub releases
         id: preflight
+        env:
+          GH_TOKEN: ${{ github.token }}
         working-directory: apps/aus-accounting-mcp
         run: python scripts/registry_preflight.py
       - name: Verify the released bundle's digest and attestation
@@ -137,6 +139,8 @@ jobs:
         with:
           python-version: "3.14"
       - name: Require the active latest release and link its exact record
+        env:
+          GH_TOKEN: ${{ github.token }}
         working-directory: apps/aus-accounting-mcp
         shell: bash
         run: |
