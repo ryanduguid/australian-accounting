@@ -51,7 +51,7 @@
 //!   beside it, and the table sets only addopts, python_files, pythonpath and
 //!   testpaths. Its options, addopts and PYTEST_ADDOPTS (literal, or
 //!   ${{ TERMS && 'OPTIONS' || '' }} as ci.yml has it) are -q, --cov[=M],
-//!   --cov-branch and --cov-report=R; it takes no paths.
+//!   --cov-branch, --cov-report=R, --numprocesses=N and --dist=D; it takes no paths.
 //! - python -m unittest [-v] FILE.py ...: those files.
 //! - npm test or npm run NAME: that package.json script, which is one command
 //!   in this list, as npm's shell carries on after a failing command; the
