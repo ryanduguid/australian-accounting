@@ -58,14 +58,6 @@ fn offset_rate(year: &str) -> &'static str {
     if year == "2020-21" { "0.13" } else { "0.16" }
 }
 
-/// A turnover, or `null` for a year no business was carried on.
-fn turnover(value: &Arg) -> Result<Option<Decimal>> {
-    match value {
-        Arg::Other(none) if none == "None" => Ok(None),
-        other => money(other).map(Some),
-    }
-}
-
 /// Whether the individual is a small business entity for the year (s 328-110
 /// with $5 million, s 328-357), and by which rule.
 fn small_business_entity(given: [Option<&Arg>; 6]) -> Result<Option<&'static str>> {
@@ -77,29 +69,9 @@ fn small_business_entity(given: [Option<&Arg>; 6]) -> Result<Option<&'static str
     else {
         unreachable!("required with net small business income");
     };
-    let previous = turnover(previous)?;
-    let before = turnover(before)?;
-    let likely = money(likely)?;
-    let at_end = money(at_end)?;
-    let limit = Decimal::parse(TURNOVER)?;
-    let under = |amount: &Decimal| amount.lt(&limit);
-    // s 328-110(3): the likely turnover does not count after 2 years at or
-    // over the threshold.
-    let barred = match (&previous, &before) {
-        (Some(p), Some(b)) => !under(p)? && !under(b)?,
-        _ => false,
-    };
-    Ok(if !carried {
-        None
-    } else if previous.as_ref().map(under).transpose()? == Some(true) {
-        Some("s 328-110(1)(b)(i)")
-    } else if under(&likely)? && !barred {
-        Some("s 328-110(1)(b)(ii)")
-    } else if under(&at_end)? {
-        Some("s 328-110(4)")
-    } else {
-        None
-    })
+    super::sb_cgt_concessions::business::sbe_turnover_rule(
+        carried, previous, before, likely, at_end, TURNOVER,
+    )
 }
 
 /// Whether the business counts as carried on: yes while it runs, and while

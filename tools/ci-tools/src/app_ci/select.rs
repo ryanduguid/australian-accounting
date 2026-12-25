@@ -12,7 +12,7 @@ use toml::{Table, Value};
 
 use super::{CRATES, DEPENDENCIES, Env, PACKAGES, PATH_JOBS, refuse};
 use crate::crates::{Row, Stop, UMBRELLA, crates, json_object, linked, read_toml};
-use crate::package::{clean, is_shared, parse_changed_paths};
+use crate::package::{clean, is_release_workflow, is_shared, parse_changed_paths};
 use crate::release::python::{is_space, splitlines, strip};
 
 /// Root Python tests and the tool workspaces, which none of the crates reads.
@@ -135,7 +135,17 @@ pub fn should_run(app: &str, paths: &[String]) -> bool {
         .map(|name| format!("packages/{name}/"))
         .collect();
     known.extend(DEPENDENCIES.iter().map(|(name, _)| format!("apps/{name}/")));
-    change_selects(paths, &relevant, &known)
+    if app == super::MCP {
+        return change_selects(paths, &relevant, &known);
+    }
+    paths.is_empty()
+        || paths.iter().any(|path| {
+            !clean(path)
+                || (!is_release_workflow(path)
+                    && (is_shared(path)
+                        || starts_with_any(path, &relevant)
+                        || !starts_with_any(path, &known)))
+        })
 }
 
 fn starts_with_any(path: &str, prefixes: &[String]) -> bool {
@@ -293,6 +303,7 @@ fn direct_crates(
             || CRATE_UNRELATED_SHARED
                 .iter()
                 .any(|prefix| path.starts_with(prefix))
+            || is_release_workflow(path)
         {
             continue;
         }

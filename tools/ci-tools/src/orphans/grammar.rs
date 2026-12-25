@@ -65,8 +65,11 @@ pub(super) static PYTEST: LazyLock<Regex> = LazyLock::new(|| {
         r"uv run(?: --locked| --extra {NAME}| --group {NAME})* pytest(?P<arguments>(?: {PLAIN})*)"
     ))
 });
-pub(super) static PYTEST_OPTION: LazyLock<Regex> =
-    LazyLock::new(|| whole(r"-q|--cov(?:=[\w.-]+)?|--cov-branch|--cov-report=[\w.:-]+"));
+pub(super) static PYTEST_OPTION: LazyLock<Regex> = LazyLock::new(|| {
+    whole(
+        r"-q|--cov(?:=[\w.-]+)?|--cov-branch|--cov-report=[\w.:-]+|--numprocesses=(?:auto|logical|[1-9]\d*)|--dist=(?:load|loadscope|loadfile|loadgroup|worksteal)",
+    )
+});
 /// A comparison is true or false, so this yields the options or nothing.
 pub(super) static ADDOPTS: LazyLock<Regex> =
     LazyLock::new(|| whole(r"\$\{\{ (?:[\w.-]+ == '[^']*' && )+'(?P<options>[^']*)' \|\| '' \}\}"));
