@@ -85,6 +85,13 @@ jobs:
         with:
           node-version: 26.11.1
       - run: rustup target add wasm32-unknown-unknown && rustup component add llvm-tools
+      - name: Restore the payg-withholding-npm build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: tools/payg-withholding-npm
+          shared-key: payg-withholding-npm
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         id: install-cargo-llvm-cov
         continue-on-error: true
@@ -109,11 +116,33 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       # The command must match the wasm-bindgen version Cargo.toml pins.
-      - run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - name: Install wasm-bindgen
+        id: install-wasm-bindgen
+        continue-on-error: true
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: wasm-bindgen@0.2.130
+          fallback: none
+      - name: Retry the wasm-bindgen install
+        if: steps.install-wasm-bindgen.outcome == 'failure'
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: wasm-bindgen@0.2.130
+          fallback: none
       - run: cargo build --locked --release --target wasm32-unknown-unknown
       - run: wasm-bindgen --target nodejs --out-dir pkg target/wasm32-unknown-unknown/release/payg_withholding_npm.wasm
+      - name: Restore the calculators build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: packages/australian-tax-calculators
+          shared-key: payg-withholding-calculators-dev
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build the native command the tests compare with
         working-directory: packages/australian-tax-calculators
+        env:
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          CARGO_PROFILE_DEV_STRIP: "true"
         run: cargo build --locked
       - run: npm test
       - name: Run npx from the packed tarball against the native command
