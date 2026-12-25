@@ -16,7 +16,8 @@ use crate::decimal::Decimal;
 use crate::engine::Result;
 use crate::engine::income_year as label;
 use crate::engine::lessee_lease::{
-    MONTHLY, dollars, periods_after, present_value_cents, ratio, spread, text,
+    MONTHLY, Row, dollars, interest_by_year, periods_after, present_value_cents, ratio, schedule,
+    text,
 };
 use crate::engine::refuse;
 use crate::engine::result;
@@ -32,14 +33,6 @@ struct RemeasurementValues {
     remeasured_asset: i128,
     pl_gain: i128,
     revised_interest: i128,
-}
-
-struct Row {
-    period: i64,
-    date: i64,
-    opening: i128,
-    payment: i128,
-    interest: i128,
 }
 
 struct ScheduleSpec {
@@ -153,44 +146,6 @@ fn remeasurement_journal(liability_adj: i128, asset_adj: i128, pl_gain: i128) ->
     out
 }
 
-fn revised_schedule_json(rows: &[Row], count: i64) -> Vec<Value> {
-    rows.iter()
-        .map(|r| {
-            json!({
-                "payment": if r.period > count {
-                    "residual".into()
-                } else {
-                    r.period.to_string()
-                },
-                "date": dates::format(r.date),
-                "opening": text(r.opening),
-                "paid": text(r.payment),
-                "interest": text(r.interest),
-                "principal": text(r.payment - r.interest),
-                "closing": text(r.opening + r.interest - r.payment)
-            })
-        })
-        .collect()
-}
-
-fn post_review_interest_by_year(t: &Terms, rows: &[Row]) -> BTreeMap<i64, i128> {
-    let mut years = BTreeMap::new();
-    for row in rows.iter().filter(|r| r.interest != 0) {
-        let back = if t.advance {
-            row.period - 2
-        } else {
-            row.period - 1
-        };
-        spread(
-            &mut years,
-            periods_after(t.start, back, t.freq),
-            row.date,
-            row.interest,
-        );
-    }
-    years
-}
-
 fn carrying_liability_at_review(t: &Terms, original_liability: i128) -> Result<i128> {
     let first_period = if t.advance { 2 } else { 1 };
     let base_rows = build_rows(
@@ -247,7 +202,7 @@ pub(super) fn compute_remeasurement(
         pl_gain,
         revised_interest: revised_rows.iter().map(|r| r.interest).sum(),
     };
-    let interest_by_year = post_review_interest_by_year(t, &revised_rows);
+    let interest_by_year = interest_by_year(&revised_rows, t.start, t.freq, t.advance);
     build_output(
         year,
         t,
@@ -305,7 +260,7 @@ fn build_output(
         vals.asset_adj,
         vals.pl_gain,
     ));
-    out["revised_schedule"] = Value::Array(revised_schedule_json(revised_rows, t.count));
+    out["revised_schedule"] = Value::Array(schedule(revised_rows, t.count));
     out["post_review_interest_by_year"] = json!(
         interest_by_year
             .iter()
