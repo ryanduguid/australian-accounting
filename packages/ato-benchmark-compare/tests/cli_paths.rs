@@ -266,3 +266,37 @@ fn a_profit_and_loss_file_that_cannot_be_read_is_an_oserror() {
     );
     assert!(!out.exists());
 }
+
+/// Not Python's output, which passed the sequence through to the terminal.
+#[test]
+fn an_export_cell_cannot_send_the_terminal_an_escape_sequence() {
+    let at = |name: &str| {
+        let path = std::env::temp_dir().join(format!("ato-{}-{name}", std::process::id()));
+        path.to_str().expect("UTF-8 path").to_owned()
+    };
+    let (export, draft) = (at("escape.csv"), at("draft.csv"));
+    let cells = include_str!("../examples/bakery-pnl.csv")
+        .replace("30 Jun 2024", "\u{9b}31m30 Jun 2024")
+        .replace("Sales - bread", "\x1b]0;x\x07Sales - bread");
+    std::fs::write(&export, cells).expect("export written");
+    let map = run(&["map", "--profit-and-loss", &export, "--out", &draft]);
+    let compare = run(&[
+        "compare",
+        "--profit-and-loss",
+        &export,
+        "--mapping",
+        "examples/bakery-mapping.csv",
+        "--industry",
+        BAKERY,
+    ]);
+    std::fs::remove_file(&export).expect("export removed");
+    std::fs::remove_file(&draft).expect("draft removed");
+    assert!(map.1.contains(r"(\u{9b}31m30 Jun 2024)"), "{map:?}");
+    assert!(
+        compare.2.contains(r"line 7: \u{1b}]0;x\u{7}Sales - bread"),
+        "{compare:?}"
+    );
+    for shown in [map.1, map.2, compare.1, compare.2] {
+        assert!(!shown.contains(['\x1b', '\x07', '\u{9b}']), "{shown:?}");
+    }
+}

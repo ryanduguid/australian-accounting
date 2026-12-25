@@ -995,14 +995,29 @@ struct Streams {
 
 impl Streams {
     fn out(&mut self, line: &str) {
-        self.out.push_str(line);
+        self.out.push_str(&visible(line));
         self.out.push('\n');
     }
 
     fn err(&mut self, line: &str) {
-        self.err.push_str(line);
+        self.err.push_str(&visible(line));
         self.err.push('\n');
     }
+}
+
+/// `text` with its terminal control characters written as escapes, so a cell of
+/// an input file cannot move the cursor, clear the screen or set a title. NUL,
+/// tab and newline stay: none starts a sequence. JSON output does not pass here.
+fn visible(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        if c.is_control() && !matches!(c, '\0' | '\n' | '\t') {
+            out.extend(c.escape_default());
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 
 fn load(parsed: &Parsed) -> Result<dataset::Dataset, Failure> {
