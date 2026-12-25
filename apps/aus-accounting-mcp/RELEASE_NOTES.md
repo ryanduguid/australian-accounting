@@ -1,21 +1,75 @@
-# Unreleased
+# v1.0.1
+
+This patch, dated 25 December 2026, fixes audit-log handling and long section-list
+crashes, links `australian-tax-calculators` 2.3.7 (refusing unknown worksheet fields on
+all 181 worksheets) and `gst-review` 1.3.0, adds whole-activity-statement checks to
+`reconcile_bas`, shortens server instructions and default freshness replies, and bounds
+JSON nesting depth in the linked engine readers.
+
+1.0.0 remains the final release on PyPI. Install 1.0.1 from the Claude Desktop bundle
+(`aus-accounting-mcp-1.0.1.mcpb`) or the GitHub Releases installer for
+`aus-accounting-mcp/v1.0.1`.
+
+## Fixed
+
+- **Audit log failures are no longer dropped silently (#1247).** Starting with
+  `--audit-log` against a path that cannot be written now exits 2 at startup instead of
+  running without a log. A later write failure writes 1 warning to stderr per run of
+  failures without losing the tool's reply (even if stderr is closed). Each record is
+  written whole so concurrent calls do not interleave lines, and unrecognised
+  client-supplied tool names are logged as `unknown`.
+- **Long section lists no longer crash `find_citing_provisions` (#1247).** The pattern
+  matcher in `payday-super-checker` now tracks list state iteratively instead of
+  recursing per item, handling lists of 20,000 sections without overflowing the stack.
+- **Unknown input fields refused on all 181 worksheets (`australian-tax-calculators`
+  2.3.7, #1249).** Previously 14 worksheets ignored unknown fields, so a misspelt
+  optional input (such as `july_2026_transitional_contribution` missing its final `s`)
+  was dropped silently and returned the wrong answer. All 181 now return
+  `input.field_unknown` (including for extra fields such as `kind`): `gst`,
+  `resident-tax`, `capital-gains`, `main-residence`, `borrowing-expenses`, `fbt`,
+  `fbt-car-statutory`, `fbt-car-operating-cost`, `quarterly-sg`,
+  `low-income-tax-offset`, `division-293`, `study-loan-repayment`, `contribution-caps`
+  and `pension-minimum`.
+- **Dates near 1900 and 2100 (`australian-tax-calculators` 2.3.7, #1244).** Replaces 5
+  text round-trip 1 July calculations with `dates::july` across `tofa-accruals`,
+  `borrowing-expenses` (and `prepayments`), GST changes in creditable purpose,
+  `contract-register` and CGT cost base events.
+- **Nil final adjustment display (`australian-tax-calculators` 2.3.7, #1253).**
+  `chattel-mortgage-schedule` prints `0.00` instead of `-0.00`.
+- **Deeply nested JSON refused instead of overflowing the stack (#1258).** The linked
+  workspace copies of `payday-super-checker`, `div7a-loan-review` and
+  `ato-benchmark-compare` (`pyjson.rs`) now refuse JSON nested more than 490 levels deep
+  with a line and column error.
 
 ## Added
 
-- `reconcile_bas` can also check PAYG withholding labels against payroll totals, the
-  statement totals 8A, 8B and 9, and the year to date against the ledger's totals. On
-  request it grades each comparison.
-- `get_data_freshness` takes `dataset`, such as `tax_worksheet:gst`, to report 1 dataset
-  in full.
+- **`reconcile_bas` whole-activity-statement checks (#1248, #1250, `gst-review` 1.3.0).**
+  Optional `payg_withholding` (W1 to W5 and 4 against payroll totals),
+  `activity_summary` (8A, 8B and 9 against the labels they add), `year_to_date` (lodged
+  periods and a draft against year-to-date ledger totals) and `graded_checks` (`PASS`,
+  `WARN`, `FAIL` or `INFORM` with blank preparer and reviewer fields). README updated to
+  document the new inputs.
+- **`get_data_freshness` accepts `dataset` (#1257)**, such as `tax_worksheet:gst`, to
+  report 1 dataset in full.
+- **July 2026 transitional super relief warning (`australian-tax-calculators` 2.3.7,
+  #1251).** `contribution-caps` for 2026-27 warns when concessional contributions (plus
+  any proposed contribution) exceed `$32,500` and `july_2026_transitional_contributions`
+  is omitted; giving `0` confirms there is none and suppresses the warning.
 
 ## Changed
 
-- `get_data_freshness` without `dataset` summarises the 181 worksheets under `worksheets`
-  instead of listing them, so the reply is about 54,000 characters, not 440,000. A client
-  that read worksheet rows from that reply must now ask for each by name.
-- The server's instructions are 3,374 characters, not 10,669, with the safety rules first.
-  Some hosts cut the old text before it reached them.
-- The server uses `gst-review` 1.3.0 and `australian-tax-calculators` 2.3.7.
+- **Server instructions shortened from 10,669 to 3,374 characters (#1257)**, placing the
+  safety rules in the first 512 characters so hosts that truncate at 4,096 characters no
+  longer drop them.
+- **Default `get_data_freshness` reply shortened from about 440,000 to about 54,000
+  characters (#1257)** by summarising the 181 worksheets under `worksheets` instead of
+  listing every row. Callers that need a worksheet row ask for it via `dataset`.
+- **Reference lists all 33 tools (#1256)**, adding the 5 missing rows and clarifying
+  which `reconcile_bas` labels are accepted and refused (T1, T7, F1 and G7 are refused),
+  with a test enforcing coverage of every tool in both the README and the reference.
+- **Linked engine versions:** `australian-tax-calculators` 2.3.7, `gst-review` 1.3.0,
+  `payday-super-checker` 1.0.2, `ato-benchmark-compare` 1.0.3, `div7a-loan-review` 1.0.2
+  and `lodgment-calendar` 1.0.3.
 
 # v1.0.0
 

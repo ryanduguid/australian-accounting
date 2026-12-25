@@ -16,7 +16,7 @@
     "tests/test_as_at.py": "d7562daf82bd1af17259e162da9ecea9363ae0f484dc4039df832abe72df67a8",
     "tests/test_aus_accounting_mcp.py": "a28ea90119bb367edd9a8592d61f5a0f5dfdcb8b9b2c608963e608a0d7c6b008",
     "tests/test_cli.py": "279cd82e9a2fd72cba8612970676f3c9c49a90ee286476cfac1a263960f1d8fb",
-    "tests/test_compatibility.py": "da4b3cf20c196e5095f43169d5ef042b5694e7715c33e51e3296943713ac664f",
+    "tests/test_compatibility.py": "cd81bded06d3b970fc66c0a9ff058c55d3bab3a2c4076e4090a8604c904b0d1f",
     "tests/test_conformance_cases.py": "8a89151be734a5d7637588c5db836c99129c6c8c12bfe0121e97d97f575483e4",
     "tests/test_corpus.py": "ca93fb12c9a01550ca05bafd0eb62e2ee95af245fa12cc5f9a43222716d7da2c",
     "tests/test_data_freshness.py": "893cb5554a1c21d7ee471a9f913be04334ccbdc02f283103dbac2c2ccb634d08",
@@ -791,7 +791,7 @@
     {
       "original": "tests/test_compatibility.py:27",
       "function": "test_compatibility_record_matches_published_server_and_engine_owned_fields",
-      "source_sha256": "da4b3cf20c196e5095f43169d5ef042b5694e7715c33e51e3296943713ac664f",
+      "source_sha256": "cd81bded06d3b970fc66c0a9ff058c55d3bab3a2c4076e4090a8604c904b0d1f",
       "status": "retained-python-distribution",
       "proofs": [
         "PY",
