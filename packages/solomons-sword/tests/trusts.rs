@@ -892,7 +892,7 @@ fn partnership_handles_omitted_null_and_explicit_nil() {
     for key in ["assessable_income", "deductions"] {
         let mut v = json!({"financial_year": 2025, "assessable_income": "1000", "deductions": "0",
             "partners": [partner("A", "50"), partner("B", "50")]});
-        v.as_object_mut().unwrap().remove(key);
+        v.as_object_mut().expect("object").remove(key);
         assert!(
             err("partnership-net-income", v).contains("is required, even when nil"),
             "{key}"
@@ -913,7 +913,7 @@ fn partnership_handles_omitted_null_and_explicit_nil() {
     assert!(
         nulled["caveats"][0]
             .as_str()
-            .unwrap()
+            .expect("nil caveat string")
             .contains("excluded_deductions")
     );
     let explicit = partnership(json!({
@@ -930,7 +930,7 @@ fn partnership_handles_omitted_null_and_explicit_nil() {
 fn trustee_refuses_omitted_and_null_amounts() {
     for key in ["net_income", "income_of_trust_estate"] {
         let mut v = trust_base();
-        v.as_object_mut().unwrap().remove(key);
+        v.as_object_mut().expect("object").remove(key);
         assert!(
             err("trustee-assessment", v).contains("is required, even when nil"),
             "{key}"
@@ -938,7 +938,10 @@ fn trustee_refuses_omitted_and_null_amounts() {
         assert!(trust_err(json!({ key: Value::Null })).contains("is required, even when nil"));
     }
     let mut missing_ent = ben("A", "1", json!({}));
-    missing_ent.as_object_mut().unwrap().remove("entitlement");
+    missing_ent
+        .as_object_mut()
+        .expect("object")
+        .remove("entitlement");
     assert!(
         trust_err(json!({"beneficiaries": [missing_ent]})).contains("is required, even when nil")
     );

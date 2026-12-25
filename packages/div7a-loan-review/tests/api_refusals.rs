@@ -181,7 +181,8 @@ fn myr_facts_validate_money_and_term_bounds() {
     let bal = "amalgamated_loan_unpaid_at_end_of_previous_year";
     let pay = "payments_applied_during_the_year";
     assert_eq!(
-        evaluate("minimum-yearly-repayment", &base(bal, json!("100000.00"))).unwrap()["verdict"],
+        evaluate("minimum-yearly-repayment", &base(bal, json!("100000.00")))
+            .expect("valid myr facts")["verdict"],
         "MYR_MET"
     );
     for (key, value, needle) in [

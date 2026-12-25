@@ -58,7 +58,7 @@ commands.
 | Command | Input fields | Result |
 | --- | --- | --- |
 | `corporate-tax` | `financial_year`, `aggregated_turnover`, `assessable_income`, `passive_income` | CorporateTaxRate fields |
-| `company-tax-statement` | The 4 `corporate-tax` fields, `deductions` and optional losses, offsets, credits and `loss_carry_back` (see below) | Taxable income or tax loss, the calculation statement labels A to S, carried-forward and lost offsets, and the loss carry back tax offset |
+| `company-tax-statement` | The 4 `corporate-tax` fields, `deductions` (required even when nil) and optional losses, offsets, credits and `loss_carry_back` (see below) | Taxable income or tax loss, the calculation statement labels A to S, carried-forward and lost offsets, the loss carry back tax offset and `caveats` |
 | `bre-properties` | Same 4 fields | Passive percentage, turnover eligibility, BREPI eligibility and BRE status |
 | `turnover-threshold` | `financial_year` | Decimal threshold string |
 | `max-franking-rate` | `current_fy`, optional `prior_year_test` containing the 4 BRE fields | Decimal rate string; missing or wrong-year evidence is refused |
@@ -120,7 +120,7 @@ works a company's return from taxable income to the amount due or refundable
 for 2020-21 to 2026-27 (`financial_year` 2021 to 2027), at the rate
 `corporate-tax` gives for the year.
 
-- Prior-year losses: `prior_year_losses` lists `{loss_year, amount, test}`, where
+- Prior-year losses: `prior_year_losses` lists `{loss_year, amount, test}` (`amount` required even when nil), where
   `test` is the stated final outcome under ss 165-10 and 165-15 ITAA 1997:
   `continuity_of_ownership` (s 165-12, with s 165-15 not denying it),
   `same_business` (ss 165-13, 165-210), `similar_business` (s 165-211, loss years
@@ -136,13 +136,18 @@ for 2020-21 to 2026-27 (`financial_year` 2021 to 2027), at the rate
   `refundable_tax_offsets` (E), `franking_deficit_tax_offset` (F), then
   `section_102aam_interest` (G), `eligible_credits` (H) and `payg_instalments`
   (K). S = T5 + G - H - I - K; negative is refundable. Gross tax is rounded half
-  up to the cent.
+  up to the cent. Omitted or `null` optional amounts (`net_exempt_income`, the
+  offset, interest, credit and instalment fields above, and
+  `earlier_years[*].net_exempt_income`) default to nil and are named in
+  `caveats`.
 - Loss carry back (Div 160): `loss_carry_back` takes
-  `franking_account_balance`, `carry_backs` (`loss_year`, `earlier_year`,
-  `amount`), `earlier_years` (`year`, `income_tax_liability` and
+  `franking_account_balance` (required even when nil), `carry_backs`
+  (`loss_year`, `earlier_year`, `amount` required even when nil),
+  `earlier_years` (`year`, `income_tax_liability` and
   `liability_previously_used`, both required even when nil, and optional
   `net_exempt_income`), `loss_years` for loss
-  years before the claim year (`year`, `tax_loss` and that year's 3 rate facts)
+  years before the claim year (`year`, `tax_loss` required even when nil and
+  that year's 3 rate facts)
   and `conditions`, each stated `true`. Claim years 2020-21 to 2022-23 use
   Div 160 as in force to 30 June 2026 (conditions
   `corporate_tax_entity_throughout`, `returns_lodged`,

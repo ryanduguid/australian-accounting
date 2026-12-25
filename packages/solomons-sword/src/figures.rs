@@ -58,9 +58,7 @@ pub fn money(v: &Value, key: &str) -> Result<Decimal> {
 /// and records `key` so the caller emits a caveat.
 pub fn optional_money(v: &Value, key: &str, nil_defaults: &mut Vec<String>) -> Result<Decimal> {
     if is_absent(v, key) {
-        if !nil_defaults.iter().any(|k| k == key) {
-            nil_defaults.push(key.to_string());
-        }
+        nil_defaults.push(key.to_string());
         return Ok(d("0"));
     }
     money(v, key)

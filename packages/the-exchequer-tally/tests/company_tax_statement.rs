@@ -532,7 +532,7 @@ fn franking_offsets_allow_a_nil_choice() {
 #[test]
 fn required_amounts_refuse_omitted_and_null() {
     let mut v = company(2026, "1000000", "10000", "0");
-    v.as_object_mut().unwrap().remove("deductions");
+    v.as_object_mut().expect("object").remove("deductions");
     assert!(run(&v).unwrap_err().contains("is required, even when nil"));
     v["deductions"] = Value::Null;
     assert!(run(&v).unwrap_err().contains("is required, even when nil"));
