@@ -972,9 +972,8 @@ def test_synthetic_sbr_fixtures_are_labelled() -> None:
     assert bas["gst_labels"]["1A_gst_on_sales"] == "10000.00"
 
 
-def test_every_uvx_command_names_the_version_in_server_json() -> None:
+def test_every_uvx_command_names_the_final_pypi_version() -> None:
     root = Path(__file__).resolve().parents[1]
-    version = json.loads((root / "server.json").read_text(encoding="utf-8"))["version"]
     documents = ("README.md", "docs/REFERENCE.md", "docs/DISCOVERY.md")
     for path in [*(root / name for name in documents), *(root / "clients").glob("*.json")]:
         # The install links hold the same command, percent-encoded twice or in base64.
@@ -984,7 +983,7 @@ def test_every_uvx_command_names_the_version_in_server_json() -> None:
         pins = re.findall(
             r"\buvx(?:\W|args\b|from\b)+aus-accounting-mcp(?:(?:@|==)([\d.]*\d))?", text
         )
-        assert pins and set(pins) == {version}, f"{path.name}: {pins}"
+        assert pins and set(pins) == {FINAL_PYPI}, f"{path.name}: {pins}"
 
 
 def test_client_snippets_use_uvx_from_pypi() -> None:

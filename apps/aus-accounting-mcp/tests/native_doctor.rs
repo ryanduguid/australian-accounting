@@ -31,7 +31,7 @@ fn python_unconfigured() -> (String, i32, String) {
     let expected = &fixture["doctor_unconfigured"];
     let stdout = expected["stdout"].as_str().unwrap().replacen(
         "aus-accounting-mcp 0.7.1\n",
-        "aus-accounting-mcp 1.0.0\n",
+        "aus-accounting-mcp 1.0.1\n",
         1,
     ).replacen(
         "payday_gic_rates: 2026-04-01 to 2026-12-31\n",

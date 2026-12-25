@@ -36,7 +36,7 @@ def test_compatibility_record_names_the_release_and_the_engines_it_links() -> No
         "distribution": "aus-accounting-mcp",
         "version": version,
         "repository": CANONICAL_REPOSITORY,
-        "pypi": f"https://pypi.org/project/aus-accounting-mcp/{version}/",
+        "pypi": "https://pypi.org/project/aus-accounting-mcp/1.0.0/",
         "registry_identity": "io.github.ryanduguid/aus-accounting",
         "registry": (
             "https://registry.modelcontextprotocol.io/v0.1/servers/"

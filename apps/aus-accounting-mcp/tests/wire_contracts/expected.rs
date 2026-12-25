@@ -4,6 +4,18 @@
 
 use super::*;
 
+fn update_server_version(expected: &mut Value) {
+    for pointer in [
+        "/result/serverInfo/version",
+        "/result/_meta/io.modelcontextprotocol~1serverInfo/version",
+        "/result/contents/0/text/server/version",
+    ] {
+        if let Some(version) = expected.pointer_mut(pointer) {
+            *version = json!(env!("CARGO_PKG_VERSION"));
+        }
+    }
+}
+
 fn update_instructions(expected: &mut Value) {
     for pointer in ["/result/instructions", "/result/serverInfo/instructions"] {
         if let Some(instructions) = expected.pointer_mut(pointer) {
@@ -172,6 +184,7 @@ fn linked(request: &Value, mut expected: Value) -> Value {
     if let Some(result) = expected.get_mut("result") {
         engine::validation_links(result);
     }
+    update_server_version(&mut expected);
     update_instructions(&mut expected);
     update_tools(&mut expected);
     update_prompts(request, &mut expected);

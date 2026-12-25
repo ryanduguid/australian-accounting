@@ -41,10 +41,11 @@ The listing identifies the distribution; it does not prove a client's installed 
   and the Division 296 estimate.
 - **GST and BAS:** give each coded bank line a review state against supplied GST
   registration dates. Compare lodged G1, G2, G3, G10, G11, 1A and 1B with ledger lines per
-  period. The source checkout, but not release 1.0.0, also compares PAYG withholding labels
+  period. Release 1.0.1 also compares PAYG withholding labels
   with payroll totals, and the other labels that 8A and 8B add with amounts you supply.
-  The checkout also checks that W5, 4, 8A, 8B and 9 add up, compares the year to date with
-  the ledger's totals and, on request, grades each comparison.
+  It also checks that W5, 4, 8A, 8B and 9 add up, compares the year to date with
+  the ledger's totals and, on request, grades each comparison. Release 1.0.0 on PyPI
+  checks GST labels only.
 - **Lodgment and identifiers:** list ATO 2026-27 lodgment program due dates and test
   ABN and ACN check digits. A valid check digit proves neither ABR nor GST registration.
 - **Reviewed rates:** look up an ATO rate or threshold by record id and date, with its
@@ -63,10 +64,11 @@ With [uv](https://docs.astral.sh/uv/):
 uvx aus-accounting-mcp@1.0.0
 ```
 
-This selects the [1.0.0 release](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v1.0.0),
+This selects the final PyPI release ([1.0.0](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v1.0.0)),
 a native executable for Windows, macOS and Linux on x86-64 and ARM64. It holds every
 tool, the 181 tax and super worksheets and their data, so it installs no other package and
-runs no Python code. The source checkout may be ahead of the published release.
+runs no Python code. For [1.0.1](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v1.0.1)
+and later releases, use the Claude Desktop bundle or the installer below.
 
 **Moving from 0.17.2 or earlier.** A version in your client configuration keeps running
 that version until you edit it:
@@ -81,7 +83,7 @@ Remove them. The [release notes](https://github.com/ryanduguid/australian-accoun
 list what else changed. Version 1.0.0 is the last release on PyPI; later ones are on
 [GitHub Releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp&expanded=true).
 
-**Claude Desktop.** Download `aus-accounting-mcp-1.0.0.mcpb` from the
+**Claude Desktop.** Download `aus-accounting-mcp-1.0.1.mcpb` from the
 [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true)
 and open it with Claude Desktop. The bundle holds the executable for x86-64 Windows,
 x86-64 Linux and macOS on Intel or Apple silicon. It needs neither uv nor Python.
@@ -91,13 +93,13 @@ x86-64 Linux and macOS on Intel or Apple silicon. It needs neither uv nor Python
 [GitHub CLI](https://cli.github.com/), but no GitHub sign-in. On macOS and Linux:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting aus-accounting-mcp/v1.0.0 --modify-path
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting aus-accounting-mcp/v1.0.1 --modify-path
 ```
 
 In PowerShell on Windows:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting aus-accounting-mcp/v1.0.0 -ModifyPath
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting aus-accounting-mcp/v1.0.1 -ModifyPath
 ```
 
 Then set your MCP client's command to `aus-accounting-mcp`, with no arguments. Without
@@ -171,7 +173,7 @@ Ask in plain English. Each of these fabricated requests resolves to one tool cal
 | `review_div7a_loan` | Review s 109N terms and s 109E minimum yearly repayments for one supplied amalgamated loan. |
 | `refuse_div7a` | Explain unsupported Division 7A matters. Call without arguments. |
 | `review_gst_coding` | Give each bank line a review state against supplied GST registration dates. |
-| `reconcile_bas` | Compare lodged GST labels with ledger lines per period. The source checkout, but not release 1.0.0, also checks PAYG withholding labels, summary labels and the year to date and, on request, grades each comparison. |
+| `reconcile_bas` | Compare lodged GST labels with ledger lines per period. Release 1.0.1 also checks PAYG withholding labels, summary labels and the year to date and, on request, grades each comparison (1.0.0 on PyPI checks GST labels only). |
 | `get_lodgment_due_dates` | List ATO 2026-27 lodgment program due dates for BAS, IAS and income tax returns, self-lodged or through an agent, with `UNKNOWN` where a fact is missing. |
 | `validate_abn` | Test an ABN against ABN Lookup's published check digit arithmetic. A valid check digit proves neither ABR nor GST registration. |
 | `validate_acn` | Test an ACN against ASIC's published check digit arithmetic. A valid check digit proves neither ABR nor GST registration. |
@@ -299,12 +301,12 @@ Release `aus-accounting-mcp==0.5.0` provides 14 worksheets through
 `australian-tax-calculators==0.2.0`, including Schedule 8 study-loan withholding,
 the bounded annual Medicare levy, LITO and Division 293. The preceding 0.4.0
 release provides 10 through calculators 0.1.8. From 0.10.0 the 14 run through the
-`australian-tax-calculators` 1.0.0 executable instead. Release 0.11.0 serves all 66 kinds in the 1.1.0 catalogue, 0.12.0 all 102 in the 1.2.0 catalogue, 0.13.0 all 148 in the 1.4.0 catalogue, and 0.14.0 to 0.14.2 all 179 in the 2.0.0 catalogue. Release 0.15.0 serves all 179 in the 2.1.1 catalogue. Release 0.15.1 serves the same 179 in the 2.1.3 catalogue, 0.16.0 all 181 in the 2.2.0 catalogue, and 0.17.0 all 181 in the 2.3.0 catalogue. Release 0.17.2 serves the same 181 through 2.3.2 or a later 2.3 patch, and 1.0.0 links 2.3.6. See the
+`australian-tax-calculators` 1.0.0 executable instead. Release 0.11.0 serves all 66 kinds in the 1.1.0 catalogue, 0.12.0 all 102 in the 1.2.0 catalogue, 0.13.0 all 148 in the 1.4.0 catalogue, and 0.14.0 to 0.14.2 all 179 in the 2.0.0 catalogue. Release 0.15.0 serves all 179 in the 2.1.1 catalogue. Release 0.15.1 serves the same 179 in the 2.1.3 catalogue, 0.16.0 all 181 in the 2.2.0 catalogue, and 0.17.0 all 181 in the 2.3.0 catalogue. Release 0.17.2 serves the same 181 through 2.3.2 or a later 2.3 patch, 1.0.0 links 2.3.6 and 1.0.1 links 2.3.7. See the
 [worksheet release verification](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/docs/worksheet-release.md) for the installed
 package checks.
 
 [Release notes](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/RELEASE_NOTES.md),
-[v1.0.0 release record](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v1.0.0),
+[v1.0.1 release record](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v1.0.1),
 [CITATION.cff](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/CITATION.cff).
 
 <sub>Not tax, legal or financial advice. Payday Super and Division 7A reviews are experimental and need human review before consequential accounting action; fixtures are not a lodgement. Ryan Duguid is not a registered tax agent or BAS agent. Support covers software issues reproduced with fabricated data: do not send taxpayer information or ask for advice, return preparation, tax-treatment confirmation or lodgement. See [DISCLAIMER.md](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/DISCLAIMER.md).</sub>
