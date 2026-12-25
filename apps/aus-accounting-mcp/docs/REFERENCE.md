@@ -54,7 +54,7 @@ The example is fabricated, is not a lodgement or Division 7A determination, and 
 
 Name mapping: public name Aus Accounting MCP; repository australian-accounting; Python distribution aus-accounting-mcp; stdio MCP executable aus-accounting-mcp; demonstration executable aus-accounting-mcp-demo; MCP Registry identity io.github.ryanduguid/aus-accounting.
 
-Release and compatibility references: [CI](https://github.com/ryanduguid/australian-accounting/actions/workflows/ci.yml), [v1.0.0 release](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v1.0.0), [PyPI 1.0.0](https://pypi.org/project/aus-accounting-mcp/1.0.0/), [MCP Registry 1.0.0](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.ryanduguid%2Faus-accounting/versions/1.0.0), and [compatibility.json](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/compatibility.json). Treat a version as published only after its target resolves and matches the compatibility record. The record links each engine's maintained source and release. The runtime `law_content_date` and `source` fields stay engine-owned.
+Release and compatibility references: [CI](https://github.com/ryanduguid/australian-accounting/actions/workflows/ci.yml), [v1.0.1 release](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v1.0.1), [PyPI 1.0.0](https://pypi.org/project/aus-accounting-mcp/1.0.0/), [MCP Registry 1.0.1](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.ryanduguid%2Faus-accounting/versions/1.0.1), and [compatibility.json](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/compatibility.json). Treat a version as published only after its target resolves and matches the compatibility record. The record links each engine's maintained source and release. The runtime `law_content_date` and `source` fields stay engine-owned.
 
 ## Client setup
 
@@ -275,9 +275,9 @@ or 4 with no payroll total is `not_supplied`. Leave out a payroll total that is 
 known, and give 0 only for nil. 8A, 8B and 9 are checked even without `activity_summary`.
 A label neither lodged nor supplied adds nothing to them, so they can match whilst an
 amount is missing: send null in `activity_summary` for an amount that is not known.
-`left_blank` names the labels that added nothing to 8A and 8B. Release 1.0.0 accepts only
+`left_blank` names the labels that added nothing to 8A and 8B. Release 1.0.0 (the final PyPI release) accepts only
 G1, G2, G3, G10, G11, 1A and 1B, and has no payroll, activity summary, year to date or
-graded checks. The
+graded checks; 1.0.1 adds them. The
 [`gst-review` guide](https://github.com/ryanduguid/australian-accounting/blob/main/packages/gst-review/README.md)
 explains each status. Its examples are for the engine: here `lodged`, `payg_withholding`
 and `activity_summary` go inside each period.

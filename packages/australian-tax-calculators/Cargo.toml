@@ -1,6 +1,6 @@
 [package]
 name = "australian-tax-calculators"
-version = "2.3.6"
+version = "2.3.7"
 edition = "2024"
 rust-version = "1.99"
 description = "Bounded Australian tax calculation worksheets with explicit scope and sources"

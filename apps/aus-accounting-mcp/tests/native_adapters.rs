@@ -302,7 +302,7 @@ fn frozen_resource_contracts() {
         }
         update_linked_version(&mut expected);
         if uri == "aus-accounting://component-versions" {
-            expected["server"]["version"] = json!("1.0.0");
+            expected["server"]["version"] = json!("1.0.1");
             for engine in expected["engines"].as_array_mut().unwrap() {
                 update_linked_version(engine);
             }
@@ -332,7 +332,7 @@ fn native_freshness(result: &mut Value) {
         }
         result["datasets"].as_array_mut().unwrap().push(row);
     }
-    result["server"]["version"] = json!("1.0.0");
+    result["server"]["version"] = json!("1.0.1");
     for row in result["datasets"].as_array_mut().unwrap() {
         engine::rate_records(row);
         if row["engine"] == "lodgment-calendar" {

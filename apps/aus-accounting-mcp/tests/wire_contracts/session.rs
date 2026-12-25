@@ -106,9 +106,15 @@ fn check_assertions(
         assert_eq!(actual["id"], exchange["request"]["id"]);
         assert_eq!(actual["jsonrpc"], "2.0");
         for (pointer, expected) in assertions {
+            let mut expected = expected.clone();
+            if pointer == "/result/serverInfo"
+                && let Some(version) = expected.get_mut("version")
+            {
+                *version = json!(env!("CARGO_PKG_VERSION"));
+            }
             assert_eq!(
                 actual.pointer(pointer),
-                Some(expected),
+                Some(&expected),
                 "{pointer}: {actual}"
             );
         }
