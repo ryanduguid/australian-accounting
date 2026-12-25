@@ -351,7 +351,7 @@ fn nil_estimated_income_needs_no_tax_estimate() {
     assert_eq!(amounts(&nil), ["-", "0.00", "0.00", "0.00"]);
 }
 
-/// Alcuin r2 S1: $2 less $10,001 x 0.01% ($1.0001) is $0.9999, which drops to
+/// $2 less $10,001 x 0.01% ($1.0001) is $0.9999, which drops to
 /// a nil credit; rounding the product to $1.00 first gave a $1 credit.
 #[test]
 fn the_lower_rate_credit_rounds_only_the_result() {
@@ -363,7 +363,7 @@ fn the_lower_rate_credit_rounds_only_the_result() {
     assert_eq!(steps[1]["value"], "1.0001");
 }
 
-/// Alcuin r2 G1: s 45-215(1)(b) compares the varied rate with the rate used
+/// s 45-215(1)(b) compares the varied rate with the rate used
 /// for the previous quarter. Q1 at 12% on $20,000 and Q2 at 10% on $10,000 make
 /// $3,400; the Commissioner's new T2 is 14% and the payer varies to 11%.
 #[test]
@@ -392,7 +392,7 @@ fn no_step_rounds_up_into_the_next_dollar() {
     assert_eq!(amounts(&product), ["-", "99.99", "99.00", "0.00"]);
 }
 
-/// Alcuin r2 I1: a negative second instalment is a $1,000 credit, added back
+/// A negative second instalment is a $1,000 credit, added back
 /// in the third and fourth (s 45-410(4) and (5)).
 #[test]
 fn a_negative_second_instalment_is_added_back_in_the_third() {
@@ -404,7 +404,7 @@ fn a_negative_second_instalment_is_added_back_in_the_third() {
     assert_eq!(amounts(&fourth), ["8000.00", "2000.00", "2000.00", "0.00"]);
 }
 
-/// Alcuin r3 I4: a negative sub-cent amount shows toward nil and its credit
+/// A negative sub-cent amount shows toward nil and its credit
 /// drops the cents: 50% of $200.01 is $100.005, less $200 is -$99.995.
 #[test]
 fn a_negative_sub_cent_amount_shows_toward_nil() {
@@ -412,7 +412,7 @@ fn a_negative_sub_cent_amount_shows_toward_nil() {
     assert_eq!(amounts(&out), ["100.00", "-99.99", "0.00", "99.00"]);
 }
 
-/// Alcuin r2 I2: nil estimated income gives a nil rate, so the credit is the
+/// Nil estimated income gives a nil rate, so the credit is the
 /// earlier instalments less credits claimed: $3,000 less $500.
 #[test]
 fn a_nil_rate_credits_the_earlier_instalments_net_of_credits() {
