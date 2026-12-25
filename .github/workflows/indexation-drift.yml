@@ -5,7 +5,8 @@ name: indexation drift
 # in au-tax-rates-data expire without an open-ended successor, and compares
 # public ABS SDMX CPI_M, CPI_Q, WPI_Q and AWE_S observations against reviewed
 # baselines so quarterly indexation releases and 1 July statutory updates
-# surface on day 1.
+# surface on day 1, and compares canonical tax facts against sibling
+# repositories.
 
 on:
   schedule:
@@ -32,3 +33,6 @@ jobs:
       - name: Check ABS and statutory indexation drift
         working-directory: tools/ci-tools
         run: cargo run --locked --quiet -- indexation-drift
+      - name: Check cross-repo portfolio tax-fact drift
+        working-directory: tools/ci-tools
+        run: cargo run --locked --quiet -- portfolio-drift

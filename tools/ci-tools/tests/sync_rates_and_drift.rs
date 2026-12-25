@@ -21,7 +21,7 @@ use tempfile::TempDir;
 struct StubFetcher(BTreeMap<String, Result<String, String>>);
 
 impl HttpFetcher for StubFetcher {
-    fn fetch_csv(&self, url: &str) -> Result<String, String> {
+    fn fetch_text(&self, url: &str, _accept: &str) -> Result<String, String> {
         self.0
             .get(url)
             .cloned()

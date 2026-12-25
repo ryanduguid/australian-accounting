@@ -53,6 +53,13 @@ fn dispatch(args: &[String], root: &Path) -> u8 {
             };
             ci_tools::indexation_drift::run(root, rest, &ctx, out, err)
         }
+        Some((command, rest)) if command == "portfolio-drift" => {
+            let ctx = ci_tools::indexation_drift::DriftContext {
+                default_today: chrono::Local::now().date_naive(),
+                fetcher: &ci_tools::indexation_drift::LiveFetcher,
+            };
+            ci_tools::portfolio_drift::run(root, rest, &ctx, out, err)
+        }
         _ => ci_tools::run(args, root, chrono::Local::now().date_naive(), out, err),
     }
 }
