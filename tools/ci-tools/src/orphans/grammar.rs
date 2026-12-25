@@ -72,7 +72,7 @@ pub(super) static UNITTEST: LazyLock<Regex> = LazyLock::new(|| {
 });
 pub(super) static NODE: LazyLock<Regex> = LazyLock::new(|| {
     whole(&format!(
-        r"node --test(?: --test-concurrency=\d+)?(?P<files>(?: {NAME}\.test\.[cm]?js)+)"
+        r"node --test(?: --test-concurrency=\d+| --experimental-test-coverage| --test-reporter=lcov| --test-reporter-destination={NAME}| --test-coverage-include={NAME}| --test-coverage-lines=\d+)*(?P<files>(?: {NAME}\.test\.[cm]?js)+)"
     ))
 });
 pub(super) static NPM: LazyLock<Regex> =
