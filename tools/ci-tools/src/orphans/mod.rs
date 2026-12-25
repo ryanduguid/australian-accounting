@@ -56,7 +56,7 @@
 //! - npm test or npm run NAME: that package.json script, which is one command
 //!   in this list, as npm's shell carries on after a failing command; the
 //!   package has no preNAME or postNAME script.
-//! - node --test [--test-concurrency=N] FILE.test.js ...: those files.
+//! - node --test [--test-concurrency=N] [coverage options] FILE.test.js ...: those files.
 //! - cargo build, clippy or fmt, cargo llvm-cov report (which reads the last run),
 //!   rustup target add or node SCRIPT.mjs: nothing.
 //!
