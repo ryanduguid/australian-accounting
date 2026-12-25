@@ -70,7 +70,15 @@ jobs:
           echo "::error::$CRATE sets extended candidate inputs handled by the split release job."
           exit 1
       - name: Install pinned toolchain
-        run: rustup toolchain install 1.99 --profile minimal --component rustfmt,clippy
+        run: rustup toolchain install
+      # Every other step runs the crate's pinned toolchain, so only this one
+      # holds the rust-version its Cargo.toml promises a user who builds it.
+      - name: Check the declared minimum Rust version
+        if: runner.os == 'Linux'
+        run: |
+          floor="$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[0].rust_version')"
+          rustup toolchain install "$floor" --profile minimal
+          cargo "+$floor" check --locked
       # Configure rust-lld before Swatinem/rust-cache so its key hashes the linker.
       - name: Configure rust-lld linker
         if: runner.os == 'Windows'

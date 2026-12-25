@@ -90,6 +90,7 @@ fn cargo_ci_security_and_publisher_boundary() {
         "cargo clippy --locked --all-targets -- -D warnings",
         "cargo clippy --locked --all-targets --all-features -- -D warnings",
         "cargo test --locked",
+        r#"cargo "+$floor" check --locked"#,
         "cargo build --locked --release",
         "cargo audit",
         "cargo llvm-cov nextest --locked --all-targets --no-fail-fast --fail-under-lines",
