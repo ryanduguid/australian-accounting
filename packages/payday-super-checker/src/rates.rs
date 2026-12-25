@@ -135,10 +135,16 @@ impl GicTable {
     /// The daily GIC rate for one day; past the last quarter only on request.
     pub fn daily_rate(&self, d: Date, allow_stale: bool) -> Result<Decimal> {
         let days = days_in_year(d);
-        for (index, q) in self.quarters.iter().enumerate() {
-            if q.start <= d && d <= q.end {
-                return self.rate_of(index, days);
+        if let Ok(index) = self.quarters.binary_search_by(|q| {
+            if d < q.start {
+                std::cmp::Ordering::Greater
+            } else if d > q.end {
+                std::cmp::Ordering::Less
+            } else {
+                std::cmp::Ordering::Equal
             }
+        }) {
+            return self.rate_of(index, days);
         }
         if d > self.last_known() {
             if !allow_stale {

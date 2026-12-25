@@ -6,7 +6,7 @@
 //! Python uses OpenSSL with the system's root certificates, so a TLS failure
 //! is worded differently.
 use std::io::{self, BufRead, Read};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 /// The `str()` of the `OSError` or `HTTPException` the exchange raised.
 pub type Failure = String;
@@ -17,11 +17,27 @@ pub(crate) const MAXHEADERS: usize = 100;
 
 pub(crate) fn tls_config() -> Result<Arc<rustls::ClientConfig>, Failure> {
     use rustls_platform_verifier::BuilderVerifierExt;
-    let mut config = rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(
+    static CONFIG: OnceLock<Arc<rustls::ClientConfig>> = OnceLock::new();
+    if let Some(cached) = CONFIG.get() {
+        return Ok(Arc::clone(cached));
+    }
+    let config = tls_config_with(BuilderVerifierExt::with_platform_verifier)?;
+    let _ = CONFIG.set(Arc::clone(&config));
+    Ok(config)
+}
+
+type WantsVerifier = rustls::ConfigBuilder<rustls::ClientConfig, rustls::WantsVerifier>;
+type WantsClientCert = rustls::ConfigBuilder<rustls::ClientConfig, rustls::client::WantsClientCert>;
+
+/// `tls_config` with the verifier step passed in, so a failing one can be tested.
+fn tls_config_with(
+    verifier: fn(WantsVerifier) -> Result<WantsClientCert, rustls::Error>,
+) -> Result<Arc<rustls::ClientConfig>, Failure> {
+    let mut config = rustls::ClientConfig::builder_with_provider(Arc::new(
         rustls::crypto::aws_lc_rs::default_provider(),
     ))
     .with_safe_default_protocol_versions()
-    .and_then(BuilderVerifierExt::with_platform_verifier)
+    .and_then(verifier)
     .map_err(ssl)?
     .with_no_client_auth();
     // _create_https_context offers HTTP/1.1 by ALPN.
@@ -311,6 +327,23 @@ mod tests {
         assert_eq!(
             read(io::ErrorKind::InvalidData),
             Err("SSL: bad record mac".into())
+        );
+    }
+
+    #[test]
+    fn the_tls_config_is_cached_and_offers_http_1_1() {
+        let first = tls_config().expect("the platform verifier");
+        let second = tls_config().expect("the cached platform verifier");
+        assert!(Arc::ptr_eq(&first, &second));
+        assert_eq!(first.alpn_protocols, [b"http/1.1".to_vec()]);
+    }
+
+    #[test]
+    fn a_verifier_error_is_reported_as_an_ssl_error() {
+        let error = tls_config_with(|_| Err(rustls::Error::General("no roots".into())));
+        assert_eq!(
+            error.err().as_deref(),
+            Some("SSL: unexpected error: no roots")
         );
     }
 
