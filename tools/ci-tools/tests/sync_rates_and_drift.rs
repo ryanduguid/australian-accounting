@@ -538,54 +538,45 @@ fn gic_sync_repairs_drift_and_inserts_new_quarter_in_one_pass() {
 #[test]
 fn gic_sync_rejects_invalid_canonical_records() {
     let cases = [
-        ("low", gic_record_json("2027-04-01", "2027-06-30", "4.00", "n")),
+        ("low_699", gic_record_json("2027-04-01", "2027-06-30", "6.99", "n")),
         ("high", gic_record_json("2027-04-01", "2027-06-30", "50.01", "n")),
+        ("huge_whole", gic_record_json("2027-04-01", "2027-06-30", "51.00", "n")),
         ("3dp", gic_record_json("2027-04-01", "2027-06-30", "11.935", "n")),
+        ("3dp_zero", gic_record_json("2027-04-01", "2027-06-30", "11.930", "n")),
         ("neg", gic_record_json("2027-04-01", "2027-06-30", "-11.93", "n")),
+        ("sci", gic_record_json("2027-04-01", "2027-06-30", "1.1e1", "n")),
         ("str_val", gic_record_json("2027-04-01", "2027-06-30", "\"11.93\"", "n")),
         ("bad_date", gic_record_json("2027-13-01", "2027-06-30", "11.93", "n")),
         ("bad_to", gic_record_json("2027-04-01", "bad-date", "11.93", "n")),
         ("reversed", gic_record_json("2027-06-30", "2027-04-01", "11.93", "n")),
         ("dup_from", gic_record_json("2027-01-01", "2027-03-31", "11.93", "n")),
+        ("overlap", gic_record_json("2027-03-31", "2027-06-30", "11.93", "n")),
+        (
+            "dup_val",
+            r#"{"label":"GIC","source_url":"https://ato.gov.au","retrieved_at":"2027-03-01T00:00:00Z","period":{"effective_from":"2027-04-01","effective_to":"2027-06-30"},"value":11.93,"value":12.00}"#.to_owned(),
+        ),
         ("bad_json", "{not json".to_owned()),
         ("not_obj", "[]".to_owned()),
         ("no_period", r#"{"value":11.93}"#.to_owned()),
         ("no_from", r#"{"period":{"effective_to":"2027-06-30"},"value":11.93}"#.to_owned()),
         ("no_to", r#"{"period":{"effective_from":"2027-04-01"},"value":11.93}"#.to_owned()),
         ("no_src", r#"{"period":{"effective_from":"2027-04-01","effective_to":"2027-06-30"},"value":11.93}"#.to_owned()),
-        (
-            "no_url",
-            r#"{"label":"GIC","period":{"effective_from":"2027-04-01","effective_to":"2027-06-30"},"value":11.93}"#.to_owned(),
-        ),
-        (
-            "no_seen",
-            r#"{"label":"GIC","source_url":"https://ato.gov.au","period":{"effective_from":"2027-04-01","effective_to":"2027-06-30"},"value":11.93}"#.to_owned(),
-        ),
-        (
-            "bad_seen",
-            r#"{"label":"GIC","source_url":"https://ato.gov.au","retrieved_at":"2026-99-99T00:00:00Z","period":{"effective_from":"2027-04-01","effective_to":"2027-06-30"},"value":11.93}"#.to_owned(),
-        ),
+        ("no_url", r#"{"label":"GIC","period":{"effective_from":"2027-04-01","effective_to":"2027-06-30"},"value":11.93}"#.to_owned()),
+        ("no_seen", r#"{"label":"GIC","source_url":"https://ato.gov.au","period":{"effective_from":"2027-04-01","effective_to":"2027-06-30"},"value":11.93}"#.to_owned()),
+        ("bad_seen", r#"{"label":"GIC","source_url":"https://ato.gov.au","retrieved_at":"2027-03-01xyz","period":{"effective_from":"2027-04-01","effective_to":"2027-06-30"},"value":11.93}"#.to_owned()),
     ];
     for (label, body) in cases {
         let dir = TempDir::new().expect("tempdir");
         seed_gic_fixture(dir.path(), Some(("gic-annual-rate-bad.json", body)));
-        assert!(
-            check_sync(dir.path()).is_err(),
-            "expected check err for {label}"
-        );
-        assert!(
-            write_sync(dir.path()).is_err(),
-            "expected write err for {label}"
-        );
+        assert!(check_sync(dir.path()).is_err(), "check {label}");
+        assert!(write_sync(dir.path()).is_err(), "write {label}");
     }
     let dir = TempDir::new().expect("tempdir");
     seed_gic_fixture(dir.path(), None);
-    fs::write(
-        dir.path()
-            .join("packages/au-tax-rates-data/data/gic-annual-rate-utf8.json"),
-        [0xffu8, 0xfe],
-    )
-    .expect("write bad utf8");
+    let utf8 = dir
+        .path()
+        .join("packages/au-tax-rates-data/data/gic-annual-rate-utf8.json");
+    fs::write(utf8, [0xffu8, 0xfe]).expect("write bad utf8");
     assert!(check_sync(dir.path()).is_err());
 }
 
@@ -610,15 +601,19 @@ fn gic_sync_flags_and_fixes_mismatched_array_len_and_bad_json() {
     assert!(check_sync(dir.path()).expect("clean after fix").is_empty());
 
     for bad_json in [
-        "{bad".to_owned(),
-        r#"{"other":[]}"#.to_owned(),
-        r#"{"quarters":["bad"]}"#.to_owned(),
-        r#"{"quarters":[{"from":"2027-01-01","to":"2027-03-31"}]}"#.to_owned(),
+        "{bad",
+        r#"{"other":[]}"#,
+        r#"{"quarters":["bad"]}"#,
+        r#"{"quarters":[{"to":"2027-03-31","annual_pct":"11.93"}]}"#,
+        r#"{"quarters":[{"from":"2027-01-01","annual_pct":"11.93"}]}"#,
+        r#"{"quarters":[{"from":"2027-01-01","to":"2027-03-31"}]}"#,
+        r#"{"quarters":[{"from":"2027-01-01","to":"2027-03-31","annual_pct":"11.93"},{"from":"2027-01-01","to":"2027-03-31","annual_pct":"11.93"}]}"#,
+        r#"{"quarters":[{"from":"2027-04-01","to":"2027-06-30","annual_pct":"12.00"},{"from":"2027-01-01","to":"2027-03-31","annual_pct":"11.93"}]}"#,
     ] {
         let d = TempDir::new().expect("tempdir");
         seed_gic_fixture(d.path(), None);
         fs::write(d.path().join(GIC_JSON_PATH), bad_json).expect("write bad gic");
-        assert!(check_sync(d.path()).is_err());
+        assert!(check_sync(d.path()).is_err(), "{bad_json}");
     }
 }
 
@@ -627,30 +622,18 @@ fn gic_sync_rejects_malformed_rates_rs() {
     for bad_rs in [
         "pub(super) const GIC: [(&str, u32); 0] = [\n];\n",
         "pub(in crate::engine) const TABLE_END: &str = \"2027-99-99\";\n",
-        concat!(
-            "pub(in crate::engine) const TABLE_END: &str = \"2027-03-31\";\n",
-            "pub(super) const GIC: [(&str, u32); 1] = [\n    (\"2027-01-01\", 1193),\n];\n",
-        ),
-        concat!(
-            "pub(in crate::engine) const TABLE_END: &str = \"2027-03-31\";\n",
-            "pub(super) const GIC: [(&str, u32); 1] = [\n    BAD ROW\n];\n",
-            "pub(super) const SIC: [(&str, u32); 1] = [\n    (\"2027-01-01\", 793),\n];\n",
-        ),
-        concat!(
-            "pub(in crate::engine) const TABLE_END: &str = \"2027-03-31\";\n",
-            "pub(super) const GIC: [(&str, u32); 1] = [\n    (\"2027-99-01\", 1193),\n];\n",
-            "pub(super) const SIC: [(&str, u32); 1] = [\n    (\"2027-01-01\", 793),\n];\n",
-        ),
-        concat!(
-            "pub(in crate::engine) const TABLE_END: &str = \"2027-03-31\";\n",
-            "pub(super) const GIC: [(&str, u32); 1] = [\n    (\"2027-01-01\", 999999999999999),\n];\n",
-            "pub(super) const SIC: [(&str, u32); 1] = [\n    (\"2027-01-01\", 793),\n];\n",
-        ),
+        "pub(in crate::engine) const TABLE_END: &str = \"2027-03-31\";\npub(super) const GIC: [(&str, u32); 1] = [\n    (\"2027-01-01\", 1193),\n];\n",
+        "pub(in crate::engine) const TABLE_END: &str = \"2027-03-31\";\npub(super) const GIC: [(&str, u32); 999999999999999999999999] = [\n    (\"2027-01-01\", 1193),\n];\n",
+        "pub(in crate::engine) const TABLE_END: &str = \"2027-03-31\";\npub(super) const GIC: [(&str, u32); 1] = [\n    BAD ROW\n];\npub(super) const SIC: [(&str, u32); 1] = [\n    (\"2027-01-01\", 793),\n];\n",
+        "pub(in crate::engine) const TABLE_END: &str = \"2027-03-31\";\npub(super) const GIC: [(&str, u32); 1] = [\n    (\"2027-99-01\", 1193),\n];\npub(super) const SIC: [(&str, u32); 1] = [\n    (\"2027-01-01\", 793),\n];\n",
+        "pub(in crate::engine) const TABLE_END: &str = \"2027-03-31\";\npub(super) const GIC: [(&str, u32); 1] = [\n    (\"2027-01-01\", 999999999999999),\n];\npub(super) const SIC: [(&str, u32); 1] = [\n    (\"2027-01-01\", 793),\n];\n",
+        "pub(in crate::engine) const TABLE_END: &str = \"2027-03-31\";\npub(super) const GIC: [(&str, u32); 2] = [\n    (\"2027-01-01\", 1193),\n    (\"2027-01-01\", 1193),\n];\npub(super) const SIC: [(&str, u32); 1] = [\n    (\"2027-01-01\", 793),\n];\n",
+        "pub(in crate::engine) const TABLE_END: &str = \"2027-03-31\";\npub(super) const GIC: [(&str, u32); 2] = [\n    (\"2027-04-01\", 1200),\n    (\"2027-01-01\", 1193),\n];\npub(super) const SIC: [(&str, u32); 1] = [\n    (\"2027-01-01\", 793),\n];\n",
     ] {
         let d = TempDir::new().expect("tempdir");
         seed_gic_fixture(d.path(), None);
         fs::write(d.path().join(RATES_RS_PATH), bad_rs).expect("write bad rs");
-        assert!(check_sync(d.path()).is_err());
+        assert!(check_sync(d.path()).is_err(), "{bad_rs}");
     }
     let d_utf8 = TempDir::new().expect("tempdir");
     seed_gic_fixture(d_utf8.path(), None);
@@ -660,13 +643,14 @@ fn gic_sync_rejects_malformed_rates_rs() {
 }
 
 #[test]
-fn gic_sync_preserves_existing_metadata_and_label_fallback() {
+fn gic_sync_preserves_metadata_handles_escapes_and_bounds() {
     let dir = TempDir::new().expect("tempdir");
-    let no_notes = concat!(
+    let escaped = concat!(
         "{\n",
-        "  \"id\": \"gic-annual-rate-apr-jun-2027\",\n",
-        "  \"label\": \"Label fallback\",\n",
-        "  \"value\": 12.1,\n",
+        "  \"notes\": \"a \\\"value\\\": 99\",\n",
+        "  \"nested\": {\"value\": 1},\n",
+        "  \"label\": \"value\",\n",
+        "  \"\\u0076alue\" : 12.1,\n",
         "  \"period\": {\"effective_from\": \"2027-04-01\", \"effective_to\": \"2027-06-30\"},\n",
         "  \"source_url\": \"https://www.ato.gov.au/fallback\",\n",
         "  \"retrieved_at\": \"2027-03-01T00:00:00+11:00\"\n",
@@ -675,13 +659,61 @@ fn gic_sync_preserves_existing_metadata_and_label_fallback() {
     .to_owned();
     seed_gic_fixture(
         dir.path(),
-        Some(("gic-annual-rate-apr-jun-2027.json", no_notes)),
+        Some(("gic-annual-rate-apr-jun-2027.json", escaped)),
     );
-    assert_eq!(write_sync(dir.path()).expect("write"), 3);
+    let data = dir.path().join("packages/au-tax-rates-data/data");
+    fs::write(
+        data.join("gic-annual-rate-jul-sep-2027.json"),
+        gic_record_json("2027-07-01", "2027-09-30", "7.00", "min"),
+    )
+    .expect("min");
+    fs::write(
+        data.join("gic-annual-rate-oct-dec-2027.json"),
+        gic_record_json("2027-10-01", "2027-12-31", "10", ""),
+    )
+    .expect("int");
+    assert_eq!(write_sync(dir.path()).expect("write"), 5);
     let after_json = fs::read_to_string(dir.path().join(GIC_JSON_PATH)).expect("read gic");
-    assert!(after_json.contains("\"source\": \"Keep existing source\""));
-    assert!(after_json.contains("\"seen\": \"2026-12-01\""));
-    assert!(after_json.contains("\"annual_pct\": \"12.10\""));
-    assert!(after_json.contains("\"source\": \"Label fallback\""));
-    assert!(after_json.contains("\"seen\": \"2027-03-01\""));
+    for needle in [
+        "\"source\": \"Keep existing source\"",
+        "\"source\": \"General interest charge (GIC) annual rate\"",
+        "\"annual_pct\": \"12.10\"",
+        "\"annual_pct\": \"7.00\"",
+        "\"annual_pct\": \"10.00\"",
+        "\"seen\": \"2027-03-01\"",
+    ] {
+        assert!(after_json.contains(needle), "missing {needle}");
+    }
+}
+
+#[test]
+fn gic_sync_is_atomic_on_bad_rates_rs_and_preserves_crlf() {
+    let dir = TempDir::new().expect("tempdir");
+    let new_q = gic_record_json("2027-04-01", "2027-06-30", "50.00", "max");
+    seed_gic_fixture(
+        dir.path(),
+        Some(("gic-annual-rate-apr-jun-2027.json", new_q.clone())),
+    );
+    let gic_before = fs::read_to_string(dir.path().join(GIC_JSON_PATH)).expect("before gic");
+    fs::write(dir.path().join(RATES_RS_PATH), "broken").expect("break rs");
+    assert!(write_sync(dir.path()).is_err());
+    assert_eq!(
+        fs::read_to_string(dir.path().join(GIC_JSON_PATH)).expect("after gic"),
+        gic_before
+    );
+
+    let crlf_dir = TempDir::new().expect("crlf dir");
+    seed_gic_fixture(
+        crlf_dir.path(),
+        Some(("gic-annual-rate-apr-jun-2027.json", new_q)),
+    );
+    let rs_path = crlf_dir.path().join(RATES_RS_PATH);
+    fs::write(&rs_path, RATES_RS_FIXTURE.replace('\n', "\r\n")).expect("write crlf rs");
+    assert_eq!(write_sync(crlf_dir.path()).expect("write crlf"), 3);
+    let after_rs = fs::read_to_string(&rs_path).expect("read after crlf rs");
+    assert!(after_rs.contains("TABLE_END: &str = \"2027-06-30\";\r\n"));
+    assert!(after_rs.contains("    (\"2027-04-01\", 5000),\r\n"));
+    assert!(after_rs.contains("    (\"2027-04-01\", 4600),\r\n"));
+    assert!(!after_rs.replace("\r\n", "").contains('\n'));
+    assert!(check_sync(crlf_dir.path()).expect("clean crlf").is_empty());
 }
