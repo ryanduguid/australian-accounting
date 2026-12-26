@@ -21,3 +21,8 @@ first.
 `tests/data/python-api.json` is the frozen Python 0.2.0 corpus. Do not edit it
 to make a change pass: a deliberate change of result is a documented divergence
 in `CHANGELOG.md`, with the corpus entries it changes.
+
+`tests/golden_figures.rs` pins a SHA-256 digest of every file in `tests/data/`.
+A change to an expected figure also updates that file's digest in
+`tests/snapshots/golden_figures__fixture_digests.snap` (`cargo insta review`),
+so the change names each fixture it alters.

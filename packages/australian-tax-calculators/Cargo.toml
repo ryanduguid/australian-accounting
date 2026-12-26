@@ -16,7 +16,9 @@ num-traits = "0.2"
 serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
 
 [dev-dependencies]
+insta = { version = "1.49.0", default-features = false, features = ["json"] }
 num-rational = { version = "0.4", default-features = false }
+sha2 = "0.11.1"
 
 [features]
 default = ["full"]
@@ -768,6 +770,10 @@ required-features = ["full"]
 
 [[test]]
 name = "year_2027_28"
+required-features = ["full"]
+
+[[test]]
+name = "golden_figures"
 required-features = ["full"]
 
 [lints.clippy]

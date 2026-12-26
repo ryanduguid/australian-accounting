@@ -1,0 +1,39 @@
+---
+source: tests/golden_figures.rs
+expression: digests
+---
+{
+  "age_pension_golden.jsonl": "ec6783cde6cb814d331e00a075919fe965c8c58cd2882e45644feaffa5a3d7a2",
+  "asic_fees_site_cases.json": "e83a39a051acd4b42b72e2e5eb9809d788dcd120fac5d0e7e8eda61d66dbc591",
+  "chattel_mortgage_ordinary_year.jsonl": "8c281ee6cb687fd66ab59dc639293bd34662182b560f2e7697374b00085c668d",
+  "coal_lsl_levy_site_cases.json": "576b651b2b95110bd5713045b8cc98b40aa4be8133988e0de4424af037d06931",
+  "first_home_owner_grant_page_cases.json": "0d7a691f26a54f4035f24a7c3d31200608dfe7baca6ac63b0908ae434f7fb71c",
+  "float_repr.txt": "4ded0e0b15d37cd79be7c9374a776aeb513792fb0e181b51f2274df044d5366b",
+  "foreign_surcharge_site_cases.json": "6d8d9c58551d9e51db5fbf9fff56a2c72c03f028fec28f141cd46a811299e382",
+  "gic_oracle_cases.json": "eaef65792a2d1b6acea44ca6a88279de4c3799c2d5a37bb7ac3c2113564ea526",
+  "independent_cases.json": "65ecb264cdfa589449af2923164f4b5ec72b07b3b68bee7bdb0661b19a70931b",
+  "insurance_duty_cases.json": "c2ee2e659e3e588696586dc148ed1974bea6e7146af055f54e82ecc610055eeb",
+  "land_tax_site_cases.json": "589653b3aa8dabcc33eae22d8b596ed13d707f9313854fe134f35be04a3eb366",
+  "lodgeit-verdict-cases.json": "c7b37e7bafe849b6f740083298c8ecc5d9cf1290d0ab8ca9320758750bf79e5f",
+  "long_service_leave_site_cases.json": "6997f506a7238413352c054c633aaa498eb9f2ad7ab3093c743489bad65e4367",
+  "medicare_half_levy_adjustment_scale_6_sample_2024_26.csv": "b3b87b1a6dc1c28a6dd495b696543497a73991b275ca55fa9b30ed8d24beaf1a",
+  "medicare_half_levy_adjustment_scale_6_sample_2026_27.csv": "0c0543e671353b047bbbdf0bf59e5c48fd6b642ff45ec60ee6e95dc850414a8b",
+  "medicare_levy_adjustment_scale_2_sample_2024_26.csv": "d221cd549e9b04ba3f4b97a5309d90a70a1955c167cbff24cac05a9e3635bc3b",
+  "medicare_levy_adjustment_scale_2_sample_2026_27.csv": "6dffea398d34f13100f52386f017bf6fdbbef74b72fc7e25570a344352d06814",
+  "motor_vehicle_duty_cases.json": "db922cbded584a9712028e80639bdfc66738558fb74125a854409d2263b4e517",
+  "owner_pay_page_cases.json": "4f0b50d173260261428ad35583caba433605d3b1cdb9562658d8b01e117e18ee",
+  "payg_withholding_sample_2024_26.csv": "824c0bb448884909cb5a939f7f5d9b11a5bc7b034e09cbc5d921f3a47c6cd2ed",
+  "payg_withholding_sample_2026_27.csv": "8e669fa4b0c0b1367d9f7f71021fb10db550e94e889faedd2119edc26974d733",
+  "payroll_tax_cents_kept.json": "f4ad65606a4e03c1da937150f95ce1d87a422d5fcb5c117c7d180b4b5ee37fad",
+  "payroll_tax_group_unchanged.json": "cbd41bef5744291cec46b45f68f4159c0092d4bac42f8b1bce9cf7ed8ce264f1",
+  "payroll_tax_unchanged.json": "22bfffe6cf7b6bd5734af8c7a1af99a39d6bcc000c5e94037cdcf7a68d901a5e",
+  "pcg_2021_4_site_cases.json": "48e0949dc2bca4be994b9077f2c014dc5014807591239f3a4dce5caf3e8719be",
+  "python-api.json": "e3740029c5e4077677bafd6b006424d2db6117805be112161a6055d8fb3aa239",
+  "seniors_pensioners_weekly_2024_26.csv": "037b1b9351408aa6fda6dd7f52f5ff57abd66f3c62081e046996360252edd03f",
+  "seniors_pensioners_weekly_2026_27.csv": "2932d7fbabcc52fe589504ae88408ebce6cf6050944a391458c0e6e52dd6efed",
+  "site_mirror_cases.json": "990afa795f7dca81915aaea07844d0babc3704cef2cf4ae68bbbdb684a99453d",
+  "study_loan_weekly_2026_27.csv": "f7d55c7fbe605c15ce3afefbcbd9251d5bcf5eee671b1218035e448022880e5a",
+  "thin_capitalisation_general.json": "6d5997e9272b8cee4f0cf1642c92f6829e0dcea57149b96d625a77bc6d156f11",
+  "transfer_duty_site_cases.json": "f5692c5b0411f26142e3aeb9e88066bf14fcaa799192f47a418345b0167f9df8",
+  "workers_compensation_site_cases.json": "2f79f535f7404e73b60273d3a4b63af9a2e8e98558be20acc9ac6f46ad1ea4a5"
+}
