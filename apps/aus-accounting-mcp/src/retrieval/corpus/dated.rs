@@ -2,15 +2,32 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-use super::super::{Context, as_at};
-use super::query::{MIN_PARTIAL_WORDS, Query, SECTIONS, Search, search_rows};
-use super::rank::{priority, section};
-use super::rows::{READ_ERROR, Rows, bounded_size, holds, policy, provenance, string};
-use serde_json::{Map, Value, json};
-use std::{
-    collections::HashMap,
-    path::{Path, PathBuf},
-};
+use super::super::Context;
+use super::super::as_at;
+use super::super::index;
+use super::super::parse_json;
+use super::query::MIN_PARTIAL_WORDS;
+use super::query::Query;
+use super::query::SECTIONS;
+use super::query::Search;
+use super::query::search_rows_counted;
+use super::rank::priority;
+use super::rank::section;
+use super::rows::CorpusKind;
+use super::rows::READ_ERROR;
+use super::rows::bounded_size;
+use super::rows::holds;
+use super::rows::load_corpus_index;
+use super::rows::policy;
+use super::rows::provenance;
+use super::rows::string;
+use serde_json::Map;
+use serde_json::Value;
+use serde_json::json;
+use std::collections::HashMap;
+use std::fs;
+use std::path::Path;
+use std::path::PathBuf;
 
 fn window_error(row: &Value) -> String {
     format!(
@@ -23,15 +40,15 @@ fn window_error(row: &Value) -> String {
 pub(super) type First = (Value, Value);
 
 /// The register_id and act of an index's first row, and that row's standing on `on`.
-/// A title is classified from this row alone, so reading stops there; `agreeing`
-/// checks each later row of the same index that a result uses against it.
+/// A title is classified from this row alone; `agreeing` checks each later row of the
+/// same index that a result uses against it.
 pub(super) fn first_row(path: &Path, on: &str) -> Result<Option<First>, String> {
-    let Some(row) = Rows::open(path, &[]).map_err(|_| READ_ERROR)?.next() else {
+    let (cached, _) = load_corpus_index(path, CorpusKind::Sections)?;
+    let Some(row) = &cached.first_row else {
         return Ok(None);
     };
-    let row = row.map_err(|_| READ_ERROR)?;
     let head = json!({"register_id":row["register_id"],"act":row["act"]});
-    Ok(Some((head, as_at::standing(&row, on)?)))
+    Ok(Some((head, as_at::standing(row, on)?)))
 }
 
 /// The row's standing on `on`, refused unless it has `first`'s register_id and standing.
@@ -52,6 +69,15 @@ pub(super) fn refusal(row: &Value, found: &Value, matching: usize, partial: usiz
         "matching_rows":matching,"partial_rows":partial,"as_at":found})
 }
 
+fn read_row_at(
+    handle: &mut fs::File,
+    span: super::super::index::LineSpan,
+    buf: &mut Vec<u8>,
+) -> Result<Value, String> {
+    let raw = index::read_span(handle, span, buf).map_err(|_| READ_ERROR)?;
+    parse_json(raw).map_err(|_| READ_ERROR.into())
+}
+
 /// Count the same full and partial matches as a search, without retaining their rows.
 /// Each counted row must agree with `first`, the index's first row, as `agreeing` says.
 pub(super) fn withheld_counts(
@@ -63,27 +89,32 @@ pub(super) fn withheld_counts(
     on: &str,
     first: &First,
 ) -> Result<(usize, usize), String> {
-    let prefilter = [query.parts.clone(), act_terms.to_vec()].concat();
+    let _ = act_terms;
+    let (file_index, mut handle) = load_corpus_index(path, CorpusKind::Sections)?;
+    let full_ids = index::all_candidates(&file_index.index, &query.words);
+    let partial_ids = if query.has_partials() {
+        index::partial_candidates(&file_index.index, &query.words, MIN_PARTIAL_WORDS)
+    } else {
+        Vec::new()
+    };
+    let mut buf = Vec::new();
     let mut matching = 0;
-    for row in Rows::open(path, &prefilter).map_err(|_| READ_ERROR)? {
-        let row = row.map_err(|_| READ_ERROR)?;
+    for row_idx in full_ids {
+        let row = read_row_at(&mut handle, file_index.spans[row_idx as usize], &mut buf)?;
         if scope(&row) && query.is_match(&row, &SECTIONS) {
             agreeing(&row, on, first)?;
             matching += 1;
         }
     }
     let mut partial = 0;
-    if query.has_partials() {
-        let rows = Rows::open_some(path, &query.parts, Some(MIN_PARTIAL_WORDS));
-        for row in rows.map_err(|_| READ_ERROR)? {
-            let row = row.map_err(|_| READ_ERROR)?;
-            if query.partial(context, &row, &SECTIONS).is_some()
-                && !query.is_match(&row, &SECTIONS)
-                && scope(&row)
-            {
-                agreeing(&row, on, first)?;
-                partial += 1;
-            }
+    for row_idx in partial_ids {
+        let row = read_row_at(&mut handle, file_index.spans[row_idx as usize], &mut buf)?;
+        if query.partial(context, &row, &SECTIONS).is_some()
+            && !query.is_match(&row, &SECTIONS)
+            && scope(&row)
+        {
+            agreeing(&row, on, first)?;
+            partial += 1;
         }
     }
     Ok((matching, partial))
@@ -132,14 +163,14 @@ fn held_page(
     limit: usize,
     offset: usize,
     root: &Path,
-) -> Result<Value, String> {
+) -> Result<(Value, bool), String> {
     let cap = scope.context.limit("SEARCH_TEXT_CHARS", 1200);
     let build = |path: &Path, row: &Value| -> Result<Value, String> {
         let mut value = section(row, cap);
         value["as_at"] = agreeing(row, scope.on, firsts[path])?;
         Ok(value)
     };
-    search_rows(Search {
+    search_rows_counted(Search {
         context: scope.context,
         files: held,
         query: scope.query,
@@ -153,11 +184,13 @@ fn held_page(
     })
 }
 
+#[cfg(test)]
 fn page_empty(page: &Value) -> bool {
     page["matches"].as_array().unwrap().is_empty()
         && page["partial_hits"].as_array().unwrap().is_empty()
 }
 
+#[cfg(test)]
 fn no_eligible_rows(
     scope: &Scope<'_>,
     held: &[PathBuf],
@@ -166,7 +199,7 @@ fn no_eligible_rows(
 ) -> Result<bool, String> {
     let mut no_rows = page_empty(result);
     if no_rows && offset > 0 {
-        let first = search_rows(Search {
+        let first = super::query::search_rows(Search {
             context: scope.context,
             files: held,
             query: scope.query,
@@ -226,11 +259,10 @@ fn title_statuses(titles: &[(PathBuf, First)]) -> Vec<&Value> {
 fn finish_dated(
     scope: &Scope<'_>,
     titles: &[(PathBuf, First)],
-    held: &[PathBuf],
+    no_rows: bool,
     offset: usize,
     mut result: Value,
 ) -> Result<Value, String> {
-    let no_rows = no_eligible_rows(scope, held, &result, offset)?;
     let refusals = collect_refusals(scope, titles, no_rows)?;
     Ok(dated_page(
         scope.context,
@@ -270,8 +302,8 @@ pub(super) fn dated_search(
     };
     let titles = titles_for(context, files, on)?;
     let (firsts, held) = captured(&titles);
-    let result = held_page(&scope, &held, &firsts, limit, offset, root)?;
-    finish_dated(&scope, &titles, &held, offset, result)
+    let (result, no_rows) = held_page(&scope, &held, &firsts, limit, offset, root)?;
+    finish_dated(&scope, &titles, no_rows, offset, result)
 }
 
 fn dated_notice(result: &Value, refusals: &[Value], listed: usize, offset: usize) -> String {
@@ -341,7 +373,6 @@ fn dated_page(
 mod tests {
     use super::*;
     use crate::retrieval::tests::{Tree, scratch};
-    use std::fs;
 
     fn test_context() -> Context {
         Context {
@@ -400,5 +431,39 @@ mod tests {
         let empty = json!({"matches": [], "partial_hits": []});
         let err = no_eligible_rows(&scope, &[gone], &empty, 1).unwrap_err();
         assert_eq!(err, READ_ERROR);
+    }
+
+    #[test]
+    fn dated_search_refuses_uncaptured_titles_when_offset_has_no_rows() {
+        let dir = Tree(scratch("aus-accounting-mcp-dated-offset-empty"));
+        fs::create_dir_all(&dir.0).unwrap();
+        let path = dir.0.join("sections.jsonl");
+        let row = json!({
+            "register_id": "C9999A10003",
+            "act": "Synthetic Offset Act 2098",
+            "row_id": "C9999A10003:0001:1",
+            "section": "1",
+            "heading": "1 Rule",
+            "text": "Synthetic levy text.",
+            "compilation_date": "2098-07-01",
+            "retrieved": "2099-01-01",
+            "version_is_current": true,
+            "superseded_from": null
+        });
+        fs::write(&path, format!("{row}\n")).unwrap();
+        let query = Query::new(&["absentword".into()]);
+        let res = dated_search(
+            &test_context(),
+            &[path],
+            "2098-01-01",
+            &query,
+            &[],
+            5,
+            10,
+            &dir.0,
+        )
+        .unwrap();
+        assert_eq!(res["refusals"].as_array().unwrap().len(), 1);
+        assert_eq!(res["as_at_summary"]["rows"], 0);
     }
 }
