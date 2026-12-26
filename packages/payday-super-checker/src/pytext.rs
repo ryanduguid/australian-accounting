@@ -83,7 +83,6 @@ pub fn decimal_value(cp: u32) -> Option<u32> {
     (cp - zero < 10).then_some(cp - zero)
 }
 
-/// The gateway's control-character rule: any code point below 32, or 127.
 /// `repr()` of a Python string given as code points (lone surrogates allowed).
 pub fn repr_code_points(cps: &[u32]) -> String {
     let has_single = cps.contains(&('\'' as u32));
