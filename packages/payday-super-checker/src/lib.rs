@@ -243,6 +243,10 @@ impl<T> Groups<T> {
     pub fn get(&self, key: &str) -> Option<&Vec<T>> {
         self.at.get(key).map(|&i| &self.entries[i].1)
     }
+
+    pub fn get_index(&self, key: &str) -> Option<usize> {
+        self.at.get(key).copied()
+    }
 }
 
 /// `sorted(strings)`: Python orders `str` by code point.

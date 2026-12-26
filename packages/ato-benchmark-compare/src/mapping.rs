@@ -6,6 +6,7 @@
 //! suggestion is recorded as one and the report says so until a person
 //! changes it.
 
+use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 use sha2::{Digest, Sha256};
@@ -300,12 +301,12 @@ pub fn account_key(account: &str) -> String {
 
 pub fn suggest_mapping(rows: &[PnlRow]) -> Result<MappingDraft, Failure> {
     let mut suggested = Vec::new();
-    let mut seen: Vec<(String, String)> = Vec::new();
+    let mut seen: HashMap<String, String> = HashMap::with_capacity(rows.len());
     let mut duplicates = Vec::new();
     for row in rows {
         let identity = normalise_account(&row.account);
         let key = account_key(&row.account);
-        if let Some((_, previous)) = seen.iter().find(|(k, _)| *k == key) {
+        if let Some(previous) = seen.get(&key) {
             if *previous != identity {
                 return fail(format!(
                     "account identity hash collision between {} and {}; no mapping was written",
@@ -316,7 +317,7 @@ pub fn suggest_mapping(rows: &[PnlRow]) -> Result<MappingDraft, Failure> {
             duplicates.push(row.account.clone());
             continue;
         }
-        seen.push((key, identity));
+        seen.insert(key, identity);
         let (bucket, note) = if row.is_total {
             (
                 "excluded".to_string(),
@@ -355,15 +356,20 @@ pub fn route(rows: &[PnlRow], mapping: &Mapping, flip: bool) -> Result<RoutingRe
     let mut unreviewed = 0;
     let mut missing = Vec::new();
     let mut repeated = Vec::new();
-    let mut counted: Vec<String> = Vec::new();
+    let mut mapping_index: HashMap<&str, usize> = HashMap::with_capacity(mapping.len());
+    for (i, (k, _)) in mapping.iter().enumerate() {
+        mapping_index.entry(k.as_str()).or_insert(i);
+    }
+    let mut counted: HashSet<String> = HashSet::with_capacity(rows.len());
     let mut counted_buckets: Vec<String> = Vec::new();
     for row in rows {
         let identity = normalise_account(&row.account);
         let key = account_key(&row.account);
-        let Some((_, entry)) = mapping.iter().find(|(k, _)| *k == key) else {
+        let Some(&entry_idx) = mapping_index.get(key.as_str()) else {
             missing.push(format!("line {}: {}", row.line_number, row.account));
             continue;
         };
+        let entry = &mapping[entry_idx].1;
         if normalise_account(&entry.account) != identity {
             return fail(format!(
                 "line {}: account identity hash collision between {} and {}; no amount was routed",
@@ -372,11 +378,10 @@ pub fn route(rows: &[PnlRow], mapping: &Mapping, flip: bool) -> Result<RoutingRe
                 pytext::repr(&row.account)
             ));
         }
-        if counted.contains(&key) {
+        if !counted.insert(key) {
             repeated.push(format!("line {}: {}", row.line_number, row.account));
             continue;
         }
-        counted.push(key);
         let suggested = casefold(pytext::strip(&entry.source)) == SOURCE_SUGGESTED;
         if suggested {
             unreviewed += 1;
@@ -434,30 +439,24 @@ pub fn route(rows: &[PnlRow], mapping: &Mapping, flip: bool) -> Result<RoutingRe
             listing(&repeated)
         ));
     }
-    let mut unused: Vec<&String> = mapping
+    let mut unused: Vec<&str> = mapping
         .iter()
-        .map(|(k, _)| k)
-        .filter(|k| !counted.contains(k))
+        .map(|(k, _)| k.as_str())
+        .filter(|k| !counted.contains(*k))
         .collect();
-    unused.sort();
+    unused.sort_unstable();
     if !unused.is_empty() {
         // A readable row cannot establish a complete bucket while another
         // account mapped to that bucket is missing from the readable export.
         for (key, entry) in mapping {
-            if unused.contains(&key) {
+            if !counted.contains(key.as_str()) {
                 counted_buckets.retain(|bucket| bucket != &entry.bucket);
             }
         }
         let names: Vec<&str> = unused
             .iter()
             .take(5)
-            .map(|k| {
-                mapping
-                    .iter()
-                    .find(|(key, _)| key == *k)
-                    .map(|(_, r)| r.account.as_str())
-                    .unwrap()
-            })
+            .filter_map(|k| mapping_index.get(k).map(|&i| mapping[i].1.account.as_str()))
             .collect();
         notes.push(format!(
             "{} mapping row(s) did not match any account in the export: {}",
@@ -571,8 +570,8 @@ pub fn csv_line(fields: &[String]) -> String {
 
 pub fn write_mapping(path: &PyPath, rows: &[MappingRow]) -> Result<(), Failure> {
     let shown = path.display();
-    let mut prepared = Vec::new();
-    let mut seen: Vec<(String, String)> = Vec::new();
+    let mut prepared = Vec::with_capacity(rows.len());
+    let mut seen: HashMap<String, &str> = HashMap::with_capacity(rows.len());
     for row in rows {
         if normalise_account(&row.account).is_empty() {
             return fail(format!(
@@ -580,10 +579,10 @@ pub fn write_mapping(path: &PyPath, rows: &[MappingRow]) -> Result<(), Failure> 
             ));
         }
         let key = account_key(&row.account);
-        if let Some((_, previous)) = seen.iter().find(|(k, _)| *k == key) {
+        if let Some(previous) = seen.get(&key) {
             return Err(duplicate_or_collision(&shown, None, &row.account, previous));
         }
-        seen.push((key.clone(), row.account.clone()));
+        seen.insert(key.clone(), row.account.as_str());
         prepared.push((row, key));
     }
     let mut text = csv_line(&FIELDNAMES.map(String::from));
@@ -691,6 +690,7 @@ pub fn read_mapping(path: &PyPath) -> Result<Mapping, Failure> {
     let width = header.len();
     let sorted = sorted_buckets().join(", ");
     let mut rows: Mapping = Vec::new();
+    let mut seen: HashMap<String, usize> = HashMap::new();
     let mut number = 1;
     while let Some(raw) = next(&mut reader)? {
         number += 1;
@@ -764,7 +764,9 @@ pub fn read_mapping(path: &PyPath) -> Result<Mapping, Failure> {
                 pytext::repr(&source)
             ));
         }
-        if let Some((_, previous)) = rows.iter().find(|(k, _)| *k == key) {
+        if let Some(&idx) = seen.get(&key)
+            && let Some((_, previous)) = rows.get(idx)
+        {
             return Err(duplicate_or_collision(
                 &shown,
                 Some(number),
@@ -772,6 +774,7 @@ pub fn read_mapping(path: &PyPath) -> Result<Mapping, Failure> {
                 &previous.account,
             ));
         }
+        seen.insert(key.clone(), rows.len());
         rows.push((
             key,
             MappingRow {
@@ -965,5 +968,53 @@ Rent,10
             read_mapping(&path).unwrap_err(),
             Failure::Uncaught("_csv.Error: field larger than field limit (131072)".into())
         );
+    }
+
+    #[test]
+    fn route_and_mapping_helpers_preserve_first_match_and_duplicate_checks() {
+        let rows = [
+            row("Sales", "100", 2),
+            row("sales", "50", 3),
+            row("Rent", "20", 4),
+            row("Unknown", "10", 5),
+        ];
+        let draft = suggest_mapping(&rows).unwrap();
+        assert_eq!(draft.duplicates, vec!["sales".to_string()]);
+        assert_eq!(draft.rows.len(), 3);
+
+        let mapping: Mapping = vec![
+            (account_key("Sales"), mapping_row("Sales", "turnover")),
+            (account_key("Sales"), mapping_row("Sales", "other_income")),
+            (account_key("Unused"), mapping_row("Unused", "turnover")),
+        ];
+        let routed = route(
+            &[row("Sales", "100", 2), row("sales", "10", 3)],
+            &mapping,
+            false,
+        );
+        assert!(message(routed).contains("appear more than once in the export"));
+
+        let routed_ok = route(&[row("Sales", "100", 2)], &mapping, false).unwrap();
+        assert_eq!(routed_ok.totals[0].1.to_sci_string(), "100");
+        assert!(routed_ok.supplied_buckets.is_empty());
+        assert!(routed_ok.notes[0].contains("Unused"));
+
+        let dup_path = scratch("dup_write.csv", "");
+        let dup_rows = [
+            mapping_row("Sales", "turnover"),
+            mapping_row("sales", "turnover"),
+        ];
+        assert!(message(write_mapping(&dup_path, &dup_rows)).contains("more than once"));
+
+        let key = account_key("Sales");
+        let dup_read = scratch(
+            "dup_read.csv",
+            &format!(
+                "account,account_key,bucket,source,amount,note\n\
+                 Sales,{key},turnover,reviewed,1,\n\
+                 sales,{key},turnover,reviewed,1,\n"
+            ),
+        );
+        assert!(message(read_mapping(&dup_read)).contains("more than once"));
     }
 }
