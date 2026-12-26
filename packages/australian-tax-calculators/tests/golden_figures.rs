@@ -3,10 +3,11 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 //! Golden-figure gate: a change to any file under `tests/data/`, and so to any
-//! expected figure, fails until the same change updates that file's digest in
-//! `tests/snapshots/golden_figures__fixture_digests.snap`, so every figure
-//! change is declared by its exact path. Accept a reviewed change with
-//! `cargo insta review` or `INSTA_UPDATE=always cargo test --test golden_figures`.
+//! expected figure kept there, fails until the same change updates that file's
+//! digest in `tests/snapshots/golden_figures__fixture_digests.snap`, so every
+//! such change is declared by its exact path. Figures written inline in the test
+//! targets are not covered. Accept a reviewed change with `cargo insta review`
+//! or `INSTA_UPDATE=always cargo test --test golden_figures`.
 
 use std::collections::BTreeMap;
 use std::fs;
