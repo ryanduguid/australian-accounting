@@ -20,6 +20,16 @@ pub fn validate_schema(schema: &Value, value: &Value) -> Result<(), String> {
     validate_node(schema, schema, value, "$")
 }
 
+/// Validates schema structure and pre-compiles all embedded regex patterns once.
+pub(crate) fn validate_structure(schema: &Value) -> Result<(), String> {
+    validate_schema_structure(schema, schema)
+}
+
+/// Validates a value against a schema already checked by `validate_structure`.
+pub(crate) fn validate_checked_schema(schema: &Value, value: &Value) -> Result<(), String> {
+    validate_node(schema, schema, value, "$")
+}
+
 fn validate_node(root: &Value, schema: &Value, value: &Value, path: &str) -> Result<(), String> {
     if let Some(allowed) = schema.as_bool() {
         return if allowed {

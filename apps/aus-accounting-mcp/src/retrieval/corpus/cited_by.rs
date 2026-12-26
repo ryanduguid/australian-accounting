@@ -44,10 +44,36 @@ fn act_name(text: &str) -> String {
     folded.strip_prefix("the ").unwrap_or(&folded).to_owned()
 }
 
-fn char_to_byte(text: &str, char_index: usize) -> usize {
-    text.char_indices()
-        .nth(char_index)
-        .map_or(text.len(), |(byte, _)| byte)
+/// Forward char-index to byte-offset cursor over one `&str`, avoiding O(K*N) rescans.
+struct CharCursor<'a> {
+    text: &'a str,
+    char_idx: usize,
+    byte_idx: usize,
+    iter: std::str::CharIndices<'a>,
+}
+
+impl<'a> CharCursor<'a> {
+    fn new(text: &'a str) -> Self {
+        let mut iter = text.char_indices();
+        let byte_idx = iter.next().map_or(text.len(), |(b, _)| b);
+        Self {
+            text,
+            char_idx: 0,
+            byte_idx,
+            iter,
+        }
+    }
+
+    fn byte_at(&mut self, target: usize) -> usize {
+        if target < self.char_idx {
+            *self = Self::new(self.text);
+        }
+        while self.char_idx < target {
+            self.char_idx += 1;
+            self.byte_idx = self.iter.next().map_or(self.text.len(), |(b, _)| b);
+        }
+        self.byte_idx
+    }
 }
 
 /// A label's prefix, then its last number's length, digits and suffix, for ordering.
@@ -85,6 +111,7 @@ fn labels_contain(labels: &str, wanted: &str) -> bool {
 
 fn cited_labels(text: &str, label: &str, act: &str, internal: bool) -> Vec<(usize, usize)> {
     let plain = cite_plain(text);
+    let cursor = std::cell::RefCell::new(CharCursor::new(&plain));
     let hits = std::cell::RefCell::new(Vec::new());
     CITATION.sub_with(&plain, |found| {
         if let Some(labels) = found.name("labels")
@@ -94,7 +121,8 @@ fn cited_labels(text: &str, label: &str, act: &str, internal: bool) -> Vec<(usiz
                 Some(named) => act_name(&named) == act,
                 None if internal => {
                     found.name("this").is_some()
-                        || !OTHER_TITLE.matches_start(&plain[char_to_byte(&plain, found.end)..])
+                        || !OTHER_TITLE
+                            .matches_start(&plain[cursor.borrow_mut().byte_at(found.end)..])
                 }
                 None => false,
             };
@@ -110,8 +138,9 @@ fn cited_labels(text: &str, label: &str, act: &str, internal: bool) -> Vec<(usiz
 
 fn citing_entry(row: &Value, hits: &[(usize, usize)], cap: usize) -> Value {
     let text = string(row, "text").unwrap_or("");
-    let first_start = char_to_byte(text, hits[0].0);
-    let first_end = char_to_byte(text, hits[0].1);
+    let mut cursor = CharCursor::new(text);
+    let first_start = cursor.byte_at(hits[0].0);
+    let first_end = cursor.byte_at(hits[0].1);
     let start = text[..first_start].rfind("\n\n").map_or(0, |i| i + 2);
     let end = text[first_end..]
         .find("\n\n")
@@ -123,7 +152,7 @@ fn citing_entry(row: &Value, hits: &[(usize, usize)], cap: usize) -> Value {
     let mut seen = HashSet::new();
     let mut citations = Vec::new();
     for &(s, e) in hits {
-        let slice = &text[char_to_byte(text, s)..char_to_byte(text, e)];
+        let slice = &text[cursor.byte_at(s)..cursor.byte_at(e)];
         let normalized: Vec<_> = slice
             .split(py::is_space)
             .filter(|w| !w.is_empty())
@@ -226,4 +255,23 @@ pub(super) fn cited_by(context: &Context, input: &Value) -> Result<Value, String
         "corpus": provenance(&root),
         "notice": format!("{} {}", policy("NOTICE"), policy("CITED_BY_NOTICE")),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn char_cursor_matches_naive_lookup_across_multibyte_and_reset() {
+        let text = "s\u{a0}40\u{2011}230 and s\u{a0}40\u{2011}880";
+        let naive = |i| text.char_indices().nth(i).map_or(text.len(), |(b, _)| b);
+        let mut cursor = CharCursor::new(text);
+        let max = text.chars().count();
+        for idx in [0, 2, 5, 5, max, max + 3, 1, 7] {
+            assert_eq!(cursor.byte_at(idx), naive(idx), "index {idx}");
+        }
+        let mut empty = CharCursor::new("");
+        assert_eq!(empty.byte_at(0), 0);
+        assert_eq!(empty.byte_at(2), 0);
+    }
 }

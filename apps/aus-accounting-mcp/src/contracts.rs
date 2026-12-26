@@ -63,6 +63,10 @@ pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
         "mimeType": "application/json"
     }));
     catalogue["initialize"]["instructions"] = json!(INSTRUCTIONS);
+    for tool in catalogue["tools"].as_array().expect("tools") {
+        crate::schema::validate_structure(&tool["outputSchema"])
+            .expect("reviewed embedded outputSchema must be valid");
+    }
     catalogue
 });
 
@@ -474,7 +478,7 @@ pub fn check_arguments(name: &str, args: &Value) -> Result<(), String> {
 /// Output models permit additional engine fields but validate declared values.
 pub fn validate_output(name: &str, result: &Value) -> Result<(), String> {
     let spec = tool(name).ok_or("Unknown tool")?;
-    validate_schema(&spec["outputSchema"], result)
+    crate::schema::validate_checked_schema(&spec["outputSchema"], result)
         .map_err(|e| format!("Invalid output for {name}: {e}"))
 }
 

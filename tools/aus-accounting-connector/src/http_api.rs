@@ -9,6 +9,12 @@
 use crate::{BODY_LIMIT, COMMIT, Headers, ORIGINS, Reply, SERVE_UNTIL, expiry_message};
 use aus_accounting_mcp_core::contracts;
 use serde_json::{Map, Value, json};
+use std::sync::LazyLock;
+
+static HEALTH_JSON: LazyLock<String> = LazyLock::new(|| health_payload().to_string());
+static OPENAPI_JSON: LazyLock<String> = LazyLock::new(|| openapi_spec().to_string());
+static TOOLS_JSON: LazyLock<String> = LazyLock::new(|| tools_manifest().to_string());
+static OPENAI_TOOLS_JSON: LazyLock<String> = LazyLock::new(|| openai_tools_manifest().to_string());
 
 pub const HEALTH_PATH: &str = "/health";
 pub const OPENAPI_PATH: &str = "/openapi.json";
@@ -104,10 +110,10 @@ fn resolve_route(method: &str, path: &str) -> Result<(&'static str, HttpRoute), 
 /// Builds the JSON reply for an admitted plain HTTP route.
 pub fn respond_http(route: &HttpRoute, body: &[u8], today: &str) -> Reply {
     match route {
-        HttpRoute::Health => Reply::json(200, &health_payload()),
-        HttpRoute::OpenApi => Reply::json(200, &openapi_spec()),
-        HttpRoute::Tools => Reply::json(200, &tools_manifest()),
-        HttpRoute::OpenAiTools => Reply::json(200, &openai_tools_manifest()),
+        HttpRoute::Health => Reply::new(200, Some(HEALTH_JSON.clone())),
+        HttpRoute::OpenApi => Reply::new(200, Some(OPENAPI_JSON.clone())),
+        HttpRoute::Tools => Reply::new(200, Some(TOOLS_JSON.clone())),
+        HttpRoute::OpenAiTools => Reply::new(200, Some(OPENAI_TOOLS_JSON.clone())),
         HttpRoute::ApiGet(tool) => call_api(tool, &json!({}), today),
         HttpRoute::ApiPost(tool) => {
             let arguments = if body.iter().all(u8::is_ascii_whitespace) {
@@ -598,5 +604,20 @@ mod tests {
             GIC_UNTIL,
         );
         assert_eq!(ok.status, 200);
+    }
+
+    #[test]
+    fn cached_static_responses_match_builders_byte_for_byte() {
+        let cases = [
+            (HttpRoute::Health, health_payload()),
+            (HttpRoute::OpenApi, openapi_spec()),
+            (HttpRoute::Tools, tools_manifest()),
+            (HttpRoute::OpenAiTools, openai_tools_manifest()),
+        ];
+        for (route, expected) in cases {
+            let reply = respond_http(&route, b"", "2026-12-07");
+            assert_eq!(reply.status, 200, "{route:?}");
+            assert_eq!(reply.body.as_deref(), Some(expected.to_string().as_str()));
+        }
     }
 }
