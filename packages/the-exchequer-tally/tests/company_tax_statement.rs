@@ -53,7 +53,7 @@ fn company_a(fy: i64, first: i64, balance: &str) -> Value {
         "carry_backs": [{"loss_year": fy, "earlier_year": first, "amount": "405000"},
                         {"loss_year": fy, "earlier_year": first + 1, "amount": "495000"}],
         "earlier_years": [{"year": first, "income_tax_liability": "120000", "net_exempt_income": "5000", "liability_previously_used": "0"},
-                          {"year": first + 1, "income_tax_liability": "210000", "liability_previously_used": "0"}]});
+                          {"year": first + 1, "income_tax_liability": "210000", "net_exempt_income": "0", "liability_previously_used": "0"}]});
     v
 }
 
@@ -105,7 +105,7 @@ fn ato_ghi_example() {
     v["loss_carry_back"] = json!({"franking_account_balance": "25000", "conditions": conditions(&TEMPORARY),
         "loss_years": [loss_year(2020, "100000", "60000000")],
         "carry_backs": [{"loss_year": 2020, "earlier_year": 2019, "amount": "100000"}],
-        "earlier_years": [{"year": 2019, "income_tax_liability": "40000", "liability_previously_used": "0"}]});
+        "earlier_years": [{"year": 2019, "income_tax_liability": "40000", "net_exempt_income": "0", "liability_previously_used": "0"}]});
     let r = ok(&v);
     assert_eq!(
         r["loss_carry_back"]["components"][0]["losses"][0]["step_3"],
@@ -274,7 +274,7 @@ fn loss_year_2019_20_rate_is_27_5_percent() {
     v["loss_carry_back"] = json!({"franking_account_balance": "100000", "conditions": conditions(&TEMPORARY),
         "loss_years": [loss_year(2020, "10000", "1000000")],
         "carry_backs": [{"loss_year": 2020, "earlier_year": 2019, "amount": "10000"}],
-        "earlier_years": [{"year": 2019, "income_tax_liability": "100000", "liability_previously_used": "0"}]});
+        "earlier_years": [{"year": 2019, "income_tax_liability": "100000", "net_exempt_income": "0", "liability_previously_used": "0"}]});
     let step = ok(&v)["loss_carry_back"]["components"][0]["losses"][0].clone();
     assert_eq!(
         (&step["loss_year_rate"], &step["step_3"]),
@@ -557,7 +557,7 @@ fn required_amounts_refuse_omitted_and_null() {
         "conditions": conditions(&TEMPORARY),
         "loss_years": [{"year": 2020, "aggregated_turnover": "60000000", "assessable_income": "50000", "passive_income": "0"}],
         "carry_backs": [{"loss_year": 2020, "earlier_year": 2019, "amount": "100000"}],
-        "earlier_years": [{"year": 2019, "income_tax_liability": "40000", "liability_previously_used": "0"}]
+        "earlier_years": [{"year": 2019, "income_tax_liability": "40000", "net_exempt_income": "0", "liability_previously_used": "0"}]
     });
     assert!(
         run(&lcb_missing)
@@ -580,10 +580,6 @@ fn optional_amounts_caveat_defaults_and_clear_on_explicit_nil() {
     let r = ok(&optional_omitted);
     let caveat = r["caveats"][0].as_str().expect("nil caveat");
     assert!(caveat.contains("net_exempt_income"), "{caveat}");
-    assert!(
-        caveat.contains("earlier_years[2020].net_exempt_income"),
-        "{caveat}"
-    );
     assert_eq!(
         caveat
             .matches("non_refundable_non_carry_forward_offsets")
@@ -639,4 +635,24 @@ fn carry_back_requires_carry_backs_array() {
     assert_eq!(ok(&empty)["loss_carry_back"]["offset"], "0.00");
     let without_lcb = company(2026, "1000000", "10000", "0");
     assert_eq!(ok(&without_lcb)["loss_carry_back"], Value::Null);
+}
+
+#[test]
+fn an_earlier_years_amounts_are_stated_even_when_nil() {
+    // Net exempt income left out could overstate the offset (s 160-10(2) step 2).
+    for key in [
+        "income_tax_liability",
+        "liability_previously_used",
+        "net_exempt_income",
+    ] {
+        let why = format!("earlier_years.{key} is required, even when nil");
+        let mut v = company_a(2021, 2019, "280000");
+        v["loss_carry_back"]["earlier_years"][0][key] = Value::Null;
+        refused(&v, &why);
+        v["loss_carry_back"]["earlier_years"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove(key);
+        refused(&v, &why);
+    }
 }
