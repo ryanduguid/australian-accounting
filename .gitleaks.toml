@@ -28,7 +28,9 @@ title = "australian-accounting"
 #   charity's legal name can carry another entity's ABN, such as a trustee's.
 # And the placeholder password in https://user:pass@..., a URL carrying
 # credentials that the adapter's no_network_by_default tests (and their
-# earlier version in history) expect it to reject.
+# earlier version in history) expect it to reject. And the SHA-256 fixture
+# digests in the golden-figure snapshot, where a fixture name such as
+# python-api.json reads as an API key's label.
 filter = '''
 (
   finding.rule_id in ["au-tax-file-number", "au-business-number", "au-bank-account", "au-medicare-number"]
@@ -50,6 +52,10 @@ filter = '''
   finding.rule_id == "generic-credential-uri"
   && matchesAny(attributes["path"] ?? "", [`^apps/lodgeit-calculator-adapter/tests/(?:no_network_by_default\.rs|test_no_network_by_default\.py)$`])
   && finding.secret == "pass"
+)
+|| (
+  finding.rule_id == "generic-api-key"
+  && matchesAny(attributes["path"] ?? "", [`^packages/australian-tax-calculators/tests/snapshots/golden_figures__fixture_digests\.snap$`])
 )
 '''
 
