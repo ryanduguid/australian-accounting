@@ -6,6 +6,7 @@ mod amalgamated;
 pub mod api;
 mod argtheme;
 pub mod cli;
+mod constituent_facts;
 mod constituents;
 #[expect(
     clippy::too_many_lines,

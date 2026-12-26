@@ -11,9 +11,8 @@ use serde_json::{Value, json};
 
 use crate::Failure;
 use crate::api::{failure, signal};
-use crate::constituents::{
-    Assessed, Reason, Repayments, Shared, assess, read_as_at, read_loans, reason, total,
-};
+use crate::constituent_facts::{Repayments, read_as_at, read_loans};
+use crate::constituents::{Assessed, Reason, Shared, assess, reason, total};
 use crate::decimal::{Calc, Decimal};
 use crate::money::{cents_str, d};
 use crate::myr::{GateSummary, MyrFacts, MyrResult, repayment_within};
@@ -275,6 +274,16 @@ fn year_open(myr: &MyrResult, year: YearOfIncome, as_at: Option<i64>) -> Calc<Re
     Ok(reason("PAYMENTS_TO_END_OF_YEAR_UNKNOWN", text))
 }
 
+fn repaid_by_end(year: YearOfIncome) -> Reason {
+    let text = format!(
+        "The repayments repay the loan by the end of {}. s 109E(1)(b) applies only where the \
+         amalgamated loan is not repaid at the end of the year, so no shortfall is reported \
+         although the repayments are less than the s 109E(6) amount.",
+        year.label()
+    );
+    reason("REFUSED_LOAN_REPAID_AT_END_OF_YEAR", text)
+}
+
 /// Review one amalgamated loan whose constituent loans are all established.
 fn review_group(
     mut group: Value,
@@ -313,14 +322,7 @@ fn review_group(
     if myr.verdict == "MYR_SHORT"
         && repaid_at_end(members, opening.as_ref(), made, year, table, over)?
     {
-        let text = format!(
-            "The repayments repay the loan by the end of {}. s 109E(1)(b) applies only where the \
-             amalgamated loan is not repaid at the end of the year, so no shortfall is reported \
-             although the repayments are less than the s 109E(6) amount.",
-            year.label()
-        );
-        let why = reason("REFUSED_LOAN_REPAID_AT_END_OF_YEAR", text);
-        return Ok(undecided(group, "REFUSED", why));
+        return Ok(undecided(group, "REFUSED", repaid_by_end(year)));
     }
     if myr.verdict == "MYR_SHORT" && as_at < Some(end) {
         return Ok(undecided(group, "UNKNOWN", year_open(&myr, year, as_at)?));
