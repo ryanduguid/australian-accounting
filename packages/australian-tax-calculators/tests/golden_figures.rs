@@ -4,21 +4,21 @@
 
 //! Golden-figure gate: a change to any file under `tests/data/`, and so to any
 //! expected figure kept there, fails until the same change updates that file's
-//! digest in `tests/snapshots/golden_figures__fixture_digests.snap`, so every
-//! such change is declared by its exact path. Figures written inline in the test
-//! targets are not covered. Accept a reviewed change with `cargo insta review`
-//! or `INSTA_UPDATE=always cargo test --test golden_figures`.
+//! digest in `tests/golden_figures.snap`, so every such change is declared by
+//! its exact path. Figures written inline in the test targets are not covered.
+//! Accept a reviewed change with `cargo test --test golden_figures -- --ignored`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
 use sha2::{Digest, Sha256};
 
-#[test]
-fn fixture_digests_match_snapshot() {
+const SNAPSHOT: &str = "tests/golden_figures.snap";
+
+fn current_digests() -> BTreeMap<String, String> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
-    let digests: BTreeMap<String, String> = fs::read_dir(dir)
+    fs::read_dir(dir)
         .expect("read tests/data")
         .map(|entry| {
             let path = entry.expect("tests/data entry").path();
@@ -31,11 +31,42 @@ fn fixture_digests_match_snapshot() {
             let hex = digest.iter().map(|byte| format!("{byte:02x}")).collect();
             (name, hex)
         })
-        .collect();
-    let table = digests
+        .collect()
+}
+
+fn digest_lines() -> Vec<String> {
+    current_digests()
         .into_iter()
         .map(|(name, hex)| format!("{hex}  {name}"))
-        .collect::<Vec<_>>()
-        .join("\n");
-    insta::assert_snapshot!("fixture_digests", table);
+        .collect()
+}
+
+#[test]
+fn fixture_digests_match_snapshot() {
+    let snap = Path::new(env!("CARGO_MANIFEST_DIR")).join(SNAPSHOT);
+    let expected: BTreeSet<String> = fs::read_to_string(&snap)
+        .expect("read golden_figures.snap")
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .map(str::to_owned)
+        .collect();
+    let actual: BTreeSet<String> = digest_lines().into_iter().collect();
+    let stale = expected.difference(&actual).map(|l| format!("- {l}"));
+    let added = actual.difference(&expected).map(|l| format!("+ {l}"));
+    let drift: Vec<String> = stale.chain(added).collect();
+    assert!(
+        drift.is_empty(),
+        "fixture digests differ from {SNAPSHOT}; update it with \
+         `cargo test --test golden_figures -- --ignored`:\n{}",
+        drift.join("\n")
+    );
+}
+
+#[test]
+#[ignore = "writes tests/golden_figures.snap"]
+fn write_the_golden_figures() {
+    let snap = Path::new(env!("CARGO_MANIFEST_DIR")).join(SNAPSHOT);
+    let text = digest_lines().join("\n") + "\n";
+    fs::write(&snap, text).expect("write golden_figures.snap");
 }
