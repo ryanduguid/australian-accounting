@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Verify every Anneal proof unit under verify/anneal/ and assert that every
+# Receipt v3 reports `status == "selected_unit_verified"` with zero taint.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ANNEAL_BIN="${CARGO_ANNEAL:-cargo-anneal}"
+TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/aa-anneal-run.XXXXXX")"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+if ! command -v "$ANNEAL_BIN" >/dev/null 2>&1; then
+    echo "error: $ANNEAL_BIN not found in PATH" >&2
+    exit 1
+fi
+
+# Every directory containing a request.json is verified automatically so a new
+# unit cannot be forgotten from the CI gate.
+shopt -s nullglob
+UNITS=()
+for req in "$SCRIPT_DIR"/*/request.json; do
+    UNITS+=("$(basename "$(dirname "$req")")")
+done
+shopt -u nullglob
+if [ "${#UNITS[@]}" -eq 0 ]; then
+    echo "error: no proof units (*/request.json) under $SCRIPT_DIR" >&2
+    exit 1
+fi
+
+# Allowed ExecSeal sandboxes in Receipt v3 (comma-separated). Both Linux
+# ExecSeal backends fail closed; unsandboxed ("none") is never accepted.
+ALLOWED_SANDBOXES="${ANNEAL_EXPECTED_SANDBOX:-linux_bwrap,linux_landlock_seccomp}"
+CACHE_ARGS=()
+if [ -n "${ANNEAL_OLEAN_CACHE_DIR:-}" ]; then
+    CACHE_ARGS=(--olean-cache-dir "$ANNEAL_OLEAN_CACHE_DIR")
+fi
+
+for unit in "${UNITS[@]}"; do
+    req="$SCRIPT_DIR/$unit/request.json"
+    receipt="$TMP_DIR/$unit-receipt.json"
+    echo "[anneal] verifying $unit ($req)"
+    "$ANNEAL_BIN" verify \
+        --request "$req" \
+        --receipt-out "$receipt" \
+        "${CACHE_ARGS[@]}"
+    python3 - "$unit" "$receipt" "$ALLOWED_SANDBOXES" <<'PY'
+import json
+import sys
+
+unit, path, allowed_raw = sys.argv[1], sys.argv[2], sys.argv[3]
+known_sandboxes = {"linux_bwrap", "linux_landlock_seccomp"}
+allowed = {s.strip() for s in allowed_raw.split(",") if s.strip()}
+if not allowed or not allowed.issubset(known_sandboxes):
+    sys.exit(f"FAIL: invalid allowed sandbox set {allowed_raw!r}")
+
+with open(path, encoding="utf-8") as handle:
+    receipt = json.load(handle)
+
+status = receipt.get("status")
+taint = receipt.get("taint_reasons")
+sandbox = receipt.get("elaboration_sandbox")
+spec_warnings = receipt.get("spec_warnings")
+audit = receipt.get("audit") or {}
+sorry = audit.get("sorryDeclarations")
+exact_type = audit.get("exactType")
+replay = audit.get("replay")
+kernels = audit.get("kernelsPassed") or []
+print(
+    f"[anneal] {unit}: status={status} sandbox={sandbox} taint={taint} "
+    f"kernels={kernels} replayed={audit.get('replayedDeclarations')}"
+)
+if status != "selected_unit_verified":
+    sys.exit(f"FAIL: {unit} status={status!r}, expected 'selected_unit_verified'")
+if taint != []:
+    sys.exit(f"FAIL: {unit} expected taint_reasons == [], got {taint!r}")
+if spec_warnings != []:
+    sys.exit(f"FAIL: {unit} expected spec_warnings == [], got {spec_warnings!r}")
+if sandbox not in allowed:
+    sys.exit(f"FAIL: {unit} elaboration_sandbox={sandbox!r}, expected one of {sorted(allowed)!r}")
+if sorry != [] or exact_type is not True or replay is not True or not kernels:
+    sys.exit(
+        f"FAIL: {unit} incomplete audit (sorry={sorry!r}, exactType={exact_type!r}, "
+        f"replay={replay!r}, kernelsPassed={kernels!r})"
+    )
+PY
+done
+
+echo "[anneal] all ${#UNITS[@]} units verified untainted."

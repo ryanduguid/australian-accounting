@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "compilation": {
+    "source_root": "../../../packages/solomons-sword/src",
+    "crate_root": "date.rs",
+    "crate_name": "solomons_sword_date",
+    "edition": "2024",
+    "source_files": ["date.rs"]
+  },
+  "scope": {
+    "kind": "selected_unit",
+    "roots": ["days_in_month"]
+  },
+  "proof": {
+    "source_root": ".",
+    "sources": [
+      { "module": "Spec", "path": "Spec.lean", "role": "specification" },
+      { "module": "Proof", "path": "Proof.lean", "role": "proof" }
+    ]
+  }
+}

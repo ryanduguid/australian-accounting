@@ -319,7 +319,7 @@ fn command_help_version_and_unknown_arguments_do_not_start_stdio() {
         } else {
             assert!(output.status.success());
             if argument == "--version" {
-                assert_eq!(text.trim(), "aus-accounting-mcp 1.0.1");
+                assert_eq!(text.trim(), "aus-accounting-mcp 1.0.2");
             } else {
                 assert!(
                     text.contains("AUS_ACCOUNTING_LIBRARY_ROOT")
