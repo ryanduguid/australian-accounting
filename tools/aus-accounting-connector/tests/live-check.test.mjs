@@ -20,7 +20,7 @@ test('the live check passes against the built Worker', async () => {
   assert.match(endpoint(), /^http:\/\/(127\.0\.0\.1|localhost):\d+\/mcp$/);
   const result = await check(endpoint(), 'aus-accounting-connector/v0.4.1');
   assert.equal(result.cases, 33);
-  assert.match(result.release, /^aus-accounting-connector\/v0\.4\.0; /);
+  assert.match(result.release, /^aus-accounting-connector\/v0\.4\.1; /);
 });
 
 test('the live check fails on another release name', async () => {
