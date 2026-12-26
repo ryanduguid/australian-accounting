@@ -68,7 +68,7 @@ uvx aus-accounting-mcp@1.0.0
 This selects the final PyPI release ([1.0.0](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v1.0.0)),
 a native executable for Windows, macOS and Linux on x86-64 and ARM64. It holds every
 tool, the 181 tax and super worksheets and their data, so it installs no other package and
-runs no Python code. For [1.0.1](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v1.0.1)
+runs no Python code. For [1.0.2](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v1.0.2)
 and later releases, use the Claude Desktop bundle or the installer below.
 
 **Moving from 0.17.2 or earlier.** A version in your client configuration keeps running
@@ -84,7 +84,7 @@ Remove them. The [release notes](https://github.com/ryanduguid/australian-accoun
 list what else changed. Version 1.0.0 is the last release on PyPI; later ones are on
 [GitHub Releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp&expanded=true).
 
-**Claude Desktop.** Download `aus-accounting-mcp-1.0.1.mcpb` from the
+**Claude Desktop.** Download `aus-accounting-mcp-1.0.2.mcpb` from the
 [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true)
 and open it with Claude Desktop. The bundle holds the executable for x86-64 Windows,
 x86-64 Linux and macOS on Intel or Apple silicon. It needs neither uv nor Python.
@@ -94,13 +94,13 @@ x86-64 Linux and macOS on Intel or Apple silicon. It needs neither uv nor Python
 [GitHub CLI](https://cli.github.com/), but no GitHub sign-in. On macOS and Linux:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting aus-accounting-mcp/v1.0.1 --modify-path
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting aus-accounting-mcp/v1.0.2 --modify-path
 ```
 
 In PowerShell on Windows:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting aus-accounting-mcp/v1.0.1 -ModifyPath
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting aus-accounting-mcp/v1.0.2 -ModifyPath
 ```
 
 Then set your MCP client's command to `aus-accounting-mcp`, with no arguments. Without
@@ -233,9 +233,10 @@ it exits 1 if a configured folder is broken.
 A corpus or rulings row is a point-in-time copy, not
 a live lookup, and an edited version of private advice cannot be relied on by anyone.
 Legislation results preserve a row's capture date and recorded successor date when
-available. From 0.8.0, `as_at` on the legislation search and read
-tools reports each title's status for a date: `captured` is not a finding that the text
-was the law then, and a date inside a window can still carry text amended without a new
+available. Search and read tools have reported the status for an `as_at` date
+since 0.8.0. Use 1.0.2 or later to search and read earlier compilations.
+Earlier releases could miss a compilation held in the folder. The `captured` status
+does not establish which law applied. An amendment can take effect before the next
 compilation. Rulings results expose a captured withdrawal notice; `UNKNOWN` means
 withdrawal status was not established, including in older runs. Notice presence
 does not decide its effect for an earlier period or establish today's status.
@@ -302,12 +303,12 @@ Release `aus-accounting-mcp==0.5.0` provides 14 worksheets through
 `australian-tax-calculators==0.2.0`, including Schedule 8 study-loan withholding,
 the bounded annual Medicare levy, LITO and Division 293. The preceding 0.4.0
 release provides 10 through calculators 0.1.8. From 0.10.0 the 14 run through the
-`australian-tax-calculators` 1.0.0 executable instead. Release 0.11.0 serves all 66 kinds in the 1.1.0 catalogue, 0.12.0 all 102 in the 1.2.0 catalogue, 0.13.0 all 148 in the 1.4.0 catalogue, and 0.14.0 to 0.14.2 all 179 in the 2.0.0 catalogue. Release 0.15.0 serves all 179 in the 2.1.1 catalogue. Release 0.15.1 serves the same 179 in the 2.1.3 catalogue, 0.16.0 all 181 in the 2.2.0 catalogue, and 0.17.0 all 181 in the 2.3.0 catalogue. Release 0.17.2 serves the same 181 through 2.3.2 or a later 2.3 patch, 1.0.0 links 2.3.6 and 1.0.1 links 2.3.7. See the
+`australian-tax-calculators` 1.0.0 executable instead. Release 0.11.0 serves all 66 kinds in the 1.1.0 catalogue, 0.12.0 all 102 in the 1.2.0 catalogue, 0.13.0 all 148 in the 1.4.0 catalogue, and 0.14.0 to 0.14.2 all 179 in the 2.0.0 catalogue. Release 0.15.0 serves all 179 in the 2.1.1 catalogue. Release 0.15.1 serves the same 179 in the 2.1.3 catalogue, 0.16.0 all 181 in the 2.2.0 catalogue, and 0.17.0 all 181 in the 2.3.0 catalogue. Release 0.17.2 serves the same 181 through 2.3.2 or a later 2.3 patch, 1.0.0 links 2.3.6 and both 1.0.1 and 1.0.2 link 2.3.7. See the
 [worksheet release verification](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/docs/worksheet-release.md) for the installed
 package checks.
 
 [Release notes](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/RELEASE_NOTES.md),
-[v1.0.1 release record](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v1.0.1),
+[v1.0.2 release record](https://github.com/ryanduguid/australian-accounting/releases/tag/aus-accounting-mcp/v1.0.2),
 [CITATION.cff](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/CITATION.cff).
 
 <sub>Not tax, legal or financial advice. Payday Super and Division 7A reviews are experimental and need human review before consequential accounting action; fixtures are not a lodgement. Ryan Duguid is not a registered tax agent or BAS agent. Support covers software issues reproduced with fabricated data: do not send taxpayer information or ask for advice, return preparation, tax-treatment confirmation or lodgement. See [DISCLAIMER.md](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/DISCLAIMER.md).</sub>
