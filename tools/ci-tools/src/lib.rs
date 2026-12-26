@@ -42,8 +42,10 @@
 //! select-package` selects an engine's gates (module [`package`]); both read
 //! the crates as module [`crates`] lists them. `ci-tools sync-rates` verifies
 //! or updates the MCP server's bundled rate copies (module [`sync_rates`]),
-//! and `ci-tools indexation-drift` checks statutory expiry horizons and live
-//! ABS SDMX periods (module [`indexation_drift`]).
+//! `ci-tools indexation-drift` checks statutory expiry horizons and live
+//! ABS SDMX periods (module [`indexation_drift`]) and `ci-tools portfolio-drift`
+//! checks canonical tax facts against sibling repositories (module
+//! [`portfolio_drift`]).
 
 pub mod wheel;
 
@@ -58,6 +60,8 @@ pub mod app_ci;
 pub mod indexation_drift;
 
 pub mod package;
+
+pub mod portfolio_drift;
 
 pub mod sync_rates;
 
@@ -243,7 +247,7 @@ fn rate_expiry(
 
 /// Exactly 4 digits, '-', 2 digits, '-', 2 digits, as a Python `date`
 /// (years 1 to 9999). chrono alone also takes `2030-3-1`, a leading space or a sign.
-fn date(text: &str) -> Result<NaiveDate, String> {
+pub(crate) fn date(text: &str) -> Result<NaiveDate, String> {
     let shaped = text.len() == 10
         && text.bytes().enumerate().all(|(i, b)| match i {
             4 | 7 => b == b'-',

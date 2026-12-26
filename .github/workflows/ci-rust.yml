@@ -62,19 +62,40 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Require split release job for extended candidate inputs
+        if: inputs.package != 'aus-accounting-mcp' && inputs.package != 'australian-tax-calculators' && (inputs.extra-binaries != '' || inputs.extra-examples != '' || inputs.candidate-files != '' || inputs.candidate-test != '')
+        env:
+          CRATE: ${{ inputs.package }}
+        run: |
+          echo "::error::$CRATE sets extended candidate inputs handled by the split release job."
+          exit 1
       - name: Install pinned toolchain
-        run: rustup toolchain install 1.99 --profile minimal --component rustfmt,clippy
+        run: rustup toolchain install
+      # Configure rust-lld before Swatinem/rust-cache so its key hashes the linker.
+      - name: Configure rust-lld linker
+        if: runner.os == 'Windows'
+        run: |
+          set -euo pipefail
+          lld_dir="$(cygpath -w "$(rustc --print sysroot | tr -d '\r')/lib/rustlib/x86_64-pc-windows-msvc/bin")"
+          if [[ -f "$lld_dir\\rust-lld.exe" ]]; then
+            echo "$lld_dir" >> "$GITHUB_PATH"
+            echo "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=rust-lld" >> "$GITHUB_ENV"
+            echo "Using rust-lld from $lld_dir"
+          else
+            echo "rust-lld not found; falling back to default MSVC linker."
+          fi
       # Only the Windows legs, the slowest, restore a dependency cache, which
-      # keeps 11 crates' entries within the repository's cache budget. Only main
-      # saves, so pull requests cannot replace the shared entries. shortcut: the
-      # key hashes the runner image's toolchains, so an image Rust update misses
-      # until the next main push saves.
+      # keeps 11 check entries plus 2 split release caches within the
+      # repository's cache budget. Only main saves, so pull requests cannot
+      # replace the shared entries. shortcut: the key hashes the runner image's
+      # toolchains, so an image Rust update misses until the next main push saves.
       - name: Restore the dependency build cache
         if: runner.os == 'Windows'
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: ${{ inputs.root }}/${{ inputs.package }}
           key: ${{ inputs.package }}
+          cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
@@ -84,8 +105,29 @@ jobs:
       # feature fixes the clock and reads harness variables, and the harness that
       # compares against Python is kept outside the repository.
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
+      - name: Install cargo-nextest
+        id: install-cargo-nextest
+        continue-on-error: true
+        if: runner.os == 'Linux' || (runner.os == 'Windows' && inputs.windows-coverage != 'true')
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-nextest@0.9.154
+          fallback: none
+      - name: Install cargo-nextest (retry)
+        if: steps.install-cargo-nextest.outcome == 'failure'
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-nextest@0.9.154
+          fallback: none
       - name: Run the tests
-        if: runner.os != 'Linux' && (runner.os != 'Windows' || inputs.windows-coverage != 'true')
+        if: runner.os == 'Windows' && inputs.windows-coverage != 'true'
+        run: cargo nextest run --locked --all-targets --no-fail-fast
+      # Only lodgment-calendar has a Rust doctest; macOS runs cargo test --locked for all crates.
+      - name: Run the doc tests (Windows)
+        if: runner.os == 'Windows' && inputs.windows-coverage != 'true' && inputs.package == 'lodgment-calendar'
+        run: cargo test --locked --doc
+      - name: Run the tests (macOS)
+        if: runner.os == 'macOS'
         run: cargo test --locked
       # A crate with [package.metadata.ci] windows-coverage also keeps a report
       # of its Windows run, which the caller's codecov-rust job uploads under the
@@ -149,7 +191,11 @@ jobs:
           REQUIRE_STRACE: "1"
         run: |
           floor="$(jq --exit-status --arg crate "$CRATE" '.[$crate]' "$GITHUB_WORKSPACE/.github/ci/rust_coverage_floors.json")"
-          cargo llvm-cov --locked --fail-under-lines "$floor"
+          cargo llvm-cov nextest --locked --all-targets --no-fail-fast --fail-under-lines "$floor"
+      # Only lodgment-calendar has a Rust doctest; macOS runs cargo test --locked for all crates.
+      - name: Run the doc tests (Linux)
+        if: runner.os == 'Linux' && inputs.package == 'lodgment-calendar'
+        run: cargo test --locked --doc
       # The caller's codecov-rust job uploads this crate's report of the run above
       # under the crate's own flag; report runs no tests.
       - name: Write the coverage report for the Codecov upload
@@ -163,6 +209,130 @@ jobs:
           path: ${{ inputs.root }}/${{ inputs.package }}/lcov.info
           if-no-files-found: error
           retention-days: 1
+      # Verify the crate's declared Cargo.toml rust-version floor explicitly,
+      # since rust-toolchain.toml pins a newer patch toolchain for regular CI.
+      - name: Check minimum supported Rust version
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          msrv="$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[0].rust_version')"
+          rustup toolchain install "$msrv" --profile minimal
+          cargo "+$msrv" check --locked --all-targets --all-features --target-dir "$RUNNER_TEMP/msrv-target"
+          rm -rf "$RUNNER_TEMP/msrv-target"
+      # Heavy crates (aus-accounting-mcp, australian-tax-calculators) run release
+      # build, packaging and native-candidate verification in the parallel release
+      # job below so they do not wait behind clippy, nextest and llvm-cov.
+      - name: Build the release executable
+        if: inputs.package != 'aus-accounting-mcp' && inputs.package != 'australian-tax-calculators'
+        env:
+          CARGO_PROFILE_RELEASE_LTO: ${{ github.event_name == 'pull_request' && 'false' || 'true' }}
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: ${{ github.event_name == 'pull_request' && '16' || '1' }}
+        run: cargo build --locked --release
+      - name: Smoke the native command
+        if: inputs.package != 'aus-accounting-mcp' && inputs.package != 'australian-tax-calculators'
+        env:
+          BINARY: ${{ inputs.binary || inputs.package }}
+          SMOKE: ${{ inputs.smoke }}
+        run: |
+          # SMOKE holds the arguments, so it is split on purpose.
+          # shellcheck disable=SC2086
+          ./target/release/"$BINARY" $SMOKE
+      # The archive layout the cargo-binstall metadata in Cargo.toml names. CI
+      # keeps it as a short-lived artefact only; nothing here publishes it.
+      - name: Package the native command
+        id: archive
+        if: inputs.package != 'aus-accounting-mcp' && inputs.package != 'australian-tax-calculators'
+        env:
+          BINARY: ${{ inputs.binary || inputs.package }}
+          CRATE: ${{ inputs.package }}
+        run: |
+          set -euo pipefail
+          version="$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[0].version')"
+          target="$(rustc -vV | sed -n 's/^host: //p')"
+          base="$CRATE-$version-$target"
+          mkdir -p "dist/$base"
+          suffix=""
+          if [[ "$RUNNER_OS" == Windows ]]; then suffix=".exe"; fi
+          cp "target/release/$BINARY$suffix" "dist/$base/"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            (cd dist && 7z a -tzip "$base.zip" "$base" >/dev/null)
+            archive="$base.zip"
+          else
+            tar -C dist -czf "dist/$base.tgz" "$base"
+            archive="$base.tgz"
+          fi
+          echo "path=$archive" >> "$GITHUB_OUTPUT"
+      - name: Check the browser engine against the native command
+        if: runner.os == 'Linux' && (inputs.package == 'div7a-loan-review' || inputs.package == 'payday-super-checker')
+        env:
+          ENGINE: ${{ inputs.package }}
+          BINARY: ${{ inputs.binary || inputs.package }}
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo fmt --manifest-path wasm/Cargo.toml --check
+          cargo clippy --manifest-path wasm/Cargo.toml --locked --all-targets -- -D warnings
+          cargo test --manifest-path wasm/Cargo.toml --locked
+          cargo clippy --manifest-path wasm/Cargo.toml --locked --target wasm32-unknown-unknown --lib -- -D warnings
+          cargo build --manifest-path wasm/Cargo.toml --locked --release --target wasm32-unknown-unknown
+          node ../../.github/ci/check_engine_wasm.mjs "$ENGINE" "target/release/$BINARY"
+      - name: Check the library compiles for WebAssembly
+        if: runner.os == 'Linux' && inputs.package == 'australian-tax-calculators'
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo check --locked --lib --target wasm32-unknown-unknown
+      - name: Keep native candidate
+        if: inputs.package != 'aus-accounting-mcp' && inputs.package != 'australian-tax-calculators'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.package }}-${{ matrix.os }}
+          if-no-files-found: error
+          path: ${{ inputs.root }}/${{ inputs.package }}/dist/${{ steps.archive.outputs.path }}
+          retention-days: 7
+
+  release:
+    name: release (${{ matrix.os }})
+    if: (inputs.package == 'aus-accounting-mcp' || inputs.package == 'australian-tax-calculators')
+    strategy:
+      fail-fast: false
+      matrix:
+        # A pull request leaves macOS to main's push run. ci-tools orphan-tests
+        # reads only this exact expression.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.root }}/${{ inputs.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned toolchain
+        run: rustup toolchain install
+      # Configure rust-lld before Swatinem/rust-cache so its key hashes the linker.
+      - name: Configure rust-lld linker
+        if: runner.os == 'Windows'
+        run: |
+          set -euo pipefail
+          lld_dir="$(cygpath -w "$(rustc --print sysroot | tr -d '\r')/lib/rustlib/x86_64-pc-windows-msvc/bin")"
+          if [[ -f "$lld_dir\\rust-lld.exe" ]]; then
+            echo "$lld_dir" >> "$GITHUB_PATH"
+            echo "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=rust-lld" >> "$GITHUB_ENV"
+            echo "Using rust-lld from $lld_dir"
+          else
+            echo "rust-lld not found; falling back to default MSVC linker."
+          fi
+      # Main saves LTO=true release deps; PRs override LTO=false, so skip the
+      # cache download on PRs where Cargo would recompile every release dep anyway.
+      - name: Restore the release build cache
+        if: runner.os == 'Windows' && github.event_name != 'pull_request'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: ${{ inputs.root }}/${{ inputs.package }}
+          key: ${{ inputs.package }}-release
+          cache-bin: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build the release executable
         env:
           CARGO_PROFILE_RELEASE_LTO: ${{ github.event_name == 'pull_request' && 'false' || 'true' }}
@@ -259,24 +429,6 @@ jobs:
           fi
           echo "path=$archive" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
-      - name: Check the browser engine against the native command
-        if: runner.os == 'Linux' && (inputs.package == 'div7a-loan-review' || inputs.package == 'payday-super-checker')
-        env:
-          ENGINE: ${{ inputs.package }}
-          BINARY: ${{ inputs.binary || inputs.package }}
-        run: |
-          rustup target add wasm32-unknown-unknown
-          cargo fmt --manifest-path wasm/Cargo.toml --check
-          cargo clippy --manifest-path wasm/Cargo.toml --locked --all-targets -- -D warnings
-          cargo test --manifest-path wasm/Cargo.toml --locked
-          cargo clippy --manifest-path wasm/Cargo.toml --locked --target wasm32-unknown-unknown --lib -- -D warnings
-          cargo build --manifest-path wasm/Cargo.toml --locked --release --target wasm32-unknown-unknown
-          node ../../.github/ci/check_engine_wasm.mjs "$ENGINE" "target/release/$BINARY"
-      - name: Check the library compiles for WebAssembly
-        if: runner.os == 'Linux' && inputs.package == 'australian-tax-calculators'
-        run: |
-          rustup target add wasm32-unknown-unknown
-          cargo check --locked --lib --target wasm32-unknown-unknown
       - name: Extract the native candidate
         if: inputs.candidate-test != ''
         env:
@@ -304,7 +456,10 @@ jobs:
           echo "NATIVE_CANDIDATE_COMMIT=$GITHUB_SHA" >> "$GITHUB_ENV"
       - name: Verify the extracted native candidate
         if: inputs.candidate-test == 'native_candidate'
-        run: cargo test --locked --test native_candidate -- --ignored --nocapture
+        env:
+          CARGO_PROFILE_RELEASE_LTO: ${{ github.event_name == 'pull_request' && 'false' || 'true' }}
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: ${{ github.event_name == 'pull_request' && '16' || '1' }}
+        run: cargo test --locked --release --test native_candidate -- --ignored --nocapture
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: inputs.package == 'aus-accounting-mcp'
         with:

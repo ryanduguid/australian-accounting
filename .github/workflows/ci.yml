@@ -232,7 +232,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Install pinned toolchain
-        run: rustup toolchain install 1.99 --profile minimal
+        working-directory: apps/au-accounting
+        run: rustup toolchain install
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: "${{ needs.crates.outputs.parity }}-${{ matrix.os }}"
@@ -341,8 +342,9 @@ jobs:
           echo "$GITHUB_WORKSPACE/packages/australian-tax-calculators/target/debug" >> "$GITHUB_PATH"
       # The same branch-coverage gate ci-package.yml runs for the engines, through
       # the pytest-cov the application already pins in its dev extra.
+      # Share individual cases so one worker does not inherit every worksheet input check.
       - name: run tests with branch coverage
-        run: uv run --locked --extra dev pytest -q --cov=. --cov-branch --cov-report=term-missing  # NOSONAR: unprivileged job; uv installs the hash-locked set
+        run: uv run --locked --extra dev pytest -q --numprocesses=auto --dist=worksteal --cov=. --cov-branch --cov-report=term-missing  # NOSONAR: unprivileged job; uv installs the hash-locked set
         working-directory: apps/aus-accounting-mcp
         env:
           UV_PYTHON: ${{ matrix.python }}
@@ -480,8 +482,9 @@ jobs:
           fail_ci_if_error: true
           flags: ${{ (matrix.package == 'aus-accounting-mcp' || matrix.package == 'lodgment-calendar') && format('{0}-rust', matrix.package) || matrix.package }}
 
-  # The tool crates outside the crate matrix. Their own workflows gate their
-  # tests; this job only measures them, on every run, for the uploads below.
+  # The tool crates outside the crate matrix and the hosted connector's live
+  # check script. Their own workflows gate their tests; this job only measures
+  # them, on every run, for the uploads below and SonarCloud coverage import.
   # fixture-screen is test-only (an empty src/lib.rs), so it has no lines to measure.
   # One step per crate: the orphan test check reads only literal directories.
   tool-coverage:
@@ -533,6 +536,17 @@ jobs:
           path: tools/glama-badge-worker/lcov.info
           if-no-files-found: error
           retention-days: 1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.11.1
+      - name: Measure live-check.mjs coverage with a 100% line floor
+        run: node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=tools/aus-accounting-connector/lcov.info --test-coverage-include=tools/aus-accounting-connector/live-check.mjs --test-coverage-lines=100 tools/aus-accounting-connector/tests/live-check-unit.test.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-codecov-tool-aus-accounting-connector-live-check
+          path: tools/aus-accounting-connector/lcov.info
+          if-no-files-found: error
+          retention-days: 1
 
   codecov-tools:
     name: upload ${{ matrix.tool }} coverage to Codecov
@@ -565,7 +579,9 @@ jobs:
           flags: ${{ matrix.tool }}
 
   # codecov.yml sets manual_trigger, so Codecov posts its statuses only when
-  # told, here, once every upload of this run has finished or been skipped.
+  # told, here, once every upload of this run and every sibling uploading
+  # workflow for the same commit and event have finished.
+  # Re-running a sibling workflow after this job finishes also needs this job re-run.
   codecov-notify:
     name: send Codecov statuses after the uploads
     needs: [packages, codecov, codecov-rust, codecov-tools]
@@ -573,14 +589,67 @@ jobs:
       !cancelled()
       && (github.event_name == 'push' || github.event_name == 'pull_request')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     permissions:
+      actions: read
       contents: read
       id-token: write # Authenticate with OIDC; no stored token.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Wait for sibling uploading workflows to complete
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          # GitHub records pull_request workflow runs under the PR head SHA, not the merge commit github.sha.
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          deadline=$((SECONDS + 3300))
+          api_failures=0
+          while true; do
+            if ! runs="$(gh api --paginate --slurp \
+              "repos/${REPO}/actions/runs?head_sha=${HEAD_SHA}&event=${EVENT}&per_page=100")" \
+              || ! pending="$(jq -r --arg event "$EVENT" '
+                [.[].workflow_runs[]] as $runs
+                | [
+                    {path: ".github/workflows/boundaries.yml", required: true},
+                    {path: ".github/workflows/ci-lodgeit-adapter.yml", required: true},
+                    {path: ".github/workflows/calculators-npm.yml", required: ($event == "pull_request")}
+                  ][]
+                | .path as $p
+                | ([$runs[] | select(.path == $p)]) as $found
+                | if ($found | length) == 0 then
+                    if .required then "\($p) (not started)" else empty end
+                  elif ([$found[] | select(.status != "completed")] | length) > 0 then
+                    "\($p) (running)"
+                  else
+                    empty
+                  end
+              ' <<<"$runs")"; then
+              api_failures=$((api_failures + 1))
+              if [ "$api_failures" -ge 5 ] || [ "$SECONDS" -ge "$deadline" ]; then
+                echo "Failed to query workflow runs for ${HEAD_SHA} (${EVENT})." >&2
+                exit 1
+              fi
+              sleep 30
+              continue
+            fi
+            api_failures=0
+            if [ -z "$pending" ]; then
+              echo "All sibling uploading workflows for ${HEAD_SHA} (${EVENT}) have completed."
+              break
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "Timed out waiting for sibling uploading workflows:" >&2
+              echo "$pending" >&2
+              exit 1
+            fi
+            echo "Waiting for: $(paste -sd ' ' - <<<"$pending")"
+            sleep 30
+          done
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           use_oidc: true

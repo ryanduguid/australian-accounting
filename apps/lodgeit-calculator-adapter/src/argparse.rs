@@ -232,23 +232,6 @@ pub enum Exit {
     Error(String),
 }
 
-impl Exit {
-    /// Write the output and return the exit status.
-    pub fn report(self) -> i32 {
-        use std::io::Write;
-        match self {
-            Exit::Help(text) => {
-                let _ = std::io::stdout().write_all(text.as_bytes());
-                0
-            }
-            Exit::Error(text) => {
-                let _ = std::io::stderr().write_all(text.as_bytes());
-                2
-            }
-        }
-    }
-}
-
 // ---------------------------------------------------------------- formatting
 
 /// argparse's formatter width: `shutil.get_terminal_size().columns` minus 2.

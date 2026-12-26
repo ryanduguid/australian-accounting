@@ -75,7 +75,7 @@ fn ci_rust_packages_the_binstall_archive_layout() {
         r#"7z a -tzip "$base.zip" "$base""#,
         r#"tar -C dist -czf "dist/$base.tgz" "$base""#,
     ] {
-        assert!(text.contains(line), "{line}");
+        assert_eq!(text.matches(line).count(), 2, "{line}");
     }
 }
 
@@ -92,7 +92,7 @@ fn cargo_ci_security_and_publisher_boundary() {
         "cargo test --locked",
         "cargo build --locked --release",
         "cargo audit",
-        "cargo llvm-cov --locked --fail-under-lines",
+        "cargo llvm-cov nextest --locked --all-targets --no-fail-fast --fail-under-lines",
     ] {
         assert!(text.contains(gate), "{gate}");
     }
@@ -186,7 +186,10 @@ fn pull_requests_leave_the_slow_systems_to_main() {
             .lines()
             .filter_map(|line| line.strip_prefix("        os: "))
             .collect();
-        assert_eq!(axes, [list], "{file}");
+        assert!(
+            !axes.is_empty() && axes.iter().all(|axis| *axis == list),
+            "{file}: {axes:?}"
+        );
     }
 }
 
@@ -356,4 +359,51 @@ fn only_workflows_main_runs_choose_systems_by_event() {
     }
     files.sort();
     assert_eq!(files, ["ci-rust.yml", "ci.yml"]);
+}
+
+#[test]
+fn toolchain_pinned_workflows_read_rust_toolchain_toml_and_check_msrv() {
+    // Directories with a rust-toolchain.toml must install from that file rather
+    // than a hardcoded channel pin, and ci-rust.yml must check each crate's
+    // declared rust-version explicitly.
+    let hardcoded = Regex::new(r"rustup toolchain install \d").unwrap();
+    for file in ["ci-rust.yml", "boundaries.yml", "rate-expiry.yml"] {
+        let text = workflow(file);
+        assert!(
+            !hardcoded.is_match(&text),
+            "{file}: hardcodes a toolchain channel instead of reading rust-toolchain.toml"
+        );
+    }
+    let ci_rust = workflow("ci-rust.yml");
+    assert_eq!(
+        ci_rust.matches("run: rustup toolchain install\n").count(),
+        2
+    );
+    assert!(ci_rust.contains(
+        r#"cargo "+$msrv" check --locked --all-targets --all-features --target-dir "$RUNNER_TEMP/msrv-target""#
+    ));
+    let boundaries = workflow("boundaries.yml");
+    assert_eq!(boundaries.matches("rustup toolchain install\n").count(), 2);
+    assert!(boundaries.contains("rustup component add llvm-tools\n"));
+    let rate_expiry = workflow("rate-expiry.yml");
+    assert!(
+        rate_expiry
+            .contains("(cd packages/australian-tax-calculators && rustup toolchain install)")
+    );
+    assert!(rate_expiry.contains("(cd tools/ci-tools && rustup toolchain install)"));
+    let ci = workflow("ci.yml");
+    let (_, after_parity) = ci
+        .split_once("\n  umbrella-parity:\n")
+        .expect("umbrella-parity job");
+    let parity: String = after_parity
+        .lines()
+        .take_while(|line| line.is_empty() || line.starts_with("   "))
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(!hardcoded.is_match(&parity));
+    assert!(
+        parity.contains(
+            "working-directory: apps/au-accounting\n        run: rustup toolchain install"
+        )
+    );
 }

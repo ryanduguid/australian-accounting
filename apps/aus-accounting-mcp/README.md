@@ -15,8 +15,9 @@ network calls. Your AI assistant's provider still receives the inputs and
 results of each tool call. For web clients that only accept remote servers (such as
 Claude.ai and ChatGPT connectors), use `https://duguid.com.au/mcp` over Streamable
 HTTP without an API key. The [hosted connector](https://github.com/ryanduguid/australian-accounting/blob/main/tools/aus-accounting-connector/README.md#deployment-status)
-serves 8 tools. Release `aus-accounting-connector/v0.3.0` refuses tool calls from
-31 March 2027 UTC (`serve_until=2027-03-31`). With the hosted connector, use only public
+serves 8 tools. Release `aus-accounting-connector/v0.4.0` refuses tool calls from
+30 June 2027 UTC (`serve_until=2027-06-30`) and `calc_payday_super_deadline` from
+31 March 2027 UTC. With the hosted connector, use only public
 or fictional data. Never send client records or identifying numbers. The
 [privacy page](https://duguid.com.au/privacy/) says what it processes.
 

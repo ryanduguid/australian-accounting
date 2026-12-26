@@ -304,6 +304,36 @@ fn environment_and_pytest_options() {
         )],
         "'--ignore=tests/test_covered.py' is outside",
     );
+    for option in [
+        "--numprocesses=auto",
+        "--numprocesses=logical",
+        "--numprocesses=4",
+        "--dist=loadscope",
+    ] {
+        let files = with(&[(
+            CI,
+            swap(CALLER, PYTEST, &format!("pytest -q {option} --cov=app")),
+        )]);
+        assert!(check(&files, &[]).is_ok(), "{option}");
+    }
+    rejects_step(
+        "zero xdist workers",
+        PYTEST,
+        "pytest -q --numprocesses=0 --cov=app",
+        "'--numprocesses=0' is outside",
+    );
+    rejects_step(
+        "invalid xdist worker spec",
+        PYTEST,
+        "pytest -q --numprocesses=bad --cov=app",
+        "'--numprocesses=bad' is outside",
+    );
+    rejects_step(
+        "invalid xdist dist mode",
+        PYTEST,
+        "pytest -q --dist=bad --cov=app",
+        "'--dist=bad' is outside",
+    );
 }
 
 #[test]

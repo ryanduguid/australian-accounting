@@ -36,9 +36,11 @@
 //!
 //! - cargo [+TOOLCHAIN] test with --locked, --release, --features F and
 //!   --manifest-path P: that crate, or P's. With --test T -- --ignored
-//!   --nocapture it runs part of the crate: nothing.
-//! - cargo [+TOOLCHAIN] llvm-cov with --locked and --fail-under-lines N: that
-//!   crate.
+//!   --nocapture or --doc it runs part of the crate: nothing.
+//! - cargo [+TOOLCHAIN] nextest run with --locked, --all-targets, --no-fail-fast,
+//!   --features F and --manifest-path P: that crate, or P's.
+//! - cargo [+TOOLCHAIN] llvm-cov [nextest] with --locked, --all-targets,
+//!   --no-fail-fast and --fail-under-lines N: that crate.
 //! - cargo [+TOOLCHAIN] fuzz run [--target T] TARGET [CORPUS] [-- -flag=N ...]:
 //!   the crate in fuzz/.
 //! - uv run [--locked] [--extra or --group G] pytest OPTIONS: the files under the
@@ -49,12 +51,12 @@
 //!   beside it, and the table sets only addopts, python_files, pythonpath and
 //!   testpaths. Its options, addopts and PYTEST_ADDOPTS (literal, or
 //!   ${{ TERMS && 'OPTIONS' || '' }} as ci.yml has it) are -q, --cov[=M],
-//!   --cov-branch and --cov-report=R; it takes no paths.
+//!   --cov-branch, --cov-report=R, --numprocesses=N and --dist=D; it takes no paths.
 //! - python -m unittest [-v] FILE.py ...: those files.
 //! - npm test or npm run NAME: that package.json script, which is one command
 //!   in this list, as npm's shell carries on after a failing command; the
 //!   package has no preNAME or postNAME script.
-//! - node --test [--test-concurrency=N] FILE.test.js ...: those files.
+//! - node --test [--test-concurrency=N] [coverage options] FILE.test.js ...: those files.
 //! - cargo build, clippy or fmt, cargo llvm-cov report (which reads the last run),
 //!   rustup target add or node SCRIPT.mjs: nothing.
 //!
@@ -158,7 +160,7 @@ const HOSTED: [(&str, &str); 3] = [
     ("macos-latest", "macOS"),
 ];
 /// The environment main's test steps have; another variable could change what a runner runs.
-pub const ENVIRONMENT: [&str; 17] = [
+pub const ENVIRONMENT: [&str; 19] = [
     "ACTIONLINT_SHA256",
     "ACTIONLINT_VERSION",
     "AU_ACCOUNTING_PARITY_BIN",
@@ -167,6 +169,8 @@ pub const ENVIRONMENT: [&str; 17] = [
     "BINARY",
     "CALCULATORS_CLI",
     "CARGO_BUILD_JOBS",
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS",
+    "CARGO_PROFILE_RELEASE_LTO",
     "CRATE",
     "ENGINE",
     "PYTEST_ADDOPTS",

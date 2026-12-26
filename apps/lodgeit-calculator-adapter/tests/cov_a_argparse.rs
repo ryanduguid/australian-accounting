@@ -350,12 +350,6 @@ fn namespace_getters_answer_none_or_empty_for_a_missing_or_other_value() {
 }
 
 #[test]
-fn exit_report_returns_zero_for_help_and_two_for_an_error() {
-    assert_eq!(Exit::Help(String::new()).report(), 0);
-    assert_eq!(Exit::Error(String::new()).report(), 2);
-}
-
-#[test]
 fn help_lays_out_metavars_required_options_and_blank_help() {
     setup();
     let p = Parser::new("prog")

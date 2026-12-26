@@ -127,7 +127,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install pinned toolchain
-        run: rustup toolchain install 1.99 --profile minimal --component rustfmt,clippy
+        run: rustup toolchain install
       - name: Restore the fixture-screen build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -154,7 +154,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Install pinned toolchain
-        run: rustup toolchain install 1.99 --profile minimal --component rustfmt,clippy,llvm-tools
+        run: |
+          rustup toolchain install
+          rustup component add llvm-tools
       - name: Restore the ci-tools coverage build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -211,32 +213,10 @@ jobs:
           fail_ci_if_error: true
           flags: ci-tools
 
-  # codecov.yml sets manual_trigger: after this workflow's upload, tell Codecov
-  # to post its statuses again with the ci-tools report included. Runs only
-  # when the upload ran, so a run that uploads nothing never pre-empts ci.yml.
-  codecov-notify:
-    name: send Codecov statuses after the ci-tools upload
-    needs: ci-tools-codecov
-    if: >-
-      !cancelled() && needs.ci-tools-codecov.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      id-token: write # Authenticate with OIDC; no stored token.
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          use_oidc: true
-          run_command: send-notifications
-          fail_ci_if_error: true
-
   # The rates dataset's validator is a Rust crate now, checked by the
-  # au-tax-rates-data job in ci.yml.
-# removed-jobs: rates-dataset
+  # au-tax-rates-data job in ci.yml. ci.yml owns codecov-notify so Codecov
+  # posts once after every uploading workflow finishes.
+# removed-jobs: rates-dataset, codecov-notify
 
   boundaries-gates:
     # The one context branch protection requires from this workflow. It fails
@@ -268,4 +248,4 @@ jobs:
             "https://github.com/ryanduguid/release-policy/releases/download/v${POLICY_VERSION}/release-policy-${POLICY_VERSION}-x86_64-unknown-linux-musl.tar.gz"
           printf '%s  %s\n' "$POLICY_SHA256" "$archive" | sha256sum --check
           tar -xzf "$archive" -C "$RUNNER_TEMP" release-policy
-          "$RUNNER_TEMP/release-policy" check-gates .github/workflows/boundaries.yml boundaries-gates --exempt ci-tools-codecov codecov-notify
+          "$RUNNER_TEMP/release-policy" check-gates .github/workflows/boundaries.yml boundaries-gates --exempt ci-tools-codecov

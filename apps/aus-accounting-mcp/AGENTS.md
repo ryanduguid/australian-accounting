@@ -28,7 +28,7 @@ run the `australian-tax-calculators` executable: build it with `cargo build
 folder on `PATH`, as CI does, or give its absolute path in `AUS_TAX_CALCULATORS_BIN`:
 
 ```bash
-uv run --locked --extra dev pytest -q --cov=. --cov-branch --cov-report=term-missing
+uv run --locked --extra dev pytest -q --numprocesses=auto --dist=worksteal --cov=. --cov-branch --cov-report=term-missing
 bash ../../.github/ci/audit_locks.sh .
 uv run --locked --extra dev ruff check aus_accounting_mcp tests
 uv run --locked --extra dev pyright aus_accounting_mcp

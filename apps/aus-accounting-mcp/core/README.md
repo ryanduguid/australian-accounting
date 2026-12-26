@@ -15,7 +15,7 @@ them. It also refuses strings and booleans. See the [worksheet migration
 notes](../NATIVE.md#moving-to-calculators-213) for group payroll inputs.
 
 `calculate_tax_worksheet` serves 159 of the 181 worksheet kinds of the released
-australian-tax-calculators 2.3.6, pinned in
+australian-tax-calculators 2.3.7, pinned in
 [`data/released-worksheets.txt`](data/released-worksheets.txt): 14 with typed
 facts, and the rest through `WorksheetFacts`, which takes the inputs the kind's
 catalogue entry lists, as the local server does. `build.rs` works out each
@@ -46,8 +46,8 @@ parameters: `validate` is split across `validation.rs` and
 
 `div7a-loan-review` and `payday-super-checker` are linked by path, so their
 results follow `packages/` at this commit. `australian-tax-calculators` is
-linked at its release tag, `australian-tax-calculators/v2.3.6`, so worksheet
-results are the released 2.3.6 code whatever `packages/australian-tax-calculators`
+linked at its release tag, `australian-tax-calculators/v2.3.7`, so worksheet
+results are the released 2.3.7 code whatever `packages/australian-tax-calculators`
 holds on `main`; a test fails if the list and the linked version disagree.
 
 One change from the draft: `review_div7a_loan` refuses a remaining term that

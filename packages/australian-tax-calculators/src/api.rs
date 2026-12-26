@@ -182,6 +182,21 @@ const PENSION_ARGS: &[(&str, Kind)] = &[
     ("scope_confirmed", Raw),
 ];
 
+/// The inputs of `cgt-parcels` and `cgt-crypto`.
+#[cfg(feature = "full")]
+const CGT_PARCELS_ARGS: &[(&str, Kind)] = &[
+    ("entity", Raw),
+    ("identification", Raw),
+    ("parcels", Json),
+    ("disposals", Json),
+    ("other_discount_capital_gains", Dec),
+    ("other_capital_gains", Dec),
+    ("other_capital_losses", Dec),
+    ("prior_net_capital_losses", Dec),
+    ("year", Raw),
+    ("scope_confirmed", Raw),
+];
+
 #[cfg(feature = "full")]
 const COMMAND_ARGS: &[(&str, &[(&str, Kind)])] = &[
     (
@@ -316,36 +331,8 @@ const COMMAND_ARGS: &[(&str, &[(&str, Kind)])] = &[
         "business-capital-expenditure",
         &[("items", Json), ("year", Raw), ("scope_confirmed", Raw)],
     ),
-    (
-        "cgt-parcels",
-        &[
-            ("entity", Raw),
-            ("identification", Raw),
-            ("parcels", Json),
-            ("disposals", Json),
-            ("other_discount_capital_gains", Dec),
-            ("other_capital_gains", Dec),
-            ("other_capital_losses", Dec),
-            ("prior_net_capital_losses", Dec),
-            ("year", Raw),
-            ("scope_confirmed", Raw),
-        ],
-    ),
-    (
-        "cgt-crypto",
-        &[
-            ("entity", Raw),
-            ("identification", Raw),
-            ("parcels", Json),
-            ("disposals", Json),
-            ("other_discount_capital_gains", Dec),
-            ("other_capital_gains", Dec),
-            ("other_capital_losses", Dec),
-            ("prior_net_capital_losses", Dec),
-            ("year", Raw),
-            ("scope_confirmed", Raw),
-        ],
-    ),
+    ("cgt-parcels", CGT_PARCELS_ARGS),
+    ("cgt-crypto", CGT_PARCELS_ARGS),
     (
         "cgt-rollover",
         &[
@@ -3670,8 +3657,8 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
             let given = benefit_inputs(v, params)?;
             engine::fbt_tax_exempt_body_entertainment(&a[0], &given, &a[1], &a[2])
         }
-        "aml-cdd-review" => {
-            // The question's own inputs, by name: strings, booleans, integers and chain arrays.
+        "aml-cdd-review" | "ppsr-timing" => {
+            // The question's own inputs, by name: arrays stay JSON, other values pass through `arg`.
             let named: Vec<(String, Arg)> = v
                 .as_object()
                 .into_iter()
@@ -3685,24 +3672,11 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
                     (key.clone(), given)
                 })
                 .collect();
-            engine::aml_cdd_review(&a[0], &a[1], &a[2], &named)
-        }
-        "ppsr-timing" => {
-            // The question's own inputs, by name: times stay text, day lists JSON.
-            let named: Vec<(String, Arg)> = v
-                .as_object()
-                .into_iter()
-                .flatten()
-                .filter(|(key, _)| !params.iter().any(|(p, _)| p == key))
-                .map(|(key, value)| {
-                    let given = match value {
-                        Value::Array(_) => Arg::Json(value.clone()),
-                        other => arg(other),
-                    };
-                    (key.clone(), given)
-                })
-                .collect();
-            engine::ppsr_timing(&a[0], &a[1], &a[2], &named)
+            if command == "aml-cdd-review" {
+                engine::aml_cdd_review(&a[0], &a[1], &a[2], &named)
+            } else {
+                engine::ppsr_timing(&a[0], &a[1], &a[2], &named)
+            }
         }
         "fbt-minor-benefit-check" => {
             // Optional: the facts each category's exclusion needs.
