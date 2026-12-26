@@ -91,10 +91,6 @@ struct Journal {
     postings: Vec<Posting>,
 }
 
-fn bad<T>(code: &'static str, why: String) -> Result<T> {
-    refuse(code, why)
-}
-
 /// The group's entities with the eliminations posted to each so far, so no
 /// elimination takes more from an entity's line than the line holds.
 struct Group {
@@ -107,7 +103,7 @@ impl Group {
     fn entity(&self, name: &str) -> Result<usize> {
         match self.entities.iter().position(|e| e.name == name) {
             Some(i) => Ok(i),
-            None => bad(
+            None => refuse(
                 "consolidation_eliminations.entity_unknown",
                 format!("{name} is not the parent or a subsidiary given."),
             ),
@@ -123,7 +119,7 @@ impl Group {
         {
             return Ok(());
         }
-        bad(
+        refuse(
             "consolidation_eliminations.account_invalid",
             format!("{} has no {class} line {account}.", entity.name),
         )
@@ -143,7 +139,7 @@ impl Group {
             .iter()
             .position(|l| l.account == account && l.class == class)
         else {
-            return bad(
+            return refuse(
                 "consolidation_eliminations.account_invalid",
                 format!("{name} has no {class} line {account}."),
             );
@@ -151,7 +147,7 @@ impl Group {
         let left = self.entities[e].lines[i].amount.sub(&self.used[e][i])?;
         let wanted = take.cents()?;
         if left.lt(&wanted)? && wanted.gt(&d("0"))? {
-            return bad(
+            return refuse(
                 "consolidation_eliminations.exceeds_line",
                 format!("{name}'s {account} holds {left} left to eliminate, less than {wanted}."),
             );
@@ -190,7 +186,7 @@ fn investment(g: &mut Group, s: usize) -> Result<Decimal> {
     for (k, (account, value)) in acq.equity.iter().enumerate() {
         net = net.add(value)?;
         if acq.equity[..k].iter().any(|(a, _)| a == account) {
-            return bad(
+            return refuse(
                 "consolidation_eliminations.account_invalid",
                 format!("{name}: equity_at_acquisition names {account} twice."),
             );
@@ -200,7 +196,7 @@ fn investment(g: &mut Group, s: usize) -> Result<Decimal> {
     }
     let goodwill = acq.consideration.add(&acq.nci)?.sub(&net)?;
     if goodwill.lt(&d("0"))? {
-        return bad(
+        return refuse(
             "consolidation_eliminations.bargain_purchase",
             format!(
                 "{name}: net assets at acquisition exceed consideration and the non-controlling interest, a bargain purchase recognised only after the reassessment of AASB 3 paras 34 to 36, which this worksheet does not apply."
@@ -239,7 +235,7 @@ fn investments_eliminated(g: &Group) -> Result<()> {
             .position(|l| &l.account == account)
             .expect("taken");
         if !parent.lines[i].amount.equals(&g.used[0][i])? {
-            return bad(
+            return refuse(
                 "consolidation_eliminations.investment_not_eliminated",
                 format!(
                     "{account} carries {}, not the consideration of the subsidiaries it holds; eliminating it in full (AASB 10 para B86(b)) needs the carrying amount at the consideration, which this worksheet does not reconcile.",
@@ -299,7 +295,7 @@ fn pairs(g: &mut Group, given: &Arg, what: &str, keys: [(&str, &'static str); 2]
         let (a, b) = (side(o, keys[0].0, &item)?, side(o, keys[1].0, &item)?);
         let (ea, eb) = (g.entity(&a.0)?, g.entity(&b.0)?);
         if ea == eb || value.is_zero() {
-            return bad(
+            return refuse(
                 "consolidation_eliminations.item_invalid",
                 format!("{item}: needs 2 different entities and an amount above nil."),
             );
@@ -315,8 +311,15 @@ fn pairs(g: &mut Group, given: &Arg, what: &str, keys: [(&str, &'static str); 2]
 
 fn tax_rate(given: &Arg) -> Result<Decimal> {
     match given {
-        Arg::Decimal(r) if r.is_finite() && r.exponent() >= -6 && !r.lt(&d("0"))? && r.lt(&d("1"))? => Ok(r.clone()),
-        _ => bad("consolidation_eliminations.tax_rate_invalid", "tax_rate must be a decimal fraction from 0 up to but not including 1, at most 6 places: the stated rate for the deferred tax on eliminated unrealised profit (AASB 112), 0 where none is recognised.".into()),
+        Arg::Decimal(r)
+            if r.is_finite() && r.exponent() >= -6 && !r.lt(&d("0"))? && r.lt(&d("1"))? =>
+        {
+            Ok(r.clone())
+        }
+        _ => refuse(
+            "consolidation_eliminations.tax_rate_invalid",
+            "tax_rate must be a decimal fraction from 0 up to but not including 1, at most 6 places: the stated rate for the deferred tax on eliminated unrealised profit (AASB 112), 0 where none is recognised.",
+        ),
     }
 }
 
@@ -358,7 +361,7 @@ fn unrealised_item(
     let buyer = g.entity(&label(&o["buyer"], &item)?)?;
     let deferred = label(&o["deferred_tax_account"], &item)?;
     if seller == buyer || profit.is_zero() || [NCI, GOODWILL].contains(&deferred.as_str()) {
-        return bad(
+        return refuse(
             "consolidation_eliminations.item_invalid",
             format!(
                 "{item}: needs a seller and a buyer that differ, a profit above nil and a deferred tax account other than {NCI} or {GOODWILL}."
@@ -422,7 +425,7 @@ fn group(a: &ConsolidationEliminationsArgs) -> Result<Group> {
     entities.extend(subsidiaries(a.subsidiaries)?);
     for (i, e) in entities.iter().enumerate() {
         if entities[..i].iter().any(|o| o.name == e.name) {
-            return bad(
+            return refuse(
                 "consolidation_eliminations.item_invalid",
                 format!("{} names 2 entities.", e.name),
             );

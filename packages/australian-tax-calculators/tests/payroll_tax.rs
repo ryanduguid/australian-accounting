@@ -630,7 +630,10 @@ fn new_south_wales_reconciles_under_s_83() {
         amounts(&over, SETTLED),
         ["16350.00", "17000.00", "0.00", "550.00"]
     );
-    let envelope = json!({"command": "payroll-tax", "input": over_input()});
+    let mut v = input("nsw", "1500000.00", "1500000.00");
+    v["periodic_tax"] = json!("17000.00");
+    v["other_refunds"] = json!("100.00");
+    let envelope = json!({"command": "payroll-tax", "input": v});
     let doc = api::evaluate("derive", &envelope).unwrap();
     let refund = doc["steps"]
         .as_array()
@@ -644,13 +647,6 @@ fn new_south_wales_reconciles_under_s_83() {
             .unwrap()
             .starts_with("Payroll Tax Act 2007 (NSW) s 83(1) and (4)")
     );
-}
-
-fn over_input() -> Value {
-    let mut v = input("nsw", "1500000.00", "1500000.00");
-    v["periodic_tax"] = json!("17000.00");
-    v["other_refunds"] = json!("100.00");
-    v
 }
 
 #[test]
