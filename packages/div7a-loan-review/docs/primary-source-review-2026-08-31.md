@@ -119,7 +119,9 @@ The subsection defines *remaining term* as the difference between:
 > a whole number.
 
 Working (a) requires the constituent loans, which means forming the
-amalgamated loan under s 109E(3). v1 does not do that.
+amalgamated loan under s 109E(3). v1 does not do that. (Since 27 December 2026
+`review-register` forms it from a list of constituent loans; see
+[the later review](primary-source-review-2026-12-27.md).)
 
 **Runtime result:** the operator supplies the difference. The engine applies
 the statutory rounding rule with `ROUND_CEILING` and records the rounding in
