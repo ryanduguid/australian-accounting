@@ -14,6 +14,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from aus_accounting_mcp.adapters.tax import worksheet_catalogue
 from aus_accounting_mcp.server import mcp
 
+CATALOGUE = worksheet_catalogue()
 GST = {"kind": "gst", "scope_confirmed": True, "year": "2025-26",
        "amount": "1100", "gst_inclusive": True}
 HEADINGS = ["## Facts relied on", "## Calculation", "## Assumptions",
@@ -49,7 +50,7 @@ def test_a_gst_note_restates_the_facts_figures_scope_sources_and_warnings() -> N
         assert f"- {url} (checked {result['source_checked']})" in lines
     for warning in result["warnings"]:
         assert f"- {warning}" in lines
-    passage = worksheet_catalogue()["gst"]["source_passage"]
+    passage = CATALOGUE["gst"]["source_passage"]
     assert f"The engine's source check covered: {passage}." in lines
 
 
@@ -57,9 +58,9 @@ def _numbers(text: str) -> set[str]:
     return set(re.findall(r"\d+(?:\.\d+)?", text))
 
 
-@pytest.mark.parametrize("kind", sorted(worksheet_catalogue()))
+@pytest.mark.parametrize("kind", sorted(CATALOGUE))
 def test_every_kind_yields_a_note_whose_every_number_comes_from_the_result(kind) -> None:
-    entry = worksheet_catalogue()[kind]
+    entry = CATALOGUE[kind]
     facts = entry["example"]["facts"]
     result = _call({"facts": facts, "file_note": True})
     note = result.pop("file_note")

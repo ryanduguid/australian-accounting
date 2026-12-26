@@ -14,11 +14,8 @@ from mcp.server.mcpserver.exceptions import ToolError
 from aus_accounting_mcp.adapters import tax
 from aus_accounting_mcp.server import mcp
 
-KINDS = sorted(tax.worksheet_catalogue())
-
-
-def _catalogue():
-    return tax.worksheet_catalogue()
+CATALOGUE = tax.worksheet_catalogue()
+KINDS = sorted(CATALOGUE)
 
 
 def _call(facts):
@@ -51,14 +48,14 @@ def test_scope_serves_the_executables_catalogue_and_every_example_is_callable():
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_an_input_the_catalogue_does_not_list_is_refused(kind):
-    facts = {**_catalogue()[kind]["example"]["facts"], "not_an_input": True}
+    facts = {**CATALOGUE[kind]["example"]["facts"], "not_an_input": True}
     with pytest.raises(ToolError, match=f"{kind} does not take not_an_input"):
         _call(facts)
 
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_each_required_input_is_required(kind):
-    entry = _catalogue()[kind]
+    entry = CATALOGUE[kind]
     for name in entry["required_inputs"].keys() - {"kind"}:
         facts = {key: value for key, value in entry["example"]["facts"].items() if key != name}
         with pytest.raises(ToolError):
@@ -71,13 +68,13 @@ def test_an_unknown_kind_is_refused_by_name():
 
 
 def test_unconfirmed_scope_is_refused():
-    facts = {**_catalogue()["gst"]["example"]["facts"], "scope_confirmed": False}
+    facts = {**CATALOGUE["gst"]["example"]["facts"], "scope_confirmed": False}
     with pytest.raises(ToolError):
         _call(facts)
 
 
 def _with_item_amount(raw):
-    facts = _catalogue()["business_capital_expenditure"]["example"]["facts"]
+    facts = CATALOGUE["business_capital_expenditure"]["example"]["facts"]
     return {**facts, "items": [{**facts["items"][0], "amount": raw}, *facts["items"][1:]]}
 
 
