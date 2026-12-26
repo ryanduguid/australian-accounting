@@ -2,20 +2,35 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-use super::super::{Context, page, words};
-use super::rank::{Ranked, priority, retain, tier};
-use super::rows::{READ_ERROR, Rows, bounded_size, joined, policy};
-use serde_json::{Value, json};
-use std::{
-    collections::BinaryHeap,
-    path::{Path, PathBuf},
-};
+use super::super::Context;
+use super::super::index;
+use super::super::page;
+use super::super::parse_json;
+use super::super::words;
+use super::rank::Ranked;
+use super::rank::priority;
+use super::rank::retain;
+use super::rank::tier;
+use super::rows::CorpusFileIndex;
+use super::rows::CorpusKind;
+use super::rows::READ_ERROR;
+use super::rows::bounded_size;
+use super::rows::joined;
+use super::rows::load_corpus_index;
+use super::rows::policy;
+use serde_json::Value;
+use serde_json::json;
+use std::collections::BinaryHeap;
+use std::fs;
+use std::path::Path;
+use std::path::PathBuf;
 
 /// How a search reads one kind of row: what it matches, ranks and returns.
 pub(super) struct Kind<'a> {
     fields: &'a [&'a str],
     heading: &'a [&'a str],
     body: &'a [&'a str],
+    cache_kind: CorpusKind,
 }
 const SECTION_FIELDS: &[&str] = &["act", "section", "heading", "container", "text"];
 const RATE_FIELDS: &[&str] = &["act", "section", "heading", "topic", "content"];
@@ -23,55 +38,74 @@ pub(super) const SECTIONS: Kind = Kind {
     fields: SECTION_FIELDS,
     heading: &["heading"],
     body: &["text"],
+    cache_kind: CorpusKind::Sections,
 };
 pub(super) const RATES: Kind = Kind {
     fields: RATE_FIELDS,
     heading: &["heading", "topic"],
     body: &["content"],
+    cache_kind: CorpusKind::Rates,
 };
 pub(super) type Key = (usize, usize, usize);
 type Assessed = Result<Option<(Key, Value)>, String>;
 
-/// The best `count` rows `assess` accepts, best first; ties keep corpus order. `assess`
-/// is given the index each row came from.
-fn scan(
-    context: &Context,
-    files: &[PathBuf],
-    prefilter: &[String],
-    least: Option<usize>,
-    count: usize,
-    assess: &mut dyn FnMut(&Path, &Value) -> Assessed,
-) -> Result<Vec<Value>, String> {
-    let (mut best, mut size, mut order) = (BinaryHeap::new(), 0, 0);
-    for path in files {
-        bounded_size(context, path, &mut size)?;
-        for row in Rows::open_some(path, prefilter, least).map_err(|_| READ_ERROR)? {
-            let row = row.map_err(|_| READ_ERROR)?;
-            if let Some((key, value)) = assess(path, &row)? {
-                retain(
-                    &mut best,
-                    Ranked {
-                        key: (key, order),
-                        value,
-                    },
-                    count,
-                );
-                order += 1;
-            }
+struct Bucket {
+    best: BinaryHeap<Ranked<(Key, usize)>>,
+    order: usize,
+    cap: usize,
+}
+
+impl Bucket {
+    fn new(cap: usize) -> Self {
+        Self {
+            best: BinaryHeap::new(),
+            order: 0,
+            cap,
         }
     }
-    Ok(best
-        .into_sorted_vec()
-        .into_iter()
-        .map(|ranked| ranked.value)
-        .collect())
+
+    fn into_values(self) -> Vec<Value> {
+        self.best
+            .into_sorted_vec()
+            .into_iter()
+            .map(|ranked| ranked.value)
+            .collect()
+    }
+}
+
+fn scan_candidates(
+    path: &Path,
+    file_index: &CorpusFileIndex,
+    handle: &mut fs::File,
+    candidates: &[u32],
+    bucket: &mut Bucket,
+    buf: &mut Vec<u8>,
+    assess: &mut dyn FnMut(&Path, &Value) -> Assessed,
+) -> Result<(), String> {
+    for &row_idx in candidates {
+        let span = file_index.spans[row_idx as usize];
+        let raw = index::read_span(handle, span, buf).map_err(|_| READ_ERROR)?;
+        let row = parse_json(raw).map_err(|_| READ_ERROR)?;
+        if let Some((key, value)) = assess(path, &row)? {
+            retain(
+                &mut bucket.best,
+                Ranked {
+                    key: (key, bucket.order),
+                    value,
+                },
+                bucket.cap,
+            );
+            bucket.order += 1;
+        }
+    }
+    Ok(())
 }
 
 /// The query's words and how a row is tested against them, as corpus.py's `_search`
 /// and `_withheld_counts` read them.
 pub(super) struct Query {
     terms: Vec<String>,
-    words: Vec<String>,
+    pub(super) words: Vec<String>,
     opposites: Vec<(usize, String)>,
     pub(super) parts: Vec<String>,
 }
@@ -157,26 +191,71 @@ pub(super) struct Search<'a> {
 }
 
 pub(super) fn search_rows(search: Search<'_>) -> Result<Value, String> {
-    let end = search.offset + search.limit;
-    let prefilter = [search.query.parts.clone(), search.scope_terms.to_vec()].concat();
-    let full = full_matches(&search, &prefilter, end)?;
-    let partial = partial_matches(&search, &full, end)?;
-    Ok(finish_search(search, full, partial, end))
+    Ok(search_rows_counted(search)?.0)
 }
 
-fn full_matches(
-    search: &Search<'_>,
-    prefilter: &[String],
+fn finish_buckets(
+    full_bucket: Bucket,
+    partial_bucket: Bucket,
+    partial_err: Option<String>,
     end: usize,
-) -> Result<Vec<Value>, String> {
-    scan(
-        search.context,
-        search.files,
-        prefilter,
-        None,
-        end + 1,
-        &mut |path, row| accept_match(search, path, row),
-    )
+) -> Result<(Vec<Value>, Vec<Value>), String> {
+    let full = full_bucket.into_values();
+    let partial = if full.len() > end {
+        Vec::new()
+    } else if let Some(err) = partial_err {
+        return Err(err);
+    } else {
+        let mut items = partial_bucket.into_values();
+        items.truncate(end + 1 - full.len());
+        items
+    };
+    Ok((full, partial))
+}
+
+pub(super) fn search_rows_counted(search: Search<'_>) -> Result<(Value, bool), String> {
+    let _ = search.scope_terms;
+    let end = search.offset + search.limit;
+    let mut size = 0u64;
+    for path in search.files {
+        bounded_size(search.context, path, &mut size)?;
+    }
+    let (mut full_bucket, mut partial_bucket) = (Bucket::new(end + 1), Bucket::new(end + 1));
+    let (mut partial_err, mut buf) = (None, Vec::new());
+    let want_partials = search.query.has_partials();
+    for path in search.files {
+        let (file_index, mut handle) = load_corpus_index(path, search.kind.cache_kind)?;
+        let full_ids = index::all_candidates(&file_index.index, &search.query.words);
+        scan_candidates(
+            path,
+            &file_index,
+            &mut handle,
+            &full_ids,
+            &mut full_bucket,
+            &mut buf,
+            &mut |p, row| accept_match(&search, p, row),
+        )?;
+        if full_bucket.best.len() <= end && want_partials && partial_err.is_none() {
+            let partial_ids = index::partial_candidates(
+                &file_index.index,
+                &search.query.words,
+                MIN_PARTIAL_WORDS,
+            );
+            partial_err = scan_candidates(
+                path,
+                &file_index,
+                &mut handle,
+                &partial_ids,
+                &mut partial_bucket,
+                &mut buf,
+                &mut |p, row| accept_partial(&search, p, row),
+            )
+            .err();
+        }
+    }
+    let (full, partial) = finish_buckets(full_bucket, partial_bucket, partial_err, end)?;
+    let no_rows = full.is_empty() && partial.is_empty();
+    Ok((finish_search(search, full, partial, end), no_rows))
 }
 
 fn accept_match(search: &Search<'_>, path: &Path, row: &Value) -> Assessed {
@@ -194,21 +273,6 @@ fn accept_match(search: &Search<'_>, path: &Path, row: &Value) -> Assessed {
         (tier, priority(search.context, row), 0),
         (search.build)(path, row)?,
     )))
-}
-
-fn partial_matches(search: &Search<'_>, full: &[Value], end: usize) -> Result<Vec<Value>, String> {
-    if full.len() > end || !search.query.has_partials() {
-        return Ok(Vec::new());
-    }
-    let count = end + 1 - full.len();
-    scan(
-        search.context,
-        search.files,
-        &search.query.parts,
-        Some(MIN_PARTIAL_WORDS),
-        count,
-        &mut |path, row| accept_partial(search, path, row),
-    )
 }
 
 fn accept_partial(search: &Search<'_>, path: &Path, row: &Value) -> Assessed {
@@ -267,4 +331,62 @@ fn finish_search(search: Search<'_>, full: Vec<Value>, partial: Vec<Value>, end:
     result["partial_hits"] = json!(partial_hits);
     result["dropped_words"] = json!(dropped);
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::retrieval::tests::{Tree, scratch};
+
+    fn test_context() -> Context {
+        Context {
+            root: None,
+            limits: Default::default(),
+            denied: false,
+            principal_acts: None,
+            fault: None,
+        }
+    }
+
+    fn run_counted(
+        ctx: &Context,
+        path: &Path,
+        query: &Query,
+        build: &dyn Fn(&Path, &Value) -> Result<Value, String>,
+    ) -> Result<(Value, bool), String> {
+        search_rows_counted(Search {
+            context: ctx,
+            files: &[path.to_path_buf()],
+            query,
+            scope_terms: &[],
+            scope: &|_| true,
+            kind: &SECTIONS,
+            build,
+            limit: 5,
+            offset: 10,
+            corpus: json!({}),
+        })
+    }
+
+    #[test]
+    fn search_rows_counted_reports_empty_without_rescan() {
+        let dir = Tree(scratch("aus-accounting-mcp-query-counted"));
+        fs::create_dir_all(&dir.0).unwrap();
+        let path = dir.0.join("sections.jsonl");
+        let rows = [
+            json!({"act":"Act A","section":"1","heading":"Levy","text":"levy receipt rule"}),
+            json!({"act":"Act A","section":"2","heading":"Note","text":"levy receipt only"}),
+        ];
+        fs::write(&path, format!("{}\n{}\n", rows[0], rows[1])).unwrap();
+        let ctx = test_context();
+        let build = |_: &Path, row: &Value| Ok(row.clone());
+        let q = Query::new(&["levy".into(), "receipt".into(), "missing".into()]);
+        let (page, no_rows) = run_counted(&ctx, &path, &q, &build).unwrap();
+        assert!(!no_rows);
+        assert_eq!(page["partial_hits"].as_array().unwrap().len(), 0);
+        let absent = Query::new(&["nonexistent".into()]);
+        assert!(run_counted(&ctx, &path, &absent, &build).unwrap().1);
+        let err = run_counted(&ctx, &path, &q, &|_, _| Err("boom".into())).unwrap_err();
+        assert_eq!(err, "boom");
+    }
 }
