@@ -390,7 +390,7 @@ impl Assessed {
         }
         Some(format!(
             "{}: the rate was not compared with the benchmark for {}, which this engine does not \
-             hold.",
+             hold. Supply each with `override`, or check the agreement for each of those years.",
             self.loan.facts.loan_id,
             self.rate.not_held.join(", ")
         ))

@@ -591,7 +591,7 @@ The fields a register row shares mean the same here, except that
 | Field | What it asserts |
 | --- | --- |
 | `as_at` | Beside `year_of_income`: the date the facts are current to, because this engine reads no clock. A repayment dated after it is refused |
-| `company_years_end_30_june` | Whether every year of income of the company, from the loan year to the year reviewed, ends on 30 June. 2 loans from one company cannot have `true` for one and `false` for one made in the same year or later. A company that moved to 30 June has `false` for the loans made before the move |
+| `company_years_end_30_june` | Whether every year of income of the company, from the loan year to the year reviewed, ends on 30 June. 2 loans from one company cannot have `true` for one and `false` for one made in the same year or later, up to the year reviewed. A company that moved to 30 June has `false` for the loans made before the move |
 | `company_reference`, `borrower_reference` | The one private company and the one entity (s 109E(3)). Matched as exact text |
 | `dividend_under_s109d_apart_from_s109n` | s 109E(3)(b): s 109D would treat the loan as a dividend if s 109N did not exist. `false` where the borrower is not a shareholder or associate, or another Subdivision D exclusion applies |
 | `refinanced_or_extended` | Whether the loan refinanced another (s 109N(3A) to (3D)) or was secured by a mortgage over real property and extended in a later year (s 109E(3A)) |

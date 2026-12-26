@@ -188,10 +188,10 @@ fn read_loan(v: &Value, at: &str, as_at: Option<i64>) -> Result<Loan, String> {
 }
 
 /// Refuses 2 answers on one company's years that cannot both hold. An answer
-/// covers every year from the loan year on, so `true` for a loan rules out
-/// `false` for one made then or later. `false` for an earlier loan alone can be
+/// covers the loan year to the year reviewed, so `true` for a loan rules out
+/// `false` for one made between them. `false` for an earlier loan alone can be
 /// a company that moved to 30 June.
-fn one_set_of_years(a: &Loan, b: &Loan) -> Result<(), String> {
+fn one_set_of_years(a: &Loan, b: &Loan, year: YearOfIncome) -> Result<(), String> {
     for (yes, no) in [(a, b), (b, a)] {
         if a.company.is_some()
             && a.company == b.company
@@ -199,12 +199,13 @@ fn one_set_of_years(a: &Loan, b: &Loan) -> Result<(), String> {
             && no.years_end_30_june == Some(false)
             && let (Some(from), Some(later)) = (yes.facts.year_loan_made, no.facts.year_loan_made)
             && from <= later
+            && later <= year
         {
             return Err(format!(
                 "Which years of income of the company end on 30 June? company_years_end_30_june \
-                 is true for {}, made in {}, so every year from then on ends that day, and false \
-                 for {}, made in {}. Answer false for each loan with a later year that ends on \
-                 another day.",
+                 is true for {}, made in {}, so every year from then to the year reviewed ends that day, and false \
+                 for {}, made in {}. Answer false for each loan where a year in that span ends \
+                 on another day.",
                 Raw::text(&yes.facts.loan_id).py_repr(),
                 from.label(),
                 Raw::text(&no.facts.loan_id).py_repr(),
@@ -216,7 +217,11 @@ fn one_set_of_years(a: &Loan, b: &Loan) -> Result<(), String> {
 }
 
 /// The loans, each named once and each company-year with one lodgment day.
-pub(crate) fn read_loans(v: &Value, as_at: Option<i64>) -> Result<Vec<Loan>, String> {
+pub(crate) fn read_loans(
+    v: &Value,
+    year: YearOfIncome,
+    as_at: Option<i64>,
+) -> Result<Vec<Loan>, String> {
     known_keys(v, "a constituent loan review", &INPUT_KEYS)?;
     let Some(Value::Array(items)) = v.get("constituent_loans") else {
         return Err("constituent_loans must be a list".into());
@@ -229,7 +234,7 @@ pub(crate) fn read_loans(v: &Value, as_at: Option<i64>) -> Result<Vec<Loan>, Str
         let at = format!("constituent_loans[{i}]");
         let loan = read_loan(item, &at, as_at)?;
         for earlier in &loans {
-            one_set_of_years(earlier, &loan)?;
+            one_set_of_years(earlier, &loan, year)?;
             if earlier.facts.loan_id == loan.facts.loan_id {
                 return Err(format!(
                     "{at} loan_id {} is already used; a loan listed twice would be counted twice",

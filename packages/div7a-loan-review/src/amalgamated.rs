@@ -342,7 +342,7 @@ pub(crate) fn review(
     over: Option<&RateOverride>,
 ) -> Result<Value, String> {
     let as_at = read_as_at(v)?;
-    let loans = read_loans(v, as_at)?
+    let loans = read_loans(v, year, as_at)?
         .into_iter()
         .map(|loan| assess(loan, year, as_at, table, over))
         .collect::<Result<Vec<_>, _>>()

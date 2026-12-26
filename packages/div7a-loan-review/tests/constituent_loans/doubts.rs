@@ -192,9 +192,32 @@ fn a_year_with_no_benchmark_is_named_and_leaves_no_loan_out() {
             format!("{id}: the rate was not compared with the benchmark for 2027-28, which");
         assert!(said.contains(&expected), "{said}");
     }
+    let remedy = "Supply each with `override`, or check the agreement for each of those years.";
+    assert!(said.contains(remedy), "{said}");
     let report = review_on(&json!("2027-06-30"), "2025-26", loans);
     assert_eq!(statuses(&report), [("L-1", "JOINED"), ("L-2", "LEFT_OUT")]);
     assert!(!caveats(&report).contains("was not compared"));
+}
+
+/// The company moves away from 30 June in 2025-26. An answer runs from the loan
+/// year to the year reviewed, so both are true for 2024-25 and not for 2025-26.
+#[test]
+fn a_year_end_that_moves_after_the_year_reviewed_contradicts_nothing() {
+    let earlier = json!({"year_loan_made": "2023-24", "lodgment_day": "2025-05-15"});
+    let later = json!({"year_loan_made": "2025-26", "lodgment_day": "2027-05-15",
+        "company_years_end_30_june": false});
+    let loans = vec![
+        with(loan("A", "50000.00"), earlier),
+        with(loan("B", "50000.00"), later),
+    ];
+    let report = review("2024-25", loans.clone());
+    assert_eq!(statuses(&report), [("A", "JOINED"), ("B", "UNKNOWN")]);
+    assert_eq!(groups(&report)[0]["myr"]["myr_required"], "9857.98");
+
+    // `refusal` reviews 2025-26, the year B was made.
+    let refused = refusal(json!(loans));
+    let expected = "is true for 'A', made in 2023-24, so every year from then to the year reviewed";
+    assert!(refused.contains(expected), "{refused}");
 }
 
 #[test]
