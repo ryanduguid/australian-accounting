@@ -171,11 +171,7 @@ impl AdapterConfig {
         if pyurl::has_credentials(&parts.netloc) {
             return refused("credentials in a URL are refused".into());
         }
-        let host: String =
-            pytext::str_lower(&pts(&pyurl::hostname(&parts.netloc).unwrap_or_default()))
-                .into_iter()
-                .filter_map(char::from_u32)
-                .collect();
+        let host = lower(&pyurl::hostname(&parts.netloc).unwrap_or_default());
         if host.is_empty() {
             return refused("no host".into());
         }

@@ -82,12 +82,7 @@ fn wire_with(headers: &str) -> String {
 }
 
 fn refusal(error: &Exc) -> (&'static str, String) {
-    let text = error
-        .text
-        .iter()
-        .filter_map(|&c| char::from_u32(c))
-        .collect();
-    (error.class, text)
+    (error.class, support::text(&error.text))
 }
 
 const URL: &str = "http://127.0.0.1/v1/rates";

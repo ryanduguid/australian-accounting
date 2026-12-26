@@ -3,6 +3,7 @@
 //! start, then the month looked up by `str.lower()` and the date checked by
 //! `datetime.date`.
 use crate::py::Date;
+use crate::pyops::{is_space as is_sp, pts as points};
 use crate::pytext;
 use crate::pyvalue::repr_points;
 
@@ -23,16 +24,8 @@ const MONTHS: [&str; 12] = [
     "december",
 ];
 
-fn points(text: &str) -> Vec<u32> {
-    text.chars().map(u32::from).collect()
-}
-
 fn is_dec(cp: u32) -> bool {
     char::from_u32(cp).is_some_and(crate::py::is_decimal)
-}
-
-fn is_sp(cp: u32) -> bool {
-    char::from_u32(cp).is_some_and(crate::py::is_space)
 }
 
 struct MatchedDate<'a> {

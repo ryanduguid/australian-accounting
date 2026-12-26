@@ -213,12 +213,6 @@ const REQUIRED: [&str; 7] = [
     "response_contract",
 ];
 
-/// `Path.read_bytes()`.
-fn read_bytes(path: &PyPath) -> Result<Vec<u8>, OsError> {
-    std::fs::read(path.fs())
-        .map_err(|error| OsError::new(&error, Some(&path.display()), Style::Errno))
-}
-
 /// `load(name, directory=directory)`.
 #[expect(
     clippy::too_many_lines,
@@ -230,7 +224,8 @@ pub fn load(name: &str, directory: Option<&PyPath>) -> R<Contract> {
         .unwrap_or_else(contracts_dir)
         .join(&format!("{name}.json"));
     let shown = path.display();
-    let payload = read_bytes(&path).map_err(|error| {
+    let payload = std::fs::read(path.fs()).map_err(|error| {
+        let error = OsError::new(&error, Some(&shown), Style::Errno);
         contract_error(pts(&format!(
             "contract snapshot {shown} could not be read: {error}"
         )))

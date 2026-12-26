@@ -86,11 +86,6 @@ fn without_filename(error: &io::Error, style: Style) -> String {
     with.strip_suffix(": ''").unwrap_or(&with).to_string()
 }
 
-/// `os.path.isdir(path)`.
-fn isdir(path: &str) -> bool {
-    std::fs::metadata(path).is_ok_and(|m| m.is_dir())
-}
-
 /// `Path(path).mkdir(parents=True, exist_ok=True)`.
 pub fn makedirs(path: &crate::pypath::PyPath) -> Result<(), OsError> {
     let text = path.display();
@@ -106,7 +101,7 @@ pub fn makedirs(path: &crate::pypath::PyPath) -> Result<(), OsError> {
     }
     match result {
         Ok(()) => Ok(()),
-        Err(_) if isdir(&text) => Ok(()),
+        Err(_) if std::path::Path::new(&text).is_dir() => Ok(()),
         Err(error) => Err(OsError::new(&error, Some(&text), Style::Native)),
     }
 }
