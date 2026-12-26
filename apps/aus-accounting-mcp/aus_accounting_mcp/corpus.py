@@ -13,12 +13,17 @@ of current law.
 
 from __future__ import annotations
 
+import atexit
 import heapq
 import json
 import os
 import re
-from collections import deque
+import sqlite3
+import threading
+from array import array
+from collections import Counter, OrderedDict, deque
 from dataclasses import dataclass
+from itertools import combinations
 from pathlib import Path
 from typing import Any, Callable, Iterable, Iterator
 
@@ -30,6 +35,13 @@ from .paging import page
 # bounds sit above that shape and still refuse an unbounded folder.
 MAX_INDEX_FILES = 5000
 MAX_CORPUS_BYTES = 320_000_000
+# Bounded LRU of in-memory FTS5 candidate indexes keyed by (fields, file signatures).
+_FTS_CACHE_MAX = 4
+_FTS_TOKENIZE = "unicode61 tokenchars '_' remove_diacritics 0"
+_FTS_INSERT = "INSERT INTO docs(rowid, body) VALUES (?, ?)"
+# SQLite unicode61 treats combining marks and post-6.1 non-word symbols as token chars;
+# normalise non-ASCII text so FTS5 boundaries match Python's \w/\b definitions.
+_NON_WORD = re.compile(r"\W+")
 # The largest offset the search tools accept back. Keep this equal to the tools' own
 # offset bounds in server.py, which import it.
 MAX_OFFSET = 10000
@@ -199,11 +211,66 @@ CITED_BY_NOTICE = (
     "that nothing cites the section. Each entry's text is the paragraph holding its first "
     "citation; confirm every citation in the provision before relying on it."
 )
-# Judges one row of the index at a path: its sort key, lower first, and its result, or
-# None to leave it out.
-Assessor = Callable[[Path, dict[str, Any]], tuple[tuple[int, ...], dict[str, Any]] | None]
+# Judges one row of the index at a path: its sort key, lower first, and its payload for
+# deferred result building, or None to leave it out.
+Assessor = Callable[[Path, dict[str, Any]], tuple[tuple[int, ...], Any] | None]
 # An index's first row's register_id and act, and that row's standing on one date.
 _First = tuple[dict[str, Any], dict[str, Any]]
+
+
+class _CorpusIndex:
+    """Contentless in-memory SQLite FTS5 index with exact JSONL byte offsets."""
+
+    def __init__(
+        self,
+        conn: sqlite3.Connection,
+        file_ids: array[int],
+        offsets: array[int],
+        raw_size: int = 0,
+    ) -> None:
+        self.conn = conn
+        self.file_ids = file_ids
+        self.offsets = offsets
+        self.raw_size = raw_size
+        self.lock = threading.Lock()
+        self._closed = False
+
+    def query(
+        self, words: list[str], clauses: list[str], *, is_partial: bool
+    ) -> list[int] | None:
+        """Query candidate rowids, or return None if closed or SQLite fails."""
+        with self.lock:
+            if self._closed:
+                return None
+            try:
+                return _fts_query_rowids(self.conn, words, clauses, is_partial=is_partial)
+            except sqlite3.Error:
+                self._closed = True
+                self.conn.close()
+                return None
+
+    def close(self) -> None:
+        with self.lock:
+            if not self._closed:
+                self._closed = True
+                self.conn.close()
+
+
+_FTS_CACHE_LOCK = threading.Lock()
+_FTS_CACHE: OrderedDict[
+    tuple[tuple[str, ...], tuple[tuple[str, int, int], ...]], _CorpusIndex
+] = OrderedDict()
+
+
+def _clear_fts_cache() -> None:
+    with _FTS_CACHE_LOCK:
+        evicted = list(_FTS_CACHE.values())
+        _FTS_CACHE.clear()
+    for index in evicted:
+        index.close()
+
+
+atexit.register(_clear_fts_cache)
 
 
 def _root() -> Path:
@@ -371,6 +438,202 @@ def _opposite(term: str) -> str:
     return term[:-4] if term.endswith(" not") else f"{term} not"
 
 
+def _decode_row_bytes(raw: bytes) -> dict[str, Any] | None:
+    """Decode one UTF-8 JSONL line; raise UnicodeError on bad UTF-8, skip bad JSON."""
+    text = raw.decode("utf-8")
+    try:
+        row = json.loads(text)
+    except ValueError:
+        return None
+    return row if isinstance(row, dict) else None
+
+
+def _fts_text(text: str) -> str:
+    """Normalise non-ASCII text so SQLite unicode61 boundaries match Python \\w/\\b."""
+    return text if text.isascii() else _NON_WORD.sub(" ", text)
+
+
+def _new_fts_conn() -> sqlite3.Connection:
+    conn = sqlite3.connect(":memory:", check_same_thread=False)
+    try:
+        conn.execute(
+            f'CREATE VIRTUAL TABLE docs USING fts5(body, tokenize="{_FTS_TOKENIZE}", content=\'\')'
+        )
+    except Exception:
+        conn.close()
+        raise
+    return conn
+
+
+def _fts_word(term: str, *, allow_opposite: bool) -> str | None:
+    """FTS5 match clause for one query word, or None if non-ASCII requires fallback."""
+    parts = term.split()
+    if not all(part.isascii() for part in parts):
+        return None
+    if parts[0] == "can":
+        if term == "can not" and not allow_opposite:
+            return '("cannot" OR ("can" "not"))'
+        return '("can" OR "cannot")' if allow_opposite else '"can"'
+    if len(parts) == 2 and parts[1] == "not" and not allow_opposite:
+        return f'"{parts[0]}" "{parts[1]}"'
+    return f'"{parts[0]}"'
+
+
+def _fts_clauses(words: list[str], *, is_partial: bool) -> list[str] | None:
+    """FTS5 match clauses for all query words, or None if any word is non-ASCII."""
+    clauses = [_fts_word(word, allow_opposite=is_partial) for word in words]
+    if any(clause is None for clause in clauses):
+        return None
+    return [clause for clause in clauses if clause is not None]
+
+
+def _fts_query_rowids(
+    conn: sqlite3.Connection, words: list[str], clauses: list[str], *, is_partial: bool
+) -> list[int]:
+    """Candidate rowids in ascending corpus order for pre-validated FTS5 clauses."""
+    if not is_partial:
+        expr = " AND ".join(clauses)
+        return [row[0] for row in conn.execute(
+            "SELECT rowid FROM docs WHERE docs MATCH ? ORDER BY rowid", (expr,)
+        )]
+    num_clauses = [
+        clause
+        for word, clause in zip(words, clauses, strict=True)
+        if any(ch.isdigit() for ch in word)
+    ]
+    if len(clauses) <= 6:
+        pair_expr = " OR ".join(
+            f"({' AND '.join(combo)})" for combo in combinations(clauses, MIN_PARTIAL_WORDS)
+        )
+        expr = f"{' AND '.join(num_clauses)} AND ({pair_expr})" if num_clauses else pair_expr
+        return [row[0] for row in conn.execute(
+            "SELECT rowid FROM docs WHERE docs MATCH ? ORDER BY rowid", (expr,)
+        )]
+    counts: Counter[int] = Counter()
+    for clause in clauses:
+        for (rowid,) in conn.execute("SELECT rowid FROM docs WHERE docs MATCH ?", (clause,)):
+            counts[rowid] += 1
+    candidates = {rowid for rowid, count in counts.items() if count >= MIN_PARTIAL_WORDS}
+    for clause in num_clauses:
+        present = {rowid for (rowid,) in conn.execute(
+            "SELECT rowid FROM docs WHERE docs MATCH ?", (clause,)
+        )}
+        candidates &= present
+    return sorted(candidates)
+
+
+def _signature(files: list[Path]) -> tuple[tuple[str, int, int], ...]:
+    """File signatures for cache lookup, enforcing MAX_CORPUS_BYTES in one stat pass."""
+    size = 0
+    entries: list[tuple[str, int, int]] = []
+    for path in files:
+        stat = path.stat()
+        size += stat.st_size
+        if size > MAX_CORPUS_BYTES:
+            raise InputError(
+                f"Corpus exceeds {MAX_CORPUS_BYTES // 1_000_000} MB; configure a smaller corpus."
+            )
+        entries.append((str(path), stat.st_size, stat.st_mtime_ns))
+    return tuple(entries)
+
+
+def _corpus_fts_index(files: list[Path], fields: tuple[str, ...]) -> _CorpusIndex | None:
+    """Return the cached FTS5 index for (fields, files), or None if SQLite fails."""
+    sig = _signature(files)
+    key = (fields, sig)
+    with _FTS_CACHE_LOCK:
+        cached = _FTS_CACHE.get(key)
+        if cached is not None:
+            _FTS_CACHE.move_to_end(key)
+            return cached
+    try:
+        conn = _new_fts_conn()
+    except sqlite3.Error:
+        return None
+    built = False
+    file_ids: array[int] = array("I")
+    offsets: array[int] = array("Q")
+    doc_id = 0
+    try:
+        with conn:
+            for file_idx, path in enumerate(files):
+                batch: list[tuple[int, str]] = []
+                with path.open("rb") as stream:
+                    offset = 0
+                    for raw in stream:
+                        next_offset = offset + len(raw)
+                        row = _decode_row_bytes(raw)
+                        if row is not None:
+                            file_ids.append(file_idx)
+                            offsets.append(offset)
+                            batch.append((doc_id, _fts_text(_joined(row, fields))))
+                            doc_id += 1
+                        offset = next_offset
+                if batch:
+                    conn.executemany(_FTS_INSERT, batch)
+        built = True
+    except (OSError, UnicodeError) as exc:
+        raise InputError(
+            "Cannot read a UTF-8 JSONL index in the configured corpus."
+        ) from exc
+    except sqlite3.Error:
+        return None
+    finally:
+        if not built:
+            conn.close()
+    raw_size = sum(size for _, size, _ in sig)
+    index = _CorpusIndex(conn, file_ids, offsets, raw_size)
+    evicted: list[_CorpusIndex] = []
+    with _FTS_CACHE_LOCK:
+        if (previous := _FTS_CACHE.get(key)) is not None:
+            evicted.append(previous)
+        _FTS_CACHE[key] = index
+        _FTS_CACHE.move_to_end(key)
+        total_bytes = sum(entry.raw_size for entry in _FTS_CACHE.values())
+        while (len(_FTS_CACHE) > _FTS_CACHE_MAX or total_bytes > MAX_CORPUS_BYTES) and len(
+            _FTS_CACHE
+        ) > 1:
+            _, old = _FTS_CACHE.popitem(last=False)
+            total_bytes -= old.raw_size
+            evicted.append(old)
+    for old in evicted:
+        old.close()
+    return index
+
+
+def _iter_candidates(
+    index: _CorpusIndex, files: list[Path], rowids: list[int]
+) -> Iterator[tuple[Path, dict[str, Any]]]:
+    """Read and parse only the candidate JSONL lines at their recorded byte offsets."""
+    open_idx = -1
+    cur_pos = -1
+    stream: Any = None
+    try:
+        for rowid in rowids:
+            file_idx = index.file_ids[rowid]
+            if file_idx != open_idx:
+                if stream is not None:
+                    stream.close()
+                stream = files[file_idx].open("rb")
+                open_idx = file_idx
+                cur_pos = 0
+            target = index.offsets[rowid]
+            if target != cur_pos:
+                stream.seek(target)
+            raw = stream.readline()
+            cur_pos = target + len(raw)
+            row = _decode_row_bytes(raw)
+            if row is not None:
+                yield files[file_idx], row
+    except (OSError, UnicodeError) as exc:
+        raise InputError(
+            "Cannot read a UTF-8 JSONL index in the configured corpus."
+        ) from exc
+    finally:
+        if stream is not None:
+            stream.close()
+
+
 def _rows(
     path: Path, prefilter: list[str], every: Callable[[Iterable[bool]], bool] = all
 ) -> Iterator[dict[str, Any]]:
@@ -379,10 +642,6 @@ def _rows(
     Every searchable field is part of the raw line, so a line failing every(), which
     asks for all the terms or for as many of them as a partial hit needs, cannot match;
     the caller still confirms each parsed row against the fields themselves.
-
-    ponytail: no index. Measured against a 946-title, 60 MB, 21916-row corpus, a
-    whole-corpus read returns in about 0.5 s. Add an index only if a measured corpus
-    is slow enough to need one.
     """
     with path.open(encoding="utf-8") as stream:
         for line in stream:
@@ -622,7 +881,7 @@ def _partial(
     """
     numbers = {term for term in patterns if re.search(r"\d", term)}
 
-    def assess(path: Path, row: dict[str, Any]) -> tuple[tuple[int, ...], dict[str, Any]] | None:
+    def assess(path: Path, row: dict[str, Any]) -> tuple[tuple[int, ...], Any] | None:
         text = _joined(row, heading + body)
         found = {term for term, pattern in patterns.items() if _has(term, pattern, text)}
         opposed = sum(
@@ -635,12 +894,7 @@ def _partial(
             return None
         title = _joined(row, heading)
         titled = sum(_has(term, pattern, title) for term, pattern in patterns.items())
-        return (-len(found), -titled, _priority(row)), {
-            **build(path, row),
-            "match": "partial",
-            "matched_words": [term for term in patterns if term in found],
-            "missing_words": [term for term in patterns if term not in found],
-        }
+        return (-len(found), -titled, _priority(row)), (build, path, row, found)
 
     return assess
 
@@ -651,34 +905,49 @@ def _scan(
     every: Callable[[Iterable[bool]], bool],
     assess: Assessor,
     count: int,
-) -> list[dict[str, Any]]:
-    """The best count rows assess accepts, best first.
+    *,
+    fields: tuple[str, ...] | None = None,
+    words: list[str] | None = None,
+    is_partial: bool = False,
+) -> list[Any]:
+    """The best count payloads assess accepts, best first.
 
     Ties keep corpus order, so pages stay consistent while the corpus is unchanged.
-    Only the rows asked for are kept, already cut to search length.
-
-    ponytail: ranking reads the whole corpus on every search rather than stopping at
-    the first full page. Measured on the 946-title corpus that takes about 0.5 s, and
-    about 1.6 s for a word nearly every row holds such as "tax". A query that reaches
-    partial hits reads the corpus twice: on a 78 MB fabricated corpus "zebra income tax",
-    whose last 2 words nearly every row holds, took 0.8 s against 0.25 s without them.
-    Add an index only if a measured corpus needs one.
+    Candidates come from the cached FTS5 index when available and fall back cleanly to
+    a streaming scan for non-ASCII queries or callers without an index specification.
     """
 
-    def ranked() -> Iterator[tuple[tuple[int, ...], int, dict[str, Any]]]:
-        order = 0
-        for path in _within_bounds(files):
-            try:
-                for row in _rows(path, prefilter, every):
-                    if (assessed := assess(path, row)) is not None:
-                        yield assessed[0], order, assessed[1]
-                        order += 1
-            except (OSError, UnicodeError) as exc:
-                raise InputError(
-                    "Cannot read a UTF-8 JSONL index in the configured corpus."
-                ) from exc
+    def rows_source() -> Iterator[tuple[Path, dict[str, Any]]]:
+        if fields is not None and words is not None and (
+            clauses := _fts_clauses(words, is_partial=is_partial)
+        ) is not None:
+            index = _corpus_fts_index(files, fields)
+            if index is not None:
+                rowids = index.query(words, clauses, is_partial=is_partial)
+                if rowids is not None:
+                    return _iter_candidates(index, files, rowids)
 
-    return [entry for _, _, entry in heapq.nsmallest(count, ranked(), key=lambda item: item[:2])]
+        def streamed() -> Iterator[tuple[Path, dict[str, Any]]]:
+            for path in _within_bounds(files):
+                try:
+                    for row in _rows(path, prefilter, every):
+                        yield path, row
+                except (OSError, UnicodeError) as exc:
+                    raise InputError(
+                        "Cannot read a UTF-8 JSONL index in the configured corpus."
+                    ) from exc
+
+        return streamed()
+
+    def ranked() -> Iterator[tuple[tuple[int, ...], int, Any]]:
+        order = 0
+        for path, row in rows_source():
+            if (assessed := assess(path, row)) is not None:
+                yield assessed[0], order, assessed[1]
+                order += 1
+
+    best = heapq.nsmallest(count, ranked(), key=lambda item: item[:2])
+    return [payload for _, _, payload in best]
 
 
 @dataclass(frozen=True)
@@ -701,6 +970,7 @@ def _search(
     limit: int,
     offset: int,
     corpus: dict[str, Any],
+    validate: Callable[[Path, dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
     """One page of the rows holding every word of the query, then of those holding some.
 
@@ -723,13 +993,20 @@ def _search(
     def is_match(row: dict[str, Any]) -> bool:
         return holds_words(_joined(row, rows.fields))
 
-    def assess(path: Path, row: dict[str, Any]) -> tuple[tuple[int, ...], dict[str, Any]] | None:
+    def assess(path: Path, row: dict[str, Any]) -> tuple[tuple[int, ...], Any] | None:
         if scope(row) and is_match(row):
-            return rank(row), rows.build(path, row)
+            if validate is not None:
+                validate(path, row)
+            return rank(row), (path, row)
         return None
 
     end = offset + limit
-    full = _scan(files, parts + scope_terms, all, assess, end + 1)
+    full_items = _scan(
+        files, parts + scope_terms, all, assess, end + 1,
+        fields=rows.fields, words=words, is_partial=False,
+    )
+    # Defer dict construction until after nsmallest selects the top page + sentinel.
+    full = [rows.build(path, row) for path, row in full_items]
     partial: list[dict[str, Any]] = []
     # A shorter query has no way to be partly held, unless a row holds a modal word's
     # opposite, and stop words alone name nothing.
@@ -738,13 +1015,34 @@ def _search(
         and len(words) + bool(opposites) > MIN_PARTIAL_WORDS
         and words[0] not in STOP_WORDS
     ):
-        partial = _scan(
+        partial_judge = _partial(
+            patterns, opposites, is_match, rows.heading, rows.body, scope, rows.build
+        )
+
+        def partial_assess(
+            path: Path, row: dict[str, Any]
+        ) -> tuple[tuple[int, ...], Any] | None:
+            result = partial_judge(path, row)
+            if result is not None and validate is not None:
+                validate(path, row)
+            return result
+        partial_items = _scan(
             files,
             parts,
             lambda held: sum(held) >= MIN_PARTIAL_WORDS,
-            _partial(patterns, opposites, is_match, rows.heading, rows.body, scope, rows.build),
+            partial_assess,
             end + 1 - len(full),
+            fields=rows.fields, words=words, is_partial=True,
         )
+        partial = [
+            {
+                **build(path, row),
+                "match": "partial",
+                "matched_words": [term for term in patterns if term in found],
+                "missing_words": [term for term in patterns if term not in found],
+            }
+            for build, path, row, found in partial_items
+        ]
     hits = (full + partial)[offset:end]
     matches = hits[:max(len(full) - offset, 0)]
     result = page(matches, end, has_more=len(full) + len(partial) > end, notice=NOTICE,
@@ -882,13 +1180,12 @@ def _withheld_counts(
         partial = 0
         if len(words) + bool(opposites) > MIN_PARTIAL_WORDS and words[0] not in STOP_WORDS:
             assess = _partial(
-                patterns, opposites, is_match, ("heading",), ("text",), scope,
-                lambda _, row: {"as_at": _agreeing(row, on, first)},
+                patterns, opposites, is_match, ("heading",), ("text",), scope, lambda *_: {}
             )
-            partial = sum(
-                assess(path, row) is not None
-                for row in _rows(path, parts, lambda held: sum(held) >= MIN_PARTIAL_WORDS)
-            )
+            for row in _rows(path, parts, lambda held: sum(held) >= MIN_PARTIAL_WORDS):
+                if assess(path, row) is not None:
+                    _agreeing(row, on, first)
+                    partial += 1
     except (OSError, UnicodeError) as exc:
         raise InputError("Cannot read a UTF-8 JSONL index in the configured corpus.") from exc
     return matching, partial
@@ -955,8 +1252,15 @@ def _dated_search(
     def section(path: Path, row: dict[str, Any]) -> dict[str, Any]:
         return {**_section(row, SEARCH_TEXT_CHARS), "as_at": _agreeing(row, on, firsts[path])}
 
+    def validate_row(path: Path, row: dict[str, Any]) -> None:
+        _agreeing(row, on, firsts[path])
+
     held = list(firsts)
-    result = search(held, section, limit, offset)
+    result = _search(
+        held, terms, act_terms, in_act,
+        _Rows(SECTION_FIELDS, ("heading",), ("text",), section),
+        limit, offset, corpus, validate=validate_row,
+    )
     no_rows = not result["matches"] and not result["partial_hits"]
     if no_rows and offset:
         first = search(held, lambda *_: {}, 1, 0)
@@ -1309,6 +1613,7 @@ def define_term(
     At most MAX_DEFINITIONS partial matches are kept, the best ranked first.
     """
     words = _terms(term, "term")
+    word_patterns = [(word, re.compile(rf"\b{re.escape(word)}\b")) for word in words]
     wanted = _plain(term)
     act_terms = _terms(act, "act") if act else []
     root = _root()
@@ -1331,7 +1636,9 @@ def define_term(
                     key = _plain(head)
                     if key.split(",")[0].strip() == wanted:
                         exact.append((priority, _entry(row, head, body, "exact")))
-                    elif all(re.search(rf"\b{re.escape(word)}\b", key) for word in words):
+                    elif all(
+                        word in key and pattern.search(key) for word, pattern in word_patterns
+                    ):
                         # Negated so the heap's smallest item is the worst match kept.
                         item = (-priority, -order, _entry(row, head, body, "partial"))
                         order += 1
