@@ -1108,7 +1108,7 @@ fn salary_sacrificed_rights_and_the_5000() {
 /// share relying on s 83A-105(4) it is refused, not left out of the $5,000.
 #[test]
 fn a_salary_sacrificed_right_needs_a_real_risk() {
-    let mut share = sacrificed("3000.00");
+    let share = sacrificed("3000.00");
     let mut right = early_right(Value::Null, "2027-08-01");
     right["acquired"] = json!("2025-08-01");
     right["market_value"] = json!("3000.00");
@@ -1135,7 +1135,7 @@ fn a_salary_sacrificed_right_needs_a_real_risk() {
 /// counted toward the $5,000 is unknown and the pair is refused.
 #[test]
 fn a_forfeited_interest_beside_a_salary_sacrificed_share() {
-    let mut share = sacrificed("3000.00");
+    let share = sacrificed("3000.00");
     let mut lost = forfeited("right", "cancellation_allowed", false);
     lost["acquired"] = json!("2025-08-01");
     lost["forfeiture"]["consideration_received"] = json!(true);
