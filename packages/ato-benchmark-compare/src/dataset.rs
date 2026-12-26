@@ -60,7 +60,7 @@ static PUNCTUATION: LazyLock<Regex> =
     LazyLock::new(|| Regex::python("[-\u{2010}-\u{2015}\u{2018}\u{2019}\u{201c}\u{201d}'\"]+"));
 static SPACES: LazyLock<Regex> = LazyLock::new(|| Regex::python(r"\s+"));
 
-fn fail<T>(message: impl Into<String>) -> Result<T, Failure> {
+pub(crate) fn fail<T>(message: impl Into<String>) -> Result<T, Failure> {
     Err(Failure::Value(message.into()))
 }
 
