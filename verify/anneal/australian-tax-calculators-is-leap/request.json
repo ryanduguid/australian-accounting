@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "compilation": {
+    "source_root": "../../../packages/australian-tax-calculators/src",
+    "crate_root": "dates.rs",
+    "crate_name": "australian_tax_calculators_dates",
+    "edition": "2024",
+    "source_files": ["dates.rs"]
+  },
+  "scope": {
+    "kind": "selected_unit",
+    "roots": ["is_leap"]
+  },
+  "proof": {
+    "source_root": ".",
+    "sources": [
+      { "module": "Spec", "path": "Spec.lean", "role": "specification" },
+      { "module": "Proof", "path": "Proof.lean", "role": "proof" }
+    ]
+  }
+}

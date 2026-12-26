@@ -164,6 +164,18 @@ pub fn is_release_workflow(path: &str) -> bool {
             .is_some_and(|stem| !stem.is_empty() && !stem.contains('/'))
 }
 
+/// True for the standalone Anneal formal verification workflow and its proof
+/// units under `verify/anneal/`, which no shipped crate, Python package or
+/// application reads.
+///
+/// `boundaries.yml` runs `ci-tools` unconditionally and tests workflow rules,
+/// whilst `aus-accounting-mcp` still runs its Python workflow tests when
+/// `.github/workflows/anneal.yml` changes.
+#[must_use]
+pub fn is_anneal_path(path: &str) -> bool {
+    clean(path) && (path == ".github/workflows/anneal.yml" || path.starts_with("verify/anneal/"))
+}
+
 /// True when `path` governs every engine rather than one of them.
 pub fn is_shared(path: &str) -> bool {
     SHARED_PATHS.contains(&path) || path.starts_with(SHARED_PREFIX)
@@ -197,7 +209,8 @@ pub fn should_run(package: &str, changed_paths: &[String]) -> bool {
     let prefix = format!("{PACKAGE_ROOT}{package}/");
     changed_paths.is_empty()
         || changed_paths.iter().any(|path| {
-            (is_shared(path) && !is_release_workflow(path)) || path.starts_with(&prefix)
+            (is_shared(path) && !is_release_workflow(path) && !is_anneal_path(path))
+                || path.starts_with(&prefix)
         })
 }
 

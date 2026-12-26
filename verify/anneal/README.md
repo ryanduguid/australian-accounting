@@ -8,7 +8,8 @@ source files in this repository.
 
 | Unit | Target Rust function | MIR profile | Specification |
 | --- | --- | --- | --- |
-| `solomons-sword-days-in-month` | `packages/solomons-sword/src/date.rs::days_in_month` | v2 | Exact Gregorian calendar month lengths (`31`, `30`, `29` on leap years, `28` otherwise, `0` out of range), total and panic-free over all `(year: i64, month: u32)` with frame-preserving caller memory |
+| `australian-tax-calculators-is-leap` | `packages/australian-tax-calculators/src/dates.rs::is_leap` | v1 | Exact proleptic Gregorian leap-year predicate `(y % 4 == 0) && ((y % 100 != 0) \|\| (y % 400 == 0))`, total and panic-free over all `y: i64` |
+| `solomons-sword-days-in-month` | `packages/solomons-sword/src/date.rs::days_in_month` | v2 | Exact proleptic Gregorian calendar month lengths (`31`, `30`, `29` on leap-year February, `28` on non-leap February, `0` out of range), total and panic-free over all `(year: i64, month: u32)` with frame-preserving caller memory |
 
 ## Running locally (x86-64 Linux)
 
