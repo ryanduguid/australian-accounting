@@ -351,6 +351,7 @@ pub(crate) fn review(
     let mut lines = Vec::new();
     let mut caveats = CAVEATS.map(String::from).to_vec();
     for loan in &loans {
+        caveats.extend(loan.untested());
         caveats.extend(loan.overpaid().map_err(signal)?);
         let number = loan.shared().map(|shared| {
             let known = groups.iter().position(|g| loan.may_belong(g));

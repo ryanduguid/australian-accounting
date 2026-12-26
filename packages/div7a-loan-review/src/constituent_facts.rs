@@ -187,6 +187,34 @@ fn read_loan(v: &Value, at: &str, as_at: Option<i64>) -> Result<Loan, String> {
     })
 }
 
+/// Refuses 2 answers on one company's years that cannot both hold. An answer
+/// covers every year from the loan year on, so `true` for a loan rules out
+/// `false` for one made then or later. `false` for an earlier loan alone can be
+/// a company that moved to 30 June.
+fn one_set_of_years(a: &Loan, b: &Loan) -> Result<(), String> {
+    for (yes, no) in [(a, b), (b, a)] {
+        if a.company.is_some()
+            && a.company == b.company
+            && yes.years_end_30_june == Some(true)
+            && no.years_end_30_june == Some(false)
+            && let (Some(from), Some(later)) = (yes.facts.year_loan_made, no.facts.year_loan_made)
+            && from <= later
+        {
+            return Err(format!(
+                "Which years of income of the company end on 30 June? company_years_end_30_june \
+                 is true for {}, made in {}, so every year from then on ends that day, and false \
+                 for {}, made in {}. Answer false for each loan with a later year that ends on \
+                 another day.",
+                Raw::text(&yes.facts.loan_id).py_repr(),
+                from.label(),
+                Raw::text(&no.facts.loan_id).py_repr(),
+                later.label()
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// The loans, each named once and each company-year with one lodgment day.
 pub(crate) fn read_loans(v: &Value, as_at: Option<i64>) -> Result<Vec<Loan>, String> {
     known_keys(v, "a constituent loan review", &INPUT_KEYS)?;
@@ -201,6 +229,7 @@ pub(crate) fn read_loans(v: &Value, as_at: Option<i64>) -> Result<Vec<Loan>, Str
         let at = format!("constituent_loans[{i}]");
         let loan = read_loan(item, &at, as_at)?;
         for earlier in &loans {
+            one_set_of_years(earlier, &loan)?;
             if earlier.facts.loan_id == loan.facts.loan_id {
                 return Err(format!(
                     "{at} loan_id {} is already used; a loan listed twice would be counted twice",

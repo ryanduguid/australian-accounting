@@ -52,6 +52,13 @@ fn review(year: &str, loans: Vec<Value>) -> Value {
     evaluate("review-register", &input(year, loans)).expect("reviewed")
 }
 
+/// The review with its facts current to `as_at`.
+fn review_on(as_at: &Value, year: &str, loans: Vec<Value>) -> Value {
+    let mut input = input(year, loans);
+    input["as_at"] = as_at.clone();
+    evaluate("review-register", &input).expect("reviewed")
+}
+
 fn refusal(loans: Value) -> String {
     let input = json!({"year_of_income": "2025-26", "constituent_loans": loans});
     evaluate("review-register", &input).expect_err("refused")
@@ -318,7 +325,8 @@ fn year_maximum_term_company_and_borrower_each_separate_loans() {
 #[test]
 fn a_loan_that_fails_a_condition_is_left_out_and_says_why() {
     let repaid = |day: &str| json!({"repayments": [{"date": day, "amount": "5000.00"}]});
-    let report = review(
+    let report = review_on(
+        &json!("2026-12-27"),
         "2025-26",
         vec![
             loan("stays", "30000.00"),

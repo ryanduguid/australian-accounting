@@ -67,9 +67,13 @@ The 1998 explanatory memorandum was not found in a readable form and was not use
   rate in 'subsequent income years' with 'the benchmark interest rate for those years'.
   The gate compares one rate with the loan year's benchmark, and which test applies
   stays unresolved, as the [31 August 2026 review](primary-source-review-2026-08-31.md)
-  records. A loan is therefore left out for its rate only where the rate is below the
-  benchmark for both the loan year and the next. Below any other benchmark up to the
-  year reviewed, it is `UNKNOWN`, whether or not its gate passed.
+  records. The rate is compared with the benchmark for the loan year, the next year,
+  every year up to the one reviewed and, within the loan's term, every later year that
+  has begun at `as_at`. Below any of them, the loan is
+  `UNKNOWN`, whether or not its gate passed. It is left out for its rate only where the
+  rate is below all of them. Falling short of the loan year's benchmark and the next is
+  not enough: benchmarks can keep falling, and in the ATO's worked example the 2015-16
+  rate, 5.45%, is below both the 2013-14 rate the tests use and 5.95% for 2014-15.
 - **Substituted accounting periods.** Sections 109D, 109E and 109N speak of 'the
   private company's years of income'. The engine's years start on 1 July, so it asks
   whether the company's years end on 30 June and does not work out a loan where they

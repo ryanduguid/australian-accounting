@@ -327,7 +327,7 @@ preserves the earlier interpretation and records this conflict.
 `review` always anchors the gate to `year_loan_made` and works the repayment
 for `--year`. Because of the open point,
 [constituent loans](#amalgamated-loans-from-constituent-loans) are also compared
-with each later year's benchmark up to the year reviewed.
+with later years' benchmarks.
 
 ### Exit codes
 
@@ -591,7 +591,7 @@ The fields a register row shares mean the same here, except that
 | Field | What it asserts |
 | --- | --- |
 | `as_at` | Beside `year_of_income`: the date the facts are current to, because this engine reads no clock. A repayment dated after it is refused |
-| `company_years_end_30_june` | Whether every year of income of the company, from the loan year to the year reviewed, ends on 30 June |
+| `company_years_end_30_june` | Whether every year of income of the company, from the loan year to the year reviewed, ends on 30 June. 2 loans from one company cannot have `true` for one and `false` for one made in the same year or later. A company that moved to 30 June has `false` for the loans made before the move |
 | `company_reference`, `borrower_reference` | The one private company and the one entity (s 109E(3)). Matched as exact text |
 | `dividend_under_s109d_apart_from_s109n` | s 109E(3)(b): s 109D would treat the loan as a dividend if s 109N did not exist. `false` where the borrower is not a shareholder or associate, or another Subdivision D exclusion applies |
 | `refinanced_or_extended` | Whether the loan refinanced another (s 109N(3A) to (3D)) or was secured by a mortgage over real property and extended in a later year (s 109E(3A)) |
@@ -626,12 +626,15 @@ Work those out by hand and enter the amalgamated loan as a register row.
 These are `UNKNOWN` as well, because the facts supplied do not settle them:
 
 - **A rate below one of the benchmarks.** The rate is compared with the benchmark for
-  the loan year and each later year up to the one reviewed. s 109N(1)(b) tests 'the
+  the loan year, the next year, every year up to the one reviewed and, within the loan's
+  term, every later year that has begun at `as_at`. s 109N(1)(b) tests 'the
   rate of interest payable on the loan for years of income after the year in which the
   loan is made'; [which benchmark applies](#which-year-the-gate-reads-its-benchmark-from)
   is unresolved. Below any of them, the loan is `UNKNOWN` and the missing fact is the
-  rate payable for each later year. Below both the loan year's benchmark and the next
-  year's, it fails either way and is left out.
+  rate payable for each later year. A loan is left out for its rate only where the rate
+  is below every one of them: a rate that meets one can be right for that year, where
+  the agreement's rate changes. A caveat names each year whose benchmark is not held,
+  and then the rate alone does not leave a loan out.
 - **A substituted accounting period.** Every date is sorted into years that start on
   1 July, so a loan from a company with other year ends is not worked out.
 - **A lodgment day after `as_at`.** The loan can still be repaid or put on s 109N

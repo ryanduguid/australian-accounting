@@ -6,7 +6,7 @@
 under s 109E(3) and reviews each. It shows which loans joined, which were left out
 and which fact is missing. A register row gives the same result as before.
 A loan is `UNKNOWN` where its rate is below the benchmark for the loan year or a later
-year and does not fail both ways, where the company's years do not end on 30 June, or
+year but not below all of them, where the company's years do not end on 30 June, or
 where its lodgment day is after the `as_at` date supplied. A year that has not ended at
 `as_at` shows no shortfall.
 

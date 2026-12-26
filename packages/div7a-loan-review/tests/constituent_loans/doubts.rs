@@ -9,15 +9,11 @@
 use div7a_loan_review::api::evaluate;
 use serde_json::{Value, json};
 
-use crate::{groups, input, loan, review, statuses, with};
+use crate::{
+    ato_loans, groups, input, loan, refusal, review, review_at, review_on, statuses, with,
+};
 
 const RATE: &str = "interest_rate_for_years_after_year_loan_made";
-
-fn review_on(as_at: &Value, year: &str, loans: Vec<Value>) -> Value {
-    let mut input = input(year, loans);
-    input["as_at"] = as_at.clone();
-    evaluate("review-register", &input).expect("reviewed")
-}
 
 fn paid(day: &str, amount: &str) -> Value {
     json!({"repayments": [{"date": day, "amount": amount}]})
@@ -59,11 +55,11 @@ fn a_rate_below_only_the_loan_years_benchmark_does_not_leave_the_loan_out() {
 }
 
 #[test]
-fn another_failed_limb_or_a_rate_below_the_next_year_too_leaves_the_loan_out() {
+fn another_failed_limb_or_a_rate_below_every_year_leaves_the_loan_out() {
     let second = with(loan("L-2", "50000.00"), json!({RATE: "0.0837"}));
     let failed = with(second.clone(), json!({"written_agreement": false}));
     let low = with(loan("low", "50000.00"), json!({RATE: "0.0836"}));
-    let report = review("2025-26", vec![failed, low]);
+    let report = review_on(&json!("2026-12-27"), "2025-26", vec![failed, low]);
     assert_eq!(
         statuses(&report),
         [("L-2", "LEFT_OUT"), ("low", "LEFT_OUT")]
@@ -102,14 +98,149 @@ fn a_rate_below_a_later_years_benchmark_does_not_join_the_loan() {
     let report = review("2026-27", vec![made("0.0877")]);
     assert_eq!(statuses(&report), [("L-1", "JOINED")]);
 
-    // A later year counts once the review reaches it.
+    // A later year counts once `as_at` reaches it, whatever year is reviewed.
     let older = with(
         loan("L-1", "50000.00"),
         json!({"year_loan_made": "2019-20", "lodgment_day": "2021-05-15", RATE: "0.0537"}),
     );
-    for (year, status) in [("2022-23", "JOINED"), ("2023-24", "UNKNOWN")] {
-        let report = review(year, vec![older.clone()]);
-        assert_eq!(statuses(&report), [("L-1", status)], "{year}");
+    for (as_at, status) in [("2023-06-30", "JOINED"), ("2023-07-01", "UNKNOWN")] {
+        let report = review_on(&json!(as_at), "2020-21", vec![older.clone()]);
+        assert_eq!(statuses(&report), [("L-1", status)], "{as_at}");
+    }
+    // 3 years end in 2022-23, so no 2023-24 rate is payable; 3.5 reach it.
+    for (term, status) in [("3", "JOINED"), ("3.5", "UNKNOWN")] {
+        let short = with(older.clone(), json!({"maximum_term_years": term}));
+        let report = review("2020-21", vec![short]);
+        assert_eq!(statuses(&report), [("L-1", status)], "{term}");
+    }
+}
+
+/// A 1-year loan still unpaid in the year reviewed is tested on that year too,
+/// so it cannot join a 7-year loan on a rate below the benchmark.
+#[test]
+fn a_term_that_has_ended_does_not_hide_the_year_reviewed() {
+    let made = json!({"year_loan_made": "2022-23", "lodgment_day": "2024-05-15", RATE: "0.0827"});
+    let short = with(
+        loan("L-2", "1000.00"),
+        with(made.clone(), json!({"maximum_term_years": "1"})),
+    );
+    let long = with(loan("L-1", "1000.00"), with(made, json!({RATE: "0.0877"})));
+    let report = review("2024-25", vec![long, short]);
+    assert_eq!(statuses(&report), [("L-1", "JOINED"), ("L-2", "UNKNOWN")]);
+    assert_eq!(groups(&report)[0]["verdict"], "UNKNOWN");
+}
+
+/// The ATO's worked example with the 2015-16 rate, 5.45%, entered for the
+/// second loan. It is below the 2 earlier benchmarks and right for 2015-16, so
+/// leaving the loan out would state 5,588.74 in place of the ATO's 10,079.
+#[test]
+fn a_rate_right_for_a_later_year_does_not_leave_the_loan_out() {
+    let rates = [
+        ("2013-14", "0.0620"),
+        ("2014-15", "0.0595"),
+        ("2015-16", "0.0545"),
+    ];
+    let mut loans = ato_loans(
+        "2013-14",
+        "2015-05-15",
+        "2014-08-31",
+        "2015-05-30",
+        "0.0620",
+    );
+    loans[1][RATE] = json!("0.0545");
+    let report = review_at("2015-16", loans, "falling", &rates);
+    assert_eq!(
+        statuses(&report),
+        [("50,000", "JOINED"), ("25,000", "UNKNOWN")]
+    );
+    let line = &report["constituent_loans"][1];
+    let text = only_reason(line, "INTEREST_RATE_FOR_LATER_YEARS_UNKNOWN");
+    assert!(
+        text.contains("2013-14 (0.0620), 2014-15 (0.0595). "),
+        "{text}"
+    );
+    let group = &groups(&report)[0];
+    assert_eq!(group["verdict"], "UNKNOWN");
+    assert_eq!(group["myr"], Value::Null);
+}
+
+/// A loan made in 2022-23 at 8.27% meets that year's benchmark and the next
+/// one, and is below the 2024-25 one, 8.77%.
+#[test]
+fn a_first_year_review_reads_every_benchmark_as_at_has_reached() {
+    let made = json!({"year_loan_made": "2022-23", "lodgment_day": "2024-05-15", RATE: "0.0827"});
+    let lent = with(loan("L-1", "50000.00"), made);
+    for (as_at, status) in [("2024-06-30", "JOINED"), ("2026-12-27", "UNKNOWN")] {
+        let report = review_on(&json!(as_at), "2023-24", vec![lent.clone()]);
+        assert_eq!(statuses(&report), [("L-1", status)], "{as_at}");
+    }
+}
+
+/// The table holds no 2027-28 benchmark, and `as_at` has reached that year.
+#[test]
+fn a_year_with_no_benchmark_is_named_and_leaves_no_loan_out() {
+    let low = with(
+        loan("L-2", "1000.00"),
+        json!({RATE: "0.05", "borrower_reference": "B-2"}),
+    );
+    let loans = vec![loan("L-1", "1000.00"), low];
+    let report = review("2025-26", loans.clone());
+    assert_eq!(statuses(&report), [("L-1", "JOINED"), ("L-2", "UNKNOWN")]);
+    let said = caveats(&report);
+    for id in ["L-1", "L-2"] {
+        let expected =
+            format!("{id}: the rate was not compared with the benchmark for 2027-28, which");
+        assert!(said.contains(&expected), "{said}");
+    }
+    let report = review_on(&json!("2027-06-30"), "2025-26", loans);
+    assert_eq!(statuses(&report), [("L-1", "JOINED"), ("L-2", "LEFT_OUT")]);
+    assert!(!caveats(&report).contains("was not compared"));
+}
+
+#[test]
+fn one_companys_accounting_periods_cannot_contradict() {
+    let answer = |id: &str, made: Value, lodged: &str, ends: Value| {
+        with(
+            loan(id, "1000.00"),
+            json!({"year_loan_made": made, "lodgment_day": lodged,
+                "company_years_end_30_june": ends, "borrower_reference": id}),
+        )
+    };
+    let earlier = |ends: Value| answer("L-1", json!("2023-24"), "2025-05-15", ends);
+    let later = |ends: Value| answer("L-2", json!("2024-25"), "2026-05-15", ends);
+    let same = |ends: Value| answer("L-3", json!("2024-25"), "2026-05-15", ends);
+    let (yes, no) = (json!(true), json!(false));
+    // The earlier loan's `true` covers the later loan's years, in either order.
+    for loans in [
+        json!([earlier(yes.clone()), later(no.clone())]),
+        json!([later(no.clone()), earlier(yes.clone())]),
+        json!([later(yes.clone()), same(no.clone())]),
+    ] {
+        let refused = refusal(loans);
+        assert!(
+            refused.contains("Which years of income of the company end on 30 June?"),
+            "{refused}"
+        );
+    }
+    // A company that moved to 30 June between the 2 loans, a blank answer, an
+    // unknown year and another company contradict nothing.
+    let other = with(
+        later(no.clone()),
+        json!({"company_reference": "Other Pty Ltd"}),
+    );
+    let undated = answer("L-4", json!(null), "2026-05-15", no.clone());
+    for (loans, expected) in [
+        (vec![earlier(no), later(yes.clone())], ["UNKNOWN", "JOINED"]),
+        (
+            vec![earlier(yes.clone()), later(json!(null))],
+            ["JOINED", "UNKNOWN"],
+        ),
+        (vec![earlier(yes.clone()), undated], ["JOINED", "UNKNOWN"]),
+        (vec![earlier(yes), other], ["JOINED", "UNKNOWN"]),
+    ] {
+        let report = review("2025-26", loans);
+        let found: Vec<&str> = statuses(&report).iter().map(|(_, s)| *s).collect();
+        assert_eq!(found, expected);
     }
 }
 
@@ -260,10 +391,10 @@ fn more_repaid_than_lent_is_flagged_by_loan() {
             said.contains("L-1: repayments of 60000.00 are recorded against the 50000.00 lent"),
             "{said}"
         );
-        assert!(!said.contains("L-2:"));
+        assert!(!said.contains("L-2: repayments"));
     }
     let exact = with(loan("L-1", "50000.00"), paid("2026-05-20", "50000.00"));
-    assert!(!caveats(&review("2025-26", vec![exact])).contains("L-1:"));
+    assert!(!caveats(&review("2025-26", vec![exact])).contains("L-1: repayments"));
 }
 
 #[test]
