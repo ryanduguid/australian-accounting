@@ -528,3 +528,50 @@ fn component_and_root_routing_takes_the_cargo_version() {
         );
     }
 }
+
+#[test]
+fn anneal_paths_skip_package_gates_and_fail_closed_on_traversal() {
+    for package in PACKAGES {
+        assert!(
+            !should_run(
+                package,
+                &[
+                    ".github/workflows/anneal.yml".into(),
+                    "verify/anneal/run-anneal.sh".into(),
+                ]
+            ),
+            "{package}"
+        );
+        assert!(
+            should_run(package, &[".github/workflows/anneal.yml/../ci.yml".into()]),
+            "{package}"
+        );
+        assert!(
+            should_run(
+                package,
+                &[format!("verify/anneal/../packages/{package}/src/lib.rs")]
+            ),
+            "{package}"
+        );
+        for fail_closed in [
+            ".github/workflows/anneal.yaml",
+            ".github/workflows/anneal.yml.bak",
+            "verify/anneal/./Proof.lean",
+        ] {
+            assert!(
+                should_run(package, &[fail_closed.into()]),
+                "{package}: {fail_closed}"
+            );
+        }
+        assert!(
+            should_run(
+                package,
+                &[
+                    ".github/workflows/anneal.yml".into(),
+                    format!("packages/{package}/src/lib.rs"),
+                ]
+            ),
+            "{package}"
+        );
+    }
+}
