@@ -6,6 +6,7 @@ use super::super::{Context, as_at, linked};
 use super::dated::{agreeing, first_row, refusal};
 use super::rank::section;
 use super::rows::{Rows, policy, provenance, root, string};
+use super::windows::titles_for;
 use payday_super_checker::{py, pyre::Regex};
 use serde_json::{Value, json};
 use std::{
@@ -52,31 +53,43 @@ fn around(path: &Path, id: &str, near: usize) -> Result<Around, String> {
     Ok((found, before.into(), after))
 }
 
-fn section_path(context: &Context, id: &str) -> Result<(PathBuf, PathBuf), String> {
+fn section_path(
+    context: &Context,
+    id: &str,
+    on: Option<&str>,
+) -> Result<(PathBuf, PathBuf), String> {
     if !ROW_ID.matches_start(id) {
         return Err("Use a row_id returned by search_tax_legislation.".into());
     }
     let root = root(context)?;
-    let path = root
-        .join("markdown")
-        .join(id.split(':').next().unwrap())
-        .join("sections.jsonl");
-    if !path.is_file()
-        || [
+    let title = id.split(':').next().expect("validated row ID");
+    let path = root.join("markdown").join(title).join("sections.jsonl");
+    let valid = path.is_file()
+        && ![
             &path,
             path.parent().unwrap(),
             path.parent().unwrap().parent().unwrap(),
         ]
         .iter()
-        .any(|p| linked(p).unwrap_or(true))
-    {
+        .any(|p| linked(p).unwrap_or(true));
+    if let Some(day) = on {
+        let files = if valid {
+            std::slice::from_ref(&path)
+        } else {
+            &[]
+        };
+        if let Some((selected, _)) = titles_for(context, &root, files, day, Some(title))?.pop() {
+            return Ok((root, selected));
+        }
+    }
+    if !valid {
         return Err("No title index for that row_id in the configured corpus.".into());
     }
     Ok((root, path))
 }
 
 pub(super) fn read_row(context: &Context, id: &str) -> Result<(PathBuf, Value), String> {
-    let (root, path) = section_path(context, id)?;
+    let (root, path) = section_path(context, id, None)?;
     let (found, _, _) = around(&path, id, 0)?;
     let found = found.ok_or("No section with that row_id in the configured corpus.")?;
     Ok((root, found))
@@ -156,7 +169,7 @@ fn neighbour_sections(rows: &[Value], search_cap: usize, standing: Option<&Value
 pub(super) fn read(context: &Context, input: &Value) -> Result<Value, String> {
     let on = as_at::checked(&input["as_at"])?;
     let id = input["row_id"].as_str().unwrap();
-    let (root, path) = section_path(context, id)?;
+    let (root, path) = section_path(context, id, on.as_deref())?;
     let near = input["neighbours"].as_u64().unwrap() as usize;
     let start = input["start"].as_u64().unwrap() as usize;
     let (mut found, before, after, standing) = agreed_rows(&path, id, near, on.as_deref())?;
