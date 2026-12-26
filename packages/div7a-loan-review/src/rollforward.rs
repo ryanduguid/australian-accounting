@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use crate::decimal::{Calc, Decimal, with_precision};
 use crate::money::{FORMULA_PRECISION, ROUNDING, cents_str, d, parse_money, to_cents};
 use crate::myr::GENUINE_REPAYMENT_CAVEAT;
-use crate::rates::benchmark_rate;
+use crate::rates::{RateResult, benchmark_rate};
 use crate::raw::Raw;
 use crate::years::{YearOfIncome, parse_year};
 
@@ -198,11 +198,24 @@ pub fn rollforward(v: &Value) -> Result<Value, String> {
     };
     let (start, end) = bounds(year);
     let repayments = read_repayments(items, "repayments", (start, end), &year.label())?;
-    let mut result = compute(year, made, &benchmark, opening, &repayments)
-        .map_err(|s| format!("decimal.{}", s.name()))??;
-    result["benchmark_provenance"] = rate.provenance();
-    result["manifest"] = rate.manifest();
-    Ok(result)
+    work_year(year, made, (&rate, &benchmark), opening, &repayments)
+        .map_err(|s| format!("decimal.{}", s.name()))?
+}
+
+/// `compute`, with where the year's benchmark rate came from.
+pub(crate) fn work_year(
+    year: YearOfIncome,
+    made: YearOfIncome,
+    (rate, benchmark): (&RateResult, &Decimal),
+    opening: Decimal,
+    repayments: &[(i64, Decimal)],
+) -> Calc<Result<Value, String>> {
+    let worked = compute(year, made, benchmark, opening, repayments)?;
+    Ok(worked.map(|mut result| {
+        result["benchmark_provenance"] = rate.provenance();
+        result["manifest"] = rate.manifest();
+        result
+    }))
 }
 
 /// 1 July of the year of income and 1 July of the next, as day numbers.
@@ -219,7 +232,7 @@ pub(crate) fn bounds(year: YearOfIncome) -> (i64, i64) {
     clippy::too_many_lines,
     reason = "cohesive statutory calculation routine keeping rule branches together"
 )]
-pub(crate) fn compute(
+fn compute(
     year: YearOfIncome,
     made: YearOfIncome,
     rate: &Decimal,
@@ -359,7 +372,7 @@ pub(crate) fn compute(
         "year_of_income": year.label(),
         "year_loan_made": made.label(),
         "benchmark_rate": rate_text,
-        // Filled in from the rate table by `rollforward`.
+        // Filled in from the rate table by `work_year`.
         "benchmark_provenance": Value::Null,
         "manifest": Value::Null,
         "balance_at_start_of_year": cents_str(&opening)?,

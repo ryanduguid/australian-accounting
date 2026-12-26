@@ -18,7 +18,7 @@ use crate::decimal::{Calc, Decimal};
 use crate::money::{cents_str, d};
 use crate::myr::{GateSummary, MyrFacts, repayment_within};
 use crate::rates::{BenchmarkTable, RateOverride, benchmark_rate};
-use crate::rollforward::{bounds, compute};
+use crate::rollforward::{bounds, work_year};
 use crate::years::YearOfIncome;
 
 const CAVEATS: [&str; 6] = [
@@ -98,17 +98,11 @@ fn roll_year(
         .filter(|(day, _)| (start..end).contains(day))
         .cloned()
         .collect();
-    Ok(match compute(year, made, benchmark, opening, &in_year)? {
-        Ok(mut worked) => {
-            worked["benchmark_provenance"] = rate.provenance();
-            worked["manifest"] = rate.manifest();
-            Ok(worked)
-        }
-        Err(text) => Err(reason(
-            "UNPAID_BALANCE_UNKNOWN",
-            format!("In {}, {text}", year.label()),
-        )),
-    })
+    let worked = work_year(year, made, (&rate, benchmark), opening, &in_year)?;
+    Ok(worked.map_err(|text| {
+        let text = format!("In {}, {text}", year.label());
+        reason("UNPAID_BALANCE_UNKNOWN", text)
+    }))
 }
 
 /// The balance at the 1 July after the loan year: the loans less what was
@@ -155,7 +149,7 @@ fn opening_balance(
 
 fn closing(worked: &Value) -> Decimal {
     let key = "amalgamated_loan_unpaid_at_end_of_year";
-    d(worked[key].as_str().expect("compute gives an amount"))
+    d(worked[key].as_str().expect("a worked year has an amount"))
 }
 
 /// s 109E(1)(b): whether the loan is repaid at the end of `year`.
