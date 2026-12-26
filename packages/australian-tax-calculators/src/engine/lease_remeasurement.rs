@@ -113,11 +113,12 @@ fn scaled_units(
     let Arg::Decimal(v) = value else {
         return fact_invalid(format!("{name} must be a decimal."));
     };
-    let above_min = match min_exclusive {
-        Some(low) => v.gt(&d(low))?,
-        None => !v.lt(&d("0"))?,
-    };
-    if !v.is_finite() || !above_min || v.gt(&d(max))? || v.exponent() < -dp {
+    let above_min = v.is_finite()
+        && match min_exclusive {
+            Some(low) => v.gt(&d(low))?,
+            None => !v.lt(&d("0"))?,
+        };
+    if !above_min || v.gt(&d(max))? || v.exponent() < -dp {
         return fact_invalid(format!(
             "{name} is outside its supported range or precision."
         ));

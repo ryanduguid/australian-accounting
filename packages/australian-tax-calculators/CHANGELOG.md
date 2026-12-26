@@ -1,5 +1,37 @@
 # Changes
 
+## Unreleased
+
+### Fixed
+
+- `franking-account` at the 30% rate no longer finds a debit or deficit that is
+  not there. The gross-up rate, 7/3, never ends, so dividing by it first could
+  put a fully franked distribution a sliver under 100% and its maximum franking
+  credit a sliver over the credit allocated. With an opening balance of
+  `$510,030.00`, a `$70.00` distribution franked to `$30.00` and a
+  `$1,190,000.00` one franked to `$510,000.00`, a private company was asked for
+  the income tax facts a franking deficit needs, though its account closes at
+  nil. Each quotient now divides once.
+- `foreign-resident-withholding` gives an odd cent to the first of the vendors
+  whose shares have equal remainders, as it says. For a `$2,478,244` sale by
+  vendors holding 7, 1 and 10 parts, the first now withholds `$144,564.24`, not
+  `$144,564.23`, and the second `$20,652.03`, not `$20,652.04`. No total changes.
+- `ato-interest-penalties` crashed on an amount of `-0.00`, which it now reads as
+  nil, and `personal-tax-estimate` on a `schedule-5-method-a` that is not an
+  object, which it now refuses with `input.not_object`.
+- `net-medical-expenses-tax-offset` gave the wrong family threshold for a
+  `dependent_children` too large for a 64-bit product.
+- `foreign-income-conversion`, `lease-remeasurement`, `franking-account` and
+  `fbt-return` give their own refusal and its code for a figure that is not a
+  number, or is over `$1,000,000,000,000` in `instalments_reported`, in place of
+  `decimal.InvalidOperation`. `instalments_reported` also refuses scientific
+  notation, a leading `+` and a point without a digit on each side, as other
+  amounts do.
+- `periods` and `worksheet-catalogue` refuse an unknown field with
+  `input.field_unknown`, as every worksheet does.
+- `smsf-member-allocation` shows a member's share of a loss that rounds to nil as
+  `0.00`, not `-0.00`.
+
 ## 2.3.7 - 2026-12-25
 
 ### Fixed
