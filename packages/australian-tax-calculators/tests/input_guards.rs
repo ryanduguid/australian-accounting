@@ -178,7 +178,16 @@ fn fbt_instalments_have_the_limit_of_any_other_amount() {
         })
     };
     assert!(api::evaluate("fbt-return", &facts("1000000000000.00")).is_ok());
-    for text in ["1000000000000.01", "1e30", "1E+2", "NaN", "-0.01", "0.001"] {
+    for text in [
+        "1000000000000.01",
+        "1e30",
+        "1E+2",
+        "+100",
+        ".50",
+        "NaN",
+        "-0.01",
+        "0.001",
+    ] {
         assert_eq!(
             code("fbt-return", &facts(text)),
             "input.amount_invalid",

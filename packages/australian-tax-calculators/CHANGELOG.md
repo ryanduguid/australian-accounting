@@ -25,7 +25,8 @@
   `fbt-return` give their own refusal and its code for a figure that is not a
   number, or is over `$1,000,000,000,000` in `instalments_reported`, in place of
   `decimal.InvalidOperation`. `instalments_reported` also refuses scientific
-  notation, as other amounts do.
+  notation, a leading `+` and a point without a digit on each side, as other
+  amounts do.
 - `periods` and `worksheet-catalogue` refuse an unknown field with
   `input.field_unknown`, as every worksheet does.
 - `smsf-member-allocation` shows a member's share of a loss that rounds to nil as
