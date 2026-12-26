@@ -835,6 +835,12 @@ mod tests {
             load_snapshot(&ctx, root).unwrap().docs[1].lines,
             ["charlie"]
         );
+        ctx.limits.insert("MAX_FILE_BYTES".into(), 5);
+        let limited = load_snapshot(&ctx, root).unwrap();
+        assert_eq!(limited.skipped, 1);
+        assert_eq!(limited.docs.len(), 1);
+        assert_eq!(limited.docs[0].lines, ["bravo"]);
+        assert_eq!(census(&ctx).unwrap()["skipped"], json!(["locked.md"]));
     }
 
     #[test]
