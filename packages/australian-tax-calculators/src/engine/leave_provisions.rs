@@ -78,7 +78,7 @@ fn measure(line: &lines::Line) -> Calc<Measured> {
 
 /// A step summing `terms`, shown as the numbers added.
 fn sum(id: &'static str, authority: &'static str, terms: &[&Decimal]) -> Calc<Step> {
-    let mut total = d0();
+    let mut total = super::d("0.00");
     for term in terms {
         total = total.add(term)?;
     }
@@ -89,10 +89,6 @@ fn sum(id: &'static str, authority: &'static str, terms: &[&Decimal]) -> Calc<St
         shown.join(" + ")
     };
     Ok(step(id, authority, &formula, &[], total))
-}
-
-fn d0() -> Decimal {
-    super::d("0.00")
 }
 
 const ANNUAL: &str = "AASB 119 paras 11, 13(a) and 16 (short-term, undiscounted) and 155 (other long-term): the annual leave lines' provisions";

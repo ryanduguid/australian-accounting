@@ -112,15 +112,6 @@ pub(super) fn invalid<T>(message: &str) -> Result<T> {
     refuse("sb_cgt_concessions.fact_invalid", message.to_string())
 }
 
-/// The optional facts: each required where `wanted` says so and refused
-/// otherwise.
-fn optional_facts<'a>(
-    args: &SbCgtConcessionsArgs<'a>,
-    wanted: [bool; 7],
-) -> Result<[Option<&'a Arg>; 7]> {
-    stated::optional_facts(&SB_CGT_OPTIONAL, args.optional, wanted)
-}
-
 /// The facts every test reads, checked against each other and the year.
 struct Facts<'a> {
     year: String,
@@ -162,7 +153,7 @@ fn facts<'a>(args: &SbCgtConcessionsArgs<'a>) -> Result<Facts<'a>> {
         individual,
         individual,
     ];
-    let optional = optional_facts(args, wanted)?;
+    let optional = stated::optional_facts(&SB_CGT_OPTIONAL, args.optional, wanted)?;
     let (acquired, event, last_event) = contract_dates(args, &year)?;
     let earnout = optional_date(args.earnout_latest_due, "earnout_latest_due")?;
     if earnout.is_some_and(|due| due < event) {

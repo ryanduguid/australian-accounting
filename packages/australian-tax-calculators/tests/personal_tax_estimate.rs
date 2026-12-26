@@ -80,8 +80,6 @@ fn the_2025_26_guide_applies_the_2024_25_medicare_threshold_to_anna() {
     let a = amounts("2025-26", "31130", json!({}));
     assert_eq!(a["basic_income_tax"], "2068.80");
     assert_eq!(a["medicare_levy"], "311.90");
-    // The guide's levy, in cents: $2,459.60 less $2,068.80 is 10% of $31,130 less $27,222.
-    assert_eq!(245_960 - 206_880, (31_130 - 27_222) * 10);
 }
 
 /// Tom (ATO, Medicare levy surcharge income, thresholds and rates, 2026-27):

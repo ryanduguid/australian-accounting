@@ -11,18 +11,7 @@
 use australian_tax_calculators::api;
 use serde_json::{Value, json};
 
-/// A loan wholly used to produce income, changed by `overrides`.
-fn loan(overrides: Value) -> Value {
-    let mut loan = json!({
-        "borrowing_expenses": "1600.00", "loan_start": "2020-07-03",
-        "loan_term_end": "2045-07-02", "repaid_on": null, "income_use": "1",
-        "section_26_50_applies": false,
-    });
-    for (k, v) in overrides.as_object().unwrap() {
-        loan[k] = v.clone();
-    }
-    loan
-}
+include!("common/loan.rs");
 
 fn input(loans: Value, year: &str) -> Value {
     json!({"loans": loans, "year": year, "scope_confirmed": true})
