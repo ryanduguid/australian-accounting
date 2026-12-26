@@ -2,20 +2,34 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-use super::{
-    Context, POLICY,
-    corpus::{self, Ranked},
-    linked, page, splitlines, terms, words,
-};
-use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
-use std::{
-    collections::BinaryHeap,
-    fs, io,
-    path::{Component, Path, PathBuf},
-};
+use super::Context;
+use super::POLICY;
+use super::corpus;
+use super::corpus::Ranked;
+use super::index;
+use super::linked;
+use super::page;
+use super::splitlines;
+use super::terms;
+use super::words;
+use serde_json::Value;
+use serde_json::json;
+use sha2::Digest;
+use sha2::Sha256;
+use std::collections::BinaryHeap;
+use std::collections::HashMap;
+use std::fs;
+use std::io;
+use std::path::Component;
+use std::path::Path;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::LazyLock;
+use std::sync::Mutex;
 
 const READ_ERROR: &str = "Cannot read that UTF-8 Markdown file in the configured library.";
+const LIBRARY_CACHE_MAX_BYTES: usize = 64 * 1024 * 1024;
+const LIBRARY_CACHE_MAX_ROOTS: usize = 4;
 
 fn path(root: &Path, name: &str) -> Result<PathBuf, String> {
     path_with(root, name, |candidate| fs::canonicalize(candidate))
@@ -57,13 +71,17 @@ fn path_with(
     Ok(candidate)
 }
 
-fn decode(raw: &[u8], context: &Context) -> Result<(Vec<String>, String), String> {
+fn decode_lines(raw: &[u8], context: &Context) -> Result<Vec<String>, String> {
     if raw.len() > context.limit("MAX_FILE_BYTES", 8_000_000) {
         return Err("Markdown file exceeds the 8 MB retrieval limit.".into());
     }
     let text = std::str::from_utf8(raw).map_err(|_| READ_ERROR)?;
+    Ok(splitlines(text.strip_prefix('\u{feff}').unwrap_or(text)))
+}
+
+fn decode(raw: &[u8], context: &Context) -> Result<(Vec<String>, String), String> {
     Ok((
-        splitlines(text.strip_prefix('\u{feff}').unwrap_or(text)),
+        decode_lines(raw, context)?,
         payday_super_checker::rates::hex(&Sha256::digest(raw)),
     ))
 }
@@ -158,10 +176,10 @@ pub(super) fn read(
     excerpt(name, &lines, &digest, start, count)
 }
 
-/// A call for one document: its name, lines and digest.
-type Visit<'a> = dyn FnMut(&str, &[String], &str) -> Result<(), String> + 'a;
+/// Each callback receives the bounded bytes for one path, in traversal order.
+type Visit<'a> = dyn FnMut(String, Vec<u8>, &mut Vec<String>) + 'a;
 
-/// Each readable Markdown file with its lines and digest, within the library's bounds,
+/// Each readable Markdown file with its bytes, within the library's bounds,
 /// in folder and name order. A file that cannot be read is named in `skipped` and left out.
 fn documents(
     context: &Context,
@@ -214,9 +232,7 @@ fn listed(directory: &Path) -> Result<Option<(NamedPaths, NamedPaths)>, String> 
         {
             continue;
         }
-        let name = filename
-            .into_string()
-            .map_err(|_| "Library paths must use Unicode names.")?;
+        let name = decode_entry_name(filename)?;
         if path.is_dir() {
             if !linked(&path).unwrap_or(true) {
                 folders.push((name, path));
@@ -248,7 +264,7 @@ fn read_files(
             return Err("Library exceeds 1000 Markdown files; configure a smaller folder.".into());
         }
         let name = library_name(root, &candidate);
-        let raw = path(root, &name).and_then(|p| {
+        let read = path(root, &name).and_then(|p| {
             context
                 .read(
                     &p,
@@ -258,7 +274,7 @@ fn read_files(
                 )
                 .map_err(|_| READ_ERROR.into())
         });
-        let Ok(raw) = raw else {
+        let Ok(raw) = read else {
             progress.skipped.push(name);
             continue;
         };
@@ -266,11 +282,11 @@ fn read_files(
         if *progress.size > context.limit("MAX_LIBRARY_BYTES", 64_000_000) {
             return Err("Library exceeds 64 MB; configure a smaller folder.".into());
         }
-        let Ok((lines, digest)) = decode(&raw, context) else {
+        if raw.len() > context.limit("MAX_FILE_BYTES", 8_000_000) {
             progress.skipped.push(name);
             continue;
-        };
-        visit(&name, &lines, &digest)?;
+        }
+        visit(name, raw, progress.skipped);
     }
     Ok(())
 }
@@ -283,6 +299,311 @@ fn library_name(root: &Path, candidate: &Path) -> String {
         .map(|c| c.as_os_str().to_string_lossy())
         .collect::<Vec<_>>()
         .join("/")
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Posting {
+    doc: u32,
+    line: u32,
+}
+
+struct Source {
+    name: String,
+    raw: Vec<u8>,
+    digest: String,
+}
+
+struct LibraryDoc {
+    name: String,
+    lines: Vec<String>,
+    headings: Vec<usize>,
+    pdf_pages: Vec<(usize, Value)>,
+    digest: String,
+}
+
+impl LibraryDoc {
+    fn new(name: String, lines: Vec<String>, digest: String) -> Self {
+        let mut headings = Vec::new();
+        let mut pdf_pages = Vec::new();
+        let (mut heading, mut pdf_page) = (None, Value::Null);
+        for (idx, line) in lines.iter().enumerate() {
+            let before_page = pdf_page.clone();
+            advance(line, &mut heading, &mut pdf_page);
+            if line.starts_with('#') {
+                headings.push(idx);
+            }
+            if pdf_page != before_page {
+                pdf_pages.push((idx, pdf_page.clone()));
+            }
+        }
+        Self {
+            name,
+            lines,
+            headings,
+            pdf_pages,
+            digest,
+        }
+    }
+
+    fn heading_at(&self, index: usize) -> Option<&str> {
+        let pos = self
+            .headings
+            .partition_point(|&h| h <= index)
+            .checked_sub(1)?;
+        Some(self.lines[self.headings[pos]].as_str())
+    }
+
+    fn pdf_page_at(&self, index: usize) -> Value {
+        self.pdf_pages
+            .partition_point(|&(p, _)| p <= index)
+            .checked_sub(1)
+            .map_or(Value::Null, |pos| self.pdf_pages[pos].1.clone())
+    }
+}
+
+fn doc_bytes(doc: &LibraryDoc) -> usize {
+    let line_bytes: usize = doc.lines.iter().map(String::len).sum();
+    line_bytes
+        + doc.lines.len() * std::mem::size_of::<String>()
+        + doc.headings.len() * std::mem::size_of::<usize>()
+        + doc.pdf_pages.len() * (std::mem::size_of::<usize>() + std::mem::size_of::<Value>())
+        + doc.digest.len()
+        + doc.name.len()
+        + std::mem::size_of::<LibraryDoc>()
+}
+
+struct LibrarySnapshot {
+    docs: Vec<LibraryDoc>,
+    skipped: usize,
+    index: HashMap<String, Vec<Posting>>,
+}
+
+type LibraryCacheKey = (PathBuf, usize, usize, usize);
+
+struct CachedLibrary {
+    bytes: usize,
+    tick: u64,
+    snapshot: Arc<LibrarySnapshot>,
+}
+
+struct LibraryCache {
+    entries: HashMap<LibraryCacheKey, CachedLibrary>,
+    total_bytes: usize,
+    tick: u64,
+}
+
+impl LibraryCache {
+    fn new() -> Self {
+        Self {
+            entries: HashMap::new(),
+            total_bytes: 0,
+            tick: 0,
+        }
+    }
+
+    fn get(&mut self, key: &LibraryCacheKey, sources: &[Source]) -> Option<Arc<LibrarySnapshot>> {
+        let matches = self.entries.get(key).is_some_and(|entry| {
+            let docs = &entry.snapshot.docs;
+            docs.len() == sources.len()
+                && docs
+                    .iter()
+                    .zip(sources)
+                    .all(|(doc, source)| doc.name == source.name && doc.digest == source.digest)
+        });
+        if !matches {
+            if let Some(stale) = self.entries.remove(key) {
+                self.total_bytes = self.total_bytes.saturating_sub(stale.bytes);
+            }
+            return None;
+        }
+        self.tick += 1;
+        let entry = self.entries.get_mut(key).expect("verified library key");
+        entry.tick = self.tick;
+        Some(Arc::clone(&entry.snapshot))
+    }
+
+    fn insert(&mut self, key: LibraryCacheKey, bytes: usize, snapshot: Arc<LibrarySnapshot>) {
+        if let Some(old) = self.entries.remove(&key) {
+            self.total_bytes = self.total_bytes.saturating_sub(old.bytes);
+        }
+        if bytes > LIBRARY_CACHE_MAX_BYTES {
+            return;
+        }
+        while self.entries.len() >= LIBRARY_CACHE_MAX_ROOTS
+            || self.total_bytes.saturating_add(bytes) > LIBRARY_CACHE_MAX_BYTES
+        {
+            let oldest = self
+                .entries
+                .iter()
+                .min_by_key(|(_, entry)| entry.tick)
+                .map(|(k, _)| k.clone())
+                .expect("non-empty library cache");
+            let evicted = self.entries.remove(&oldest).expect("oldest library entry");
+            self.total_bytes = self.total_bytes.saturating_sub(evicted.bytes);
+        }
+        self.tick += 1;
+        self.total_bytes += bytes;
+        self.entries.insert(
+            key,
+            CachedLibrary {
+                bytes,
+                tick: self.tick,
+                snapshot,
+            },
+        );
+    }
+}
+
+static LIBRARY_CACHE: LazyLock<Mutex<LibraryCache>> =
+    LazyLock::new(|| Mutex::new(LibraryCache::new()));
+
+fn decode_entry_name(filename: std::ffi::OsString) -> Result<String, String> {
+    filename
+        .into_string()
+        .map_err(|_| "Library paths must use Unicode names.".into())
+}
+
+fn build_snapshot(
+    context: &Context,
+    sources: Vec<Source>,
+    mut skipped: usize,
+) -> (Arc<LibrarySnapshot>, usize) {
+    let (mut docs, mut index) = (Vec::new(), HashMap::new());
+    for Source { name, raw, digest } in sources {
+        let Ok(lines) = decode_lines(&raw, context) else {
+            skipped += 1;
+            continue;
+        };
+        let doc_id = docs.len() as u32;
+        for (line_idx, line) in lines.iter().enumerate() {
+            let folded = payday_super_checker::py::casefold(line);
+            index::index_folded_doc(
+                &mut index,
+                &folded,
+                Posting {
+                    doc: doc_id,
+                    line: line_idx as u32,
+                },
+            );
+        }
+        docs.push(LibraryDoc::new(name, lines, digest));
+    }
+    let bytes = docs.iter().map(doc_bytes).sum::<usize>() + index::index_bytes(&index, docs.len());
+    (
+        Arc::new(LibrarySnapshot {
+            docs,
+            skipped,
+            index,
+        }),
+        bytes,
+    )
+}
+
+fn load_snapshot(context: &Context, root: &Path) -> Result<Arc<LibrarySnapshot>, String> {
+    let key = (
+        root.to_path_buf(),
+        context.limit("MAX_FILE_BYTES", 8_000_000),
+        context.limit("MAX_LIBRARY_BYTES", 64_000_000),
+        context.limit("MAX_FILES", 1000),
+    );
+    // One bounded walk supplies both the key and the exact bytes to index.
+    let (mut sources, mut skipped) = (Vec::new(), Vec::new());
+    documents(context, root, &mut skipped, &mut |name, raw, _| {
+        let digest = payday_super_checker::rates::hex(&Sha256::digest(&raw));
+        sources.push(Source { name, raw, digest });
+    })?;
+    if skipped.is_empty()
+        && let Some(hit) = LIBRARY_CACHE
+            .lock()
+            .expect("library cache lock")
+            .get(&key, &sources)
+    {
+        return Ok(hit);
+    }
+    let (snapshot, bytes) = build_snapshot(context, sources, skipped.len());
+    if snapshot.skipped == 0 {
+        LIBRARY_CACHE
+            .lock()
+            .expect("library cache lock")
+            .insert(key, bytes, Arc::clone(&snapshot));
+    }
+    Ok(snapshot)
+}
+
+fn rank_candidates(
+    snapshot: &LibrarySnapshot,
+    words: &[String],
+    terms: &[String],
+    cap: usize,
+) -> BinaryHeap<Ranked<(usize, usize)>> {
+    let candidates = index::all_candidates(&snapshot.index, words);
+    let mut best: BinaryHeap<Ranked<(usize, usize)>> = BinaryHeap::new();
+    let mut order = 0;
+    for posting in candidates {
+        let doc_idx = posting.doc as usize;
+        let line_idx = posting.line as usize;
+        let doc = &snapshot.docs[doc_idx];
+        let line = &doc.lines[line_idx];
+        if !words::holds_all(words, &payday_super_checker::py::casefold(line)) {
+            continue;
+        }
+        let heading = doc.heading_at(line_idx);
+        let row = json!({"heading": heading, "line": line});
+        let key = (
+            corpus::tier(words, terms, &["heading"], &["line"], &row),
+            order,
+        );
+        order += 1;
+        if best.len() < cap || best.peek().is_some_and(|worst| key < worst.key) {
+            // A line too long to excerpt still takes its rank, as null, so the
+            // next offset lands after the last one this page consumed.
+            let value = if line.chars().count() > 12000 {
+                Value::Null
+            } else {
+                json!([doc_idx, line_idx])
+            };
+            corpus::retain(&mut best, Ranked { key, value }, cap);
+        }
+    }
+    best
+}
+
+fn resolve_page(
+    context: &Context,
+    snapshot: &LibrarySnapshot,
+    best: Vec<Ranked<(usize, usize)>>,
+    offset: usize,
+    limit: usize,
+) -> Result<Value, String> {
+    let more = best.len() > offset + limit;
+    let mut matches = Vec::new();
+    for ranked in best.into_iter().skip(offset).take(limit) {
+        if ranked.value.is_null() {
+            continue;
+        }
+        let pair = ranked.value.as_array().expect("doc/line pair");
+        let doc_idx = pair[0].as_u64().expect("doc index") as usize;
+        let line_idx = pair[1].as_u64().expect("line index") as usize;
+        let doc = &snapshot.docs[doc_idx];
+        matches.push(shape(
+            &doc.name,
+            &doc.digest,
+            &doc.lines,
+            line_idx + 1,
+            3,
+            doc.heading_at(line_idx),
+            doc.pdf_page_at(line_idx),
+        )?);
+    }
+    let mut value = page(
+        matches,
+        offset + limit,
+        more,
+        POLICY["library"]["NOTICE"].as_str().unwrap(),
+        context.limit("MAX_OFFSET", 10000),
+    );
+    value["skipped_files"] = json!(snapshot.skipped);
+    Ok(value)
 }
 
 /// Every line holding all the query words, best first. Each word counts, stop words
@@ -299,77 +620,22 @@ pub(super) fn search(
     }
     let root = context.root("AUS_ACCOUNTING_LIBRARY_ROOT", "Markdown folder", "")?;
     let words = words::query_words(&terms);
-    // shortcut: ranking scans the whole library on every search, as the Python server
-    // does; add an index if a measured library query set needs one.
-    let cap = offset + limit + 1;
-    let mut best: BinaryHeap<Ranked<(usize, usize)>> = BinaryHeap::new();
-    let (mut skipped, mut order) = (Vec::new(), 0);
-    documents(context, &root, &mut skipped, &mut |name, lines, digest| {
-        let (mut heading, mut pdf_page) = (None, Value::Null);
-        for (index, line) in lines.iter().enumerate() {
-            advance(line, &mut heading, &mut pdf_page);
-            if !words::holds_all(&words, &payday_super_checker::py::casefold(line)) {
-                continue;
-            }
-            let row = json!({"heading":heading,"line":line});
-            let key = (
-                corpus::tier(&words, &terms, &["heading"], &["line"], &row),
-                order,
-            );
-            order += 1;
-            if best.len() < cap || best.peek().is_some_and(|worst| key < worst.key) {
-                // A line too long to excerpt still takes its rank, as null, so the
-                // next offset lands after the last one this page consumed.
-                let value = shape(name, digest, lines, index + 1, 3, heading, pdf_page.clone())
-                    .unwrap_or(Value::Null);
-                corpus::retain(&mut best, Ranked { key, value }, cap);
-            }
-        }
-        Ok(())
-    })?;
-    Ok(search_page(
-        best.into_sorted_vec(),
-        offset,
-        limit,
-        skipped.len(),
-        context.limit("MAX_OFFSET", 10000),
-    ))
-}
-
-fn search_page(
-    best: Vec<Ranked<(usize, usize)>>,
-    offset: usize,
-    limit: usize,
-    skipped: usize,
-    max_offset: usize,
-) -> Value {
-    let more = best.len() > offset + limit;
-    let matches = best
-        .into_iter()
-        .skip(offset)
-        .take(limit)
-        .map(|ranked| ranked.value)
-        .filter(|value| !value.is_null())
-        .collect();
-    let mut value = page(
-        matches,
-        offset + limit,
-        more,
-        POLICY["library"]["NOTICE"].as_str().unwrap(),
-        max_offset,
-    );
-    value["skipped_files"] = json!(skipped);
-    value
+    let snapshot = load_snapshot(context, &root)?;
+    let best = rank_candidates(&snapshot, &words, &terms, offset + limit + 1);
+    resolve_page(context, &snapshot, best.into_sorted_vec(), offset, limit)
 }
 
 /// What the configured library holds, for `aus-accounting-mcp doctor`.
 pub(super) fn census(context: &Context) -> Result<Value, String> {
     let root = context.root("AUS_ACCOUNTING_LIBRARY_ROOT", "Markdown folder", "")?;
     let (mut skipped, mut files, mut rows) = (Vec::new(), 0, 0);
-    documents(context, &root, &mut skipped, &mut |_, lines, _| {
-        files += 1;
-        rows += lines.len();
-        Ok(())
+    documents(context, &root, &mut skipped, &mut |name, raw, skipped| {
+        if let Ok(lines) = decode_lines(&raw, context) {
+            files += 1;
+            rows += lines.len();
+        } else {
+            skipped.push(name);
+        }
     })?;
     Ok(json!({"files":files,"rows":rows,"skipped":skipped}))
 }
@@ -403,5 +669,194 @@ mod tests {
         std::os::windows::fs::symlink_dir(&real, &alias).unwrap();
         let err = path(&alias, "doc.md").unwrap_err();
         assert_eq!(err, "The file must remain inside the configured library.");
+    }
+
+    fn test_context(root: PathBuf) -> Context {
+        Context {
+            root: Some(root),
+            limits: Default::default(),
+            denied: false,
+            principal_acts: None,
+            fault: None,
+        }
+    }
+
+    #[test]
+    fn search_cache_invalidates_on_edit_add_delete_and_preserves_sha256() {
+        let tree = Tree(scratch("aus-accounting-mcp-lib-cache"));
+        let root = &tree.0;
+        fs::create_dir_all(root).unwrap();
+        let first = "# Heading\n<!-- PDF page 7 -->\nGST credit claim\n";
+        fs::write(root.join("a.md"), first).unwrap();
+        let ctx = test_context(root.clone());
+
+        let hit1 = search(&ctx, "gst credit", 10, 0).unwrap();
+        assert_eq!(hit1["matches"].as_array().unwrap().len(), 1);
+        assert_eq!(
+            hit1["matches"][0]["sha256"],
+            payday_super_checker::rates::hex(&Sha256::digest(first.as_bytes()))
+        );
+        assert_eq!(hit1["matches"][0]["pdf_page"], 7);
+        assert_eq!(hit1["matches"][0]["heading"], "# Heading");
+        // Second call serves from cache with identical output.
+        assert_eq!(search(&ctx, "gst credit", 10, 0).unwrap(), hit1);
+
+        // Editing a file invalidates the cache and updates digest.
+        let edited = "# Updated\n<!-- PDF page 9 -->\nGST credit claim updated\n";
+        fs::write(root.join("a.md"), edited).unwrap();
+        let hit2 = search(&ctx, "claim updated", 10, 0).unwrap();
+        assert_eq!(hit2["matches"].as_array().unwrap().len(), 1);
+        assert_eq!(
+            hit2["matches"][0]["sha256"],
+            payday_super_checker::rates::hex(&Sha256::digest(edited.as_bytes()))
+        );
+        assert_eq!(hit2["matches"][0]["pdf_page"], 9);
+
+        // Adding a second file invalidates and includes it.
+        fs::write(root.join("b.md"), "Bonus gst credit line\n").unwrap();
+        let hit3 = search(&ctx, "gst credit", 10, 0).unwrap();
+        assert_eq!(hit3["matches"].as_array().unwrap().len(), 2);
+
+        // Deleting the added file invalidates and removes it.
+        fs::remove_file(root.join("b.md")).unwrap();
+        let hit4 = search(&ctx, "gst credit", 10, 0).unwrap();
+        assert_eq!(hit4["matches"].as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn search_cache_skips_symlinks_and_respects_long_line_rank() {
+        let tree = Tree(scratch("aus-accounting-mcp-lib-cache-edges"));
+        let root = &tree.0.join("lib");
+        let outside = &tree.0.join("outside");
+        fs::create_dir_all(root).unwrap();
+        fs::create_dir_all(outside).unwrap();
+        fs::write(outside.join("secret.md"), "token secret\n").unwrap();
+        let link = root.join("link.md");
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(outside.join("secret.md"), &link).unwrap();
+        #[cfg(windows)]
+        std::os::windows::fs::symlink_file(outside.join("secret.md"), &link).unwrap();
+        let long = format!("token {}", "x".repeat(12010));
+        fs::write(root.join("a.md"), format!("{long}\ntoken valid\n")).unwrap();
+        let ctx = test_context(root.clone());
+
+        let page1 = search(&ctx, "token", 1, 0).unwrap();
+        assert_eq!(page1["skipped_files"], 1);
+        assert_eq!(page1["matches"].as_array().unwrap().len(), 0);
+        assert_eq!(page1["has_more"], true);
+        let page2 = search(&ctx, "token", 1, 1).unwrap();
+        assert_eq!(page2["matches"][0]["text"], "token valid");
+        assert_eq!(page2["has_more"], false);
+    }
+
+    #[test]
+    fn listing_handles_linked_and_missing_dirs_and_non_unicode_names() {
+        let tree = Tree(scratch("aus-accounting-mcp-lib-fp"));
+        let root = &tree.0;
+        fs::create_dir_all(root).unwrap();
+        let sub = root.join("sub");
+        let outside = root.join("outside-dir");
+        fs::create_dir_all(&outside).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&outside, &sub).unwrap();
+        #[cfg(windows)]
+        std::os::windows::fs::symlink_dir(&outside, &sub).unwrap();
+        let (folders, _) = listed(root).unwrap().unwrap();
+        assert_eq!(folders, vec![("outside-dir".to_owned(), outside)]);
+        assert!(listed(&root.join("missing")).unwrap().is_none());
+        #[cfg(windows)]
+        let bad = {
+            use std::os::windows::ffi::OsStringExt;
+            std::ffi::OsString::from_wide(&[0xd800])
+        };
+        #[cfg(unix)]
+        let bad = {
+            use std::os::unix::ffi::OsStringExt;
+            std::ffi::OsString::from_vec(vec![0xff])
+        };
+        assert_eq!(
+            decode_entry_name(bad).unwrap_err(),
+            "Library paths must use Unicode names."
+        );
+    }
+
+    #[test]
+    fn library_same_size_edit_invalidates_snapshot_and_keeps_digest_consistent() {
+        let tree = Tree(scratch("aus-accounting-mcp-lib-same-size"));
+        let root = &tree.0;
+        fs::create_dir_all(root).unwrap();
+        let file = root.join("doc.md");
+        let v1 = "alpha token value\n";
+        let v2 = "bravo token value\n";
+        assert_eq!(v1.len(), v2.len());
+        fs::write(&file, v1).unwrap();
+        let ctx = test_context(root.clone());
+        let r1 = search(&ctx, "alpha", 5, 0).unwrap();
+        assert_eq!(
+            r1["matches"][0]["sha256"],
+            payday_super_checker::rates::hex(&Sha256::digest(v1.as_bytes()))
+        );
+        fs::write(&file, v2).unwrap();
+        assert_eq!(search(&ctx, "alpha", 5, 0).unwrap()["matches"], json!([]));
+        let r2 = search(&ctx, "bravo", 5, 0).unwrap();
+        assert_eq!(r2["matches"][0]["text"], "bravo token value");
+        assert_eq!(
+            r2["matches"][0]["sha256"],
+            payday_super_checker::rates::hex(&Sha256::digest(v2.as_bytes()))
+        );
+    }
+
+    #[test]
+    fn partial_reads_never_replace_or_reuse_a_complete_snapshot() {
+        let tree = Tree(scratch("aus-accounting-mcp-lib-retry"));
+        let root = &tree.0;
+        fs::create_dir_all(root).unwrap();
+        fs::write(root.join("locked.md"), "alpha").unwrap();
+        fs::write(root.join("b.md"), "bravo").unwrap();
+        let mut ctx = test_context(root.clone());
+        let root = &fs::canonicalize(root).unwrap();
+        let full = load_snapshot(&ctx, root).unwrap();
+        assert_eq!(full.docs.len(), 2);
+        ctx.denied = true;
+        let partial = load_snapshot(&ctx, root).unwrap();
+        assert_eq!(partial.skipped, 1);
+        assert_eq!(partial.docs.len(), 1);
+        ctx.denied = false;
+        let retry = load_snapshot(&ctx, root).unwrap();
+        assert_eq!(retry.docs.len(), 2);
+        assert_eq!(retry.skipped, 0);
+        ctx.limits.insert("MAX_FILES".into(), 1);
+        assert!(load_snapshot(&ctx, root).is_err());
+        ctx.limits.clear();
+        fs::write(root.join("locked.md"), [0xff]).unwrap();
+        assert_eq!(load_snapshot(&ctx, root).unwrap().skipped, 1);
+        fs::write(root.join("locked.md"), "charlie").unwrap();
+        assert_eq!(
+            load_snapshot(&ctx, root).unwrap().docs[1].lines,
+            ["charlie"]
+        );
+        ctx.limits.insert("MAX_FILE_BYTES".into(), 5);
+        let limited = load_snapshot(&ctx, root).unwrap();
+        assert_eq!(limited.skipped, 1);
+        assert_eq!(limited.docs.len(), 1);
+        assert_eq!(limited.docs[0].lines, ["bravo"]);
+        assert_eq!(census(&ctx).unwrap()["skipped"], json!(["locked.md"]));
+    }
+
+    #[test]
+    fn library_cache_replace_and_oversize() {
+        let root = scratch("aus-accounting-mcp-lib-cache-ops");
+        let mut cache = LibraryCache::new();
+        let key = (root, 8_000_000, 64_000_000, 1000);
+        let snap = Arc::new(LibrarySnapshot {
+            docs: Vec::new(),
+            skipped: 0,
+            index: HashMap::new(),
+        });
+        cache.insert(key.clone(), 10, Arc::clone(&snap));
+        cache.insert(key.clone(), 20, Arc::clone(&snap));
+        assert_eq!(cache.total_bytes, 20);
+        cache.insert(key.clone(), LIBRARY_CACHE_MAX_BYTES + 1, snap);
+        assert!(cache.get(&key, &[]).is_none());
     }
 }

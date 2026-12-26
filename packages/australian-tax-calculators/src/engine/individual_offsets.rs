@@ -298,11 +298,12 @@ fn medical_year(a: &MedicalArgs) -> Result<String> {
 /// Whether the family threshold applies, and the threshold (s 159Q(1)): a
 /// spouse or a dependent child makes it $180,000 plus $1,500 for each child
 /// after the first; otherwise $90,000.
-fn medical_threshold(spouse: bool, children: i64) -> (bool, Decimal) {
+fn medical_threshold(spouse: bool, children: i64) -> Result<(bool, Decimal)> {
     if spouse || children > 0 {
-        (true, int(180_000 + 1_500 * (children - 1).max(0)))
+        let increase = int(1_500).mul(&int((children - 1).max(0)))?;
+        Ok((true, int(180_000).add(&increase)?))
     } else {
-        (false, int(90_000))
+        Ok((false, int(90_000)))
     }
 }
 
@@ -316,7 +317,7 @@ pub fn disability_expenses_offset(a: &MedicalArgs) -> Result<Value> {
     let children = dependent_children(a.dependent_children)?;
     let [lower, higher] = lookup(meta::NET_MEDICAL_LIMITS, &year).map(d);
     precise(|| {
-        let (family, threshold) = medical_threshold(spouse.is_some(), children);
+        let (family, threshold) = medical_threshold(spouse.is_some(), children)?;
         let tested = match &spouse {
             Some(income) => own.add(income)?,
             None => own.clone(),

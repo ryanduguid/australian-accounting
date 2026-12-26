@@ -93,11 +93,12 @@ fn fact_invalid<T>(message: String) -> Result<T> {
     refuse("ato_interest_penalties.fact_invalid", message)
 }
 
-/// A whole number of cents from a checked amount (at most 2 decimal places).
+/// A whole number of cents from a checked amount (at most 2 decimal places),
+/// whose sign can only be a negative zero's.
 fn to_cents(value: &Decimal) -> Result<u64> {
     let text = value.cents()?.to_string();
     Ok(text
-        .replace('.', "")
+        .replace(['.', '-'], "")
         .parse()
         .expect("cents of a checked amount"))
 }

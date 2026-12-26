@@ -419,3 +419,17 @@ fn a_half_cent_share_rounds_up() {
     assert_eq!(field(&r, 0, "earnings"), "8422.24");
     assert_eq!(field(&r, 1, "earnings"), "8422.23");
 }
+
+#[test]
+fn a_share_of_a_loss_under_half_a_cent_shows_no_sign() {
+    let r = run(&input(
+        json!([
+            {"label": "small", "kind": "accumulation", "opening_balance": "1000.00"},
+            {"label": "large", "kind": "accumulation", "opening_balance": "100000000.00"},
+        ]),
+        "-100.00",
+        "0",
+    ));
+    assert_eq!(field(&r, 0, "earnings"), "0.00");
+    assert_eq!(field(&r, 1, "earnings"), "-100.00");
+}

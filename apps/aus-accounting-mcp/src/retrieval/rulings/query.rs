@@ -2,17 +2,65 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-use super::super::{
-    Context, Lines,
-    corpus::{self, Ranked},
-    page, parse_json, position, terms, words,
-};
+use super::super::Context;
+use super::super::Lines;
+use super::super::corpus;
+use super::super::corpus::Ranked;
+use super::super::index;
+use super::super::index::ByteCache;
+use super::super::index::FileSig;
+use super::super::index::LineSpan;
+use super::super::page;
+use super::super::parse_json;
+use super::super::position;
+use super::super::terms;
+use super::super::words;
+use super::Catalogue;
+use super::ROW_REF;
+use super::Run;
+use super::canonical;
+use super::family_priority;
+use super::policy;
 use super::runs::catalogue;
-use super::{Catalogue, ROW_REF, Run, canonical, family_priority, policy, withdrawal};
-use serde_json::{Value, json};
-use std::collections::{BinaryHeap, HashSet, VecDeque};
-#[cfg(test)]
+use super::withdrawal;
+use payday_super_checker::py;
+use serde_json::Value;
+use serde_json::json;
+use std::collections::BinaryHeap;
+use std::collections::HashMap;
+use std::collections::HashSet;
+use std::collections::VecDeque;
 use std::fs;
+use std::path::Path;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::LazyLock;
+use std::sync::Mutex;
+
+const RULINGS_CACHE_MAX_BYTES: usize = 128 * 1024 * 1024;
+const RULINGS_CACHE_MAX_ENTRIES: usize = 512;
+
+struct FamilyInfo {
+    folded: String,
+    is_gst_det: bool,
+}
+
+struct RunIndex {
+    lines: Vec<LineSpan>,
+    line_numbers: Vec<u32>,
+    doc_ids: Vec<u32>,
+    unique_docids: Vec<String>,
+    families: Vec<u32>,
+    unique_families: Vec<FamilyInfo>,
+    index: HashMap<String, Vec<u32>>,
+}
+
+static RUN_INDEXES: LazyLock<Mutex<ByteCache<PathBuf, RunIndex>>> = LazyLock::new(|| {
+    Mutex::new(ByteCache::new(
+        RULINGS_CACHE_MAX_BYTES,
+        RULINGS_CACHE_MAX_ENTRIES,
+    ))
+});
 
 fn text(row: &Value, field: &str, cap: usize, caveat: &str) -> (String, usize, Vec<String>) {
     let text = row[field].as_str().unwrap_or("");
@@ -132,17 +180,147 @@ fn requested(input: &Value) -> Result<WordLists, String> {
     Ok((terms, words, family))
 }
 
-fn in_family(row: &Value, terms: &[String]) -> bool {
+fn family_matches(info: &FamilyInfo, terms: &[String]) -> bool {
     if terms.is_empty() {
         return true;
     }
     // Runs can carry either label. Keep the captured one for ranking and citations.
-    match row["family"].as_str() {
-        Some("GST determination" | "Goods and Services Tax Determination") => terms
+    if info.is_gst_det {
+        terms
             .iter()
-            .all(|term| "gst determination goods and services tax determination".contains(term)),
-        _ => corpus::holds(row, &["family"], terms),
+            .all(|term| "gst determination goods and services tax determination".contains(term))
+    } else {
+        terms.iter().all(|term| info.folded.contains(term))
     }
+}
+
+fn intern_docid(
+    key: String,
+    docid_map: &mut HashMap<String, u32>,
+    unique_docids: &mut Vec<String>,
+) -> u32 {
+    if let Some(&id) = docid_map.get(&key) {
+        return id;
+    }
+    let id = unique_docids.len() as u32;
+    docid_map.insert(key.clone(), id);
+    unique_docids.push(key);
+    id
+}
+
+fn intern_family(
+    family_raw: Option<String>,
+    family_map: &mut HashMap<Option<String>, u32>,
+    unique_families: &mut Vec<FamilyInfo>,
+) -> u32 {
+    if let Some(&id) = family_map.get(&family_raw) {
+        return id;
+    }
+    let id = unique_families.len() as u32;
+    let is_gst_det = matches!(
+        family_raw.as_deref(),
+        Some("GST determination" | "Goods and Services Tax Determination")
+    );
+    let folded = family_raw.as_deref().map_or_else(String::new, py::casefold);
+    family_map.insert(family_raw, id);
+    unique_families.push(FamilyInfo { folded, is_gst_det });
+    id
+}
+
+impl RunIndex {
+    fn new() -> Self {
+        Self {
+            lines: Vec::new(),
+            line_numbers: Vec::new(),
+            doc_ids: Vec::new(),
+            unique_docids: Vec::new(),
+            families: Vec::new(),
+            unique_families: Vec::new(),
+            index: HashMap::new(),
+        }
+    }
+
+    fn push_row(
+        &mut self,
+        span: LineSpan,
+        line_number: u32,
+        row: &Value,
+        docid_map: &mut HashMap<String, u32>,
+        family_map: &mut HashMap<Option<String>, u32>,
+    ) {
+        let doc_id = intern_docid(
+            canonical(row["docid"].as_str().unwrap_or("")),
+            docid_map,
+            &mut self.unique_docids,
+        );
+        let family_id = intern_family(
+            row["family"].as_str().map(str::to_owned),
+            family_map,
+            &mut self.unique_families,
+        );
+        let row_idx = self.lines.len() as u32;
+        let folded = corpus::joined(row, &["title", "heading", "text"]);
+        index::index_folded_doc(&mut self.index, &folded, row_idx);
+        self.lines.push(span);
+        self.line_numbers.push(line_number);
+        self.doc_ids.push(doc_id);
+        self.families.push(family_id);
+    }
+}
+
+fn build_run_index(
+    file: fs::File,
+    error: &str,
+) -> Result<(Arc<RunIndex>, usize, fs::File), String> {
+    let mut run_index = RunIndex::new();
+    let mut docid_map = HashMap::new();
+    let mut family_map = HashMap::new();
+    let mut reader = Lines::from_file(file);
+    let mut line_idx = 0u32;
+    while let Some(item) = reader.next_with_span() {
+        line_idx += 1;
+        let (span, raw) = item.map_err(|_| error)?;
+        let Ok(row) = parse_json(&raw) else {
+            continue;
+        };
+        if row.is_object() {
+            run_index.push_row(span, line_idx, &row, &mut docid_map, &mut family_map);
+        }
+    }
+    let docid_bytes: usize = run_index
+        .unique_docids
+        .iter()
+        .map(|s| s.len() + std::mem::size_of::<String>())
+        .sum();
+    let family_bytes: usize = run_index
+        .unique_families
+        .iter()
+        .map(|f| f.folded.len() + std::mem::size_of::<FamilyInfo>())
+        .sum();
+    let bytes = index::index_bytes(&run_index.index, run_index.lines.len())
+        + run_index.lines.len() * 24
+        + docid_bytes
+        + family_bytes;
+    Ok((Arc::new(run_index), bytes, reader.into_file()))
+}
+
+fn load_run_index(path: &Path, error: &str) -> Result<(Arc<RunIndex>, fs::File), String> {
+    let mut file = fs::File::open(path).map_err(|_| error)?;
+    let open_sig = FileSig::of_content(&mut file).map_err(|_| error)?;
+    let key = path.to_path_buf();
+    if let Some(hit) = RUN_INDEXES
+        .lock()
+        .expect("rulings index cache")
+        .get_signed(&key, open_sig)
+    {
+        return Ok((hit, file));
+    }
+    let (built, bytes, file) = build_run_index(file, error)?;
+    RUN_INDEXES
+        .lock()
+        .expect("rulings index cache")
+        .insert_signed(key, open_sig, bytes, Arc::clone(&built));
+    Ok((built, file))
 }
 
 fn consider(
@@ -192,22 +370,50 @@ fn consider(
     hits.order += 1;
     Ok(())
 }
+
+fn in_family(row: &Value, terms: &[String]) -> bool {
+    if terms.is_empty() {
+        return true;
+    }
+    // Runs can carry either label. Keep the captured one for ranking and citations.
+    match row["family"].as_str() {
+        Some("GST determination" | "Goods and Services Tax Determination") => terms
+            .iter()
+            .all(|term| "gst determination goods and services tax determination".contains(term)),
+        _ => corpus::holds(row, &["family"], terms),
+    }
+}
+
 fn collect_matches(query: &Query<'_>) -> Result<Hits, String> {
     let mut hits = Hits {
         best: BinaryHeap::new(),
         order: 0,
     };
     let error = "Cannot read a UTF-8 rulings run in the configured folder.";
+    let mut buf = Vec::new();
     for run in &query.catalogue.runs {
-        for (line, raw) in Lines::open(&run.path).map_err(|_| error)?.enumerate() {
-            let raw = raw.map_err(|_| error)?;
-            let Ok(row) = parse_json(&raw) else {
-                continue;
-            };
-            if !row.is_object() {
+        let (run_index, mut handle) = load_run_index(&run.path, error)?;
+        let candidates = index::all_candidates(&run_index.index, query.words);
+        for row_idx in candidates {
+            let i = row_idx as usize;
+            let docid = &run_index.unique_docids[run_index.doc_ids[i] as usize];
+            if query.catalogue.owner.get(docid) != Some(&run.name) {
                 continue;
             }
-            consider(&mut hits, query, &row, run, line + 1)?;
+            let family = &run_index.unique_families[run_index.families[i] as usize];
+            if !family_matches(family, query.family) {
+                continue;
+            }
+            let raw =
+                index::read_span(&mut handle, run_index.lines[i], &mut buf).map_err(|_| error)?;
+            let row = parse_json(raw).map_err(|_| error)?;
+            consider(
+                &mut hits,
+                query,
+                &row,
+                run,
+                run_index.line_numbers[i] as usize,
+            )?;
         }
     }
     Ok(hits)
@@ -430,4 +636,99 @@ pub(super) fn provenance(catalogue: &Catalogue) -> Value {
         }
     }
     json!({"runs_configured":catalogue.runs.len(),"runs_serving":runs.len(),"documents_serving":catalogue.owner.len(),"documents_withheld":catalogue.withheld.len(),"fetched_on_earliest":runs.iter().map(|r|&r.date).min(),"fetched_on_latest":runs.iter().map(|r|&r.date).max(),"reuse_notices":notices,"ranking":policy("RANKING_NOTE")})
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::retrieval::tests::{Tree, scratch};
+
+    fn test_context() -> Context {
+        Context {
+            root: None,
+            limits: Default::default(),
+            denied: false,
+            principal_acts: None,
+            fault: None,
+        }
+    }
+
+    fn ruling_row(docid: &str, family: &str, text: &str) -> String {
+        json!({
+            "docid": docid,
+            "family": family,
+            "title": "Sample Ruling",
+            "paragraph": "1",
+            "numbering": "document",
+            "heading": "Heading",
+            "text": text,
+            "source_url": "https://example.invalid/r",
+            "source_sha256": "0".repeat(64),
+            "fetched_on": "2026-01-01",
+            "licence_basis": "document-notice",
+            "withdrawal_status": "UNKNOWN",
+            "withdrawal_notice": ""
+        })
+        .to_string()
+    }
+
+    fn make_run(name: &str, path: PathBuf, docid: &str) -> Run {
+        Run {
+            name: name.into(),
+            path,
+            date: "2026-01-01".into(),
+            documents: HashSet::from([docid.into()]),
+            excluded: HashSet::new(),
+            notice: "Notice".into(),
+            url: "https://example.invalid/n".into(),
+        }
+    }
+
+    fn match_count(
+        cat: &Catalogue,
+        ctx: &Context,
+        term: &[String],
+        fam: &[String],
+    ) -> Result<usize, String> {
+        collect_matches(&Query {
+            catalogue: cat,
+            context: ctx,
+            terms: term,
+            words: term,
+            family: fam,
+            offset: 0,
+            limit: 10,
+        })
+        .map(|hits| hits.order)
+    }
+
+    #[test]
+    fn run_index_handles_escapes_malformed_lines_owner_and_invalidation() {
+        let dir = Tree(scratch("aus-accounting-mcp-rulings-index"));
+        fs::create_dir_all(&dir.0).unwrap();
+        let path = dir.0.join("rulings.jsonl");
+        let content = format!(
+            "not json\n[1,2,3]\n{}\n",
+            r#"{"docid":"GSTD 2026/1","family":"GST determination","title":"GST","paragraph":"1","numbering":"document","heading":"H","text":"cr\u0065dit\/claim","source_url":"https://example.invalid/r","source_sha256":"0000000000000000000000000000000000000000000000000000000000000000","fetched_on":"2026-01-01","licence_basis":"document-notice","withdrawal_status":"UNKNOWN","withdrawal_notice":""}"#
+        );
+        fs::write(&path, content).unwrap();
+        let ctx = test_context();
+        let mut cat = Catalogue {
+            runs: vec![make_run("r1", path.clone(), "GSTD 2026/1")],
+            owner: HashMap::from([("GSTD 2026/1".into(), "r1".into())]),
+            withheld: HashMap::new(),
+        };
+        let t = vec!["credit".to_owned()];
+        let fam = vec!["goods".to_owned()];
+        assert_eq!(match_count(&cat, &ctx, &t, &fam).unwrap(), 1);
+        assert_eq!(match_count(&cat, &ctx, &t, &fam).unwrap(), 1);
+        cat.owner.insert("GSTD 2026/1".into(), "r2".into());
+        assert_eq!(match_count(&cat, &ctx, &t, &fam).unwrap(), 0);
+        cat.owner.insert("GSTD 2026/1".into(), "r1".into());
+        let edited = ruling_row("GSTD 2026/1", "Taxation ruling", "other text");
+        fs::write(&path, format!("{edited}\n")).unwrap();
+        assert_eq!(match_count(&cat, &ctx, &t, &fam).unwrap(), 0);
+        fs::remove_file(&path).unwrap();
+        assert!(match_count(&cat, &ctx, &t, &fam).is_err());
+    }
 }
