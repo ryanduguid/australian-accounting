@@ -21,11 +21,13 @@ cargo-anneal setup
 ```
 
 `run-anneal.sh` discovers every `verify/anneal/*/request.json` automatically and
-fails closed unless every Receipt Schema v3 reports
+fails closed unless every Receipt Schema v3 (`schema_version == 3`) reports
 `status == "selected_unit_verified"`, `taint_reasons == []`, `spec_warnings == []`,
-complete kernel replay (`audit.replay == true`, `audit.exactType == true`,
-`audit.sorryDeclarations == []`, non-empty `audit.kernelsPassed`) and a
-sandboxed `elaboration_sandbox` (`linux_bwrap` or `linux_landlock_seccomp`).
+empty `excluded_items` and `configuration.assumed_stubs`, complete kernel replay
+(`audit.replay == true`, `audit.exactType == true`, `audit.sorryDeclarations == []`,
+non-empty string entries in `audit.kernelsPassed`, positive integer
+`audit.replayedDeclarations`) and a sandboxed `elaboration_sandbox`
+(`linux_bwrap` or `linux_landlock_seccomp`).
 
 ## Scope and limits
 

@@ -10,8 +10,9 @@
 //! every gate keeps a stable check name. The path filter therefore lives here
 //! instead of on the workflow trigger: a change under `packages/<name>/` runs
 //! that engine, a change to a root policy file or to anything under `.github/`
-//! (except non-`lodgment-calendar` top-level `release-*.yml` callers) runs
-//! every engine, and anything else runs none of them.
+//! every engine, except non-`lodgment-calendar` top-level `release-*.yml`
+//! callers and `.github/workflows/anneal.yml`, and anything else runs none of
+//! them.
 //!
 //! It reads NUL-delimited Git paths from standard input and writes the GitHub
 //! Actions output line to standard output:
@@ -209,7 +210,8 @@ pub fn should_run(package: &str, changed_paths: &[String]) -> bool {
     let prefix = format!("{PACKAGE_ROOT}{package}/");
     changed_paths.is_empty()
         || changed_paths.iter().any(|path| {
-            (is_shared(path) && !is_release_workflow(path) && !is_anneal_path(path))
+            !clean(path)
+                || (is_shared(path) && !is_release_workflow(path) && !is_anneal_path(path))
                 || path.starts_with(&prefix)
         })
 }

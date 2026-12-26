@@ -65,7 +65,9 @@ sandbox = receipt.get("elaboration_sandbox")
 spec_warnings = receipt.get("spec_warnings")
 excluded = receipt.get("excluded_items")
 config = receipt.get("configuration")
-assumed_stubs = config.get("assumed_stubs") if isinstance(config, dict) else None
+if not isinstance(config, dict):
+    sys.exit(f"FAIL: {unit} missing configuration object")
+assumed_stubs = config.get("assumed_stubs")
 audit = receipt.get("audit")
 if not isinstance(audit, dict):
     sys.exit(f"FAIL: {unit} missing audit object")
@@ -78,7 +80,7 @@ print(
     f"[anneal] {unit}: schema={schema_version} status={status} sandbox={sandbox} "
     f"taint={taint} kernels={kernels} replayed={replayed}"
 )
-if schema_version != 3:
+if type(schema_version) is not int or schema_version != 3:
     sys.exit(f"FAIL: {unit} schema_version={schema_version!r}, expected 3")
 if status != "selected_unit_verified":
     sys.exit(f"FAIL: {unit} status={status!r}, expected 'selected_unit_verified'")
@@ -86,11 +88,11 @@ if taint != []:
     sys.exit(f"FAIL: {unit} expected taint_reasons == [], got {taint!r}")
 if spec_warnings != []:
     sys.exit(f"FAIL: {unit} expected spec_warnings == [], got {spec_warnings!r}")
-if excluded:
+if excluded is not None and excluded != []:
     sys.exit(f"FAIL: {unit} unexpected excluded_items={excluded!r}")
-if assumed_stubs:
+if assumed_stubs is not None and assumed_stubs != []:
     sys.exit(f"FAIL: {unit} unexpected assumed_stubs={assumed_stubs!r}")
-if sandbox not in allowed:
+if not isinstance(sandbox, str) or sandbox not in allowed:
     sys.exit(f"FAIL: {unit} elaboration_sandbox={sandbox!r}, expected one of {sorted(allowed)!r}")
 if (
     sorry != []
@@ -98,9 +100,8 @@ if (
     or replay is not True
     or not isinstance(kernels, list)
     or not kernels
-    or not all(isinstance(k, str) and k for k in kernels)
-    or not isinstance(replayed, int)
-    or isinstance(replayed, bool)
+    or not all(isinstance(k, str) and k.strip() for k in kernels)
+    or type(replayed) is not int
     or replayed <= 0
 ):
     sys.exit(

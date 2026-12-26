@@ -187,6 +187,11 @@ fn shared_or_uncertain_changes_require_every_crate_and_full_parity() {
         &[".github/workflows/release-a/../ci.yml"],
         &[".github/workflows/release-lodgment-calendar.yml"],
         &["verify/anneal"],
+        &["verify/anneal/./Proof.lean"],
+        &["verify/anneal-extra/foo"],
+        &["verify/Anneal/Proof.lean"],
+        &[".github/workflows/anneal.yaml"],
+        &[".github/workflows/anneal.yml.bak"],
         &["verify/anneal/../packages/solomons-sword/src/lib.rs"],
         &["README.md", ".github/workflows/ci.yml"],
         &["packages/solomons-sword/../gst-review/src/lib.rs"],
@@ -278,6 +283,18 @@ fn anneal_paths_skip_adapter_and_proof_units_skip_mcp_too() {
         should_run("lodgeit-calculator-adapter", &strings(&["verify/anneal"])),
         "bare verify/anneal without slash fails closed"
     );
+    for fail_closed in [
+        "verify/anneal-extra/foo",
+        "verify/Anneal/Proof.lean",
+        "verify/anneal/./Proof.lean",
+        ".github/workflows/anneal.yaml",
+        ".github/workflows/anneal.yml.bak",
+    ] {
+        assert!(
+            should_run("lodgeit-calculator-adapter", &strings(&[fail_closed])),
+            "non-matching path {fail_closed} fails closed"
+        );
+    }
 }
 
 #[test]
