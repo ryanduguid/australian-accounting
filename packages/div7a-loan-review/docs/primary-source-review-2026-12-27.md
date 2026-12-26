@@ -53,10 +53,31 @@ The 1998 explanatory memorandum was not found in a readable form and was not use
   example, as `rollforward` does, and a caveat says so.
 - **Interest inside a repayment made before the lodgment day.** ATO ID 2010/82
   takes the whole repayment off the loan. The guidance page counts principal only.
-  The engine takes the whole repayment, and a caveat says when that is too much.
+  The engine takes the whole repayment. A caveat says when that is too much and that a
+  loan shown as repaid may still be a constituent loan.
 - **Refinanced loans, and loans secured and extended later.** Sections 109N(3A) to
   (3D) and 109E(3A) and (3B) change the maximum term, the year made and the amount.
   They are not modelled. The loan, and any amalgamated loan it could change, is
   `UNKNOWN`.
-- **The annual interest requirement.** It stays unresolved, as the
-  [31 August 2026 review](primary-source-review-2026-08-31.md) records.
+- **The annual interest requirement.** Section 109N(1)(b) requires that 'the rate of
+  interest payable on the loan for years of income after the year in which the loan is
+  made equals or exceeds the benchmark interest rate for the year'. Section 109N(2)
+  sets a benchmark for each year of income. The ATO's guidance says the rate 'for each
+  year of the loan must at least equal' the benchmark, and its example compares the
+  rate in 'subsequent income years' with 'the benchmark interest rate for those years'.
+  The gate compares one rate with the loan year's benchmark, and which test applies
+  stays unresolved, as the [31 August 2026 review](primary-source-review-2026-08-31.md)
+  records. A loan is therefore left out for its rate only where the rate is below the
+  benchmark for both the loan year and the next. Below any other benchmark up to the
+  year reviewed, it is `UNKNOWN`, whether or not its gate passed.
+- **Substituted accounting periods.** Sections 109D, 109E and 109N speak of 'the
+  private company's years of income'. The engine's years start on 1 July, so it asks
+  whether the company's years end on 30 June and does not work out a loan where they
+  do not.
+- **Days still to come.** Section 109E(3) turns on what is repaid before the lodgment
+  day, s 109N(1) on terms met before it and s 109E(1) on the end of the year. The
+  engine asks for the date the facts are current to and gives `UNKNOWN` for what that
+  date has not reached.
+- **Loans made from 4 December 1997 to 30 June 1998.** Section 109D(5) covers only
+  loans made before 4 December 1997. The 1997-98 label covers both sides of that date,
+  so the loan is `UNKNOWN`.

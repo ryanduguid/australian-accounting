@@ -325,7 +325,9 @@ agreement and relevant years before relying on it. The [source review](docs/prim
 preserves the earlier interpretation and records this conflict.
 
 `review` always anchors the gate to `year_loan_made` and works the repayment
-for `--year`.
+for `--year`. Because of the open point,
+[constituent loans](#amalgamated-loans-from-constituent-loans) are also compared
+with each later year's benchmark up to the year reviewed.
 
 ### Exit codes
 
@@ -542,7 +544,7 @@ a file path.
 | `minimum-yearly-repayment` | `facts` (the `MyrFacts` fields, `gate_result` as its `verdict`, `benchmark_year_used`, `reasons` and `caveats`, and optionally `maximum_term_years`, the loan's own term) or `mapping` (a register row, read with its `maximum_term_years`), `year_of_income`, `gate_result` and `where`; optional `table`, `override` |
 | `minimum-yearly-repayment-amount` | `principal`, `rate`, `remaining_term` |
 | `review-register`, `review-register-file` | `rows` or `path`, `year_of_income`, `gate_only`, `myr_only`, `gate_benchmark_year`, `table`, `override` |
-| `review-register` with `constituent_loans` | `constituent_loans`, `year_of_income`; optional `table`, `override`. See [the section below](#amalgamated-loans-from-constituent-loans) |
+| `review-register` with `constituent_loans` | `constituent_loans`, `year_of_income`, `as_at`; optional `table`, `override`. See [the section below](#amalgamated-loans-from-constituent-loans) |
 | `parse-year`, `parse-money`, `parse-rate`, `parse-ratio`, `parse-tristate` | `raw`, `where` |
 | `optional-money`, `optional-rate`, `optional-years`, `optional-year-of-income` | `raw`, `where` |
 | `statutory-remaining-term`, `year-of-income` | `supplied`; `start_year` |
@@ -567,9 +569,9 @@ Give `review-register` a list of `constituent_loans` instead of `rows` and it fo
 the amalgamated loans under s 109E(3), then runs the s 109E review on each:
 
 ```sh
-echo '{"year_of_income": "2025-26", "constituent_loans": [
+echo '{"year_of_income": "2025-26", "as_at": "2026-12-27", "constituent_loans": [
   {"loan_id": "L-1", "company_reference": "Example Pty Ltd", "borrower_reference": "B-1",
-   "year_loan_made": "2024-25", "written_agreement": true,
+   "company_years_end_30_june": true, "year_loan_made": "2024-25", "written_agreement": true,
    "terms_in_place_before_lodgment_day": true, "maximum_term_years": "7",
    "secured_by_registered_mortgage_over_real_property": false,
    "security_coverage_at_first_made": null,
@@ -588,6 +590,8 @@ The fields a register row shares mean the same here, except that
 
 | Field | What it asserts |
 | --- | --- |
+| `as_at` | Beside `year_of_income`: the date the facts are current to, because this engine reads no clock. A repayment dated after it is refused |
+| `company_years_end_30_june` | Whether every year of income of the company, from the loan year to the year reviewed, ends on 30 June |
 | `company_reference`, `borrower_reference` | The one private company and the one entity (s 109E(3)). Matched as exact text |
 | `dividend_under_s109d_apart_from_s109n` | s 109E(3)(b): s 109D would treat the loan as a dividend if s 109N did not exist. `false` where the borrower is not a shareholder or associate, or another Subdivision D exclusion applies |
 | `refinanced_or_extended` | Whether the loan refinanced another (s 109N(3A) to (3D)) or was secured by a mortgage over real property and extended in a later year (s 109E(3A)) |
@@ -609,7 +613,7 @@ The rules it applies:
 
 Each loan comes back as `JOINED`, `LEFT_OUT` or `UNKNOWN`, with reasons. A loan is
 left out where it was repaid before the lodgment day, s 109D would not reach it or
-its s 109N gate is `NOT_COMPLYING`. The last follows the ATO's reading of
+it fails s 109N. The last follows the ATO's reading of
 s 109E(3)(b) in [Loans by private companies](https://www.ato.gov.au/businesses-and-organisations/corporate-tax-measures-and-assurance/private-company-benefits-division-7a-dividends/in-detail/division-7a-loans):
 a loan that 'would be treated as a dividend, except it's under a complying loan
 agreement'. A left-out loan can still be a s 109D dividend in the year it was made.
@@ -618,6 +622,25 @@ A loan with a fact missing is `UNKNOWN`, its reasons name the fact, and every
 amalgamated loan it could belong to is `UNKNOWN` too, with no amount. The same
 applies to a refinanced or extended loan and to one made in 1997-98 or earlier.
 Work those out by hand and enter the amalgamated loan as a register row.
+
+These are `UNKNOWN` as well, because the facts supplied do not settle them:
+
+- **A rate below one of the benchmarks.** The rate is compared with the benchmark for
+  the loan year and each later year up to the one reviewed. s 109N(1)(b) tests 'the
+  rate of interest payable on the loan for years of income after the year in which the
+  loan is made'; [which benchmark applies](#which-year-the-gate-reads-its-benchmark-from)
+  is unresolved. Below any of them, the loan is `UNKNOWN` and the missing fact is the
+  rate payable for each later year. Below both the loan year's benchmark and the next
+  year's, it fails either way and is left out.
+- **A substituted accounting period.** Every date is sorted into years that start on
+  1 July, so a loan from a company with other year ends is not worked out.
+- **A lodgment day after `as_at`.** The loan can still be repaid or put on s 109N
+  terms. Only a loan already repaid in full, or one s 109D would not reach, is left out.
+- **A year that has not ended at `as_at`.** The amalgamated loan has its amount, but
+  payments below the minimum are not called a shortfall. The reason gives what is
+  recorded so far and the minimum.
+
+A caveat names each loan with more repaid than was lent.
 
 A loan repaid by the end of the year is `REFUSED` in place of a shortfall, because
 s 109E(1)(b) needs a loan that is not repaid.

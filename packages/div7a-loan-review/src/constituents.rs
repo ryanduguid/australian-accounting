@@ -14,7 +14,7 @@ use crate::decimal::{Calc, Decimal};
 use crate::facts::{is_unknown, optional_money, parse_tristate, text_cell};
 use crate::gate::{GateFacts, GateResult, complying_loan_gate, maximum_term};
 use crate::money::{cents_str, d};
-use crate::rates::{BenchmarkTable, RateOverride};
+use crate::rates::{BenchmarkTable, RateOverride, benchmark_rate};
 use crate::raw::Raw;
 use crate::register::FIRST_REVIEWABLE_YEAR;
 use crate::rollforward::{bounds, civil, day_number, parse_date, read_repayments};
@@ -23,12 +23,19 @@ use crate::years::{EARLIEST, LATEST, YearOfIncome};
 pub(crate) type Reason = (String, String);
 pub(crate) type Repayments = Vec<(i64, Decimal)>;
 
-const INPUT_KEYS: [&str; 4] = ["constituent_loans", "year_of_income", "table", "override"];
+const INPUT_KEYS: [&str; 5] = [
+    "constituent_loans",
+    "year_of_income",
+    "as_at",
+    "table",
+    "override",
+];
 
-const LOAN_KEYS: [&str; 15] = [
+const LOAN_KEYS: [&str; 16] = [
     "loan_id",
     "company_reference",
     "borrower_reference",
+    "company_years_end_30_june",
     "year_loan_made",
     "written_agreement",
     "terms_in_place_before_lodgment_day",
@@ -48,6 +55,7 @@ pub(crate) struct Loan {
     pub(crate) facts: GateFacts,
     pub(crate) company: Option<String>,
     pub(crate) borrower: Option<String>,
+    pub(crate) years_end_30_june: Option<bool>,
     pub(crate) dividend: Option<bool>,
     pub(crate) refinanced_or_extended: Option<bool>,
     pub(crate) amount: Option<Decimal>,
@@ -106,6 +114,13 @@ fn repayment_days(made: Option<YearOfIncome>) -> ((i64, i64), String) {
     )
 }
 
+/// The day the review speaks from. This engine reads no clock.
+pub(crate) fn read_as_at(v: &Value) -> Result<Option<i64>, String> {
+    let input = Raw::from_value(v);
+    let raw = input.get("as_at").filter(|r| !is_unknown(Some(r)));
+    raw.map(|r| parse_date(&r.py_str(), "as_at")).transpose()
+}
+
 fn read_lodgment_day(
     row: &Raw,
     at: &str,
@@ -132,7 +147,42 @@ fn read_lodgment_day(
     Ok(Some(day))
 }
 
-fn read_loan(v: &Value, at: &str) -> Result<Loan, String> {
+/// The repayments listed, none of them after `as_at`.
+fn loan_repayments(
+    v: &Value,
+    at: &str,
+    made: Option<YearOfIncome>,
+    as_at: Option<i64>,
+) -> Result<Option<Repayments>, String> {
+    let (days, label) = repayment_days(made);
+    let repayments = match v.get("repayments") {
+        Some(Value::Array(items)) => Some(read_repayments(
+            items,
+            &format!("{at} repayments"),
+            days,
+            &label,
+        )?),
+        _ if is_unknown(Raw::from_value(v).get("repayments")) => None,
+        _ => {
+            return Err(format!(
+                "{at} repayments must be a list of {{\"date\", \"amount\"}} objects, or null \
+                 where they are not established"
+            ));
+        }
+    };
+    if let (Some(as_at), Some((last, _))) = (as_at, repayments.iter().flatten().last())
+        && *last > as_at
+    {
+        return Err(format!(
+            "{at} repayments include {}, after as_at {}; list only those already made",
+            civil(*last),
+            civil(as_at)
+        ));
+    }
+    Ok(repayments)
+}
+
+fn read_loan(v: &Value, at: &str, as_at: Option<i64>) -> Result<Loan, String> {
     known_keys(v, at, &LOAN_KEYS)?;
     let row = Raw::from_value(v);
     let facts = GateFacts::from_mapping(&row, at)?;
@@ -147,36 +197,26 @@ fn read_loan(v: &Value, at: &str) -> Result<Loan, String> {
     {
         return Err(format!("{at} amount_of_loan is nil; leave the loan out"));
     }
-    let (days, label) = repayment_days(facts.year_loan_made);
-    let repayments = match v.get("repayments") {
-        Some(Value::Array(items)) => Some(read_repayments(
-            items,
-            &format!("{at} repayments"),
-            days,
-            &label,
-        )?),
-        _ if is_unknown(row.get("repayments")) => None,
-        _ => {
-            return Err(format!(
-                "{at} repayments must be a list of {{\"date\", \"amount\"}} objects, or null \
-                 where they are not established"
-            ));
-        }
-    };
+    let years_end_30_june = tristate("company_years_end_30_june")?;
+    // The days a year label covers are known only where it ends on 30 June.
+    let made = facts
+        .year_loan_made
+        .filter(|_| years_end_30_june == Some(true));
     Ok(Loan {
         company: name("company_reference"),
         borrower: name("borrower_reference"),
+        years_end_30_june,
         dividend: tristate("dividend_under_s109d_apart_from_s109n")?,
         refinanced_or_extended: tristate("refinanced_or_extended")?,
         amount,
-        lodgment_day: read_lodgment_day(&row, at, facts.year_loan_made)?,
-        repayments,
+        lodgment_day: read_lodgment_day(&row, at, made)?,
+        repayments: loan_repayments(v, at, made, as_at)?,
         facts,
     })
 }
 
 /// The loans, each named once and each company-year with one lodgment day.
-pub(crate) fn read_loans(v: &Value) -> Result<Vec<Loan>, String> {
+pub(crate) fn read_loans(v: &Value, as_at: Option<i64>) -> Result<Vec<Loan>, String> {
     known_keys(v, "a constituent loan review", &INPUT_KEYS)?;
     let Some(Value::Array(items)) = v.get("constituent_loans") else {
         return Err("constituent_loans must be a list".into());
@@ -187,7 +227,7 @@ pub(crate) fn read_loans(v: &Value) -> Result<Vec<Loan>, String> {
     let mut loans: Vec<Loan> = Vec::new();
     for (i, item) in items.iter().enumerate() {
         let at = format!("constituent_loans[{i}]");
-        let loan = read_loan(item, &at)?;
+        let loan = read_loan(item, &at, as_at)?;
         for earlier in &loans {
             if earlier.facts.loan_id == loan.facts.loan_id {
                 return Err(format!(
@@ -197,6 +237,7 @@ pub(crate) fn read_loans(v: &Value) -> Result<Vec<Loan>, String> {
             }
             if loan.company.is_some()
                 && earlier.company == loan.company
+                && loan.facts.year_loan_made.is_some()
                 && earlier.facts.year_loan_made == loan.facts.year_loan_made
                 && let (Some(a), Some(b)) = (earlier.lodgment_day, loan.lodgment_day)
                 && a != b
@@ -235,9 +276,55 @@ fn unpaid_before_lodgment(loan: &Loan) -> Calc<Option<Decimal>> {
     Ok(Some(if left.lt(&d("0"))? { d("0.00") } else { left }))
 }
 
+/// The years of income, from the loan year to the one reviewed and at least the
+/// next, whose benchmark is above the rate supplied, with that benchmark.
+fn years_below_benchmark(
+    loan: &Loan,
+    year: YearOfIncome,
+    table: Option<&BenchmarkTable>,
+    over: Option<&RateOverride>,
+) -> Calc<Vec<(i64, String)>> {
+    let facts = &loan.facts;
+    let (Some(made), Some(supplied)) = (
+        facts.year_loan_made,
+        &facts.interest_rate_for_years_after_year_loan_made,
+    ) else {
+        return Ok(vec![]);
+    };
+    let mut below = Vec::new();
+    for start_year in made.start_year..=year.start_year.max(made.start_year + 1) {
+        let tested = YearOfIncome { start_year };
+        let rate = benchmark_rate(tested, table, over);
+        if let (true, Some(benchmark)) = (rate.known, &rate.rate)
+            && supplied.lt(benchmark)?
+        {
+            let text = format!("{} ({})", tested.label(), benchmark.to_sci_string());
+            below.push((start_year, text));
+        }
+    }
+    Ok(below)
+}
+
+/// Whether the loan fails s 109N however the interest limb is read: on another
+/// limb, or on a rate below the benchmark for the loan year and the next.
+fn fails_s109n(loan: &Loan, gate: &GateResult, below: &[(i64, String)]) -> bool {
+    let next = loan.facts.year_loan_made.map(|y| y.start_year + 1);
+    // `below` runs in year order from the loan year, so only the loan year can
+    // come before the next one.
+    let both = below.get(1).is_some_and(|(y, _)| Some(*y) == next);
+    let mut codes = gate.reason_codes.iter();
+    codes.any(|c| c.ends_with("_FAIL") && c != "GATE_INTEREST_FAIL")
+        || (both && loan.years_end_30_june == Some(true))
+}
+
 /// Why the loan is not a constituent loan. One reason is enough, whatever else
 /// is not established.
-fn left_out(loan: &Loan, gate: &GateResult, unpaid: Option<&Decimal>) -> Calc<Vec<Reason>> {
+fn left_out(
+    loan: &Loan,
+    gate: &GateResult,
+    unpaid: Option<&Decimal>,
+    fails_s109n: bool,
+) -> Calc<Vec<Reason>> {
     let mut reasons = Vec::new();
     if let Some(unpaid) = unpaid
         && unpaid.equals(&d("0"))?
@@ -256,7 +343,7 @@ fn left_out(loan: &Loan, gate: &GateResult, unpaid: Option<&Decimal>) -> Calc<Ve
     }
     // A refinanced or extended loan can fail the term limb on terms it did not
     // start with, so its gate does not decide it.
-    if loan.refinanced_or_extended == Some(false) && gate.verdict == "NOT_COMPLYING" {
+    if loan.refinanced_or_extended == Some(false) && fails_s109n {
         reasons.push(reason(
             "LEFT_OUT_NOT_ON_S109N_TERMS",
             format!(
@@ -272,7 +359,7 @@ fn left_out(loan: &Loan, gate: &GateResult, unpaid: Option<&Decimal>) -> Calc<Ve
 }
 
 /// The facts of the loan that were not supplied.
-fn missing_facts(loan: &Loan) -> Vec<Reason> {
+fn missing_facts(loan: &Loan, as_at: Option<i64>) -> Vec<Reason> {
     let made = loan.facts.year_loan_made;
     let missing = [
         (
@@ -284,6 +371,12 @@ fn missing_facts(loan: &Loan) -> Vec<Reason> {
             loan.borrower.is_none(),
             "BORROWER_REFERENCE_UNKNOWN",
             "borrower_reference",
+        ),
+        (as_at.is_none(), "AS_AT_UNKNOWN", "as_at"),
+        (
+            loan.years_end_30_june.is_none(),
+            "COMPANY_YEARS_END_30_JUNE_UNKNOWN",
+            "company_years_end_30_june",
         ),
         (made.is_none(), "YEAR_LOAN_MADE_UNKNOWN", "year_loan_made"),
         (
@@ -320,15 +413,23 @@ fn missing_facts(loan: &Loan) -> Vec<Reason> {
 }
 
 /// Every fact still needed to place the loan.
-fn unknown_facts(loan: &Loan, gate: &GateResult, maximum: Option<&Decimal>) -> Vec<Reason> {
-    let mut reasons = missing_facts(loan);
+fn unknown_facts(
+    loan: &Loan,
+    gate: &GateResult,
+    maximum: Option<&Decimal>,
+    as_at: Option<i64>,
+    below: &[(i64, String)],
+) -> Vec<Reason> {
+    let mut reasons = missing_facts(loan, as_at);
+    reasons.extend(timing_doubts(loan, as_at));
     let made = loan.facts.year_loan_made;
     if made.is_some_and(|y| y.start_year < FIRST_REVIEWABLE_YEAR) {
         reasons.push(reason(
             "LOAN_BEFORE_1998_99_UNKNOWN",
-            "year_loan_made is 1997-98 or earlier. s 109D(5) reaches a loan made before \
-             4 December 1997 only where its terms were varied on or after that day; this engine \
-             does not decide that.",
+            "year_loan_made is 1997-98 or earlier. Division 7A reaches a loan made before \
+             4 December 1997 only where its terms were varied on or after that day (s 109D(5)); \
+             one made from that day to 30 June 1998 is under the Division directly. This engine \
+             does not decide which applies.",
         ));
     }
     if loan.refinanced_or_extended == Some(true) {
@@ -346,14 +447,74 @@ fn unknown_facts(loan: &Loan, gate: &GateResult, maximum: Option<&Decimal>) -> V
              established which loans this one shares a maximum term with (s 109E(3)(c)).",
         ));
     }
-    if gate.verdict == "UNKNOWN" {
-        reasons.extend(gate.reason_codes.iter().cloned().zip(gate.reasons.clone()));
+    let limbs = gate.reason_codes.iter().cloned().zip(gate.reasons.clone());
+    reasons.extend(limbs.filter(|(code, _)| !code.ends_with("_FAIL")));
+    reasons.extend(interest_doubt(loan, below));
+    reasons
+}
+
+/// Dates and years this engine cannot place.
+fn timing_doubts(loan: &Loan, as_at: Option<i64>) -> Vec<Reason> {
+    let mut reasons = Vec::new();
+    if loan.years_end_30_june == Some(false) {
+        reasons.push(reason(
+            "SUBSTITUTED_ACCOUNTING_PERIOD_UNKNOWN",
+            "A year of income of the company does not end on 30 June. This engine dates \
+             repayments, interest and benchmark rates by years that start on 1 July, so it does \
+             not work out this loan. Work it out by hand on the company's own years.",
+        ));
+    }
+    if let (Some(as_at), Some(day)) = (as_at, loan.lodgment_day)
+        && as_at < day
+    {
+        reasons.push(reason(
+            "LODGMENT_DAY_TO_COME_UNKNOWN",
+            format!(
+                "lodgment_day {} is after as_at {}, so what is repaid before it (s 109E(3)(a)) \
+                 and whether the loan is on s 109N terms by then are not established. Review the \
+                 loan again once that day has come.",
+                civil(day),
+                civil(as_at)
+            ),
+        ));
     }
     reasons
 }
 
+/// s 109N(1)(b): the one rate supplied is below a benchmark it may have to meet.
+fn interest_doubt(loan: &Loan, below: &[(i64, String)]) -> Option<Reason> {
+    let facts = &loan.facts;
+    let made = facts.year_loan_made?;
+    let supplied = facts
+        .interest_rate_for_years_after_year_loan_made
+        .as_ref()?;
+    if below.is_empty() || loan.years_end_30_june == Some(false) {
+        return None;
+    }
+    let years: Vec<&str> = below.iter().map(|(_, text)| text.as_str()).collect();
+    let next = YearOfIncome {
+        start_year: made.start_year + 1,
+    };
+    Some(reason(
+        "INTEREST_RATE_FOR_LATER_YEARS_UNKNOWN",
+        format!(
+            "s 109N(1)(b): the supplied rate {} is below the benchmark for {}. The ATO compares \
+             the rate for each year after the loan year with that year's benchmark ('Loans by \
+             private companies'); whether the loan year's benchmark decides instead is an open \
+             point here. Not established: the rate payable for each year of income from {}. One \
+             figure cannot show a rate that changes, so check the agreement year by year and, if \
+             the loan complies, work out the amalgamated loan by hand.",
+            supplied.to_sci_string(),
+            years.join(", "),
+            next.label()
+        ),
+    ))
+}
+
 pub(crate) fn assess(
     loan: Loan,
+    year: YearOfIncome,
+    as_at: Option<i64>,
     table: Option<&BenchmarkTable>,
     over: Option<&RateOverride>,
 ) -> Result<Assessed, Failure> {
@@ -361,10 +522,18 @@ pub(crate) fn assess(
     let maximum = maximum_term(&loan.facts)?
         .0
         .filter(|_| loan.refinanced_or_extended == Some(false));
-    let unpaid = unpaid_before_lodgment(&loan)?;
-    let left_out = left_out(&loan, &gate, unpaid.as_ref())?;
+    let below = years_below_benchmark(&loan, year, table, over)?;
+    // Until the lodgment day a loan can be repaid or put on s 109N terms. One
+    // already repaid stays repaid.
+    let lodged = matches!((as_at, loan.lodgment_day), (Some(at), Some(day)) if day <= at);
+    let unpaid = match unpaid_before_lodgment(&loan)? {
+        Some(left) if lodged || (as_at.is_some() && left.equals(&d("0"))?) => Some(left),
+        _ => None,
+    };
+    let fails = lodged && fails_s109n(&loan, &gate, &below);
+    let left_out = left_out(&loan, &gate, unpaid.as_ref(), fails)?;
     let unknown = if left_out.is_empty() {
-        unknown_facts(&loan, &gate, maximum.as_ref())
+        unknown_facts(&loan, &gate, maximum.as_ref(), as_at, &below)
     } else {
         vec![]
     };
@@ -404,6 +573,26 @@ impl Assessed {
             && agrees(self.loan.borrower.as_ref(), &to.borrower)
             && agrees(self.loan.facts.year_loan_made.as_ref(), &to.made)
             && agrees(maximum.as_ref(), &to.maximum.to_sci_string())
+    }
+
+    /// Repayments that pass the amount lent, which interest may or may not explain.
+    pub(crate) fn overpaid(&self) -> Calc<Option<String>> {
+        let (Some(lent), Some(repayments)) = (&self.loan.amount, &self.loan.repayments) else {
+            return Ok(None);
+        };
+        let paid = total(repayments, ..)?;
+        if !paid.gt(lent)? {
+            return Ok(None);
+        }
+        Ok(Some(format!(
+            "{}: repayments of {} are recorded against the {} lent. Check that interest explains \
+             the rest and that none of it repaid another loan. An excess paid before the \
+             lodgment day is counted nowhere here; one paid later counts towards the whole \
+             amalgamated loan (s 109E(4)).",
+            self.loan.facts.loan_id,
+            cents_str(&paid)?,
+            cents_str(lent)?
+        )))
     }
 
     pub(crate) fn to_json(&self, group: Option<usize>) -> Calc<Value> {

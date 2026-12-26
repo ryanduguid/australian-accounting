@@ -5,6 +5,10 @@
 `review-register` takes a list of `constituent_loans`, forms the amalgamated loans
 under s 109E(3) and reviews each. It shows which loans joined, which were left out
 and which fact is missing. A register row gives the same result as before.
+A loan is `UNKNOWN` where its rate is below the benchmark for the loan year or a later
+year and does not fail both ways, where the company's years do not end on 30 June, or
+where its lodgment day is after the `as_at` date supplied. A year that has not ended at
+`as_at` shows no shortfall.
 
 A `--rates-override` file with JSON nested more than 490 levels deep is now refused
 as not valid JSON. Deep enough nesting used to crash the program.

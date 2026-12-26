@@ -8,6 +8,7 @@
 //! fabricated, with its expected figures worked apart from the engine in exact
 //! fractions.
 
+mod doubts;
 mod unestablished;
 
 use div7a_loan_review::api::evaluate;
@@ -19,6 +20,7 @@ fn loan(id: &str, amount: &str) -> Value {
         "loan_id": id,
         "company_reference": "Example Pty Ltd",
         "borrower_reference": "B-1",
+        "company_years_end_30_june": true,
         "year_loan_made": "2024-25",
         "written_agreement": true,
         "terms_in_place_before_lodgment_day": true,
@@ -41,8 +43,9 @@ fn with(mut loan: Value, changes: Value) -> Value {
     loan
 }
 
+/// Every year of income the tests review has ended at `as_at`.
 fn input(year: &str, loans: Vec<Value>) -> Value {
-    json!({"year_of_income": year, "constituent_loans": loans})
+    json!({"year_of_income": year, "as_at": "2027-07-01", "constituent_loans": loans})
 }
 
 fn review(year: &str, loans: Vec<Value>) -> Value {
@@ -162,7 +165,7 @@ fn the_atos_worked_example() {
 
 /// ATO ID 2010/82, the same loans made in 2008-09, at the 5.75% it gives for
 /// 2009-10: 'the amount of the amalgamated loan is $55,000', the repayment
-/// $9,765.05 (cents dropped from 9,765.055...; this engine rounds half up) and
+/// $9,765.05 (cents dropped from 9,765.0566; this engine rounds half up) and
 /// the payments $28,000, the $20,000 before the lodgment day included.
 /// https://www.ato.gov.au/law/view/document?docid=AID/AID201082/00001
 #[test]

@@ -12,13 +12,13 @@ use serde_json::{Value, json};
 use crate::Failure;
 use crate::api::{failure, signal};
 use crate::constituents::{
-    Assessed, Reason, Repayments, Shared, assess, read_loans, reason, total,
+    Assessed, Reason, Repayments, Shared, assess, read_as_at, read_loans, reason, total,
 };
 use crate::decimal::{Calc, Decimal};
 use crate::money::{cents_str, d};
-use crate::myr::{GateSummary, MyrFacts, repayment_within};
+use crate::myr::{GateSummary, MyrFacts, MyrResult, repayment_within};
 use crate::rates::{BenchmarkTable, RateOverride, benchmark_rate};
-use crate::rollforward::{bounds, work_year};
+use crate::rollforward::{bounds, civil, work_year};
 use crate::years::YearOfIncome;
 
 const CAVEATS: [&str; 6] = [
@@ -35,7 +35,8 @@ const CAVEATS: [&str; 6] = [
      loan is considered separately; it gives no worked example of 2 made in the same year.",
     "A repayment dated before the lodgment day reduces the amount of the amalgamated loan in \
      full, as in ATO ID 2010/82. If part of it met interest, only the principal reduces the loan \
-     (ATO, 'Loans by private companies'), and the amount here is too low.",
+     (ATO, 'Loans by private companies'), and the amount here is too low; \
+     a loan shown as repaid before the lodgment day may still be a constituent loan.",
     "Only the year of income requested is reviewed. A shortfall in an earlier year can be a \
      dividend for that year; it does not reduce the loan (ATO ID 2013/36).",
     "The operator asserts which repayments count: s 109R is not applied. Debt forgiveness \
@@ -242,12 +243,45 @@ fn blocked(group: Value, doubtful: &[&Assessed]) -> Value {
     undecided(group, "UNKNOWN", reason("CONSTITUENT_LOANS_UNKNOWN", text))
 }
 
+fn day(as_at: Option<i64>) -> String {
+    as_at.map_or("an unknown day".into(), civil)
+}
+
+/// s 109E(6) works on the balance at the end of the year before `year`.
+fn previous_year_open(year: YearOfIncome, as_at: Option<i64>) -> Reason {
+    let before = YearOfIncome {
+        start_year: year.start_year - 1,
+    };
+    let text = format!(
+        "{} has not ended at {}, so the amount not repaid by its end, which s 109E(6) works on, \
+         is not established.",
+        before.label(),
+        day(as_at)
+    );
+    reason("UNPAID_BALANCE_UNKNOWN", text)
+}
+
+/// s 109E(1)(c) counts what is paid during the whole of the year.
+fn year_open(myr: &MyrResult, year: YearOfIncome, as_at: Option<i64>) -> Calc<Reason> {
+    let amount = |v: &Option<Decimal>| v.as_ref().map_or(Ok(String::new()), cents_str);
+    let text = format!(
+        "{} has not ended at {}, so what is paid by its end is not established. So far {} is \
+         recorded against a minimum yearly repayment of {}.",
+        year.label(),
+        day(as_at),
+        amount(&myr.payments_applied)?,
+        amount(&myr.myr_required)?
+    );
+    Ok(reason("PAYMENTS_TO_END_OF_YEAR_UNKNOWN", text))
+}
+
 /// Review one amalgamated loan whose constituent loans are all established.
 fn review_group(
     mut group: Value,
     shared: &Shared,
     members: &[&Assessed],
     year: YearOfIncome,
+    as_at: Option<i64>,
     table: Option<&BenchmarkTable>,
     over: Option<&RateOverride>,
 ) -> Result<Value, Failure> {
@@ -256,13 +290,16 @@ fn review_group(
     let longest = longest_term(members)?;
     group["amount_of_amalgamated_loan"] = json!(cents_str(&amount)?);
     group["longest_constituent_term_years"] = json!(longest.to_sci_string());
+    let (start, end) = bounds(year);
+    if year.start_year > made.start_year + 1 && as_at < Some(start) {
+        return Ok(undecided(group, "UNKNOWN", previous_year_open(year, as_at)));
+    }
     let (opening, workings) = match opening_balance(members, &amount, made, year, table, over)? {
         Err(why) => return Ok(undecided(group, "UNKNOWN", why)),
         Ok(found) => found,
     };
     group["rollforward"] = json!(workings);
     let elapsed = (year.start_year - made.start_year - 1).max(0);
-    let (start, end) = bounds(year);
     let facts = MyrFacts {
         year_of_income: Some(year),
         amalgamated_loan_unpaid_at_end_of_previous_year: opening.clone(),
@@ -285,6 +322,9 @@ fn review_group(
         let why = reason("REFUSED_LOAN_REPAID_AT_END_OF_YEAR", text);
         return Ok(undecided(group, "REFUSED", why));
     }
+    if myr.verdict == "MYR_SHORT" && as_at < Some(end) {
+        return Ok(undecided(group, "UNKNOWN", year_open(&myr, year, as_at)?));
+    }
     group["verdict"] = json!(myr.verdict);
     group["reasons"] = json!(myr.reasons);
     group["reason_codes"] = json!(myr.reason_codes);
@@ -299,14 +339,17 @@ pub(crate) fn review(
     table: Option<&BenchmarkTable>,
     over: Option<&RateOverride>,
 ) -> Result<Value, String> {
-    let loans = read_loans(v)?
+    let as_at = read_as_at(v)?;
+    let loans = read_loans(v, as_at)?
         .into_iter()
-        .map(|loan| assess(loan, table, over))
+        .map(|loan| assess(loan, year, as_at, table, over))
         .collect::<Result<Vec<_>, _>>()
         .map_err(failure)?;
     let mut groups: Vec<Shared> = Vec::new();
     let mut lines = Vec::new();
+    let mut caveats = CAVEATS.map(String::from).to_vec();
     for loan in &loans {
+        caveats.extend(loan.overpaid().map_err(signal)?);
         let number = loan.shared().map(|shared| {
             let known = groups.iter().position(|g| loan.may_belong(g));
             known.unwrap_or_else(|| {
@@ -324,7 +367,7 @@ pub(crate) fn review(
             .partition(|loan| loan.unknown.is_empty());
         let group = group_json(i + 1, shared, &members);
         reviewed.push(if doubtful.is_empty() {
-            review_group(group, shared, &members, year, table, over).map_err(failure)?
+            review_group(group, shared, &members, year, as_at, table, over).map_err(failure)?
         } else {
             blocked(group, &doubtful)
         });
@@ -333,7 +376,7 @@ pub(crate) fn review(
         "year_of_income": year.label(),
         "constituent_loans": lines,
         "amalgamated_loans": reviewed,
-        "caveats": CAVEATS,
+        "caveats": caveats,
         "statutory_trace": TRACE,
     }))
 }
