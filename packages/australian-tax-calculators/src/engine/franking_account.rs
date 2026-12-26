@@ -193,16 +193,21 @@ struct Worked {
 }
 
 /// ss 202-60, 202-65 and 203-35: a distribution's maximum franking credit,
-/// the franking credit on it and its franking percentage.
-fn franking(dist: &Distribution, gross_up: &Decimal) -> Result<(Decimal, Decimal, Decimal)> {
+/// the franking credit on it and its franking percentage. Each divides once,
+/// by the gross-up rate's terms: at 30% that rate never ends, and dividing by it
+/// first left a fully franked distribution a sliver under 100% and its maximum
+/// a sliver over the credit.
+fn franking(dist: &Distribution, tax_rate: &Decimal) -> Result<(Decimal, Decimal, Decimal)> {
     precise(|| {
-        let maximum = dist.amount.div(gross_up)?;
+        let kept = int(1).sub(tax_rate)?;
+        let taxed = dist.amount.mul(tax_rate)?;
+        let maximum = taxed.div(&kept)?;
         let credit = if dist.allocated.gt(&maximum)? {
             maximum.clone()
         } else {
             dist.allocated.clone()
         };
-        let share = dist.allocated.div(&maximum)?.mul(&int(100))?;
+        let share = dist.allocated.mul(&kept)?.mul(&int(100))?.div(&taxed)?;
         let percentage = if share.gt(&int(100))? {
             int(100)
         } else {
@@ -222,7 +227,7 @@ fn franking(dist: &Distribution, gross_up: &Decimal) -> Result<(Decimal, Decimal
 fn benchmark(dists: &[Distribution], facts: &Facts, periods: &mut [Period]) -> Result<Vec<Worked>> {
     let mut out = Vec::new();
     for (n, dist) in dists.iter().enumerate() {
-        let (maximum, credit, pct) = franking(dist, &facts.gross_up)?;
+        let (maximum, credit, pct) = franking(dist, &facts.rate)?;
         let period = periods
             .iter()
             .position(|p| (p.start..=p.end).contains(&dist.date))
@@ -248,7 +253,7 @@ fn benchmark(dists: &[Distribution], facts: &Facts, periods: &mut [Period]) -> R
             }
         };
         let (over_franking_tax, under_franking_debit) =
-            consequences(&dist.amount, &differential, &facts.gross_up)?;
+            consequences(&dist.amount, &differential, &facts.rate)?;
         out.push(Worked {
             maximum,
             credit,
@@ -268,7 +273,7 @@ fn benchmark(dists: &[Distribution], facts: &Facts, periods: &mut [Period]) -> R
 fn consequences(
     amount: &Decimal,
     differential: &Decimal,
-    gross_up: &Decimal,
+    tax_rate: &Decimal,
 ) -> Result<(Decimal, Decimal)> {
     let under = differential.lt(&int(0))?;
     let size = if under {
@@ -276,7 +281,13 @@ fn consequences(
     } else {
         differential.clone()
     };
-    let consequence = precise(|| Ok(amount.mul(&size)?.div(&int(100))?.div(gross_up)?))?;
+    let consequence = precise(|| {
+        let kept = int(1).sub(tax_rate)?;
+        Ok(amount
+            .mul(&size)?
+            .mul(tax_rate)?
+            .div(&kept.mul(&int(100))?)?)
+    })?;
     Ok(if under {
         (int(0), consequence)
     } else {
