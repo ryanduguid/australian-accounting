@@ -15,6 +15,7 @@
 
 use serde_json::{Value, json};
 
+use crate::api::signal;
 use crate::decimal::{Calc, Decimal, with_precision};
 use crate::money::{FORMULA_PRECISION, ROUNDING, cents_str, d, parse_money, to_cents};
 use crate::myr::GENUINE_REPAYMENT_CAVEAT;
@@ -198,8 +199,7 @@ pub fn rollforward(v: &Value) -> Result<Value, String> {
     };
     let (start, end) = bounds(year);
     let repayments = read_repayments(items, "repayments", (start, end), &year.label())?;
-    work_year(year, made, (&rate, &benchmark), opening, &repayments)
-        .map_err(|s| format!("decimal.{}", s.name()))?
+    work_year(year, made, (&rate, &benchmark), opening, &repayments).map_err(signal)?
 }
 
 /// `compute`, with where the year's benchmark rate came from.
