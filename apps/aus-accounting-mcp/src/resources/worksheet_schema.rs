@@ -104,7 +104,6 @@ fn type_source<'a>(name: &str, desc: &'a str) -> &'a str {
 
 fn is_nullable_description(source: &str) -> bool {
     source.contains(" or null")
-        || source.contains(", or null")
         || source.starts_with("null, or ")
         || source.starts_with("null or ")
         || source.starts_with("null when ")

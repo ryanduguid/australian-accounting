@@ -76,8 +76,6 @@ def test_fetch_json_passes_scoped_headers(monkeypatch: pytest.MonkeyPatch) -> No
     seen: list[urllib.request.Request] = []
 
     class FakeResponse(io.BytesIO):
-        def __enter__(self) -> FakeResponse:
-            return self
 
         def __exit__(self, *args: object) -> None:
             return None
