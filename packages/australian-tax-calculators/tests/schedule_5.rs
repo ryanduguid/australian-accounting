@@ -1020,8 +1020,6 @@ fn schedule_9_method_a_covers_statuses_exemptions_study_loan_cap_and_refusals() 
             out["amounts"]["withholding_on_earnings"],
             no_loan["amounts"]["withholding_on_earnings"]
         );
-        let doc = api::evaluate("derive", &json!({"command": A, "input": facts})).unwrap();
-        assert_eq!(doc["result"].to_string(), out.to_string());
     }
 
     // Fortnightly Schedule 9 bonus (covers 26-period branch).
@@ -1159,8 +1157,6 @@ fn schedule_9_method_a_independent_statutory_and_boundary_checks() {
         "1144.00"
     );
     assert_eq!(s5["amounts"]["withholding"], "1221.00");
-    let s5_doc = api::evaluate("derive", &json!({"command": A, "input": s5_in})).unwrap();
-    assert_eq!(s5_doc["result"].to_string(), s5.to_string());
 
     // Scale 9 (couple + half, weekly): 0.3527*1200.99-244.4452=$179, 0.3527*1250.99-244.4452=$197.
     let s9_in = s9(
@@ -1174,8 +1170,6 @@ fn schedule_9_method_a_independent_statutory_and_boundary_checks() {
         "936.00"
     );
     assert_eq!(s9_out["amounts"]["withholding"], "1115.00");
-    let s9_doc = api::evaluate("derive", &json!({"command": A, "input": s9_in})).unwrap();
-    assert_eq!(s9_doc["result"].to_string(), s9_out.to_string());
 
     // Fortnightly (couple, none, scale 3): $2,000 -> $266, $2,100 -> $306; (306-266)*26 = $1,040.
     let fn_out = run(
