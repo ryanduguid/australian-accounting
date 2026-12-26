@@ -119,7 +119,7 @@ jobs:
       - name: Build the wheel command
         working-directory: tools/ci-tools
         run: |
-          rustup toolchain install 1.99 --profile minimal
+          rustup toolchain install
           cargo build --locked --release --quiet
 
       - name: Wrap the attested release executables in wheels

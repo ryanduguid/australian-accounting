@@ -342,8 +342,9 @@ jobs:
           echo "$GITHUB_WORKSPACE/packages/australian-tax-calculators/target/debug" >> "$GITHUB_PATH"
       # The same branch-coverage gate ci-package.yml runs for the engines, through
       # the pytest-cov the application already pins in its dev extra.
+      # Share individual cases so one worker does not inherit every worksheet input check.
       - name: run tests with branch coverage
-        run: uv run --locked --extra dev pytest -q --numprocesses=auto --dist=loadscope --cov=. --cov-branch --cov-report=term-missing  # NOSONAR: unprivileged job; uv installs the hash-locked set
+        run: uv run --locked --extra dev pytest -q --numprocesses=auto --dist=worksteal --cov=. --cov-branch --cov-report=term-missing  # NOSONAR: unprivileged job; uv installs the hash-locked set
         working-directory: apps/aus-accounting-mcp
         env:
           UV_PYTHON: ${{ matrix.python }}
