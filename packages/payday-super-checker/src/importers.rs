@@ -10,6 +10,7 @@
 //! classifies a status column, a vendor date lands in `remitted` only when
 //! the row's status shows the payment was sent to the fund.
 
+use crate::Failure::Value as csv_error;
 use crate::csv_io::{
     self, Cell, DictReader, LATEST_SANE_YEAR, ReadFailure, cents, csv_safe, malformed_row_problem,
     money, not_utf8, parse_amount, parse_date_text, problems_error,
@@ -21,11 +22,7 @@ use crate::decimal::Decimal;
 use crate::join::{self, Columns, JoinResult, MatchOutcome, OrphanReason, PayrollRow, SuperRow};
 use crate::profiles::{self, Profile, normalise_header};
 use crate::py::Date;
-use crate::{Failure, Result, pytext, repr_list, sorted_strings};
-
-fn csv_error(message: String) -> Failure {
-    Failure::Value(message)
-}
+use crate::{Result, pytext, repr_list, sorted_strings};
 
 fn check_duplicate_headers(headers: &[String], path: &str) -> Result<()> {
     let mut groups: Vec<(String, Vec<String>)> = Vec::new();

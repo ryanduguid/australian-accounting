@@ -152,21 +152,19 @@ struct DuplicateKey {
     flags: (bool, bool, Option<Date>, bool),
 }
 
-fn same_decimal(a: &Decimal, b: &Decimal) -> Result<bool> {
-    Ok(a.equals(b)?)
-}
-
 impl DuplicateKey {
     fn same(&self, other: &DuplicateKey) -> Result<bool> {
         // A remitted amount is present exactly when there is a remittance
         // date, and this runs only once the dates are equal, so the two are
         // both present or both absent.
-        let remitted = || match (
-            &self.effective_remitted_amount,
-            &other.effective_remitted_amount,
-        ) {
-            (Some(a), Some(b)) => same_decimal(a, b),
-            _ => Ok(true),
+        let remitted = || -> Result<bool> {
+            match (
+                &self.effective_remitted_amount,
+                &other.effective_remitted_amount,
+            ) {
+                (Some(a), Some(b)) => Ok(a.equals(b)?),
+                _ => Ok(true),
+            }
         };
         let matched = (
             &self.effective_matched_amount,
@@ -174,10 +172,10 @@ impl DuplicateKey {
         );
         Ok(self.employee_id == other.employee_id
             && self.qe_day == other.qe_day
-            && same_decimal(&self.sg_amount, &other.sg_amount)?
+            && self.sg_amount.equals(&other.sg_amount)?
             && self.remitted == other.remitted
             && remitted()?
-            && same_decimal(matched.0, matched.1)?
+            && matched.0.equals(matched.1)?
             && self.received == other.received
             && self.flags == other.flags)
     }

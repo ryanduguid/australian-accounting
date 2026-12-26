@@ -175,7 +175,7 @@ fn a_row_after_the_footer_cannot_list_a_usi() {
     let injected = dir.join("injected.txt");
     let text = format!("{body}\n{raised}{run}{}", added_row());
     std::fs::write(&injected, text).unwrap();
-    let (code, report, ..) = run_check(&dir, &injected);
+    let (code, report, ..) = run(&dir, "usi\nFAB0009\n", &injected, &[]);
     assert_eq!(code, 1, "{report}");
     assert!(
         report.contains("2,FAB0009,UNVERIFIED,extract_unreadable,\n"),
@@ -243,9 +243,4 @@ fn an_input_with_no_data_rows_writes_no_report() {
         assert_eq!((code, report.as_str()), (1, ""), "{name}");
         assert!(err.contains("has no data rows"), "{err}");
     }
-}
-
-/// `usi-check` for the one USI `added_row` adds.
-fn run_check(dir: &Path, extract: &Path) -> (i32, String, String, String) {
-    run(dir, "usi\nFAB0009\n", extract, &[])
 }

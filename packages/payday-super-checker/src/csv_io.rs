@@ -10,6 +10,7 @@
 
 use std::collections::BTreeSet;
 
+use crate::Failure::Value as csv_error;
 use crate::csvread::{self, Reader};
 use crate::dates;
 use crate::deadlines::{ContribEvent, ContribLine};
@@ -25,10 +26,6 @@ use crate::{Failure, OsError, Result, repr_list, sorted_strings};
 
 /// Characters Excel and Sheets can evaluate at the start of a cell.
 pub const FORMULA_LEAD: [char; 4] = ['=', '+', '-', '@'];
-
-fn csv_error(message: String) -> Failure {
-    Failure::Value(message)
-}
 
 /// `money(value)`: cents, ROUND_HALF_UP, as `str()`; blank for None.
 pub fn money(value: Option<&Decimal>) -> Result<String> {
