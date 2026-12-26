@@ -30,6 +30,11 @@ pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
         .expect("calc_payday_super_deadline tool")["annotations"]
         .clone();
     tools.push(upcoming_super_deadlines_tool(&payday_annotations));
+    // The Claude connector directory reads the title from the annotations.
+    for tool in tools {
+        let title = tool["title"].clone();
+        tool["annotations"]["title"] = title;
+    }
     catalogue
 });
 
@@ -147,6 +152,7 @@ fn upcoming_super_deadlines_input_schema() -> Value {
                 "description": "Explicit reference date in YYYY-MM-DD format; only pay dates on or after this date are projected."
             },
             "frequency": {
+                "type": ["string", "null"],
                 "enum": ["weekly", "fortnightly", "four_weekly", null],
                 "description": "Payroll recurrence frequency. Supply with anchor_date and count; omit or pass null when supplying pay_dates."
             },
