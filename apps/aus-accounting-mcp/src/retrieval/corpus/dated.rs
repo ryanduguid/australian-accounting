@@ -15,12 +15,13 @@ use super::rank::priority;
 use super::rank::section;
 use super::rows::CorpusKind;
 use super::rows::READ_ERROR;
-use super::rows::bounded_size;
+use super::rows::Rows;
 use super::rows::holds;
 use super::rows::load_corpus_index;
 use super::rows::policy;
 use super::rows::provenance;
 use super::rows::string;
+use super::windows::titles_for;
 use serde_json::Map;
 use serde_json::Value;
 use serde_json::json;
@@ -44,11 +45,23 @@ pub(super) type First = (Value, Value);
 /// same index that a result uses against it.
 pub(super) fn first_row(path: &Path, on: &str) -> Result<Option<First>, String> {
     let (cached, _) = load_corpus_index(path, CorpusKind::Sections)?;
-    let Some(row) = &cached.first_row else {
+    cached
+        .first_row
+        .as_ref()
+        .map(|row| classify(row, on))
+        .transpose()
+}
+
+pub(super) fn first_in(rows: &mut Rows, on: &str) -> Result<Option<First>, String> {
+    let Some(row) = rows.next() else {
         return Ok(None);
     };
+    classify(&row.map_err(|_| READ_ERROR)?, on).map(Some)
+}
+
+fn classify(row: &Value, on: &str) -> Result<First, String> {
     let head = json!({"register_id":row["register_id"],"act":row["act"]});
-    Ok(Some((head, as_at::standing(row, on)?)))
+    Ok((head, as_at::standing(row, on)?))
 }
 
 /// The row's standing on `on`, refused unless it has `first`'s register_id and standing.
@@ -120,22 +133,6 @@ pub(super) fn withheld_counts(
     Ok((matching, partial))
 }
 
-fn titles_for(
-    context: &Context,
-    files: &[PathBuf],
-    on: &str,
-) -> Result<Vec<(PathBuf, First)>, String> {
-    let mut titles = Vec::new();
-    let mut size = 0;
-    for path in files {
-        bounded_size(context, path, &mut size)?;
-        if let Some(first) = first_row(path, on)? {
-            titles.push((path.clone(), first));
-        }
-    }
-    Ok(titles)
-}
-
 fn captured(titles: &[(PathBuf, First)]) -> (HashMap<&Path, &First>, Vec<PathBuf>) {
     let mut firsts: HashMap<&Path, &First> = HashMap::new();
     let mut held: Vec<PathBuf> = Vec::new();
@@ -182,38 +179,6 @@ fn held_page(
         offset,
         corpus: provenance(root),
     })
-}
-
-#[cfg(test)]
-fn page_empty(page: &Value) -> bool {
-    page["matches"].as_array().unwrap().is_empty()
-        && page["partial_hits"].as_array().unwrap().is_empty()
-}
-
-#[cfg(test)]
-fn no_eligible_rows(
-    scope: &Scope<'_>,
-    held: &[PathBuf],
-    result: &Value,
-    offset: usize,
-) -> Result<bool, String> {
-    let mut no_rows = page_empty(result);
-    if no_rows && offset > 0 {
-        let first = super::query::search_rows(Search {
-            context: scope.context,
-            files: held,
-            query: scope.query,
-            scope_terms: scope.act_terms,
-            scope: scope.in_act,
-            kind: &SECTIONS,
-            build: &|_, _| Ok(json!({})),
-            limit: 1,
-            offset: 0,
-            corpus: json!({}),
-        })?;
-        no_rows = page_empty(&first);
-    }
-    Ok(no_rows)
 }
 
 fn collect_refusals(
@@ -300,7 +265,7 @@ pub(super) fn dated_search(
         in_act: &in_act,
         on,
     };
-    let titles = titles_for(context, files, on)?;
+    let titles = titles_for(context, root, files, on, None)?;
     let (firsts, held) = captured(&titles);
     let (result, no_rows) = held_page(&scope, &held, &firsts, limit, offset, root)?;
     finish_dated(&scope, &titles, no_rows, offset, result)
@@ -417,7 +382,7 @@ mod tests {
     }
 
     #[test]
-    fn no_eligible_rows_propagates_read_error_on_offset_recheck() {
+    fn a_missing_held_index_fails_even_on_a_later_page() {
         let context = test_context();
         let query = Query::new(&["synthetic".into(), "levy".into()]);
         let scope = Scope {
@@ -428,16 +393,24 @@ mod tests {
             on: "2098-08-01",
         };
         let gone = scratch("aus-accounting-mcp-dated-missing").join("missing.jsonl");
-        let empty = json!({"matches": [], "partial_hits": []});
-        let err = no_eligible_rows(&scope, &[gone], &empty, 1).unwrap_err();
+        let err = held_page(
+            &scope,
+            std::slice::from_ref(&gone),
+            &HashMap::new(),
+            5,
+            1,
+            &gone,
+        )
+        .unwrap_err();
         assert_eq!(err, READ_ERROR);
     }
 
     #[test]
     fn dated_search_refuses_uncaptured_titles_when_offset_has_no_rows() {
         let dir = Tree(scratch("aus-accounting-mcp-dated-offset-empty"));
-        fs::create_dir_all(&dir.0).unwrap();
-        let path = dir.0.join("sections.jsonl");
+        let title = dir.0.join("markdown/C9999A10003");
+        fs::create_dir_all(&title).unwrap();
+        let path = title.join("sections.jsonl");
         let row = json!({
             "register_id": "C9999A10003",
             "act": "Synthetic Offset Act 2098",

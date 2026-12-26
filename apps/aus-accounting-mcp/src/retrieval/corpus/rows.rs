@@ -349,6 +349,10 @@ pub(super) struct Rows {
     least: Option<usize>,
 }
 impl Rows {
+    pub(super) fn consumed(&self) -> u64 {
+        self.lines.offset as u64
+    }
+
     pub(super) fn open(path: &Path, filter: &[String]) -> io::Result<Self> {
         Self::open_some(path, filter, None)
     }

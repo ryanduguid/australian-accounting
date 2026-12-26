@@ -5,6 +5,142 @@
 use super::*;
 
 #[test]
+fn dated_compilations_charge_used_bytes_and_bound_all_indexes() {
+    let tree = Tree(scratch("historical-bounds"));
+    let prior = tree.0.join("compilations/2098-06-30");
+    write_window(&tree.0, "Later receipt", "2098-09-01", None);
+    write_window(&prior, "Earlier receipt", "2097-01-01", Some("2098-09-01"));
+    let rel = "markdown/C9999A10001/sections.jsonl";
+    let current = fs::read_to_string(tree.0.join(rel)).expect("current");
+    let history = fs::read_to_string(prior.join(rel)).expect("prior");
+    // Non-JSON lines before the first row are scanned too. The unused tail of
+    // the current file should not consume the allowance for a historical query.
+    let prefix = format!("ignored\n{current}\n");
+    fs::write(
+        tree.0.join(rel),
+        format!("{prefix}{}", " ".repeat(history.len() - 1)),
+    )
+    .expect("unused tail");
+    let mut context = edge_context(tree.0.clone());
+    let run = |ctx: &Context| dated_search(ctx, "receipt", "2098-08-01");
+    let limit = prefix.len() + history.len();
+    context.limits.insert("MAX_CORPUS_BYTES".into(), limit);
+    assert_eq!(
+        run(&context).expect("within budget")["matches"][0]["text"],
+        "Earlier receipt"
+    );
+    context.limits.insert("MAX_CORPUS_BYTES".into(), limit - 1);
+    assert!(run(&context).expect_err("over budget").contains("MB"));
+    context.limits.insert("MAX_CORPUS_BYTES".into(), limit);
+    context.limits.insert("MAX_INDEX_FILES".into(), 1);
+    assert!(
+        run(&context)
+            .expect_err("too many versions")
+            .contains("title indexes")
+    );
+}
+
+#[test]
+fn dated_reads_find_historical_only_titles_and_ignore_unrelated_indexes() {
+    let tree = Tree(scratch("historical-only"));
+    let prior = tree.0.join("compilations/2098-06-30");
+    write_window(&prior, "Earlier receipt", "2097-01-01", Some("2098-09-01"));
+    fs::create_dir(tree.0.join("compilations/.staging")).unwrap();
+    let other = prior.join("markdown/C9999A20002");
+    fs::create_dir(&other).unwrap();
+    fs::write(other.join("sections.jsonl"), "[".repeat(1001)).unwrap();
+
+    let context = edge_context(tree.0.clone());
+    let read = |id| dated_read(&context, id, 0);
+    let row = read("C9999A10001:0001:1").expect("historical index");
+    assert_eq!(row["section"]["text"], "Earlier receipt");
+    assert!(
+        read("C9999A30003:0001:1")
+            .unwrap_err()
+            .contains("No title index")
+    );
+    assert!(
+        read("C9999A20002:0001:1")
+            .unwrap_err()
+            .contains("Cannot read")
+    );
+}
+
+#[test]
+fn dated_compilations_reject_substituted_titles() {
+    let tree = Tree(scratch("historical-id"));
+    let prior = tree.0.join("compilations/2098-06-30");
+    write_window(&tree.0, "Later receipt", "2098-09-01", None);
+    write_window(&prior, "Earlier receipt", "2097-01-01", Some("2098-09-01"));
+    // No current index for the substituted directory can expose the mismatch.
+    let titles = prior.join("markdown");
+    fs::rename(titles.join("C9999A10001"), titles.join("C9999A20002")).unwrap();
+    let context = edge_context(tree.0.clone());
+    for result in [
+        dated_search(&context, "receipt", "2098-08-01"),
+        dated_read(&context, "C9999A20002:0001:1", 0),
+    ] {
+        assert!(result.expect_err("wrong title").contains("register ID"));
+    }
+}
+
+fn write_window(dir: &std::path::Path, text: &str, start: &str, end: Option<&str>) {
+    let folder = dir.join("markdown/C9999A10001");
+    fs::create_dir_all(&folder).expect("synthetic index directory");
+    let record = json!({
+        "register_id":"C9999A10001", "act":"Synthetic Act 2098",
+        "row_id":"C9999A10001:0001:1", "section":"1", "heading":"1 Receipt",
+        "text":text, "compilation_date":start, "retrieved":"2099-01-01",
+        "version_is_current":end.is_none(), "superseded_from":end
+    });
+    fs::write(folder.join("sections.jsonl"), record.to_string()).expect("synthetic text");
+}
+
+#[test]
+fn dated_compilations_select_one_version_for_search_and_read() {
+    let tree = Tree(scratch("historical-reader"));
+    let prior = tree.0.join("compilations/2098-08-01");
+    write_window(&tree.0, "Later receipt", "2098-09-01", None);
+    write_window(&prior, "Earlier receipt", "2097-01-01", Some("2098-09-01"));
+    let context = edge_context(tree.0.clone());
+    let find = |on: &str| dated_search(&context, "receipt", on).expect("dated search");
+    let previous = find("2098-08-31");
+    assert_eq!(previous["matches"][0]["text"], "Earlier receipt");
+    assert_eq!(previous["as_at_summary"]["rows"], 1);
+    assert_eq!(previous["refusals"], json!([]));
+    assert_eq!(find("2098-09-01")["matches"][0]["text"], "Later receipt");
+    let row = dated_read(&context, "C9999A10001:0001:1", 0).expect("dated read");
+    assert_eq!(row["section"]["text"], "Earlier receipt");
+    let missing = find("2096-12-31");
+    assert_eq!(missing["matches"], json!([]));
+    assert_eq!(missing["as_at_summary"]["refused_titles"], 1);
+    let plain = corpus::evaluate(
+        &context,
+        "search_tax_legislation",
+        &json!({"query":"receipt","limit":5,"offset":0,"act":null,"in_force_only":false,"as_at":null}),
+    ).expect("undated search");
+    assert_eq!(plain["matches"][0]["text"], "Later receipt");
+    assert_eq!(plain["matches"].as_array().expect("matches").len(), 1);
+}
+
+#[test]
+fn dated_compilations_refuse_overlap_and_leave_gaps_empty() {
+    let tree = Tree(scratch("historical-windows"));
+    let prior = tree.0.join("compilations/2098-06-30");
+    write_window(&tree.0, "Later receipt", "2098-09-01", None);
+    write_window(&prior, "Earlier receipt", "2097-01-01", Some("2098-07-01"));
+    let context = edge_context(tree.0.clone());
+    let find = || dated_search(&context, "receipt", "2098-08-01");
+    let read = || dated_read(&context, "C9999A10001:0001:1", 0);
+    assert_eq!(find().expect("gap")["matches"], json!([]));
+    assert_eq!(read().expect("gap")["section"]["text"], "");
+    write_window(&prior, "Earlier receipt", "2097-01-01", Some("2098-10-01"));
+    for result in [find(), read()] {
+        assert!(result.expect_err("overlap").contains("overlap"));
+    }
+}
+
+#[test]
 fn original_queries_are_tokenised_before_ranking() {
     for (query, row, expected) in token_cases() {
         assert_eq!(
