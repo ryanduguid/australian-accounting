@@ -1095,7 +1095,11 @@ pub fn run(args: &[String]) -> (i32, String, String) {
     };
     match result {
         Ok(code) => (code, out, String::new()),
-        Err(Failure::Message(message)) => (EXIT_ERROR, out, format!("error: {message}\n")),
+        Err(Failure::Message(message)) => (
+            EXIT_ERROR,
+            out,
+            format!("error: {}\n", report::visible(&message)),
+        ),
         // Python raised the decimal signal uncaught: a traceback and exit 1.
         Err(Failure::Decimal(signal)) => (
             EXIT_ERROR,

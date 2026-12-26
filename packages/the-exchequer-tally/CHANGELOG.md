@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- `loss_carry_back.earlier_years` entries must state `net_exempt_income`, even when
+  nil. A missing one was read as nil, which could overstate the refundable offset.
+
 ## 1.0.3 (unreleased)
 
 This is the final PyPI release. `pip install the-exchequer-tally==1.0.3` installs

@@ -95,9 +95,24 @@ fn dec(value: Option<&Decimal>) -> String {
     value.map_or_else(String::new, Decimal::fixed_format)
 }
 
-/// `" ".join(value.split())`.
+/// `text` from an input file with its terminal control characters written as
+/// escapes, so a cell cannot move the cursor, clear the screen or set a title.
+/// NUL, tab and newline stay: none starts a sequence.
+pub fn visible(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        if c.is_control() && !matches!(c, '\0' | '\n' | '\t') {
+            out.extend(c.escape_default());
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// `" ".join(value.split())`, with control characters visible.
 fn one_line(value: &str) -> String {
-    py::split_whitespace(value).join(" ")
+    visible(&py::split_whitespace(value).join(" "))
 }
 
 /// `_md_cell`: backslashes first, then pipes, so the identifier round-trips.

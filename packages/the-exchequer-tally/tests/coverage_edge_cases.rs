@@ -73,7 +73,7 @@ fn company_tax_and_carry_back_input_validation_errors() {
     v["loss_carry_back"] = json!({
         "franking_account_balance": "100000", "conditions": cond,
         "carry_backs": [{"loss_year": 2020, "earlier_year": 2019, "amount": "1000"}],
-        "earlier_years": [{"year": 2019, "income_tax_liability": "10000", "liability_previously_used": "0"}]
+        "earlier_years": [{"year": 2019, "income_tax_liability": "10000", "net_exempt_income": "0", "liability_previously_used": "0"}]
     });
     assert!(
         api::evaluate("company-tax-statement", &v)
@@ -121,8 +121,8 @@ fn carry_back_duplicate_and_missing_year_errors() {
         "franking_account_balance": "100000", "conditions": cond,
         "carry_backs": [{"loss_year": 2021, "earlier_year": 2019, "amount": "100"}],
         "earlier_years": [
-            {"year": 2019, "income_tax_liability": "1000", "liability_previously_used": "0"},
-            {"year": 2019, "income_tax_liability": "1000", "liability_previously_used": "0"}
+            {"year": 2019, "income_tax_liability": "1000", "net_exempt_income": "0", "liability_previously_used": "0"},
+            {"year": 2019, "income_tax_liability": "1000", "net_exempt_income": "0", "liability_previously_used": "0"}
         ]
     }));
     assert_eq!(

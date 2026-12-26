@@ -136,17 +136,16 @@ for 2020-21 to 2026-27 (`financial_year` 2021 to 2027), at the rate
   `refundable_tax_offsets` (E), `franking_deficit_tax_offset` (F), then
   `section_102aam_interest` (G), `eligible_credits` (H) and `payg_instalments`
   (K). S = T5 + G - H - I - K; negative is refundable. Gross tax is rounded half
-  up to the cent. Omitted or `null` optional amounts (`net_exempt_income`, the
-  offset, interest, credit and instalment fields above, and
-  `earlier_years[*].net_exempt_income`) default to nil and are named in
-  `caveats`.
+  up to the cent. Omitted or `null` optional amounts (`net_exempt_income` and the
+  offset, interest, credit and instalment fields above) default to nil and are
+  named in `caveats`.
 - Loss carry back (Div 160): `loss_carry_back` takes
   `franking_account_balance` (required even when nil), `carry_backs`
   (required, `[]` when empty; entries have `loss_year`, `earlier_year`,
   `amount` required even when nil),
-  `earlier_years` (`year`, `income_tax_liability` and
-  `liability_previously_used`, both required even when nil, and optional
-  `net_exempt_income`), `loss_years` for loss
+  `earlier_years` (`year`, `income_tax_liability`,
+  `liability_previously_used` and `net_exempt_income`, all required even when
+  nil), `loss_years` for loss
   years before the claim year (`year`, `tax_loss` required even when nil and
   that year's 3 rate facts)
   and `conditions`, each stated `true`. Claim years 2020-21 to 2022-23 use

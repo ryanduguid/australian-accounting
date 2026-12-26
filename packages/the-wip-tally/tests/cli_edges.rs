@@ -223,3 +223,31 @@ fn a_deleted_working_directory_refuses_before_reading_the_inputs() {
     }
     assert!(!out.exists());
 }
+
+/// Not Python's output, which passed the sequence through to the terminal.
+#[test]
+fn a_contract_id_cannot_send_the_terminal_an_escape_sequence() {
+    let dir = folder("escape");
+    let path = |name: &str| dir.join(name).to_str().unwrap().to_owned();
+    let (source, schedule) = (path("c.csv"), path("s.csv"));
+    let args = [
+        "schedule",
+        &source,
+        "--as-at",
+        "2026-10-31",
+        "-o",
+        &schedule,
+    ]
+    .map(String::from);
+    for (sum, stated) in [
+        ("0", r"    \u{1b}]0;x\u{7}Z1  margin n/a"),
+        ("x", r"row 2 (\u{1b}]0;x\u{7}Z1): "),
+    ] {
+        let row = format!("\x1b]0;x\x07Z1,{sum},100,400,0,yes\n");
+        std::fs::write(&source, format!("{HEADER}{row}")).unwrap();
+        let (_, out, err) = the_wip_tally::cli::run(&args);
+        let shown = out + &err;
+        assert!(shown.contains(stated), "{shown:?}");
+        assert!(!shown.contains(['\x1b', '\x07']), "{shown:?}");
+    }
+}
