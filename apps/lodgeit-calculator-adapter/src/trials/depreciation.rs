@@ -43,7 +43,6 @@ pub struct Asset {
 }
 
 impl Asset {
-    /// `payload()`.
     pub fn payload(&self) -> Json {
         Json::obj([
             ("cost", Json::Dec(self.cost.clone())),
@@ -57,7 +56,6 @@ impl Asset {
     }
 }
 
-/// `range_request(asset, from_date, to_date, day_count)`.
 pub fn range_request(asset: &Asset, from_date: &str, to_date: &str, day_count: &str) -> R<Json> {
     if !DAY_COUNTS.contains(&day_count) {
         return Err(Exc::msg(
@@ -197,8 +195,6 @@ pub fn consecutive_windows(
     Ok(windows)
 }
 
-/// `evaluate_range(asset, from_date, to_date, day_count, client,
-/// supplied_additions=..., case_id=...)`.
 pub fn evaluate_range(
     asset: &Asset,
     from_date: &str,
@@ -232,8 +228,6 @@ pub fn evaluate_range(
     )
 }
 
-/// `evaluate_outcome(asset, from_date, to_date, case_id, outcome,
-/// supplied_additions=...)`.
 pub fn evaluate_outcome(
     asset: &Asset,
     from_date: &str,

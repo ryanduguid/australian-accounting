@@ -266,10 +266,7 @@ pub fn build(outcome: &Outcome, label: &str, synthetic: bool, response_contract:
             ]),
         ),
     ]);
-    let digest: String = Sha256::digest(canonical(&calculation)?)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
+    let digest = format!("{:x}", Sha256::digest(canonical(&calculation)?));
     Ok(Json::obj([
         ("schema", Json::str(SCHEMA)),
         ("calculation_sha256", Json::str(&digest)),

@@ -302,10 +302,6 @@ fn run(
     }
 }
 
-fn flag(ns: &Namespace, key: &str) -> bool {
-    matches!(ns.get(key), Some(Value::Bool(true)))
-}
-
 /// `discover`, `drift` and `invoke`: the config from the environment and
 /// the flags (its retry backoff the default), one call, its outcome printed
 /// and, if asked, its evidence written.
@@ -326,9 +322,9 @@ fn remote(
         _ => base.base_url,
     };
     let config = AdapterConfig {
-        enabled: flag(ns, "enable_network") || base.enabled,
+        enabled: ns.flag("enable_network") || base.enabled,
         base_url,
-        allow_loopback: flag(ns, "allow_loopback") || base.allow_loopback,
+        allow_loopback: ns.flag("allow_loopback") || base.allow_loopback,
         ..base
     }
     .checked()?;
@@ -422,7 +418,7 @@ fn remote(
         let record = match evidence::build(
             &outcome,
             &label,
-            !flag(ns, "not_synthetic"),
+            !ns.flag("not_synthetic"),
             &contract.response_contract,
         ) {
             Ok(record) => record,
