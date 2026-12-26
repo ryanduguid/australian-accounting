@@ -6,14 +6,19 @@
 
 #![cfg(any(target_arch = "wasm32", test))]
 
+#[cfg(not(feature = "synthetic-trial"))]
+use std::{collections::HashSet, sync::LazyLock};
+
 const TTL_MS: u64 = 300_000;
 #[cfg(not(feature = "synthetic-trial"))]
 const ALLOWED: &str = include_str!("../../glama-badge-server/allowed.txt");
+#[cfg(not(feature = "synthetic-trial"))]
+static ALLOWED_SET: LazyLock<HashSet<&'static str>> = LazyLock::new(|| ALLOWED.lines().collect());
 
 #[cfg(not(feature = "synthetic-trial"))]
 fn identity(path: &str, has_query: bool) -> Option<&str> {
     let id = path.strip_prefix("/glama/")?.strip_suffix(".svg")?;
-    (!has_query && ALLOWED.lines().any(|allowed| allowed == id)).then_some(id)
+    (!has_query && ALLOWED_SET.contains(id)).then_some(id)
 }
 
 fn cache_age(fetched: u64, now: u64) -> Option<u64> {
@@ -51,6 +56,34 @@ mod tests {
             assert_eq!(identity(path, false), None, "{path}");
         }
         assert_eq!(ALLOWED.lines().count(), 2_947);
+    }
+
+    #[test]
+    #[cfg(not(feature = "synthetic-trial"))]
+    fn allowed_lookup_matches_linear_scan() {
+        let entries: Vec<&str> = ALLOWED.lines().collect();
+        let first = entries[0];
+        let mid = entries[entries.len() / 2];
+        let last = entries[entries.len() - 1];
+        let upper = last.to_ascii_uppercase();
+        let leading_ws = format!(" {first}");
+        let trailing_ws = format!("{first} ");
+        for id in [
+            first,
+            mid,
+            last,
+            "servers/nonexistent/badge",
+            "",
+            leading_ws.as_str(),
+            trailing_ws.as_str(),
+            upper.as_str(),
+        ] {
+            let expected = ALLOWED.lines().any(|allowed| allowed == id).then_some(id);
+            let path = format!("/glama/{id}.svg");
+            assert_eq!(identity(&path, false), expected, "{id:?}");
+            assert_eq!(identity(&path, true), None, "{id:?} with query");
+        }
+        assert_eq!(ALLOWED_SET.len(), entries.len());
     }
 
     #[test]
