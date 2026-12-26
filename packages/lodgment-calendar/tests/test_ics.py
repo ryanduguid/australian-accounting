@@ -116,6 +116,13 @@ def test_uid_scope_must_be_text():
         to_ics(quarterly(), uid_scope=1)  # type: ignore[arg-type]
 
 
+def test_fold_reserves_a_space_on_each_continuation_and_keeps_exact_fits():
+    result = quarterly()
+    row = next(row for row in result["obligations"] if row["status"] == "DETERMINED")
+    row["summary"] = "a" * 63 + "😀" + "b" * 70 + "😀"
+    assert "DESCRIPTION:" + "a" * 63 + "\r\n 😀" + "b" * 70 + "\r\n 😀" in to_ics(result)["ics"]
+
+
 def test_text_is_escaped_and_a_multibyte_character_is_never_split():
     result = quarterly()
     row = next(row for row in result["obligations"] if row["status"] == "DETERMINED")
