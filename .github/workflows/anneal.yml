@@ -7,11 +7,13 @@ on:
     paths:
       - "verify/anneal/**"
       - "packages/solomons-sword/src/date.rs"
+      - "packages/australian-tax-calculators/src/dates.rs"
       - ".github/workflows/anneal.yml"
   pull_request:
     paths:
       - "verify/anneal/**"
       - "packages/solomons-sword/src/date.rs"
+      - "packages/australian-tax-calculators/src/dates.rs"
       - ".github/workflows/anneal.yml"
   schedule:
     - cron: "17 4 * * 1"
@@ -42,12 +44,12 @@ jobs:
           path: |
             ~/.cargo/bin/cargo-anneal
             ~/.cache/anneal
-          key: ${{ runner.os }}-anneal-0.2.0-alpha.19
+          key: ${{ runner.os }}-ubuntu-24.04-${{ runner.arch }}-anneal-0.2.0-alpha.19
 
       - name: Install cargo-anneal and toolchain
         run: |
           installed="$(cargo-anneal --version 2>/dev/null || true)"
-          if [[ "$installed" != *"0.2.0-alpha.19"* ]]; then
+          if [[ ! "$installed" =~ ^cargo-anneal[[:space:]]+0\.2\.0-alpha\.19($|[[:space:]]) ]]; then
             rustup toolchain install stable --profile minimal
             rustup default stable
             cargo install cargo-anneal --version 0.2.0-alpha.19 --locked
