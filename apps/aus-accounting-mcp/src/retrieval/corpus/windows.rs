@@ -43,12 +43,7 @@ fn choose(mut versions: Vec<Index>) -> Result<Index, String> {
     });
     for (earlier, later) in versions.iter().zip(versions.iter().skip(1)) {
         let (left, first) = &earlier.first;
-        let (right, second) = &later.first;
-        if left["register_id"] != right["register_id"] {
-            return Err(
-                "Compilations in one title directory disagree about the register ID.".into(),
-            );
-        }
+        let (_, second) = &later.first;
         let start = second["compilation_date"].as_str();
         let end = first["superseded_from"].as_str();
         if end.is_none() || end > start {
@@ -93,7 +88,11 @@ pub(super) fn titles_for(
 ) -> Result<Vec<(PathBuf, First)>, String> {
     let mut groups = BTreeMap::<_, Vec<Index>>::new();
     let mut size = 0;
-    for path in edition_files(context, root, current)? {
+    let files = edition_files(context, root, current)?;
+    // A single snapshot keeps its original per-index semantics. With history,
+    // the directory binds every edition to the title a citation will open.
+    let has_history = files.len() > current.len();
+    for path in files {
         let id = path.parent().and_then(Path::file_name).ok_or(READ_ERROR)?;
         if only.is_some_and(|wanted| id != wanted) {
             continue;
@@ -107,6 +106,13 @@ pub(super) fn titles_for(
         let prefix = rows.consumed();
         size += prefix;
         if let Some(first) = first {
+            if has_history
+                && first.0["register_id"]
+                    .as_str()
+                    .is_none_or(|value| id != value)
+            {
+                return Err("The index register ID does not match its title directory.".into());
+            }
             groups.entry(id.to_owned()).or_default().push(Index {
                 path,
                 first,

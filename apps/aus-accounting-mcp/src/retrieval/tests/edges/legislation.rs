@@ -72,15 +72,13 @@ fn dated_compilations_reject_substituted_titles() {
     let prior = tree.0.join("compilations/2098-06-30");
     write_window(&tree.0, "Later receipt", "2098-09-01", None);
     write_window(&prior, "Earlier receipt", "2097-01-01", Some("2098-09-01"));
-    let index = prior.join("markdown/C9999A10001/sections.jsonl");
-    let wrong = fs::read_to_string(&index)
-        .expect("synthetic")
-        .replace("C9999A10001", "C9999A20002");
-    fs::write(index, wrong).expect("mismatched title");
+    // No current index for the substituted directory can expose the mismatch.
+    let titles = prior.join("markdown");
+    fs::rename(titles.join("C9999A10001"), titles.join("C9999A20002")).unwrap();
     let context = edge_context(tree.0.clone());
     for result in [
         dated_search(&context, "receipt", "2098-08-01"),
-        dated_read(&context, "C9999A10001:0001:1", 0),
+        dated_read(&context, "C9999A20002:0001:1", 0),
     ] {
         assert!(result.expect_err("wrong title").contains("register ID"));
     }

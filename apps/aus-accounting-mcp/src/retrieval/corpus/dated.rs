@@ -408,8 +408,9 @@ mod tests {
     #[test]
     fn dated_search_refuses_uncaptured_titles_when_offset_has_no_rows() {
         let dir = Tree(scratch("aus-accounting-mcp-dated-offset-empty"));
-        fs::create_dir_all(&dir.0).unwrap();
-        let path = dir.0.join("sections.jsonl");
+        let title = dir.0.join("markdown/C9999A10003");
+        fs::create_dir_all(&title).unwrap();
+        let path = title.join("sections.jsonl");
         let row = json!({
             "register_id": "C9999A10003",
             "act": "Synthetic Offset Act 2098",
