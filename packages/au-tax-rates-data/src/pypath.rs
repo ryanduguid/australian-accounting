@@ -240,11 +240,7 @@ impl PyPath {
 
     /// `path.with_suffix(suffix)` for a suffix that starts with a dot.
     pub fn with_suffix(&self, suffix: &str) -> Result<Self, String> {
-        let name = self.name();
-        let stem = match name.rfind('.') {
-            Some(i) if !name[..i].trim_start_matches('.').is_empty() => &name[..i],
-            _ => name,
-        };
+        let stem = self.stem();
         if stem.is_empty() {
             return Err(format!("{} has an empty name", self.repr()));
         }
