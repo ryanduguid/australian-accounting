@@ -16,12 +16,8 @@ use std::io;
 use std::io::Read;
 use std::io::Seek;
 use std::io::SeekFrom;
-use std::path::Path;
 use std::sync::Arc;
 use std::time::SystemTime;
-
-const SAMPLE_WINDOW: u64 = 4096;
-const FULL_SAMPLE_LIMIT: u64 = 16_384;
 
 /// Cross-platform file metadata fingerprint for validating cached indexes.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -32,34 +28,7 @@ pub(super) struct FileSig {
     identity: (u64, u64, i64, i64),
     #[cfg(windows)]
     identity: (u32, u64, u64),
-    sample: [u8; 32],
-}
-
-/// Hashes all bytes when `len <= 16 KiB`, or head 4 KiB, middle 4 KiB and
-/// tail 4 KiB otherwise, then rewinds `file` to offset 0.
-/// Bounded sampling keeps warm checks O(1) on large files; an edit strictly
-/// between sample windows with identical metadata is not detected by sampling alone.
-fn sample_digest(file: &mut fs::File, len: u64) -> io::Result<[u8; 32]> {
-    let mut hasher = Sha256::new();
-    let mut buf = [0u8; SAMPLE_WINDOW as usize];
-    file.seek(SeekFrom::Start(0))?;
-    if len <= FULL_SAMPLE_LIMIT {
-        let mut remaining = len;
-        while remaining > 0 {
-            let chunk = remaining.min(SAMPLE_WINDOW) as usize;
-            file.read_exact(&mut buf[..chunk])?;
-            hasher.update(&buf[..chunk]);
-            remaining -= chunk as u64;
-        }
-    } else {
-        for offset in [0, (len - SAMPLE_WINDOW) / 2, len - SAMPLE_WINDOW] {
-            file.seek(SeekFrom::Start(offset))?;
-            file.read_exact(&mut buf)?;
-            hasher.update(buf);
-        }
-    }
-    file.seek(SeekFrom::Start(0))?;
-    Ok(hasher.finalize().into())
+    digest: [u8; 32],
 }
 
 impl FileSig {
@@ -88,7 +57,7 @@ impl FileSig {
             len: metadata.len(),
             modified,
             identity,
-            sample: [0u8; 32],
+            digest: [0u8; 32],
         })
     }
 
@@ -96,23 +65,28 @@ impl FileSig {
         Self::from_metadata(&file.metadata().ok()?)
     }
 
-    pub(super) fn attach_sample(
-        sig: Option<Self>,
-        file: &mut fs::File,
-    ) -> io::Result<Option<Self>> {
+    pub(super) fn with_digest(sig: Option<Self>, file: &mut fs::File) -> io::Result<Option<Self>> {
         let Some(mut sig) = sig else {
             return Ok(None);
         };
-        sig.sample = sample_digest(file, sig.len)?;
+        // A same-size edit can preserve all visible timestamps. Check every byte.
+        file.rewind()?;
+        let mut hasher = Sha256::new();
+        let mut buf = [0u8; 16_384];
+        let mut remaining = sig.len;
+        while remaining > 0 {
+            let len = remaining.min(buf.len() as u64) as usize;
+            file.read_exact(&mut buf[..len])?;
+            hasher.update(&buf[..len]);
+            remaining -= len as u64;
+        }
+        file.rewind()?;
+        sig.digest = hasher.finalize().into();
         Ok(Some(sig))
     }
 
-    pub(super) fn of_sampled_file(file: &mut fs::File) -> io::Result<Option<Self>> {
-        Self::attach_sample(Self::of_file(file), file)
-    }
-
-    pub(super) fn of(path: &Path) -> io::Result<Option<Self>> {
-        Ok(Self::from_metadata(&fs::symlink_metadata(path)?))
+    pub(super) fn of_content(file: &mut fs::File) -> io::Result<Option<Self>> {
+        Self::with_digest(Self::of_file(file), file)
     }
 }
 
@@ -481,7 +455,7 @@ mod tests {
             identity: (1, 1, 0, 0),
             #[cfg(windows)]
             identity: (0, 1, 1),
-            sample: [0u8; 32],
+            digest: [0u8; 32],
         };
         let sig2 = FileSig { len: 20, ..sig1 };
         let mut cache: ByteCache<String, u32> = ByteCache::new(100, 2);
@@ -511,7 +485,7 @@ mod tests {
     }
 
     #[test]
-    fn sampled_signature_detects_same_size_changes_and_handles_none() {
+    fn content_signature_detects_same_size_changes_and_handles_none() {
         let dir = crate::retrieval::tests::Tree(crate::retrieval::tests::scratch(
             "aus-accounting-mcp-sample-sig",
         ));
@@ -520,23 +494,23 @@ mod tests {
         let mut small = vec![b'x'; 10_000];
         fs::write(&small_path, &small).unwrap();
         let mut sf1 = fs::File::open(&small_path).unwrap();
-        let ss1 = FileSig::of_sampled_file(&mut sf1).unwrap().unwrap();
+        let ss1 = FileSig::of_content(&mut sf1).unwrap().unwrap();
         small[5000] = b'y';
         fs::write(&small_path, &small).unwrap();
         let mut sf2 = fs::File::open(&small_path).unwrap();
-        assert_ne!(ss1, FileSig::of_sampled_file(&mut sf2).unwrap().unwrap());
+        assert_ne!(ss1, FileSig::of_content(&mut sf2).unwrap().unwrap());
 
         let path = dir.0.join("big.bin");
         let mut content = vec![b'a'; 20_000];
         fs::write(&path, &content).unwrap();
         let mut f1 = fs::File::open(&path).unwrap();
-        assert!(FileSig::attach_sample(None, &mut f1).unwrap().is_none());
-        let s1 = FileSig::of_sampled_file(&mut f1).unwrap().unwrap();
-        // Flip a byte in the middle sample window (> 16 KiB) keeping the same size.
-        content[10_000] = b'b';
+        assert!(FileSig::with_digest(None, &mut f1).unwrap().is_none());
+        let s1 = FileSig::of_content(&mut f1).unwrap().unwrap();
+        // Hold metadata fixed and edit between the old sample windows.
+        content[5000] = b'b';
         fs::write(&path, &content).unwrap();
         let mut f2 = fs::File::open(&path).unwrap();
-        let s2 = FileSig::of_sampled_file(&mut f2).unwrap().unwrap();
+        let s2 = FileSig::with_digest(Some(s1), &mut f2).unwrap().unwrap();
         assert_ne!(s1, s2);
     }
 }

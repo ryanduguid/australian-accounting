@@ -306,7 +306,7 @@ fn build_run_index(
 
 fn load_run_index(path: &Path, error: &str) -> Result<(Arc<RunIndex>, fs::File), String> {
     let mut file = fs::File::open(path).map_err(|_| error)?;
-    let open_sig = FileSig::of_sampled_file(&mut file).map_err(|_| error)?;
+    let open_sig = FileSig::of_content(&mut file).map_err(|_| error)?;
     let key = path.to_path_buf();
     if let Some(hit) = RUN_INDEXES
         .lock()

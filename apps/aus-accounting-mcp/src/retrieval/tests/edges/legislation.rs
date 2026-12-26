@@ -41,6 +41,26 @@ fn dated_compilations_charge_used_bytes_and_bound_all_indexes() {
 }
 
 #[test]
+fn dated_search_skips_historical_tails_but_charges_malformed_prefixes() {
+    let tree = Tree(scratch("historical-prefix"));
+    let prior = tree.0.join("compilations/2098-06-30");
+    write_window(&tree.0, "Later receipt", "2098-09-01", None);
+    write_window(&prior, "Earlier receipt", "2097-01-01", Some("2098-09-01"));
+    let rel = "markdown/C9999A10001/sections.jsonl";
+    let path = prior.join(rel);
+    let history = format!("{}\n", fs::read_to_string(&path).unwrap());
+    let limit = fs::read(tree.0.join(rel)).unwrap().len() + history.len();
+    let mut context = edge_context(tree.0.clone());
+    context.limits.insert("MAX_CORPUS_BYTES".into(), limit);
+    let run = || dated_search(&context, "receipt", "2098-10-01");
+
+    fs::write(&path, format!("{history}{}", " ".repeat(limit))).unwrap();
+    assert_eq!(run().unwrap()["matches"][0]["text"], "Later receipt");
+    fs::write(&path, "x".repeat(limit * 2)).unwrap();
+    assert!(run().unwrap_err().contains("MB"));
+}
+
+#[test]
 fn dated_reads_find_historical_only_titles_and_ignore_unrelated_indexes() {
     let tree = Tree(scratch("historical-only"));
     let prior = tree.0.join("compilations/2098-06-30");

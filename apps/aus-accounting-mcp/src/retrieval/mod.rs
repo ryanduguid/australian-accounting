@@ -75,23 +75,15 @@ impl Context {
         let _ = name;
         default
     }
-    fn read_with_sig(
-        &self,
-        path: &Path,
-        limit: usize,
-    ) -> io::Result<(Vec<u8>, Option<index::FileSig>)> {
+    fn read(&self, path: &Path, limit: usize) -> io::Result<Vec<u8>> {
         #[cfg(test)]
         if self.denied && path.file_name().is_some_and(|n| n == "locked.md") {
             return Err(io::ErrorKind::PermissionDenied.into());
         }
         let file = fs::File::open(path)?;
-        let sig = index::FileSig::of_file(&file);
         let mut raw = Vec::new();
         file.take(limit as u64 + 1).read_to_end(&mut raw)?;
-        Ok((raw, sig))
-    }
-    fn read(&self, path: &Path, limit: usize) -> io::Result<Vec<u8>> {
-        self.read_with_sig(path, limit).map(|(raw, _)| raw)
+        Ok(raw)
     }
 }
 
@@ -161,7 +153,7 @@ fn splitlines(text: &str) -> Vec<String> {
 
 /// Incremental universal-newline UTF-8 input; CR-only files remain streaming.
 struct Lines {
-    reader: BufReader<fs::File>,
+    reader: BufReader<io::Take<fs::File>>,
     after_cr: bool,
     /// Bytes consumed before the line being read.
     offset: usize,
@@ -169,7 +161,7 @@ struct Lines {
 impl Lines {
     fn from_file(file: fs::File) -> Self {
         Self {
-            reader: BufReader::new(file),
+            reader: BufReader::new(file.take(u64::MAX)),
             after_cr: false,
             offset: 0,
         }
@@ -178,7 +170,7 @@ impl Lines {
         Ok(Self::from_file(fs::File::open(path)?))
     }
     fn into_file(self) -> fs::File {
-        self.reader.into_inner()
+        self.reader.into_inner().into_inner()
     }
 }
 

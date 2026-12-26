@@ -5,7 +5,7 @@
 //! Select one index per title using its rows' dates, never a folder's name.
 use super::super::{Context, as_at, linked, read_all};
 use super::dated::{First, first_in};
-use super::rows::{READ_ERROR, Rows, bounded_size, indexes};
+use super::rows::{READ_ERROR, Rows, bounded_size, check_size, indexes};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -88,6 +88,7 @@ pub(super) fn titles_for(
 ) -> Result<Vec<(PathBuf, First)>, String> {
     let mut groups = BTreeMap::<_, Vec<Index>>::new();
     let mut size = 0;
+    let maximum = context.limit("MAX_CORPUS_BYTES", 320_000_000) as u64;
     let files = edition_files(context, root, current)?;
     // A single snapshot keeps its original per-index semantics. With history,
     // the directory binds every edition to the title a citation will open.
@@ -97,15 +98,12 @@ pub(super) fn titles_for(
         if only.is_some_and(|wanted| id != wanted) {
             continue;
         }
-        // Before looking for a first usable row, allow for a wholly malformed
-        // file. Charge every byte actually consumed, including skipped lines.
-        let mut worst = size;
-        bounded_size(context, &path, &mut worst)?;
-        let mut rows = Rows::open(&path, &[]).map_err(|_| READ_ERROR)?;
-        let first = first_in(&mut rows, on)?;
+        let mut rows = Rows::prefix(&path, maximum - size).map_err(|_| READ_ERROR)?;
+        let first = first_in(&mut rows, on);
         let prefix = rows.consumed();
         size += prefix;
-        if let Some(first) = first {
+        check_size(context, size)?;
+        if let Some(first) = first? {
             if has_history
                 && first.0["register_id"]
                     .as_str()

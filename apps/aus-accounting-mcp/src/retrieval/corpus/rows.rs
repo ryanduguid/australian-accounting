@@ -123,7 +123,7 @@ pub(super) fn load_corpus_index(
     kind: CorpusKind,
 ) -> Result<(Arc<CorpusFileIndex>, fs::File), String> {
     let mut file = fs::File::open(path).map_err(|_| READ_ERROR)?;
-    let open_sig = FileSig::of_sampled_file(&mut file).map_err(|_| READ_ERROR)?;
+    let open_sig = FileSig::of_content(&mut file).map_err(|_| READ_ERROR)?;
     let key = (path.to_path_buf(), kind);
     if let Some(hit) = CORPUS_INDEXES
         .lock()
@@ -349,6 +349,16 @@ pub(super) struct Rows {
     least: Option<usize>,
 }
 impl Rows {
+    pub(super) fn prefix(path: &Path, remaining: u64) -> io::Result<Self> {
+        let mut rows = Self::open(path, &[])?;
+        // One extra byte distinguishes a complete final row from a truncated one.
+        rows.lines
+            .reader
+            .get_mut()
+            .set_limit(remaining.saturating_add(1));
+        Ok(rows)
+    }
+
     pub(super) fn consumed(&self) -> u64 {
         self.lines.offset as u64
     }
@@ -426,9 +436,13 @@ pub(super) fn provenance(root: &Path) -> Value {
 }
 
 pub(super) fn bounded_size(context: &Context, path: &Path, size: &mut u64) -> Result<(), String> {
-    *size += fs::metadata(path).map_err(|_| READ_ERROR)?.len();
+    *size = size.saturating_add(fs::metadata(path).map_err(|_| READ_ERROR)?.len());
+    check_size(context, *size)
+}
+
+pub(super) fn check_size(context: &Context, size: u64) -> Result<(), String> {
     let maximum = context.limit("MAX_CORPUS_BYTES", 320_000_000);
-    if *size > maximum as u64 {
+    if size > maximum as u64 {
         return Err(format!(
             "Corpus exceeds {} MB; configure a smaller corpus.",
             maximum / 1_000_000
@@ -502,7 +516,7 @@ mod tests {
         assert!(ascii.may_hide_term(r#"{"text":"\u12"}"#));
         assert!(ascii.may_hide_term(r"\u12"));
         assert!(ascii.may_hide_term(r#"{"text":"bad\uZZZZ"}"#));
-        assert!(ascii.may_hide_term(r#"{"text":"trailing\"#));
+        assert!(ascii.may_hide_term("{\"text\":\"trailing\\"));
 
         let slash = FilterMeta::from_terms(&["2026/1".into()]);
         assert!(slash.may_hide_term(r#"{"id":"2026\/1"}"#));

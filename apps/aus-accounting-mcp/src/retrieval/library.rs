@@ -7,7 +7,6 @@ use super::POLICY;
 use super::corpus;
 use super::corpus::Ranked;
 use super::index;
-use super::index::FileSig;
 use super::linked;
 use super::page;
 use super::splitlines;
@@ -177,10 +176,10 @@ pub(super) fn read(
     excerpt(name, &lines, &digest, start, count)
 }
 
-/// A call for one document: its name, lines, raw bytes and open-handle signature.
-type Visit<'a> = dyn FnMut(&str, &[String], &[u8], Option<FileSig>) -> Result<(), String> + 'a;
+/// Each callback receives the bounded bytes for one path, in traversal order.
+type Visit<'a> = dyn FnMut(String, Vec<u8>, &mut Vec<String>) + 'a;
 
-/// Each readable Markdown file with its lines, within the library's bounds,
+/// Each readable Markdown file with its bytes, within the library's bounds,
 /// in folder and name order. A file that cannot be read is named in `skipped` and left out.
 fn documents(
     context: &Context,
@@ -233,9 +232,7 @@ fn listed(directory: &Path) -> Result<Option<(NamedPaths, NamedPaths)>, String> 
         {
             continue;
         }
-        let name = filename
-            .into_string()
-            .map_err(|_| "Library paths must use Unicode names.")?;
+        let name = decode_entry_name(filename)?;
         if path.is_dir() {
             if !linked(&path).unwrap_or(true) {
                 folders.push((name, path));
@@ -269,7 +266,7 @@ fn read_files(
         let name = library_name(root, &candidate);
         let read = path(root, &name).and_then(|p| {
             context
-                .read_with_sig(
+                .read(
                     &p,
                     context
                         .limit("MAX_FILE_BYTES", 8_000_000)
@@ -277,7 +274,7 @@ fn read_files(
                 )
                 .map_err(|_| READ_ERROR.into())
         });
-        let Ok((raw, sig)) = read else {
+        let Ok(raw) = read else {
             progress.skipped.push(name);
             continue;
         };
@@ -285,11 +282,11 @@ fn read_files(
         if *progress.size > context.limit("MAX_LIBRARY_BYTES", 64_000_000) {
             return Err("Library exceeds 64 MB; configure a smaller folder.".into());
         }
-        let Ok(lines) = decode_lines(&raw, context) else {
+        if raw.len() > context.limit("MAX_FILE_BYTES", 8_000_000) {
             progress.skipped.push(name);
             continue;
-        };
-        visit(&name, &lines, &raw, sig)?;
+        }
+        visit(name, raw, progress.skipped);
     }
     Ok(())
 }
@@ -310,23 +307,10 @@ struct Posting {
     line: u32,
 }
 
-#[derive(PartialEq, Eq)]
-enum FpEntry {
-    Dir {
-        rel: String,
-        readable: bool,
-        linked: bool,
-    },
-    File {
-        rel: String,
-        sig: Option<FileSig>,
-        linked: bool,
-    },
-}
-
-#[derive(PartialEq, Eq)]
-struct TreeFingerprint {
-    entries: Vec<FpEntry>,
+struct Source {
+    name: String,
+    raw: Vec<u8>,
+    digest: String,
 }
 
 struct LibraryDoc {
@@ -338,7 +322,7 @@ struct LibraryDoc {
 }
 
 impl LibraryDoc {
-    fn from_raw(name: String, lines: Vec<String>, raw: &[u8]) -> Self {
+    fn new(name: String, lines: Vec<String>, digest: String) -> Self {
         let mut headings = Vec::new();
         let mut pdf_pages = Vec::new();
         let (mut heading, mut pdf_page) = (None, Value::Null);
@@ -357,7 +341,7 @@ impl LibraryDoc {
             lines,
             headings,
             pdf_pages,
-            digest: payday_super_checker::rates::hex(&Sha256::digest(raw)),
+            digest,
         }
     }
 
@@ -397,7 +381,6 @@ struct LibrarySnapshot {
 type LibraryCacheKey = (PathBuf, usize, usize, usize);
 
 struct CachedLibrary {
-    fingerprint: TreeFingerprint,
     bytes: usize,
     tick: u64,
     snapshot: Arc<LibrarySnapshot>,
@@ -418,15 +401,15 @@ impl LibraryCache {
         }
     }
 
-    fn get(
-        &mut self,
-        key: &LibraryCacheKey,
-        fingerprint: &TreeFingerprint,
-    ) -> Option<Arc<LibrarySnapshot>> {
-        let matches = self
-            .entries
-            .get(key)
-            .is_some_and(|entry| entry.fingerprint == *fingerprint);
+    fn get(&mut self, key: &LibraryCacheKey, sources: &[Source]) -> Option<Arc<LibrarySnapshot>> {
+        let matches = self.entries.get(key).is_some_and(|entry| {
+            let docs = &entry.snapshot.docs;
+            docs.len() == sources.len()
+                && docs
+                    .iter()
+                    .zip(sources)
+                    .all(|(doc, source)| doc.name == source.name && doc.digest == source.digest)
+        });
         if !matches {
             if let Some(stale) = self.entries.remove(key) {
                 self.total_bytes = self.total_bytes.saturating_sub(stale.bytes);
@@ -439,26 +422,7 @@ impl LibraryCache {
         Some(Arc::clone(&entry.snapshot))
     }
 
-    fn insert_if(
-        &mut self,
-        cacheable: bool,
-        key: LibraryCacheKey,
-        fingerprint: TreeFingerprint,
-        bytes: usize,
-        snapshot: Arc<LibrarySnapshot>,
-    ) {
-        if cacheable {
-            self.insert(key, fingerprint, bytes, snapshot);
-        }
-    }
-
-    fn insert(
-        &mut self,
-        key: LibraryCacheKey,
-        fingerprint: TreeFingerprint,
-        bytes: usize,
-        snapshot: Arc<LibrarySnapshot>,
-    ) {
+    fn insert(&mut self, key: LibraryCacheKey, bytes: usize, snapshot: Arc<LibrarySnapshot>) {
         if let Some(old) = self.entries.remove(&key) {
             self.total_bytes = self.total_bytes.saturating_sub(old.bytes);
         }
@@ -482,7 +446,6 @@ impl LibraryCache {
         self.entries.insert(
             key,
             CachedLibrary {
-                fingerprint,
                 bytes,
                 tick: self.tick,
                 snapshot,
@@ -500,87 +463,17 @@ fn decode_entry_name(filename: std::ffi::OsString) -> Result<String, String> {
         .map_err(|_| "Library paths must use Unicode names.".into())
 }
 
-fn collect_dir_entries(directory: &Path) -> Result<Option<(NamedPaths, NamedPaths)>, String> {
-    let Ok(dir_entries) = fs::read_dir(directory) else {
-        return Ok(None);
-    };
-    let (mut folders, mut files) = (Vec::new(), Vec::new());
-    for entry in dir_entries.flatten() {
-        let filename = entry.file_name();
-        if filename.as_encoded_bytes().first() == Some(&b'.') {
-            continue;
-        }
-        let entry_path = entry.path();
-        let is_dir = entry_path.is_dir();
-        if !is_dir
-            && !entry_path
-                .extension()
-                .is_some_and(|s| s.eq_ignore_ascii_case("md"))
-        {
-            continue;
-        }
-        let name = decode_entry_name(filename)?;
-        if is_dir {
-            folders.push((name, entry_path));
-        } else {
-            files.push((name, entry_path));
-        }
-    }
-    folders.sort_by(|a, b| a.0.cmp(&b.0));
-    files.sort_by(|a, b| a.0.cmp(&b.0));
-    Ok(Some((folders, files)))
-}
-
-fn fingerprint_tree(root: &Path) -> Result<TreeFingerprint, String> {
-    let mut entries = Vec::new();
-    let mut pending = vec![root.to_path_buf()];
-    while let Some(directory) = pending.pop() {
-        let Some((folders, files)) = collect_dir_entries(&directory)? else {
-            entries.push(FpEntry::Dir {
-                rel: library_name(root, &directory),
-                readable: false,
-                linked: false,
-            });
-            continue;
-        };
-        for (_, folder) in folders.iter().rev() {
-            let is_link = linked(folder).unwrap_or(true);
-            entries.push(FpEntry::Dir {
-                rel: library_name(root, folder),
-                readable: !is_link,
-                linked: is_link,
-            });
-            if !is_link {
-                pending.push(folder.clone());
-            }
-        }
-        for (_, file) in files {
-            let is_link = linked(&file).unwrap_or(true);
-            let sig = if is_link {
-                FileSig::of(&file).ok().flatten()
-            } else {
-                fs::File::open(&file)
-                    .ok()
-                    .and_then(|mut f| FileSig::of_sampled_file(&mut f).ok().flatten())
-            };
-            entries.push(FpEntry::File {
-                rel: library_name(root, &file),
-                sig,
-                linked: is_link,
-            });
-        }
-    }
-    Ok(TreeFingerprint { entries })
-}
-
 fn build_snapshot(
     context: &Context,
-    root: &Path,
-) -> Result<(Arc<LibrarySnapshot>, usize, bool), String> {
-    let (mut docs, mut index, mut skipped) = (Vec::new(), HashMap::new(), Vec::new());
-    let mut cacheable = true;
-    documents(context, root, &mut skipped, &mut |name, lines, raw, sig| {
-        cacheable &= sig.is_some();
+    sources: Vec<Source>,
+    mut skipped: usize,
+) -> (Arc<LibrarySnapshot>, usize) {
+    let (mut docs, mut index) = (Vec::new(), HashMap::new());
+    for Source { name, raw, digest } in sources {
+        let Ok(lines) = decode_lines(&raw, context) else {
+            skipped += 1;
+            continue;
+        };
         let doc_id = docs.len() as u32;
         for (line_idx, line) in lines.iter().enumerate() {
             let folded = payday_super_checker::py::casefold(line);
@@ -593,53 +486,47 @@ fn build_snapshot(
                 },
             );
         }
-        docs.push(LibraryDoc::from_raw(name.to_owned(), lines.to_vec(), raw));
-        Ok(())
-    })?;
+        docs.push(LibraryDoc::new(name, lines, digest));
+    }
     let bytes = docs.iter().map(doc_bytes).sum::<usize>() + index::index_bytes(&index, docs.len());
-    Ok((
+    (
         Arc::new(LibrarySnapshot {
             docs,
-            skipped: skipped.len(),
+            skipped,
             index,
         }),
         bytes,
-        cacheable,
-    ))
+    )
 }
 
 fn load_snapshot(context: &Context, root: &Path) -> Result<Arc<LibrarySnapshot>, String> {
-    #[cfg(test)]
-    if context.denied {
-        return Ok(build_snapshot(context, root)?.0);
-    }
     let key = (
         root.to_path_buf(),
         context.limit("MAX_FILE_BYTES", 8_000_000),
         context.limit("MAX_LIBRARY_BYTES", 64_000_000),
         context.limit("MAX_FILES", 1000),
     );
-    let fingerprint = fingerprint_tree(root)?;
-    let fp_cacheable = fingerprint
-        .entries
-        .iter()
-        .all(|e| !matches!(e, FpEntry::File { sig: None, .. }));
-    if fp_cacheable
+    // One bounded walk supplies both the key and the exact bytes to index.
+    let (mut sources, mut skipped) = (Vec::new(), Vec::new());
+    documents(context, root, &mut skipped, &mut |name, raw, _| {
+        let digest = payday_super_checker::rates::hex(&Sha256::digest(&raw));
+        sources.push(Source { name, raw, digest });
+    })?;
+    if skipped.is_empty()
         && let Some(hit) = LIBRARY_CACHE
             .lock()
             .expect("library cache lock")
-            .get(&key, &fingerprint)
+            .get(&key, &sources)
     {
         return Ok(hit);
     }
-    let (snapshot, bytes, docs_cacheable) = build_snapshot(context, root)?;
-    LIBRARY_CACHE.lock().expect("library cache lock").insert_if(
-        fp_cacheable && docs_cacheable,
-        key,
-        fingerprint,
-        bytes,
-        Arc::clone(&snapshot),
-    );
+    let (snapshot, bytes) = build_snapshot(context, sources, skipped.len());
+    if snapshot.skipped == 0 {
+        LIBRARY_CACHE
+            .lock()
+            .expect("library cache lock")
+            .insert(key, bytes, Arc::clone(&snapshot));
+    }
     Ok(snapshot)
 }
 
@@ -742,10 +629,13 @@ pub(super) fn search(
 pub(super) fn census(context: &Context) -> Result<Value, String> {
     let root = context.root("AUS_ACCOUNTING_LIBRARY_ROOT", "Markdown folder", "")?;
     let (mut skipped, mut files, mut rows) = (Vec::new(), 0, 0);
-    documents(context, &root, &mut skipped, &mut |_, lines, _, _| {
-        files += 1;
-        rows += lines.len();
-        Ok(())
+    documents(context, &root, &mut skipped, &mut |name, raw, skipped| {
+        if let Ok(lines) = decode_lines(&raw, context) {
+            files += 1;
+            rows += lines.len();
+        } else {
+            skipped.push(name);
+        }
     })?;
     Ok(json!({"files":files,"rows":rows,"skipped":skipped}))
 }
@@ -860,7 +750,7 @@ mod tests {
     }
 
     #[test]
-    fn fingerprint_handles_linked_and_missing_dirs_and_non_unicode_names() {
+    fn listing_handles_linked_and_missing_dirs_and_non_unicode_names() {
         let tree = Tree(scratch("aus-accounting-mcp-lib-fp"));
         let root = &tree.0;
         fs::create_dir_all(root).unwrap();
@@ -871,20 +761,9 @@ mod tests {
         std::os::unix::fs::symlink(&outside, &sub).unwrap();
         #[cfg(windows)]
         std::os::windows::fs::symlink_dir(&outside, &sub).unwrap();
-        let fp = fingerprint_tree(root).unwrap();
-        assert!(
-            fp.entries
-                .iter()
-                .any(|e| matches!(e, FpEntry::Dir { linked: true, .. }))
-        );
-        let missing_fp = fingerprint_tree(&root.join("missing")).unwrap();
-        assert!(matches!(
-            missing_fp.entries.first(),
-            Some(FpEntry::Dir {
-                readable: false,
-                ..
-            })
-        ));
+        let (folders, _) = listed(root).unwrap().unwrap();
+        assert_eq!(folders, vec![("outside-dir".to_owned(), outside)]);
+        assert!(listed(&root.join("missing")).unwrap().is_none());
         #[cfg(windows)]
         let bad = {
             use std::os::windows::ffi::OsStringExt;
@@ -928,21 +807,50 @@ mod tests {
     }
 
     #[test]
+    fn partial_reads_never_replace_or_reuse_a_complete_snapshot() {
+        let tree = Tree(scratch("aus-accounting-mcp-lib-retry"));
+        let root = &tree.0;
+        fs::create_dir_all(root).unwrap();
+        fs::write(root.join("locked.md"), "alpha").unwrap();
+        fs::write(root.join("b.md"), "bravo").unwrap();
+        let mut ctx = test_context(root.clone());
+        let root = &fs::canonicalize(root).unwrap();
+        let full = load_snapshot(&ctx, root).unwrap();
+        assert_eq!(full.docs.len(), 2);
+        ctx.denied = true;
+        let partial = load_snapshot(&ctx, root).unwrap();
+        assert_eq!(partial.skipped, 1);
+        assert_eq!(partial.docs.len(), 1);
+        ctx.denied = false;
+        let retry = load_snapshot(&ctx, root).unwrap();
+        assert_eq!(retry.docs.len(), 2);
+        assert_eq!(retry.skipped, 0);
+        ctx.limits.insert("MAX_FILES".into(), 1);
+        assert!(load_snapshot(&ctx, root).is_err());
+        ctx.limits.clear();
+        fs::write(root.join("locked.md"), [0xff]).unwrap();
+        assert_eq!(load_snapshot(&ctx, root).unwrap().skipped, 1);
+        fs::write(root.join("locked.md"), "charlie").unwrap();
+        assert_eq!(
+            load_snapshot(&ctx, root).unwrap().docs[1].lines,
+            ["charlie"]
+        );
+    }
+
+    #[test]
     fn library_cache_replace_and_oversize() {
         let root = scratch("aus-accounting-mcp-lib-cache-ops");
         let mut cache = LibraryCache::new();
         let key = (root, 8_000_000, 64_000_000, 1000);
-        let fp = || TreeFingerprint {
-            entries: Vec::new(),
-        };
         let snap = Arc::new(LibrarySnapshot {
             docs: Vec::new(),
             skipped: 0,
             index: HashMap::new(),
         });
-        cache.insert_if(false, key.clone(), fp(), 10, Arc::clone(&snap));
-        cache.insert_if(true, key.clone(), fp(), 10, Arc::clone(&snap));
-        cache.insert(key.clone(), fp(), 20, Arc::clone(&snap));
-        cache.insert(key, fp(), LIBRARY_CACHE_MAX_BYTES + 1, snap);
+        cache.insert(key.clone(), 10, Arc::clone(&snap));
+        cache.insert(key.clone(), 20, Arc::clone(&snap));
+        assert_eq!(cache.total_bytes, 20);
+        cache.insert(key.clone(), LIBRARY_CACHE_MAX_BYTES + 1, snap);
+        assert!(cache.get(&key, &[]).is_none());
     }
 }
