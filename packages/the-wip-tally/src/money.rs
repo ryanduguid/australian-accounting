@@ -250,12 +250,7 @@ pub fn percent(value: &Decimal) -> Calc<String> {
 
 /// `as_points`: a margin movement at the 2 places it is displayed at.
 pub fn as_points(value: &Decimal) -> Calc<Decimal> {
-    let quantised = value.quantize(-2, Rounding::HalfUp)?;
-    Ok(if quantised.equals(&d("0"))? {
-        d("0.00")
-    } else {
-        quantised
-    })
+    as_money(value)
 }
 
 pub fn points(value: &Decimal) -> Calc<String> {
