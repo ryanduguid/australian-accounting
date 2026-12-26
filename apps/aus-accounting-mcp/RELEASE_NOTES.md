@@ -14,6 +14,10 @@ Install the GitHub release or the `aus-accounting-mcp-1.0.2.mcpb` bundle.
 The server uses the local files you supply. Check the authorised text
 before relying on a passage. The final PyPI release remains 1.0.0.
 
+The linked engines remain `australian-tax-calculators` 2.3.7, `gst-review` 1.3.0,
+`payday-super-checker` 1.0.2, `ato-benchmark-compare` 1.0.3, `div7a-loan-review` 1.0.2
+and `lodgment-calendar` 1.0.3.
+
 # v1.0.1
 
 This patch, dated 25 December 2026, fixes audit-log handling and long section-list
