@@ -181,38 +181,6 @@ fn held_page(
     })
 }
 
-#[cfg(test)]
-fn page_empty(page: &Value) -> bool {
-    page["matches"].as_array().unwrap().is_empty()
-        && page["partial_hits"].as_array().unwrap().is_empty()
-}
-
-#[cfg(test)]
-fn no_eligible_rows(
-    scope: &Scope<'_>,
-    held: &[PathBuf],
-    result: &Value,
-    offset: usize,
-) -> Result<bool, String> {
-    let mut no_rows = page_empty(result);
-    if no_rows && offset > 0 {
-        let first = super::query::search_rows(Search {
-            context: scope.context,
-            files: held,
-            query: scope.query,
-            scope_terms: scope.act_terms,
-            scope: scope.in_act,
-            kind: &SECTIONS,
-            build: &|_, _| Ok(json!({})),
-            limit: 1,
-            offset: 0,
-            corpus: json!({}),
-        })?;
-        no_rows = page_empty(&first);
-    }
-    Ok(no_rows)
-}
-
 fn collect_refusals(
     scope: &Scope<'_>,
     titles: &[(PathBuf, First)],
@@ -414,7 +382,7 @@ mod tests {
     }
 
     #[test]
-    fn no_eligible_rows_propagates_read_error_on_offset_recheck() {
+    fn a_missing_held_index_fails_even_on_a_later_page() {
         let context = test_context();
         let query = Query::new(&["synthetic".into(), "levy".into()]);
         let scope = Scope {
@@ -425,8 +393,15 @@ mod tests {
             on: "2098-08-01",
         };
         let gone = scratch("aus-accounting-mcp-dated-missing").join("missing.jsonl");
-        let empty = json!({"matches": [], "partial_hits": []});
-        let err = no_eligible_rows(&scope, &[gone], &empty, 1).unwrap_err();
+        let err = held_page(
+            &scope,
+            std::slice::from_ref(&gone),
+            &HashMap::new(),
+            5,
+            1,
+            &gone,
+        )
+        .unwrap_err();
         assert_eq!(err, READ_ERROR);
     }
 

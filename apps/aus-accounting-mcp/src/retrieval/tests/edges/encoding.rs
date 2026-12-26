@@ -40,6 +40,21 @@ fn invalid_filename_bytes_cannot_alias_a_unicode_citation() {
         library::search(&context, "GST", 5, 0).unwrap_err(),
         "Library paths must use Unicode names."
     );
+    assert_eq!(
+        library::census(&context).unwrap_err(),
+        "Library paths must use Unicode names."
+    );
+}
+
+#[test]
+fn a_library_excerpt_keeps_the_whole_line_or_refuses_it() {
+    let text = "é".repeat(12_000);
+    let lines = [text.clone(), format!("{text}x")];
+    let first = library::excerpt("act.md", &lines, "digest", 1, 2).unwrap();
+    assert_eq!(first["text"], text);
+    assert_eq!(first["end_line"], 1);
+    let error = library::excerpt("act.md", &lines, "digest", 2, 1).unwrap_err();
+    assert!(error.contains("exceeds 12000 characters"));
 }
 
 /// CPython 3.15's texts for these lines (B-1 receipts, utf8_messages.py), read from one file.

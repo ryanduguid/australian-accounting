@@ -66,13 +66,11 @@ fn choose(mut versions: Vec<Index>) -> Result<Index, String> {
     Ok(versions.swap_remove(index))
 }
 
-pub(super) fn titles_for(
+fn edition_files(
     context: &Context,
     root: &Path,
     current: &[PathBuf],
-    on: &str,
-    only: Option<&str>,
-) -> Result<Vec<(PathBuf, First)>, String> {
+) -> Result<Vec<PathBuf>, String> {
     let mut files = current.to_vec();
     let maximum = context.limit("MAX_INDEX_FILES", 5000);
     for build in builds(root)? {
@@ -83,12 +81,20 @@ pub(super) fn titles_for(
             ));
         }
     }
+    Ok(files)
+}
+
+pub(super) fn titles_for(
+    context: &Context,
+    root: &Path,
+    current: &[PathBuf],
+    on: &str,
+    only: Option<&str>,
+) -> Result<Vec<(PathBuf, First)>, String> {
     let mut groups = BTreeMap::<_, Vec<Index>>::new();
     let mut size = 0;
-    for path in files {
-        let Some(id) = path.parent().and_then(Path::file_name) else {
-            continue;
-        };
+    for path in edition_files(context, root, current)? {
+        let id = path.parent().and_then(Path::file_name).ok_or(READ_ERROR)?;
         if only.is_some_and(|wanted| id != wanted) {
             continue;
         }

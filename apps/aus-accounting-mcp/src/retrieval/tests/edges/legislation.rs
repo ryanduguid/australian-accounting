@@ -41,6 +41,32 @@ fn dated_compilations_charge_used_bytes_and_bound_all_indexes() {
 }
 
 #[test]
+fn dated_reads_find_historical_only_titles_and_ignore_unrelated_indexes() {
+    let tree = Tree(scratch("historical-only"));
+    let prior = tree.0.join("compilations/2098-06-30");
+    write_window(&prior, "Earlier receipt", "2097-01-01", Some("2098-09-01"));
+    fs::create_dir(tree.0.join("compilations/.staging")).unwrap();
+    let other = prior.join("markdown/C9999A20002");
+    fs::create_dir(&other).unwrap();
+    fs::write(other.join("sections.jsonl"), "[".repeat(1001)).unwrap();
+
+    let context = edge_context(tree.0.clone());
+    let read = |id| dated_read(&context, id, 0);
+    let row = read("C9999A10001:0001:1").expect("historical index");
+    assert_eq!(row["section"]["text"], "Earlier receipt");
+    assert!(
+        read("C9999A30003:0001:1")
+            .unwrap_err()
+            .contains("No title index")
+    );
+    assert!(
+        read("C9999A20002:0001:1")
+            .unwrap_err()
+            .contains("Cannot read")
+    );
+}
+
+#[test]
 fn dated_compilations_reject_substituted_titles() {
     let tree = Tree(scratch("historical-id"));
     let prior = tree.0.join("compilations/2098-06-30");
