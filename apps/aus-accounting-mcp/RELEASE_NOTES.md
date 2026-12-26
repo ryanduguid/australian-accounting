@@ -1,3 +1,19 @@
+# v1.0.2
+
+Use `as_at` with `search_tax_legislation` and `read_tax_legislation_section`
+to retrieve an earlier compilation in your local corpus. The server now
+selects the edition covering the date, even when the same section has the
+same row ID in several editions. If no edition covers the date, the server
+withholds the text. Overlapping windows and mismatched title IDs are errors.
+
+This patch also refreshes cached searches when a file changes without
+changing its size or modification time. It covers the legislation corpus,
+ATO rulings and the local Markdown library.
+
+Install the GitHub release or the `aus-accounting-mcp-1.0.2.mcpb` bundle.
+The server uses the local files you supply. Check the authorised text
+before relying on a passage. The final PyPI release remains 1.0.0.
+
 # v1.0.1
 
 This patch, dated 25 December 2026, fixes audit-log handling and long section-list

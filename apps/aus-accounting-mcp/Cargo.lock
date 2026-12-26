@@ -34,7 +34,7 @@ dependencies = [
 
 [[package]]
 name = "aus-accounting-mcp"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "ato-benchmark-compare",
  "australian-tax-calculators",
