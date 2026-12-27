@@ -656,7 +656,16 @@ fn a_carry_back_needs_the_claim_years_net_exempt_income() {
         v["net_exempt_income"] = json!("50000");
         refused(&v, "exceeds its tax loss of 850000.00");
         v["loss_carry_back"]["carry_backs"][1]["amount"] = json!("445000");
-        assert_eq!(ok(&v)["loss_carry_back"]["offset"], "253500.00");
+        // Keep the liability cap above both outcomes so it cannot mask the reduction.
+        v["loss_carry_back"]["earlier_years"][0]["income_tax_liability"] = json!("130000");
+        let result = ok(&v);
+        assert_eq!(
+            result["loss_carry_back"]["components"][0]["component"],
+            "120000.00"
+        );
+        assert_eq!(result["loss_carry_back"]["offset"], "253500.00");
+        v["loss_carry_back"]["earlier_years"][0]["net_exempt_income"] = json!("0");
+        assert_eq!(ok(&v)["loss_carry_back"]["offset"], "255000.00");
     }
 }
 
