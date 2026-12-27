@@ -36,16 +36,17 @@ export class Monitor {
     const delivered = await this.ctx.blockConcurrencyWhile(async () => {
       const storage = this.ctx.storage;
       const state = await storage.get('health') ?? {
-        slot: -1, failures: 0, outage: false, pending: [], warnings: {},
+        slot: -1, failures: 0, outage: false, warnings: {},
       };
       if (slot < state.slot) return true;
       if (slot > state.slot) {
         state.failures = ok ? 0 : slot === state.slot + 1 ? Math.min(state.failures + 1, 2) : 1;
         state.slot = slot;
+        const updates = { health: state };
         const outage = !ok && (state.outage || state.failures === 2);
         if (outage !== state.outage) {
           state.outage = outage;
-          state.pending.push({ recovered: ok, time });
+          updates['notice/' + new Date(time).toISOString()] = { recovered: ok, time };
         }
         for (const [name, date] of STOPS) {
           const days = Math.ceil((Date.parse(date) - time) / 86_400_000);
@@ -53,7 +54,8 @@ export class Monitor {
           const key = date + (days <= 7 ? '/7' : '/30');
           if (!Object.hasOwn(state.warnings, key)) state.warnings[key] = { name, date, days, time };
         }
-        await storage.put('health', state);
+        // Commit the incident transition and its notice together.
+        await storage.put(updates);
       }
       // Throwing from this callback resets the object and can lose an accepted send.
       return this.notify(state);
@@ -64,7 +66,8 @@ export class Monitor {
   async notify(state) {
     let failed = false;
     // Catch up in order without holding the object for an unbounded batch.
-    for (const { recovered, time } of state.pending.slice(0, 2)) {
+    const notices = await this.ctx.storage.list({ prefix: 'notice/', limit: 2 });
+    for (const [key, { recovered, time }] of notices) {
       const sent = recovered
         ? await this.send('Connector recovered', 'Ping and the GST description both passed.', time)
         : await this.send('Connector check failed twice', 'Check the public endpoint and Worker limits.', time);
@@ -72,8 +75,7 @@ export class Monitor {
         failed = true;
         break;
       }
-      state.pending.shift();
-      await this.ctx.storage.put('health', state);
+      await this.ctx.storage.delete(key);
     }
     // An undelivered incident or earlier warning must not mask a deadline.
     for (const [key, warning] of Object.entries(state.warnings)) {
@@ -86,7 +88,7 @@ export class Monitor {
         continue;
       }
       state.warnings[key] = null;
-      await this.ctx.storage.put('health', state);
+      await this.ctx.storage.put({ health: state });
     }
     return !failed;
   }

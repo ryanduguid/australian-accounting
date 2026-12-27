@@ -67,12 +67,19 @@ test('HTTP 200 is insufficient and either failing call makes the probe fail', as
 
 function fixture() {
   const messages = [];
-  let snapshot;
+  const records = new Map();
   let lock = Promise.resolve();
   const ctx = {
     storage: {
-      async get(key) { assert.equal(key, 'health'); return structuredClone(snapshot); },
-      async put(key, state) { assert.equal(key, 'health'); snapshot = structuredClone(state); },
+      async get(key) { return structuredClone(records.get(key)); },
+      async put(entries) {
+        for (const [key, value] of Object.entries(entries)) records.set(key, structuredClone(value));
+      },
+      async list({ prefix, limit }) {
+        const keys = [...records.keys()].filter(key => key.startsWith(prefix)).sort().slice(0, limit);
+        return new Map(keys.map(key => [key, structuredClone(records.get(key))]));
+      },
+      async delete(key) { return records.delete(key); },
     },
     blockConcurrencyWhile(run) {
       const result = lock.then(run);
@@ -91,7 +98,7 @@ function fixture() {
   const tick = async (time, ok = true) => env.MONITOR.getByName('production').fetch('https://monitor.invalid/', {
     method: 'POST', body: JSON.stringify({ time, ok }),
   });
-  return { messages, env, tick, state: () => snapshot };
+  return { messages, env, tick, records, state: () => records.get('health') };
 }
 
 test('restarts, duplicates, late ticks, gaps and a single failure do not create false incidents', async () => {
@@ -170,6 +177,26 @@ test('a backlog drains in pairs and does not resend the accepted part of a pair'
   await tick(START + STEP * 8);
   assert.deepEqual(messages.map(m => m.text.split('Checked at ')[1]),
     [1, 2, 4, 5].map(slot => new Date(START + slot * STEP).toISOString()));
+});
+
+test('a prolonged delivery failure keeps health state small and drains in order', async () => {
+  const { messages, tick, env, state, records } = fixture();
+  const send = env.ALERT.send;
+  env.ALERT.send = async () => { throw new Error('mail unavailable'); };
+  const expected = [];
+  for (let slot = 0; slot < 90; slot++) {
+    const time = START + slot * STEP;
+    const response = await tick(time, slot % 3 === 2);
+    assert.equal(response.status, slot === 0 ? 204 : 503);
+    if (slot % 3 !== 0) expected.push(new Date(time).toISOString());
+  }
+  assert.deepEqual(state(), { slot: Math.floor(START / STEP) + 89, failures: 0, outage: false, warnings: {} });
+  assert.equal(records.size, 61);
+  assert.doesNotMatch(JSON.stringify([...records]), /@|subject|text|headers|arguments/);
+  env.ALERT.send = send;
+  for (let slot = 90; slot < 120; slot++) await tick(START + slot * STEP);
+  assert.deepEqual(messages.map(m => m.text.split('Checked at ')[1]), expected);
+  assert.equal(records.size, 1);
 });
 
 test('a rejected incident does not block a warning due on the same tick', async () => {

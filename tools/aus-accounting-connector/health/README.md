@@ -10,8 +10,8 @@ failure or a gap in the schedule does not start an incident. The first healthy
 check after an incident triggers one recovery email. A private SQLite Durable
 Object stores the latest interval, failure count and notification state. It
 does not store addresses, requests or responses. The monitor saves each
-incident and recovery with its original check time before sending email. It
-retries rejected notices in order, sending up to 2 incident or recovery emails
+incident and recovery as a separate record with its original check time.
+It retries rejected notices in order, sending up to 2 incident or recovery emails
 per tick. The monitor waits up to 4 seconds for each send. A delayed
 acceptance after that timeout or an interruption before the acceptance is
 saved can cause a duplicate.
