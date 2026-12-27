@@ -117,8 +117,8 @@ test('server/discover lists 2026-07-28 and names the release', async () => {
   assert.equal(result.cacheScope, 'public');
   const info = result._meta['io.modelcontextprotocol/serverInfo'];
   assert.equal(info.name, 'aus-accounting-connector');
-  assert.match(info.version, /^0\.4\.2\+\S+$/);
-  assert.match(response.headers.get('x-connector-release'), /^aus-accounting-connector\/v0\.4\.2; commit=\S+; serve-until=\d{4}-\d{2}-\d{2}$/);
+  assert.match(info.version, /^0\.4\.3\+\S+$/);
+  assert.match(response.headers.get('x-connector-release'), /^aus-accounting-connector\/v0\.4\.3; commit=\S+; serve-until=\d{4}-\d{2}-\d{2}$/);
   assert.equal(response.headers.get('cache-control'), 'no-store');
 });
 
