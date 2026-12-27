@@ -478,8 +478,32 @@ fn worksheet_summary(rows: &[Value], as_at: Option<&str>) -> Value {
     summary
 }
 
-pub fn report(input: &Value) -> Result<Value, String> {
-    let [as_at, tool, name] = ["as_at", "tool", "dataset"].map(|key| input[key].as_str());
+/// The hosted connector also pages complete records in groups of four.
+const PAGE: usize = 4;
+
+fn page_offset(input: &Value) -> Result<Option<usize>, String> {
+    if input["response_detail"] != "full" && input["kind"].is_null() {
+        return if input["offset"].is_null() {
+            Ok(None)
+        } else {
+            Err("offset needs full detail".into())
+        };
+    }
+    if input["offset"].is_null() {
+        return Ok(Some(0));
+    }
+    let offset = input["offset"]
+        .as_u64()
+        .and_then(|n| usize::try_from(n).ok())
+        .ok_or("offset must be a non-negative integer")?;
+    Ok(Some(offset))
+}
+
+fn matching_datasets(
+    as_at: Option<&str>,
+    tool: Option<&str>,
+    name: Option<&str>,
+) -> Result<Vec<Value>, String> {
     if let Some(day) = as_at {
         super::valid_day(day, "as_at").map_err(|_| {
             format!(
@@ -510,8 +534,24 @@ pub fn report(input: &Value) -> Result<Value, String> {
                 .into(),
         );
     }
+    Ok(datasets)
+}
+
+pub fn report(input: &Value) -> Result<Value, String> {
+    let [as_at, tool, name] = ["as_at", "tool", "dataset"].map(|key| input[key].as_str());
+    let worksheet = input["kind"]
+        .as_str()
+        .map(|kind| format!("tax_worksheet:{kind}"));
+    if let (Some(dataset), Some(alias)) = (name, worksheet.as_deref())
+        && dataset != alias
+    {
+        return Err("dataset and kind must select the same worksheet".into());
+    }
+    let name = name.or(worksheet.as_deref());
+    let offset = page_offset(input)?;
+    let mut datasets = matching_datasets(as_at, tool, name)?;
     let mut worksheets = Vec::new();
-    if name.is_none() {
+    if name.is_none() && offset.is_none() {
         (worksheets, datasets) = datasets
             .into_iter()
             .partition(|row| row["engine"] == "australian-tax-calculators");
@@ -519,6 +559,16 @@ pub fn report(input: &Value) -> Result<Value, String> {
     let mut result = json!({"ok":true,"server":{"distribution":"aus-accounting-mcp","version":crate::VERSION},
         "bundled_data":true,"live_lookup":false,"currency":"NOT_ESTABLISHED","statement":STATEMENT,
         "as_at":as_at,"tool":tool,"datasets":null,"not_listed":NOT_LISTED});
+    if let Some(start) = offset {
+        let count = datasets.len();
+        if start >= count {
+            return Err("offset is outside the report".into());
+        }
+        let end = (start + PAGE).min(count);
+        datasets.truncate(end);
+        datasets.drain(..start);
+        result["next_offset"] = json!((end < count).then_some(end));
+    }
     result["datasets"] = Value::Array(datasets);
     if !worksheets.is_empty() {
         result["worksheets"] = worksheet_summary(&worksheets, as_at);
