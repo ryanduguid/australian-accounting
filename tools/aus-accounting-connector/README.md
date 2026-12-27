@@ -142,8 +142,8 @@ release. The tarball holds `build/worker/`, `wrangler.deploy.toml` (this
 `wrangler.toml`) and [`wrangler.test.toml`](wrangler.test.toml): the test
 Worker `aus-accounting-connector-test` on `duguid.com.au/mcp-test*`, with the
 same bundle, its own limiter namespace and no storage. Both configurations
-limit each invocation to 5,000 ms of CPU on Workers Paid. No workflow deploys either Worker or holds a
-Cloudflare token. Deploy from the unpacked tarball with
+limit each invocation to 10,000 ms of CPU on Workers Paid. No workflow
+deploys either Worker or holds a Cloudflare token. Deploy from the unpacked tarball with
 `npx wrangler@4.177.0 deploy --config wrangler.test.toml` (or
 `wrangler.deploy.toml`), without `--no-bundle`: that flag uploads only
 `shim.mjs`, 0.16 KiB, and leaves out the WebAssembly.

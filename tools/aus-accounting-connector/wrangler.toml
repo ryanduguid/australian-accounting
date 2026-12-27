@@ -10,7 +10,7 @@ routes = [{ pattern = "duguid.com.au/mcp*", zone_name = "duguid.com.au" }]
 enabled = false
 
 [limits]
-cpu_ms = 5000
+cpu_ms = 10000
 
 # 60 requests a minute per caller address in each Cloudflare location. Its own
 # namespace, so it shares no counter with another Worker in the account.

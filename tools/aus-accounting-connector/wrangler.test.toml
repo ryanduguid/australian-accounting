@@ -16,7 +16,7 @@ MCP_PATH = "/mcp-test"
 enabled = false
 
 [limits]
-cpu_ms = 5000
+cpu_ms = 10000
 
 [[ratelimits]]
 name = "LIMITER"

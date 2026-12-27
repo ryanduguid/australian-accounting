@@ -9,7 +9,7 @@ lines. The native server and the calculations are unchanged.
 
 Replies are limited to 144 KiB including the protocol envelope. The
 production and test Workers require Workers Paid and set a CPU limit of
-5,000 ms per invocation. The request rate limit and expiry dates are unchanged.
+10,000 ms per invocation. The request rate limit and expiry dates are unchanged.
 
 # v0.4.2
 

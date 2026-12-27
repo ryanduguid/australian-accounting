@@ -395,7 +395,7 @@ test('wrangler.toml holds only the reviewed settings: no storage, no logs, no pr
     '[observability]',
     'enabled = false',
     '[limits]',
-    'cpu_ms = 5000',
+    'cpu_ms = 10000',
     '[[ratelimits]]',
     'name = "LIMITER"',
     'namespace_id = "2272"',

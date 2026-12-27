@@ -12,7 +12,7 @@ There is no sign-in and no session. Anyone who can reach the route can call the
 [hosted tools](README.md). The following limits apply to each request.
 
 - Both Workers require Workers Paid. Each invocation has a CPU limit of
-  5,000 ms. Deploy a new version after a plan change.
+  10,000 ms. Deploy a new version after a plan change.
 - 60 requests a minute per caller address in each Cloudflare location, through
   the Workers rate-limit binding `LIMITER` in its own namespace. Its counters
   are approximate and per location. If the binding is missing or fails, the
