@@ -270,10 +270,9 @@ fn a_profit_and_loss_file_that_cannot_be_read_is_an_oserror() {
 /// Not Python's output, which passed the sequence through to the terminal.
 #[test]
 fn an_export_cell_cannot_send_the_terminal_an_escape_sequence() {
-    let at = |name: &str| {
-        let path = std::env::temp_dir().join(format!("ato-{}-{name}", std::process::id()));
-        path.to_str().expect("UTF-8 path").to_owned()
-    };
+    let dir = std::env::temp_dir().join(format!("ato-escape-{}", std::process::id()));
+    std::fs::create_dir(&dir).expect("fresh export folder");
+    let at = |name: &str| dir.join(name).to_str().expect("UTF-8 path").to_owned();
     let (export, draft) = (at("escape.csv"), at("draft.csv"));
     let cells = include_str!("../examples/bakery-pnl.csv")
         .replace("30 Jun 2024", "\u{9b}31m30 Jun 2024")
@@ -291,6 +290,7 @@ fn an_export_cell_cannot_send_the_terminal_an_escape_sequence() {
     ]);
     std::fs::remove_file(&export).expect("export removed");
     std::fs::remove_file(&draft).expect("draft removed");
+    std::fs::remove_dir(dir).expect("export folder removed");
     assert!(map.1.contains(r"(\u{9b}31m30 Jun 2024)"), "{map:?}");
     assert!(
         compare.2.contains(r"line 7: \u{1b}]0;x\u{7}Sales - bread"),

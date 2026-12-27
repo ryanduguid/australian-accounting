@@ -121,7 +121,10 @@ fn a_register_cell_cannot_send_the_terminal_an_escape_sequence() {
         .expect("header");
     let row =
         "\x1b[2JL-1,\u{9b}31mA,2023-24,true,true,7,false,unknown,0.0827,1.00,3,1.00,\x1b]0;x\x07,";
-    std::fs::write(&path, format!("{columns}\n{row}\n")).expect("register written");
+    std::fs::File::create_new(&path)
+        .expect("fresh register")
+        .write_all(format!("{columns}\n{row}\n").as_bytes())
+        .expect("register written");
     let input = path.to_str().expect("UTF-8 path");
     let args = ["review", "--input", input, "--year", "2026-27"].map(String::from);
     let (code, out, err) = div7a_loan_review::cli::run(&args);
