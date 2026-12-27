@@ -102,6 +102,27 @@ pub(super) fn call(name: &str, arguments: &Value) -> Value {
     }
 }
 
+// JSON Schema accepts 4.0 and 4e0 as integers. Keep the decimal digits exact
+// so a nearby fraction cannot round to a valid offset.
+fn page_offset(value: &Value) -> Option<usize> {
+    let text = value.as_number()?.as_str();
+    let (mantissa, exponent) = text.split_once(['e', 'E']).unwrap_or((text, "0"));
+    let decimals = mantissa.split_once('.').map_or(0, |(_, tail)| tail.len());
+    let digits = mantissa.replace('.', "");
+    let significant = digits.trim_end_matches('0');
+    if significant.is_empty() || significant == "-" {
+        return Some(0);
+    }
+    let zeros = digits.len() - significant.len();
+    let power = exponent
+        .parse::<i64>()
+        .ok()?
+        .checked_add(i64::try_from(zeros).ok()?)?
+        .checked_sub(i64::try_from(decimals).ok()?)?;
+    let scale = 10usize.checked_pow(u32::try_from(power).ok()?)?;
+    significant.parse::<usize>().ok()?.checked_mul(scale)
+}
+
 fn filters(input: &Value) -> Result<(Option<&str>, bool, usize), String> {
     let args = input.as_object().ok_or("arguments must be an object")?;
     for key in args.keys() {
@@ -136,10 +157,7 @@ fn filters(input: &Value) -> Result<(Option<&str>, bool, usize), String> {
     };
     let offset = match args.get("offset") {
         None => 0,
-        Some(value) if full => value
-            .as_u64()
-            .and_then(|n| usize::try_from(n).ok())
-            .ok_or("offset must be a non-negative integer")?,
+        Some(value) if full => page_offset(value).ok_or("offset must be a non-negative integer")?,
         _ => return Err("offset needs full detail".into()),
     };
     Ok((kind, full, offset))

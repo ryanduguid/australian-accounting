@@ -126,6 +126,29 @@ fn detail_pages_preserve_every_engine_row_and_source() {
 }
 
 #[test]
+fn page_offsets_accept_exact_integers_in_any_json_number_notation() {
+    let page = |number: &str, status| {
+        let offset: Value = serde_json::from_str(number).unwrap();
+        report(&json!({"response_detail":"full","offset":offset}), status)
+    };
+    let expected = page("4", 200);
+    for number in ["4.0", "4e0", "0.04e+2", "400e-2"] {
+        assert_eq!(page(number, 200), expected, "{number}");
+    }
+    assert_eq!(page("-0.0", 200), page("0e200", 200));
+    for number in [
+        "4.0000000000000001",
+        "1e-400",
+        "-4e0",
+        "1e999",
+        "1e99999999999",
+        "\"4\"",
+    ] {
+        assert_eq!(page(number, 400)["ok"], false, "{number}");
+    }
+}
+
+#[test]
 fn invalid_filters_never_expand_to_the_entire_catalogue() {
     for input in [
         json!({"tool":"get_reviewed_rate"}),
