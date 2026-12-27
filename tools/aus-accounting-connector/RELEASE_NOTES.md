@@ -1,3 +1,13 @@
+# v0.4.1
+
+Adds the tool metadata that connector directories check. The 8 tools, their inputs and the
+159 served worksheet kinds are unchanged from `0.4.0`.
+
+- **Titles in annotations.** Every tool in `tools/list` now carries its title in
+  `annotations.title` as well as `title`.
+- **Typed `frequency`.** `upcoming_super_deadlines` declares `frequency` as a string or
+  null beside its list of accepted values.
+
 # v0.4.0
 
 Upgrades the linked core to `aus-accounting-mcp-core` `1.0.1` and
