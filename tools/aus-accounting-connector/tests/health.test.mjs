@@ -1,0 +1,162 @@
+// Copyright 2026 Ryan Duguid
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional terms under AGPL-3.0 section 7(b): see NOTICE.
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { healthy } from '../health/check.mjs';
+import timer, { Monitor } from '../health/worker.mjs';
+import { LEGACY, MODERN } from './protocol.mjs';
+
+const START = Date.parse('2027-01-02');
+const STEP = 300_000;
+
+function reply(body) {
+  const { id, method } = JSON.parse(body);
+  return { jsonrpc: '2.0', id, result: method === 'ping' ? {} : {
+    resultType: 'complete', isError: false, structuredContent: { required_inputs: { kind: 'gst' } },
+  } };
+}
+
+test('the probe calls both protocols without credentials and follows no redirects', async () => {
+  const sent = [];
+  const good = await healthy(async (url, init) => {
+    sent.push({ url, ...init });
+    return Response.json(reply(init.body));
+  });
+  assert.equal(good, true);
+  assert.equal(sent.length, 2);
+  for (const request of sent) {
+    assert.equal(request.url, 'https://duguid.com.au/mcp');
+    assert.equal(request.method, 'POST');
+    assert.equal(request.redirect, 'manual');
+    assert.ok(request.signal instanceof AbortSignal);
+    assert.equal(request.headers.authorization, undefined);
+  }
+  assert.equal(sent[0].headers['mcp-protocol-version'], LEGACY);
+  assert.equal(JSON.parse(sent[0].body).method, 'ping');
+  assert.equal(sent[1].headers['mcp-protocol-version'], MODERN);
+  assert.equal(sent[1].headers['mcp-name'], 'describe_tax_worksheet');
+  assert.deepEqual(JSON.parse(sent[1].body).params.arguments, { kind: 'gst' });
+});
+
+test('HTTP 200 is insufficient and either failing call makes the probe fail', async () => {
+  for (const method of ['ping', 'tools/call']) {
+    for (const fail of [
+      () => { throw new Error('network timeout'); },
+      () => new Response('error 1102', { status: 500 }),
+      data => Response.json(data, { status: 302 }),
+      () => new Response('<html>blocked</html>'),
+      () => Response.json(null),
+      data => Response.json({ ...data, id: 42 }),
+      data => Response.json({ ...data, error: { code: -32601 } }),
+      data => Response.json({ ...data, result: [] }),
+      data => Response.json({ ...data, result: { ...data.result, isError: true } }),
+      data => Response.json({ ...data, result: { ...data.result, structuredContent: {} } }),
+    ]) {
+      let count = 0;
+      assert.equal(await healthy(async (_, { body }) => {
+        count++;
+        const data = reply(body);
+        return data.id === method ? fail(data) : Response.json(data);
+      }), false);
+      assert.equal(count, 2);
+    }
+  }
+});
+
+function fixture() {
+  const messages = [];
+  let snapshot;
+  let lock = Promise.resolve();
+  const ctx = {
+    storage: {
+      async get(key) { assert.equal(key, 'health'); return structuredClone(snapshot); },
+      async put(key, state) { assert.equal(key, 'health'); snapshot = structuredClone(state); },
+    },
+    blockConcurrencyWhile(run) {
+      const result = lock.then(run);
+      lock = result.catch(() => {});
+      return result;
+    },
+  };
+  const env = {
+    ALERT_TO: 'destination@example.invalid', ALERT_FROM: 'sender@example.invalid',
+    ALERT: { async send(mail) { messages.push(mail); } },
+    MONITOR: { getByName(name) {
+      assert.equal(name, 'production');
+      return { fetch: (url, options) => new Monitor(ctx, env).fetch(new Request(url, options)) };
+    } },
+  };
+  const tick = async (time, ok = true) => env.MONITOR.getByName('production').fetch('https://monitor.invalid/', {
+    method: 'POST', body: JSON.stringify({ time, ok }),
+  });
+  return { messages, env, tick, state: () => snapshot };
+}
+
+test('restarts, duplicates, late ticks, gaps and a single failure do not create false incidents', async () => {
+  const { messages, tick, state, env } = fixture();
+  await tick(START, false);
+  await tick(START + 1, false);
+  await tick(START + STEP);
+  await tick(START + STEP * 2, false);
+  await tick(START + STEP * 4, false);
+  assert.equal(messages.length, 0);
+  await Promise.all([tick(START + STEP * 5, false), tick(START + STEP * 5, false)]);
+  await tick(START + STEP * 3);
+  await tick(START + STEP * 6, false);
+  assert.equal(messages.length, 1);
+  await tick(START + STEP * 7);
+  await tick(START + STEP * 8);
+  await tick(START + STEP * 9, false);
+  await tick(START + STEP * 10, false);
+  assert.deepEqual(messages.map(m => m.subject), ['Connector check failed twice', 'Connector recovered', 'Connector check failed twice']);
+  assert.equal(messages[0].to, env.ALERT_TO);
+  assert.equal(messages[0].from, env.ALERT_FROM);
+  assert.doesNotMatch(JSON.stringify(state()), /@|subject|text|headers|arguments/);
+});
+
+test('an unaccepted notification is retried without exposing the address, then recovery is reported', async () => {
+  const { messages, tick, env } = fixture();
+  const send = env.ALERT.send;
+  env.ALERT.send = async () => { throw new Error(env.ALERT_TO); };
+  await tick(START, false);
+  await assert.rejects(tick(START + STEP, false), { message: 'Connector notification failed' });
+  env.ALERT.send = send;
+  await tick(START + STEP * 2);
+  assert.deepEqual(messages.map(m => m.subject), ['Connector check failed twice', 'Connector recovered']);
+});
+
+test('each stop warns once at 30 days and once at 7 days in UTC, including after a missed run', async () => {
+  const { tick, messages } = fixture();
+  const stops = [['2027-03-31', 'Payday Super deadline check'], ['2027-06-30', 'Hosted accounting connector']];
+  for (const [date, label] of stops) {
+    const stop = Date.parse(date);
+    for (const days of [30, 7]) {
+      const due = stop - days * 86_400_000;
+      const count = messages.length;
+      await tick(due - STEP);
+      assert.equal(messages.length, count);
+      await tick(due);
+      await tick(due + STEP);
+      assert.equal(messages.length, count + 1);
+      assert.equal(messages.at(-1).subject, label + ' stops on ' + date);
+      assert.ok(messages.at(-1).text.startsWith(`Days remaining: ${days}.`));
+    }
+    await tick(stop);
+  }
+  assert.equal(messages.length, 4);
+  const late = fixture();
+  await late.tick(Date.parse('2027-03-25'));
+  await late.tick(Date.parse('2027-03-26'));
+  assert.equal(late.messages.length, 1);
+});
+
+test('cron records health through the private binding and fails on a rejected write', async t => {
+  const { env, state } = fixture();
+  t.mock.method(globalThis, 'fetch', async (_, init) => Response.json(reply(init.body)));
+  await timer.scheduled({ scheduledTime: START }, env);
+  assert.equal(state().failures, 0);
+  env.MONITOR.getByName = () => ({ fetch: async () => new Response(null, { status: 500 }) });
+  await assert.rejects(timer.scheduled({ scheduledTime: START + STEP }, env), /record connector health/);
+});
