@@ -23,7 +23,7 @@ use serde_json::{Map, Value, json};
 
 use super::stated;
 use super::{
-    Arg, Result, Step, derived_result, flag, int, money, precise, rate, refuse, scope, step,
+    Arg, Result, Step, d, derived_result, flag, int, money, precise, rate, refuse, scope, step,
 };
 use crate::dates;
 use crate::decimal::{Decimal, Rounding};
@@ -232,10 +232,6 @@ pub struct AgePensionArgs<'a> {
     pub facts: &'a Arg,
     pub year: &'a Arg,
     pub scope_confirmed: &'a Arg,
-}
-
-fn d(text: &str) -> Decimal {
-    super::d(text)
 }
 
 fn period(given: &Arg, year: &str) -> Result<Period> {

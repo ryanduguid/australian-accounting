@@ -621,6 +621,23 @@ mod tests {
     }
 
     #[test]
+    fn listed_tools_carry_the_metadata_the_connector_directory_checks() {
+        for tool in tools().as_array().unwrap() {
+            let name = &tool["name"];
+            assert!(tool["title"].is_string(), "{name}");
+            assert_eq!(tool["annotations"]["title"], tool["title"], "{name}");
+            for (field, schema) in tool["inputSchema"]["properties"].as_object().unwrap() {
+                assert!(
+                    ["type", "anyOf", "oneOf"]
+                        .iter()
+                        .any(|key| schema.get(key).is_some()),
+                    "{name}.{field} declares no type"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn mcp_lists_and_calls_upcoming_super_deadlines() {
         let list_body = json!({"jsonrpc":"2.0","id":1,"method":"tools/list",
             "params":{"_meta":{VERSION_KEY:MODERN,CAPABILITIES_KEY:{}}}});

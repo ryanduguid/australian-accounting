@@ -14,6 +14,7 @@ use std::collections::BTreeSet;
 
 use sha2::{Digest, Sha256};
 
+use crate::Failure::Value as pack_error;
 use crate::csvread::Reader;
 use crate::decimal::Decimal;
 use crate::py::{Date, PyPath};
@@ -53,10 +54,6 @@ pub const EXPOSURE_FIELDS: [&str; 6] = [
     "sgc_estimate_low",
     "sgc_estimate_high",
 ];
-
-fn pack_error(message: String) -> Failure {
-    Failure::Value(message)
-}
 
 /// A positive whole number as its canonical decimal digits, ordered by value.
 #[derive(Clone, Debug, PartialEq, Eq)]

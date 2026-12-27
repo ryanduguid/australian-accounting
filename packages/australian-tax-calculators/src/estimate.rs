@@ -982,6 +982,10 @@ fn amount(results: &Map<String, Value>, command: &str, key: &str) -> Result<Deci
     Ok(total)
 }
 
+fn calc(r: Result<Decimal, Signal>) -> Result<Decimal, Refusal> {
+    r.map_err(signal)
+}
+
 fn lesser(a: Decimal, b: Decimal) -> Result<Decimal, Refusal> {
     Ok(if a.lt(&b).map_err(signal)? { a } else { b })
 }
@@ -1000,7 +1004,6 @@ fn compose_amounts(
         None => Ok(Decimal::from_int(0)),
     };
     let offset = |i: usize| amount(results, OFFSETS[i].0, OFFSETS[i].1);
-    let calc = |r: Result<Decimal, Signal>| r.map_err(signal);
     let basic = part(0)?;
     let wato = lesser(wato.clone(), basic.clone())?;
     let less_wato = calc(basic.sub(&wato))?;
@@ -1084,7 +1087,6 @@ fn working_australians_offset(
             None => Ok(None),
         };
     }
-    let calc = |r: Result<Decimal, Signal>| r.map_err(signal);
     let (net, line) = match (given, income) {
         (Some(net), _) => (net, WATO_WORKING[0].1),
         (None, Some(lines)) => {
@@ -1181,7 +1183,6 @@ fn income_from_labour(v: &Value, foreign: bool) -> Result<Option<[Decimal; 4]>, 
         inputs.push(amount_input(v, key, false)?.unwrap_or_else(|| Decimal::from_int(0)));
     }
     let [labour, other_income, work, other] = <[Decimal; 4]>::try_from(inputs).expect("4 inputs");
-    let calc = |r: Result<Decimal, Signal>| r.map_err(signal);
     let nil = Decimal::from_int(0);
     let from_2026_27 = v["year"]
         .as_str()
@@ -1201,7 +1202,6 @@ fn income_from_labour(v: &Value, foreign: bool) -> Result<Option<[Decimal; 4]>, 
 /// The refund and amount payable when the total is compared with the tax
 /// withheld, as [`CREDIT_WORKING`]'s amounts.
 fn credit_lines(withheld: Decimal, total: &Decimal) -> Result<[Decimal; 3], Refusal> {
-    let calc = |r: Result<Decimal, Signal>| r.map_err(signal);
     let nil = Decimal::from_int(0);
     let refund = greater(nil.clone(), calc(withheld.sub(total))?)?;
     let payable = greater(nil, calc(total.sub(&withheld))?)?;
@@ -1418,7 +1418,6 @@ fn worked_withholding(
     let pays = pays_in_year(v, pay, &regular)?;
     results.insert(pay.into(), regular);
     let per_pay = amount(results, pay, "withholding")?;
-    let calc = |r: Result<Decimal, Signal>| r.map_err(signal);
     let mut withheld = calc(per_pay.mul(&Decimal::from_int(pays)))?;
     let mut lines = vec![(
         "withholding_per_pay",

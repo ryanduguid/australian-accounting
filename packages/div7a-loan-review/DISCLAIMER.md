@@ -20,7 +20,8 @@ dividends at the company's distributable surplus, and section 109E(1)(d)
 removes the dividend entirely where section 109Q applies. Neither is modelled.
 Neither is section 109RB.
 
-This engine does not form amalgamated loans from constituent loans, does not
+This engine forms amalgamated loans from constituent loans only on the facts
+supplied for each loan, and not where one was refinanced or extended. It does not
 decide whether a payment is a genuine repayment under section 109R, does not
 compute the lodgment day under section 109D(6), and does not touch section
 109C payments, section 109F forgiven debts, the interposed-entity rules in

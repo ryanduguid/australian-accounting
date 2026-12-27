@@ -138,6 +138,9 @@ fn files_no_crate_reads_select_only_the_crates_changed_with_them() {
         ".github/mutation-score/Cargo.lock",
         ".github/workflows/release-australian-tax-calculators.yml",
         ".github/workflows/release-aus-accounting-connector.yml",
+        ".github/workflows/anneal.yml",
+        "verify/anneal/README.md",
+        "verify/anneal/solomons-sword-days-in-month/Proof.lean",
     ];
     let crate_file = "packages/solomons-sword/src/lib.rs";
     let alone = select(&[crate_file]);
@@ -183,6 +186,13 @@ fn shared_or_uncertain_changes_require_every_crate_and_full_parity() {
         &[".github/workflows/release-foo.yaml"],
         &[".github/workflows/release-a/../ci.yml"],
         &[".github/workflows/release-lodgment-calendar.yml"],
+        &["verify/anneal"],
+        &["verify/anneal/./Proof.lean"],
+        &["verify/anneal-extra/foo"],
+        &["verify/Anneal/Proof.lean"],
+        &[".github/workflows/anneal.yaml"],
+        &[".github/workflows/anneal.yml.bak"],
+        &["verify/anneal/../packages/solomons-sword/src/lib.rs"],
         &["README.md", ".github/workflows/ci.yml"],
         &["packages/solomons-sword/../gst-review/src/lib.rs"],
         &[""],
@@ -244,6 +254,47 @@ fn release_workflows_skip_adapter_but_still_run_mcp_python_tests() {
         should_run(app_ci::MCP, &strings(&[wf])),
         "MCP workflow tests still run"
     );
+}
+
+#[test]
+fn anneal_paths_skip_adapter_and_proof_units_skip_mcp_too() {
+    let wf = ".github/workflows/anneal.yml";
+    let proof = "verify/anneal/solomons-sword-days-in-month/Proof.lean";
+    assert!(
+        !should_run("lodgeit-calculator-adapter", &strings(&[wf, proof])),
+        "Anneal workflow and proof units skip adapter"
+    );
+    assert!(
+        !should_run(app_ci::MCP, &strings(&[proof])),
+        "proof-only edits skip MCP"
+    );
+    assert!(
+        should_run(app_ci::MCP, &strings(&[wf])),
+        "Anneal workflow edits still run MCP workflow tests"
+    );
+    assert!(
+        should_run(
+            "lodgeit-calculator-adapter",
+            &strings(&["verify/anneal/../apps/lodgeit-calculator-adapter/src/lib.rs"])
+        ),
+        "traversal out of verify/anneal fails closed"
+    );
+    assert!(
+        should_run("lodgeit-calculator-adapter", &strings(&["verify/anneal"])),
+        "bare verify/anneal without slash fails closed"
+    );
+    for fail_closed in [
+        "verify/anneal-extra/foo",
+        "verify/Anneal/Proof.lean",
+        "verify/anneal/./Proof.lean",
+        ".github/workflows/anneal.yaml",
+        ".github/workflows/anneal.yml.bak",
+    ] {
+        assert!(
+            should_run("lodgeit-calculator-adapter", &strings(&[fail_closed])),
+            "non-matching path {fail_closed} fails closed"
+        );
+    }
 }
 
 #[test]

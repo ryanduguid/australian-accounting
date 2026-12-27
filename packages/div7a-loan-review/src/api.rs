@@ -382,6 +382,9 @@ pub fn evaluate(command: &str, v: &Value) -> Result<Value> {
             let gate_year = year(v, "gate_benchmark_year")?;
             let (table, over) = (table(v)?, over(v)?);
             let mode = mode(v)?;
+            if command == "review-register" && v.get("constituent_loans").is_some() {
+                return crate::amalgamated::review(v, label, table.as_ref(), over.as_ref());
+            }
             let report = if command == "review-register" {
                 let rows = match v.get("rows") {
                     Some(Value::Array(rows)) => {

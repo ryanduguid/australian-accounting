@@ -496,10 +496,7 @@ pub fn load_override(path: &PyPath) -> Result<RateOverride, Failure> {
             doc.type_name()
         )));
     }
-    let citation = match doc.get("citation") {
-        Some(raw) if raw.truthy() => pytext::strip(&raw.py_str()).to_string(),
-        _ => String::new(),
-    };
+    let citation = crate::facts::text_cell(doc.get("citation"));
     if citation.is_empty() {
         return Err(Failure::Value(format!(
             "{shown} has no 'citation'. Record where the rate was read from -- RBA table F5 \
