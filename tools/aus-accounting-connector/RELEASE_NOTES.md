@@ -1,3 +1,15 @@
+# v0.4.2
+
+The hosted connector now summarises bundled data by default. In
+`get_data_freshness`, pass `kind` for one worksheet or `response_detail: "full"`
+for up to 4 complete records at a time. Pass `next_offset` back as `offset`
+with the same filters for the next page. The tool filter lists the 8 hosted
+tools and includes the business-day calendar for `upcoming_super_deadlines`.
+
+The descriptions now explain where the calculations run and direct callers
+to `describe_tax_worksheet` for scope. Replies over 160 KiB return an error
+without partial figures. The native server and calculation engines are unchanged.
+
 # v0.4.1
 
 Adds the tool metadata that connector directories check. The 8 tools, their inputs and the
