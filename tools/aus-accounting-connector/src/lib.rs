@@ -5,6 +5,7 @@
 //! Stateless Streamable HTTP for the native server's 8 hosted tools. Everything
 //! but the Workers glue in `worker.rs` is plain Rust, tested natively.
 
+mod hosted;
 pub mod http_api;
 
 use aus_accounting_mcp_core::contracts;
@@ -15,6 +16,9 @@ pub const PATH: &str = "/mcp";
 /// Served instead of `PATH` only when the test Worker's `MCP_PATH` var names it.
 pub const TEST_PATH: &str = "/mcp-test";
 pub const BODY_LIMIT: usize = 16 * 1024;
+/// UTF-8 bytes including the JSON-RPC envelope, text and structured results.
+/// Keep even an all-ASCII reply below 150,000 characters.
+pub const REPLY_LIMIT: usize = 144 * 1024;
 pub const RELEASE: &str = concat!("aus-accounting-connector/v", env!("CARGO_PKG_VERSION"));
 pub const COMMIT: &str = env!("CONNECTOR_COMMIT");
 /// The first day every tool call is refused (build.rs).
@@ -60,7 +64,22 @@ impl Reply {
         }
     }
     pub(crate) fn json(status: u16, value: &Value) -> Self {
-        Self::new(status, Some(value.to_string()))
+        let body = value.to_string();
+        if body.len() <= REPLY_LIMIT {
+            return Self::new(status, Some(body));
+        }
+        // Never cut a calculation, caveat or source in half. Echo the request ID
+        // only if it fits the same bound imposed on incoming requests.
+        let message = "Result exceeds 144 KiB. Request a smaller result.";
+        if value["jsonrpc"] == "2.0" {
+            let id = value
+                .get("id")
+                .filter(|id| id.to_string().len() <= BODY_LIMIT);
+            let error = json!({"jsonrpc":"2.0","id":id,"error":{"code":-32000,"message":message}});
+            Self::new(200, Some(error.to_string()))
+        } else {
+            Self::new(422, Some(json!({"ok":false,"error":message}).to_string()))
+        }
     }
     fn error(status: u16, id: &Value, code: i64, message: &str, data: Option<Value>) -> Self {
         let mut error = json!({"code":code,"message":message});
@@ -132,6 +151,7 @@ pub(crate) fn tools() -> Value {
     catalogue
         .map(|tool| {
             let mut entry = ordered(tool, &TOOL);
+            hosted::describe(&mut entry);
             if let Some(annotations) = tool.get("annotations") {
                 entry["annotations"] = ordered(annotations, &ANNOTATIONS);
             }
@@ -394,7 +414,7 @@ fn call(id: &Value, params: &Value, today: &str, modern: bool) -> Reply {
         contracts::error(message)
     } else {
         let arguments = params.get("arguments").cloned().unwrap_or(json!({}));
-        aus_accounting_mcp_core::call(name, &arguments)
+        hosted::call(name, &arguments)
     };
     // The core's result ends with `resultType`, which the native server sends
     // first in 2026-07-28 and not at all before it.
@@ -439,6 +459,22 @@ mod tests {
         ]));
         let reply = respond(body.to_string().as_bytes(), &headers, today);
         serde_json::from_str(&reply.body.unwrap()).unwrap()
+    }
+
+    #[test]
+    fn oversized_replies_return_a_complete_error_instead_of_partial_figures() {
+        let text = "£".repeat(REPLY_LIMIT / 2 - 1);
+        let exact = Reply::json(200, &json!(text));
+        assert_eq!(exact.body.unwrap().len(), REPLY_LIMIT);
+        let too_long = json!({"jsonrpc":"2.0", "id":"test", "result":text});
+        let wire = Reply::json(200, &too_long).body.unwrap();
+        let error: Value = serde_json::from_str(&wire).unwrap();
+        assert_eq!(error["id"], "test");
+        assert_eq!(error["error"]["code"], -32000);
+        assert!(error.get("result").is_none());
+        let http = Reply::json(200, &json!({"figures":text}));
+        assert_eq!(http.status, 422);
+        assert!(http.body.unwrap().len() < REPLY_LIMIT);
     }
 
     #[test]
@@ -617,6 +653,23 @@ mod tests {
                 -32020,
                 "{wrong}"
             );
+        }
+    }
+
+    #[test]
+    fn listed_tools_carry_the_metadata_the_connector_directory_checks() {
+        for tool in tools().as_array().unwrap() {
+            let name = &tool["name"];
+            assert!(tool["title"].is_string(), "{name}");
+            assert_eq!(tool["annotations"]["title"], tool["title"], "{name}");
+            for (field, schema) in tool["inputSchema"]["properties"].as_object().unwrap() {
+                assert!(
+                    ["type", "anyOf", "oneOf"]
+                        .iter()
+                        .any(|key| schema.get(key).is_some()),
+                    "{name}.{field} declares no type"
+                );
+            }
         }
     }
 

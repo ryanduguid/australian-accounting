@@ -1,0 +1,10 @@
+[
+  {"kind":"hire_purchase_schedule","changes":{"instalments":360,"instalment":"150.00"},"key":"schedule","count":360},
+  {"kind":"hire_purchase_schedule","changes":{"frequency":"weekly","instalments":1565,"instalment":"35.00"},"key":"schedule","count":1565},
+  {"kind":"chattel_mortgage_schedule","changes":{"instalments":360},"key":"schedule","count":360},
+  {"kind":"chattel_mortgage_schedule","changes":{"frequency":"weekly","instalments":1565},"key":"schedule","count":1565},
+  {"kind":"lessee_lease","changes":{"payments":600},"key":"schedule","count":600},
+  {"kind":"lessee_lease","changes":{"frequency":"weekly","payments":2600},"key":"schedule","count":2600},
+  {"kind":"lease_remeasurement","changes":{"frequency":"weekly","payments":2600},"key":"revised_schedule","count":2598},
+  {"kind":"loan_transactions","changes":{"end_date":"2056-06-30"},"key":"statement_rows","count":363}
+]

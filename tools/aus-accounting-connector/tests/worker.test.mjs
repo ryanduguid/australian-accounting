@@ -73,6 +73,28 @@ test('2025-11-25 tool results equal the reference byte for byte', async () => {
   }
 });
 
+test('long schedules fit both reply formats with their last row intact', async () => {
+  const terms = JSON.parse(await readFile(new URL('tests/fixtures/long-schedules.json', root), 'utf8'));
+  for (const { kind, changes, key, count } of terms) {
+    const example = reference[MODERN].calls.find(call => call.name === 'example_' + kind);
+    const facts = { ...example.arguments.facts, ...changes };
+    for (const era of [MODERN, LEGACY]) {
+      const page = era === LEGACY ? { response_detail: 'full', offset: count - 12 } : {};
+      const { response, body } = await send(era, 1, 'tools/call', {
+        name: example.tool, arguments: { facts, file_note: true, ...page },
+      });
+      assert.equal(response.status, 200, kind);
+      assert.ok(Buffer.byteLength(body) <= 144 * 1024, kind);
+      const result = JSON.parse(body).result;
+      const data = result.structuredContent;
+      assert.equal(data.row_count, count, kind);
+      assert.equal(data.next_offset, era === LEGACY ? null : 0, kind);
+      assert.equal(data[key]?.length, era === LEGACY ? 12 : undefined, kind);
+      assert.deepEqual(JSON.parse(result.content[0].text), data, kind);
+    }
+  }
+});
+
 test('tools/list gives the reference entries for the 8 tools, in order, byte for byte', async () => {
   const six = referenceTools(MODERN);
   assert.deepEqual(six.map(entry => JSON.parse(entry).name).sort(), [...SERVED].sort());
@@ -95,8 +117,8 @@ test('server/discover lists 2026-07-28 and names the release', async () => {
   assert.equal(result.cacheScope, 'public');
   const info = result._meta['io.modelcontextprotocol/serverInfo'];
   assert.equal(info.name, 'aus-accounting-connector');
-  assert.match(info.version, /^0\.4\.0\+\S+$/);
-  assert.match(response.headers.get('x-connector-release'), /^aus-accounting-connector\/v0\.4\.0; commit=\S+; serve-until=\d{4}-\d{2}-\d{2}$/);
+  assert.match(info.version, /^0\.4\.3\+\S+$/);
+  assert.match(response.headers.get('x-connector-release'), /^aus-accounting-connector\/v0\.4\.3; commit=\S+; serve-until=\d{4}-\d{2}-\d{2}$/);
   assert.equal(response.headers.get('cache-control'), 'no-store');
 });
 
@@ -372,6 +394,8 @@ test('wrangler.toml holds only the reviewed settings: no storage, no logs, no pr
     'routes = [{ pattern = "duguid.com.au/mcp*", zone_name = "duguid.com.au" }]',
     '[observability]',
     'enabled = false',
+    '[limits]',
+    'cpu_ms = 10000',
     '[[ratelimits]]',
     'name = "LIMITER"',
     'namespace_id = "2272"',

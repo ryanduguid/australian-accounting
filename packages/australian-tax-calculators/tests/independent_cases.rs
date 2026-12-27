@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! Independent statutory and regulator worked-example corpus across every
-//! `fbt*` worksheet kind (`tests/data/independent_cases.json`).
+//! Independently worked examples for every FBT kind and a separate selection
+//! of worksheet boundaries. Refusals check the input contract, not tax outcomes.
 use std::collections::{BTreeMap, BTreeSet};
 
 use australian_tax_calculators::api;
@@ -11,6 +11,7 @@ use australian_tax_calculators::engine::worksheet_catalogue;
 use serde_json::{Map, Value};
 
 const MANIFEST: &str = include_str!("data/independent_cases.json");
+const BOUNDARIES: &str = include_str!("data/worksheet_boundaries.json");
 const ALLOWED_CASE_KEYS: [&str; 9] = [
     "kind",
     "id",
@@ -158,16 +159,25 @@ fn validate_case_metadata<'a>(
         !id.trim().is_empty() && id == id.trim(),
         "invalid case id: {id:?}"
     );
-    for key in obj.keys() {
-        assert!(
-            ALLOWED_CASE_KEYS.contains(&key.as_str()),
-            "{id}: unknown case field '{key}'"
-        );
-    }
     let kind = obj
         .get("kind")
         .and_then(Value::as_str)
         .expect("case.kind must be a string");
+    let boundary = !kind.starts_with("fbt");
+    for key in obj.keys() {
+        assert!(
+            ALLOWED_CASE_KEYS.contains(&key.as_str()) || (boundary && key == "working"),
+            "{id}: unknown case field '{key}'"
+        );
+    }
+    if boundary {
+        assert!(
+            case["working"]
+                .as_str()
+                .is_some_and(|s| !s.trim().is_empty()),
+            "{id}: missing working"
+        );
+    }
     assert!(
         covered.contains(kind),
         "{id}: kind '{kind}' is not in covered_kinds"
@@ -186,9 +196,7 @@ fn validate_case_metadata<'a>(
     kind.to_owned()
 }
 
-#[test]
-fn manifest_covers_every_fbt_kind_with_official_sources() {
-    let manifest = load_manifest();
+fn validate_manifest(manifest: &Value, minimum: usize) -> BTreeSet<&str> {
     assert_eq!(
         manifest["schema_version"], 1,
         "manifest schema_version must be 1"
@@ -196,11 +204,6 @@ fn manifest_covers_every_fbt_kind_with_official_sources() {
 
     let catalogue = worksheet_catalogue();
     let cat_map = catalogue.as_object().expect("catalogue object");
-    let fbt_kinds: BTreeSet<&str> = cat_map
-        .keys()
-        .map(String::as_str)
-        .filter(|k| k.starts_with("fbt"))
-        .collect();
 
     let covered_arr = manifest["covered_kinds"]
         .as_array()
@@ -211,10 +214,6 @@ fn manifest_covers_every_fbt_kind_with_official_sources() {
         assert!(cat_map.contains_key(kind), "unknown catalogue kind: {kind}");
         assert!(covered.insert(kind), "duplicate covered kind: {kind}");
     }
-    assert_eq!(
-        covered, fbt_kinds,
-        "covered_kinds must match every fbt* kind in worksheet_catalogue()"
-    );
 
     let cases = manifest["cases"]
         .as_array()
@@ -226,18 +225,76 @@ fn manifest_covers_every_fbt_kind_with_official_sources() {
         let kind = validate_case_metadata(case, &covered, &mut seen_ids, &mut seen_inputs);
         *counts.entry(kind).or_default() += 1;
     }
-    for kind in covered {
+    for &kind in &covered {
         let count = counts.get(kind).copied().unwrap_or(0);
         assert!(
-            count >= 3,
-            "{kind}: expected at least 3 independent cases, found {count}"
+            count >= minimum,
+            "{kind}: expected at least {minimum} independent cases, found {count}"
         );
     }
+    covered
+}
+
+#[test]
+fn manifest_covers_every_fbt_kind_with_official_sources() {
+    let catalogue = worksheet_catalogue();
+    let fbt_kinds: BTreeSet<&str> = catalogue
+        .as_object()
+        .expect("catalogue object")
+        .keys()
+        .map(String::as_str)
+        .filter(|k| k.starts_with("fbt"))
+        .collect();
+    assert_eq!(
+        validate_manifest(&load_manifest(), 3),
+        fbt_kinds,
+        "covered_kinds must match every fbt* kind in worksheet_catalogue()"
+    );
 }
 
 #[test]
 fn every_independent_case_matches_api_evaluate() {
-    let manifest = load_manifest();
+    check_answers(&load_manifest());
+}
+
+#[test]
+fn worksheet_boundaries_have_workings_and_match_the_api() {
+    let manifest: Value = serde_json::from_str(BOUNDARIES).expect("worksheet_boundaries.json");
+    let covered = validate_manifest(&manifest, 2);
+    assert!(covered.iter().all(|kind| !kind.starts_with("fbt")));
+    assert!(covered.len() >= 16);
+    let cases = manifest["cases"].as_array().expect("worked examples");
+    assert!(cases.len() >= 88);
+    check_answers(&manifest);
+
+    let mut ids: BTreeSet<_> = cases.iter().map(|c| c["id"].as_str().unwrap()).collect();
+    let refusals = manifest["refusals"].as_array().expect("refusals");
+    assert!(refusals.len() >= 15);
+    for case in refusals {
+        let id = case["id"].as_str().expect("refusal id");
+        let kind = case["kind"].as_str().expect("refusal kind");
+        assert!(
+            !id.trim().is_empty() && ids.insert(id),
+            "invalid or duplicate id {id}"
+        );
+        assert!(covered.contains(kind), "{id}: unknown kind {kind}");
+        assert!(
+            case["reason"]
+                .as_str()
+                .is_some_and(|s| !s.trim().is_empty()),
+            "{id}: missing reason"
+        );
+        assert!(case["input"].is_object(), "{id}: expected an input object");
+        let error = api::evaluate_coded(&kind.replace('_', "-"), &case["input"]).expect_err(id);
+        assert_eq!(
+            error.code,
+            case["expected_code"].as_str().expect("refusal code"),
+            "{id}"
+        );
+    }
+}
+
+fn check_answers(manifest: &Value) {
     let cases = manifest["cases"]
         .as_array()
         .expect("cases must be an array");

@@ -17,6 +17,17 @@ static RULES: LazyLock<Value> = LazyLock::new(|| {
     let mut rules: Value =
         serde_json::from_str(include_str!("../data/effective-inputs.v1.json")).unwrap();
     crate::activity_statement::extend_rules(&mut rules["reconcile_bas"]);
+    let fields = &mut rules["get_data_freshness"]["schema"]["fields"];
+    let optional = |schema: Value| {
+        serde_json::json!({
+            "type":"model-field","schema":{"type":"default","default":null,"schema":schema}
+        })
+    };
+    fields["kind"] =
+        optional(serde_json::json!({"type":"str","strict":true,"min_length":1,"max_length":80}));
+    fields["response_detail"] =
+        optional(serde_json::json!({"type":"literal","expected":["summary","full"]}));
+    fields["offset"] = optional(serde_json::json!({"type":"int","strict":true,"ge":0}));
     rules
 });
 

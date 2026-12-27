@@ -10,11 +10,12 @@ use std::sync::LazyLock;
 
 use crate::Failure;
 use crate::csvread;
+use crate::dataset::fail;
 use crate::decimal::Decimal;
 use crate::money::parse_amount;
 use crate::py::{self, PyPath};
 use crate::pyre::Regex;
-use crate::pytext;
+use crate::pytext::{self, strip};
 use crate::unicode::casefold;
 use crate::unitables::DIGIT_NOT_DECIMAL;
 
@@ -81,10 +82,6 @@ pub struct PnlFile {
     pub skipped: Vec<String>,
 }
 
-fn fail<T>(message: impl Into<String>) -> Result<T, Failure> {
-    Err(Failure::Value(message.into()))
-}
-
 pub fn is_total_row(label: &str) -> bool {
     let stripped = pytext::strip(label);
     TOTALS.iter().any(|p| p.matches_start(stripped))
@@ -96,10 +93,6 @@ pub fn section_for(label: &str) -> Option<&'static str> {
         .iter()
         .find(|(p, _)| p.matches_start(stripped))
         .map(|(_, s)| *s)
-}
-
-fn strip(cell: &str) -> &str {
-    pytext::strip(cell)
 }
 
 /// Decode `utf-8-sig`, reporting a bad byte's position in the file.

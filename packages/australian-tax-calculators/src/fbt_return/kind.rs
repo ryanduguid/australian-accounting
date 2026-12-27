@@ -138,18 +138,23 @@ pub(super) fn check_instalments(v: &Value) -> Result<Option<Decimal>, Refusal> {
     let Some(given) = v.get("instalments_reported") else {
         return Ok(None);
     };
-    let parsed = given.as_str().and_then(|text| Decimal::parse(text).ok());
+    let parsed = given
+        .as_str()
+        .and_then(|text| Decimal::parse_input(text).ok());
     match parsed {
         Some(amount)
             if amount.is_finite()
                 && amount.exponent() >= -2
-                && !amount.lt(&Decimal::from_int(0)).unwrap_or(true) =>
+                && !amount.lt(&Decimal::from_int(0)).unwrap_or(true)
+                && amount
+                    .le(&Decimal::from_int(1_000_000_000_000))
+                    .unwrap_or(false) =>
         {
             Ok(Some(amount))
         }
         _ => Err(Refusal::new(
             "input.amount_invalid",
-            "instalments_reported must be a string of a non-negative amount with at most 2 decimal places: the FBT instalments for the year reported on the activity statements, less any credits claimed at 6B (FBTAA s 105(2))",
+            "instalments_reported must be a string of a non-negative amount to $1,000,000,000,000 with at most 2 decimal places: the FBT instalments for the year reported on the activity statements, less any credits claimed at 6B (FBTAA s 105(2))",
         )),
     }
 }
