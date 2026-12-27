@@ -6,7 +6,25 @@ the native Aus Accounting MCP server. It serves `calculate_tax_worksheet`,
 `get_div7a_benchmark_rate`, `review_div7a_loan`, `refuse_div7a` and
 `get_data_freshness`. Each tool call runs
 [the core](../../apps/aus-accounting-mcp/core/) compiled to WebAssembly, so the
-engines' results pass through unchanged.
+calculation engines' results pass through unchanged.
+
+### Check the data behind a result
+
+`get_data_freshness` summarises the bundled datasets. Pass `tool` to narrow
+the report to one of the 8 hosted tools. For example, `upcoming_super_deadlines`
+uses the business-day calendar. With `as_at` in YYYY-MM-DD form, the summary
+counts how many records cover that date. Coverage cannot establish that a rate
+is current. Check mutable facts against current official sources.
+
+Pass `{"kind":"gst"}` for the complete GST worksheet record. For a full report,
+pass `{"response_detail":"full"}`. This returns up to 4 records with their
+periods, sources and provenance. Repeat the same request with `offset` set to
+the returned `next_offset` until that field is null. Use `describe_tax_worksheet`
+to check the scope of a calculation.
+
+The reply limit is 160 KiB of UTF-8, including the protocol envelope. An
+oversized result returns an error without partial figures. The reference tests
+also limit freshness summaries to 6 KiB and detailed examples to 64 KiB.
 
 ## Build and check
 
@@ -94,9 +112,9 @@ quarter (`CONNECTOR_GIC_UNTIL`, inclusive). The release, its commit and
 ## Deployment status
 
 Connect to `https://duguid.com.au/mcp` over Streamable HTTP without an API key.
-Production runs [`aus-accounting-connector/v0.4.1`](RELEASE_NOTES.md#v041)
-(`commit=b22f956952f2f7a508e8f921543d89b2fa97b653`).
-This release serves 159 of 181 worksheet kinds. It refuses tool calls from
+The `x-connector-release` header identifies the deployed version and commit.
+[`aus-accounting-connector/v0.4.2`](RELEASE_NOTES.md#v042) serves 159 of
+181 worksheet kinds. It refuses tool calls from
 30 June 2027 UTC (`serve_until=2027-06-30`), and refuses
 `calc_payday_super_deadline` from 31 March 2027 UTC.
 
