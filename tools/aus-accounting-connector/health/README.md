@@ -12,8 +12,9 @@ Object stores the latest interval, failure count and notification state. It
 does not store addresses, requests or responses. The monitor saves each
 incident and recovery with its original check time before sending email. It
 retries rejected notices in order, sending up to 2 incident or recovery emails
-per tick. An interruption after acceptance but before the write can cause a
-duplicate.
+per tick. The monitor waits up to 4 seconds for each send. A delayed
+acceptance after that timeout or an interruption before the acceptance is
+saved can cause a duplicate.
 
 The monitor also warns at 30 and 7 days before 00:00 UTC on 31 March 2027
 (Payday Super) and 30 June 2027 (the hosted connector). A missed tick catches

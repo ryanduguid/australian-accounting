@@ -17,6 +17,7 @@ export default {
       method: 'POST',
       body: JSON.stringify({ time: controller.scheduledTime, ok: await healthy() }),
     });
+    if (response.status === 503) throw new Error('Connector notification failed');
     if (!response.ok) throw new Error('Could not record connector health');
   },
 };
@@ -32,12 +33,12 @@ export class Monitor {
   async fetch(request) {
     const { time, ok } = await request.json();
     const slot = Math.floor(time / INTERVAL);
-    await this.ctx.blockConcurrencyWhile(async () => {
+    const delivered = await this.ctx.blockConcurrencyWhile(async () => {
       const storage = this.ctx.storage;
       const state = await storage.get('health') ?? {
         slot: -1, failures: 0, outage: false, pending: [], warnings: {},
       };
-      if (slot < state.slot) return;
+      if (slot < state.slot) return true;
       if (slot > state.slot) {
         state.failures = ok ? 0 : slot === state.slot + 1 ? Math.min(state.failures + 1, 2) : 1;
         state.slot = slot;
@@ -54,9 +55,10 @@ export class Monitor {
         }
         await storage.put('health', state);
       }
-      await this.notify(state);
+      // Throwing from this callback resets the object and can lose an accepted send.
+      return this.notify(state);
     });
-    return new Response(null, { status: 204 });
+    return new Response(null, { status: delivered ? 204 : 503 });
   }
 
   async notify(state) {
@@ -86,16 +88,19 @@ export class Monitor {
       state.warnings[key] = null;
       await this.ctx.storage.put('health', state);
     }
-    if (failed) throw new Error('Connector notification failed');
+    return !failed;
   }
 
   async send(subject, text, time) {
     try {
-      await this.env.ALERT.send({
+      const delivery = this.env.ALERT.send({
         from: this.env.ALERT_FROM, to: this.env.ALERT_TO, subject,
         text: text + '\nChecked at ' + new Date(time).toISOString(),
       });
-      return true;
+      // At most 2 incident notices and 4 warnings share the 30-second lock.
+      let timer;
+      const timeout = new Promise(resolve => { timer = setTimeout(() => resolve(false), 4_000); });
+      return await Promise.race([delivery.then(() => true), timeout]).finally(() => clearTimeout(timer));
     } catch {
       // Do not propagate provider errors. They can contain private addresses.
       return false;

@@ -121,7 +121,7 @@ test('an unaccepted notification is retried without exposing the address, then r
   const send = env.ALERT.send;
   env.ALERT.send = async () => { throw new Error(env.ALERT_TO); };
   await tick(START, false);
-  await assert.rejects(tick(START + STEP, false), { message: 'Connector notification failed' });
+  assert.equal((await tick(START + STEP, false)).status, 503);
   env.ALERT.send = send;
   await tick(START + STEP * 2);
   assert.deepEqual(messages.map(m => m.subject), ['Connector check failed twice', 'Connector recovered']);
@@ -134,7 +134,7 @@ test('a rejected recovery keeps its time and precedes the next incident', async 
   await tick(START + STEP, false);
   env.ALERT.send = async () => { throw new Error(env.ALERT_TO); };
   for (const slot of [2, 3, 4]) {
-    await assert.rejects(tick(START + slot * STEP, slot === 2), { message: 'Connector notification failed' });
+    assert.equal((await tick(START + slot * STEP, slot === 2)).status, 503);
   }
   assert.equal(messages.length, 1);
   assert.doesNotMatch(JSON.stringify(state()), /@|subject|text|headers|arguments/);
@@ -156,13 +156,13 @@ test('a backlog drains in pairs and does not resend the accepted part of a pair'
   env.ALERT.send = reject;
   await tick(START, false);
   for (const slot of [1, 2, 3, 4, 5]) {
-    await assert.rejects(tick(START + slot * STEP, slot === 2 || slot === 5), /notification failed/);
+    assert.equal((await tick(START + slot * STEP, slot === 2 || slot === 5)).status, 503);
   }
   env.ALERT.send = async mail => {
     await send(mail);
     env.ALERT.send = reject;
   };
-  await assert.rejects(tick(START + STEP * 6), /notification failed/);
+  assert.equal((await tick(START + STEP * 6)).status, 503);
   assert.equal(messages.length, 1);
   env.ALERT.send = send;
   await tick(START + STEP * 7);
@@ -181,11 +181,32 @@ test('a rejected incident does not block a warning due on the same tick', async 
     await send(mail);
   };
   await tick(due - STEP, false);
-  await assert.rejects(tick(due, false), /notification failed/);
+  assert.equal((await tick(due, false)).status, 503);
   assert.deepEqual(messages.map(m => m.subject), ['Payday Super deadline check stops on 2027-03-31']);
   env.ALERT.send = send;
   await tick(due + STEP);
   assert.deepEqual(messages.slice(1).map(m => m.subject), ['Connector check failed twice', 'Connector recovered']);
+});
+
+test('a stalled incident send times out before the warning and is retried', async t => {
+  const { env, tick, messages } = fixture();
+  const due = Date.parse('2027-03-01');
+  await tick(due - STEP, false);
+  const send = env.ALERT.send;
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  env.ALERT.send = mail => mail.subject === 'Connector check failed twice'
+    ? new Promise(resolve => setTimeout(resolve, 60_000))
+    : send(mail);
+  const failure = tick(due, false);
+  await new Promise(resolve => setImmediate(resolve));
+  t.mock.timers.tick(4_000);
+  assert.equal((await failure).status, 503);
+  t.mock.timers.tick(56_000);
+  assert.deepEqual(messages.map(m => m.subject), ['Payday Super deadline check stops on 2027-03-31']);
+  env.ALERT.send = send;
+  await tick(due + STEP, false);
+  assert.equal(messages.length, 2);
+  assert.ok(messages[1].text.endsWith(new Date(due).toISOString()));
 });
 
 test('a rejected 30-day warning keeps its time without suppressing the 7-day warning', async () => {
@@ -199,7 +220,7 @@ test('a rejected 30-day warning keeps its time without suppressing the 7-day war
     await send(mail);
   };
   for (const time of [first, first + STEP, second]) {
-    await assert.rejects(tick(time), { message: 'Connector notification failed' });
+    assert.equal((await tick(time)).status, 503);
   }
   assert.doesNotMatch(JSON.stringify(state()), /@|subject|text|headers|arguments/);
   assert.equal(messages.length, 1);
@@ -242,6 +263,9 @@ test('cron records health through the private binding and fails on a rejected wr
   t.mock.method(globalThis, 'fetch', async (_, init) => Response.json(reply(init.body)));
   await timer.scheduled({ scheduledTime: START }, env);
   assert.equal(state().failures, 0);
+  env.ALERT.send = async () => { throw new Error(env.ALERT_TO); };
+  await assert.rejects(timer.scheduled({ scheduledTime: Date.parse('2027-03-01') }, env),
+    { message: 'Connector notification failed' });
   env.MONITOR.getByName = () => ({ fetch: async () => new Response(null, { status: 500 }) });
   await assert.rejects(timer.scheduled({ scheduledTime: START + STEP }, env), /record connector health/);
 });
