@@ -172,6 +172,46 @@ test('a backlog drains in pairs and does not resend the accepted part of a pair'
     [1, 2, 4, 5].map(slot => new Date(START + slot * STEP).toISOString()));
 });
 
+test('a rejected incident does not block a warning due on the same tick', async () => {
+  const { env, tick, messages } = fixture();
+  const due = Date.parse('2027-03-01');
+  const send = env.ALERT.send;
+  env.ALERT.send = async mail => {
+    if (mail.subject === 'Connector check failed twice') throw new Error(env.ALERT_TO);
+    await send(mail);
+  };
+  await tick(due - STEP, false);
+  await assert.rejects(tick(due, false), /notification failed/);
+  assert.deepEqual(messages.map(m => m.subject), ['Payday Super deadline check stops on 2027-03-31']);
+  env.ALERT.send = send;
+  await tick(due + STEP);
+  assert.deepEqual(messages.slice(1).map(m => m.subject), ['Connector check failed twice', 'Connector recovered']);
+});
+
+test('a rejected 30-day warning keeps its time without suppressing the 7-day warning', async () => {
+  const { env, tick, messages, state } = fixture();
+  const due = Date.parse('2027-06-30');
+  const first = due - 30 * 86_400_000;
+  const second = due - 7 * 86_400_000;
+  const send = env.ALERT.send;
+  env.ALERT.send = async mail => {
+    if (mail.text.startsWith('Days remaining when checked: 30.')) throw new Error(env.ALERT_FROM);
+    await send(mail);
+  };
+  for (const time of [first, first + STEP, second]) {
+    await assert.rejects(tick(time), { message: 'Connector notification failed' });
+  }
+  assert.doesNotMatch(JSON.stringify(state()), /@|subject|text|headers|arguments/);
+  assert.equal(messages.length, 1);
+  assert.match(messages[0].text, /^Days remaining when checked: 7\./);
+  env.ALERT.send = send;
+  await tick(second + STEP);
+  await tick(second + 2 * STEP);
+  assert.equal(messages.length, 2);
+  assert.match(messages[1].text, /^Days remaining when checked: 30\./);
+  assert.ok(messages[1].text.endsWith(new Date(first).toISOString()));
+});
+
 test('each stop warns once at 30 days and once at 7 days in UTC, including after a missed run', async () => {
   const { tick, messages } = fixture();
   const stops = [['2027-03-31', 'Payday Super deadline check'], ['2027-06-30', 'Hosted accounting connector']];
@@ -186,7 +226,7 @@ test('each stop warns once at 30 days and once at 7 days in UTC, including after
       await tick(due + STEP);
       assert.equal(messages.length, count + 1);
       assert.equal(messages.at(-1).subject, label + ' stops on ' + date);
-      assert.ok(messages.at(-1).text.startsWith(`Days remaining: ${days}.`));
+      assert.ok(messages.at(-1).text.startsWith(`Days remaining when checked: ${days}.`));
     }
     await tick(stop);
   }

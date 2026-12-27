@@ -35,7 +35,7 @@ export class Monitor {
     await this.ctx.blockConcurrencyWhile(async () => {
       const storage = this.ctx.storage;
       const state = await storage.get('health') ?? {
-        slot: -1, failures: 0, outage: false, pending: [], warnings: [],
+        slot: -1, failures: 0, outage: false, pending: [], warnings: {},
       };
       if (slot < state.slot) return;
       if (slot > state.slot) {
@@ -46,34 +46,47 @@ export class Monitor {
           state.outage = outage;
           state.pending.push({ recovered: ok, time });
         }
+        for (const [name, date] of STOPS) {
+          const days = Math.ceil((Date.parse(date) - time) / 86_400_000);
+          if (days < 1 || days > 30) continue;
+          const key = date + (days <= 7 ? '/7' : '/30');
+          if (!Object.hasOwn(state.warnings, key)) state.warnings[key] = { name, date, days, time };
+        }
         await storage.put('health', state);
       }
-      await this.notify(state, slot * INTERVAL);
+      await this.notify(state);
     });
     return new Response(null, { status: 204 });
   }
 
-  async notify(state, now) {
+  async notify(state) {
+    let failed = false;
     // Catch up in order without holding the object for an unbounded batch.
     for (const { recovered, time } of state.pending.slice(0, 2)) {
-      if (recovered) {
-        await this.send('Connector recovered', 'Ping and the GST description both passed.', time);
-      } else {
-        await this.send('Connector check failed twice', 'Check the public endpoint and Worker limits.', time);
+      const sent = recovered
+        ? await this.send('Connector recovered', 'Ping and the GST description both passed.', time)
+        : await this.send('Connector check failed twice', 'Check the public endpoint and Worker limits.', time);
+      if (!sent) {
+        failed = true;
+        break;
       }
       state.pending.shift();
       await this.ctx.storage.put('health', state);
     }
-    for (const [name, date] of STOPS) {
-      const days = Math.ceil((Date.parse(date) - now) / 86_400_000);
-      if (days < 1 || days > 30) continue;
-      const key = date + (days <= 7 ? '/7' : '/30');
-      if (state.warnings.includes(key)) continue;
-      await this.send(name + ' stops on ' + date,
-        `Days remaining: ${days}. Review the data and release a refresh before 00:00 UTC on ${date}.`, now);
-      state.warnings.push(key);
+    // An undelivered incident or earlier warning must not mask a deadline.
+    for (const [key, warning] of Object.entries(state.warnings)) {
+      if (!warning) continue;
+      const { name, date, days, time } = warning;
+      const sent = await this.send(name + ' stops on ' + date,
+        `Days remaining when checked: ${days}. Review the data and release a refresh before 00:00 UTC on ${date}.`, time);
+      if (!sent) {
+        failed = true;
+        continue;
+      }
+      state.warnings[key] = null;
       await this.ctx.storage.put('health', state);
     }
+    if (failed) throw new Error('Connector notification failed');
   }
 
   async send(subject, text, time) {
@@ -82,10 +95,10 @@ export class Monitor {
         from: this.env.ALERT_FROM, to: this.env.ALERT_TO, subject,
         text: text + '\nChecked at ' + new Date(time).toISOString(),
       });
+      return true;
     } catch {
-      // Mail errors may include private addresses. Retry unsent notices on the
-      // next tick without propagating the provider's error or storing addresses.
-      throw new Error('Connector notification failed');
+      // Do not propagate provider errors. They can contain private addresses.
+      return false;
     }
   }
 }

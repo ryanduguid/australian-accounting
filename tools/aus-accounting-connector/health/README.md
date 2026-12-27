@@ -17,8 +17,10 @@ duplicate.
 
 The monitor also warns at 30 and 7 days before 00:00 UTC on 31 March 2027
 (Payday Super) and 30 June 2027 (the hosted connector). A missed tick catches
-up in the current warning window. Update the dates and their tests whenever a
-review extends either deadline.
+up in the current warning window. Each warning retries independently, even if
+an incident email or an earlier warning failed. The check time and days
+remaining refer to the first attempt. Update the dates and their tests
+whenever a review extends either deadline.
 
 ## Before enabling the timer
 
