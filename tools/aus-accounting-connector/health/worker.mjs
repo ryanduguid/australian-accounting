@@ -81,13 +81,17 @@ export class Monitor {
     for (const [key, warning] of Object.entries(state.warnings)) {
       if (!warning) continue;
       const { name, date, days, time } = warning;
-      const sent = await this.send(name + ' stops on ' + date,
-        `Days remaining when checked: ${days}. Review the data and release a refresh before 00:00 UTC on ${date}.`, time);
-      if (!sent) {
+      const current = state.slot * INTERVAL < Date.parse(date)
+        && STOPS.some(([service, stop]) => service === name && stop === date);
+      if (!current) {
+        delete state.warnings[key];
+      } else if (await this.send(name + ' stops on ' + date,
+        `Days remaining when checked: ${days}. Review the data and release a refresh before 00:00 UTC on ${date}.`, time)) {
+        state.warnings[key] = null;
+      } else {
         failed = true;
         continue;
       }
-      state.warnings[key] = null;
       await this.ctx.storage.put({ health: state });
     }
     return !failed;

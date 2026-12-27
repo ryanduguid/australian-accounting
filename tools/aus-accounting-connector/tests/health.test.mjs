@@ -260,6 +260,29 @@ test('a rejected 30-day warning keeps its time without suppressing the 7-day war
   assert.ok(messages[1].text.endsWith(new Date(first).toISOString()));
 });
 
+test('a rejected warning expires at the stop time', async () => {
+  const { messages, env, tick } = fixture();
+  const send = env.ALERT.send;
+  env.ALERT.send = async () => { throw new Error('mail unavailable'); };
+  const stop = Date.parse('2027-03-31');
+  assert.equal((await tick(stop - STEP)).status, 503);
+  env.ALERT.send = send;
+  await tick(stop);
+  await tick(stop + STEP);
+  assert.equal(messages.length, 0);
+});
+
+test('a changed stop date replaces a pending reminder for the earlier date', async () => {
+  const { messages, state, tick } = fixture();
+  const time = Date.parse('2027-03-23');
+  await tick(START);
+  state().warnings['2027-03-30/7'] = {
+    name: 'Payday Super deadline check', date: '2027-03-30', days: 7, time,
+  };
+  await tick(Date.parse('2027-03-24'));
+  assert.deepEqual(messages.map(m => m.subject), ['Payday Super deadline check stops on 2027-03-31']);
+});
+
 test('each stop warns once at 30 days and once at 7 days in UTC, including after a missed run', async () => {
   const { tick, messages } = fixture();
   const stops = [['2027-03-31', 'Payday Super deadline check'], ['2027-06-30', 'Hosted accounting connector']];
