@@ -40,6 +40,12 @@ fn requests() -> Vec<Value> {
         .collect();
     calls.push(json!({"name":"refuse_div7a","tool":"refuse_div7a","arguments":{}}));
     calls.push(json!({"name":"upcoming_super_deadlines_fortnightly","tool":"upcoming_super_deadlines","arguments":{"as_of_date":"2026-07-01","frequency":"fortnightly","anchor_date":"2026-07-02","count":2}}));
+    freshness_calls(&mut calls);
+    worksheet_calls(&mut calls);
+    calls
+}
+
+fn freshness_calls(calls: &mut Vec<Value>) {
     for tool in [
         "calc_payday_super_deadline",
         "get_div7a_benchmark_rate",
@@ -52,8 +58,25 @@ fn requests() -> Vec<Value> {
         );
     }
     calls.push(json!({"name":"freshness_all","tool":"get_data_freshness","arguments":{}}));
+    for (label, arguments) in [
+        (
+            "calendar",
+            json!({"tool":"upcoming_super_deadlines","response_detail":"full"}),
+        ),
+        ("worksheet", json!({"kind":"gst","as_at":"2026-06-30"})),
+        ("page", json!({"response_detail":"full","offset":4})),
+        ("unknown_tool", json!({"tool":"get_reviewed_rate"})),
+    ] {
+        calls.push(
+            json!({"name":format!("freshness_{label}"),"tool":"get_data_freshness",
+            "arguments": arguments}),
+        );
+    }
     calls.push(json!({"name":"freshness_as_at","tool":"get_data_freshness",
         "arguments":{"tool":"get_div7a_benchmark_rate","as_at":"2026-11-14"}}));
+}
+
+fn worksheet_calls(calls: &mut Vec<Value>) {
     // Each served kind's catalogue example, so the Worker runs every kind; and the
     // entry of a typed kind, an untyped one and an unknown one.
     let worksheets = aus_accounting_mcp_core::adapters::tax::advertised_worksheets().unwrap();
@@ -69,7 +92,6 @@ fn requests() -> Vec<Value> {
             "arguments":{"kind":kind}}),
         );
     }
-    calls
 }
 
 /// The text of `result` in the reply to one request, sent as a conforming client
@@ -97,6 +119,21 @@ fn result(era: &str, id: usize, method: &str, mut params: Value) -> String {
     );
     assert_eq!(reply.status, 200, "{body}");
     let text = reply.body.unwrap();
+    assert!(text.len() <= aus_accounting_connector::REPLY_LIMIT);
+    if params["name"] == "get_data_freshness" {
+        let limit = if params["arguments"].get("response_detail").is_some()
+            || params["arguments"].get("kind").is_some()
+        {
+            64 * 1024
+        } else {
+            6 * 1024
+        };
+        assert!(
+            text.len() <= limit,
+            "freshness reply uses {} bytes",
+            text.len()
+        );
+    }
     let head = format!("{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":");
     let result = text.strip_prefix(&head).and_then(|t| t.strip_suffix('}'));
     let version = format!("\"version\":\"{}+", env!("CARGO_PKG_VERSION"));

@@ -132,7 +132,7 @@ fn call_api(tool: &str, arguments: &Value, today: &str) -> Reply {
     if let Some(error) = expiry_message(tool, today) {
         return Reply::json(503, &json!({"ok": false, "error": error}));
     }
-    let reply = aus_accounting_mcp_core::call(tool, arguments);
+    let reply = crate::hosted::call(tool, arguments);
     if reply["isError"] == true {
         let message = reply["content"][0]["text"]
             .as_str()
@@ -175,11 +175,7 @@ pub fn openapi_spec() -> Value {
         json!({"get": {"operationId": "openai_tools_manifest", "summary": "OpenAI function-calling tool manifest generated from the registry",
             "responses": {"200": {"description": "OpenAI function-calling tool definitions"}}}}),
     );
-    for tool in contracts::CATALOGUE["tools"]
-        .as_array()
-        .into_iter()
-        .flatten()
-    {
+    for tool in crate::tools().as_array().into_iter().flatten() {
         let name = tool["name"].as_str().unwrap_or_default();
         paths.insert(format!("{API_PREFIX}{name}"), tool_path_item(name, tool));
     }
@@ -204,7 +200,7 @@ pub fn tools_manifest() -> Value {
 }
 
 pub fn openai_tools_manifest() -> Value {
-    let tools: Vec<Value> = contracts::CATALOGUE["tools"]
+    let tools: Vec<Value> = crate::tools()
         .as_array()
         .into_iter()
         .flatten()
