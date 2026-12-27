@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- `loss_carry_back.earlier_years` entries must state `net_exempt_income`, even when
-  nil. A missing one was read as nil, which could overstate the refundable offset.
+- A loss carry back claim requires `net_exempt_income` for the claim year and
+  the unused amount for each earlier year, even when nil. Treating a missing
+  amount as nil could overstate the loss or refundable offset.
 
 ## 1.0.3 (unreleased)
 

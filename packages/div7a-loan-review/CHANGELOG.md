@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+The `rate` command escapes terminal control sequences in override citations
+when printing text. JSON retains the supplied values.
+
 `review-register` takes a list of `constituent_loans`, forms the amalgamated loans
 under s 109E(3) and reviews each. It shows which loans joined, which were left out
 and which fact is missing. A register row gives the same result as before.

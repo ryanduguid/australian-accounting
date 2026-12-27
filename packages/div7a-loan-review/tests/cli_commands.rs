@@ -69,6 +69,50 @@ fn stdin_over_8_mib_is_refused_before_it_is_parsed() {
 }
 
 #[test]
+fn rate_escapes_override_details_in_text_and_keeps_the_json_values() {
+    let path = std::env::temp_dir().join(format!("div7a-rate-{}.json", std::process::id()));
+    let citation = "Test source\x1b recorded";
+    let data = json!({"verified_until": "2027-28", "citation": citation, "rates": [{
+        "year_of_income": "2027-28", "rate": "0.05", "rba_table": "F5\x07",
+        "rba_series": "series\x08", "rba_month": "May\u{9b}", "seen": "to\x0cday"
+    }]});
+    std::fs::File::create_new(&path)
+        .unwrap()
+        .write_all(data.to_string().as_bytes())
+        .unwrap();
+    let mut args = [
+        "rate",
+        "--year",
+        "2027-28",
+        "--rates-override",
+        path.to_str().unwrap(),
+    ]
+    .map(String::from)
+    .to_vec();
+    let (code, out, err) = div7a_loan_review::cli::run(&args);
+    args.extend(["--format", "json"].map(String::from));
+    let (json_code, body, json_err) = div7a_loan_review::cli::run(&args);
+    std::fs::remove_file(path).unwrap();
+    assert_eq!((code, err.as_str()), (0, ""), "{out:?}");
+    for field in [
+        r"Test source\u{1b} recorded",
+        r"F5\u{7}",
+        r"series\u{8}",
+        r"May\u{9b}",
+        r"to\u{c}day",
+    ] {
+        assert!(out.contains(field), "{out:?}");
+    }
+    assert!(
+        !out.contains(|c: char| c.is_control() && c != '\n'),
+        "{out:?}"
+    );
+    assert_eq!((json_code, json_err.as_str()), (0, ""), "{body:?}");
+    let parsed: serde_json::Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(parsed["provenance"]["source"], citation);
+}
+
+#[test]
 fn a_register_cell_cannot_send_the_terminal_an_escape_sequence() {
     let path = std::env::temp_dir().join(format!("div7a-escape-{}.csv", std::process::id()));
     let columns = include_str!("../examples/sample_loans_mixed.csv")

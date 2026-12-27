@@ -218,7 +218,11 @@ fn income(v: &Value, fy: i64, nil_defaults: &mut Vec<String>) -> Result<Income> 
     }
     let assessable = money(v, "assessable_income")?;
     let deductions = money(v, "deductions")?;
-    let nei = optional_money(v, "net_exempt_income", nil_defaults)?;
+    let nei = if v.get("loss_carry_back").is_some_and(Value::is_object) {
+        money(v, "net_exempt_income")?
+    } else {
+        optional_money(v, "net_exempt_income", nil_defaults)?
+    };
     let excess = assessable.sub(&deductions);
     let available = losses
         .iter()

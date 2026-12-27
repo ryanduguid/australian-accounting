@@ -1079,7 +1079,9 @@ fn run_rate(parsed: &Parsed, out: &mut String) -> Result<i32, Failure> {
         emit_json(envelope("rate", result.to_json()), out);
     } else {
         out.push_str(&format!("{BANNER}\n\n"));
-        print_rate(out, &result);
+        let mut text = String::new();
+        print_rate(&mut text, &result);
+        out.push_str(&visible(&text));
     }
     Ok(if result.known {
         EXIT_OK

@@ -70,6 +70,7 @@ fn company_tax_and_carry_back_input_validation_errors() {
         "no_transferred_losses": true, "no_excess_franking_offset_losses": true,
         "no_integrity_scheme": true
     });
+    v["net_exempt_income"] = json!("0");
     v["loss_carry_back"] = json!({
         "franking_account_balance": "100000", "conditions": cond,
         "carry_backs": [{"loss_year": 2020, "earlier_year": 2019, "amount": "1000"}],
@@ -94,7 +95,7 @@ fn carry_back_duplicate_and_missing_year_errors() {
         json!({
             "financial_year": 2021, "aggregated_turnover": "60000000",
             "assessable_income": "100000", "passive_income": "0", "deductions": "1000000",
-            "loss_carry_back": lcb
+            "net_exempt_income": "0", "loss_carry_back": lcb
         })
     };
     let dup_loss = base(json!({
