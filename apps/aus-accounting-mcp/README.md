@@ -113,6 +113,10 @@ provider, so use fabricated data with a hosted model.
 
 Call `get_data_freshness` to see the installed version and the periods its bundled data
 records. It cannot tell you whether a newer release or newer official figures exist.
+The default keeps worksheet details in a summary. Use `kind: "gst"` or
+`dataset: "tax_worksheet:gst"` for one complete record. For all matching
+records, set `response_detail` to `"full"`. Each page contains up to 4 datasets.
+Keep the same filters and use `next_offset` as `offset` until it is null.
 
 ## Client integration
 
