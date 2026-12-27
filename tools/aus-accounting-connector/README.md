@@ -94,8 +94,8 @@ quarter (`CONNECTOR_GIC_UNTIL`, inclusive). The release, its commit and
 ## Deployment status
 
 Connect to `https://duguid.com.au/mcp` over Streamable HTTP without an API key.
-Production runs [`aus-accounting-connector/v0.4.0`](RELEASE_NOTES.md#v040)
-(`commit=ab6902d1585554c8fa4240dd48cb6853d0fa8006`).
+Production runs [`aus-accounting-connector/v0.4.1`](RELEASE_NOTES.md#v041)
+(`commit=b22f956952f2f7a508e8f921543d89b2fa97b653`).
 This release serves 159 of 181 worksheet kinds. It refuses tool calls from
 30 June 2027 UTC (`serve_until=2027-06-30`), and refuses
 `calc_payday_super_deadline` from 31 March 2027 UTC.
