@@ -9,9 +9,11 @@ Two failed checks in successive 5-minute intervals trigger one email. A single
 failure or a gap in the schedule does not start an incident. The first healthy
 check after an incident triggers one recovery email. A private SQLite Durable
 Object stores the latest interval, failure count and notification state. It
-does not store addresses, requests or responses. A rejected notification is
-retried on the next tick. An interruption after acceptance but before the write
-can cause a duplicate.
+does not store addresses, requests or responses. The monitor saves each
+incident and recovery with its original check time before sending email. It
+retries rejected notices in order, sending up to 2 incident or recovery emails
+per tick. An interruption after acceptance but before the write can cause a
+duplicate.
 
 The monitor also warns at 30 and 7 days before 00:00 UTC on 31 March 2027
 (Payday Super) and 30 June 2027 (the hosted connector). A missed tick catches

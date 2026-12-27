@@ -127,6 +127,51 @@ test('an unaccepted notification is retried without exposing the address, then r
   assert.deepEqual(messages.map(m => m.subject), ['Connector check failed twice', 'Connector recovered']);
 });
 
+test('a rejected recovery keeps its time and precedes the next incident', async () => {
+  const { messages, env, tick, state } = fixture();
+  const send = env.ALERT.send;
+  await tick(START, false);
+  await tick(START + STEP, false);
+  env.ALERT.send = async () => { throw new Error(env.ALERT_TO); };
+  for (const slot of [2, 3, 4]) {
+    await assert.rejects(tick(START + slot * STEP, slot === 2), { message: 'Connector notification failed' });
+  }
+  assert.equal(messages.length, 1);
+  assert.doesNotMatch(JSON.stringify(state()), /@|subject|text|headers|arguments/);
+  env.ALERT.send = send;
+  await tick(START + STEP * 4, false);
+  await tick(START + STEP * 5, false);
+  await tick(START + STEP * 6);
+  assert.deepEqual(messages.map(m => m.subject), [
+    'Connector check failed twice', 'Connector recovered', 'Connector check failed twice', 'Connector recovered',
+  ]);
+  assert.deepEqual(messages.map(m => m.text.split('Checked at ')[1]),
+    [1, 2, 4, 6].map(slot => new Date(START + slot * STEP).toISOString()));
+});
+
+test('a backlog drains in pairs and does not resend the accepted part of a pair', async () => {
+  const { messages, env, tick } = fixture();
+  const send = env.ALERT.send;
+  const reject = async () => { throw new Error('rejected'); };
+  env.ALERT.send = reject;
+  await tick(START, false);
+  for (const slot of [1, 2, 3, 4, 5]) {
+    await assert.rejects(tick(START + slot * STEP, slot === 2 || slot === 5), /notification failed/);
+  }
+  env.ALERT.send = async mail => {
+    await send(mail);
+    env.ALERT.send = reject;
+  };
+  await assert.rejects(tick(START + STEP * 6), /notification failed/);
+  assert.equal(messages.length, 1);
+  env.ALERT.send = send;
+  await tick(START + STEP * 7);
+  assert.equal(messages.length, 3);
+  await tick(START + STEP * 8);
+  assert.deepEqual(messages.map(m => m.text.split('Checked at ')[1]),
+    [1, 2, 4, 5].map(slot => new Date(START + slot * STEP).toISOString()));
+});
+
 test('each stop warns once at 30 days and once at 7 days in UTC, including after a missed run', async () => {
   const { tick, messages } = fixture();
   const stops = [['2027-03-31', 'Payday Super deadline check'], ['2027-06-30', 'Hosted accounting connector']];

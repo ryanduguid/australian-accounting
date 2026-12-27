@@ -34,12 +34,18 @@ export class Monitor {
     const slot = Math.floor(time / INTERVAL);
     await this.ctx.blockConcurrencyWhile(async () => {
       const storage = this.ctx.storage;
-      const state = await storage.get('health') ?? { slot: -1, failures: 0, warnings: [] };
+      const state = await storage.get('health') ?? {
+        slot: -1, failures: 0, outage: false, pending: [], warnings: [],
+      };
       if (slot < state.slot) return;
       if (slot > state.slot) {
         state.failures = ok ? 0 : slot === state.slot + 1 ? Math.min(state.failures + 1, 2) : 1;
         state.slot = slot;
-        if (state.failures === 2) state.outage ??= time;
+        const outage = !ok && (state.outage || state.failures === 2);
+        if (outage !== state.outage) {
+          state.outage = outage;
+          state.pending.push({ recovered: ok, time });
+        }
         await storage.put('health', state);
       }
       await this.notify(state, slot * INTERVAL);
@@ -48,15 +54,14 @@ export class Monitor {
   }
 
   async notify(state, now) {
-    if (state.outage && !state.announced) {
-      await this.send('Connector check failed twice', 'Check the public endpoint and Worker limits.', state.outage);
-      state.announced = true;
-      await this.ctx.storage.put('health', state);
-    }
-    if (state.announced && state.failures === 0) {
-      await this.send('Connector recovered', 'Ping and the GST description both passed.', now);
-      delete state.outage;
-      delete state.announced;
+    // Catch up in order without holding the object for an unbounded batch.
+    for (const { recovered, time } of state.pending.slice(0, 2)) {
+      if (recovered) {
+        await this.send('Connector recovered', 'Ping and the GST description both passed.', time);
+      } else {
+        await this.send('Connector check failed twice', 'Check the public endpoint and Worker limits.', time);
+      }
+      state.pending.shift();
       await this.ctx.storage.put('health', state);
     }
     for (const [name, date] of STOPS) {
