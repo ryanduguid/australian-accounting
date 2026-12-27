@@ -17,8 +17,8 @@ pub const PATH: &str = "/mcp";
 pub const TEST_PATH: &str = "/mcp-test";
 pub const BODY_LIMIT: usize = 16 * 1024;
 /// UTF-8 bytes including the JSON-RPC envelope, text and structured results.
-/// The largest bundled schedule example needs 130 KiB with both representations.
-pub const REPLY_LIMIT: usize = 160 * 1024;
+/// Keep even an all-ASCII reply below 150,000 characters.
+pub const REPLY_LIMIT: usize = 144 * 1024;
 pub const RELEASE: &str = concat!("aus-accounting-connector/v", env!("CARGO_PKG_VERSION"));
 pub const COMMIT: &str = env!("CONNECTOR_COMMIT");
 /// The first day every tool call is refused (build.rs).
@@ -70,7 +70,7 @@ impl Reply {
         }
         // Never cut a calculation, caveat or source in half. Echo the request ID
         // only if it fits the same bound imposed on incoming requests.
-        let message = "Result exceeds 160 KiB. Request a smaller result.";
+        let message = "Result exceeds 144 KiB. Request a smaller result.";
         if value["jsonrpc"] == "2.0" {
             let id = value
                 .get("id")

@@ -1,3 +1,16 @@
+# v0.4.3
+
+The hosted connector now gives totals and yearly figures first for hire
+purchase, chattel mortgages, loan transactions, lessee leases and lease
+remeasurements. For the rows, repeat the same facts with `response_detail`
+set to `full` and pass each `next_offset` back as `offset` until it is null.
+Each page includes up to 12 rows and their journal entries or statement
+lines. The native server and the calculations are unchanged.
+
+Replies are limited to 144 KiB including the protocol envelope. The
+production and test Workers require Workers Paid and set a CPU limit of
+10,000 ms per invocation. The request rate limit and expiry dates are unchanged.
+
 # v0.4.2
 
 The hosted connector now summarises bundled data by default. In

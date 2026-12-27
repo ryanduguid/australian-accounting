@@ -143,6 +143,57 @@ fn result(era: &str, id: usize, method: &str, mut params: Value) -> String {
         .replace(&release, &format!("{version}reference\""))
 }
 
+#[test]
+fn longest_schedules_fit_including_text_structured_content_and_file_note() {
+    let kinds = aus_accounting_mcp_core::adapters::tax::advertised_worksheets().unwrap();
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("fixtures/long-schedules.json")).unwrap();
+    for case in cases {
+        let kind = case["kind"].as_str().unwrap();
+        let key = case["key"].as_str().unwrap();
+        let count = case["count"].as_u64().unwrap();
+        let changes = &case["changes"];
+        let mut facts = kinds[kind]["example"]["facts"].clone();
+        facts
+            .as_object_mut()
+            .unwrap()
+            .extend(changes.as_object().unwrap().clone());
+        let mut args = json!({"facts":facts, "file_note":true});
+        for offset in [None, Some(count - 12)] {
+            if let Some(start) = offset {
+                args["response_detail"] = json!("full");
+                args["offset"] = json!(start);
+            }
+            let params = json!({"name":"calculate_tax_worksheet","arguments":args});
+            let era = if offset.is_some() { MODERN } else { LEGACY };
+            let raw = result(era, 1, "tools/call", params);
+            let reply: Value = serde_json::from_str(&raw).unwrap();
+            let data = &reply["structuredContent"];
+            eprintln!(
+                "{kind} {count} rows, offset {offset:?}: {} bytes",
+                raw.len()
+            );
+            assert_eq!(
+                data["ok"],
+                true,
+                "{kind} {count}: {}",
+                raw.chars().take(240).collect::<String>()
+            );
+            assert_eq!(data["row_count"], count, "{kind}");
+            assert_eq!(
+                data["next_offset"],
+                if offset.is_none() {
+                    json!(0)
+                } else {
+                    Value::Null
+                }
+            );
+            assert_eq!(data[key].as_array().map(Vec::len), offset.map(|_| 12));
+            assert_eq!(reply["content"][0]["text"], data.to_string());
+        }
+    }
+}
+
 fn recorded() -> String {
     let mut fixture = json!({"source":{
         "replies":"this crate's handler, run natively with the engines the core links at the same commit",
