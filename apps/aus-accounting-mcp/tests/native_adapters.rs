@@ -436,6 +436,95 @@ fn a_named_dataset_is_reported_in_full() {
 }
 
 #[test]
+fn full_freshness_pages_reproduce_the_named_worksheets() {
+    let call = |args: Value| AccountingServer.call("get_data_freshness", &args);
+    let tool = "calculate_tax_worksheet";
+    let day = "2026-10-28";
+    let base = json!({"tool":tool, "as_at":day});
+    let summary = call(base.clone());
+    assert_eq!(
+        call(json!({"tool":tool, "as_at":day, "response_detail":"summary"})),
+        summary
+    );
+    let mut request = json!({"tool":tool, "as_at":day, "response_detail":"full"});
+    let mut rows = Vec::new();
+    loop {
+        let result = call(request.clone());
+        assert_eq!(result["isError"], false, "{result}");
+        let report = &result["structuredContent"];
+        let page = report["datasets"].as_array().expect("dataset page");
+        assert!((1..=4).contains(&page.len()));
+        rows.extend(page.iter().cloned());
+        if report.get("next_offset") == Some(&Value::Null) {
+            break;
+        }
+        assert_eq!(report["next_offset"], rows.len());
+        request["offset"] = report["next_offset"].clone();
+    }
+    assert_eq!(rows, worksheet_rows(Some(day)));
+    let named = call(json!({"dataset":"tax_worksheet:gst"}));
+    let single = call(json!({"kind":"gst"}));
+    assert_eq!(
+        single["structuredContent"]["datasets"],
+        named["structuredContent"]["datasets"]
+    );
+    assert_eq!(
+        single["structuredContent"].get("next_offset"),
+        Some(&Value::Null)
+    );
+    for bad in [
+        json!({"offset":0}),
+        json!({"kind":"gst", "dataset":"tax_worksheet:other"}),
+        json!({"kind":""}),
+        json!({"kind":"gst", "offset":1}),
+        json!({"response_detail":"brief"}),
+        json!({"response_detail":"full", "offset":-1}),
+        json!({"response_detail":"full", "offset":1.5}),
+        json!({"response_detail":"full", "offset":"0"}),
+        json!({"response_detail":"full", "offset":999999}),
+    ] {
+        assert_eq!(call(bad.clone())["isError"], true, "{bad}");
+    }
+}
+
+#[test]
+fn every_full_freshness_offset_stays_within_the_text_limit() {
+    let day = "2026-10-28";
+    let summary = AccountingServer.call("get_data_freshness", &json!({"as_at":day}));
+    let mut rows = summary["structuredContent"]["datasets"]
+        .as_array()
+        .unwrap()
+        .clone();
+    let first = rows
+        .iter()
+        .position(|row| row["dataset"] == "lodgment_program")
+        .unwrap();
+    rows.splice(first..first, worksheet_rows(Some(day)));
+    let schema =
+        &aus_accounting_mcp::contracts::tool("get_data_freshness").unwrap()["outputSchema"];
+    assert_eq!(
+        schema["properties"]["next_offset"]["anyOf"],
+        json!([{"type":"integer"},{"type":"null"}])
+    );
+    for start in 0..rows.len() {
+        let result = AccountingServer.call(
+            "get_data_freshness",
+            &json!({"response_detail":"full","as_at":day,"offset":start}),
+        );
+        assert_eq!(result["isError"], false, "{start}");
+        let size = result["content"][0]["text"].as_str().unwrap().len();
+        assert!(size <= 30_000, "offset {start}: {size} bytes");
+        let report = &result["structuredContent"];
+        let end = (start + 4).min(rows.len());
+        assert_eq!(report["datasets"].as_array().unwrap(), &rows[start..end]);
+        assert_eq!(
+            report.get("next_offset"),
+            Some(&json!((end < rows.len()).then_some(end)))
+        );
+    }
+}
+
+#[test]
 fn frozen_freshness_contracts() {
     let cases: Vec<Value> =
         serde_json::from_str(include_str!("fixtures/native/freshness-contracts.json")).unwrap();
