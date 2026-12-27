@@ -6,6 +6,8 @@
 use aus_accounting_mcp_core::{adapters::freshness, contracts};
 use serde_json::{Value, json};
 
+mod schedule;
+
 const FRESHNESS: &str = "get_data_freshness";
 const WORKSHEET: &str = "tax_worksheet:";
 const PAGE: usize = 4;
@@ -36,7 +38,13 @@ pub(super) fn describe(entry: &mut Value) {
                 "Read calculation_worksheets in aus-accounting://scope",
                 "Call describe_tax_worksheet for the kind",
             ));
-            hosted
+            schedule::describe(entry);
+            format!(
+                "{hosted} For hire purchase, chattel mortgage, loan transactions, lessee lease \
+                and lease remeasurement, the default gives totals and yearly figures. Request \
+                response_detail full with the same facts and each next_offset as offset \
+                until next_offset is null to get all rows."
+            )
         }
         Some(FRESHNESS) => {
             freshness_schema(entry);
@@ -90,6 +98,13 @@ fn freshness_schema(entry: &mut Value) {
 }
 
 pub(super) fn call(name: &str, arguments: &Value) -> Value {
+    if name == "calculate_tax_worksheet"
+        && let Some(key) = schedule::rows(&arguments["facts"]["kind"])
+    {
+        return schedule::call(name, arguments, key).unwrap_or_else(|reason| {
+            contracts::error(format!("Error executing tool {name}: {reason}"))
+        });
+    }
     if name != FRESHNESS {
         return aus_accounting_mcp_core::call(name, arguments);
     }
@@ -149,18 +164,23 @@ fn filters(input: &Value) -> Result<(Option<&str>, bool, usize), String> {
                 .ok_or("invalid worksheet kind")
         })
         .transpose()?;
-    let full = match args.get("response_detail") {
-        None => kind.is_some(),
+    let (full, offset) = detail(input, kind.is_some())?;
+    Ok((kind, full, offset))
+}
+
+fn detail(input: &Value, single_record: bool) -> Result<(bool, usize), String> {
+    let full = match input.get("response_detail") {
+        None => single_record,
         Some(value) if value == "full" => true,
-        Some(value) if value == "summary" => kind.is_some(),
+        Some(value) if value == "summary" => single_record,
         _ => return Err("response_detail must be summary or full".into()),
     };
-    let offset = match args.get("offset") {
+    let offset = match input.get("offset") {
         None => 0,
         Some(value) if full => page_offset(value).ok_or("offset must be a non-negative integer")?,
         _ => return Err("offset needs full detail".into()),
     };
-    Ok((kind, full, offset))
+    Ok((full, offset))
 }
 
 fn report(input: &Value) -> Result<Value, String> {

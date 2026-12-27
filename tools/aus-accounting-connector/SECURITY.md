@@ -11,8 +11,8 @@ a request body.
 There is no sign-in and no session. Anyone who can reach the route can call the
 [hosted tools](README.md). The following limits apply to each request.
 
-- Cloudflare Workers Free applies a 10 ms CPU allowance per invocation. Free
-  deployments omit custom CPU limits.
+- Both Workers require Workers Paid. Each invocation has a CPU limit of
+  5,000 ms. Deploy a new version after a plan change.
 - 60 requests a minute per caller address in each Cloudflare location, through
   the Workers rate-limit binding `LIMITER` in its own namespace. Its counters
   are approximate and per location. If the binding is missing or fails, the
@@ -22,9 +22,8 @@ There is no sign-in and no session. Anyone who can reach the route can call the
 - Browser requests are accepted only from the listed origins. A request without
   `Origin` is accepted, as MCP clients outside a browser send none.
 
-The account's daily request allowance is shared by every Worker in the account.
-Before any deployment, confirm the account, set the route to fail closed when
-that allowance is spent, keep preview URLs and `workers.dev` off, and run
+Before any deployment, confirm the account and plan, check that the route
+fails closed and keep preview URLs and `workers.dev` off. Then run
 [`live-check.mjs`](live-check.mjs) against the deployed endpoint.
 
 Each release stops answering tool calls on its `serve_until` date (inclusive),

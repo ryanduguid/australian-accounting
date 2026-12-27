@@ -1,5 +1,4 @@
-# Undeployed candidate. Deploying it is a separate step that needs Ryan's
-# sign-in; nothing in this repository deploys it.
+# Deployment is a separate step from publishing the release.
 name = "aus-accounting-connector"
 main = "build/worker/shim.mjs"
 compatibility_date = "2026-07-30"
@@ -9,6 +8,9 @@ routes = [{ pattern = "duguid.com.au/mcp*", zone_name = "duguid.com.au" }]
 
 [observability]
 enabled = false
+
+[limits]
+cpu_ms = 5000
 
 # 60 requests a minute per caller address in each Cloudflare location. Its own
 # namespace, so it shares no counter with another Worker in the account.
