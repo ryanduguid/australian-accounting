@@ -451,7 +451,10 @@ class PublishedServer(unittest.TestCase):
             self.fail(f"{len(found)} differences:\n" + "\n".join(found[:40]))
         published = json.dumps(self.catalogues[0])
         self.assertEqual(published.count(INPUT[0]), 1)
-        self.assertEqual(json.loads(published.replace(*INPUT)), self.catalogues[1])
+        published = published.replace(*INPUT)
+        for old, new in MOVED.items():
+            published = published.replace(json.dumps(old), json.dumps(new))
+        self.assertEqual(json.loads(published), self.catalogues[1])
         listed = [entry[1] for entry in (*DIFFERENCES, *VARIES, *WORDING)]
         self.assertEqual([entry for entry in listed if not used[entry]], [], "unused entries")
         print(f"{len(self.calls)} calls agree")
