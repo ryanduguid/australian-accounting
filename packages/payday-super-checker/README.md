@@ -445,8 +445,8 @@ exception or clear exit 2. The existing check, import and review-pack commands
 retain their exit meanings and report format.
 
 The exported report has 17 columns and its terminal `NOTE` marker is in `row`.
-It is not input to the legacy 18-column `review-pack` command or the accounting
-review pipeline's `PaydaySuper.Report` Excel importer; its matching checklist is
+It is not input to the legacy 18-column `review-pack` command or MonthEndgame's
+`PaydaySuper.Report` Excel importer; its matching checklist is
 already included. Use the ordinary checker report for that existing importer.
 No input path or employee identifier is exported in the evidence pack.
 Dates, amounts and engine warnings remain, so keep the pack and its original

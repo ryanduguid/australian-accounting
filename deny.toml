@@ -41,6 +41,6 @@ unknown-git = "deny"
 # The hosted connector's core links australian-tax-calculators at its release
 # tag in this repository.
 allow-git = [
-    "https://github.com/ryanduguid/accounting-review-pipeline",
+    "https://github.com/ryanduguid/MonthEndgame",
     "https://github.com/ryanduguid/australian-accounting",
 ]
