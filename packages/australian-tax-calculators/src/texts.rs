@@ -1005,7 +1005,7 @@ pub const SOURCES: &[(&str, &str)] = &[
     ),
     (
         "invalid_carer_tax_offset",
-        "https://www.ato.gov.au/forms-and-instructions/individual-supplementary-tax-return-2026-instructions/tax-offset-questions-t3-t9-supplementary-tax-return-2026/t5-invalid-and-invalid-carer-2026",
+        "https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return/paper-tax-return-instructions/2026/individual-supplementary-tax-return-2026-instructions/tax-offset-questions-t3-t9-supplementary-tax-return-2026/t5-invalid-and-invalid-carer-2026",
     ),
     (
         "zone_tax_offset",
@@ -1275,11 +1275,11 @@ pub const SOURCES: &[(&str, &str)] = &[
     ("objection_deadline", TAA_1953),
     (
         "lessee_lease",
-        "https://www.aasb.gov.au/admin/file/content105/c9/AASB16_02-16_COMPnov22_01-24.pdf",
+        "https://standards.aasb.gov.au/aasb-16-nov-2022",
     ),
     (
         "lease_remeasurement",
-        "https://www.aasb.gov.au/admin/file/content105/c9/AASB16_02-16_COMPnov22_01-24.pdf",
+        "https://standards.aasb.gov.au/aasb-16-nov-2022",
     ),
     ("cpi_indexation", ITAA_1997),
     ("thin_capitalisation", ITAA_1997),
@@ -1290,7 +1290,7 @@ pub const SOURCES: &[(&str, &str)] = &[
     ),
     (
         "leave_provisions",
-        "https://www.aasb.gov.au/admin/file/content105/c9/AASB119_08-15_COMPdec22_01-23.pdf",
+        "https://standards.aasb.gov.au/aasb-119-dec-2022",
     ),
     (
         "long_service_leave",
@@ -1443,11 +1443,15 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
     ),
     (
         "lessee_lease",
-        &["https://www.aasb.gov.au/admin/file/content105/c9/IFRS16_IE_1-22.pdf"],
+        &[
+            "https://web.archive.org/web/20230404161405/https://aasb.gov.au/admin/file/content105/c9/IFRS16_IE_1-22.pdf",
+        ],
     ),
     (
         "lease_remeasurement",
-        &["https://www.aasb.gov.au/admin/file/content105/c9/IFRS16_IE_1-22.pdf"],
+        &[
+            "https://web.archive.org/web/20230404161405/https://aasb.gov.au/admin/file/content105/c9/IFRS16_IE_1-22.pdf",
+        ],
     ),
     (
         "cpi_indexation",
@@ -2314,7 +2318,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://www.legislation.gov.au/F2018L01001/asmade/2018-07-04/text/original/epub/OEBPS/document_1/document_1.html",
             "https://www.legislation.gov.au/C2004A00818/2026-09-19/2026-09-19/text/original/epub/OEBPS/document_1/document_1.html",
             "https://www.legislation.gov.au/C2004A00818/2026-09-19/2026-09-19/text/original/epub/OEBPS/document_2/document_2.html",
-            "https://www.ppsr.gov.au/fees",
+            "https://www.ppsr.gov.au/about-us/laws-rules-and-regulations/fees-using-ppsr",
         ],
     ),
     (
@@ -2357,7 +2361,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
         "notice_period",
         &[
             "https://www.legislation.gov.au/C2021A00025/asmade/text",
-            "https://www.fairwork.gov.au/ending-employment/notice-and-final-pay/dismissal-how-much-notice",
+            "https://www.fairwork.gov.au/ending-employment/dismissal",
             "https://www.fairwork.gov.au/tools-and-resources/fact-sheets/minimum-workplace-entitlements/notice-of-termination-and-redundancy-pay",
             "https://www.fairwork.gov.au/ending-employment/dismissal/who-doesnt-get-notice",
         ],
@@ -2953,7 +2957,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
     (
         "deferred_tax",
         &[
-            "https://www.aasb.gov.au/admin/file/content105/c9/AASB112_08-15_COMPmar20_07-21.pdf",
+            "https://standards.aasb.gov.au/aasb-112-mar-2020",
             "https://standards.aasb.gov.au/sites/default/files/2024-06/AASB18_06-24_AppendixD_0.pdf",
             "https://standards.aasb.gov.au/ad-aasb-112-12-12-dec-2012",
             "https://www.legislation.gov.au/C2004A03348/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html",
@@ -2979,13 +2983,13 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
     (
         "deferred_revenue",
         &[
-            "https://www.aasb.gov.au/admin/file/content105/c9/AASB15_12-14_COMPdec22_01-23.pdf",
+            "https://standards.aasb.gov.au/aasb-15-dec-2022",
             "https://www.legislation.gov.au/F2023C00187/latest/text",
         ],
     ),
     (
         "consolidation_eliminations",
-        &["https://www.aasb.gov.au/admin/file/content105/c9/AASB3_08-15_COMPdec22_01-23.pdf"],
+        &["https://standards.aasb.gov.au/aasb-3-dec-2022"],
     ),
     (
         "tofa_accruals",
@@ -3011,15 +3015,15 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
     ),
     (
         "impairment_test",
-        &["https://www.aasb.gov.au/admin/file/content105/c9/AASB136_08-15_COMPdec22_01-23.pdf"],
+        &["https://standards.aasb.gov.au/aasb-136-dec-2022"],
     ),
     (
         "leave_provisions",
         &[
             "https://standards.aasb.gov.au/sites/default/files/2026-11/AASB119_08-15_COMPdec22_07-26.pdf",
-            "https://aasb.gov.au/admin/file/content105/c9/AASB2022-9_12-22.pdf",
-            "https://www.aasb.gov.au/admin/file/content105/c9/AASB101_07-15_COMPdec22_01-24.pdf",
-            "https://www.aasb.gov.au/admin/file/content105/c9/AASB101_07-15_ACOMPdec22_01-23.pdf",
+            "https://www.legislation.gov.au/F2023L00015/latest/text",
+            "https://standards.aasb.gov.au/aasb-101-dec-2022-0",
+            "https://standards.aasb.gov.au/aasb-101-dec-2022",
         ],
     ),
     (
@@ -3090,7 +3094,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
         &[
             "https://www.legislation.gov.au/C1936A00027/2007-05-11/2007-05-11/text/original/pdf/1",
             "https://www.legislation.gov.au/F2025L01060/asmade/2025-09-09/text/original/pdf",
-            "https://www.ato.gov.au/forms-and-instructions/individual-supplementary-tax-return-2026-instructions/deduction-questions-d11-d15-supplementary-tax-return-2026/d11-deductible-amount-of-upp-of-a-foreign-pension-or-annuity-2026",
+            "https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return/paper-tax-return-instructions/2026/individual-supplementary-tax-return-2026-instructions/deduction-questions-d11-d15-supplementary-tax-return-2026/d11-deductible-amount-of-upp-of-a-foreign-pension-or-annuity-2026",
         ],
     ),
     (
