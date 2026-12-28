@@ -458,9 +458,23 @@ const ADDED_RATE_SOURCES: [(usize, &str); 5] = [
     ),
 ];
 
+// The 2 LITO records and their shared freshness entry moved together.
+fn update_lito_source(source: &mut Value) {
+    if *source
+        == "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/tax-offsets/low-income-tax-offset"
+    {
+        *source = json!(
+            "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/tax-offsets/tax-offsets-a-m/low-income-tax-offset"
+        );
+    }
+}
+
 pub fn reviewed_rates(value: &mut Value) {
     match value {
         Value::Object(object) => {
+            if let Some(source) = object.get_mut("source_url") {
+                update_lito_source(source);
+            }
             if let Some(ids) = object.get_mut("known_ids").and_then(Value::as_array_mut)
                 && ids.len() == 72
             {
@@ -487,6 +501,7 @@ pub fn rate_records(row: &mut Value) {
     if row["dataset"] == "reviewed_ato_rates" && row["provenance"]["records"] == 72 {
         row["provenance"]["records"] = json!(83);
         if let Some(sources) = row.get_mut("sources").and_then(Value::as_array_mut) {
+            sources.iter_mut().for_each(update_lito_source);
             for (index, url) in ADDED_RATE_SOURCES {
                 if !sources.iter().any(|v| v.as_str() == Some(url)) {
                     sources.insert(index.min(sources.len()), json!(url));
