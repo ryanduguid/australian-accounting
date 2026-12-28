@@ -215,6 +215,119 @@ fn sg_parameters() -> Result<Value, String> {
     ))
 }
 
+fn benchmarks() -> Result<Vec<Value>, String> {
+    use ato_benchmark_compare::{
+        dataset::{self, DataDir},
+        report,
+    };
+    dataset::available_years(&DataDir::Shipped)
+        .iter()
+        .map(|year| {
+            let data = dataset::load(Some(year), &DataDir::Shipped).map_err(|e| e.to_string())?;
+            let source = report::raw_json(&data.source);
+            Ok(row(
+                format!("ato_small_business_benchmarks:{year}"),
+                format!("ATO small business benchmarks for {year}."),
+                &["list_ato_benchmark_industries", "get_ato_benchmarks"],
+                ["ato-benchmark-compare", ato_benchmark_compare::VERSION],
+                [
+                    json!([financial_year(year, "benchmark financial year")?]),
+                    urls([&source["resource_url"], &source["dataset_page"]]),
+                    dates([&source["retrieved"]]),
+                    json!(UNKNOWN),
+                    source,
+                ],
+            ))
+        })
+        .collect()
+}
+
+fn lodgment() -> Value {
+    let record = lodgment_calendar::provenance();
+    let links = record["sources"]
+        .as_object()
+        .into_iter()
+        .flat_map(|m| m.values())
+        .map(|s| &s[0]);
+    row(
+        "lodgment_program".into(),
+        format!(
+            "ATO {} lodgment program due dates and its public holiday table.",
+            record["program_year"].as_str().unwrap_or(UNKNOWN)
+        ),
+        &["get_lodgment_due_dates"],
+        ["lodgment-calendar", lodgment_calendar::VERSION],
+        [
+            json!([{"id":record["program_year"],"basis":"lodgment program year and holiday table",
+                "start":record["covers_from"],"end":record["covers_to"]}]),
+            urls(links),
+            json!(UNKNOWN),
+            iso_or_unknown(&record["source_checked"]),
+            json!({"activity_statement_year":record["activity_year"],
+                "income_tax_return_year":record["return_year"],
+                "holiday_table":record["holiday_provision"]}),
+        ],
+    )
+}
+
+fn reviewed_rates() -> Result<Value, String> {
+    let held = &*super::reviewed_rates::RECORDS;
+    let periods = super::reviewed_rates::covered_years()
+        .iter()
+        .map(|year| financial_year(year, "income year"))
+        .collect::<Result<Vec<_>, _>>()?;
+    let retrieved: Vec<Value> = held
+        .values()
+        .map(|r| json!(r["retrieved_at"].as_str().and_then(|s| s.get(..10))))
+        .collect();
+    Ok(row(
+        "reviewed_ato_rates".into(),
+        "Reviewed ATO rates and thresholds, each with its source page and a verbatim quote.".into(),
+        &["get_reviewed_rate"],
+        ["aus-accounting-mcp", crate::VERSION],
+        [
+            json!(periods),
+            urls(held.values().map(|record| &record["source_url"])),
+            dates(&retrieved),
+            json!(UNKNOWN),
+            json!({"records":held.len()}),
+        ],
+    ))
+}
+
+fn check_digits() -> [Value; 2] {
+    use super::business;
+    [
+        (
+            "ABN",
+            "validate_abn",
+            business::ABN_SOURCE,
+            business::ABN_PROVISION,
+        ),
+        (
+            "ACN",
+            "validate_acn",
+            business::ACN_SOURCE,
+            business::ACN_PROVISION,
+        ),
+    ]
+    .map(|(name, tool, source, provision)| {
+        row(
+            format!("check_digit:{name}"),
+            format!("{name} check digit arithmetic. No registration lookup."),
+            &[tool],
+            ["aus-accounting-mcp", crate::VERSION],
+            [
+                json!(UNKNOWN),
+                json!([source]),
+                json!(UNKNOWN),
+                json!(business::SOURCE_CHECKED),
+                json!({"source_provision":provision}),
+            ],
+        )
+    })
+}
+
 fn worksheets() -> Result<Vec<Value>, String> {
     let catalogue = super::tax::advertised_freshness()?;
     let kinds = catalogue.as_object().ok_or("worksheet catalogue")?;
@@ -269,6 +382,9 @@ fn as_at_status(periods: &Value, day: &str) -> &'static str {
 /// The datasets of the tools this core serves, in the native server's order.
 pub fn served() -> Result<Vec<Value>, String> {
     let mut datasets = vec![div7a()?, gic()?, calendar()?, sg_parameters()?];
+    datasets.extend([lodgment(), reviewed_rates()?]);
+    datasets.extend(check_digits());
+    datasets.extend(benchmarks()?);
     datasets.extend(worksheets()?);
     Ok(datasets)
 }

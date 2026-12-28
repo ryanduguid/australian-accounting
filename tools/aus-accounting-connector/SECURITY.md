@@ -1,12 +1,17 @@
 # Security boundary
 
 This Worker answers tool calls with public tax tables and the inputs in each
-request. It has no secret binding, no storage binding (KV, R2, D1, Durable
-Objects, Cache API or Queues), no outbound `fetch` and no logging: observability
-is off in `wrangler.toml` and the code writes nothing to the console. A request
-body is held in memory only for the request that carries it. The harness checks
-that the Worker makes no outbound request and that workerd's output never holds
-a request body.
+request. It keeps the body in memory only for that request. It makes no
+outbound fetch. Observability is off and the code writes nothing to the
+console. The local harness checks both the network and the logs.
+
+The 0.5.0 production configuration sends [anonymous counts](README.md#anonymous-usage-counts)
+to Workers Analytics Engine. For tool calls it sends the catalogue name,
+outcome, elapsed time and reply size. For 429 responses it sends only
+the refusal and address group. It never records arguments, results,
+request identifiers, addresses, user agents or other caller details.
+The private recorder runs inside the same Worker. The test deployment
+has no analytics binding.
 
 There is no sign-in and no session. Anyone who can reach the route can call the
 [hosted tools](README.md). The following limits apply to each request.
@@ -22,7 +27,10 @@ There is no sign-in and no session. Anyone who can reach the route can call the
 - Browser requests are accepted only from the listed origins. A request without
   `Origin` is accepted, as MCP clients outside a browser send none.
 
-Before any deployment, confirm the account and plan, check that the route
+Before deploying to staging or production, verify the usage notice on the
+[live privacy page](https://duguid.com.au/privacy/) and recheck the
+[published outbound ranges](https://platform.claude.com/docs/en/api/ip-addresses).
+If the notice is missing, stop. Confirm the account and plan, check that the route
 fails closed and keep preview URLs and `workers.dev` off. Then run
 [`live-check.mjs`](live-check.mjs) against the deployed endpoint.
 

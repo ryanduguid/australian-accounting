@@ -56,19 +56,19 @@ test('workerd runs both cron requests against the local connector in consecutive
 
 test('the live check passes against the built Worker', async () => {
   assert.match(endpoint(), /^http:\/\/(127\.0\.0\.1|localhost):\d+\/mcp$/);
-  const result = await check(endpoint(), 'aus-accounting-connector/v0.4.3');
-  assert.equal(result.cases, 33);
-  assert.match(result.release, /^aus-accounting-connector\/v0\.4\.3; /);
+  const result = await check(endpoint(), 'aus-accounting-connector/v0.5.0');
+  assert.equal(result.cases, 53);
+  assert.match(result.release, /^aus-accounting-connector\/v0\.5\.0; /);
 });
 
 test('the live check fails on another release name', async () => {
-  await assert.rejects(check(endpoint(), 'aus-accounting-connector/v0.5.0'), /release is/);
+  await assert.rejects(check(endpoint(), 'aus-accounting-connector/v0.4.3'), /release is/);
 });
 
 test('the live check fails when one result differs', async () => {
   let calls = 0;
   const tampered = async (url, init) => {
-    const response = await fetch(url, init);
+    const response = await probe(url, init);
     calls += 1;
     if (calls !== 10) return response;
     // A byte changed, not a value: the check compares bytes.
@@ -81,7 +81,7 @@ test('the live check fails when one result differs', async () => {
 test('the live check names another release that answers part-way through', async () => {
   let calls = 0;
   const mixed = async (url, init) => {
-    const response = await fetch(url, init);
+    const response = await probe(url, init);
     calls += 1;
     if (calls !== 10) return response;
     const headers = new Headers(response.headers);

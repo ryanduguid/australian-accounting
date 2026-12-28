@@ -12,6 +12,7 @@ pub(super) fn rows(kind: &Value) -> Option<&'static str> {
         "hire_purchase_schedule" | "chattel_mortgage_schedule" | "lessee_lease" => Some("schedule"),
         "lease_remeasurement" => Some("revised_schedule"),
         "loan_transactions" => Some("statement_rows"),
+        "tofa_accruals" => Some("intervals"),
         _ => None,
     }
 }
@@ -19,7 +20,7 @@ pub(super) fn rows(kind: &Value) -> Option<&'static str> {
 pub(super) fn describe(entry: &mut Value) {
     let fields = &mut entry["inputSchema"]["properties"];
     fields["response_detail"] = json!({"type":"string","enum":["summary","full"],
-        "description":"Only for hire_purchase_schedule, chattel_mortgage_schedule, loan_transactions, lessee_lease and lease_remeasurement. Full adds up to 12 rows to the summary."});
+        "description":"Only for hire_purchase_schedule, chattel_mortgage_schedule, loan_transactions, lessee_lease, lease_remeasurement and tofa_accruals. Full adds up to 12 rows to the summary."});
     fields["offset"] = json!({"type":"integer","minimum":0,
         "description":"First row of a full page, starting at 0. Use next_offset to continue."});
     let output = &mut entry["outputSchema"]["properties"];
