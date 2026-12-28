@@ -7167,7 +7167,7 @@ read.
   Act's Schedule 1 Part 10 applies the casual reference in s 117 to periods
   of employment starting before, on or after that day.
 - The Fair Work Ombudsman's 'Dismissal'
-  (https://www.fairwork.gov.au/ending-employment/notice-and-final-pay/dismissal-how-much-notice),
+  (https://www.fairwork.gov.au/ending-employment/dismissal),
   'Notice of termination and redundancy pay' fact sheet and 'Who doesn't get
   notice'.
 
@@ -7579,7 +7579,8 @@ site's engine and this command, and they agree on every date and provision.
 Added on 26 November 2026, when the sources were read: AASB 16 compilation
 no. 8 (31 December 2023; F2024C00049, the latest on the Federal Register)
 paras 5, 23 to 27, 29 to 32, 36 to 39 and Appendix A, and the IFRS 16
-Illustrative Examples on the AASB's site. The command mirrors the site's
+Illustrative Examples on the AASB's site (since closed, so the result links an
+archived copy). The command mirrors the site's
 `assets/lease.mjs` and the present value of `assets/finance-schedule.mjs`
 (main at d876df72), except that a residual value guarantee above the
 payments' present value is measured: paras 26 and 27(c) set no such limit,
