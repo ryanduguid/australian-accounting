@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased
+
+- A loss carry back claim requires `net_exempt_income` for the claim year and
+  the unused amount for each earlier year, even when nil. Treating a missing
+  amount as nil could overstate the loss or refundable offset.
+
 ## 1.0.3 (unreleased)
 
 This is the final PyPI release. `pip install the-exchequer-tally==1.0.3` installs

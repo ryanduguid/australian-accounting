@@ -70,10 +70,11 @@ fn company_tax_and_carry_back_input_validation_errors() {
         "no_transferred_losses": true, "no_excess_franking_offset_losses": true,
         "no_integrity_scheme": true
     });
+    v["net_exempt_income"] = json!("0");
     v["loss_carry_back"] = json!({
         "franking_account_balance": "100000", "conditions": cond,
         "carry_backs": [{"loss_year": 2020, "earlier_year": 2019, "amount": "1000"}],
-        "earlier_years": [{"year": 2019, "income_tax_liability": "10000", "liability_previously_used": "0"}]
+        "earlier_years": [{"year": 2019, "income_tax_liability": "10000", "net_exempt_income": "0", "liability_previously_used": "0"}]
     });
     assert!(
         api::evaluate("company-tax-statement", &v)
@@ -94,7 +95,7 @@ fn carry_back_duplicate_and_missing_year_errors() {
         json!({
             "financial_year": 2021, "aggregated_turnover": "60000000",
             "assessable_income": "100000", "passive_income": "0", "deductions": "1000000",
-            "loss_carry_back": lcb
+            "net_exempt_income": "0", "loss_carry_back": lcb
         })
     };
     let dup_loss = base(json!({
@@ -121,8 +122,8 @@ fn carry_back_duplicate_and_missing_year_errors() {
         "franking_account_balance": "100000", "conditions": cond,
         "carry_backs": [{"loss_year": 2021, "earlier_year": 2019, "amount": "100"}],
         "earlier_years": [
-            {"year": 2019, "income_tax_liability": "1000", "liability_previously_used": "0"},
-            {"year": 2019, "income_tax_liability": "1000", "liability_previously_used": "0"}
+            {"year": 2019, "income_tax_liability": "1000", "net_exempt_income": "0", "liability_previously_used": "0"},
+            {"year": 2019, "income_tax_liability": "1000", "net_exempt_income": "0", "liability_previously_used": "0"}
         ]
     }));
     assert_eq!(
