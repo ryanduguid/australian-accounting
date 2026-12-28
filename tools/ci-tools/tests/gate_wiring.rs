@@ -304,19 +304,30 @@ fn each_ci_tools_build_installs_the_pinned_toolchain_first() {
     // Left to rustup's implicit install, a runner that stopped installing
     // implicitly would fail every selection and gate at once.
     let build = "      - name: Build ci-tools\n";
-    let install = format!(
-        "      - name: Install the pinned toolchain\n        working-directory: tools/ci-tools\n        run: rustup toolchain install\n{build}"
+    let cache = concat!(
+        "      - name: Install the pinned toolchain\n",
+        "        working-directory: tools/ci-tools\n",
+        "        run: rustup toolchain install\n",
+        "      - name: Restore the ci-tools build cache\n",
+        "        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3\n",
+        "        with:\n",
+        "          workspaces: tools/ci-tools\n",
+        "          shared-key: ci-tools\n",
     );
+    let save =
+        format!("{cache}          save-if: ${{{{ github.ref == 'refs/heads/main' }}}}\n{build}");
+    let ro = format!("{cache}          save-if: false\n{build}");
     let mut builds = 0;
+    let mut savers = 0;
     for (name, text) in every_workflow() {
-        assert_eq!(
-            text.matches(&install).count(),
-            text.matches(build).count(),
-            "{name}"
-        );
+        let save_count = text.matches(&save).count();
+        let ro_count = text.matches(&ro).count();
+        assert_eq!(save_count + ro_count, text.matches(build).count(), "{name}");
+        savers += save_count;
         builds += text.matches(build).count();
     }
     assert_eq!(builds, 16);
+    assert_eq!(savers, 1);
 }
 
 #[test]

@@ -499,21 +499,17 @@ fn argvs(bin: &Path, name: &str, command: &str) -> (Vec<PathBuf>, Vec<PathBuf>) 
     (standalone, umbrella)
 }
 
-fn check((name, package, command): (&str, &str, &str), bin: &Path, cap: usize) -> Report {
-    let (standalone, umbrella) = argvs(bin, name, command);
-    let rows = corpus(package);
-    let cases = cases(&rows, &standalone, cap);
-    let files = sample(
-        rows.iter()
-            .filter(|row| row.get("steps").is_some())
-            .collect(),
-        cap,
-    );
+fn compare_cases(
+    name: &str,
+    standalone: &[PathBuf],
+    umbrella: &[PathBuf],
+    cases: &[Case],
+) -> Vec<String> {
     let mut failures = Vec::new();
     let (a, b) = (Scratch::new(), Scratch::new());
-    for case in &cases {
-        let left = run(&standalone, &case.args, &case.stdin, &a, &case.env);
-        let right = run(&umbrella, &case.args, &case.stdin, &b, &case.env);
+    for case in cases {
+        let left = run(standalone, &case.args, &case.stdin, &a, &case.env);
+        let right = run(umbrella, &case.args, &case.stdin, &b, &case.env);
         if left != right {
             failures.push(format!(
                 "{name} {:?} ({}):\n  own: {}\n  au-accounting: {}",
@@ -524,6 +520,33 @@ fn check((name, package, command): (&str, &str, &str), bin: &Path, cap: usize) -
             ));
         }
     }
+    failures
+}
+
+fn check((name, package, command): (&str, &str, &str), bin: &Path, cap: usize) -> Report {
+    let (standalone, umbrella) = argvs(bin, name, command);
+    let rows = corpus(package);
+    let cases = cases(&rows, &standalone, cap);
+    let files = sample(
+        rows.iter()
+            .filter(|row| row.get("steps").is_some())
+            .collect(),
+        cap,
+    );
+    // Engines already run in parallel. Only tax exceeds 4,000 command cases in CI.
+    // Give a large set up to 4 independent scratch pairs and report in input order.
+    let batch = cases.len().div_ceil(4).max(4_000);
+    let compare = |chunk: &[Case]| compare_cases(name, &standalone, &umbrella, chunk);
+    let mut failures: Vec<_> = std::thread::scope(|scope| {
+        let workers: Vec<_> = cases
+            .chunks(batch)
+            .map(|chunk| scope.spawn(move || compare(chunk)))
+            .collect();
+        workers
+            .into_iter()
+            .flat_map(|worker| worker.join().unwrap())
+            .collect()
+    });
     for row in &files {
         if file_run(&standalone, row) != file_run(&umbrella, row) {
             failures.push(format!(

@@ -36,10 +36,10 @@ pub fn year(v: &Value) -> Result<i64> {
     Ok(fy)
 }
 
-/// A non-negative amount in dollars and cents below 1E+15; omitted or null is nil.
+/// A required non-negative amount in dollars and cents below 1E+15.
 pub fn money(v: &Value, key: &str) -> Result<Decimal> {
     if is_absent(v, key) {
-        return Ok(d("0"));
+        return Err(format!("{key} is required, even when nil"));
     }
     let x = decimal(v, key)?;
     let bad = !x.is_finite()
@@ -52,6 +52,27 @@ pub fn money(v: &Value, key: &str) -> Result<Decimal> {
         ));
     }
     Ok(x)
+}
+
+/// An optional non-negative amount; when omitted or null it defaults to nil
+/// and records `key` so the caller emits a caveat.
+pub fn optional_money(v: &Value, key: &str, nil_defaults: &mut Vec<String>) -> Result<Decimal> {
+    if is_absent(v, key) {
+        nil_defaults.push(key.to_string());
+        return Ok(d("0"));
+    }
+    money(v, key)
+}
+
+pub fn nil_caveats(nil_defaults: &[String]) -> Vec<String> {
+    if nil_defaults.is_empty() {
+        return Vec::new();
+    }
+    vec![format!(
+        "A nil default cannot be told apart from a figure that was never supplied. \
+         Confirm each defaulted field is nil: {}",
+        nil_defaults.join(", ")
+    )]
 }
 
 /// A percentage from 0 to 100 inclusive.

@@ -182,6 +182,21 @@ const PENSION_ARGS: &[(&str, Kind)] = &[
     ("scope_confirmed", Raw),
 ];
 
+/// The inputs of `cgt-parcels` and `cgt-crypto`.
+#[cfg(feature = "full")]
+const CGT_PARCELS_ARGS: &[(&str, Kind)] = &[
+    ("entity", Raw),
+    ("identification", Raw),
+    ("parcels", Json),
+    ("disposals", Json),
+    ("other_discount_capital_gains", Dec),
+    ("other_capital_gains", Dec),
+    ("other_capital_losses", Dec),
+    ("prior_net_capital_losses", Dec),
+    ("year", Raw),
+    ("scope_confirmed", Raw),
+];
+
 #[cfg(feature = "full")]
 const COMMAND_ARGS: &[(&str, &[(&str, Kind)])] = &[
     (
@@ -316,36 +331,8 @@ const COMMAND_ARGS: &[(&str, &[(&str, Kind)])] = &[
         "business-capital-expenditure",
         &[("items", Json), ("year", Raw), ("scope_confirmed", Raw)],
     ),
-    (
-        "cgt-parcels",
-        &[
-            ("entity", Raw),
-            ("identification", Raw),
-            ("parcels", Json),
-            ("disposals", Json),
-            ("other_discount_capital_gains", Dec),
-            ("other_capital_gains", Dec),
-            ("other_capital_losses", Dec),
-            ("prior_net_capital_losses", Dec),
-            ("year", Raw),
-            ("scope_confirmed", Raw),
-        ],
-    ),
-    (
-        "cgt-crypto",
-        &[
-            ("entity", Raw),
-            ("identification", Raw),
-            ("parcels", Json),
-            ("disposals", Json),
-            ("other_discount_capital_gains", Dec),
-            ("other_capital_gains", Dec),
-            ("other_capital_losses", Dec),
-            ("prior_net_capital_losses", Dec),
-            ("year", Raw),
-            ("scope_confirmed", Raw),
-        ],
-    ),
+    ("cgt-parcels", CGT_PARCELS_ARGS),
+    ("cgt-crypto", CGT_PARCELS_ARGS),
     (
         "cgt-rollover",
         &[
@@ -2365,17 +2352,24 @@ const DERIVED: [&str; 114] = [
     "carer-payment",
 ];
 
+/// Refuse a field `command` does not take, `known` being those it does.
+#[cfg(feature = "full")]
+fn only(command: &str, v: &Value, known: &[&str]) -> Result<()> {
+    let mut keys = v.as_object().into_iter().flat_map(|o| o.keys());
+    match keys.find(|k| !known.contains(&k.as_str())) {
+        Some(key) => refusal(
+            "input.field_unknown",
+            format!("{key} is not an input of {command}"),
+        ),
+        None => Ok(()),
+    }
+}
+
 /// `derive`: `{"command", "input"}` gives the command's result with the step
 /// behind each amount. A refused input gives the command's own refusal.
 #[cfg(feature = "full")]
 fn derive(v: &Value) -> Result<Value> {
-    let mut keys = v.as_object().into_iter().flat_map(|o| o.keys());
-    if let Some(key) = keys.find(|k| !matches!(k.as_str(), "command" | "input")) {
-        return refusal(
-            "input.field_unknown",
-            format!("{key} is not an input of derive"),
-        );
-    }
+    only("derive", v, &["command", "input"])?;
     let Some(command) = v.get("command") else {
         return refusal("input.missing_field", "command is required");
     };
@@ -2765,7 +2759,10 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
     }
     int_limit(v)?;
     match command {
-        "worksheet-catalogue" => return Ok(engine::worksheet_catalogue()),
+        "worksheet-catalogue" => {
+            only(command, v, &[])?;
+            return Ok(engine::worksheet_catalogue());
+        }
         "derive" => return derive(v),
         "personal-tax-estimate" => return crate::estimate::compose(v),
         "contribution-caps" if CARRY_FORWARD_INPUTS.iter().any(|k| v.get(k).is_some()) => {
@@ -2775,6 +2772,7 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
         "charity-check" => return crate::charity::check(v),
         "fbt-return" => return crate::fbt_return::compose(v),
         "periods" => {
+            only(command, v, &["kind"])?;
             let kind = match v.get("kind") {
                 None => return refusal("input.missing_field", "kind is required"),
                 Some(Value::String(kind)) => kind.as_str(),
@@ -3659,8 +3657,8 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
             let given = benefit_inputs(v, params)?;
             engine::fbt_tax_exempt_body_entertainment(&a[0], &given, &a[1], &a[2])
         }
-        "aml-cdd-review" => {
-            // The question's own inputs, by name: strings, booleans, integers and chain arrays.
+        "aml-cdd-review" | "ppsr-timing" => {
+            // The question's own inputs, by name: arrays stay JSON, other values pass through `arg`.
             let named: Vec<(String, Arg)> = v
                 .as_object()
                 .into_iter()
@@ -3674,24 +3672,11 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
                     (key.clone(), given)
                 })
                 .collect();
-            engine::aml_cdd_review(&a[0], &a[1], &a[2], &named)
-        }
-        "ppsr-timing" => {
-            // The question's own inputs, by name: times stay text, day lists JSON.
-            let named: Vec<(String, Arg)> = v
-                .as_object()
-                .into_iter()
-                .flatten()
-                .filter(|(key, _)| !params.iter().any(|(p, _)| p == key))
-                .map(|(key, value)| {
-                    let given = match value {
-                        Value::Array(_) => Arg::Json(value.clone()),
-                        other => arg(other),
-                    };
-                    (key.clone(), given)
-                })
-                .collect();
-            engine::ppsr_timing(&a[0], &a[1], &a[2], &named)
+            if command == "aml-cdd-review" {
+                engine::aml_cdd_review(&a[0], &a[1], &a[2], &named)
+            } else {
+                engine::ppsr_timing(&a[0], &a[1], &a[2], &named)
+            }
         }
         "fbt-minor-benefit-check" => {
             // Optional: the facts each category's exclusion needs.

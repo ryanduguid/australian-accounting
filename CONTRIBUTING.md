@@ -131,7 +131,7 @@ commands:
 
 | Component | Directory | Checks |
 |---|---|---|
-| Aus Accounting MCP | `apps/aus-accounting-mcp/` | `uv run --locked --extra dev pytest -q --cov=. --cov-branch --cov-report=term-missing`; `bash ../../.github/ci/audit_locks.sh .`; `uv run --locked --extra dev ruff check aus_accounting_mcp tests`; `uv run --locked --extra dev pyright aus_accounting_mcp` |
+| Aus Accounting MCP | `apps/aus-accounting-mcp/` | `uv run --locked --extra dev pytest -q --numprocesses=auto --dist=worksteal --cov=. --cov-branch --cov-report=term-missing`; `bash ../../.github/ci/audit_locks.sh .`; `uv run --locked --extra dev ruff check aus_accounting_mcp tests`; `uv run --locked --extra dev pyright aus_accounting_mcp` |
 | LodgeiT calculator adapter (Rust) | `apps/lodgeit-calculator-adapter/` | `cargo fmt --check`; `cargo clippy --locked --all-targets -- -D warnings`; `cargo test --locked`. Its gates run from `.github/workflows/ci-lodgeit-adapter.yml`, not `ci.yml`. |
 | AU tax rates data (Rust) | `packages/au-tax-rates-data/` | `cargo fmt --check`; `cargo clippy --locked --all-targets -- -D warnings`; `cargo test --locked`; `cargo run --locked --release -- validate`. These run in the `au-tax-rates-data` job of `.github/workflows/ci.yml` on Ubuntu and Windows, and on macOS too except on a pull request. The dataset is never released on its own. |
 | Repository boundaries | `.` | `python -m unittest -v tests/test_boundaries.py tests/test_shared_blocks.py` |
@@ -207,7 +207,7 @@ data to those files and applies the 100% changed-line branch-coverage gate. The
 release callers require that test job; no second pytest run is needed.
 
 - `ci-package.yml` gives every engine the same gates from the engine's own directory,
-  the same definition `ryanduguid/accounting-review-pipeline` uses for its components: a
+  the same definition `ryanduguid/MonthEndgame` uses for its components: a
   check that the engine's own `uv.lock` resolves on its own, `ruff`, `pyright`, `pytest` with
   branch coverage on Python 3.14 and 3.15 (the floor and ceiling of the declared
   `requires-python`), an OSV-Scanner dependency audit, and a build of the distribution
@@ -289,7 +289,7 @@ numbers: a hexadecimal token of 16 or more characters, a `0x` literal, a float's
 exponent or a percentage. Use a value whose check digit fails, or list a documented
 test value for its file, with its reason, in
 `tools/fixture-screen/tests/synthetic-identifiers.txt`. It uses evatt's detectors
-from `ryanduguid/accounting-review-pipeline`, pinned to one commit.
+from `ryanduguid/MonthEndgame`, pinned to one commit.
 
 `secrets.yml` runs the shared secrets scan from `ryanduguid/release-policy`
 (betterleaks) with `.gitleaks.toml`, and the `au-bank-account` rule it extends
@@ -310,7 +310,7 @@ entry must reach `main` in its own pull request first.
 `joined-fixtures.yml` checks the close-to-forecast, quarter and WIP-to-cash examples
 on pull requests, pushes to `main`, weekly and manual runs, on Linux and Windows.
 It uses this repository's proposed
-checkout with full commit pins for Accounting Review Pipeline and OzFPA.
+checkout with full commit pins for MonthEndgame and OzFPA.
 Update companion pins deliberately when adopting compatible changes.
 
 `readme-quick-start.yml` follows the root README's "Try one contribution" in an empty
@@ -340,7 +340,7 @@ and publishes nothing. Both
 checkers name the reviewed release-policy commit and refuse a README pinned to
 another, so a new installer pin changes both documents and both checkers.
 
-The existing [joined example driver](https://github.com/ryanduguid/accounting-review-pipeline/blob/3dcb5304f4c67c01de98b34638999b5f274d1810/packages/monthly-close-control-plane/docs/utility-workflows.md)
+The existing [joined example driver](https://github.com/ryanduguid/MonthEndgame/blob/3dcb5304f4c67c01de98b34638999b5f274d1810/packages/monthly-close-control-plane/docs/utility-workflows.md)
 checks both fabricated thirteen-week cash scenarios and retains REVIEW findings.
 Processes and fresh environments stay separate; workspace locks remain authoritative.
 Separate operating-system artefacts retain fabricated results, failure diagnostics,
@@ -387,6 +387,11 @@ builds, attests and publishes the GitHub release. For 1.0.0 only, the MCP applic
 publishes its attested executables to PyPI as wheels, under its own
 `pypi-aus-accounting-mcp` environment and trusted publisher. The MCP application
 additionally publishes to the MCP Registry through `publish-mcp.yml`.
+
+Release `australian-tax-calculators` at most once a week. Release sooner only when an
+answer is wrong or a period's figures are about to run out. Collect other changes on
+`main`. Each release is followed once by its install test, the Homebrew formula and the
+pins in Australian Accounting Skills.
 
 | Component | Tag | Workflow | Version source | PyPI environment |
 |---|---|---|---|---|

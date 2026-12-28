@@ -49,11 +49,12 @@ fn conditions(keys: &[&str]) -> Value {
 fn company_a(fy: i64, first: i64, balance: &str) -> Value {
     let keys: &[&str] = if fy == 2027 { &PERMANENT } else { &TEMPORARY };
     let mut v = company(fy, "60000000", "100000", "1000000");
+    v["net_exempt_income"] = json!("0");
     v["loss_carry_back"] = json!({"franking_account_balance": balance, "conditions": conditions(keys),
         "carry_backs": [{"loss_year": fy, "earlier_year": first, "amount": "405000"},
                         {"loss_year": fy, "earlier_year": first + 1, "amount": "495000"}],
         "earlier_years": [{"year": first, "income_tax_liability": "120000", "net_exempt_income": "5000", "liability_previously_used": "0"},
-                          {"year": first + 1, "income_tax_liability": "210000", "liability_previously_used": "0"}]});
+                          {"year": first + 1, "income_tax_liability": "210000", "net_exempt_income": "0", "liability_previously_used": "0"}]});
     v
 }
 
@@ -102,10 +103,11 @@ fn loss_year(year: i64, tax_loss: &str, turnover: &str) -> Value {
 #[test]
 fn ato_ghi_example() {
     let mut v = company(2021, "60000000", "200000", "100000");
+    v["net_exempt_income"] = json!("0");
     v["loss_carry_back"] = json!({"franking_account_balance": "25000", "conditions": conditions(&TEMPORARY),
         "loss_years": [loss_year(2020, "100000", "60000000")],
         "carry_backs": [{"loss_year": 2020, "earlier_year": 2019, "amount": "100000"}],
-        "earlier_years": [{"year": 2019, "income_tax_liability": "40000", "liability_previously_used": "0"}]});
+        "earlier_years": [{"year": 2019, "income_tax_liability": "40000", "net_exempt_income": "0", "liability_previously_used": "0"}]});
     let r = ok(&v);
     assert_eq!(
         r["loss_carry_back"]["components"][0]["losses"][0]["step_3"],
@@ -123,6 +125,7 @@ fn ato_ghi_example() {
 #[test]
 fn ato_mno_exempt_income_example() {
     let mut v = company(2021, "60000000", "50000", "100000");
+    v["net_exempt_income"] = json!("0");
     v["loss_carry_back"] = json!({"franking_account_balance": "1000000", "conditions": conditions(&TEMPORARY),
         "loss_years": [loss_year(2020, "100000", "60000000")],
         "carry_backs": [{"loss_year": 2021, "earlier_year": 2019, "amount": "50000"},
@@ -271,10 +274,11 @@ fn gross_tax_rounds_half_up_to_the_cent() {
 #[test]
 fn loss_year_2019_20_rate_is_27_5_percent() {
     let mut v = company(2021, "1000000", "200000", "0");
+    v["net_exempt_income"] = json!("0");
     v["loss_carry_back"] = json!({"franking_account_balance": "100000", "conditions": conditions(&TEMPORARY),
         "loss_years": [loss_year(2020, "10000", "1000000")],
         "carry_backs": [{"loss_year": 2020, "earlier_year": 2019, "amount": "10000"}],
-        "earlier_years": [{"year": 2019, "income_tax_liability": "100000", "liability_previously_used": "0"}]});
+        "earlier_years": [{"year": 2019, "income_tax_liability": "100000", "net_exempt_income": "0", "liability_previously_used": "0"}]});
     let step = ok(&v)["loss_carry_back"]["components"][0]["losses"][0].clone();
     assert_eq!(
         (&step["loss_year_rate"], &step["step_3"]),
@@ -527,4 +531,160 @@ fn franking_offsets_allow_a_nil_choice() {
         "10000.00"
     );
     assert_eq!(r["calculation_statement"]["T2"], "14900.00");
+}
+
+#[test]
+fn required_amounts_refuse_omitted_and_null() {
+    let mut v = company(2026, "1000000", "10000", "0");
+    v.as_object_mut().expect("object").remove("deductions");
+    assert!(run(&v).unwrap_err().contains("is required, even when nil"));
+    v["deductions"] = Value::Null;
+    assert!(run(&v).unwrap_err().contains("is required, even when nil"));
+
+    let mut loss_missing = company(2026, "1000000", "10000", "0");
+    loss_missing["prior_year_losses"] = json!([{"loss_year": 2024, "test": "same_business"}]);
+    assert!(
+        run(&loss_missing)
+            .unwrap_err()
+            .contains("is required, even when nil")
+    );
+    loss_missing["prior_year_losses"][0]["amount"] = Value::Null;
+    assert!(
+        run(&loss_missing)
+            .unwrap_err()
+            .contains("is required, even when nil")
+    );
+
+    let mut lcb_missing = company(2021, "60000000", "200000", "100000");
+    lcb_missing["loss_carry_back"] = json!({
+        "franking_account_balance": "25000",
+        "conditions": conditions(&TEMPORARY),
+        "loss_years": [{"year": 2020, "aggregated_turnover": "60000000", "assessable_income": "50000", "passive_income": "0"}],
+        "carry_backs": [{"loss_year": 2020, "earlier_year": 2019, "amount": "100000"}],
+        "earlier_years": [{"year": 2019, "income_tax_liability": "40000", "net_exempt_income": "0", "liability_previously_used": "0"}]
+    });
+    assert!(
+        run(&lcb_missing)
+            .unwrap_err()
+            .contains("is required, even when nil")
+    );
+    lcb_missing["loss_carry_back"]["loss_years"][0]["tax_loss"] = json!("100000");
+    lcb_missing["loss_carry_back"]["carry_backs"][0]["amount"] = Value::Null;
+    assert!(
+        run(&lcb_missing)
+            .unwrap_err()
+            .contains("is required, even when nil")
+    );
+}
+
+#[test]
+fn optional_amounts_caveat_defaults_and_clear_on_explicit_nil() {
+    let mut optional_omitted = company(2021, "60000000", "100000", "1000000");
+    optional_omitted["net_exempt_income"] = Value::Null;
+    let r = ok(&optional_omitted);
+    let caveat = r["caveats"][0].as_str().expect("nil caveat");
+    assert!(caveat.contains("net_exempt_income"), "{caveat}");
+    assert_eq!(
+        caveat
+            .matches("non_refundable_non_carry_forward_offsets")
+            .count(),
+        1,
+        "{caveat}"
+    );
+
+    let mut explicit = company(2026, "1000000", "10000.00", "0.00");
+    for key in [
+        "net_exempt_income",
+        C,
+        "franking_tax_offsets",
+        D,
+        E,
+        F,
+        "section_102aam_interest",
+        "eligible_credits",
+        "payg_instalments",
+    ] {
+        explicit[key] = json!("0.00");
+    }
+    assert_eq!(ok(&explicit)["caveats"], json!([]));
+}
+
+#[test]
+fn carry_back_requires_carry_backs_array() {
+    let mut omitted = company_a(2021, 2019, "280000");
+    omitted["loss_carry_back"]
+        .as_object_mut()
+        .expect("object")
+        .remove("carry_backs");
+    assert!(
+        run(&omitted)
+            .unwrap_err()
+            .contains("loss_carry_back.carry_backs is required")
+    );
+    let mut nulled = company_a(2021, 2019, "280000");
+    nulled["loss_carry_back"]["carry_backs"] = Value::Null;
+    assert!(
+        run(&nulled)
+            .unwrap_err()
+            .contains("loss_carry_back.carry_backs is required")
+    );
+    let mut wrong_type = company_a(2021, 2019, "280000");
+    wrong_type["loss_carry_back"]["carry_backs"] = json!("none");
+    assert_eq!(
+        run(&wrong_type).unwrap_err(),
+        "carry_backs must be an array"
+    );
+    let mut empty = company_a(2021, 2019, "280000");
+    empty["loss_carry_back"]["carry_backs"] = json!([]);
+    assert_eq!(ok(&empty)["loss_carry_back"]["offset"], "0.00");
+    let without_lcb = company(2026, "1000000", "10000", "0");
+    assert_eq!(ok(&without_lcb)["loss_carry_back"], Value::Null);
+}
+
+#[test]
+fn a_carry_back_needs_the_claim_years_net_exempt_income() {
+    for (fy, first) in [(2021, 2019), (2027, 2025)] {
+        let mut v = company_a(fy, first, "280000");
+        let why = "net_exempt_income is required, even when nil";
+        v.as_object_mut().unwrap().remove("net_exempt_income");
+        refused(&v, why);
+        v["net_exempt_income"] = Value::Null;
+        refused(&v, why);
+
+        // Section 36-10 reduces the available loss before the earlier year's
+        // separate $5,000 reduction under s 160-10(2) step 2.
+        v["net_exempt_income"] = json!("50000");
+        refused(&v, "exceeds its tax loss of 850000.00");
+        v["loss_carry_back"]["carry_backs"][1]["amount"] = json!("445000");
+        // Keep the liability cap above both outcomes so it cannot mask the reduction.
+        v["loss_carry_back"]["earlier_years"][0]["income_tax_liability"] = json!("130000");
+        let result = ok(&v);
+        assert_eq!(
+            result["loss_carry_back"]["components"][0]["component"],
+            "120000.00"
+        );
+        assert_eq!(result["loss_carry_back"]["offset"], "253500.00");
+        v["loss_carry_back"]["earlier_years"][0]["net_exempt_income"] = json!("0");
+        assert_eq!(ok(&v)["loss_carry_back"]["offset"], "255000.00");
+    }
+}
+
+#[test]
+fn an_earlier_years_amounts_are_stated_even_when_nil() {
+    // Net exempt income left out could overstate the offset (s 160-10(2) step 2).
+    for key in [
+        "income_tax_liability",
+        "liability_previously_used",
+        "net_exempt_income",
+    ] {
+        let why = format!("earlier_years.{key} is required, even when nil");
+        let mut v = company_a(2021, 2019, "280000");
+        v["loss_carry_back"]["earlier_years"][0][key] = Value::Null;
+        refused(&v, &why);
+        v["loss_carry_back"]["earlier_years"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove(key);
+        refused(&v, &why);
+    }
 }

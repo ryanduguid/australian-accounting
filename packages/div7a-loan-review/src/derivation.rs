@@ -12,7 +12,6 @@
 
 use serde_json::{Value, json};
 
-use crate::Failure;
 use crate::api;
 use crate::decimal::{Calc, Decimal};
 use crate::money::{ROUNDING, cents_str};
@@ -215,14 +214,6 @@ fn steps(facts: &MyrFacts, result: &MyrResult) -> Calc<Vec<Value>> {
     ])
 }
 
-fn failure(f: Failure) -> String {
-    f.to_string()
-}
-
-pub(crate) fn signal(s: crate::decimal::Signal) -> String {
-    format!("decimal.{}", s.name())
-}
-
 /// The derivation of one minimum yearly repayment. `input` is the
 /// `minimum-yearly-repayment` command's input without a rate table or override.
 pub fn derive(input: &Value) -> Result<Value, String> {
@@ -238,15 +229,15 @@ pub fn derive(input: &Value) -> Result<Value, String> {
         }
     }
     let (facts, term) = (api::myr_facts(input)?, api::myr_loan_term(input)?);
-    let result = repayment_within(&facts, None, term.as_ref(), None, None).map_err(failure)?;
+    let result = repayment_within(&facts, None, term.as_ref(), None, None).map_err(api::failure)?;
     Ok(json!({
         "format": FORMAT,
         "engine": "div7a-loan-review",
         "engine_version": crate::VERSION,
         "calculation": CALCULATION,
         "input": input,
-        "steps": steps(&facts, &result).map_err(signal)?,
-        "result": result.to_json().map_err(signal)?,
+        "steps": steps(&facts, &result).map_err(api::signal)?,
+        "result": result.to_json().map_err(api::signal)?,
     }))
 }
 
@@ -431,15 +422,19 @@ mod tests {
 
     #[test]
     fn the_formula_shows_the_principal_it_used() {
-        // 0.0151 at 8.77% over 5 years is 0.00386, so 0.00; the cents display
-        // 0.02 would give 0.01.
         let mut input = met();
         input["facts"]["amalgamated_loan_unpaid_at_end_of_previous_year"] = json!("0.0151");
         input["facts"]["payments_applied_during_the_year"] = json!("0");
+        assert!(
+            derive(&input)
+                .unwrap_err()
+                .contains("cannot have more than 2 decimal places")
+        );
+        input["facts"]["amalgamated_loan_unpaid_at_end_of_previous_year"] = json!("0.02");
         let d = derive(&input).unwrap();
         let working = d["steps"][6]["working"].as_str().unwrap();
-        assert!(working.contains("= (0.0151 x 0.0877) / "), "{working}");
-        assert_eq!(d["steps"][6]["value"], "0.00");
+        assert!(working.contains("= (0.02 x 0.0877) / "), "{working}");
+        assert_eq!(d["steps"][6]["value"], "0.01");
         let engine = api::evaluate("minimum-yearly-repayment", &input).unwrap();
         assert_eq!(d["result"], engine);
     }

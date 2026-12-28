@@ -16,11 +16,12 @@
 
 use std::collections::BTreeMap;
 
+use crate::Failure::Value as calendar_error;
 use crate::csv_io;
 use crate::py::Date;
 use crate::pytext;
 use crate::raw::Raw;
-use crate::{Failure, Result, repr_list};
+use crate::{Result, repr_list};
 
 pub const BUNDLED: &str = include_str!("../data/business_days.json");
 const BUNDLED_PATH: &str = "data/business_days.json";
@@ -55,10 +56,6 @@ pub enum DayStatus {
 pub struct BusinessDayOutcomes {
     pub possible: Vec<Date>,
     pub active_unresolved: Vec<UnresolvedDay>,
-}
-
-fn calendar_error(message: String) -> Failure {
-    Failure::Value(message)
 }
 
 /// `verified_until` is the last day the bundled table was checked against

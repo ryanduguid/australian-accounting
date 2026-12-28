@@ -82,8 +82,13 @@ fn earlier_years(lcb: &Value) -> Result<BTreeMap<i64, Earlier>> {
     let mut years = BTreeMap::new();
     for e in array(lcb, "earlier_years")? {
         // Stated even when nil: a missing amount must not reuse liability an earlier
-        // claim already took (s 160-10(2)(b)(i); s 160-10(4), (4B) as in force to 30 June 2026).
-        for key in ["income_tax_liability", "liability_previously_used"] {
+        // claim already took (s 160-10(2)(b)(i); s 160-10(4), (4B) as in force to 30 June 2026),
+        // nor skip the net exempt income that reduces a loss (s 160-10(2) method statement step 2).
+        for key in [
+            "income_tax_liability",
+            "liability_previously_used",
+            "net_exempt_income",
+        ] {
             if e.get(key).is_none_or(Value::is_null) {
                 return Err(format!("earlier_years.{key} is required, even when nil"));
             }
@@ -275,6 +280,15 @@ fn setup(lcb: &Value, fy: i64) -> Result<(Regime, D)> {
     }
     Ok((regime, money(lcb, "franking_account_balance")?))
 }
+fn required_pairs(lcb: &Value, fy: i64, regime: Regime) -> Result<Vec<Pair>> {
+    match lcb.get("carry_backs") {
+        Some(Value::Array(a)) => a.iter().map(|e| pair(e, fy, regime)).collect(),
+        None | Some(Value::Null) => {
+            Err("loss_carry_back.carry_backs is required, even when empty".into())
+        }
+        _ => Err("carry_backs must be an array".into()),
+    }
+}
 pub fn evaluate(v: &Value, fy: i64, rate: &D, tax_loss: &D) -> Result<Option<CarryBack>> {
     let Some(lcb) = v.get("loss_carry_back").filter(|x| !x.is_null()) else {
         return Ok(None);
@@ -282,10 +296,7 @@ pub fn evaluate(v: &Value, fy: i64, rate: &D, tax_loss: &D) -> Result<Option<Car
     let (regime, balance) = setup(lcb, fy)?;
     let turnover = decimal(v, "aggregated_turnover")?;
     let losses = loss_years(lcb, fy, (tax_loss.clone(), rate.clone(), turnover))?;
-    let pairs = array(lcb, "carry_backs")?
-        .iter()
-        .map(|e| pair(e, fy, regime))
-        .collect::<Result<Vec<_>>>()?;
+    let pairs = required_pairs(lcb, fy, regime)?;
     if regime == Regime::Permanent && *tax_loss <= d("0") {
         return Err(refuse(
             "the claim year is not a loss year",

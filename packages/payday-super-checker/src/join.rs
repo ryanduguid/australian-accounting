@@ -4,6 +4,7 @@
 
 //! Join a payroll export to a super-payments export.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::ops::Range;
@@ -190,11 +191,7 @@ fn check_defensible(
             }
         }
     }
-    let Some(members) = groups
-        .into_iter()
-        .filter(|m| m.len() > 1)
-        .min_by_key(|m| m.iter().copied().min())
-    else {
+    let Some(members) = groups.into_iter().find(|m| m.len() > 1) else {
         return Ok(());
     };
     let mut numbers: Vec<i64> = members.iter().map(|&r| payroll[r].row).collect();
@@ -454,10 +451,7 @@ pub fn join(
         grouped.push(k, i);
     }
     for (_, candidates) in &mut grouped.entries {
-        candidates.sort_by_key(|&r| {
-            let row = &payroll_rows[r];
-            (row.effective_period_end(), row.payday, row.row)
-        });
+        candidates.sort_by_key(|&r| payroll_rows[r].effective_period_end());
     }
     let coverage_of: Vec<Option<(usize, Range<usize>)>> = super_rows
         .iter()
@@ -468,6 +462,19 @@ pub fn join(
             Some((gi, coverage_range(s, candidates, &payroll_rows)))
         })
         .collect();
+    // Date order narrows the search. Decimal rounding and the first error
+    // depend on payroll input order, even when the same rows are covered.
+    let covered_rows = |si: usize| {
+        let rows: &[usize] = match &coverage_of[si] {
+            Some((gi, range)) => &grouped.entries[*gi].1[range.clone()],
+            None => &[],
+        };
+        let mut rows = Cow::Borrowed(rows);
+        if !rows.is_sorted() {
+            rows.to_mut().sort_unstable();
+        }
+        rows
+    };
 
     let mut contributions: Vec<Vec<(usize, Decimal, String)>> =
         vec![Vec::new(); payroll_rows.len()];
@@ -484,18 +491,15 @@ pub fn join(
     })?;
     for si in order {
         let s = &super_rows[si];
-        let covered: &[usize] = match &coverage_of[si] {
-            Some((gi, range)) => &grouped.entries[*gi].1[range.clone()],
-            None => &[],
-        };
+        let covered = covered_rows(si);
         let mut competing = Vec::new();
-        for &r in covered {
+        for &r in covered.iter() {
             if unmet(r, &payroll_rows, &allocated)?.gt(&zero())? {
                 competing.push(r);
             }
         }
         check_defensible(s, &competing, &payroll_rows, &allocated)?;
-        let allocations = allocate(s, covered, &payroll_rows, &allocated)?;
+        let allocations = allocate(s, &covered, &payroll_rows, &allocated)?;
         let shared = competing.len() > 1;
         let paid = s
             .paid_date
@@ -620,11 +624,7 @@ pub fn join(
     })?;
     let mut orphan_reasons = Vec::new();
     for &si in &orphans {
-        let covered: &[usize] = match &coverage_of[si] {
-            Some((gi, range)) => &grouped.entries[*gi].1[range.clone()],
-            None => &[],
-        };
-        let (code, message) = why_orphaned(covered, &payroll_rows, &allocated)?;
+        let (code, message) = why_orphaned(&covered_rows(si), &payroll_rows, &allocated)?;
         orphan_reasons.push(OrphanReason {
             super_row: si,
             code,
@@ -741,6 +741,48 @@ mod tests {
                 &payroll
             ),
             0..2
+        );
+    }
+
+    #[test]
+    fn join_preserves_input_order_for_decimal_errors() {
+        use crate::decimal::Signal;
+
+        for (first, second, expected) in [
+            ("NaN", "1E+1000000", Signal::InvalidOperation),
+            ("1E+1000000", "NaN", Signal::Overflow),
+        ] {
+            let payroll = vec![
+                payroll_row("E1", day(2026, 7, 10), None, first, 2),
+                payroll_row("E1", day(2026, 7, 3), None, second, 3),
+            ];
+            let supers = vec![super_row("E1", None, None, "1.00", 2)];
+            let err = join(payroll, supers, Columns::default()).unwrap_err();
+            assert_eq!(err, Failure::Signal(expected));
+        }
+    }
+
+    #[test]
+    fn join_preserves_input_order_when_summing_unmet_amounts() {
+        // With 28 significant digits the 2 small amounts round away if added
+        // separately to the largest one. Together they round up to 0.1.
+        let payroll = vec![
+            payroll_row("E1", day(2026, 7, 10), None, "0.04", 2),
+            payroll_row("E1", day(2026, 7, 10), None, "0.04", 3),
+            payroll_row("E1", day(2026, 7, 3), None, "1E+26", 4),
+        ];
+        let supers = vec![super_row(
+            "E1",
+            Some(day(2026, 7, 1)),
+            Some(day(2026, 7, 14)),
+            "1E+26",
+            2,
+        )];
+        let err = join(payroll, supers, Columns::default()).unwrap_err();
+        assert!(
+            err.message().contains("covers rows 2, 3"),
+            "{}",
+            err.message()
         );
     }
 

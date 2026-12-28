@@ -99,18 +99,28 @@ pub(super) fn optional_facts<'a, const N: usize>(
     given: [Option<&'a Arg>; N],
     wanted: [bool; N],
 ) -> Result<[Option<&'a Arg>; N]> {
+    optional_facts_for(names, given, wanted, "these facts")
+}
+
+/// [`optional_facts`] naming `context` in its refusal messages.
+pub(super) fn optional_facts_for<'a, const N: usize>(
+    names: &[&str; N],
+    given: [Option<&'a Arg>; N],
+    wanted: [bool; N],
+    context: &str,
+) -> Result<[Option<&'a Arg>; N]> {
     for ((key, value), want) in names.iter().zip(given).zip(wanted) {
         match (want, value) {
             (true, None) => {
                 return refuse(
                     "input.missing_field",
-                    format!("{key} is required for these facts."),
+                    format!("{key} is required for {context}."),
                 );
             }
             (false, Some(_)) => {
                 return refuse(
                     "input.field_unknown",
-                    format!("{key} is not an input for these facts"),
+                    format!("{key} is not an input for {context}"),
                 );
             }
             _ => {}

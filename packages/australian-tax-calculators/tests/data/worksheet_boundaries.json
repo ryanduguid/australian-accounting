@@ -1,0 +1,1957 @@
+{
+  "schema_version": 1,
+  "covered_kinds": [
+    "ato_interest_penalties",
+    "contribution_caps",
+    "foreign_resident_tax",
+    "gst",
+    "gst_margin_scheme",
+    "help_indexation",
+    "instant_asset_write_off",
+    "low_income_tax_offset",
+    "medicare_levy",
+    "no_abn_withholding",
+    "pension_minimum",
+    "quarterly_sg",
+    "resident_tax",
+    "study_loan_repayment",
+    "transfer_duty",
+    "wine_equalisation_tax"
+  ],
+  "cases": [
+    {
+      "kind": "gst",
+      "id": "gst-incl0.00",
+      "origin": "regulator",
+      "provision": "GST Act ss 9-70, 9-75. GSTR 2002/3 on value and price.",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=GST%2FGSTR20023%2FNAT%2FATO%2F00001",
+      "checked": "2026-12-26",
+      "working": "GST = 0.00 / 11. Round once to cents.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "amount": "0.00",
+        "gst_inclusive": true
+      },
+      "expected_amounts": {
+        "gst": "0.00",
+        "exclusive": "0.00",
+        "inclusive": "0.00"
+      }
+    },
+    {
+      "kind": "gst",
+      "id": "gst-incl11.00",
+      "origin": "regulator",
+      "provision": "GST Act ss 9-70, 9-75. GSTR 2002/3 on value and price.",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=GST%2FGSTR20023%2FNAT%2FATO%2F00001",
+      "checked": "2026-12-26",
+      "working": "GST = 11.00 / 11. Round once to cents.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "amount": "11.00",
+        "gst_inclusive": true
+      },
+      "expected_amounts": {
+        "gst": "1.00",
+        "exclusive": "10.00",
+        "inclusive": "11.00"
+      }
+    },
+    {
+      "kind": "gst",
+      "id": "gst-incl12.34",
+      "origin": "regulator",
+      "provision": "GST Act ss 9-70, 9-75. GSTR 2002/3 on value and price.",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=GST%2FGSTR20023%2FNAT%2FATO%2F00001",
+      "checked": "2026-12-26",
+      "working": "GST = 12.34 / 11. Round once to cents.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "amount": "12.34",
+        "gst_inclusive": true
+      },
+      "expected_amounts": {
+        "gst": "1.12",
+        "exclusive": "11.22",
+        "inclusive": "12.34"
+      }
+    },
+    {
+      "kind": "gst",
+      "id": "gst-incl71.50",
+      "origin": "regulator",
+      "provision": "GST Act ss 9-70, 9-75. GSTR 2002/3 on value and price.",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=GST%2FGSTR20023%2FNAT%2FATO%2F00001",
+      "checked": "2026-12-26",
+      "working": "GST = 71.50 / 11. Round once to cents.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "amount": "71.50",
+        "gst_inclusive": true
+      },
+      "expected_amounts": {
+        "gst": "6.50",
+        "exclusive": "65.00",
+        "inclusive": "71.50"
+      }
+    },
+    {
+      "kind": "gst",
+      "id": "gst-excl40.00",
+      "origin": "regulator",
+      "provision": "GST Act ss 9-70, 9-75. GSTR 2002/3 on value and price.",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=GST%2FGSTR20023%2FNAT%2FATO%2F00001",
+      "checked": "2026-12-26",
+      "working": "GST = 40.00 / 10. Round once to cents.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "amount": "40.00",
+        "gst_inclusive": false
+      },
+      "expected_amounts": {
+        "gst": "4.00",
+        "exclusive": "40.00",
+        "inclusive": "44.00"
+      }
+    },
+    {
+      "kind": "gst",
+      "id": "gst-excl109.90",
+      "origin": "regulator",
+      "provision": "GST Act ss 9-70, 9-75. GSTR 2002/3 on value and price.",
+      "source_url": "https://www.ato.gov.au/law/view/document?DocID=GST%2FGSTR20023%2FNAT%2FATO%2F00001",
+      "checked": "2026-12-26",
+      "working": "GST = 109.90 / 10. Round once to cents.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "amount": "109.90",
+        "gst_inclusive": false
+      },
+      "expected_amounts": {
+        "gst": "10.99",
+        "exclusive": "109.90",
+        "inclusive": "120.89"
+      }
+    },
+    {
+      "kind": "resident_tax",
+      "id": "resident-tax-2025-26-18200",
+      "origin": "regulator",
+      "provision": "ATO resident rates by year, first 3 brackets. Basic tax only.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents",
+      "checked": "2026-12-26",
+      "working": "0.16 × 0 + 0.30 × 0. No levy or offsets.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "18200"
+      },
+      "expected_amounts": {
+        "basic_income_tax": "0.00"
+      }
+    },
+    {
+      "kind": "resident_tax",
+      "id": "resident-tax-2025-26-18201",
+      "origin": "regulator",
+      "provision": "ATO resident rates by year, first 3 brackets. Basic tax only.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents",
+      "checked": "2026-12-26",
+      "working": "0.16 × 1 + 0.30 × 0. No levy or offsets.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "18201"
+      },
+      "expected_amounts": {
+        "basic_income_tax": "0.16"
+      }
+    },
+    {
+      "kind": "resident_tax",
+      "id": "resident-tax-2025-26-30000",
+      "origin": "regulator",
+      "provision": "ATO resident rates by year, first 3 brackets. Basic tax only.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents",
+      "checked": "2026-12-26",
+      "working": "0.16 × 11800 + 0.30 × 0. No levy or offsets.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "30000"
+      },
+      "expected_amounts": {
+        "basic_income_tax": "1888.00"
+      }
+    },
+    {
+      "kind": "resident_tax",
+      "id": "resident-tax-2025-26-45000",
+      "origin": "regulator",
+      "provision": "ATO resident rates by year, first 3 brackets. Basic tax only.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents",
+      "checked": "2026-12-26",
+      "working": "0.16 × 26800 + 0.30 × 0. No levy or offsets.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "45000"
+      },
+      "expected_amounts": {
+        "basic_income_tax": "4288.00"
+      }
+    },
+    {
+      "kind": "resident_tax",
+      "id": "resident-tax-2025-26-45001",
+      "origin": "regulator",
+      "provision": "ATO resident rates by year, first 3 brackets. Basic tax only.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents",
+      "checked": "2026-12-26",
+      "working": "0.16 × 26800 + 0.30 × 1. No levy or offsets.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "45001"
+      },
+      "expected_amounts": {
+        "basic_income_tax": "4288.30"
+      }
+    },
+    {
+      "kind": "resident_tax",
+      "id": "resident-tax-2025-26-100000",
+      "origin": "regulator",
+      "provision": "ATO resident rates by year, first 3 brackets. Basic tax only.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents",
+      "checked": "2026-12-26",
+      "working": "0.16 × 26800 + 0.30 × 55000. No levy or offsets.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "100000"
+      },
+      "expected_amounts": {
+        "basic_income_tax": "20788.00"
+      }
+    },
+    {
+      "kind": "resident_tax",
+      "id": "resident-tax-2026-27-18200",
+      "origin": "regulator",
+      "provision": "ATO resident rates by year, first 3 brackets. Basic tax only.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents",
+      "checked": "2026-12-26",
+      "working": "0.15 × 0 + 0.30 × 0. No levy or offsets.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "taxable_income": "18200"
+      },
+      "expected_amounts": {
+        "basic_income_tax": "0.00"
+      }
+    },
+    {
+      "kind": "resident_tax",
+      "id": "resident-tax-2026-27-18201",
+      "origin": "regulator",
+      "provision": "ATO resident rates by year, first 3 brackets. Basic tax only.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents",
+      "checked": "2026-12-26",
+      "working": "0.15 × 1 + 0.30 × 0. No levy or offsets.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "taxable_income": "18201"
+      },
+      "expected_amounts": {
+        "basic_income_tax": "0.15"
+      }
+    },
+    {
+      "kind": "resident_tax",
+      "id": "resident-tax-2026-27-30000",
+      "origin": "regulator",
+      "provision": "ATO resident rates by year, first 3 brackets. Basic tax only.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents",
+      "checked": "2026-12-26",
+      "working": "0.15 × 11800 + 0.30 × 0. No levy or offsets.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "taxable_income": "30000"
+      },
+      "expected_amounts": {
+        "basic_income_tax": "1770.00"
+      }
+    },
+    {
+      "kind": "resident_tax",
+      "id": "resident-tax-2026-27-45000",
+      "origin": "regulator",
+      "provision": "ATO resident rates by year, first 3 brackets. Basic tax only.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents",
+      "checked": "2026-12-26",
+      "working": "0.15 × 26800 + 0.30 × 0. No levy or offsets.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "taxable_income": "45000"
+      },
+      "expected_amounts": {
+        "basic_income_tax": "4020.00"
+      }
+    },
+    {
+      "kind": "resident_tax",
+      "id": "resident-tax-2026-27-45001",
+      "origin": "regulator",
+      "provision": "ATO resident rates by year, first 3 brackets. Basic tax only.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents",
+      "checked": "2026-12-26",
+      "working": "0.15 × 26800 + 0.30 × 1. No levy or offsets.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "taxable_income": "45001"
+      },
+      "expected_amounts": {
+        "basic_income_tax": "4020.30"
+      }
+    },
+    {
+      "kind": "resident_tax",
+      "id": "resident-tax-2026-27-100000",
+      "origin": "regulator",
+      "provision": "ATO resident rates by year, first 3 brackets. Basic tax only.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents",
+      "checked": "2026-12-26",
+      "working": "0.15 × 26800 + 0.30 × 55000. No levy or offsets.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "taxable_income": "100000"
+      },
+      "expected_amounts": {
+        "basic_income_tax": "20520.00"
+      }
+    },
+    {
+      "kind": "foreign_resident_tax",
+      "id": "foreign-resident-tax-0",
+      "origin": "regulator",
+      "provision": "ATO foreign resident rates 2025-26, first 2 brackets.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-foreign-residents",
+      "checked": "2026-12-26",
+      "working": "0.30 × 0 + 0.37 × 0.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "0"
+      },
+      "expected_amounts": {
+        "basic_income_tax": "0.00"
+      }
+    },
+    {
+      "kind": "foreign_resident_tax",
+      "id": "foreign-resident-tax-1",
+      "origin": "regulator",
+      "provision": "ATO foreign resident rates 2025-26, first 2 brackets.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-foreign-residents",
+      "checked": "2026-12-26",
+      "working": "0.30 × 1 + 0.37 × 0.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "1"
+      },
+      "expected_amounts": {
+        "basic_income_tax": "0.30"
+      }
+    },
+    {
+      "kind": "foreign_resident_tax",
+      "id": "foreign-resident-tax-30000",
+      "origin": "regulator",
+      "provision": "ATO foreign resident rates 2025-26, first 2 brackets.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-foreign-residents",
+      "checked": "2026-12-26",
+      "working": "0.30 × 30000 + 0.37 × 0.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "30000"
+      },
+      "expected_amounts": {
+        "basic_income_tax": "9000.00"
+      }
+    },
+    {
+      "kind": "foreign_resident_tax",
+      "id": "foreign-resident-tax-135000",
+      "origin": "regulator",
+      "provision": "ATO foreign resident rates 2025-26, first 2 brackets.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-foreign-residents",
+      "checked": "2026-12-26",
+      "working": "0.30 × 135000 + 0.37 × 0.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "135000"
+      },
+      "expected_amounts": {
+        "basic_income_tax": "40500.00"
+      }
+    },
+    {
+      "kind": "foreign_resident_tax",
+      "id": "foreign-resident-tax-135001",
+      "origin": "regulator",
+      "provision": "ATO foreign resident rates 2025-26, first 2 brackets.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-foreign-residents",
+      "checked": "2026-12-26",
+      "working": "0.30 × 135000 + 0.37 × 1.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "135001"
+      },
+      "expected_amounts": {
+        "basic_income_tax": "40500.37"
+      }
+    },
+    {
+      "kind": "low_income_tax_offset",
+      "id": "low-income-tax-offset-30000",
+      "origin": "regulator",
+      "provision": "ATO LITO table. Offset amount only.",
+      "source_url": "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/tax-offsets/tax-offsets-a-m/low-income-tax-offset",
+      "checked": "2026-12-26",
+      "working": "Maximum 700 less 5% × 0 and 1.5% × 0, floored at zero.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "30000"
+      },
+      "expected_amounts": {
+        "low_income_tax_offset": "700.00"
+      }
+    },
+    {
+      "kind": "low_income_tax_offset",
+      "id": "low-income-tax-offset-37500",
+      "origin": "regulator",
+      "provision": "ATO LITO table. Offset amount only.",
+      "source_url": "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/tax-offsets/tax-offsets-a-m/low-income-tax-offset",
+      "checked": "2026-12-26",
+      "working": "Maximum 700 less 5% × 0 and 1.5% × 0, floored at zero.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "37500"
+      },
+      "expected_amounts": {
+        "low_income_tax_offset": "700.00"
+      }
+    },
+    {
+      "kind": "low_income_tax_offset",
+      "id": "low-income-tax-offset-37501",
+      "origin": "regulator",
+      "provision": "ATO LITO table. Offset amount only.",
+      "source_url": "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/tax-offsets/tax-offsets-a-m/low-income-tax-offset",
+      "checked": "2026-12-26",
+      "working": "Maximum 700 less 5% × 1 and 1.5% × 0, floored at zero.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "37501"
+      },
+      "expected_amounts": {
+        "low_income_tax_offset": "699.95"
+      }
+    },
+    {
+      "kind": "low_income_tax_offset",
+      "id": "low-income-tax-offset-45000",
+      "origin": "regulator",
+      "provision": "ATO LITO table. Offset amount only.",
+      "source_url": "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/tax-offsets/tax-offsets-a-m/low-income-tax-offset",
+      "checked": "2026-12-26",
+      "working": "Maximum 700 less 5% × 7500 and 1.5% × 0, floored at zero.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "45000"
+      },
+      "expected_amounts": {
+        "low_income_tax_offset": "325.00"
+      }
+    },
+    {
+      "kind": "low_income_tax_offset",
+      "id": "low-income-tax-offset-47000",
+      "origin": "regulator",
+      "provision": "ATO LITO table. Offset amount only.",
+      "source_url": "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/tax-offsets/tax-offsets-a-m/low-income-tax-offset",
+      "checked": "2026-12-26",
+      "working": "Maximum 700 less 5% × 7500 and 1.5% × 2000, floored at zero.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "47000"
+      },
+      "expected_amounts": {
+        "low_income_tax_offset": "295.00"
+      }
+    },
+    {
+      "kind": "low_income_tax_offset",
+      "id": "low-income-tax-offset-70000",
+      "origin": "regulator",
+      "provision": "ATO LITO table. Offset amount only.",
+      "source_url": "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/tax-offsets/tax-offsets-a-m/low-income-tax-offset",
+      "checked": "2026-12-26",
+      "working": "Maximum 700 less 5% × 7500 and 1.5% × 25000, floored at zero.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "70000"
+      },
+      "expected_amounts": {
+        "low_income_tax_offset": "0.00"
+      }
+    },
+    {
+      "kind": "medicare_levy",
+      "id": "medicare-levy-15000",
+      "origin": "act",
+      "provision": "Medicare Levy Act 1986 ss 3, 6, 7. Full year, single, no SAPTO, dependants or exemption.",
+      "source_url": "https://www.legislation.gov.au/C2004A03351/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html",
+      "checked": "2026-12-26",
+      "working": "Lesser of 2% × 15000 and 10% × 0.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "15000",
+        "section_9a_adjustment_applies": false
+      },
+      "expected_amounts": {
+        "medicare_levy": "0.00",
+        "levy_at_full_rate": "300.00"
+      }
+    },
+    {
+      "kind": "medicare_levy",
+      "id": "medicare-levy-28011",
+      "origin": "act",
+      "provision": "Medicare Levy Act 1986 ss 3, 6, 7. Full year, single, no SAPTO, dependants or exemption.",
+      "source_url": "https://www.legislation.gov.au/C2004A03351/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html",
+      "checked": "2026-12-26",
+      "working": "Lesser of 2% × 28011 and 10% × 0.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "28011",
+        "section_9a_adjustment_applies": false
+      },
+      "expected_amounts": {
+        "medicare_levy": "0.00",
+        "levy_at_full_rate": "560.22"
+      }
+    },
+    {
+      "kind": "medicare_levy",
+      "id": "medicare-levy-28012",
+      "origin": "act",
+      "provision": "Medicare Levy Act 1986 ss 3, 6, 7. Full year, single, no SAPTO, dependants or exemption.",
+      "source_url": "https://www.legislation.gov.au/C2004A03351/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html",
+      "checked": "2026-12-26",
+      "working": "Lesser of 2% × 28012 and 10% × 1.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "28012",
+        "section_9a_adjustment_applies": false
+      },
+      "expected_amounts": {
+        "medicare_levy": "0.10",
+        "levy_at_full_rate": "560.24"
+      }
+    },
+    {
+      "kind": "medicare_levy",
+      "id": "medicare-levy-30000",
+      "origin": "act",
+      "provision": "Medicare Levy Act 1986 ss 3, 6, 7. Full year, single, no SAPTO, dependants or exemption.",
+      "source_url": "https://www.legislation.gov.au/C2004A03351/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html",
+      "checked": "2026-12-26",
+      "working": "Lesser of 2% × 30000 and 10% × 1989.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "30000",
+        "section_9a_adjustment_applies": false
+      },
+      "expected_amounts": {
+        "medicare_levy": "198.90",
+        "levy_at_full_rate": "600.00"
+      }
+    },
+    {
+      "kind": "medicare_levy",
+      "id": "medicare-levy-35013",
+      "origin": "act",
+      "provision": "Medicare Levy Act 1986 ss 3, 6, 7. Full year, single, no SAPTO, dependants or exemption.",
+      "source_url": "https://www.legislation.gov.au/C2004A03351/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html",
+      "checked": "2026-12-26",
+      "working": "Lesser of 2% × 35013 and 10% × 7002.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "35013",
+        "section_9a_adjustment_applies": false
+      },
+      "expected_amounts": {
+        "medicare_levy": "700.20",
+        "levy_at_full_rate": "700.26"
+      }
+    },
+    {
+      "kind": "medicare_levy",
+      "id": "medicare-levy-35014",
+      "origin": "act",
+      "provision": "Medicare Levy Act 1986 ss 3, 6, 7. Full year, single, no SAPTO, dependants or exemption.",
+      "source_url": "https://www.legislation.gov.au/C2004A03351/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html",
+      "checked": "2026-12-26",
+      "working": "Lesser of 2% × 35014 and 10% × 7003.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "35014",
+        "section_9a_adjustment_applies": false
+      },
+      "expected_amounts": {
+        "medicare_levy": "700.28",
+        "levy_at_full_rate": "700.28"
+      }
+    },
+    {
+      "kind": "medicare_levy",
+      "id": "medicare-levy-70000",
+      "origin": "act",
+      "provision": "Medicare Levy Act 1986 ss 3, 6, 7. Full year, single, no SAPTO, dependants or exemption.",
+      "source_url": "https://www.legislation.gov.au/C2004A03351/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html",
+      "checked": "2026-12-26",
+      "working": "Lesser of 2% × 70000 and 10% × 41989.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "70000",
+        "section_9a_adjustment_applies": false
+      },
+      "expected_amounts": {
+        "medicare_levy": "1400.00",
+        "levy_at_full_rate": "1400.00"
+      }
+    },
+    {
+      "kind": "transfer_duty",
+      "id": "transfer-duty-nt-100000",
+      "origin": "act",
+      "provision": "NT Stamp Duty Act 1978 Sch 1 cl 1(2)(a) to (d), 27 November 2026 reprint.",
+      "source_url": "https://legislation.nt.gov.au/api/sitecore/Act/PDF?id=11906",
+      "checked": "2026-12-26",
+      "working": "0.06571441 × 100² + 15 × 100. Show cents.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "jurisdiction": "nt",
+        "dutiable_value": "100000",
+        "buyer": "general",
+        "residential": true
+      },
+      "expected_amounts": {
+        "duty": "2157.14"
+      }
+    },
+    {
+      "kind": "transfer_duty",
+      "id": "transfer-duty-nt-524999",
+      "origin": "act",
+      "provision": "NT Stamp Duty Act 1978 Sch 1 cl 1(2)(a) to (d), 27 November 2026 reprint.",
+      "source_url": "https://legislation.nt.gov.au/api/sitecore/Act/PDF?id=11906",
+      "checked": "2026-12-26",
+      "working": "0.06571441 × 524.999² + 15 × 524.999. Show cents.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "jurisdiction": "nt",
+        "dutiable_value": "524999",
+        "buyer": "general",
+        "residential": true
+      },
+      "expected_amounts": {
+        "duty": "25987.45"
+      }
+    },
+    {
+      "kind": "transfer_duty",
+      "id": "transfer-duty-nt-525000",
+      "origin": "act",
+      "provision": "NT Stamp Duty Act 1978 Sch 1 cl 1(2)(a) to (d), 27 November 2026 reprint.",
+      "source_url": "https://legislation.nt.gov.au/api/sitecore/Act/PDF?id=11906",
+      "checked": "2026-12-26",
+      "working": "0.06571441 × 525² + 15 × 525. Show cents.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "jurisdiction": "nt",
+        "dutiable_value": "525000",
+        "buyer": "general",
+        "residential": true
+      },
+      "expected_amounts": {
+        "duty": "25987.53"
+      }
+    },
+    {
+      "kind": "transfer_duty",
+      "id": "transfer-duty-nt-525001",
+      "origin": "act",
+      "provision": "NT Stamp Duty Act 1978 Sch 1 cl 1(2)(a) to (d), 27 November 2026 reprint.",
+      "source_url": "https://legislation.nt.gov.au/api/sitecore/Act/PDF?id=11906",
+      "checked": "2026-12-26",
+      "working": "0.0495 × 525001. Show cents.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "jurisdiction": "nt",
+        "dutiable_value": "525001",
+        "buyer": "general",
+        "residential": true
+      },
+      "expected_amounts": {
+        "duty": "25987.55"
+      }
+    },
+    {
+      "kind": "transfer_duty",
+      "id": "transfer-duty-nt-2999999",
+      "origin": "act",
+      "provision": "NT Stamp Duty Act 1978 Sch 1 cl 1(2)(a) to (d), 27 November 2026 reprint.",
+      "source_url": "https://legislation.nt.gov.au/api/sitecore/Act/PDF?id=11906",
+      "checked": "2026-12-26",
+      "working": "0.0495 × 2999999. Show cents.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "jurisdiction": "nt",
+        "dutiable_value": "2999999",
+        "buyer": "general",
+        "residential": true
+      },
+      "expected_amounts": {
+        "duty": "148499.95"
+      }
+    },
+    {
+      "kind": "transfer_duty",
+      "id": "transfer-duty-nt-3000000",
+      "origin": "act",
+      "provision": "NT Stamp Duty Act 1978 Sch 1 cl 1(2)(a) to (d), 27 November 2026 reprint.",
+      "source_url": "https://legislation.nt.gov.au/api/sitecore/Act/PDF?id=11906",
+      "checked": "2026-12-26",
+      "working": "0.0575 × 3000000. Show cents.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "jurisdiction": "nt",
+        "dutiable_value": "3000000",
+        "buyer": "general",
+        "residential": true
+      },
+      "expected_amounts": {
+        "duty": "172500.00"
+      }
+    },
+    {
+      "kind": "transfer_duty",
+      "id": "transfer-duty-nt-4999999",
+      "origin": "act",
+      "provision": "NT Stamp Duty Act 1978 Sch 1 cl 1(2)(a) to (d), 27 November 2026 reprint.",
+      "source_url": "https://legislation.nt.gov.au/api/sitecore/Act/PDF?id=11906",
+      "checked": "2026-12-26",
+      "working": "0.0575 × 4999999. Show cents.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "jurisdiction": "nt",
+        "dutiable_value": "4999999",
+        "buyer": "general",
+        "residential": true
+      },
+      "expected_amounts": {
+        "duty": "287499.94"
+      }
+    },
+    {
+      "kind": "transfer_duty",
+      "id": "transfer-duty-nt-5000000",
+      "origin": "act",
+      "provision": "NT Stamp Duty Act 1978 Sch 1 cl 1(2)(a) to (d), 27 November 2026 reprint.",
+      "source_url": "https://legislation.nt.gov.au/api/sitecore/Act/PDF?id=11906",
+      "checked": "2026-12-26",
+      "working": "0.0595 × 5000000. Show cents.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "jurisdiction": "nt",
+        "dutiable_value": "5000000",
+        "buyer": "general",
+        "residential": true
+      },
+      "expected_amounts": {
+        "duty": "297500.00"
+      }
+    },
+    {
+      "kind": "ato_interest_penalties",
+      "id": "ato-interest-penalties-gic-dec",
+      "origin": "regulator",
+      "provision": "TAA 1953 ss 8AAC, 8AAD and Sch 1 Div 280. ATO 2026-27 interest rate tables.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/general-interest-charge-rates",
+      "checked": "2026-12-26",
+      "working": "36500 × ((1 + 11.51/36500)^1 × (1 + 11.93/36500)^0 − 1). GIC end included.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "question": "gic",
+        "amount": "36500.00",
+        "due_date": "2026-12-31",
+        "to": "2026-12-31"
+      },
+      "expected_amounts": {
+        "gic": "11.51"
+      },
+      "expected_fields": {
+        "/days": 1,
+        "/stretches/0/annual_rate_percent": "11.51",
+        "/assumed_days": 0
+      }
+    },
+    {
+      "kind": "ato_interest_penalties",
+      "id": "ato-interest-penalties-gic-jan",
+      "origin": "regulator",
+      "provision": "TAA 1953 ss 8AAC, 8AAD and Sch 1 Div 280. ATO 2026-27 interest rate tables.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/general-interest-charge-rates",
+      "checked": "2026-12-26",
+      "working": "36500 × ((1 + 11.51/36500)^0 × (1 + 11.93/36500)^1 − 1). GIC end included.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "question": "gic",
+        "amount": "36500.00",
+        "due_date": "2027-01-01",
+        "to": "2027-01-01"
+      },
+      "expected_amounts": {
+        "gic": "11.93"
+      },
+      "expected_fields": {
+        "/days": 1,
+        "/stretches/0/annual_rate_percent": "11.93",
+        "/assumed_days": 0
+      }
+    },
+    {
+      "kind": "ato_interest_penalties",
+      "id": "ato-interest-penalties-gic-both",
+      "origin": "regulator",
+      "provision": "TAA 1953 ss 8AAC, 8AAD and Sch 1 Div 280. ATO 2026-27 interest rate tables.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/general-interest-charge-rates",
+      "checked": "2026-12-26",
+      "working": "36500 × ((1 + 11.51/36500)^1 × (1 + 11.93/36500)^1 − 1). GIC end included.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "question": "gic",
+        "amount": "36500.00",
+        "due_date": "2026-12-31",
+        "to": "2027-01-01"
+      },
+      "expected_amounts": {
+        "gic": "23.44"
+      },
+      "expected_fields": {
+        "/days": 2,
+        "/stretches/0/annual_rate_percent": "11.51",
+        "/stretches/1/annual_rate_percent": "11.93",
+        "/assumed_days": 0
+      }
+    },
+    {
+      "kind": "ato_interest_penalties",
+      "id": "ato-interest-penalties-gic-last",
+      "origin": "regulator",
+      "provision": "TAA 1953 ss 8AAC, 8AAD and Sch 1 Div 280. ATO 2026-27 interest rate tables.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/general-interest-charge-rates",
+      "checked": "2026-12-26",
+      "working": "36500 × ((1 + 11.51/36500)^0 × (1 + 11.93/36500)^1 − 1). GIC end included.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "question": "gic",
+        "amount": "36500.00",
+        "due_date": "2027-03-31",
+        "to": "2027-03-31"
+      },
+      "expected_amounts": {
+        "gic": "11.93"
+      },
+      "expected_fields": {
+        "/days": 1,
+        "/stretches/0/annual_rate_percent": "11.93",
+        "/assumed_days": 0
+      }
+    },
+    {
+      "kind": "ato_interest_penalties",
+      "id": "ato-interest-penalties-gic-quarter",
+      "origin": "regulator",
+      "provision": "TAA 1953 ss 8AAC, 8AAD and Sch 1 Div 280. ATO 2026-27 interest rate tables.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/general-interest-charge-rates",
+      "checked": "2026-12-26",
+      "working": "36500 × ((1 + 11.51/36500)^0 × (1 + 11.93/36500)^90 − 1). GIC end included.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "question": "gic",
+        "amount": "36500.00",
+        "due_date": "2027-01-01",
+        "to": "2027-03-31"
+      },
+      "expected_amounts": {
+        "gic": "1089.47"
+      },
+      "expected_fields": {
+        "/days": 90,
+        "/stretches/0/annual_rate_percent": "11.93",
+        "/assumed_days": 0
+      }
+    },
+    {
+      "kind": "ato_interest_penalties",
+      "id": "ato-interest-penalties-sic-dec",
+      "origin": "regulator",
+      "provision": "TAA 1953 ss 8AAC, 8AAD and Sch 1 Div 280. ATO 2026-27 interest rate tables.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/shortfall-interest-charge-rates",
+      "checked": "2026-12-26",
+      "working": "36500 × ((1 + 7.51/36500)^1 × (1 + 7.93/36500)^0 − 1). SIC notice excluded.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "question": "sic",
+        "amount": "36500.00",
+        "due_date": "2026-12-31",
+        "notice_date": "2027-01-01"
+      },
+      "expected_amounts": {
+        "sic": "7.51"
+      },
+      "expected_fields": {
+        "/days": 1,
+        "/stretches/0/annual_rate_percent": "7.51"
+      }
+    },
+    {
+      "kind": "ato_interest_penalties",
+      "id": "ato-interest-penalties-sic-jan",
+      "origin": "regulator",
+      "provision": "TAA 1953 ss 8AAC, 8AAD and Sch 1 Div 280. ATO 2026-27 interest rate tables.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/shortfall-interest-charge-rates",
+      "checked": "2026-12-26",
+      "working": "36500 × ((1 + 7.51/36500)^0 × (1 + 7.93/36500)^1 − 1). SIC notice excluded.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "question": "sic",
+        "amount": "36500.00",
+        "due_date": "2027-01-01",
+        "notice_date": "2027-01-02"
+      },
+      "expected_amounts": {
+        "sic": "7.93"
+      },
+      "expected_fields": {
+        "/days": 1,
+        "/stretches/0/annual_rate_percent": "7.93"
+      }
+    },
+    {
+      "kind": "ato_interest_penalties",
+      "id": "ato-interest-penalties-sic-both",
+      "origin": "regulator",
+      "provision": "TAA 1953 ss 8AAC, 8AAD and Sch 1 Div 280. ATO 2026-27 interest rate tables.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/shortfall-interest-charge-rates",
+      "checked": "2026-12-26",
+      "working": "36500 × ((1 + 7.51/36500)^1 × (1 + 7.93/36500)^1 − 1). SIC notice excluded.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "question": "sic",
+        "amount": "36500.00",
+        "due_date": "2026-12-31",
+        "notice_date": "2027-01-02"
+      },
+      "expected_amounts": {
+        "sic": "15.44"
+      },
+      "expected_fields": {
+        "/days": 2,
+        "/stretches/0/annual_rate_percent": "7.51",
+        "/stretches/1/annual_rate_percent": "7.93"
+      }
+    },
+    {
+      "kind": "ato_interest_penalties",
+      "id": "ato-interest-penalties-sic-last",
+      "origin": "regulator",
+      "provision": "TAA 1953 ss 8AAC, 8AAD and Sch 1 Div 280. ATO 2026-27 interest rate tables.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/shortfall-interest-charge-rates",
+      "checked": "2026-12-26",
+      "working": "36500 × ((1 + 7.51/36500)^0 × (1 + 7.93/36500)^1 − 1). SIC notice excluded.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "question": "sic",
+        "amount": "36500.00",
+        "due_date": "2027-03-31",
+        "notice_date": "2027-04-01"
+      },
+      "expected_amounts": {
+        "sic": "7.93"
+      },
+      "expected_fields": {
+        "/days": 1,
+        "/stretches/0/annual_rate_percent": "7.93"
+      }
+    },
+    {
+      "kind": "ato_interest_penalties",
+      "id": "ato-interest-penalties-sic-quarter",
+      "origin": "regulator",
+      "provision": "TAA 1953 ss 8AAC, 8AAD and Sch 1 Div 280. ATO 2026-27 interest rate tables.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/shortfall-interest-charge-rates",
+      "checked": "2026-12-26",
+      "working": "36500 × ((1 + 7.51/36500)^0 × (1 + 7.93/36500)^90 − 1). SIC notice excluded.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "question": "sic",
+        "amount": "36500.00",
+        "due_date": "2027-01-01",
+        "notice_date": "2027-04-01"
+      },
+      "expected_amounts": {
+        "sic": "720.64"
+      },
+      "expected_fields": {
+        "/days": 90,
+        "/stretches/0/annual_rate_percent": "7.93"
+      }
+    },
+    {
+      "kind": "contribution_caps",
+      "id": "contribution-caps-2025-26-30000-499999",
+      "origin": "regulator",
+      "provision": "ATO concessional cap and carry forward. Only countable amounts entered. No July exception assumed.",
+      "source_url": "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap",
+      "checked": "2026-12-26",
+      "working": "30000 less 30000 less 0 available for the excess. Strict prior balance limit of 500000.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "total_super_balance": "499999",
+        "concessional_contributions": "30000",
+        "unused_concessional_cap": "1000",
+        "non_concessional_contributions": "0",
+        "under_75_in_year": true
+      },
+      "expected_amounts": {
+        "carry_forward_applied": "0.00",
+        "excess_concessional": "0.00"
+      }
+    },
+    {
+      "kind": "contribution_caps",
+      "id": "contribution-caps-2025-26-31500-499999",
+      "origin": "regulator",
+      "provision": "ATO concessional cap and carry forward. Only countable amounts entered. No July exception assumed.",
+      "source_url": "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap",
+      "checked": "2026-12-26",
+      "working": "31500 less 30000 less 1000 available for the excess. Strict prior balance limit of 500000.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "total_super_balance": "499999",
+        "concessional_contributions": "31500",
+        "unused_concessional_cap": "1000",
+        "non_concessional_contributions": "0",
+        "under_75_in_year": true
+      },
+      "expected_amounts": {
+        "carry_forward_applied": "1000.00",
+        "excess_concessional": "500.00"
+      }
+    },
+    {
+      "kind": "contribution_caps",
+      "id": "contribution-caps-2025-26-31500-500000",
+      "origin": "regulator",
+      "provision": "ATO concessional cap and carry forward. Only countable amounts entered. No July exception assumed.",
+      "source_url": "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap",
+      "checked": "2026-12-26",
+      "working": "31500 less 30000 less 0 available for the excess. Strict prior balance limit of 500000.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "total_super_balance": "500000",
+        "concessional_contributions": "31500",
+        "unused_concessional_cap": "1000",
+        "non_concessional_contributions": "0",
+        "under_75_in_year": true
+      },
+      "expected_amounts": {
+        "carry_forward_applied": "0.00",
+        "excess_concessional": "1500.00"
+      }
+    },
+    {
+      "kind": "contribution_caps",
+      "id": "contribution-caps-2026-27-32500-499999",
+      "origin": "regulator",
+      "provision": "ATO concessional cap and carry forward. Only countable amounts entered. No July exception assumed.",
+      "source_url": "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap",
+      "checked": "2026-12-26",
+      "working": "32500 less 32500 less 0 available for the excess. Strict prior balance limit of 500000.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "total_super_balance": "499999",
+        "concessional_contributions": "32500",
+        "unused_concessional_cap": "1000",
+        "non_concessional_contributions": "0",
+        "under_75_in_year": true
+      },
+      "expected_amounts": {
+        "carry_forward_applied": "0.00",
+        "excess_concessional": "0.00"
+      }
+    },
+    {
+      "kind": "contribution_caps",
+      "id": "contribution-caps-2026-27-34000-499999",
+      "origin": "regulator",
+      "provision": "ATO concessional cap and carry forward. Only countable amounts entered. No July exception assumed.",
+      "source_url": "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap",
+      "checked": "2026-12-26",
+      "working": "34000 less 32500 less 1000 available for the excess. Strict prior balance limit of 500000.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "total_super_balance": "499999",
+        "concessional_contributions": "34000",
+        "unused_concessional_cap": "1000",
+        "non_concessional_contributions": "0",
+        "under_75_in_year": true
+      },
+      "expected_amounts": {
+        "carry_forward_applied": "1000.00",
+        "excess_concessional": "500.00"
+      }
+    },
+    {
+      "kind": "contribution_caps",
+      "id": "contribution-caps-2026-27-34000-500000",
+      "origin": "regulator",
+      "provision": "ATO concessional cap and carry forward. Only countable amounts entered. No July exception assumed.",
+      "source_url": "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap",
+      "checked": "2026-12-26",
+      "working": "34000 less 32500 less 0 available for the excess. Strict prior balance limit of 500000.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "total_super_balance": "500000",
+        "concessional_contributions": "34000",
+        "unused_concessional_cap": "1000",
+        "non_concessional_contributions": "0",
+        "under_75_in_year": true
+      },
+      "expected_amounts": {
+        "carry_forward_applied": "0.00",
+        "excess_concessional": "1500.00"
+      }
+    },
+    {
+      "kind": "quarterly_sg",
+      "id": "quarterly-sg-5000",
+      "origin": "regulator",
+      "provision": "ATO SG 2025-26. Maximum contribution base and quarterly percentage.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/super-guarantee",
+      "checked": "2026-12-26",
+      "working": "12% × 5000. Additional amount after 0, floored at zero.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "quarter": 2,
+        "ordinary_time_earnings": "5000",
+        "qualifying_contributions": "0"
+      },
+      "expected_amounts": {
+        "minimum_sg": "600.00",
+        "additional_contribution": "600.00"
+      }
+    },
+    {
+      "kind": "quarterly_sg",
+      "id": "quarterly-sg-62500",
+      "origin": "regulator",
+      "provision": "ATO SG 2025-26. Maximum contribution base and quarterly percentage.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/super-guarantee",
+      "checked": "2026-12-26",
+      "working": "12% × 62500. Additional amount after 7500, floored at zero.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "quarter": 2,
+        "ordinary_time_earnings": "62500",
+        "qualifying_contributions": "7500"
+      },
+      "expected_amounts": {
+        "minimum_sg": "7500.00",
+        "additional_contribution": "0.00"
+      }
+    },
+    {
+      "kind": "quarterly_sg",
+      "id": "quarterly-sg-62501",
+      "origin": "regulator",
+      "provision": "ATO SG 2025-26. Maximum contribution base and quarterly percentage.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/super-guarantee",
+      "checked": "2026-12-26",
+      "working": "12% × 62500. Additional amount after 7400, floored at zero.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "quarter": 2,
+        "ordinary_time_earnings": "62501",
+        "qualifying_contributions": "7400"
+      },
+      "expected_amounts": {
+        "minimum_sg": "7500.00",
+        "additional_contribution": "100.00"
+      }
+    },
+    {
+      "kind": "quarterly_sg",
+      "id": "quarterly-sg-71000",
+      "origin": "regulator",
+      "provision": "ATO SG 2025-26. Maximum contribution base and quarterly percentage.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/super-guarantee",
+      "checked": "2026-12-26",
+      "working": "12% × 62500. Additional amount after 8000, floored at zero.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "quarter": 2,
+        "ordinary_time_earnings": "71000",
+        "qualifying_contributions": "8000"
+      },
+      "expected_amounts": {
+        "minimum_sg": "7500.00",
+        "additional_contribution": "0.00"
+      }
+    },
+    {
+      "kind": "study_loan_repayment",
+      "id": "study-loan-repayment-50000",
+      "origin": "regulator",
+      "provision": "ATO compulsory repayment thresholds 2025-26. Established repayment income.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates",
+      "checked": "2026-12-26",
+      "working": "15% × 0 plus 17% × 0, capped at 10% of 50000.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "repayment_income": "50000"
+      },
+      "expected_amounts": {
+        "compulsory_repayment": "0.00"
+      }
+    },
+    {
+      "kind": "study_loan_repayment",
+      "id": "study-loan-repayment-67000",
+      "origin": "regulator",
+      "provision": "ATO compulsory repayment thresholds 2025-26. Established repayment income.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates",
+      "checked": "2026-12-26",
+      "working": "15% × 0 plus 17% × 0, capped at 10% of 67000.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "repayment_income": "67000"
+      },
+      "expected_amounts": {
+        "compulsory_repayment": "0.00"
+      }
+    },
+    {
+      "kind": "study_loan_repayment",
+      "id": "study-loan-repayment-67001",
+      "origin": "regulator",
+      "provision": "ATO compulsory repayment thresholds 2025-26. Established repayment income.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates",
+      "checked": "2026-12-26",
+      "working": "15% × 1 plus 17% × 0, capped at 10% of 67001.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "repayment_income": "67001"
+      },
+      "expected_amounts": {
+        "compulsory_repayment": "0.15"
+      }
+    },
+    {
+      "kind": "study_loan_repayment",
+      "id": "study-loan-repayment-90000",
+      "origin": "regulator",
+      "provision": "ATO compulsory repayment thresholds 2025-26. Established repayment income.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates",
+      "checked": "2026-12-26",
+      "working": "15% × 23000 plus 17% × 0, capped at 10% of 90000.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "repayment_income": "90000"
+      },
+      "expected_amounts": {
+        "compulsory_repayment": "3450.00"
+      }
+    },
+    {
+      "kind": "study_loan_repayment",
+      "id": "study-loan-repayment-125000",
+      "origin": "regulator",
+      "provision": "ATO compulsory repayment thresholds 2025-26. Established repayment income.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates",
+      "checked": "2026-12-26",
+      "working": "15% × 58000 plus 17% × 0, capped at 10% of 125000.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "repayment_income": "125000"
+      },
+      "expected_amounts": {
+        "compulsory_repayment": "8700.00"
+      }
+    },
+    {
+      "kind": "study_loan_repayment",
+      "id": "study-loan-repayment-125100",
+      "origin": "regulator",
+      "provision": "ATO compulsory repayment thresholds 2025-26. Established repayment income.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates",
+      "checked": "2026-12-26",
+      "working": "15% × 58000 plus 17% × 100, capped at 10% of 125100.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "repayment_income": "125100"
+      },
+      "expected_amounts": {
+        "compulsory_repayment": "8717.00"
+      }
+    },
+    {
+      "kind": "study_loan_repayment",
+      "id": "study-loan-repayment-190000",
+      "origin": "regulator",
+      "provision": "ATO compulsory repayment thresholds 2025-26. Established repayment income.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates",
+      "checked": "2026-12-26",
+      "working": "15% × 58000 plus 17% × 65000, capped at 10% of 190000.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "repayment_income": "190000"
+      },
+      "expected_amounts": {
+        "compulsory_repayment": "19000.00"
+      }
+    },
+    {
+      "kind": "gst_margin_scheme",
+      "id": "gst-margin-scheme-448000",
+      "origin": "regulator",
+      "provision": "GST Act Div 75. Eligible valuation method, approved valuation, written agreement and no associate.",
+      "source_url": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/in-detail/your-industry/property/gst-and-the-margin-scheme/calculating-the-gst-payable",
+      "checked": "2026-12-26",
+      "working": "(448000 − 448000) / 11.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "interest": "freehold_interest",
+        "agreement": "written_on_or_before_supply",
+        "acquisition": "before_1_july_2000",
+        "consideration": "448000",
+        "method": "approved_valuation",
+        "recipient_associate": false,
+        "approved_valuation": "448000.00",
+        "valuation_day": "2000-07-01",
+        "registered_on_1_july_2000": true,
+        "government_unimproved_on_1_july_2000": false
+      },
+      "expected_amounts": {
+        "margin": "0.00",
+        "gst_under_margin_scheme": "0.00"
+      }
+    },
+    {
+      "kind": "gst_margin_scheme",
+      "id": "gst-margin-scheme-459000",
+      "origin": "regulator",
+      "provision": "GST Act Div 75. Eligible valuation method, approved valuation, written agreement and no associate.",
+      "source_url": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/in-detail/your-industry/property/gst-and-the-margin-scheme/calculating-the-gst-payable",
+      "checked": "2026-12-26",
+      "working": "(459000 − 448000) / 11.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "interest": "freehold_interest",
+        "agreement": "written_on_or_before_supply",
+        "acquisition": "before_1_july_2000",
+        "consideration": "459000",
+        "method": "approved_valuation",
+        "recipient_associate": false,
+        "approved_valuation": "448000.00",
+        "valuation_day": "2000-07-01",
+        "registered_on_1_july_2000": true,
+        "government_unimproved_on_1_july_2000": false
+      },
+      "expected_amounts": {
+        "margin": "11000.00",
+        "gst_under_margin_scheme": "1000.00"
+      }
+    },
+    {
+      "kind": "gst_margin_scheme",
+      "id": "gst-margin-scheme-558000",
+      "origin": "regulator",
+      "provision": "GST Act Div 75. Eligible valuation method, approved valuation, written agreement and no associate.",
+      "source_url": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/in-detail/your-industry/property/gst-and-the-margin-scheme/calculating-the-gst-payable",
+      "checked": "2026-12-26",
+      "working": "(558000 − 448000) / 11.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "interest": "freehold_interest",
+        "agreement": "written_on_or_before_supply",
+        "acquisition": "before_1_july_2000",
+        "consideration": "558000",
+        "method": "approved_valuation",
+        "recipient_associate": false,
+        "approved_valuation": "448000.00",
+        "valuation_day": "2000-07-01",
+        "registered_on_1_july_2000": true,
+        "government_unimproved_on_1_july_2000": false
+      },
+      "expected_amounts": {
+        "margin": "110000.00",
+        "gst_under_margin_scheme": "10000.00"
+      }
+    },
+    {
+      "kind": "wine_equalisation_tax",
+      "id": "wine-equalisation-tax-100",
+      "origin": "regulator",
+      "provision": "ATO wholesale sales. Wholesale value before WET and GST, no rebate assumed.",
+      "source_url": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/wine-equalisation-tax/how-much-to-pay/wholesale-sales",
+      "checked": "2026-12-26",
+      "working": "29% × 100.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "dealings": [
+          {
+            "kind": "wholesale_sale",
+            "price_excluding_wet_and_gst": "100.00"
+          }
+        ]
+      },
+      "expected_amounts": {
+        "wine_tax": "29.00"
+      }
+    },
+    {
+      "kind": "wine_equalisation_tax",
+      "id": "wine-equalisation-tax-1400",
+      "origin": "regulator",
+      "provision": "ATO wholesale sales. Wholesale value before WET and GST, no rebate assumed.",
+      "source_url": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/wine-equalisation-tax/how-much-to-pay/wholesale-sales",
+      "checked": "2026-12-26",
+      "working": "29% × 1400.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "dealings": [
+          {
+            "kind": "wholesale_sale",
+            "price_excluding_wet_and_gst": "1400.00"
+          }
+        ]
+      },
+      "expected_amounts": {
+        "wine_tax": "406.00"
+      }
+    },
+    {
+      "kind": "wine_equalisation_tax",
+      "id": "wine-equalisation-tax-2230",
+      "origin": "regulator",
+      "provision": "ATO wholesale sales. Wholesale value before WET and GST, no rebate assumed.",
+      "source_url": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/wine-equalisation-tax/how-much-to-pay/wholesale-sales",
+      "checked": "2026-12-26",
+      "working": "29% × 2230.",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "dealings": [
+          {
+            "kind": "wholesale_sale",
+            "price_excluding_wet_and_gst": "2230.00"
+          }
+        ]
+      },
+      "expected_amounts": {
+        "wine_tax": "646.70"
+      }
+    },
+    {
+      "kind": "no_abn_withholding",
+      "id": "no-abn-withholding-65",
+      "origin": "regulator",
+      "provision": "ATO withholding if no ABN. One full supply, no GST component, no other exception.",
+      "source_url": "https://www.ato.gov.au/Business/PAYG-withholding/Payments-you-need-to-withhold-from/Withholding-from-suppliers/Withholding-if-ABN-not-provided/",
+      "checked": "2026-12-26",
+      "working": "Payment 65. Nil through 75, then 47% of the whole payment.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "payment": "65.00",
+        "gst_included": "0.00",
+        "supply_total_excluding_gst": "65.00"
+      },
+      "expected_amounts": {
+        "withholding": "0.00"
+      }
+    },
+    {
+      "kind": "no_abn_withholding",
+      "id": "no-abn-withholding-75",
+      "origin": "regulator",
+      "provision": "ATO withholding if no ABN. One full supply, no GST component, no other exception.",
+      "source_url": "https://www.ato.gov.au/Business/PAYG-withholding/Payments-you-need-to-withhold-from/Withholding-from-suppliers/Withholding-if-ABN-not-provided/",
+      "checked": "2026-12-26",
+      "working": "Payment 75. Nil through 75, then 47% of the whole payment.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "payment": "75.00",
+        "gst_included": "0.00",
+        "supply_total_excluding_gst": "75.00"
+      },
+      "expected_amounts": {
+        "withholding": "0.00"
+      }
+    },
+    {
+      "kind": "no_abn_withholding",
+      "id": "no-abn-withholding-100",
+      "origin": "regulator",
+      "provision": "ATO withholding if no ABN. One full supply, no GST component, no other exception.",
+      "source_url": "https://www.ato.gov.au/Business/PAYG-withholding/Payments-you-need-to-withhold-from/Withholding-from-suppliers/Withholding-if-ABN-not-provided/",
+      "checked": "2026-12-26",
+      "working": "Payment 100. Nil through 75, then 47% of the whole payment.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "payment": "100.00",
+        "gst_included": "0.00",
+        "supply_total_excluding_gst": "100.00"
+      },
+      "expected_amounts": {
+        "withholding": "47.00"
+      }
+    },
+    {
+      "kind": "no_abn_withholding",
+      "id": "no-abn-withholding-1600",
+      "origin": "regulator",
+      "provision": "ATO withholding if no ABN. One full supply, no GST component, no other exception.",
+      "source_url": "https://www.ato.gov.au/Business/PAYG-withholding/Payments-you-need-to-withhold-from/Withholding-from-suppliers/Withholding-if-ABN-not-provided/",
+      "checked": "2026-12-26",
+      "working": "Payment 1600. Nil through 75, then 47% of the whole payment.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "payment": "1600.00",
+        "gst_included": "0.00",
+        "supply_total_excluding_gst": "1600.00"
+      },
+      "expected_amounts": {
+        "withholding": "752.00"
+      }
+    },
+    {
+      "kind": "pension_minimum",
+      "id": "pension-minimum-65",
+      "origin": "regulator",
+      "provision": "ATO minimum payment table, 65 to 74, full year and account-based pension.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/payments-from-super",
+      "checked": "2026-12-26",
+      "working": "5% × 200000. Already a whole multiple of $10.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "account_balance": "200000.00",
+        "age": 65,
+        "days": 365
+      },
+      "expected_amounts": {
+        "minimum_payment": "10000.00"
+      }
+    },
+    {
+      "kind": "pension_minimum",
+      "id": "pension-minimum-70",
+      "origin": "regulator",
+      "provision": "ATO minimum payment table, 65 to 74, full year and account-based pension.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/payments-from-super",
+      "checked": "2026-12-26",
+      "working": "5% × 402000. Already a whole multiple of $10.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "account_balance": "402000.00",
+        "age": 70,
+        "days": 365
+      },
+      "expected_amounts": {
+        "minimum_payment": "20100.00"
+      }
+    },
+    {
+      "kind": "pension_minimum",
+      "id": "pension-minimum-74",
+      "origin": "regulator",
+      "provision": "ATO minimum payment table, 65 to 74, full year and account-based pension.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/payments-from-super",
+      "checked": "2026-12-26",
+      "working": "5% × 520000. Already a whole multiple of $10.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "account_balance": "520000.00",
+        "age": 74,
+        "days": 365
+      },
+      "expected_amounts": {
+        "minimum_payment": "26000.00"
+      }
+    },
+    {
+      "kind": "help_indexation",
+      "id": "help-indexation-10000",
+      "origin": "regulator",
+      "provision": "ATO indexation rate at 1 June 2026, whole balance outstanding for more than 11 months. No adjustments.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-indexation-rates",
+      "checked": "2026-12-26",
+      "working": "2.8% × 10000.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "location_preferred": false,
+        "previous_accumulated_debt": "10000.00",
+        "current_debts": []
+      },
+      "expected_amounts": {
+        "indexation": "280.00"
+      }
+    },
+    {
+      "kind": "help_indexation",
+      "id": "help-indexation-50000",
+      "origin": "regulator",
+      "provision": "ATO indexation rate at 1 June 2026, whole balance outstanding for more than 11 months. No adjustments.",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-indexation-rates",
+      "checked": "2026-12-26",
+      "working": "2.8% × 50000.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "location_preferred": false,
+        "previous_accumulated_debt": "50000.00",
+        "current_debts": []
+      },
+      "expected_amounts": {
+        "indexation": "1400.00"
+      }
+    },
+    {
+      "kind": "instant_asset_write_off",
+      "id": "instant-asset-write-off-10000",
+      "origin": "regulator",
+      "provision": "ATO 2025-26 small business $20,000 threshold. Eligible asset first installed in that year. Cost before business share.",
+      "source_url": "https://www.ato.gov.au/businesses-and-organisations/small-business-newsroom/20000-instant-asset-write-off-for-2025-26",
+      "checked": "2026-12-26",
+      "working": "Cost 10000 below 20000. Deduction 10000 × 0.75.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "entity": "small_business_simplified",
+        "acquired": "2025-10-07",
+        "first_used": "2025-12-01",
+        "cost": "10000.00",
+        "taxable_use": "0.75"
+      },
+      "expected_amounts": {
+        "deduction": "7500.00"
+      }
+    },
+    {
+      "kind": "instant_asset_write_off",
+      "id": "instant-asset-write-off-19999",
+      "origin": "regulator",
+      "provision": "ATO 2025-26 small business $20,000 threshold. Eligible asset first installed in that year. Cost before business share.",
+      "source_url": "https://www.ato.gov.au/businesses-and-organisations/small-business-newsroom/20000-instant-asset-write-off-for-2025-26",
+      "checked": "2026-12-26",
+      "working": "Cost 19999 below 20000. Deduction 19999 × 1.",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "entity": "small_business_simplified",
+        "acquired": "2025-10-07",
+        "first_used": "2025-12-01",
+        "cost": "19999.00",
+        "taxable_use": "1"
+      },
+      "expected_amounts": {
+        "deduction": "19999.00"
+      }
+    }
+  ],
+  "refusals": [
+    {
+      "kind": "ato_interest_penalties",
+      "id": "gic-after-table",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "question": "gic",
+        "amount": "36500.00",
+        "due_date": "2027-03-31",
+        "to": "2027-04-01"
+      },
+      "reason": "Accrual includes 1 April 2027. No assumed rate supplied.",
+      "expected_code": "ato_interest_penalties.rate_unpublished"
+    },
+    {
+      "kind": "ato_interest_penalties",
+      "id": "sic-after-table",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "question": "sic",
+        "amount": "36500.00",
+        "due_date": "2027-03-31",
+        "notice_date": "2027-04-02"
+      },
+      "reason": "Accrual includes 1 April 2027. No assumed rate supplied.",
+      "expected_code": "ato_interest_penalties.rate_unpublished"
+    },
+    {
+      "kind": "resident_tax",
+      "id": "no-income",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true
+      },
+      "reason": "A missing income cannot become zero.",
+      "expected_code": "input.missing_field"
+    },
+    {
+      "kind": "gst",
+      "id": "no-gst-basis",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "amount": "110.00"
+      },
+      "reason": "GST inclusion must be specified.",
+      "expected_code": "input.missing_field"
+    },
+    {
+      "kind": "gst",
+      "id": "scope-unconfirmed",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": false,
+        "amount": "0.00",
+        "gst_inclusive": true
+      },
+      "reason": "Zero does not waive the scope declaration.",
+      "expected_code": "scope.not_confirmed"
+    },
+    {
+      "kind": "gst",
+      "id": "year-outside",
+      "input": {
+        "year": "2040-41",
+        "scope_confirmed": true,
+        "amount": "110.00",
+        "gst_inclusive": true
+      },
+      "reason": "No entry for this period.",
+      "expected_code": "period.unsupported"
+    },
+    {
+      "kind": "medicare_levy",
+      "id": "no-9a-fact",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "taxable_income": "30000"
+      },
+      "reason": "No assumption about the section 9A adjustment.",
+      "expected_code": "input.missing_field"
+    },
+    {
+      "kind": "quarterly_sg",
+      "id": "quarter-5",
+      "input": {
+        "year": "2025-26",
+        "scope_confirmed": true,
+        "quarter": 5,
+        "ordinary_time_earnings": "2000",
+        "qualifying_contributions": "0"
+      },
+      "reason": "Only quarters 1 to 4 exist.",
+      "expected_code": "input.quarter_invalid"
+    },
+    {
+      "kind": "transfer_duty",
+      "id": "missing-buyer",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "jurisdiction": "nt",
+        "dutiable_value": "525000",
+        "residential": true
+      },
+      "reason": "No default buyer classification.",
+      "expected_code": "input.missing_field"
+    },
+    {
+      "kind": "study_loan_repayment",
+      "id": "prior-year",
+      "input": {
+        "year": "2024-25",
+        "scope_confirmed": true,
+        "repayment_income": "85000"
+      },
+      "reason": "The marginal calculation starts in 2025-26.",
+      "expected_code": "period.unsupported"
+    },
+    {
+      "kind": "ato_interest_penalties",
+      "id": "no-due-date",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "amount": "100.00",
+        "question": "gic",
+        "to": "2027-01-01"
+      },
+      "reason": "Cannot infer a due date from a balance.",
+      "expected_code": "input.missing_field"
+    },
+    {
+      "kind": "transfer_duty",
+      "id": "nt-fraction-524999.99",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "jurisdiction": "nt",
+        "dutiable_value": "524999.99",
+        "buyer": "general",
+        "residential": true
+      },
+      "reason": "Dutiable value must be established in whole dollars.",
+      "expected_code": "input.amount_not_whole_dollars"
+    },
+    {
+      "kind": "transfer_duty",
+      "id": "nt-fraction-525000.01",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "jurisdiction": "nt",
+        "dutiable_value": "525000.01",
+        "buyer": "general",
+        "residential": true
+      },
+      "reason": "Dutiable value must be established in whole dollars.",
+      "expected_code": "input.amount_not_whole_dollars"
+    },
+    {
+      "kind": "transfer_duty",
+      "id": "nt-fraction-2999999.99",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "jurisdiction": "nt",
+        "dutiable_value": "2999999.99",
+        "buyer": "general",
+        "residential": true
+      },
+      "reason": "Dutiable value must be established in whole dollars.",
+      "expected_code": "input.amount_not_whole_dollars"
+    },
+    {
+      "kind": "transfer_duty",
+      "id": "nt-fraction-4999999.99",
+      "input": {
+        "year": "2026-27",
+        "scope_confirmed": true,
+        "jurisdiction": "nt",
+        "dutiable_value": "4999999.99",
+        "buyer": "general",
+        "residential": true
+      },
+      "reason": "Dutiable value must be established in whole dollars.",
+      "expected_code": "input.amount_not_whole_dollars"
+    }
+  ]
+}

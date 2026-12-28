@@ -7,11 +7,11 @@
 // median of 20 warm calls. Each time includes the Node-to-workerd round trip,
 // measured separately as a warm 404. Local wall time is not Cloudflare's CPU
 // accounting. Writes JSON to stdout.
-import { readFile } from 'node:fs/promises';
+import { cases } from './conformance.mjs';
 import { performance } from 'node:perf_hooks';
 import { MODERN, headers, message, start } from './harness.mjs';
 
-const cases = JSON.parse(await readFile(new URL('../../../apps/aus-accounting-mcp/conformance/cases.json', import.meta.url), 'utf8')).cases;
+
 const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 const round = value => Math.round(value * 1000) / 1000;
 

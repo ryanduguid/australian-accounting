@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! The loopback listener `evidence.rs` and `module_paths.rs` share:
+//! The loopback listener `cli_paths.rs`, `evidence.rs` and `module_paths.rs` share:
 //! conftest.py's `stub` and `stub_config`.
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -17,11 +17,12 @@ use lodgeit_calculator_adapter::pyjson::{self, Json, Layout};
 struct StubState {
     status: u16,
     body: Vec<u8>,
-    requests: usize,
+    openapi: Option<Vec<u8>>,
+    requests: Vec<String>,
 }
 
 pub struct Stub {
-    base_url: String,
+    pub base_url: String,
     state: Arc<Mutex<StubState>>,
 }
 
@@ -32,7 +33,8 @@ impl Stub {
         let state = Arc::new(Mutex::new(StubState {
             status: 200,
             body: b"{}".to_vec(),
-            requests: 0,
+            openapi: None,
+            requests: Vec::new(),
         }));
         let shared = Arc::clone(&state);
         std::thread::spawn(move || {
@@ -52,8 +54,17 @@ impl Stub {
         state.body = pyjson::dumps(payload, Layout::Canonical).into_bytes();
     }
 
+    pub fn respond_openapi(&self, payload: &Json) {
+        self.state.lock().expect("stub state").openapi =
+            Some(pyjson::dumps(payload, Layout::Canonical).into_bytes());
+    }
+
     pub fn requests(&self) -> usize {
-        self.state.lock().expect("stub state").requests
+        self.state.lock().expect("stub state").requests.len()
+    }
+
+    pub fn paths(&self) -> Vec<String> {
+        self.state.lock().expect("stub state").requests.clone()
     }
 
     /// `AdapterConfig(enabled=True, base_url=..., allow_loopback=True, max_attempts=1)`.
@@ -80,6 +91,11 @@ fn serve(stream: TcpStream, state: &Mutex<StubState>) {
     if reader.read_line(&mut request_line).is_err() {
         return;
     }
+    let path = request_line
+        .split_whitespace()
+        .nth(1)
+        .unwrap_or_default()
+        .to_owned();
     let mut length = 0;
     loop {
         let mut header = String::new();
@@ -98,19 +114,28 @@ fn serve(stream: TcpStream, state: &Mutex<StubState>) {
     }
     let (status, reply) = {
         let mut state = state.lock().expect("stub state");
-        state.requests += 1;
-        (state.status, state.body.clone())
-    };
-    let reason = match status {
-        200 => "OK",
-        400 => "Bad Request",
-        503 => "Service Unavailable",
-        _ => "Status",
+        let response = if path == "/openapi.json" {
+            (200, state.openapi.clone().unwrap_or_default())
+        } else {
+            (state.status, state.body.clone())
+        };
+        state.requests.push(path);
+        response
     };
     let head = format!(
-        "HTTP/1.0 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n",
+        "HTTP/1.0 {status} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n",
+        status_reason(status),
         reply.len()
     );
     let _ = writer.write_all(head.as_bytes());
     let _ = writer.write_all(&reply);
+}
+
+fn status_reason(status: u16) -> &'static str {
+    match status {
+        200 => "OK",
+        400 => "Bad Request",
+        503 => "Service Unavailable",
+        _ => "Status",
+    }
 }

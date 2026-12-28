@@ -65,9 +65,12 @@ fn derive_refuses_input_that_is_not_an_object_or_a_decimal_it_cannot_hold() {
         "payments_applied_during_the_year": "0",
         "gate_result": gate,
     } }));
-    assert_eq!(overflow.unwrap_err(), "decimal.InvalidOperation");
-    // Refused before the formula runs (a nil remaining term), the same balance
-    // still cannot be shown in cents, so writing the derivation's steps fails.
+    assert!(
+        overflow
+            .unwrap_err()
+            .contains("amounts cannot exceed 1000000000000.00 AUD")
+    );
+    // Refused before the formula runs, the same balance fails the money ceiling.
     let refused = derive(&json!({ "facts": {
         "year_of_income": "2026-27",
         "year_loan_made": "2023-24",
@@ -76,5 +79,9 @@ fn derive_refuses_input_that_is_not_an_object_or_a_decimal_it_cannot_hold() {
         "payments_applied_during_the_year": "0",
         "gate_result": gate,
     } }));
-    assert_eq!(refused.unwrap_err(), "decimal.InvalidOperation");
+    assert!(
+        refused
+            .unwrap_err()
+            .contains("amounts cannot exceed 1000000000000.00 AUD")
+    );
 }

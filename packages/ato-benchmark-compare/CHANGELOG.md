@@ -5,6 +5,10 @@
 A dataset, or text given to `canonical-digest`, with JSON nested more than 490 levels
 deep is now refused as not valid JSON. Deep enough nesting used to crash the program.
 
+- `map` and `compare` print a terminal control character in an account name or column
+  heading as its escape, such as `\u{1b}`, in the console report, notes and error
+  messages. JSON output and the mapping CSV are unchanged.
+
 ## 1.0.3 (unreleased)
 
 This is the final PyPI release. `pip install ato-benchmark-compare==1.0.3` installs

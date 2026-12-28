@@ -9,17 +9,21 @@
 //! The transport tests use a scripted `Dial` whose replies time out reading
 //! the body; the proxy test dials a loopback server the test starts itself.
 
+mod support;
+
 use std::io::{self, Read, Write};
 use std::net::TcpListener;
 
 use lodgeit_calculator_adapter::argparse::{Get, Namespace, Value};
 use lodgeit_calculator_adapter::cli::build_parser;
 use lodgeit_calculator_adapter::config::AdapterConfig;
-use lodgeit_calculator_adapter::contract::{self, Contract, compare};
+use lodgeit_calculator_adapter::contract::{Contract, compare};
 use lodgeit_calculator_adapter::dial::Net;
 use lodgeit_calculator_adapter::errors::TRANSPORT;
-use lodgeit_calculator_adapter::pyjson::{Json, PyStr};
+use lodgeit_calculator_adapter::pyjson::Json;
 use lodgeit_calculator_adapter::transport::{Call, Connection, Dial, request};
+use support::record::set;
+use support::{live_from, text, the_contract};
 
 const SHARED: [&str; 9] = [
     "--contract",
@@ -115,59 +119,17 @@ fn an_option_typed_in_both_positions_takes_the_later_value() {
     assert_eq!(args.str("contract").as_deref(), Some("second"));
 }
 
-fn snapshot() -> Contract {
-    contract::load("lodgeit-calculators", None).expect("the snapshot loads")
-}
-
-fn json_str(text: &str) -> Json {
-    Json::Str(PyStr::Text(text.to_owned()))
-}
-
-fn set(entry: &mut Json, key: &str, value: Json) {
-    let Json::Object(pairs) = entry else {
-        panic!("an entry is an object");
-    };
-    match pairs.iter_mut().find(|(k, _)| k.as_str() == Some(key)) {
-        Some(pair) => pair.1 = value,
-        None => pairs.push((PyStr::Text(key.to_owned()), value)),
-    }
-}
-
-/// `_live_from(contract)`: a live listing that agrees with the snapshot.
-fn live_from(contract: &Contract) -> Vec<Json> {
-    let Json::Object(calculators) = &contract.calculators else {
-        panic!("the snapshot's calculators are an object");
-    };
-    calculators
-        .iter()
-        .map(|(uri, spec)| {
-            let periods = match spec.get("supported_periods") {
-                Some(Json::Array(items)) => Json::Array(items.clone()),
-                _ => Json::Array(Vec::new()),
-            };
-            Json::Object(vec![
-                (PyStr::Text("calc_uri".into()), Json::Str(uri.clone())),
-                (PyStr::Text("supported_periods".into()), periods),
-                (
-                    PyStr::Text("input_schema_ref".into()),
-                    spec.get("input_schema_ref").cloned().unwrap_or(Json::Null),
-                ),
-            ])
-        })
-        .collect()
-}
-
 fn findings(contract: &Contract, live: &[Json]) -> Vec<String> {
     compare(contract, live)
         .expect("compare returns findings")
         .iter()
-        .map(|f| f.iter().filter_map(|&cp| char::from_u32(cp)).collect())
+        .map(|f| text(f))
         .collect()
 }
 
 #[test]
 fn a_matching_live_listing_still_agrees() {
-    let contract = snapshot();
+    let contract = the_contract();
     assert_eq!(
         findings(&contract, &live_from(&contract)),
         Vec::<String>::new()
@@ -177,7 +139,7 @@ fn a_matching_live_listing_still_agrees() {
 #[test]
 fn a_repeated_calc_uri_is_drift_in_either_order() {
     // A conflicting duplicate ahead of a matching one used to print agreement.
-    let contract = snapshot();
+    let contract = the_contract();
     for conflict_first in [true, false] {
         let live = live_from(&contract);
         let Some(Json::Str(uri)) = live[0].get("calc_uri") else {
@@ -188,7 +150,7 @@ fn a_repeated_calc_uri_is_drift_in_either_order() {
         set(
             &mut conflicting,
             "supported_periods",
-            Json::Array(vec![json_str("urn:fabricated:period")]),
+            Json::Array(vec![Json::str("urn:fabricated:period")]),
         );
         let duplicate = if conflict_first {
             vec![conflicting, live[0].clone()]
@@ -208,8 +170,8 @@ fn a_repeated_calc_uri_is_drift_in_either_order() {
 
 #[test]
 fn a_lost_schema_reference_is_drift() {
-    let contract = snapshot();
-    for current_ref in [Json::Null, json_str(""), Json::Int(7.into())] {
+    let contract = the_contract();
+    for current_ref in [Json::Null, Json::str(""), Json::Int(7.into())] {
         let mut live = live_from(&contract);
         let with_ref = live
             .iter_mut()

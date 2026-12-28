@@ -30,7 +30,6 @@ parsed, and the generator runs as a script.
 
 from __future__ import annotations
 
-import ast
 import re
 import subprocess
 import sys
@@ -216,62 +215,6 @@ EXACT_UNICODE = (
     and sys.version_info[:3] == (3, 15, 0)
     and unicodedata.unidata_version == "17.0.0"
 )
-
-
-def _definitions_in(text: str) -> dict[str, str]:
-    lines = text.splitlines(keepends=True)
-    found: dict[str, str] = {}
-    for node in ast.parse(text).body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            # A decorator such as @contextmanager changes behaviour, so the
-            # compared source starts at the first decorator, not at `def`.
-            start = min([node.lineno, *(d.lineno for d in node.decorator_list)])
-            found[node.name] = "".join(lines[start - 1 : node.end_lineno])
-            continue
-        if (
-            isinstance(node, ast.Assign)
-            and len(node.targets) == 1
-            and isinstance(node.targets[0], ast.Name)
-        ):
-            name = node.targets[0].id
-        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
-            name = node.target.id
-        else:
-            continue
-        segment = ast.get_source_segment(text, node)
-        if segment is not None:
-            found[name] = segment
-    return found
-
-
-def _executable(source: str) -> str:
-    """The code alone: comments dropped by unparse, docstrings removed."""
-    tree = ast.parse(source)
-    for node in ast.walk(tree):
-        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            continue
-        first = node.body[0]
-        if (
-            len(node.body) > 1
-            and isinstance(first, ast.Expr)
-            and isinstance(first.value, ast.Constant)
-            and isinstance(first.value.value, str)
-        ):
-            node.body = node.body[1:]
-    return ast.unparse(tree)
-
-
-class SharedBlockTests(unittest.TestCase):
-    def test_a_decorator_is_part_of_the_compared_definition(self) -> None:
-        plain = "def writer():\n    yield\n"
-        decorated = "@contextmanager\n" + plain
-        self.assertNotEqual(
-            _definitions_in(plain)["writer"], _definitions_in(decorated)["writer"]
-        )
-        self.assertNotEqual(
-            _executable(_definitions_in(plain)["writer"]),
-            _executable(_definitions_in(decorated)["writer"]),
-        )
 
 
 def _rust_outer_attributes(before: str) -> str:

@@ -150,41 +150,51 @@ pub fn load_mapping(path: Option<&PyPath>) -> Result<Mapping, Failure> {
     Ok(mapping)
 }
 
+/// Keep the canonical name for errors even when the input heading is mapped.
+#[derive(Clone, Copy)]
+struct Column {
+    field: &'static str,
+    position: Option<usize>,
+}
+
 /// Resolved column position for each canonical field.
 #[derive(Clone, Copy)]
 struct FieldColumns {
-    contract_id: Option<usize>,
-    customer: Option<usize>,
-    description: Option<usize>,
-    original_contract_sum: Option<usize>,
-    approved_variations: Option<usize>,
-    unapproved_variations_estimate: Option<usize>,
-    constraint_include_ratio: Option<usize>,
-    costs_incurred: Option<usize>,
-    inefficiency_rework_wastage: Option<usize>,
-    uninstalled_materials: Option<usize>,
-    estimated_cost_to_complete: Option<usize>,
-    certified_billings: Option<usize>,
-    uncertified_claims: Option<usize>,
-    retention_withheld: Option<usize>,
-    retention_classification: Option<usize>,
-    committed_outstanding: Option<usize>,
-    outcome_reasonably_measurable: Option<usize>,
-    recoverable_costs: Option<usize>,
-    progress_method: Option<usize>,
-    output_percent: Option<usize>,
-    prior_transaction_price: Option<usize>,
-    prior_estimated_cost_at_completion: Option<usize>,
-    prior_costs_incurred: Option<usize>,
-    prior_estimated_cost_to_complete: Option<usize>,
-    prior_revenue_to_date: Option<usize>,
-    gst_rate: Option<usize>,
-    assets_used_carrying: Option<usize>,
+    contract_id: Column,
+    customer: Column,
+    description: Column,
+    original_contract_sum: Column,
+    approved_variations: Column,
+    unapproved_variations_estimate: Column,
+    constraint_include_ratio: Column,
+    costs_incurred: Column,
+    inefficiency_rework_wastage: Column,
+    uninstalled_materials: Column,
+    estimated_cost_to_complete: Column,
+    certified_billings: Column,
+    uncertified_claims: Column,
+    retention_withheld: Column,
+    retention_classification: Column,
+    committed_outstanding: Column,
+    outcome_reasonably_measurable: Column,
+    recoverable_costs: Column,
+    progress_method: Column,
+    output_percent: Column,
+    prior_transaction_price: Column,
+    prior_estimated_cost_at_completion: Column,
+    prior_costs_incurred: Column,
+    prior_estimated_cost_to_complete: Column,
+    prior_revenue_to_date: Column,
+    gst_rate: Column,
+    assets_used_carrying: Column,
 }
 
 impl FieldColumns {
     fn resolve(index: &HashMap<String, usize>, mapping: &Mapping) -> Self {
-        let col = |field: &str| lookup(index, heading(mapping, field));
+        let col = |field| Column {
+            field,
+            position: lookup(index, heading(mapping, field)),
+        };
         Self {
             contract_id: col("contract_id"),
             customer: col("customer"),
@@ -340,128 +350,120 @@ pub fn read_contracts(
     Ok(contracts)
 }
 
-/// `_parse_row`, evaluating cells in the original order so the first refusal matches.
-#[expect(
-    clippy::too_many_lines,
-    reason = "cohesive contract row parser preserving exact refusal precedence"
-)]
+struct ContractRow<'a> {
+    cells: &'a [String],
+    id: &'a str,
+    line: i64,
+}
+
+impl ContractRow<'_> {
+    fn get(&self, col: Column) -> Option<&str> {
+        cell_str(self.cells, col.position)
+    }
+
+    fn label(&self, col: Column) -> String {
+        format!("row {} ({}): {}", self.line, self.id, col.field)
+    }
+
+    fn parse<T>(
+        &self,
+        col: Column,
+        parse: fn(&str, &str) -> Result<T, AmountError>,
+    ) -> Result<Option<T>, Failure> {
+        self.get(col)
+            .map(|raw| parse(raw, &self.label(col)))
+            .transpose()
+            .map_err(Failure::from)
+    }
+
+    fn money(&self, col: Column) -> Result<Option<Decimal>, Failure> {
+        self.parse(col, parse_money)
+    }
+
+    fn required_money(&self, col: Column) -> Result<Decimal, Failure> {
+        self.money(col)?
+            .ok_or_else(|| Failure::Message(format!("{} is blank", self.label(col))))
+    }
+
+    fn money_or_zero(&self, col: Column) -> Result<Decimal, Failure> {
+        Ok(self.money(col)?.unwrap_or_else(|| d("0.00")))
+    }
+
+    fn choice(&self, col: Column, default: &str, allowed: &[&str]) -> Result<String, Failure> {
+        let value = py::casefold(self.get(col).unwrap_or(default));
+        if !allowed.contains(&value.as_str()) {
+            return fail(format!(
+                "{} {} is not one of {}",
+                self.label(col),
+                pytext::repr(&value),
+                list_repr(allowed)
+            ));
+        }
+        Ok(value)
+    }
+
+    /// Keep the original refusal order when several fields are invalid.
+    fn into_contract(self, cols: &FieldColumns) -> Result<ContractInput, Failure> {
+        let constraint = self.parse(cols.constraint_include_ratio, parse_ratio)?;
+        let measurable = self.parse(cols.outcome_reasonably_measurable, parse_bool)?;
+        let method = self.choice(
+            cols.progress_method,
+            PROGRESS_COST_TO_COST,
+            &PROGRESS_METHODS,
+        )?;
+        let output_percent = self.parse(cols.output_percent, parse_ratio)?;
+        let retention = self.choice(
+            cols.retention_classification,
+            RETENTION_REVIEW,
+            &RETENTION_CLASSES,
+        )?;
+        let gst_rate = self.parse(cols.gst_rate, parse_ratio)?;
+
+        Ok(ContractInput {
+            contract_id: self.id.to_string(),
+            line_number: self.line.to_string(),
+            customer: self.get(cols.customer).unwrap_or_default().to_string(),
+            description: self.get(cols.description).unwrap_or_default().to_string(),
+            original_contract_sum: self.required_money(cols.original_contract_sum)?,
+            approved_variations: self.money_or_zero(cols.approved_variations)?,
+            unapproved_variations_estimate: self
+                .money_or_zero(cols.unapproved_variations_estimate)?,
+            constraint_include_ratio: constraint.unwrap_or_else(|| d("0")),
+            costs_incurred: self.required_money(cols.costs_incurred)?,
+            inefficiency_rework_wastage: self.money_or_zero(cols.inefficiency_rework_wastage)?,
+            uninstalled_materials: self.money_or_zero(cols.uninstalled_materials)?,
+            estimated_cost_to_complete: self.required_money(cols.estimated_cost_to_complete)?,
+            certified_billings: self.required_money(cols.certified_billings)?,
+            uncertified_claims: self.money_or_zero(cols.uncertified_claims)?,
+            retention_withheld: self.money_or_zero(cols.retention_withheld)?,
+            retention_classification: retention,
+            committed_outstanding: self.money_or_zero(cols.committed_outstanding)?,
+            outcome_reasonably_measurable: measurable,
+            recoverable_costs: self.money(cols.recoverable_costs)?,
+            progress_method: method,
+            output_percent,
+            prior_transaction_price: self.money(cols.prior_transaction_price)?,
+            prior_estimated_cost_at_completion: self
+                .money(cols.prior_estimated_cost_at_completion)?,
+            prior_costs_incurred: self.money(cols.prior_costs_incurred)?,
+            prior_estimated_cost_to_complete: self.money(cols.prior_estimated_cost_to_complete)?,
+            prior_revenue_to_date: self.money(cols.prior_revenue_to_date)?,
+            gst_rate: gst_rate.unwrap_or_else(|| d("0.10")),
+            assets_used_carrying: self.money(cols.assets_used_carrying)?,
+        })
+    }
+}
+
 fn parse_row(row: &[String], cols: &FieldColumns, line: i64) -> Result<ContractInput, Failure> {
-    let get = |col: Option<usize>| cell_str(row, col);
-    let Some(contract_id) = get(cols.contract_id) else {
+    let Some(id) = cell_str(row, cols.contract_id.position) else {
         return fail(format!("row {line}: contract_id is blank"));
     };
-    let where_ = |field: &str| format!("row {line} ({contract_id}): {field}");
-    let money_req = |field: &str, col: Option<usize>| -> Result<Decimal, Failure> {
-        match get(col) {
-            None => fail(format!("{} is blank", where_(field))),
-            Some(raw) => Ok(parse_money(raw, &where_(field))?),
-        }
-    };
-    let money_zero = |field: &str, col: Option<usize>| -> Result<Decimal, Failure> {
-        match get(col) {
-            None => Ok(d("0.00")),
-            Some(raw) => Ok(parse_money(raw, &where_(field))?),
-        }
-    };
-    let money_none = |field: &str, col: Option<usize>| -> Result<Option<Decimal>, Failure> {
-        match get(col) {
-            None => Ok(None),
-            Some(raw) => Ok(Some(parse_money(raw, &where_(field))?)),
-        }
-    };
-    let ratio = |field: &str,
-                 col: Option<usize>,
-                 default: Option<&str>|
-     -> Result<Option<Decimal>, Failure> {
-        match get(col) {
-            None => Ok(default.map(d)),
-            Some(raw) => Ok(Some(parse_ratio(raw, &where_(field))?)),
-        }
-    };
-
-    let constraint = ratio(
-        "constraint_include_ratio",
-        cols.constraint_include_ratio,
-        Some("0"),
-    )?
-    .expect("default");
-    let measurable = match get(cols.outcome_reasonably_measurable) {
-        None => None,
-        Some(raw) => Some(parse_bool(raw, &where_("outcome_reasonably_measurable"))?),
-    };
-    let method = py::casefold(pytext::strip(
-        get(cols.progress_method).unwrap_or(PROGRESS_COST_TO_COST),
-    ));
-    if !PROGRESS_METHODS.contains(&method.as_str()) {
-        return fail(format!(
-            "{} {} is not one of {}",
-            where_("progress_method"),
-            pytext::repr(&method),
-            list_repr(&PROGRESS_METHODS)
-        ));
+    ContractRow {
+        cells: row,
+        id,
+        line,
     }
-    let output_percent = ratio("output_percent", cols.output_percent, None)?;
-    let retention = py::casefold(pytext::strip(
-        get(cols.retention_classification).unwrap_or(RETENTION_REVIEW),
-    ));
-    if !RETENTION_CLASSES.contains(&retention.as_str()) {
-        return fail(format!(
-            "{} {} is not one of {}",
-            where_("retention_classification"),
-            pytext::repr(&retention),
-            list_repr(&RETENTION_CLASSES)
-        ));
-    }
-    let gst_rate = ratio("gst_rate", cols.gst_rate, Some("0.10"))?.expect("default");
-
-    Ok(ContractInput {
-        contract_id: contract_id.to_string(),
-        line_number: line.to_string(),
-        customer: get(cols.customer).unwrap_or_default().to_string(),
-        description: get(cols.description).unwrap_or_default().to_string(),
-        original_contract_sum: money_req("original_contract_sum", cols.original_contract_sum)?,
-        approved_variations: money_zero("approved_variations", cols.approved_variations)?,
-        unapproved_variations_estimate: money_zero(
-            "unapproved_variations_estimate",
-            cols.unapproved_variations_estimate,
-        )?,
-        constraint_include_ratio: constraint,
-        costs_incurred: money_req("costs_incurred", cols.costs_incurred)?,
-        inefficiency_rework_wastage: money_zero(
-            "inefficiency_rework_wastage",
-            cols.inefficiency_rework_wastage,
-        )?,
-        uninstalled_materials: money_zero("uninstalled_materials", cols.uninstalled_materials)?,
-        estimated_cost_to_complete: money_req(
-            "estimated_cost_to_complete",
-            cols.estimated_cost_to_complete,
-        )?,
-        certified_billings: money_req("certified_billings", cols.certified_billings)?,
-        uncertified_claims: money_zero("uncertified_claims", cols.uncertified_claims)?,
-        retention_withheld: money_zero("retention_withheld", cols.retention_withheld)?,
-        retention_classification: retention,
-        committed_outstanding: money_zero("committed_outstanding", cols.committed_outstanding)?,
-        outcome_reasonably_measurable: measurable,
-        recoverable_costs: money_none("recoverable_costs", cols.recoverable_costs)?,
-        progress_method: method,
-        output_percent,
-        prior_transaction_price: money_none(
-            "prior_transaction_price",
-            cols.prior_transaction_price,
-        )?,
-        prior_estimated_cost_at_completion: money_none(
-            "prior_estimated_cost_at_completion",
-            cols.prior_estimated_cost_at_completion,
-        )?,
-        prior_costs_incurred: money_none("prior_costs_incurred", cols.prior_costs_incurred)?,
-        prior_estimated_cost_to_complete: money_none(
-            "prior_estimated_cost_to_complete",
-            cols.prior_estimated_cost_to_complete,
-        )?,
-        prior_revenue_to_date: money_none("prior_revenue_to_date", cols.prior_revenue_to_date)?,
-        gst_rate,
-        assets_used_carrying: money_none("assets_used_carrying", cols.assets_used_carrying)?,
-    })
+    .into_contract(cols)
 }
 
 /// `repr` of a list of strings.
@@ -478,6 +480,47 @@ mod tests {
     fn a_cell_past_the_end_of_its_row_reads_as_absent() {
         // read_contracts refuses short rows first; the helper still answers None.
         assert_eq!(cell_str(&["JOB-1".to_string()], Some(3)), None);
+    }
+
+    #[test]
+    fn rows_report_the_first_invalid_cell_with_the_canonical_field_name() {
+        let mut mapping = load_mapping(None).unwrap();
+        for (field, source) in &mut mapping {
+            if *field == "original_contract_sum" {
+                *source = "Price".to_string();
+            }
+        }
+        let csv = "contract_id,Price,costs_incurred,estimated_cost_to_complete,certified_billings,\
+            constraint_include_ratio,outcome_reasonably_measurable,progress_method,\
+            output_percent,retention_classification,gst_rate\n\
+            ,,,,,-1,bad,bad,-1,bad,-1\n\
+            A,,,,,-1,bad,bad,-1,bad,-1\n\
+            B,,,,,,bad,bad,-1,bad,-1\n\
+            C,,,,,,yes,BAD,-1,bad,-1\n\
+            D,,,,,,,,-1,bad,-1\n\
+            E,,,,,,,,,BAD,-1\n\
+            F,,,,,,,,,,-1\n\
+            G,,,,,,,,,,\n\
+            H,10,,,,,,,,,\n";
+        let error = read_contracts("jobs.csv", csv.as_bytes(), &mapping).unwrap_err();
+        let expected = [
+            "row 2: contract_id is blank",
+            "row 3 (A): constraint_include_ratio: '-1' is not between 0 and 1",
+            "row 4 (B): outcome_reasonably_measurable: 'bad' is not yes or no",
+            "row 5 (C): progress_method 'bad' is not one of ['cost_to_cost', 'output', 'right_to_invoice']",
+            "row 6 (D): output_percent: '-1' is not between 0 and 1",
+            "row 7 (E): retention_classification 'bad' is not one of ['conditional', 'receivable', 'review']",
+            "row 8 (F): gst_rate: '-1' is not between 0 and 1",
+            "row 9 (G): original_contract_sum is blank",
+            "row 10 (H): costs_incurred is blank",
+        ];
+        assert_eq!(
+            error,
+            Failure::Message(format!(
+                "jobs.csv has unreadable cells:\n  {}",
+                expected.join("\n  ")
+            ))
+        );
     }
 
     #[test]

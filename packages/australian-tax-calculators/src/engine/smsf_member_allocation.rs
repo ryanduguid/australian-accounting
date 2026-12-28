@@ -21,6 +21,7 @@
 
 use serde_json::{Value, json};
 
+use super::deferred_tax::plain;
 use super::{
     Arg, Result, cents, d, int, minimum_steps, money, pension_factor, precise, rate, refuse,
     result, scope, signed_money, ttr_maximum,
@@ -302,7 +303,8 @@ fn weighted(a: &Account, span: (i64, i64)) -> Result<Decimal> {
 }
 
 /// `total` shared by `weights`, each share rounded half up to the cent
-/// cumulatively so that the shares add to `total`.
+/// cumulatively so that the shares add to `total`, a nil share without the sign
+/// of a loss.
 fn shares(total: &Decimal, weights: &[Decimal]) -> Result<Vec<Decimal>> {
     precise(|| {
         let mut whole = int(0);
@@ -316,7 +318,7 @@ fn shares(total: &Decimal, weights: &[Decimal]) -> Result<Vec<Decimal>> {
             let upto = if whole.is_zero() {
                 d("0.00")
             } else {
-                cents(total.mul(&running)?.div(&whole)?)?
+                plain(cents(total.mul(&running)?.div(&whole)?)?)?
             };
             out.push(upto.sub(&before)?);
             before = upto;

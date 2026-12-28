@@ -2001,7 +2001,7 @@
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "description": "Calculate one of {worksheet_count} bounded tax and super worksheets: tax, super, FBT, withholding and finance.\n\nEach kind has a bounded scope and period in aus-accounting://scope. Of the kinds with typed facts, most cover\n2025-26; resident basic tax also covers 2024-25 and 2026-27. FBT covers the year\nended 31 March 2026. PAYG withholding covers regular pays from 1 July 2026.\nContribution caps and account-based pension minimums cover 2024-25 to 2026-27.\nStudy loan repayments cover 2025-26 and 2026-27 from established repayment income.\nStudy loan withholding adds the Schedule 8 component to regular pays from 1 July 2026.\nThe single Medicare levy covers 2024-25 and 2025-26; the low income tax offset\nand Division 293 tax cover 2024-25 to 2026-27.\nRequire operator-established classifications and eligibility.\nPass scope_confirmed true only after establishing every scope condition listed\nfor the kind by describe_tax_worksheet; resolve missing or uncertain scope first.\nScope confirmation is not evidence of eligibility. Never invent it. Every money\nfield is a non-negative AUD amount in plain decimal notation, such as 1234.56,\nwith at most 2 decimal places and at most 1000000000000.00.\nResults include engine version, source-check date, citations and exclusions.\nWith file_note true the result also carries a Markdown file note that restates\nit for a workpaper; a refused worksheet still returns only its refusal.\nThese worksheets do not prepare a BAS or return; each kind's scope states what it excludes.\nAll maths stays in australian-tax-calculators. Local review aid, not advice.\n",
+      "description": "Calculate one of {worksheet_count} bounded tax and super worksheets: tax, super, FBT, withholding and finance.\n\nEach kind has a bounded scope and period in aus-accounting://scope. Typed periods:\nGST, depreciation, capital gains and study loan repayments cover 2025-26 and 2026-27.\nUse established repayment income for study loan repayments.\nResident basic tax, the single Medicare levy, the low income tax offset, Division 293 tax,\ncontribution caps and account-based pension minimums cover 2024-25 to 2026-27.\nFBT covers the years ended 31 March 2026 and 2027. Quarterly SG covers 2025-26.\nPAYG and study loan withholding cover regular pays in 2026-27. Study loan withholding\nadds the Schedule 8 component.\nRequire operator-established classifications and eligibility.\nPass scope_confirmed true only after establishing every scope condition listed\nfor the kind by describe_tax_worksheet; resolve missing or uncertain scope first.\nScope confirmation is not evidence of eligibility. Never invent it. Every money\nfield is a non-negative AUD amount in plain decimal notation, such as 1234.56,\nwith at most 2 decimal places and at most 1000000000000.00.\nResults include engine version, source-check date, citations and exclusions.\nWith file_note true the result also carries a Markdown file note that restates\nit for a workpaper; a refused worksheet still returns only its refusal.\nThese worksheets do not prepare a BAS or return; each kind's scope states what it excludes.\nAll maths stays in australian-tax-calculators. Local review aid, not advice.\n",
       "inputSchema": {
         "$defs": {
           "CapitalGainsFacts": {
@@ -2018,7 +2018,10 @@
                 "type": "string"
               },
               "year": {
-                "const": "2025-26",
+                "enum": [
+                  "2025-26",
+                  "2026-27"
+                ],
                 "title": "Year",
                 "type": "string"
               },
@@ -2153,7 +2156,10 @@
                 "type": "string"
               },
               "year": {
-                "const": "2025-26",
+                "enum": [
+                  "2025-26",
+                  "2026-27"
+                ],
                 "title": "Year",
                 "type": "string"
               },
@@ -2171,7 +2177,7 @@
                 "type": "string"
               },
               "days": {
-                "description": "Days from first use or installation ready for use in 2025-26.",
+                "description": "Days from first use or installation ready for use in the selected income year.",
                 "maximum": 365,
                 "minimum": 0,
                 "title": "Days",
@@ -2266,8 +2272,8 @@
                 "type": "string"
               },
               "year_ended": {
-                "description": "FBT year ended 31 March 2026, not an income year.",
-                "maximum": 2026,
+                "description": "FBT year ended 31 March 2026 or 2027. Use the ending calendar year.",
+                "maximum": 2027,
                 "minimum": 2026,
                 "title": "Year Ended",
                 "type": "integer"
@@ -2311,7 +2317,10 @@
                 "type": "string"
               },
               "year": {
-                "const": "2025-26",
+                "enum": [
+                  "2025-26",
+                  "2026-27"
+                ],
                 "title": "Year",
                 "type": "string"
               },
@@ -2393,7 +2402,8 @@
               "year": {
                 "enum": [
                   "2024-25",
-                  "2025-26"
+                  "2025-26",
+                  "2026-27"
                 ],
                 "title": "Year",
                 "type": "string"

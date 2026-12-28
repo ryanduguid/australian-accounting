@@ -7,6 +7,7 @@
 
 use std::cell::RefCell;
 
+use crate::Failure::Value as error;
 use crate::pyre::Regex;
 use crate::raw::Raw;
 use crate::unicode::{casefold, nfkc};
@@ -99,10 +100,6 @@ pub struct Profile {
     pub sg_filter: Option<SgFilter>,
     pub remitted_status: Option<RemittedStatus>,
     pub notes: String,
-}
-
-fn error(message: String) -> Failure {
-    Failure::Value(message)
 }
 
 /// `[str(v) for v in value]` for a non-empty list, or the message.

@@ -9,7 +9,8 @@ use crate::api::{array, text};
 use crate::decimal::Decimal;
 use crate::engine::d;
 use crate::figures::{
-    Result, amount, fact, money, out_of_scope, percentage, refuse, share_out, year,
+    Result, amount, fact, money, nil_caveats, optional_money, out_of_scope, percentage, refuse,
+    share_out, year,
 };
 use serde_json::{Value, json};
 
@@ -101,10 +102,10 @@ const STEPS: [&str; 5] = [
 ];
 
 /// Assessable income, counted deductions, excluded deductions, net income and partnership loss (s 90).
-fn net_income(v: &Value) -> Result<[Decimal; 5]> {
+fn net_income(v: &Value, nil_defaults: &mut Vec<String>) -> Result<[Decimal; 5]> {
     let assessable = money(v, "assessable_income")?;
     let deductions = money(v, "deductions")?;
-    let excluded = money(v, "excluded_deductions")?;
+    let excluded = optional_money(v, "excluded_deductions", nil_defaults)?;
     if excluded.gt(&deductions)? {
         return Err("excluded_deductions is part of deductions and cannot exceed it".into());
     }
@@ -120,9 +121,10 @@ fn net_income(v: &Value) -> Result<[Decimal; 5]> {
 pub fn evaluate(v: &Value) -> Result<Value> {
     let fy = year(v)?;
     out_of_scope(v, &OUT_OF_SCOPE)?;
-    let [assessable, counted, excluded, net, loss] = net_income(v)?;
-    let exempt = money(v, "exempt_income")?;
-    let nane = money(v, "non_assessable_non_exempt_income")?;
+    let mut nil_defaults = Vec::new();
+    let [assessable, counted, excluded, net, loss] = net_income(v, &mut nil_defaults)?;
+    let exempt = optional_money(v, "exempt_income", &mut nil_defaults)?;
+    let nane = optional_money(v, "non_assessable_non_exempt_income", &mut nil_defaults)?;
     let list = partners(v)?;
     let mut weights = Vec::with_capacity(list.len());
     for p in &list {
@@ -148,6 +150,6 @@ pub fn evaluate(v: &Value) -> Result<Value> {
         "deductions_counted": amount(&counted), "excluded_deductions": amount(&excluded),
         "net_income": amount(&net), "partnership_loss": amount(&loss),
         "exempt_income": amount(&exempt), "non_assessable_non_exempt_income": amount(&nane),
-        "partners": rows, "steps": STEPS}),
+        "partners": rows, "caveats": nil_caveats(&nil_defaults), "steps": STEPS}),
     )
 }

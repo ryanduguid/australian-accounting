@@ -383,6 +383,10 @@ name = "income_tests"
 required-features = ["full"]
 
 [[test]]
+name = "independent_cases"
+required-features = ["full"]
+
+[[test]]
 name = "individual_offsets"
 required-features = ["full"]
 

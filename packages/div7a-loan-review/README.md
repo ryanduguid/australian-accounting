@@ -28,9 +28,11 @@ Division 7A Loan Review 1.0.2 is a standalone Rust binary, command `div7a-loan-r
 It replaces the Python `div7a-loan-review` 0.3.2 package and its `div7aloan` import API.
 
 v1 reviews the s 109N terms of a private-company loan and the s 109E minimum
-yearly repayment for an **operator-supplied amalgamated loan**. It does not
-form amalgamated loans, does not classify payments, does not do unpaid present
-entitlements and does not apply s 109RB.
+yearly repayment for an **operator-supplied amalgamated loan**. A register row
+does not form amalgamated loans; the `review-register` JSON command does, from a
+[list of constituent loans](#amalgamated-loans-from-constituent-loans). It does not
+classify payments, does not do unpaid present entitlements and does not apply
+s 109RB.
 
 The `australian-accounting` repository contains the maintained source. The
 `div7a-loan-review` command name remains; the `div7aloan` import package is
@@ -76,7 +78,7 @@ rather than a number it cannot stand behind.
 
 | Refused | Why |
 | --- | --- |
-| Forming the amalgamated loan from constituent loans | s 109E(3). v1 takes the unpaid balance at the end of the previous year from the operator. A list of component loans gets `UNKNOWN`. |
+| Forming an amalgamated loan while a fact about a constituent loan is missing | s 109E(3). A register row takes the unpaid balance at the end of the previous year from the operator. A [list of constituent loans](#amalgamated-loans-from-constituent-loans) is formed into amalgamated loans, but one that an `UNKNOWN` loan could belong to is `UNKNOWN`. A loan that was refinanced (s 109N(3A) to (3D)) or secured and extended (s 109E(3A)) is always `UNKNOWN` there. |
 | A remaining term longer than the maximum term, on a loan the gate passed | In a register review, the row's security facts give the s 109N(3) maximum term, before any s 109N(3A) to (3D) reduction, which can only shorten it. Each constituent loan is one s 109N saves (s 109E(3)(b)), so its term is within that maximum (s 109N(1)(c)), and the constituent loans share one maximum term (s 109E(3)(c)). The s 109E(6) remaining term, the longest constituent term less the years since the loan year, cannot be longer. Where the security facts are unknown, nothing is refused. Enter a loan secured and extended under s 109E(3A) as the new amalgamated loan s 109E(3B) creates, with its 25-year security facts; see the [extended loan](#a-loan-extended-under-s-109e3a) note for its term. |
 | A remaining term longer than the loan's own term, on a loan the gate passed | The s 109E(6) remaining term is the longest constituent-loan term less the years since the loan year, so it cannot be longer than that term, and a longer one gives a lower repayment than the Act requires. A register review refuses a row whose remaining term, rounded up, is longer than its `maximum_term_years` rounded up. The `minimum-yearly-repayment` JSON command and `derive` apply this limit and the next one when given `maximum_term_years`; without it a repayment figure carries a caveat that no limit was checked. They take no security facts, so they do not give the maximum-term refusal above; a gate that passed the same term has checked it against that maximum. |
 | A remaining term longer than the loan's term less the years since the loan year, on a loan the gate passed | s 109E(6) paragraph (b) takes off 'the number of years between the end of the private company's year of income in which the loan was made and the end of the private company's year of income before the year of income for which the minimum yearly repayment is being worked out'. A register review refuses a row whose remaining term, rounded up, is longer than its `maximum_term_years` less those years, rounded up after the subtraction: a 7-year loan made in 2024-25 has at most 7 years remaining in 2025-26 and 6 in 2026-27. Without `year_loan_made` nothing is refused. Enter a loan secured and extended under s 109E(3A) with the year before the later year of income as `year_loan_made`, because s 109E(3B) treats the new amalgamated loan as made just before that year starts, and with the term the [extended loan](#a-loan-extended-under-s-109e3a) note gives. The count takes each year of income as 12 months (a substituted accounting period is outside v1): where the company's accounting period changed between the loan year and the year reviewed, the years counted can be out by part of a year, so a correct remaining term may be refused or one a year too long accepted. |
@@ -245,8 +247,9 @@ and its calculator take the amount not repaid by the end of the loan year as
 the original loan less the principal repaid before the company's lodgment day
 for that year. Both still count every repayment made in the first year,
 including those made before that lodgment day, towards that year's minimum
-yearly repayment. This engine does not form the amalgamated loan (s 109E(3))
-and takes both figures from you. To reproduce the calculator, put the reduced
+yearly repayment. A register row takes both figures from you;
+[constituent loans](#amalgamated-loans-from-constituent-loans) give the same 2
+figures from dated repayments. To reproduce the calculator in a register, put the reduced
 balance in `amalgamated_loan_unpaid_at_end_of_previous_year` and include the
 earlier repayments in `payments_applied_during_the_year`.
 
@@ -322,7 +325,9 @@ agreement and relevant years before relying on it. The [source review](docs/prim
 preserves the earlier interpretation and records this conflict.
 
 `review` always anchors the gate to `year_loan_made` and works the repayment
-for `--year`.
+for `--year`. Because of the open point,
+[constituent loans](#amalgamated-loans-from-constituent-loans) are also compared
+with later years' benchmarks.
 
 ### Exit codes
 
@@ -473,7 +478,8 @@ table was consulted at all.
 ## Reason codes
 
 `REFUSED` and `UNKNOWN` results carry `reason_codes` beside `reasons`: one
-stable token per reason, in the same order.
+stable token per reason, in the same order. So do constituent loans that did not
+join, where `LEFT_OUT_*` is a s 109E(3) condition the loan fails.
 
 ```json
 "reasons": ["remaining_term_years was not established."],
@@ -538,6 +544,7 @@ a file path.
 | `minimum-yearly-repayment` | `facts` (the `MyrFacts` fields, `gate_result` as its `verdict`, `benchmark_year_used`, `reasons` and `caveats`, and optionally `maximum_term_years`, the loan's own term) or `mapping` (a register row, read with its `maximum_term_years`), `year_of_income`, `gate_result` and `where`; optional `table`, `override` |
 | `minimum-yearly-repayment-amount` | `principal`, `rate`, `remaining_term` |
 | `review-register`, `review-register-file` | `rows` or `path`, `year_of_income`, `gate_only`, `myr_only`, `gate_benchmark_year`, `table`, `override` |
+| `review-register` with `constituent_loans` | `constituent_loans`, `year_of_income`, `as_at`; optional `table`, `override`. See [the section below](#amalgamated-loans-from-constituent-loans) |
 | `parse-year`, `parse-money`, `parse-rate`, `parse-ratio`, `parse-tristate` | `raw`, `where` |
 | `optional-money`, `optional-rate`, `optional-years`, `optional-year-of-income` | `raw`, `where` |
 | `statutory-remaining-term`, `year-of-income` | `supplied`; `start_year` |
@@ -555,6 +562,96 @@ echo '{"facts": {"written_agreement": true, "terms_in_place_before_lodgment_day"
 `gate_only` and `myr_only` must be JSON booleans and cannot both be true; the
 command line's `review`, `gate` and `myr` commands select valid modes.
 `div7a-loan-review --api-help` lists the commands.
+
+## Amalgamated loans from constituent loans
+
+Give `review-register` a list of `constituent_loans` instead of `rows` and it forms
+the amalgamated loans under s 109E(3), then runs the s 109E review on each:
+
+```sh
+echo '{"year_of_income": "2025-26", "as_at": "2026-12-27", "constituent_loans": [
+  {"loan_id": "L-1", "company_reference": "Example Pty Ltd", "borrower_reference": "B-1",
+   "company_years_end_30_june": true, "year_loan_made": "2024-25", "written_agreement": true,
+   "terms_in_place_before_lodgment_day": true, "maximum_term_years": "7",
+   "secured_by_registered_mortgage_over_real_property": false,
+   "security_coverage_at_first_made": null,
+   "interest_rate_for_years_after_year_loan_made": "0.0877",
+   "dividend_under_s109d_apart_from_s109n": true, "refinanced_or_extended": false,
+   "amount_of_loan": "60000.00", "lodgment_day": "2026-05-15",
+   "repayments": [{"date": "2025-10-01", "amount": "10000.00"}]}]}' \
+  | div7a-loan-review review-register
+```
+
+That gives an amalgamated loan of 50000.00 and, for 2025-26, a minimum yearly
+repayment of 9725.48.
+
+The fields a register row shares mean the same here, except that
+`maximum_term_years` is this one loan's agreed term. The others are:
+
+| Field | What it asserts |
+| --- | --- |
+| `as_at` | Beside `year_of_income`: the date the facts are current to, because this engine reads no clock. A repayment dated after it is refused |
+| `company_years_end_30_june` | Whether every year of income of the company, from the loan year to the year reviewed, ends on 30 June. 2 loans from one company cannot have `true` for one and `false` for one made in the same year or later, up to the year reviewed. A company that moved to 30 June has `false` for the loans made before the move |
+| `company_reference`, `borrower_reference` | The one private company and the one entity (s 109E(3)). Matched as exact text |
+| `dividend_under_s109d_apart_from_s109n` | s 109E(3)(b): s 109D would treat the loan as a dividend if s 109N did not exist. `false` where the borrower is not a shareholder or associate, or another Subdivision D exclusion applies |
+| `refinanced_or_extended` | Whether the loan refinanced another (s 109N(3A) to (3D)) or was secured by a mortgage over real property and extended in a later year (s 109E(3A)) |
+| `amount_of_loan` | The amount lent |
+| `lodgment_day` | s 109D(6): the earlier of the return's due date and its lodgment, for the year the loan was made. It must fall in the next year |
+| `repayments` | Every repayment you are treating as counted under s 109R, with its date. `[]` says there were none; `null` says you do not know |
+
+The rules it applies:
+
+| Question | Rule |
+| --- | --- |
+| Which loans join | Loans one company makes to one entity in one year of income, each not fully repaid before the lodgment day, each a s 109D dividend apart from s 109N and all with the same maximum term: s 109E(3)(a) to (c) |
+| Different terms | The maximum term is the 7 or 25 years s 109N(3) allows, not the agreed term. A 5-year and a 7-year unsecured loan join; a 7-year and a 25-year loan do not, and each group is its own amalgamated loan |
+| Amount | The sum of what was not repaid before the lodgment day: s 109E(3), [ATO ID 2010/82](https://www.ato.gov.au/law/view/document?docid=AID/AID201082/00001) |
+| Balance for the first year after the loan year | That amount (ATO ID 2010/82) |
+| Balance for a later year | Rolled forward a year at a time as [`rollforward`](#rollforward-interest-and-closing-balance) does, at each year's benchmark rate: s 109E(7). The output shows each year |
+| Payments | Every repayment on a joined loan dated in the year: s 109E(4). In the first year that includes those made before the lodgment day (ATO ID 2010/82) |
+| Remaining term | The longest agreed term of any joined loan less the years since the loan year, rounded up: s 109E(6) |
+
+Each loan comes back as `JOINED`, `LEFT_OUT` or `UNKNOWN`, with reasons. A loan is
+left out where it was repaid before the lodgment day, s 109D would not reach it or
+it fails s 109N. The last follows the ATO's reading of
+s 109E(3)(b) in [Loans by private companies](https://www.ato.gov.au/businesses-and-organisations/corporate-tax-measures-and-assurance/private-company-benefits-division-7a-dividends/in-detail/division-7a-loans):
+a loan that 'would be treated as a dividend, except it's under a complying loan
+agreement'. A left-out loan can still be a s 109D dividend in the year it was made.
+
+A loan with a fact missing is `UNKNOWN`, its reasons name the fact, and every
+amalgamated loan it could belong to is `UNKNOWN` too, with no amount. The same
+applies to a refinanced or extended loan and to one made in 1997-98 or earlier.
+Work those out by hand and enter the amalgamated loan as a register row.
+
+These are `UNKNOWN` as well, because the facts supplied do not settle them:
+
+- **A rate below one of the benchmarks.** The rate is compared with the benchmark for
+  the loan year, the next year, every year up to the one reviewed and, within the loan's
+  term, every later year that has begun at `as_at`. s 109N(1)(b) tests 'the
+  rate of interest payable on the loan for years of income after the year in which the
+  loan is made'; [which benchmark applies](#which-year-the-gate-reads-its-benchmark-from)
+  is unresolved. Below any of them, the loan is `UNKNOWN` and the missing fact is the
+  rate payable for each later year. A loan is left out for its rate only where the rate
+  is below every one of them: a rate that meets one can be right for that year, where
+  the agreement's rate changes. A caveat names each year whose benchmark is not held,
+  and then the rate alone does not leave a loan out.
+- **A substituted accounting period.** Every date is sorted into years that start on
+  1 July, so a loan from a company with other year ends is not worked out.
+- **A lodgment day after `as_at`.** The loan can still be repaid or put on s 109N
+  terms. Only a loan already repaid in full, or one s 109D would not reach, is left out.
+- **A year that has not ended at `as_at`.** The amalgamated loan has its amount, but
+  payments below the minimum are not called a shortfall. The reason gives what is
+  recorded so far and the minimum.
+
+A caveat names each loan with more repaid than was lent.
+
+A loan repaid by the end of the year is `REFUSED` in place of a shortfall, because
+s 109E(1)(b) needs a loan that is not repaid.
+
+The tests replay the ATO's linked example of $50,000 and $25,000 loans: $55,000 not
+repaid at the end of 2013-14, a 2014-15 repayment of $9,835, $50,430 not repaid
+at its end and a 2015-16 repayment of $10,079. The sources and open points are in
+[docs/primary-source-review-2026-12-27.md](docs/primary-source-review-2026-12-27.md).
 
 ## Derivations and `verify`
 
