@@ -9,6 +9,9 @@ use std::{collections::BTreeMap, env, fs, path::Path};
 #[path = "rate_id.rs"]
 mod rate_id;
 
+#[cfg(test)]
+pub(super) use rate_id::extract_id;
+
 pub(crate) fn embed(folder: &Path) {
     println!("cargo::rerun-if-changed={}", folder.display());
     let mut entries: BTreeMap<String, String> = BTreeMap::new();
