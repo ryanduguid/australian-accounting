@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 1.0.4 - 2026-12-29
 
 A dataset, or text given to `canonical-digest`, with JSON nested more than 490 levels
 deep is now refused as not valid JSON. Deep enough nesting used to crash the program.
@@ -9,7 +9,7 @@ deep is now refused as not valid JSON. Deep enough nesting used to crash the pro
   heading as its escape, such as `\u{1b}`, in the console report, notes and error
   messages. JSON output and the mapping CSV are unchanged.
 
-## 1.0.3 (unreleased)
+## 1.0.3 - 2026-12-23
 
 This is the final PyPI release. `pip install ato-benchmark-compare==1.0.3` installs
 the Rust program's `ato-benchmark-compare` command, from wheels that hold this
