@@ -11,8 +11,8 @@ import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { MODERN, headers, message } from './tests/protocol.mjs';
-import { answerHash, stressCases } from './tests/stress-cases.mjs';
+import { MODERN, headers, message, resultText, servedBy } from './tests/protocol.mjs';
+import { answerHash, nativeMeta, stressCases } from './tests/stress-cases.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const version = readFileSync(join(root, 'Cargo.toml'), 'utf8').match(/^version = "([0-9.]+)"$/m)[1];
@@ -125,13 +125,19 @@ function expectedAnswer(test, result, answers) {
   }
 }
 
-function matches(test, body, id, answers) {
+function matches(test, raw, id, context) {
+  let body;
+  try { body = JSON.parse(raw); } catch { throw new Error('Invalid JSON at ' + test.label); }
   const result = body?.result;
   if (body?.id !== id || body.jsonrpc !== '2.0' || body.error || !result || result.isError) return false;
-  if (test.method === 'tools/list') return result.tools?.some(t => t.name === 'calculate_tax_worksheet');
+  if (test.method === 'tools/list') {
+    context.meta = JSON.stringify(result._meta);
+    return result.tools?.some(t => t.name === 'calculate_tax_worksheet');
+  }
+  if (test.reference) return resultText(raw, id) === servedBy(test.reference, nativeMeta, context.meta);
   const data = result.structuredContent;
   if (test.params.name === 'describe_tax_worksheet') return data?.required_inputs?.kind === 'gst';
-  return validWorksheet(test, data) && expectedAnswer(test, result, answers);
+  return validWorksheet(test, data) && expectedAnswer(test, result, context.answers);
 }
 
 function validWorksheet(test, data) {
@@ -222,9 +228,7 @@ async function measure(test, id, context) {
     throw new Error('Wrong release at ' + test.label);
   }
   if (response.deployment !== deployment) throw new Error('Wrong test Worker version at ' + test.label);
-  let reply;
-  try { reply = JSON.parse(response.raw); } catch { throw new Error('Invalid JSON at ' + test.label); }
-  return { ...row, outcome: matches(test, reply, id, context.answers) ? 'ok' : 'invalid', sha256: response.sha256 };
+  return { ...row, outcome: matches(test, response.raw, id, context) ? 'ok' : 'invalid', sha256: response.sha256 };
 }
 
 function startTail(launch, marker) {

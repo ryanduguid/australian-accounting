@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -20,10 +21,17 @@ const commit = 'a'.repeat(40);
 const deployment = '12345678-9876-4321-9012-123456789abc';
 const server = release + '; commit=' + commit + '; serve-until=2027-06-30';
 const cases = stressCases();
+const worksheets = cases.filter(c => c.params?.name === 'calculate_tax_worksheet');
+const { [MODERN]: { calls } } = createRequire(import.meta.url)('./fixtures/reference.json');
+const worker = { server: 'synthetic Worker' };
 
 function resultFor(testCase) {
-  if (testCase.method === 'tools/list') return { tools: [{ name: 'calculate_tax_worksheet' }] };
+  if (testCase.method === 'tools/list') return { _meta: worker, tools: [{ name: 'calculate_tax_worksheet' }] };
   if (testCase.params.name === 'describe_tax_worksheet') return { structuredContent: { required_inputs: { kind: 'gst' } } };
+  if (testCase.params.name !== 'calculate_tax_worksheet') {
+    const call = calls.find(c => c.name === testCase.label);
+    return { ...JSON.parse(call.result), _meta: worker };
+  }
   const { facts, offset } = testCase.params.arguments;
   const amounts = Object.fromEntries(testCase.amountKeys.map(key => [key, '420.00']));
   const data = { ok: true, calculation: facts.kind, amounts, engine: 'synthetic', engine_version: '1',
@@ -51,7 +59,7 @@ function resultFor(testCase) {
 }
 
 // Pin the original synthetic replies before any individual test mutates them.
-const answers = Object.fromEntries(cases.slice(2).map(c => [c.label, answerHash(c, resultFor(c).structuredContent)]));
+const answers = Object.fromEntries(worksheets.map(c => [c.label, answerHash(c, resultFor(c).structuredContent)]));
 
 // No account or network. Feed the same output shapes as Wrangler and the Worker.
 async function simulate(change = () => {}, ended = false, tag) {
@@ -87,9 +95,10 @@ async function simulate(change = () => {}, ended = false, tag) {
         marker ??= Object.keys(options.headers).find(k => k.startsWith('x-check-'));
         assert.equal(options.headers[marker], String(id));
         assert.equal(url, 'https://duguid.com.au/mcp-test?probe=' + marker + '-' + id);
-        const testCase = cases[id - 1] ?? cases.find(c => c.method === body.method &&
+        const testCase = cases[id - 1] ?? cases.find(c => c.method === body.method && c.params?.name === body.params.name &&
           JSON.stringify(c.params?.arguments) === JSON.stringify(body.params.arguments));
         assert.equal(body.method, testCase.method);
+        assert.equal(body.params.name, testCase.params?.name);
         assert.deepEqual(body.params.arguments, testCase.params?.arguments);
         const event = { event: { request: { url, method: 'POST' } }, scriptVersion: { id: deployment },
           outcome: 'ok', cpuTime: id === 20 ? 911 : id % 7 };
@@ -123,15 +132,14 @@ test('each released kind has a unique test, including long terms, the 0.4.2 fail
   const released = readFileSync(new URL('../../apps/aus-accounting-mcp/core/data/released-worksheets.txt', root), 'utf8')
     .split(/\r?\n/).filter(k => k && !k.startsWith('#'));
   assert.throws(() => stressCases([]), /Missing or wrong example/);
-  const fixture = JSON.parse(readFileSync(new URL('tests/fixtures/reference.json', root), 'utf8'));
-  const { calls } = fixture[MODERN];
-  const gst = calls.find(call => call.name === 'example_gst');
+  const incomplete = structuredClone(calls);
+  const gst = incomplete.find(call => call.name === 'example_gst');
   gst.result = JSON.stringify({ structuredContent: { amounts: {} } });
-  assert.throws(() => stressCases(calls), /No reference amounts for gst/);
+  assert.throws(() => stressCases(incomplete), /No reference amounts for gst/);
   assert.equal(new Set(cases.map(c => c.label)).size, cases.length);
   assert.equal(new Set(released).size, 159);
   assert.equal(released.length, 159);
-  assert.deepEqual(new Set(cases.slice(2).map(c => c.params.arguments.facts.kind)), new Set(released));
+  assert.deepEqual(new Set(worksheets.map(c => c.params.arguments.facts.kind)), new Set(released));
   for (const last of cases.filter(c => c.last)) {
     const first = cases.find(c => c.label === last.label.replace(/-last$/, '-first'));
     assert.deepEqual(first.params.arguments, { ...last.params.arguments, offset: 0 });
@@ -147,6 +155,20 @@ test('each released kind has a unique test, including long terms, the 0.4.2 fail
     assert.ok(n - last.params.arguments.offset >= 1 && n - last.params.arguments.offset <= 12);
     assert.equal(last.params.arguments.response_detail, 'full');
   }
+});
+
+test('the plan exercises the 6 added tools and a full page of data freshness', () => {
+  for (const name of ['get_lodgment_due_dates', 'get_reviewed_rate', 'validate_abn', 'validate_acn',
+    'list_ato_benchmark_industries', 'get_ato_benchmarks', 'get_data_freshness']) {
+    const probe = cases.find(c => c.params?.name === name);
+    assert.ok(probe, name);
+    const call = calls.find(c => c.name === probe.label);
+    assert.equal(call.tool, name);
+    assert.deepEqual(probe.params.arguments, call.arguments);
+    assert.equal(JSON.parse(call.result).isError, false);
+    if (name === 'get_data_freshness') assert.equal(call.arguments.response_detail, 'full');
+  }
+  assert.throws(() => stressCases(calls.filter(c => c.name !== 'benchmark_comparison')), /benchmark_comparison/);
 });
 
 test('the signed report covers all calls, maximum terms and repeats within the rate limit', async () => {
@@ -276,6 +298,10 @@ test('a successful HTTP response cannot hide oversized replies, refusals or brok
   for (const [name, change] of [
     ['list', f => { f.reply.result.tools = []; }],
     ['describe-gst', f => { f.reply.result.isError = true; }],
+    ['bas_with_test_holiday', f => { f.reply.result.isError = true; }],
+    ['abn_check_digit_valid', f => { f.reply.result.structuredContent.check_digit_valid = false; }],
+    ['benchmark_comparison', f => { f.reply.result.content[0].text = '{}'; }],
+    ['freshness_page', f => { f.reply.result._meta = { server: 'another build' }; }],
     ['hire_purchase_schedule-84', f => { f.reply.error = { code: -32000 }; }],
     ['lessee_lease-600-last', f => { f.reply.result.structuredContent.schedule.pop(); }],
     ['lessee_lease-600-last', f => { f.reply.result.structuredContent.schedule[0] = null; }],
