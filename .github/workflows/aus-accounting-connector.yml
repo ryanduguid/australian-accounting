@@ -11,6 +11,17 @@ on:
       - apps/aus-accounting-mcp/core/**
       - apps/aus-accounting-mcp/src/schema/**
       - apps/aus-accounting-mcp/conformance/**
+      - apps/aus-accounting-mcp/aus_accounting_mcp/rate_records/**
+      - apps/aus-accounting-mcp/data/catalogue.v1.json
+      - apps/aus-accounting-mcp/data/effective-inputs.v1.json
+      - apps/aus-accounting-mcp/src/adapters/benchmarks.rs
+      - apps/aus-accounting-mcp/src/adapters/lodgment.rs
+      - apps/aus-accounting-mcp/src/adapters/reviewed_rates.rs
+      - apps/aus-accounting-mcp/src/business_identifiers.rs
+      - apps/aus-accounting-mcp/src/rate_id.rs
+      - apps/aus-accounting-mcp/src/rate_records_build.rs
+      - packages/ato-benchmark-compare/**
+      - packages/lodgment-calendar/**
       - packages/australian-tax-calculators/**
       - packages/div7a-loan-review/**
       - packages/payday-super-checker/**
@@ -61,6 +72,17 @@ jobs:
             apps/aus-accounting-mcp/core/**
             apps/aus-accounting-mcp/src/schema/**
             apps/aus-accounting-mcp/conformance/**
+            apps/aus-accounting-mcp/aus_accounting_mcp/rate_records/**
+            apps/aus-accounting-mcp/data/catalogue.v1.json
+            apps/aus-accounting-mcp/data/effective-inputs.v1.json
+            apps/aus-accounting-mcp/src/adapters/benchmarks.rs
+            apps/aus-accounting-mcp/src/adapters/lodgment.rs
+            apps/aus-accounting-mcp/src/adapters/reviewed_rates.rs
+            apps/aus-accounting-mcp/src/business_identifiers.rs
+            apps/aus-accounting-mcp/src/rate_id.rs
+            apps/aus-accounting-mcp/src/rate_records_build.rs
+            packages/ato-benchmark-compare/**
+            packages/lodgment-calendar/**
             packages/australian-tax-calculators/**
             packages/div7a-loan-review/**
             packages/payday-super-checker/**
@@ -198,6 +220,8 @@ jobs:
             ~/.cargo/bin/worker-build
             ~/.cargo/bin/worker-codegen
           key: ${{ steps.worker-build-cache.outputs.cache-primary-key }}
+      - name: Test the release gate offline
+        run: node --test tests/stress-check.test.mjs
       - run: npm ci --ignore-scripts
       - run: AUS_ACCOUNTING_CONNECTOR_SERVE_UNTIL=2000-01-01 worker-build --release --out-dir build-expired
       - run: worker-build --release

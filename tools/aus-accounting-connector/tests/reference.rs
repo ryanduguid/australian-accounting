@@ -4,7 +4,7 @@
 
 //! The reference `npm test` compares the built Worker with, byte for byte:
 //! this crate's own replies, computed natively from the engines in `packages/`,
-//! to the 33 conformance cases and the served tools' other calls, in both
+//! to the 53 conformance cases and the served tools' other calls, in both
 //! protocol eras. This test fails when `fixtures/reference.json` differs from
 //! the replies at this commit; record it again with
 //!   RECORD_REFERENCE=1 cargo test --locked --test reference
@@ -15,10 +15,10 @@ use std::{collections::HashMap, fs};
 
 const LEGACY: &str = "2025-11-25";
 const FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/reference.json");
-const CASES: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../apps/aus-accounting-mcp/conformance/cases.json"
-);
+const CASES: [&str; 2] = [
+    include_str!("../../../apps/aus-accounting-mcp/conformance/cases.json"),
+    include_str!("../../../apps/aus-accounting-mcp/conformance/hosted-stateless.json"),
+];
 
 struct Sent(HashMap<&'static str, String>);
 
@@ -31,11 +31,10 @@ impl Headers for Sent {
 /// The calls compared: the conformance cases, the no-argument tool and the data
 /// freshness report for each served tool, for all of them and on a date.
 fn requests() -> Vec<Value> {
-    let cases: Value = serde_json::from_str(&fs::read_to_string(CASES).unwrap()).unwrap();
-    let mut calls: Vec<Value> = cases["cases"]
-        .as_array()
-        .unwrap()
+    let cases = CASES.map(|text| serde_json::from_str::<Value>(text).unwrap());
+    let mut calls: Vec<Value> = cases
         .iter()
+        .flat_map(|group| group["cases"].as_array().unwrap())
         .map(|case| json!({"name":case["id"],"tool":case["tool"],"arguments":case["arguments"]}))
         .collect();
     calls.push(json!({"name":"refuse_div7a","tool":"refuse_div7a","arguments":{}}));
@@ -51,6 +50,12 @@ fn freshness_calls(calls: &mut Vec<Value>) {
         "get_div7a_benchmark_rate",
         "review_div7a_loan",
         "calculate_tax_worksheet",
+        "get_lodgment_due_dates",
+        "get_reviewed_rate",
+        "validate_abn",
+        "validate_acn",
+        "list_ato_benchmark_industries",
+        "get_ato_benchmarks",
     ] {
         calls.push(
             json!({"name":format!("freshness_{tool}"),"tool":"get_data_freshness",
@@ -65,7 +70,8 @@ fn freshness_calls(calls: &mut Vec<Value>) {
         ),
         ("worksheet", json!({"kind":"gst","as_at":"2026-06-30"})),
         ("page", json!({"response_detail":"full","offset":4})),
-        ("unknown_tool", json!({"tool":"get_reviewed_rate"})),
+        ("all_as_at", json!({"as_at":"2026-12-27"})),
+        ("unknown_tool", json!({"tool":"search_tax_rates"})),
     ] {
         calls.push(
             json!({"name":format!("freshness_{label}"),"tool":"get_data_freshness",
@@ -121,18 +127,7 @@ fn result(era: &str, id: usize, method: &str, mut params: Value) -> String {
     let text = reply.body.unwrap();
     assert!(text.len() <= aus_accounting_connector::REPLY_LIMIT);
     if params["name"] == "get_data_freshness" {
-        let limit = if params["arguments"].get("response_detail").is_some()
-            || params["arguments"].get("kind").is_some()
-        {
-            64 * 1024
-        } else {
-            6 * 1024
-        };
-        assert!(
-            text.len() <= limit,
-            "freshness reply uses {} bytes",
-            text.len()
-        );
+        check_freshness(&params, &text);
     }
     let head = format!("{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":");
     let result = text.strip_prefix(&head).and_then(|t| t.strip_suffix('}'));
@@ -141,6 +136,138 @@ fn result(era: &str, id: usize, method: &str, mut params: Value) -> String {
     result
         .unwrap()
         .replace(&release, &format!("{version}reference\""))
+}
+
+fn check_freshness(params: &Value, text: &str) {
+    let limit = if params["arguments"].get("response_detail").is_some()
+        || params["arguments"].get("kind").is_some()
+    {
+        64 * 1024
+    } else {
+        6 * 1024
+    };
+    assert!(
+        text.len() <= limit,
+        "freshness reply uses {} bytes",
+        text.len()
+    );
+    let body: Value = serde_json::from_str(text).unwrap();
+    let result = &body["result"];
+    if result["isError"] == false {
+        let copy = result["content"][0]["text"].as_str().unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(copy).unwrap(),
+            result["structuredContent"]
+        );
+    }
+}
+
+fn same_input_rules(full: &Value, listed: &Value, label: &str) {
+    let source = full.as_object().unwrap();
+    let compact = listed.as_object().unwrap();
+    assert_eq!(
+        source.len(),
+        compact.len() + usize::from(source.contains_key("title"))
+    );
+    for (key, value) in source {
+        match key.as_str() {
+            "title" => {
+                let title = value.as_str().unwrap().replace(' ', "_");
+                assert!(title.eq_ignore_ascii_case(label), "check removed {title}");
+                assert!(!compact.contains_key(key));
+            }
+            "properties" | "$defs" => {
+                let fields = value.as_object().unwrap();
+                let advertised = compact[key].as_object().unwrap();
+                assert_eq!(fields.len(), advertised.len());
+                for (name, schema) in fields {
+                    same_input_rules(schema, &advertised[name], name);
+                }
+            }
+            _ => assert_eq!(value, &compact[key], "{key}"),
+        }
+    }
+}
+
+fn assert_tool_guidance(name: &str, description: &str) {
+    if matches!(
+        name,
+        "calc_payday_super_deadline"
+            | "get_div7a_benchmark_rate"
+            | "review_div7a_loan"
+            | "calculate_tax_worksheet"
+    ) {
+        assert!(description.contains("ok: true means only that the review ran"));
+        assert!(description.contains("neither compliance nor a known verdict"));
+    }
+    if matches!(name, "get_div7a_benchmark_rate" | "review_div7a_loan") {
+        assert!(description.contains("Human review is required"));
+    }
+    for phrase in required_phrases(name) {
+        assert!(description.contains(phrase), "{name} is missing {phrase}");
+    }
+}
+
+fn required_phrases(name: &str) -> &'static [&'static str] {
+    match name {
+        "calc_payday_super_deadline" => &[
+            "verdict_qualification",
+            "fund kept every receipt",
+            "Null calculated shortfalls",
+            "full-remittance convention",
+            "choice loading",
+            "maximum contributions base",
+            "post-assessment penalties",
+        ],
+        "get_div7a_benchmark_rate" => &["0.08 means 8%", "UNKNOWN"],
+        "review_div7a_loan" => &["UNKNOWN", "REFUSED", "assessed dividend"],
+        "refuse_div7a" => &["ERR_POLICY_DIV7A_SCOPE_REFUSED"],
+        "describe_tax_worksheet" => &["required_inputs", "scope_confirmed", "Calculates nothing."],
+        "calculate_tax_worksheet" => &["scope_confirmed", "next_offset", "caveats"],
+        "get_data_freshness" => &["NOT_ESTABLISHED", "INSIDE_RECORDED_PERIOD"],
+        "upcoming_super_deadlines" => &["1..=26", "unresolved"],
+        "get_lodgment_due_dates" => &["UNKNOWN", "holidays_complete_until", "not_decided"],
+        "get_reviewed_rate" => &["REFUSED", "nearby year", "after_last_read", "source_url"],
+        "validate_abn" | "validate_acn" => &["MALFORMED", "not_established", "public or synthetic"],
+        "list_ato_benchmark_industries" => &["next_offset", "benchmark_year", "search"],
+        "get_ato_benchmarks" => &["other_income", "not_supplied", "established"],
+        _ => panic!("no guidance checks for {name}"),
+    }
+}
+
+#[test]
+fn compact_mcp_list_preserves_inputs_and_safety_notes_in_both_protocols() {
+    let manifest = aus_accounting_connector::http_api::tools_manifest();
+    let full = manifest["tools"].as_array().unwrap();
+    for era in [MODERN, LEGACY, "2025-06-18"] {
+        let raw = result(era, 1, "tools/list", json!({}));
+        assert!(
+            raw.len() <= 57 * 1024,
+            "{era} list uses {} bytes",
+            raw.len()
+        );
+        let list: Value = serde_json::from_str(&raw).unwrap();
+        let advertised = list["tools"].as_array().unwrap();
+        assert_eq!(advertised.len(), 14);
+        assert_eq!(advertised.len(), full.len());
+        let mut original = list.clone();
+        original["tools"].as_array_mut().unwrap().truncate(8);
+        assert_eq!(original["tools"][7]["name"], "upcoming_super_deadlines");
+        assert!(original.to_string().len() <= 38 * 1024);
+        for (source, tool) in full.iter().zip(advertised) {
+            for key in ["name", "title", "annotations"] {
+                assert_eq!(source[key], tool[key], "{key}");
+            }
+            let name = tool["name"].as_str().unwrap();
+            let label = format!("{name}Arguments");
+            same_input_rules(&source["inputSchema"], &tool["inputSchema"], &label);
+            assert!(source["outputSchema"].is_object());
+            assert!(tool.get("outputSchema").is_none());
+            let description = tool["description"].as_str().unwrap();
+            assert!(description.starts_with(source["description"].as_str().unwrap().trim_end()));
+            assert_tool_guidance(name, description);
+        }
+    }
 }
 
 #[test]

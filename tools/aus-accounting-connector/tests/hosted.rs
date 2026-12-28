@@ -58,6 +58,8 @@ fn all_and_only_hosted_tools_have_filters() {
         "Runs locally",
         "Local review aid",
         "aus-accounting://scope",
+        "search_tax_rates",
+        "Reads bundled data locally",
         "uvx",
     ] {
         assert!(!tools.to_string().contains(absent), "{absent}");
@@ -74,9 +76,48 @@ fn all_and_only_hosted_tools_have_filters() {
 }
 
 #[test]
+fn each_new_filter_reports_its_own_sources_without_inventing_periods() {
+    for (tool, dataset, count) in [
+        ("get_lodgment_due_dates", "lodgment_program", 1),
+        ("get_reviewed_rate", "reviewed_ato_rates", 1),
+        ("validate_abn", "check_digit:ABN", 1),
+        ("validate_acn", "check_digit:ACN", 1),
+        (
+            "list_ato_benchmark_industries",
+            "ato_small_business_benchmarks:",
+            2,
+        ),
+        ("get_ato_benchmarks", "ato_small_business_benchmarks:", 2),
+    ] {
+        let result = report(
+            &json!({"tool":tool,"as_at":"2026-12-27","response_detail":"full"}),
+            200,
+        );
+        let rows = result["datasets"].as_array().unwrap();
+        assert_eq!(rows.len(), count, "{tool}");
+        for row in rows {
+            assert!(row["dataset"].as_str().unwrap().starts_with(dataset));
+            assert!(
+                row["sources"]
+                    .as_array()
+                    .is_some_and(|urls| !urls.is_empty()),
+                "{tool}"
+            );
+            if dataset.starts_with("check_digit:") {
+                assert_eq!(row["effective_periods"], "UNKNOWN");
+                assert_eq!(row["as_at_status"], "UNKNOWN");
+                assert_ne!(row["source_checked"], "UNKNOWN");
+            }
+        }
+    }
+}
+
+#[test]
 fn detail_pages_preserve_every_engine_row_and_source() {
     let day = "2026-12-27";
     let expected = freshness::report(&json!({"as_at":day})).unwrap();
+    let expected = expected["datasets"].as_array().unwrap();
+    assert_eq!(expected.len(), 169);
     let mut rows = Vec::new();
     let mut offset = 0;
     loop {
@@ -89,7 +130,7 @@ fn detail_pages_preserve_every_engine_row_and_source() {
         let counts = page["summary"]["as_at_counts"].as_object().unwrap();
         assert_eq!(
             counts.values().map(|n| n.as_u64().unwrap()).sum::<u64>(),
-            163
+            expected.len() as u64
         );
         rows.extend(records.iter().cloned());
         let Some(next) = page["next_offset"].as_u64() else {
@@ -99,7 +140,6 @@ fn detail_pages_preserve_every_engine_row_and_source() {
         assert!(next > offset);
         offset = next;
     }
-    let expected = expected["datasets"].as_array().unwrap();
     assert_eq!(rows.len(), expected.len());
     for (row, source) in rows.iter_mut().zip(expected) {
         for tool in row["tools"].as_array().unwrap() {
@@ -151,7 +191,7 @@ fn page_offsets_accept_exact_integers_in_any_json_number_notation() {
 #[test]
 fn invalid_filters_never_expand_to_the_entire_catalogue() {
     for input in [
-        json!({"tool":"get_reviewed_rate"}),
+        json!({"tool":"search_tax_rates"}),
         json!({"kind":""}),
         json!({"kind":"a".repeat(81)}),
         json!({"offset":1.5,"response_detail":"full"}),

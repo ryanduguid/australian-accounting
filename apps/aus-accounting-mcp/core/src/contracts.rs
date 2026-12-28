@@ -30,6 +30,9 @@ pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
         .expect("calc_payday_super_deadline tool")["annotations"]
         .clone();
     tools.push(upcoming_super_deadlines_tool(&payday_annotations));
+    let additional: Vec<Value> =
+        serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/tools.json"))).unwrap();
+    tools.extend(additional);
     // The Claude connector directory reads the title from the annotations.
     for tool in tools {
         let title = tool["title"].clone();
@@ -254,7 +257,18 @@ pub fn validate_output(name: &str, result: &Value) -> Result<(), String> {
 }
 
 pub fn success(result: Value) -> Value {
-    json!({"content":[{"type":"text","text":serde_json::to_string_pretty(&result).unwrap()}],
+    let text = serde_json::to_string_pretty(&result).unwrap();
+    complete(result, text)
+}
+
+/// Keep the full structured answer when its text copy must fit a small reply.
+pub fn compact_success(result: Value) -> Value {
+    let text = result.to_string();
+    complete(result, text)
+}
+
+fn complete(result: Value, text: String) -> Value {
+    json!({"content":[{"type":"text","text":text}],
            "structuredContent":result,"isError":false,"resultType":"complete"})
 }
 

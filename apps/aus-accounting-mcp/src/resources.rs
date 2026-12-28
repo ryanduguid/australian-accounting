@@ -400,4 +400,7 @@ pub fn result(uri: &str) -> Result<Value, ResourceError> {
 }
 
 #[cfg(test)]
+#[path = "rate_records_build.rs"]
+mod rate_records_build;
+#[cfg(test)]
 mod tests;

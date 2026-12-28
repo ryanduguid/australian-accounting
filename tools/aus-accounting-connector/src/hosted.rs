@@ -11,12 +11,10 @@ mod schedule;
 const FRESHNESS: &str = "get_data_freshness";
 const WORKSHEET: &str = "tax_worksheet:";
 const PAGE: usize = 4;
-const STATEMENT: &str = "These periods, versions and source dates come from the deployed Worker. \
-    They do not establish that any figure is current. Official figures can change after a source \
-    was checked. No live lookup is made, so newer releases or figures may exist. UNKNOWN means \
-    the engine records no such fact. INSIDE_RECORDED_PERIOD means the date is covered, not that \
-    the figures are current or unchanged. Verify mutable facts against current official sources \
-    before relying on a result.";
+const STATEMENT: &str = "These dates and versions come from the deployed Worker. No live lookup. \
+    UNKNOWN means the engine has no record. INSIDE_RECORDED_PERIOD means the date is covered. \
+    Figures may have changed. Verify mutable facts against current official sources before relying \
+    on a result.";
 
 pub(super) fn describe(entry: &mut Value) {
     let description = entry["description"].as_str().unwrap_or_default();
@@ -40,9 +38,9 @@ pub(super) fn describe(entry: &mut Value) {
             ));
             schedule::describe(entry);
             format!(
-                "{hosted} For hire purchase, chattel mortgage, loan transactions, lessee lease \
-                and lease remeasurement, the default gives totals and yearly figures. Request \
-                response_detail full with the same facts and each next_offset as offset \
+                "{hosted} For hire purchase, chattel mortgage, loan transactions, lessee lease, \
+                lease remeasurement and TOFA accruals, the default gives totals and yearly figures. \
+                Request response_detail full with the same facts and each next_offset as offset \
                 until next_offset is null to get all rows."
             )
         }
@@ -55,9 +53,48 @@ pub(super) fn describe(entry: &mut Value) {
              NOT_ESTABLISHED. Retain the statement and verify current official sources."
                 .to_owned()
         }
-        _ => return,
+        Some(name) => hosted_description(name, description),
+        None => return,
     };
     entry["description"] = json!(hosted);
+}
+
+fn hosted_description(name: &str, description: &str) -> String {
+    let note = match name {
+        "get_reviewed_rate" => {
+            let text = description
+                .replace("with no folder to configure", "with no live connection")
+                .replace(
+                    "not perform general legislative research; use search_tax_rates to search the\n\
+                 configured legislation corpus for rate, threshold and indexation provisions, and\n\
+                 the reviewed engines for a calculation.",
+                    "not perform general legislative research or calculations.",
+                );
+            return format!("{} Check status even when ok is true.", text.trim_end());
+        }
+        // Keep the separator from the tested tool list after this description.
+        "describe_tax_worksheet" => "",
+        "validate_abn" | "validate_acn" => {
+            "Use only public or synthetic numbers. The check runs on the hosted service. \
+             ok means the check ran. Inspect result to see whether the digits passed."
+        }
+        "get_lodgment_due_dates" | "list_ato_benchmark_industries" | "get_ato_benchmarks" => {
+            "Use only public or synthetic inputs. ok means the review ran. It establishes \
+             neither compliance nor a known verdict."
+        }
+        _ => return description.to_owned(),
+    };
+    let text = description
+        .trim_end()
+        .replace(
+            "Reads bundled data locally",
+            "Reads bundled data on the Worker",
+        )
+        .replace(
+            "Runs locally with no network",
+            "Runs on the Worker without outbound requests",
+        );
+    format!("{text} {note}")
 }
 
 fn freshness_schema(entry: &mut Value) {
@@ -112,7 +149,7 @@ pub(super) fn call(name: &str, arguments: &Value) -> Value {
         contracts::validate_output(name, &result)?;
         Ok(result)
     }) {
-        Ok(result) => contracts::success(result),
+        Ok(result) => contracts::compact_success(result),
         Err(reason) => contracts::error(format!("Error executing tool {name}: {reason}")),
     }
 }

@@ -3,8 +3,8 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 //! Plain keyless HTTP endpoints (`/health`, `/openapi.json`, `/tools.json`,
-//! `/openai/tools.json`, `/api/<tool>`) for the 8 allowlisted hosted tools.
-//! Zero storage, zero logging, zero outbound fetch, and TFN validation is never exposed.
+//! `/openai/tools.json`, `/api/<tool>`) for the 14 allowlisted hosted tools.
+//! No request logs, outbound fetch or TFN validation. Usage counts omit all arguments and results.
 
 use crate::{BODY_LIMIT, COMMIT, Headers, ORIGINS, Reply, SERVE_UNTIL, expiry_message};
 use aus_accounting_mcp_core::contracts;
@@ -116,9 +116,10 @@ pub fn respond_http(route: &HttpRoute, body: &[u8], today: &str) -> Reply {
                 match serde_json::from_slice::<Value>(body) {
                     Ok(value) if value.is_object() => value,
                     _ => {
-                        return Reply::json(
+                        return Reply::json_for(
                             400,
                             &json!({"ok": false, "error": "Request body must be a JSON object"}),
+                            Some(tool),
                         );
                     }
                 }
@@ -130,16 +131,16 @@ pub fn respond_http(route: &HttpRoute, body: &[u8], today: &str) -> Reply {
 
 fn call_api(tool: &str, arguments: &Value, today: &str) -> Reply {
     if let Some(error) = expiry_message(tool, today) {
-        return Reply::json(503, &json!({"ok": false, "error": error}));
+        return Reply::json_for(503, &json!({"ok": false, "error": error}), Some(tool));
     }
     let reply = crate::hosted::call(tool, arguments);
     if reply["isError"] == true {
         let message = reply["content"][0]["text"]
             .as_str()
             .unwrap_or("Tool call failed");
-        Reply::json(400, &json!({"ok": false, "error": message}))
+        Reply::json_for(400, &json!({"ok": false, "error": message}), Some(tool))
     } else {
-        Reply::json(200, &reply["structuredContent"])
+        Reply::json_for(200, &reply["structuredContent"], Some(tool))
     }
 }
 
@@ -280,7 +281,7 @@ mod tests {
         assert_eq!(reply.status, 200);
         let body: Value = serde_json::from_str(&reply.body.unwrap()).unwrap();
         assert_eq!(body["status"], "ok");
-        assert_eq!(body["tool_count"], 8);
+        assert_eq!(body["tool_count"], 14);
         assert_eq!(body["serve_until"], SERVE_UNTIL);
 
         let route = admit_http("GET", OPENAPI_PATH, &empty).unwrap();
@@ -291,6 +292,19 @@ mod tests {
         assert!(spec["paths"]["/api/get_data_freshness"]["get"].is_object());
         assert!(spec["paths"]["/api/review_div7a_loan"]["post"].is_object());
         assert!(spec["paths"]["/api/review_div7a_loan"].get("get").is_none());
+        for name in [
+            "get_lodgment_due_dates",
+            "get_reviewed_rate",
+            "validate_abn",
+            "validate_acn",
+            "list_ato_benchmark_industries",
+            "get_ato_benchmarks",
+        ] {
+            let path = format!("/api/{name}");
+            assert!(spec["paths"][&path]["post"].is_object());
+            assert!(spec["paths"][&path].get("get").is_none());
+            assert_eq!(admit_http("GET", &path, &empty).unwrap_err().status, 405);
+        }
         assert!(!spec.to_string().to_lowercase().contains("validate_tfn"));
     }
 

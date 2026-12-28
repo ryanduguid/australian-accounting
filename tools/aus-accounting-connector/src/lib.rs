@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! Stateless Streamable HTTP for the native server's 8 hosted tools. Everything
+//! Stateless Streamable HTTP for the native server's 14 hosted tools. Everything
 //! but the Workers glue in `worker.rs` is plain Rust, tested natively.
 
 mod hosted;
@@ -44,6 +44,7 @@ pub struct Reply {
     pub status: u16,
     pub headers: Vec<(&'static str, String)>,
     pub body: Option<String>,
+    usage: Option<(&'static str, bool)>,
 }
 
 impl Reply {
@@ -61,13 +62,40 @@ impl Reply {
             status,
             headers,
             body,
+            usage: None,
         }
     }
     pub(crate) fn json(status: u16, value: &Value) -> Self {
+        Self::json_for(status, value, None)
+    }
+
+    fn json_for(status: u16, value: &Value, tool: Option<&str>) -> Self {
         let body = value.to_string();
-        if body.len() <= REPLY_LIMIT {
-            return Self::new(status, Some(body));
+        let fits = body.len() <= REPLY_LIMIT;
+        let mut reply = if fits {
+            Self::new(status, Some(body))
+        } else {
+            Self::oversized(value)
+        };
+        // Only use the catalogue's static label. No request or result crosses into analytics.
+        if let Some(name) = tool
+            .and_then(contracts::tool)
+            .and_then(|t| t["name"].as_str())
+        {
+            let success = fits
+                && status == 200
+                && if value["jsonrpc"] == "2.0" {
+                    value["result"]["isError"] == false
+                        && value["result"]["structuredContent"]["ok"] != false
+                } else {
+                    value["ok"] != false
+                };
+            reply.usage = Some((name, success));
         }
+        reply
+    }
+
+    fn oversized(value: &Value) -> Self {
         // Never cut a calculation, caveat or source in half. Echo the request ID
         // only if it fits the same bound imposed on incoming requests.
         let message = "Result exceeds 144 KiB. Request a smaller result.";
@@ -158,6 +186,74 @@ pub(crate) fn tools() -> Value {
             entry
         })
         .collect()
+}
+
+// Titles generated from argument and definition names add no validation rules.
+// Only visit schema nodes. A property called "title" is still a valid input.
+fn omit_input_labels(schema: &mut Value) {
+    let Some(node) = schema.as_object_mut() else {
+        return;
+    };
+    node.shift_remove("title");
+    for key in ["properties", "$defs"] {
+        if let Some(fields) = node.get_mut(key).and_then(Value::as_object_mut) {
+            for field in fields.values_mut() {
+                omit_input_labels(field);
+            }
+        }
+    }
+}
+
+/// Keep the full contracts for HTTP manifests and OpenAPI. MCP clients need
+/// the limits on interpreting a result even without its optional output schema.
+fn listed_tools() -> Value {
+    const REVIEW: &str = "ok: true means only that the review ran. It establishes neither \
+                          compliance nor a known verdict.";
+    let mut list = tools();
+    for tool in list.as_array_mut().into_iter().flatten() {
+        if let Some(fields) = tool.as_object_mut() {
+            fields.shift_remove("outputSchema");
+        }
+        omit_input_labels(&mut tool["inputSchema"]);
+        let (status, note) = match tool["name"].as_str() {
+            Some("calc_payday_super_deadline") => (
+                REVIEW,
+                "Read the verdict with its pathway and caveats. Retain decimal precision. \
+                 Null calculated shortfalls, notional earnings and charge estimates are \
+                 unavailable, never zero. With remitted supplied, a null remitted_amount keeps \
+                 the full-remittance convention. Experimental SG charge estimates exclude choice \
+                 loading, the maximum contributions base and post-assessment penalties.",
+            ),
+            Some("get_div7a_benchmark_rate") => (
+                REVIEW,
+                "Experimental. Human review is required. The rate is a decimal fraction \
+                 (0.08 means 8%). UNKNOWN has a null rate. Retain decimal precision, \
+                 the source and the reason for any missing rate.",
+            ),
+            Some("review_div7a_loan") => (
+                REVIEW,
+                "Human review is required. Retain the limitations, sources and reasons. \
+                 UNKNOWN establishes neither compliance nor failure. Keep the s 109N finding \
+                 separate from the s 109E outcome (MYR_MET, MYR_SHORT, UNKNOWN or REFUSED). \
+                 Retain decimal precision. Null amounts are unknown. Exposure is an estimate, \
+                 never an assessed dividend.",
+            ),
+            Some("calculate_tax_worksheet") => (
+                REVIEW,
+                "Keep the precision of decimal strings, including exponents. A file note adds \
+                 no new figures. Retain its caveats.",
+            ),
+            Some("get_data_freshness") => (
+                "ok: true means only that the report ran.",
+                "INSIDE_RECORDED_PERIOD describes coverage only. UNKNOWN means the engine \
+                 has no record. Summaries omit the full dataset records.",
+            ),
+            _ => continue,
+        };
+        let description = tool["description"].as_str().unwrap_or_default();
+        tool["description"] = json!(format!("{} {status} {note}", description.trim_end()));
+    }
+    list
 }
 
 /// Header lookup by case-insensitive name, as the platform's `Headers` gives it.
@@ -330,7 +426,7 @@ fn modern(
         "server/discover" => json!({"resultType":"complete","supportedVersions":[MODERN],
             "capabilities":{"tools":{}},"_meta":meta(),"ttlMs":TTL_MS,"cacheScope":"public"}),
         "tools/list" => json!({"resultType":"complete","_meta":meta(),"ttlMs":TTL_MS,
-            "cacheScope":"public","tools":tools()}),
+            "cacheScope":"public","tools":listed_tools()}),
         "tools/call" => {
             let name = params["name"].as_str().unwrap_or_default();
             let sent = headers.get("mcp-name");
@@ -366,7 +462,7 @@ fn legacy(id: &Value, method: &str, params: &Value, header: Option<&str>, today:
     }
     let result = match method {
         "ping" => json!({}),
-        "tools/list" => json!({"tools":tools()}),
+        "tools/list" => json!({"tools":listed_tools()}),
         "tools/call" => return call(id, params, today, false),
         // Before 2026-07-28 a 404 tells the client its session has ended.
         _ => return Reply::error(200, id, -32601, "Method not found", Some(json!(method))),
@@ -431,9 +527,15 @@ fn call(id: &Value, params: &Value, today: &str, modern: bool) -> Reply {
     } else {
         fields
     };
-    Reply::json(200, &json!({"jsonrpc":"2.0","id":id,"result":result}))
+    Reply::json_for(
+        200,
+        &json!({"jsonrpc":"2.0","id":id,"result":result}),
+        Some(name),
+    )
 }
 
+#[cfg(any(target_arch = "wasm32", test))]
+mod usage;
 #[cfg(target_arch = "wasm32")]
 mod worker;
 
@@ -657,8 +759,27 @@ mod tests {
     }
 
     #[test]
+    fn removing_schema_labels_keeps_an_argument_named_title_and_boolean_schemas() {
+        let mut schema = json!({
+            "title": "Inputs",
+            "properties": {"title": {"title": "Heading", "type": "string"}, "extra": false},
+            "$defs": {"title": true},
+            "required": ["title"]
+        });
+        omit_input_labels(&mut schema);
+        assert_eq!(
+            schema,
+            json!({
+                "properties": {"title": {"type": "string"}, "extra": false},
+                "$defs": {"title": true},
+                "required": ["title"]
+            })
+        );
+    }
+
+    #[test]
     fn listed_tools_carry_the_metadata_the_connector_directory_checks() {
-        for tool in tools().as_array().unwrap() {
+        for tool in listed_tools().as_array().unwrap() {
             let name = &tool["name"];
             assert!(tool["title"].is_string(), "{name}");
             assert_eq!(tool["annotations"]["title"], tool["title"], "{name}");

@@ -38,11 +38,13 @@ fn every_page_reconstructs_the_native_agreement_including_journals_and_statement
         "lessee_lease",
         "lease_remeasurement",
         "loan_transactions",
+        "tofa_accruals",
     ] {
         let mut args = example(kind);
         let key = match kind {
             "lease_remeasurement" => "revised_schedule",
             "loan_transactions" => "statement_rows",
+            "tofa_accruals" => "intervals",
             _ => "schedule",
         };
         match kind {
@@ -53,6 +55,7 @@ fn every_page_reconstructs_the_native_agreement_including_journals_and_statement
             "chattel_mortgage_schedule" => args["facts"]["instalments"] = json!(180),
             "lease_remeasurement" => args["facts"]["payments"] = json!(20),
             "loan_transactions" => args["facts"]["end_date"] = json!("2027-09-30"),
+            "tofa_accruals" => args["facts"]["interval_months"] = json!(1),
             _ => {}
         }
         let native = aus_accounting_mcp_core::call(NAME, &args);
