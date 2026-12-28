@@ -30,9 +30,9 @@
     },
     {
       "distribution": "australian-tax-calculators",
-      "version": "2.3.7",
+      "version": "2.3.8",
       "repository": "https://github.com/ryanduguid/australian-accounting/tree/main/packages/australian-tax-calculators",
-      "release": "https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.7"
+      "release": "https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.8"
     },
     {
       "distribution": "gst-review",
