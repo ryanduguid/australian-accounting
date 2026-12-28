@@ -11,6 +11,10 @@ import { LEGACY, MODERN } from './protocol.mjs';
 const START = Date.parse('2027-01-02');
 const STEP = 300_000;
 
+test.beforeEach(t => {
+  t.mock.method(Date, 'now', () => START);
+});
+
 function reply(body) {
   const { id, method } = JSON.parse(body);
   return { jsonrpc: '2.0', id, result: method === 'ping' ? {} : {
@@ -40,6 +44,27 @@ test('the probe calls both protocols without credentials and follows no redirect
   assert.deepEqual(JSON.parse(sent[1].body).params.arguments, { kind: 'gst' });
 });
 
+test('the probe counts streamed bytes across chunks even without a content length', async () => {
+  for (const size of [65_536, 65_537]) {
+    const ok = await healthy(async (_, { body }) => {
+      const data = reply(body);
+      if (data.id === 'ping') return Response.json(data);
+      const text = JSON.stringify({ ...data, note: 'é' });
+      const bytes = new TextEncoder().encode(text.padEnd(size - 1));
+      assert.equal(bytes.byteLength, size);
+      const split = bytes.indexOf(0xc3) + 1;
+      return new Response(new ReadableStream({
+        start(controller) {
+          controller.enqueue(bytes.subarray(0, split));
+          controller.enqueue(bytes.subarray(split));
+          controller.close();
+        },
+      }));
+    });
+    assert.equal(ok, size === 65_536);
+  }
+});
+
 test('HTTP 200 is insufficient and either failing call makes the probe fail', async () => {
   for (const method of ['ping', 'tools/call']) {
     for (const fail of [
@@ -47,6 +72,11 @@ test('HTTP 200 is insufficient and either failing call makes the probe fail', as
       () => new Response('error 1102', { status: 500 }),
       data => Response.json(data, { status: 302 }),
       () => new Response('<html>blocked</html>'),
+      data => {
+        const bytes = new TextEncoder().encode(JSON.stringify({ ...data, note: '~' }));
+        bytes[bytes.indexOf(0x7e)] = 0xff; // Invalid UTF-8 inside an otherwise valid JSON string.
+        return new Response(bytes);
+      },
       () => Response.json(null),
       data => Response.json({ ...data, id: 42 }),
       data => Response.json({ ...data, error: { code: -32601 } }),
@@ -190,7 +220,7 @@ test('a prolonged delivery failure keeps health state small and drains in order'
     assert.equal(response.status, slot === 0 ? 204 : 503);
     if (slot % 3 !== 0) expected.push(new Date(time).toISOString());
   }
-  assert.deepEqual(state(), { slot: Math.floor(START / STEP) + 89, failures: 0, outage: false, warnings: {} });
+  assert.deepEqual(state(), { slot: Math.floor(START / STEP) + 89, failures: 0, outage: false, warnings: new Map() });
   assert.equal(records.size, 61);
   assert.doesNotMatch(JSON.stringify([...records]), /@|subject|text|headers|arguments/);
   env.ALERT.send = send;
@@ -250,6 +280,10 @@ test('a rejected 30-day warning keeps its time without suppressing the 7-day war
     assert.equal((await tick(time)).status, 503);
   }
   assert.doesNotMatch(JSON.stringify(state()), /@|subject|text|headers|arguments/);
+  assert.deepEqual(state().warnings, new Map([
+    ['2027-06-30/30', { name: 'Hosted accounting connector', date: '2027-06-30', days: 30, time: first }],
+    ['2027-06-30/7', null],
+  ]));
   assert.equal(messages.length, 1);
   assert.match(messages[0].text, /^Days remaining when checked: 7\./);
   env.ALERT.send = send;
@@ -258,6 +292,15 @@ test('a rejected 30-day warning keeps its time without suppressing the 7-day war
   assert.equal(messages.length, 2);
   assert.match(messages[1].text, /^Days remaining when checked: 30\./);
   assert.ok(messages[1].text.endsWith(new Date(first).toISOString()));
+});
+
+test('a delayed pre-deadline tick cannot send a reminder after the stop', async () => {
+  const { messages, tick, state } = fixture();
+  const stop = Date.parse('2027-03-31');
+  Date.now.mock.mockImplementation(() => stop);
+  assert.equal((await tick(stop - STEP)).status, 204);
+  assert.deepEqual(messages, []);
+  assert.equal(state().warnings.size, 0);
 });
 
 test('a rejected warning expires at the stop time', async () => {
@@ -276,10 +319,11 @@ test('a changed stop date replaces a pending reminder for the earlier date', asy
   const { messages, state, tick } = fixture();
   const time = Date.parse('2027-03-23');
   await tick(START);
-  state().warnings['2027-03-30/7'] = {
+  state().warnings.set('2027-03-30/7', {
     name: 'Payday Super deadline check', date: '2027-03-30', days: 7, time,
-  };
+  });
   await tick(Date.parse('2027-03-24'));
+  assert.deepEqual(state().warnings, new Map([['2027-03-31/7', null]]));
   assert.deepEqual(messages.map(m => m.subject), ['Payday Super deadline check stops on 2027-03-31']);
 });
 

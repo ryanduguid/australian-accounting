@@ -544,7 +544,8 @@ jobs:
           node --test --experimental-test-coverage --test-reporter=lcov
           --test-reporter-destination=tools/aus-accounting-connector/lcov.info
           --test-coverage-include=tools/aus-accounting-connector/live-check.mjs
-          '--test-coverage-include=tools/aus-accounting-connector/health/*.mjs'
+          --test-coverage-include=tools/aus-accounting-connector/health/check.mjs
+          --test-coverage-include=tools/aus-accounting-connector/health/worker.mjs
           --test-coverage-lines=100
           tools/aus-accounting-connector/tests/live-check-unit.test.mjs
           tools/aus-accounting-connector/tests/health.test.mjs

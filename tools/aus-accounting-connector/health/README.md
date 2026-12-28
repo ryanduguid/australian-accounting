@@ -2,8 +2,9 @@
 
 A separate Worker checks the public connector every 5 minutes. Each check sends
 an older protocol `ping` and a current `describe_tax_worksheet` request for GST.
-Both must return HTTP 200 and the expected result within 8 seconds. The requests
-use synthetic inputs, follow no redirects and need no credentials.
+Each must return HTTP 200 and the expected result within 8 seconds. The monitor
+accepts up to 64 KiB per decoded response. The requests use synthetic inputs,
+follow no redirects and need no credentials.
 
 Two failed checks in successive 5-minute intervals trigger one email. A single
 failure or a gap in the schedule does not start an incident. The first healthy
@@ -21,8 +22,8 @@ The monitor also warns at 30 and 7 days before 00:00 UTC on 31 March 2027
 up in the current warning window. Each warning retries independently, even if
 an incident email or an earlier warning failed. The check time and days
 remaining refer to the first attempt. The monitor drops unsent warnings
-when the stop date changes or passes. Update the dates and their tests
-whenever a review extends either deadline.
+when the stop date changes or passes, even if a scheduled check runs late.
+Update the dates and their tests whenever a review extends either deadline.
 
 ## Before enabling the timer
 

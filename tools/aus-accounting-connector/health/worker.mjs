@@ -36,7 +36,7 @@ export class Monitor {
     const delivered = await this.ctx.blockConcurrencyWhile(async () => {
       const storage = this.ctx.storage;
       const state = await storage.get('health') ?? {
-        slot: -1, failures: 0, outage: false, warnings: {},
+        slot: -1, failures: 0, outage: false, warnings: new Map(),
       };
       if (slot < state.slot) return true;
       if (slot > state.slot) {
@@ -52,7 +52,7 @@ export class Monitor {
           const days = Math.ceil((Date.parse(date) - time) / 86_400_000);
           if (days < 1 || days > 30) continue;
           const key = date + (days <= 7 ? '/7' : '/30');
-          if (!Object.hasOwn(state.warnings, key)) state.warnings[key] = { name, date, days, time };
+          if (!state.warnings.has(key)) state.warnings.set(key, { name, date, days, time });
         }
         // Commit the incident transition and its notice together.
         await storage.put(updates);
@@ -78,16 +78,16 @@ export class Monitor {
       await this.ctx.storage.delete(key);
     }
     // An undelivered incident or earlier warning must not mask a deadline.
-    for (const [key, warning] of Object.entries(state.warnings)) {
+    for (const [key, warning] of state.warnings) {
       if (!warning) continue;
       const { name, date, days, time } = warning;
-      const current = state.slot * INTERVAL < Date.parse(date)
+      const current = Math.max(state.slot * INTERVAL, Date.now()) < Date.parse(date)
         && STOPS.some(([service, stop]) => service === name && stop === date);
       if (!current) {
-        delete state.warnings[key];
+        state.warnings.delete(key);
       } else if (await this.send(name + ' stops on ' + date,
         `Days remaining when checked: ${days}. Review the data and release a refresh before 00:00 UTC on ${date}.`, time)) {
-        state.warnings[key] = null;
+        state.warnings.set(key, null);
       } else {
         failed = true;
         continue;

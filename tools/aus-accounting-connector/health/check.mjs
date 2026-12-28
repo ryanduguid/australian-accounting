@@ -13,7 +13,16 @@ async function call(request, era, method, params) {
     signal: AbortSignal.timeout(8000), redirect: 'manual',
   });
   if (response.status !== 200) return;
-  const reply = await response.json();
+  // Both probes expect small JSON replies. Bound the decoded body even when
+  // a proxy omits Content-Length or reports the compressed size.
+  const bytes = new Uint8Array(64 * 1024);
+  let size = 0;
+  for await (const chunk of response.body) {
+    if (chunk.byteLength > bytes.length - size) return;
+    bytes.set(chunk, size);
+    size += chunk.byteLength;
+  }
+  const reply = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, size)));
   if (reply?.jsonrpc === '2.0' && reply.id === method && !('error' in reply)) return reply.result;
 }
 
