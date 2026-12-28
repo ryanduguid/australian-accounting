@@ -259,7 +259,8 @@ fn missing_and_malformed_remote_files_fail_with_exit_one() {
         "OzFPA gic.yaml 2027-01-01",
         "gst_bas.yaml registration_threshold",
         "Ozzit Financial.txt",
-        "payroll.rs SG_PERCENT",
+        "MonthEndgame payroll.rs SG_PERCENT",
+        "MonthEndgame payroll.rs MAXIMUM_BASE",
     ] {
         assert!(text.contains(needle), "{needle} in {text}");
     }

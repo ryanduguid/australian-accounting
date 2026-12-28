@@ -30,7 +30,7 @@ pub const OZFPA_GST_URL: &str =
     "https://raw.githubusercontent.com/ryanduguid/OzFPA/main/pyfpa/au/data/gst_bas.yaml";
 pub const OZZIT_FINANCIAL_URL: &str =
     "https://raw.githubusercontent.com/ryanduguid/Ozzit/main/src/Financial.txt";
-pub const ARP_PAYROLL_URL: &str = "https://raw.githubusercontent.com/ryanduguid/accounting-review-pipeline/main/packages/monthly-close-control-plane/src/payroll.rs";
+pub const ARP_PAYROLL_URL: &str = "https://raw.githubusercontent.com/ryanduguid/MonthEndgame/main/packages/monthly-close-control-plane/src/payroll.rs";
 
 fn re(pattern: &str) -> Regex {
     Regex::new(pattern).expect("valid static regex")
@@ -516,13 +516,13 @@ fn check_arp(f: &dyn HttpFetcher, c: &CanonicalFacts, out: &mut Vec<String>) {
     let base = cap(&b, &RE_ARP_MAX).and_then(norm_decimal);
     check_eq(
         out,
-        "accounting-review-pipeline payroll.rs SG_PERCENT",
+        "MonthEndgame payroll.rs SG_PERCENT",
         sg,
         c.get("super-guarantee-rate-2026-27"),
     );
     check_eq(
         out,
-        "accounting-review-pipeline payroll.rs MAXIMUM_BASE",
+        "MonthEndgame payroll.rs MAXIMUM_BASE",
         base,
         c.get("sg-maximum-contribution-base-2026-27"),
     );
