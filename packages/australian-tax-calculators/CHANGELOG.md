@@ -38,6 +38,8 @@
   to the same versions on `standards.aasb.gov.au`, AASB 2022-9 on the Federal
   Register of Legislation and an archived copy of the IFRS 16 Illustrative
   Examples.
+- `rent-assistance` and `jobseeker-payment` link to the July 2026 payment guide
+  at the address Services Australia publishes it.
 
 ## 2.3.7 - 2026-12-25
 

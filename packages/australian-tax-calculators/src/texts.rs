@@ -3152,7 +3152,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
         &[
             "https://guides.dss.gov.au/social-security-guide/5/1/7/10",
             "https://www.servicesaustralia.gov.au/sites/default/files/2026-09/co029-2609.pdf",
-            "https://www.servicesaustralia.gov.au/sites/default/files/2026-07/co029-2607.pdf",
+            "https://www.servicesaustralia.gov.au/sites/default/files/2026-06/co029-2607.pdf",
         ],
     ),
     (
@@ -3162,7 +3162,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://guides.dss.gov.au/social-security-guide/5/1/8/20",
             "https://guides.dss.gov.au/social-security-guide/5/1/10/20",
             "https://www.servicesaustralia.gov.au/sites/default/files/2026-09/co029-2609.pdf",
-            "https://www.servicesaustralia.gov.au/sites/default/files/2026-07/co029-2607.pdf",
+            "https://www.servicesaustralia.gov.au/sites/default/files/2026-06/co029-2607.pdf",
             "https://www.dss.gov.au/system/files/documents/2026-12/rates-list-1-january-2027-upload.pdf",
         ],
     ),
