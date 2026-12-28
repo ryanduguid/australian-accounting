@@ -5,6 +5,10 @@
 A `--mapping-file` with JSON nested more than 490 levels deep is now refused as not
 JSON. Deep enough nesting used to crash the program.
 
+- A terminal control character in a contract ID is written as its escape, such as `\u{1b}`,
+  in the console report, the review pack and error messages. The schedule CSV is
+  unchanged.
+
 ## 1.0.2 (unreleased)
 
 This is the final PyPI release. `pip install the-wip-tally==1.0.2` installs the Rust

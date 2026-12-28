@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+The `rate` command escapes terminal control sequences in override citations
+when printing text. JSON retains the supplied values.
+
 `review-register` takes a list of `constituent_loans`, forms the amalgamated loans
 under s 109E(3) and reviews each. It shows which loans joined, which were left out
 and which fact is missing. A register row gives the same result as before.
@@ -12,6 +15,9 @@ where its lodgment day is after the `as_at` date supplied. A year that has not e
 
 A `--rates-override` file with JSON nested more than 490 levels deep is now refused
 as not valid JSON. Deep enough nesting used to crash the program.
+
+- `review` prints a terminal control character in a loan ID, borrower reference or
+  out-of-scope reason as its escape, such as `\u{1b}`. JSON output is unchanged.
 
 ## 1.0.2 (unreleased)
 
