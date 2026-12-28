@@ -477,7 +477,7 @@ fn rate_id_extractor_decodes_json_escapes_and_rejects_bad_ids() {
 
 #[test]
 fn unique_canonical_rate_ids() {
-    use std::{env, fs, path::Path, process::Command, time::SystemTime};
+    use std::{env, fs, path::Path, process::Command, time::UNIX_EPOCH};
 
     // Give the build step its own Cargo paths without changing the test runner's environment.
     const CHILD: &str = "MCP_RATE_RECORDS_BUILD_TEST";
@@ -487,10 +487,7 @@ fn unique_canonical_rate_ids() {
         return;
     }
 
-    let stamp = SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .unwrap()
-        .as_nanos();
+    let stamp = UNIX_EPOCH.elapsed().unwrap().as_nanos();
     let root = env::temp_dir().join(format!("mcp-rates-{}-{stamp}", std::process::id()));
     fs::create_dir(&root).unwrap();
     let records = root.join("records");
