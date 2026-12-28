@@ -132,17 +132,20 @@ jobs:
           policy="$(sed -n 's/.*release-binary\.yml@\([0-9a-f]\{40\}\)$/\1/p' .github/workflows/release-australian-tax-calculators.yml)"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$policy" =~ ^[0-9a-f]{40}$ ]]
           archives=("australian-tax-calculators-$version-"{x86_64,aarch64}-{unknown-linux-musl.tar.gz,apple-darwin.tar.gz,pc-windows-msvc.zip})
-          pins=(--repo "$GITHUB_REPOSITORY" --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA"
-                --signer-workflow ryanduguid/release-policy/.github/workflows/release-binary.yml
-                --signer-digest "$policy")
           mkdir dist "$RUNNER_TEMP/assets"
           cd "$RUNNER_TEMP/assets"
           gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
             --pattern SHA256SUMS "${archives[@]/#/--pattern=}"
-          gh attestation verify SHA256SUMS "${pins[@]}"
+          gh attestation verify SHA256SUMS --repo "$GITHUB_REPOSITORY" \
+            --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA" \
+            --signer-workflow ryanduguid/release-policy/.github/workflows/release-binary.yml \
+            --signer-digest "$policy"
           sha256sum --check --ignore-missing --strict SHA256SUMS
           for archive in "${archives[@]}"; do
-            gh attestation verify "$archive" "${pins[@]}"
+            gh attestation verify "$archive" --repo "$GITHUB_REPOSITORY" \
+              --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA" \
+              --signer-workflow ryanduguid/release-policy/.github/workflows/release-binary.yml \
+              --signer-digest "$policy"
             "$GITHUB_WORKSPACE/tools/ci-tools/target/release/ci-tools" release-wheel \
               "$archive" SHA256SUMS "$GITHUB_WORKSPACE/dist"
           done
