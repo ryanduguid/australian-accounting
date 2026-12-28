@@ -11,6 +11,8 @@ Ryan Duguid is not a registered tax agent or BAS agent. Fixtures and examples ar
 fabricated. Nothing here is tax, legal or financial advice. An MCP host sends every
 tool argument and result to its model provider.
 
+You may use de-identified client figures in the local tools. If you connect one to a cloud AI app, its provider receives the inputs and results, so get the client's permission first. Use only public or fictional data with the hosted connector. Never send tax file numbers to either.
+
 Each component keeps its own distribution, version, release notes, tests and `CITATION.cff`. The MCP server, lodgment-calendar and the 8 Rust engines are released on the tag `<component>/vX.Y.Z`; the Rust engines publish executables to GitHub Releases.
 
 ## Start
