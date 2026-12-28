@@ -156,7 +156,12 @@ This starts a **local stdio server**; it waits for an MCP client rather than ope
 a web page. It requires no API key. `uvx` downloads the server;
 the tools then use bundled data without network requests or record writes. The
 MCP host you connect it to is a separate boundary: it sends every tool argument
-and result to its model provider, so use fabricated data with a hosted model.
+and result to its model provider.
+
+You may use de-identified client figures in the local tools. If you connect one to a
+cloud AI app, its provider receives the inputs and results, so get the client's
+permission first. Use only public or fictional data with the hosted connector. Never
+send tax file numbers to either.
 
 The pin selects the 1.0.0 release, so a new release does not reach you on
 its own. If your client names 0.17.2 or earlier, change it to the command above.
