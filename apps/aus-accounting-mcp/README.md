@@ -108,8 +108,12 @@ Then set your MCP client's command to `aus-accounting-mcp`, with no arguments. W
 
 The server waits for an MCP client over stdio. Tool calls read bundled data and any
 folders you configure. They do not contact the ATO or the Federal Register, change
-records or lodge. Your MCP host still sends tool arguments and results to its model
-provider, so use fabricated data with a hosted model.
+records or lodge.
+
+You may use de-identified client figures in the local tools. If you connect one to a
+cloud AI app, its provider receives the inputs and results, so get the client's
+permission first. Use only public or fictional data with the hosted connector. Never
+send tax file numbers to either.
 
 Call `get_data_freshness` to see the installed version and the periods its bundled data
 records. It cannot tell you whether a newer release or newer official figures exist.
