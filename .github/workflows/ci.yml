@@ -539,8 +539,16 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26.11.1
-      - name: Measure live-check.mjs coverage with a 100% line floor
-        run: node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=tools/aus-accounting-connector/lcov.info --test-coverage-include=tools/aus-accounting-connector/live-check.mjs --test-coverage-lines=100 tools/aus-accounting-connector/tests/live-check-unit.test.mjs
+      - name: Measure connector checks with a 100% line floor
+        run: >-
+          node --test --experimental-test-coverage --test-reporter=lcov
+          --test-reporter-destination=tools/aus-accounting-connector/lcov.info
+          --test-coverage-include=tools/aus-accounting-connector/live-check.mjs
+          --test-coverage-include=tools/aus-accounting-connector/health/check.mjs
+          --test-coverage-include=tools/aus-accounting-connector/health/worker.mjs
+          --test-coverage-lines=100
+          tools/aus-accounting-connector/tests/live-check-unit.test.mjs
+          tools/aus-accounting-connector/tests/health.test.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-codecov-tool-aus-accounting-connector-live-check
