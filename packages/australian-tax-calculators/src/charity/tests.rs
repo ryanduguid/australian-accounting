@@ -19,6 +19,27 @@ fn run(input: Value) -> Result<Value, Refusal> {
     check_with(&parse_register(FIXTURE), &input)
 }
 
+#[test]
+fn the_bundled_copy_decodes_in_full_and_finds_the_boundary_rows() {
+    let copy = register();
+    let lines = include_str!("../../data/acnc-register.jsonl")
+        .lines()
+        .skip(1);
+    assert!(copy.rows.iter().copied().eq(lines));
+    for line in &copy.rows {
+        read_row(line);
+    }
+
+    for at in [0, copy.rows.len() / 2, copy.rows.len() - 1] {
+        let raw: Value = serde_json::from_str(copy.rows[at]).unwrap();
+        let input = json!({"abns": [raw[0]], "as_at": copy.snapshot_date});
+        let first = check_with(copy, &input).unwrap();
+        assert_eq!(first["charities"][0]["legal_name"], raw[1]);
+        assert_eq!(first["charities"][0]["registration_date"], raw[2]);
+        assert_eq!(check_with(copy, &input).unwrap(), first);
+    }
+}
+
 fn code(input: Value) -> String {
     run(input).unwrap_err().code.to_string()
 }

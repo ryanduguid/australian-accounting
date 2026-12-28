@@ -10,7 +10,7 @@
 //! answer gives its age and says the current position is not assessed.
 use crate::api::{Refusal, refusal};
 use crate::dates;
-use crate::dgr::abn_digits;
+use crate::dgr::{abn_digits, find_row, register_rows};
 use crate::engine;
 use serde_json::{Value, json};
 use std::sync::OnceLock;
@@ -63,20 +63,21 @@ const WARNINGS: [&str; 2] = [
     "Worksheet only, not advice, an assessment or a lodgment. Obtain human review.",
 ];
 
-pub(crate) struct Register {
+type Row = (String, String, Option<String>, Vec<usize>);
+
+pub(crate) struct Register<'a> {
     header: Value,
     snapshot_date: String,
-    entries: Vec<(String, String, Option<String>, Vec<usize>)>,
+    rows: Vec<&'a str>,
 }
 
-fn register() -> &'static Register {
-    static REGISTER: OnceLock<Register> = OnceLock::new();
+fn register() -> &'static Register<'static> {
+    static REGISTER: OnceLock<Register<'static>> = OnceLock::new();
     REGISTER.get_or_init(|| parse_register(include_str!("../data/acnc-register.jsonl")))
 }
 
-/// The register from its JSONL text; panics on a malformed file, which the
-/// tests read in full.
-pub(crate) fn parse_register(text: &str) -> Register {
+/// Index the keys on load. The tests decode every row of the bundled copy.
+pub(crate) fn parse_register(text: &str) -> Register<'_> {
     let mut lines = text.lines();
     let header: Value = serde_json::from_str(lines.next().expect("a header")).expect("JSON header");
     let snapshot_date = header["snapshot_date"].as_str().expect("a snapshot date");
@@ -84,43 +85,33 @@ pub(crate) fn parse_register(text: &str) -> Register {
         dates::parse(snapshot_date).is_some(),
         "a YYYY-MM-DD snapshot date"
     );
-    let mut entries: Vec<(String, String, Option<String>, Vec<usize>)> = Vec::new();
-    for line in lines {
-        let row: (String, String, Option<String>, Vec<usize>) =
-            serde_json::from_str(line).expect("a register row");
-        assert!(
-            abn_digits(&row.0).as_deref() == Some(row.0.as_str()),
-            "{}: an ABN",
-            row.0
-        );
-        assert!(
-            entries.last().is_none_or(|e| e.0 < row.0),
-            "{}: sorted",
-            row.0
-        );
-        assert!(
-            row.2.as_deref().is_none_or(|d| dates::parse(d).is_some()),
-            "{}: date",
-            row.0
-        );
-        assert!(
-            row.3.iter().all(|i| (1..=14).contains(i)),
-            "{}: subtypes",
-            row.0
-        );
-        assert!(row.3.is_sorted(), "{}: subtype order", row.0);
-        entries.push(row);
-    }
+    let rows = register_rows(lines);
     assert_eq!(
         header["charities"].as_u64(),
-        Some(entries.len() as u64),
+        Some(rows.len() as u64),
         "charity count"
     );
     Register {
         snapshot_date: snapshot_date.to_string(),
         header,
-        entries,
+        rows,
     }
+}
+
+fn read_row(line: &str) -> Row {
+    let row: Row = serde_json::from_str(line).expect("a register row");
+    assert!(
+        row.2.as_deref().is_none_or(|d| dates::parse(d).is_some()),
+        "{}: date",
+        row.0
+    );
+    assert!(
+        row.3.iter().all(|i| (1..=14).contains(i)),
+        "{}: subtypes",
+        row.0
+    );
+    assert!(row.3.is_sorted(), "{}: subtype order", row.0);
+    row
 }
 
 /// The input's ABNs, checked, and its check date.
@@ -225,18 +216,18 @@ fn lookup(register: &Register, at: usize, abn: &str, old: Option<(i64, &str)>) -
         }
     };
     let spaced = format!("{} {} {} {}", &abn[..2], &abn[2..5], &abn[5..8], &abn[8..]);
-    let mut out = match register.entries.binary_search_by(|e| e.0.as_str().cmp(abn)) {
-        Ok(found) => {
-            let (_, name, registered, items) = &register.entries[found];
+    let mut out = match find_row(&register.rows, abn) {
+        Some(line) => {
+            let (_, name, registered, items) = read_row(line);
             json!({
                 "on_register_snapshot": true,
                 "finding": format!("ABN {spaced} ({name}) {verb} on the ACNC register in the data of {when}.{now}"),
                 "legal_name": name,
                 "registration_date": registered,
-                "subtypes": subtypes(items),
+                "subtypes": subtypes(&items),
             })
         }
-        Err(_) => json!({
+        None => json!({
             "on_register_snapshot": false,
             "finding": format!("ABN {spaced} {verb} not on the ACNC register in the data of {when}. That does not establish that the entity is not a registered charity{absent}"),
         }),
@@ -289,7 +280,7 @@ pub(crate) fn check_with(register: &Register, v: &Value) -> Result<Value, Refusa
             "snapshot_date": snapshot,
             "answers_until": stale_after(register),
             "csv_sha256": header["csv_sha256"],
-            "charities": register.entries.len(),
+            "charities": register.rows.len(),
             "licence": header["licence"],
             "licence_url": LICENCE_URL,
             "copyright": header["copyright"],
