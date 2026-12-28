@@ -616,7 +616,7 @@ data for demonstrations. Amounts, dates and warnings remain private workpaper
 information. Missing receipt dates remain missing.
 
 The 17-column evidence report is for the included checklist. It is not accepted
-by legacy `review-pack` or MonthEndgame's `PaydaySuper.Report`
+by legacy `review-pack` or the accounting review pipeline's `PaydaySuper.Report`
 Excel importer. Use an ordinary 18-column checker report for that importer.
 
 v0.2.8 pins `payday-super-checker==0.1.7` and `div7a-loan-review==0.1.4` and
