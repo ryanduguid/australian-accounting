@@ -111,12 +111,18 @@ fn fetch_with_policy(url: &str, accept: &str, policy: TlsPolicy) -> Result<Strin
         .http_status_as_error(true)
         .build()
         .into();
-    let response = agent
-        .get(url)
-        .header("Accept", accept)
-        .header("User-Agent", "australian-accounting ci-tools")
-        .call()
-        .map_err(|err| format!("GET {url}: {err}"))?;
+    let request = || {
+        agent
+            .get(url)
+            .header("Accept", accept)
+            .header("User-Agent", "australian-accounting ci-tools")
+            .call()
+    };
+    let response = match request() {
+        Err(ureq::Error::StatusCode(500..=599)) => request(),
+        result => result,
+    }
+    .map_err(|err| format!("GET {url}: {err}"))?;
     let mut reader = response.into_body().into_reader();
     read_bounded(&mut reader, url, MAX_BODY_BYTES)
 }
@@ -472,22 +478,23 @@ mod unit_tests {
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind loopback");
         let addr = listener.local_addr().expect("addr");
         let server = thread::spawn(move || {
-            let (mut stream, _) = listener.accept().expect("accept");
-            let mut req = [0u8; 512];
-            let _ = stream.read(&mut req);
             let body = "LABEL,TIME_PERIOD,OBS_VALUE\n\"CPI, All groups\",2026-Q3,103.64\n";
-            let resp = format!(
-                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                body.len()
-            );
-            let _ = stream.write_all(resp.as_bytes());
+            for status in [503, 200, 404, 503, 502] {
+                let (mut stream, _) = listener.accept().expect("accept");
+                let mut req = [0u8; 512];
+                let _ = stream.read(&mut req);
+                let resp = format!(
+                    "HTTP/1.1 {status} Test\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = stream.write_all(resp.as_bytes());
+            }
         });
-        let csv = fetch_with_policy(
-            &format!("http://{addr}/csv"),
-            "text/csv",
-            TlsPolicy::LoopbackHttp,
-        )
-        .expect("ok");
+        let url = format!("http://{addr}/csv");
+        let fetch = || fetch_with_policy(&url, "text/csv", TlsPolicy::LoopbackHttp);
+        let csv = fetch().expect("retry after 503");
+        assert!(fetch().expect_err("do not retry 404").contains("404"));
+        assert!(fetch().expect_err("stop after one retry").contains("502"));
         server.join().expect("server join");
         assert_eq!(
             parse_latest_abs_csv(&csv).expect("parse quoted csv"),
