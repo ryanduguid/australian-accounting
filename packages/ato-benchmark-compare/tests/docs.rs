@@ -37,7 +37,11 @@ fn the_readme_documents_every_json_command() {
 
 #[test]
 fn the_changelog_heads_with_this_version() {
-    assert!(CHANGELOG.contains(&format!("## {VERSION} (unreleased)")));
+    let latest = CHANGELOG
+        .lines()
+        .filter_map(|line| line.strip_prefix("## "))
+        .find(|heading| *heading != "Unreleased");
+    assert!(latest.is_some_and(|heading| heading.starts_with(&format!("{VERSION} - "))));
     assert!(README.contains(&format!(
         "ATO Benchmark Compare {VERSION} is a standalone Rust binary"
     )));
