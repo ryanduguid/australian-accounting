@@ -40,8 +40,23 @@ fn the_changelog_heads_with_this_version() {
     let latest = CHANGELOG
         .lines()
         .filter_map(|line| line.strip_prefix("## "))
-        .find(|heading| *heading != "Unreleased");
-    assert!(latest.is_some_and(|heading| heading.starts_with(&format!("{VERSION} - "))));
+        .find(|heading| heading.trim() != "Unreleased");
+    let prefix = format!("{VERSION} - ");
+    let valid_heading = latest.is_some_and(|heading| {
+        heading.strip_prefix(&prefix).is_some_and(|date| {
+            let b = date.as_bytes();
+            b.len() == 10
+                && b[4] == b'-'
+                && b[7] == b'-'
+                && b.iter()
+                    .enumerate()
+                    .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+        })
+    });
+    assert!(
+        valid_heading,
+        "expected latest changelog heading to start with `{prefix}YYYY-MM-DD`, got {latest:?}"
+    );
     assert!(README.contains(&format!(
         "ATO Benchmark Compare {VERSION} is a standalone Rust binary"
     )));

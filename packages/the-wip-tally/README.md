@@ -29,8 +29,7 @@ Project name The WIP Tally. Cargo package `the-wip-tally`, command `wip-tally`.
 **Package lifecycle:** The WIP Tally 1.0.3 is a standalone Rust binary on
 GitHub Releases. It replaces the Python `the-wip-tally` 0.2.0 package and its `wiptally`
 import API.
-`pip install the-wip-tally==1.0.2` installs this command from
-the final PyPI release. Keep the `==1.0.2`: on a platform without a wheel, a plain
+`pip install the-wip-tally==1.0.2` installs 1.0.2, the final PyPI release, without the 1.0.3 fixes. Keep the `==1.0.2`: on a platform without a wheel, a plain
 `pip install the-wip-tally` can install an old Python version without a warning.
 Pin `the-wip-tally==0.2.0` for the Python package.
 
