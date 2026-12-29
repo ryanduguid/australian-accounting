@@ -58,6 +58,41 @@ pub(super) struct SmallBusiness {
     pub(super) rule: Option<&'static str>,
 }
 
+/// Whether the entity meets the s 328-110 turnover test under `limit`, and by which rule.
+pub(crate) fn sbe_turnover_rule(
+    carried: bool,
+    previous: &Arg,
+    before: &Arg,
+    likely: &Arg,
+    at_end: &Arg,
+    limit: &str,
+) -> Result<Option<&'static str>> {
+    let previous = turnover(previous)?;
+    let before = turnover(before)?;
+    let likely = money(likely)?;
+    let at_end = money(at_end)?;
+    let limit = Decimal::parse(limit)?;
+    let under = |amount: &Decimal| amount.lt(&limit);
+    let previous_under = previous.as_ref().map(under).transpose()?;
+    // s 328-110(3): the likely turnover does not count after 2 years at or
+    // over the threshold.
+    let barred = match (&previous, &before) {
+        (Some(p), Some(b)) => !under(p)? && !under(b)?,
+        _ => false,
+    };
+    Ok(if !carried {
+        None
+    } else if previous_under == Some(true) {
+        Some("s 328-110(1)(b)(i)")
+    } else if under(&likely)? && !barred {
+        Some("s 328-110(1)(b)(ii)")
+    } else if under(&at_end)? {
+        Some("s 328-110(4)")
+    } else {
+        None
+    })
+}
+
 pub(super) fn small_business(
     args: &SbCgtConcessionsArgs,
     stopped: Option<&Arg>,
@@ -74,28 +109,14 @@ pub(super) fn small_business(
         ("winding_up", Some(stopped)) => flag(stopped, "small_business_when_stopped")?,
         _ => false,
     };
-    let previous = turnover(args.previous_year_turnover)?;
-    let before = turnover(args.year_before_turnover)?;
-    let likely = money(args.likely_turnover)?;
-    let at_end = money(args.year_turnover)?;
-    let limit = Decimal::parse(TURNOVER)?;
-    let under = |amount: &Decimal| amount.lt(&limit);
-    let previous_under = previous.as_ref().map(under).transpose()?;
-    let barred = match (&previous, &before) {
-        (Some(p), Some(b)) => !under(p)? && !under(b)?,
-        _ => false,
-    };
-    let rule = if !carried {
-        None
-    } else if previous_under == Some(true) {
-        Some("s 328-110(1)(b)(i)")
-    } else if under(&likely)? && !barred {
-        Some("s 328-110(1)(b)(ii)")
-    } else if under(&at_end)? {
-        Some("s 328-110(4)")
-    } else {
-        None
-    };
+    let rule = sbe_turnover_rule(
+        carried,
+        args.previous_year_turnover,
+        args.year_before_turnover,
+        args.likely_turnover,
+        args.year_turnover,
+        TURNOVER,
+    )?;
     Ok(SmallBusiness {
         met: rule.is_some(),
         rule,

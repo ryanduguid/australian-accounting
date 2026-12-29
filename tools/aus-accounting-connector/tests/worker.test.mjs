@@ -8,12 +8,14 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
+import { cases } from './conformance.mjs';
 import { LEGACY, MODERN, caller, elements, headers, limiter, message, metaOf, resultText, servedBy, start } from './harness.mjs';
 
 const root = new URL('../', import.meta.url);
 const reference = JSON.parse(await readFile(new URL('tests/fixtures/reference.json', root), 'utf8'));
-const cases = JSON.parse(await readFile(new URL('../../apps/aus-accounting-mcp/conformance/cases.json', root), 'utf8')).cases;
-const SERVED = ['calc_payday_super_deadline', 'get_div7a_benchmark_rate', 'review_div7a_loan', 'refuse_div7a', 'calculate_tax_worksheet', 'describe_tax_worksheet', 'get_data_freshness', 'upcoming_super_deadlines'];
+
+const SERVED = ['calc_payday_super_deadline', 'get_div7a_benchmark_rate', 'review_div7a_loan', 'refuse_div7a', 'calculate_tax_worksheet', 'describe_tax_worksheet', 'get_data_freshness', 'upcoming_super_deadlines',
+  'get_lodgment_due_dates', 'get_reviewed_rate', 'validate_abn', 'validate_acn', 'list_ato_benchmark_industries', 'get_ato_benchmarks'];
 const EXPIRED = 'stopped answering tool calls on';
 let worker;
 
@@ -42,7 +44,7 @@ test('the reference holds every conformance case and the served tools', () => {
   for (const era of [MODERN, LEGACY]) {
     const names = reference[era].calls.map(call => call.name);
     for (const item of cases) assert.ok(names.includes(item.id), item.id);
-    assert.equal(cases.length, 33);
+    assert.equal(cases.length, 53);
     assert.deepEqual([...new Set(reference[era].calls.map(call => call.tool))].sort(), [...SERVED].sort());
   }
 });
@@ -73,7 +75,59 @@ test('2025-11-25 tool results equal the reference byte for byte', async () => {
   }
 });
 
-test('tools/list gives the reference entries for the 8 tools, in order, byte for byte', async () => {
+test('both protocols serve only the reviewed current worksheet periods', async () => {
+  for (const era of [MODERN, LEGACY]) {
+    const listed = JSON.parse(resultText((await send(era, 1, 'tools/list')).body, 1));
+    const tool = listed.tools.find(t => t.name === 'calculate_tax_worksheet');
+    assert.match(tool.description, /GST, depreciation, capital gains .*2026-27/);
+    assert.match(tool.description, /31 March 2026 and 2027/);
+    for (const kind of ['gst', 'depreciation', 'capital_gains', 'fbt', 'medicare_levy',
+      'excess_contributions', 'invalid_carer_tax_offset', 'lodgment_required']) {
+      const detail = await send(era, 2, 'tools/call', { name: 'describe_tax_worksheet', arguments: { kind } });
+      const entry = JSON.parse(detail.body).result.structuredContent;
+      const period = entry.supported_periods.find(p => p.start <= '2026-12-27' && p.end >= '2026-12-27');
+      const held = ['excess_contributions', 'invalid_carer_tax_offset', 'lodgment_required'].includes(kind);
+      assert.equal(Boolean(period), !held, kind);
+      const date = kind === 'fbt' ? { year_ended: 2027 } : { year: '2026-27' };
+      const facts = { ...entry.example.facts, ...date };
+      const { body } = await send(era, 3, 'tools/call', { name: tool.name, arguments: { facts } });
+      const result = JSON.parse(body).result;
+      assert.equal(result.isError, held, kind);
+      if (held) {
+        assert.equal(result.structuredContent, undefined, kind);
+        assert.match(entry.scope, /2026-27/);
+      } else {
+        assert.equal(result.structuredContent.ok, true, kind);
+        assert.equal(result.structuredContent.period, kind === 'fbt' ? 'year ended 31 March 2027' : '2026-27');
+        assert.deepEqual(JSON.parse(result.content[0].text), result.structuredContent, kind);
+      }
+    }
+  }
+});
+
+test('long schedules fit both reply formats with their last row intact', async () => {
+  const terms = JSON.parse(await readFile(new URL('tests/fixtures/long-schedules.json', root), 'utf8'));
+  for (const { kind, changes, key, count } of terms) {
+    const example = reference[MODERN].calls.find(call => call.name === 'example_' + kind);
+    const facts = { ...example.arguments.facts, ...changes };
+    for (const era of [MODERN, LEGACY]) {
+      const page = era === LEGACY ? { response_detail: 'full', offset: count - 12 } : {};
+      const { response, body } = await send(era, 1, 'tools/call', {
+        name: example.tool, arguments: { facts, file_note: true, ...page },
+      });
+      assert.equal(response.status, 200, kind);
+      assert.ok(Buffer.byteLength(body) <= 144 * 1024, kind);
+      const result = JSON.parse(body).result;
+      const data = result.structuredContent;
+      assert.equal(data.row_count, count, kind);
+      assert.equal(data.next_offset, era === LEGACY ? null : 0, kind);
+      assert.equal(data[key]?.length, era === LEGACY ? 12 : undefined, kind);
+      assert.deepEqual(JSON.parse(result.content[0].text), data, kind);
+    }
+  }
+});
+
+test('tools/list gives the reference entries for the 14 tools, in order, byte for byte', async () => {
   const six = referenceTools(MODERN);
   assert.deepEqual(six.map(entry => JSON.parse(entry).name).sort(), [...SERVED].sort());
   assert.deepEqual(referenceTools(LEGACY), six);
@@ -95,8 +149,8 @@ test('server/discover lists 2026-07-28 and names the release', async () => {
   assert.equal(result.cacheScope, 'public');
   const info = result._meta['io.modelcontextprotocol/serverInfo'];
   assert.equal(info.name, 'aus-accounting-connector');
-  assert.match(info.version, /^0\.3\.0\+\S+$/);
-  assert.match(response.headers.get('x-connector-release'), /^aus-accounting-connector\/v0\.3\.0; commit=\S+; serve-until=\d{4}-\d{2}-\d{2}$/);
+  assert.match(info.version, /^0\.5\.0\+\S+$/);
+  assert.match(response.headers.get('x-connector-release'), /^aus-accounting-connector\/v0\.5\.0; commit=\S+; serve-until=\d{4}-\d{2}-\d{2}$/);
   assert.equal(response.headers.get('cache-control'), 'no-store');
 });
 
@@ -263,13 +317,65 @@ test('responses, batches and malformed JSON are refused with 400', async () => {
   }
 });
 
+function assertUsage({ response, body }, name, outcome) {
+  const points = JSON.parse(response.headers.get('x-test-usage'));
+  const elapsed = points[0]?.doubles[0];
+  assert.ok(Number.isSafeInteger(elapsed) && elapsed >= 0);
+  assert.deepEqual(points, [{
+    indexes: [name], blobs: [outcome], doubles: [elapsed, Buffer.byteLength(body)],
+  }]);
+}
+
+test('only fixed labels, elapsed time and response bytes reach Analytics Engine', async () => {
+  const target = await start({ usage: true });
+  const broken = await start({ usage: true, bindings: { FAIL_USAGE: true } });
+  const unscheduled = await start({ usage: true, bindings: { FAIL_WAIT_UNTIL: true } });
+  try {
+    const marker = 'never-store-this-field';
+    for (const era of [MODERN, LEGACY]) {
+      for (const name of SERVED) {
+        const args = reference[era].calls.find(call => call.tool === name).arguments;
+        const reply = await send(era, marker, 'tools/call', { name, arguments: args }, { 'user-agent': marker }, target);
+        assertUsage(reply, name, name === 'refuse_div7a' ? 'failure' : 'success');
+      }
+      const invalid = { name: 'validate_abn', arguments: { abn: 123, extra: marker } };
+      assertUsage(await send(era, marker, 'tools/call', invalid, {}, target), invalid.name, 'failure');
+      const unknown = await send(era, marker, 'tools/call', { name: marker, arguments: {} }, {}, target);
+      assert.equal(unknown.response.headers.get('x-test-usage'), '[]');
+    }
+    const options = { 'content-type': 'application/json', 'user-agent': marker };
+    const fresh = await post({}, options, '/api/get_data_freshness', target);
+    assertUsage(fresh, 'get_data_freshness', 'success');
+    for (const arg of [marker, { abn: 123 }]) {
+      assertUsage(await post(arg, options, '/api/validate_abn', target), 'validate_abn', 'failure');
+    }
+    const params = { name: 'get_data_freshness', arguments: {} };
+    const intact = await send(MODERN, marker, 'tools/call', params);
+    for (const unavailable of [broken, unscheduled]) {
+      const failed = await send(MODERN, marker, 'tools/call', params, {}, unavailable);
+      assert.equal(failed.response.status, 200);
+      assert.equal(failed.body, intact.body);
+      assert.equal(failed.response.headers.get('x-test-usage'), '[]');
+    }
+    assert.equal(intact.response.headers.has('x-test-usage'), false);
+    for (const local of [target, broken, unscheduled]) {
+      assert.deepEqual(local.outbound, []);
+      assert.deepEqual(local.output, []);
+    }
+  } finally {
+    await target.mf.dispose();
+    await broken.mf.dispose();
+    await unscheduled.mf.dispose();
+  }
+});
+
 test('the rate limiter answers 429 with Retry-After: 60, and its absence fails closed; an allowed origin can read both', async () => {
-  const limited = await start();
+  const limited = await start({ usage: true });
   const unbound = await start({ limit: false });
   try {
     const { simple } = await limiter();
     const body = message(MODERN, 1, 'server/discover');
-    const sent = { ...headers(body, MODERN, { origin: 'https://chatgpt.com' }), 'cf-connecting-ip': '198.51.100.7' };
+    const sent = { ...headers(body, MODERN, { origin: 'https://chatgpt.com' }), 'cf-connecting-ip': '160.79.104.1' };
     // Miniflare counts in fixed windows aligned to the clock (its ratelimit-object.worker.js
     // takes floor(Date.now() / (period * 1000))), so a burst that crosses a window's end
     // starts a fresh count. Begin the burst at least 10 seconds before the window ends.
@@ -283,6 +389,10 @@ test('the rate limiter answers 429 with Retry-After: 60, and its absence fails c
       if (response.status === 429) assert.equal(response.headers.get('retry-after'), '60');
       assert.equal(response.headers.get('access-control-allow-origin'), 'https://chatgpt.com');
       await response.text();
+      const points = JSON.parse(response.headers.get('x-test-usage'));
+      assert.deepEqual(points, response.status === 429
+        ? [{ indexes: ['rate_limited'], blobs: ['published'] }]
+        : []);
     }
     assert.deepEqual(statuses, [...Array(simple.limit).fill(200), 429]);
     const other = await limited.mf.dispatchFetch(new URL('/mcp', limited.url), { method: 'POST', body: JSON.stringify(body), headers: { ...sent, 'cf-connecting-ip': '198.51.100.8' } });
@@ -328,10 +438,14 @@ test('from serve_until every tool call is refused, in both eras', async () => {
 test('with the test var the same bundle serves only /mcp-test', async () => {
   const vars = (await settings('wrangler.test.toml')).filter(line => line.startsWith('MCP_PATH'));
   assert.deepEqual(vars, ['MCP_PATH = "/mcp-test"']);
-  const tested = await start({ bindings: { MCP_PATH: '/mcp-test' } });
+  const id = '9180b784-36c6-4ef3-a0ba-46409c599350';
+  const tested = await start({ bindings: { MCP_PATH: '/mcp-test', CF_VERSION_METADATA: { id } } });
   try {
     const body = message(MODERN, 1, 'server/discover');
-    assert.equal((await post(body, headers(body, MODERN), '/mcp-test?x=1', tested)).response.status, 200);
+    const { response } = await post(body, headers(body, MODERN), '/mcp-test?x=1', tested);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('x-connector-test-version'), id);
+    assert.equal((await post(body, headers(body, MODERN), '/mcp')).response.headers.has('x-connector-test-version'), false);
     for (const path of ['/mcp', '/mcp-test/', '/mcp-testx', '/MCP-TEST']) {
       const { response, body: text } = await post(body, headers(body, MODERN), path, tested);
       assert.equal(response.status, 404, path);
@@ -350,28 +464,36 @@ async function settings(file) {
   return (await readFile(new URL(file, root), 'utf8')).split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('#'));
 }
 
-test('wrangler.test.toml is wrangler.toml with only its name, route, limiter namespace and var changed', async () => {
+test('the test Worker has a separate path and limiter, a version binding and no usage dataset', async () => {
   const production = await settings('wrangler.toml');
   const swapped = production.map(line => ({
     'name = "aus-accounting-connector"': 'name = "aus-accounting-connector-test"',
     'routes = [{ pattern = "duguid.com.au/mcp*", zone_name = "duguid.com.au" }]': 'routes = [{ pattern = "duguid.com.au/mcp-test*", zone_name = "duguid.com.au" }]',
     'namespace_id = "2272"': 'namespace_id = "2273"',
   })[line] ?? line);
-  const at = swapped.indexOf('[observability]');
-  assert.deepEqual(await settings('wrangler.test.toml'), [...swapped.slice(0, at), '[vars]', 'MCP_PATH = "/mcp-test"', ...swapped.slice(at)]);
+  const at = swapped.indexOf('[[analytics_engine_datasets]]');
+  assert.deepEqual(await settings('wrangler.test.toml'), [
+    ...swapped.slice(0, at), '[vars]', 'MCP_PATH = "/mcp-test"',
+    '[version_metadata]', 'binding = "CF_VERSION_METADATA"', ...swapped.slice(swapped.indexOf('[observability]')),
+  ]);
 });
 
-test('wrangler.toml holds only the reviewed settings: no storage, no logs, no preview URLs', async () => {
+test('wrangler.toml allows only the usage dataset with request logs and preview URLs off', async () => {
   const lines = await settings('wrangler.toml');
   assert.deepEqual(lines, [
     'name = "aus-accounting-connector"',
-    'main = "build/worker/shim.mjs"',
+    'main = "entry.mjs"',
     'compatibility_date = "2026-07-30"',
     'workers_dev = false',
     'preview_urls = false',
     'routes = [{ pattern = "duguid.com.au/mcp*", zone_name = "duguid.com.au" }]',
+    '[[analytics_engine_datasets]]',
+    'binding = "USAGE"',
+    'dataset = "aus_accounting_usage"',
     '[observability]',
     'enabled = false',
+    '[limits]',
+    'cpu_ms = 10000',
     '[[ratelimits]]',
     'name = "LIMITER"',
     'namespace_id = "2272"',
@@ -383,7 +505,7 @@ test('wrangler.toml holds only the reviewed settings: no storage, no logs, no pr
 });
 
 test('the bundle is under the 64 MiB Worker size limit', async () => {
-  let total = 0;
+  let total = (await stat(new URL('entry.mjs', root))).size;
   for (const entry of await readdir(new URL('build/', root), { recursive: true, withFileTypes: true })) {
     if (entry.isFile()) total += (await stat(`${entry.parentPath}/${entry.name}`)).size;
   }

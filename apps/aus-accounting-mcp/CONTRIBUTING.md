@@ -19,23 +19,23 @@ worked example a source publishes to define a format, attributed where it is use
 From 0.17.2 the server installs the calculators as a dependency. The workspace leaves that
 wheel out, so a checkout runs the executable you supply. The suite builds it from
 `packages/australian-tax-calculators` when you supply none. To run the server from a
-checkout with a released executable, install 2.3.7 as below and give the executable's
+checkout with a released executable, install 2.3.8 as below and give the executable's
 SHA-256 in `AUS_TAX_CALCULATORS_SHA256`: the checkout records digests for its oldest
-accepted release only. The published 0.17.0 server refuses 2.3.7: keep calculators 2.3.0
+accepted release only. The published 0.17.0 server refuses 2.3.8: keep calculators 2.3.0
 with server 0.17.0, 2.2.0 with 0.16.0, 2.1.3 with 0.15.1, 2.1.1 with 0.15.0 and 2.0.0 with 0.14.2.
 
 On x86_64 Linux, the installer downloads the
-[australian-tax-calculators/v2.3.7 release](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.7),
+[australian-tax-calculators/v2.3.8 release](https://github.com/ryanduguid/australian-accounting/releases/tag/australian-tax-calculators/v2.3.8),
 verifies it and adds its folder to `PATH`:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.3.7 --modify-path
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.sh | sh -s -- ryanduguid/australian-accounting australian-tax-calculators/v2.3.8 --modify-path
 ```
 
 In PowerShell on x86_64 Windows:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.3.7 -ModifyPath
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ryanduguid/release-policy/d7039efe6d8c441f1f213c674902909e80535599/scripts/install.ps1))) ryanduguid/australian-accounting australian-tax-calculators/v2.3.8 -ModifyPath
 ```
 
 Both need the [GitHub CLI](https://cli.github.com/), with no sign-in, and install nothing
@@ -59,12 +59,13 @@ version. A new minor release needs a server release.
 
 ## Compatibility metadata
 
-Engine dependency pins live in `pyproject.toml` and `uv.lock`. `compatibility.json`
-records the last verified published server version and the matching engine releases;
-`server.json` records the published MCP Registry package. An unreleased source version
-may therefore be ahead of both files. Change compatibility metadata only as part of a
-release handoff, and keep repository, PyPI, release, Registry and engine versions
-consistent with the artefacts that actually exist.
+The Rust server links the engines in its `Cargo.toml`. The Python server uses
+`pyproject.toml` and `uv.lock`. In `compatibility.json`, the engine versions follow
+the Rust dependencies in that checkout. To check which engines a published
+server contains, read the file at its release tag. A standalone engine can
+move ahead on `main` before the next server release. `server.json` records the
+published MCP Registry package. Change these records only as part of a
+release and verify each link against the published artefact.
 
 ## Demo evidence
 

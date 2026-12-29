@@ -89,7 +89,7 @@ not-for-profit entities and those superannuation entities. Earlier application i
 amendments to AASB 1060 apply from annual periods beginning on or after
 1 July 2030 and may be applied earlier.
 [AASB 18 application dates](https://standards.aasb.gov.au/aasb-18-jun-2024-0),
-[AASB 2026-6 application dates](https://www.aasb.gov.au/news/amendments-to-tier-2-classification-and-presentation/).
+[AASB 2026-6 application dates](https://standards.aasb.gov.au/sites/default/files/2026-11/AASB2026-6_10-26.pdf).
 
 The CSV is one table: a `report` column (`contract`, `contract_month`,
 `contract_income_year`, `expiring`, `financier`, `client`, `month`,

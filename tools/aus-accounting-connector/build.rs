@@ -2,12 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! Fix the release's serve-until date: the first day every tool call is refused.
-//! It is the earliest of the day before the next 1 July after the build, the end
-//! of the GIC table's last quarter and the business-day calendar's verified_until,
-//! the payday tables `.github/ci/check_rate_expiry.py` watches. The build date is
+//! Fix the release's serve-until and GIC-until dates.
+//! `CONNECTOR_SERVE_UNTIL` is the first day every tool call is refused: the
+//! earliest of the day before the next 1 July after the build and the
+//! business-day calendar's `verified_until`. `CONNECTOR_GIC_UNTIL` is the end
+//! of the GIC table's last quarter, the first day `calc_payday_super_deadline`
+//! is refused (inclusive, matching `CONNECTOR_SERVE_UNTIL`). Both payday
+//! tables are watched by `.github/ci/check_rate_expiry.py`. The build date is
 //! SOURCE_DATE_EPOCH when set, so a release build is reproducible.
-//! AUS_ACCOUNTING_CONNECTOR_SERVE_UNTIL may bring the date earlier, never later.
+//! AUS_ACCOUNTING_CONNECTOR_SERVE_UNTIL may bring `CONNECTOR_SERVE_UNTIL`
+//! earlier, never later.
 use jiff::{Timestamp, civil::Date, tz::TimeZone};
 use std::{env, fs};
 
@@ -58,10 +62,7 @@ fn main() {
     let verified_until = day(table("business_days.json")["verified_until"]
         .as_str()
         .expect("verified_until"));
-    let mut serve_until = [next_july.yesterday().unwrap(), gic_end, verified_until]
-        .into_iter()
-        .min()
-        .unwrap();
+    let mut serve_until = next_july.yesterday().unwrap().min(verified_until);
     if let Ok(earlier) = env::var("AUS_ACCOUNTING_CONNECTOR_SERVE_UNTIL") {
         let earlier = day(&earlier);
         assert!(
@@ -71,6 +72,7 @@ fn main() {
         serve_until = earlier;
     }
     println!("cargo::rustc-env=CONNECTOR_SERVE_UNTIL={serve_until}");
+    println!("cargo::rustc-env=CONNECTOR_GIC_UNTIL={gic_end}");
     let commit = env::var("AUS_ACCOUNTING_CONNECTOR_COMMIT").unwrap_or_else(|_| "unknown".into());
     println!("cargo::rustc-env=CONNECTOR_COMMIT={commit}");
 }

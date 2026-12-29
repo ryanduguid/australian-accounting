@@ -505,4 +505,18 @@ mod tests {
             .unwrap();
         assert_eq!(lf, crlf);
     }
+
+    #[test]
+    fn daily_rate_binary_search_covers_boundaries_and_out_of_range() {
+        let gic = load_gic().unwrap();
+        let first = gic.quarters()[0].start;
+        let last = gic.last_known();
+        assert!(gic.daily_rate(first.add_days(-1).unwrap(), false).is_err());
+        for q in gic.quarters() {
+            assert!(gic.daily_rate(q.start, false).is_ok());
+            assert!(gic.daily_rate(q.end, false).is_ok());
+        }
+        assert!(gic.daily_rate(last.add_days(1).unwrap(), false).is_err());
+        assert!(gic.daily_rate(last.add_days(1).unwrap(), true).is_ok());
+    }
 }

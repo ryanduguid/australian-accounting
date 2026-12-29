@@ -76,6 +76,9 @@ pub(super) enum Rounding {
     /// Duties Act 2000 (Vic) s 28(1): to the nearest whole dollar, 50 cents
     /// down.
     DollarHalfDown,
+    /// Taxation Administration Act 2007 (NT) s 27: rounded down to the highest
+    /// exact multiple of 5 cents.
+    FiveCentsDown,
 }
 
 pub(super) struct Place {
@@ -323,7 +326,7 @@ const ACT: Place = Place {
     new: FirstHome::Exempt(ACT_HOME),
 };
 
-const NT_GENERAL: &str = "Stamp Duty Act 1978 (NT) Sch 1 cl 1(2) (reprint REPS013, as in force at 1 July 2025): to $525,000, D = (0.06571441 x V^2) + 15V, V being 1/1,000 of the dutiable value; above $525,000 and below $3,000,000, 4.95%; $3,000,000 or more and below $5,000,000, 5.75%; $5,000,000 or more, 5.95% of the dutiable value, read on 24 November 2026";
+const NT_GENERAL: &str = "Stamp Duty Act 1978 (NT) Sch 1 cl 1(2) (reprint REPS013, as in force at 1 July 2025): to $525,000, D = (0.06571441 x V^2) + 15V, V being 1/1,000 of the dutiable value; above $525,000 and below $3,000,000, 4.95%; $3,000,000 or more and below $5,000,000, 5.75%; $5,000,000 or more, 5.95% of the dutiable value, rounded down to a multiple of 5 cents (Taxation Administration Act 2007 (NT) s 27), read on 24 November 2026";
 const NT_NONE: &str = "Stamp Duty Act 1978 (NT) s 88A: the home incentive schemes in Part 5 Division 2 apply to conveyances first executed on or before 30 June 2021; no first home concession applies in 2026-27 (the house and land package exemption is not a first home concession and is not applied), read on 24 November 2026";
 
 const NT: Place = Place {
@@ -339,7 +342,7 @@ const NT: Place = Place {
     },
     premium: None,
     minimum: None,
-    rounding: Rounding::Cents,
+    rounding: Rounding::FiveCentsDown,
     established: FirstHome::None(NT_NONE),
     new: FirstHome::None(NT_NONE),
 };

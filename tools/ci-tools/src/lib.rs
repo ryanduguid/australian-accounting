@@ -42,8 +42,10 @@
 //! select-package` selects an engine's gates (module [`package`]); both read
 //! the crates as module [`crates`] lists them. `ci-tools sync-rates` verifies
 //! or updates the MCP server's bundled rate copies (module [`sync_rates`]),
-//! and `ci-tools indexation-drift` checks statutory expiry horizons and live
-//! ABS SDMX periods (module [`indexation_drift`]).
+//! `ci-tools indexation-drift` checks statutory expiry horizons and live
+//! ABS SDMX periods (module [`indexation_drift`]) and `ci-tools portfolio-drift`
+//! checks canonical tax facts against sibling repositories (module
+//! [`portfolio_drift`]).
 
 pub mod wheel;
 
@@ -59,12 +61,14 @@ pub mod indexation_drift;
 
 pub mod package;
 
+pub mod portfolio_drift;
+
 pub mod sync_rates;
 
 use std::io::Write;
 use std::path::Path;
 
-use chrono::{Datelike, NaiveDate};
+use jiff::civil::Date;
 use serde_json::Value;
 
 /// A table fails the check when fewer days than this are left.
@@ -78,7 +82,7 @@ const USAGE: &str = concat!(
 struct Table {
     name: &'static str,
     path: &'static str,
-    read_end: fn(&str) -> Result<NaiveDate, String>,
+    read_end: fn(&str) -> Result<Date, String>,
     label: &'static str,
     fix: &'static str,
 }
@@ -141,7 +145,7 @@ enum Stop {
 pub fn run(
     args: &[String],
     root: &Path,
-    today: NaiveDate,
+    today: Date,
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> u8 {
@@ -171,7 +175,7 @@ pub fn run(
     }
 }
 
-fn parse(args: &[String]) -> Result<(Option<NaiveDate>, Option<&'static Table>), Stop> {
+fn parse(args: &[String]) -> Result<(Option<Date>, Option<&'static Table>), Stop> {
     let (mut today, mut only) = (None, None);
     let mut args = args.iter();
     while let Some(arg) = args.next() {
@@ -211,7 +215,7 @@ fn parse(args: &[String]) -> Result<(Option<NaiveDate>, Option<&'static Table>),
 
 fn rate_expiry(
     root: &Path,
-    today: NaiveDate,
+    today: Date,
     only: Option<&Table>,
     out: &mut dyn Write,
 ) -> Result<u8, Stop> {
@@ -221,7 +225,12 @@ fn rate_expiry(
             .map_err(|e| Stop::Failed(format!("{}: {e}", table.path)))?;
         let end =
             (table.read_end)(&text).map_err(|e| Stop::Failed(format!("{}: {e}", table.path)))?;
-        let left = (end - today).num_days();
+        let left = i64::from(
+            today
+                .until(end)
+                .expect("civil date span fits in days")
+                .get_days(),
+        );
         let line = if left < WARN_DAYS {
             status = 1;
             format!(
@@ -242,21 +251,21 @@ fn rate_expiry(
 }
 
 /// Exactly 4 digits, '-', 2 digits, '-', 2 digits, as a Python `date`
-/// (years 1 to 9999). chrono alone also takes `2030-3-1`, a leading space or a sign.
-fn date(text: &str) -> Result<NaiveDate, String> {
+/// (years 1 to 9999).
+pub(crate) fn date(text: &str) -> Result<Date, String> {
     let shaped = text.len() == 10
         && text.bytes().enumerate().all(|(i, b)| match i {
             4 | 7 => b == b'-',
             _ => b.is_ascii_digit(),
         });
     shaped
-        .then(|| NaiveDate::parse_from_str(text, "%Y-%m-%d").ok())
+        .then(|| text.parse::<Date>().ok())
         .flatten()
         .and_then(python_date)
         .ok_or_else(|| format!("{text:?} is not a YYYY-MM-DD date"))
 }
 
-fn python_date(date: NaiveDate) -> Option<NaiveDate> {
+fn python_date(date: Date) -> Option<Date> {
     (1..=9999).contains(&date.year()).then_some(date)
 }
 
@@ -265,12 +274,12 @@ fn json(text: &str) -> Result<Value, String> {
 }
 
 /// The latest `to` date in a JSON object's `key` array.
-fn last_to(text: &str, key: &str, item: &str) -> Result<NaiveDate, String> {
+fn last_to(text: &str, key: &str, item: &str) -> Result<Date, String> {
     json(text)?[key]
         .as_array()
         .ok_or_else(|| format!("no \"{key}\" list"))?
         .iter()
-        .try_fold(None::<NaiveDate>, |latest, entry| {
+        .try_fold(None::<Date>, |latest, entry| {
             let end = entry["to"]
                 .as_str()
                 .ok_or_else(|| format!("{item} has no \"to\" date"))
@@ -281,18 +290,18 @@ fn last_to(text: &str, key: &str, item: &str) -> Result<NaiveDate, String> {
 }
 
 /// The end of the GIC table's last quarter.
-fn last_known(text: &str) -> Result<NaiveDate, String> {
+fn last_known(text: &str) -> Result<Date, String> {
     last_to(text, "quarters", "a quarter")
 }
 
 /// The end of the latest indexed period in a dated JSON rate table.
-fn last_period_end(text: &str) -> Result<NaiveDate, String> {
+fn last_period_end(text: &str) -> Result<Date, String> {
     last_to(text, "periods", "a period")
 }
 
 /// The business-day calendar's verified_until, not its last listed holiday:
 /// later rows are provisional and extend no deadline.
-fn business_days_end(text: &str) -> Result<NaiveDate, String> {
+fn business_days_end(text: &str) -> Result<Date, String> {
     json(text)?["verified_until"]
         .as_str()
         .ok_or_else(|| "no \"verified_until\" date".to_string())
@@ -301,7 +310,7 @@ fn business_days_end(text: &str) -> Result<NaiveDate, String> {
 
 /// The first top-level `COVERS_TO = date(...)` line without keyword arguments,
 /// which must then be a valid year, month and day written as decimal literals.
-fn holidays_end(text: &str) -> Result<NaiveDate, String> {
+fn holidays_end(text: &str) -> Result<Date, String> {
     let args = text
         .lines()
         .filter_map(covers_to_args)
@@ -311,12 +320,12 @@ fn holidays_end(text: &str) -> Result<NaiveDate, String> {
     let parts: Vec<&str> = top_level(inner.strip_suffix(',').unwrap_or(inner)).collect();
     let ymd = match parts[..] {
         [year, month, day] => int(year)
-            .and_then(|year| i32::try_from(year).ok())
-            .zip(int(month))
-            .zip(int(day)),
+            .and_then(|year| i16::try_from(year).ok())
+            .zip(int(month).and_then(|month| i8::try_from(month).ok()))
+            .zip(int(day).and_then(|day| i8::try_from(day).ok())),
         _ => None,
     };
-    ymd.and_then(|((year, month), day)| NaiveDate::from_ymd_opt(year, month, day))
+    ymd.and_then(|((year, month), day)| Date::new(year, month, day).ok())
         .and_then(python_date)
         .ok_or_else(|| format!("COVERS_TO = date({args}) is not a valid date"))
 }

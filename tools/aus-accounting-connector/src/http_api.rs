@@ -3,12 +3,13 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 //! Plain keyless HTTP endpoints (`/health`, `/openapi.json`, `/tools.json`,
-//! `/openai/tools.json`, `/api/<tool>`) for the 8 allowlisted hosted tools.
-//! Zero storage, zero logging, zero outbound fetch, and TFN validation is never exposed.
+//! `/openai/tools.json`, `/api/<tool>`) for the 14 allowlisted hosted tools.
+//! No request logs, outbound fetch or TFN validation. Usage counts omit all arguments and results.
 
-use crate::{BODY_LIMIT, COMMIT, Headers, LOCAL, ORIGINS, Reply, SERVE_UNTIL};
+use crate::{BODY_LIMIT, COMMIT, Headers, ORIGINS, Reply, SERVE_UNTIL, expiry_message};
 use aus_accounting_mcp_core::contracts;
 use serde_json::{Map, Value, json};
+use std::sync::OnceLock;
 
 pub const HEALTH_PATH: &str = "/health";
 pub const OPENAPI_PATH: &str = "/openapi.json";
@@ -101,13 +102,25 @@ fn resolve_route(method: &str, path: &str) -> Result<(&'static str, HttpRoute), 
     }
 }
 
+// Only these four payloads are fixed for the life of a release. Apply the
+// normal size check once and give each request its own headers and body.
+fn static_reply(cache: &OnceLock<Reply>, build: fn() -> Value) -> Reply {
+    let cached = cache.get_or_init(|| Reply::json(200, &build()));
+    Reply::new(cached.status, cached.body.clone())
+}
+
 /// Builds the JSON reply for an admitted plain HTTP route.
 pub fn respond_http(route: &HttpRoute, body: &[u8], today: &str) -> Reply {
+    static HEALTH: OnceLock<Reply> = OnceLock::new();
+    static OPENAPI: OnceLock<Reply> = OnceLock::new();
+    static TOOLS: OnceLock<Reply> = OnceLock::new();
+    static OPENAI_TOOLS: OnceLock<Reply> = OnceLock::new();
+
     match route {
-        HttpRoute::Health => Reply::json(200, &health_payload()),
-        HttpRoute::OpenApi => Reply::json(200, &openapi_spec()),
-        HttpRoute::Tools => Reply::json(200, &tools_manifest()),
-        HttpRoute::OpenAiTools => Reply::json(200, &openai_tools_manifest()),
+        HttpRoute::Health => static_reply(&HEALTH, health_payload),
+        HttpRoute::OpenApi => static_reply(&OPENAPI, openapi_spec),
+        HttpRoute::Tools => static_reply(&TOOLS, tools_manifest),
+        HttpRoute::OpenAiTools => static_reply(&OPENAI_TOOLS, openai_tools_manifest),
         HttpRoute::ApiGet(tool) => call_api(tool, &json!({}), today),
         HttpRoute::ApiPost(tool) => {
             let arguments = if body.iter().all(u8::is_ascii_whitespace) {
@@ -116,9 +129,10 @@ pub fn respond_http(route: &HttpRoute, body: &[u8], today: &str) -> Reply {
                 match serde_json::from_slice::<Value>(body) {
                     Ok(value) if value.is_object() => value,
                     _ => {
-                        return Reply::json(
+                        return Reply::json_for(
                             400,
                             &json!({"ok": false, "error": "Request body must be a JSON object"}),
+                            Some(tool),
                         );
                     }
                 }
@@ -129,25 +143,17 @@ pub fn respond_http(route: &HttpRoute, body: &[u8], today: &str) -> Reply {
 }
 
 fn call_api(tool: &str, arguments: &Value, today: &str) -> Reply {
-    if today >= SERVE_UNTIL {
-        return Reply::json(
-            503,
-            &json!({
-                "ok": false,
-                "error": format!(
-                    "This hosted connector release stopped answering tool calls on {SERVE_UNTIL}, when the tables it was built with could be out of date. Run the local Aus Accounting MCP server instead: {LOCAL}"
-                )
-            }),
-        );
+    if let Some(error) = expiry_message(tool, today) {
+        return Reply::json_for(503, &json!({"ok": false, "error": error}), Some(tool));
     }
-    let reply = aus_accounting_mcp_core::call(tool, arguments);
+    let reply = crate::hosted::call(tool, arguments);
     if reply["isError"] == true {
         let message = reply["content"][0]["text"]
             .as_str()
             .unwrap_or("Tool call failed");
-        Reply::json(400, &json!({"ok": false, "error": message}))
+        Reply::json_for(400, &json!({"ok": false, "error": message}), Some(tool))
     } else {
-        Reply::json(200, &reply["structuredContent"])
+        Reply::json_for(200, &reply["structuredContent"], Some(tool))
     }
 }
 
@@ -183,11 +189,7 @@ pub fn openapi_spec() -> Value {
         json!({"get": {"operationId": "openai_tools_manifest", "summary": "OpenAI function-calling tool manifest generated from the registry",
             "responses": {"200": {"description": "OpenAI function-calling tool definitions"}}}}),
     );
-    for tool in contracts::CATALOGUE["tools"]
-        .as_array()
-        .into_iter()
-        .flatten()
-    {
+    for tool in crate::tools().as_array().into_iter().flatten() {
         let name = tool["name"].as_str().unwrap_or_default();
         paths.insert(format!("{API_PREFIX}{name}"), tool_path_item(name, tool));
     }
@@ -212,7 +214,7 @@ pub fn tools_manifest() -> Value {
 }
 
 pub fn openai_tools_manifest() -> Value {
-    let tools: Vec<Value> = contracts::CATALOGUE["tools"]
+    let tools: Vec<Value> = crate::tools()
         .as_array()
         .into_iter()
         .flatten()
@@ -261,7 +263,41 @@ fn tool_path_item(name: &str, tool: &Value) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{GIC_UNTIL, LOCAL};
     use std::collections::HashMap;
+
+    #[test]
+    fn cached_replies_match_the_release_and_keep_headers_local() {
+        let cases = [
+            (HttpRoute::Health, health_payload()),
+            (HttpRoute::OpenApi, openapi_spec()),
+            (HttpRoute::Tools, tools_manifest()),
+            (HttpRoute::OpenAiTools, openai_tools_manifest()),
+        ];
+        for (route, payload) in cases {
+            let expected = Reply::json(200, &payload);
+            assert_eq!(expected.status, 200);
+            for date in ["2026-12-29", "2027-01-01"] {
+                let mut reply = respond_http(&route, b"", date);
+                assert_eq!(reply.status, expected.status);
+                assert_eq!(reply.body, expected.body);
+                assert_eq!(reply.headers, expected.headers);
+                assert_eq!(reply.usage, None);
+                reply.headers.clear();
+                reply.body.as_mut().unwrap().clear();
+            }
+        }
+    }
+
+    #[test]
+    fn static_replies_cache_the_normal_size_refusal() {
+        let cache = OnceLock::new();
+        let first = static_reply(&cache, || Value::String("x".repeat(crate::REPLY_LIMIT)));
+        assert_eq!(first.status, 422);
+        let next = static_reply(&cache, || panic!("already built"));
+        assert_eq!(next.status, first.status);
+        assert_eq!(next.body, first.body);
+    }
 
     struct TestHeaders(HashMap<&'static str, String>);
     impl Headers for TestHeaders {
@@ -291,7 +327,7 @@ mod tests {
         assert_eq!(reply.status, 200);
         let body: Value = serde_json::from_str(&reply.body.unwrap()).unwrap();
         assert_eq!(body["status"], "ok");
-        assert_eq!(body["tool_count"], 8);
+        assert_eq!(body["tool_count"], 14);
         assert_eq!(body["serve_until"], SERVE_UNTIL);
 
         let route = admit_http("GET", OPENAPI_PATH, &empty).unwrap();
@@ -302,6 +338,19 @@ mod tests {
         assert!(spec["paths"]["/api/get_data_freshness"]["get"].is_object());
         assert!(spec["paths"]["/api/review_div7a_loan"]["post"].is_object());
         assert!(spec["paths"]["/api/review_div7a_loan"].get("get").is_none());
+        for name in [
+            "get_lodgment_due_dates",
+            "get_reviewed_rate",
+            "validate_abn",
+            "validate_acn",
+            "list_ato_benchmark_industries",
+            "get_ato_benchmarks",
+        ] {
+            let path = format!("/api/{name}");
+            assert!(spec["paths"][&path]["post"].is_object());
+            assert!(spec["paths"][&path].get("get").is_none());
+            assert_eq!(admit_http("GET", &path, &empty).unwrap_err().status, 405);
+        }
         assert!(!spec.to_string().to_lowercase().contains("validate_tfn"));
     }
 
@@ -548,5 +597,62 @@ mod tests {
                 .unwrap()
                 .contains("OUT_OF_COVERAGE")
         );
+    }
+
+    fn parse_503_error(reply: Reply) -> String {
+        assert_eq!(reply.status, 503);
+        let body: Value =
+            serde_json::from_str(reply.body.as_deref().expect("503 reply must carry a body"))
+                .expect("503 reply body must be JSON");
+        assert_eq!(body["ok"], false);
+        body["error"]
+            .as_str()
+            .expect("503 JSON must include error text")
+            .to_owned()
+    }
+
+    #[test]
+    fn gic_until_refuses_only_payday_deadline_with_503() {
+        let payday = admit_http(
+            "POST",
+            "/api/calc_payday_super_deadline",
+            &json_headers(&[]),
+        )
+        .expect("payday POST route must be admitted");
+        let empty = TestHeaders(HashMap::new());
+        let freshness = admit_http("GET", "/api/get_data_freshness", &empty)
+            .expect("freshness GET route must be admitted");
+        if GIC_UNTIL >= SERVE_UNTIL {
+            let error = parse_503_error(respond_http(&payday, br#"{}"#, SERVE_UNTIL));
+            assert!(error.contains(&format!("stopped answering tool calls on {SERVE_UNTIL}")));
+            assert_eq!(respond_http(&freshness, b"", SERVE_UNTIL).status, 503);
+            return;
+        }
+        let before = jiff::civil::Date::strptime("%Y-%m-%d", GIC_UNTIL)
+            .expect("GIC_UNTIL must be YYYY-MM-DD")
+            .yesterday()
+            .expect("GIC_UNTIL must have a previous day")
+            .to_string();
+        assert_eq!(respond_http(&payday, br#"{}"#, &before).status, 400);
+        let error = parse_503_error(respond_http(&payday, br#"{}"#, GIC_UNTIL));
+        assert!(
+            error.contains(&format!(
+                "stopped answering calc_payday_super_deadline on {GIC_UNTIL}"
+            )),
+            "{error}"
+        );
+        assert!(error.contains(LOCAL) && error.contains("GIC rate table"));
+        assert_eq!(respond_http(&freshness, b"", GIC_UNTIL).status, 200);
+        let div7a = admit_http("POST", "/api/get_div7a_benchmark_rate", &json_headers(&[]))
+            .expect("div7a POST route must be admitted");
+        assert_eq!(respond_http(&div7a, b"{}", GIC_UNTIL).status, 400);
+        let upcoming = admit_http("POST", "/api/upcoming_super_deadlines", &json_headers(&[]))
+            .expect("upcoming POST route must be admitted");
+        let ok = respond_http(
+            &upcoming,
+            br#"{"as_of_date":"2026-07-01","frequency":"fortnightly","anchor_date":"2026-07-02","count":2}"#,
+            GIC_UNTIL,
+        );
+        assert_eq!(ok.status, 200);
     }
 }

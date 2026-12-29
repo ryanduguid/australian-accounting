@@ -63,11 +63,17 @@ pub fn canonical(payload: &Json) -> R<Vec<u8>> {
 
 /// `digest_of(record)` for a record whose calculation block is present.
 pub fn digest_of(record: &Json) -> R<String> {
-    let bytes = canonical(record.at("calculation"))?;
-    Ok(Sha256::digest(&bytes)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect())
+    calculation_digest(record.at("calculation"))
+}
+
+fn calculation_digest(calculation: &Json) -> R<String> {
+    use std::fmt::Write as _;
+
+    let mut digest = String::with_capacity(64);
+    for byte in Sha256::digest(canonical(calculation)?) {
+        let _ = write!(digest, "{byte:02x}");
+    }
+    Ok(digest)
 }
 
 /// `_check_label(label)`: a slug of at most 120 characters, or the ValueError's message.
@@ -266,10 +272,7 @@ pub fn build(outcome: &Outcome, label: &str, synthetic: bool, response_contract:
             ]),
         ),
     ]);
-    let digest: String = Sha256::digest(canonical(&calculation)?)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
+    let digest = calculation_digest(&calculation)?;
     Ok(Json::obj([
         ("schema", Json::str(SCHEMA)),
         ("calculation_sha256", Json::str(&digest)),

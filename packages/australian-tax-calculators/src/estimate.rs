@@ -381,12 +381,27 @@ fn check_part_year(v: &Value) -> Result<(), Refusal> {
     let months = v["part_year_residency_months"].as_i64();
     let days = v["medicare-levy"][NON_RESIDENT_DAYS].as_i64();
     if let (Some(year), Some(months @ 1..=12), Some(days)) = (year, months, days) {
-        let most = engine::income_year_days(year) - months;
+        let days_in_year = engine::income_year_days(year);
+        let most = days_in_year - months;
         if days > most {
             return Err(Refusal::new(
                 "input.day_count_invalid",
                 format!(
                     "medicare-levy: non_resident_days must be no more than {most}: the person was resident on at least 1 day in each of the {months} part_year_residency_months (Income Tax Rates Act 1986 s 18(1))"
+                ),
+            ));
+        }
+        let max_resident = if months == 12 {
+            days_in_year
+        } else {
+            (31 * months).min(30 * months + 7)
+        };
+        let least = days_in_year - max_resident;
+        if days < least {
+            return Err(Refusal::new(
+                "input.day_count_invalid",
+                format!(
+                    "medicare-levy: non_resident_days must be at least {least}: {months} part_year_residency_months hold at most {max_resident} days of a {days_in_year}-day year (Income Tax Rates Act 1986 s 18(1)); omit non_resident_days if none qualify under ITAA 1936 s 251U(2)"
                 ),
             ));
         }
@@ -982,6 +997,10 @@ fn amount(results: &Map<String, Value>, command: &str, key: &str) -> Result<Deci
     Ok(total)
 }
 
+fn calc(r: Result<Decimal, Signal>) -> Result<Decimal, Refusal> {
+    r.map_err(signal)
+}
+
 fn lesser(a: Decimal, b: Decimal) -> Result<Decimal, Refusal> {
     Ok(if a.lt(&b).map_err(signal)? { a } else { b })
 }
@@ -1000,7 +1019,6 @@ fn compose_amounts(
         None => Ok(Decimal::from_int(0)),
     };
     let offset = |i: usize| amount(results, OFFSETS[i].0, OFFSETS[i].1);
-    let calc = |r: Result<Decimal, Signal>| r.map_err(signal);
     let basic = part(0)?;
     let wato = lesser(wato.clone(), basic.clone())?;
     let less_wato = calc(basic.sub(&wato))?;
@@ -1084,7 +1102,6 @@ fn working_australians_offset(
             None => Ok(None),
         };
     }
-    let calc = |r: Result<Decimal, Signal>| r.map_err(signal);
     let (net, line) = match (given, income) {
         (Some(net), _) => (net, WATO_WORKING[0].1),
         (None, Some(lines)) => {
@@ -1181,7 +1198,6 @@ fn income_from_labour(v: &Value, foreign: bool) -> Result<Option<[Decimal; 4]>, 
         inputs.push(amount_input(v, key, false)?.unwrap_or_else(|| Decimal::from_int(0)));
     }
     let [labour, other_income, work, other] = <[Decimal; 4]>::try_from(inputs).expect("4 inputs");
-    let calc = |r: Result<Decimal, Signal>| r.map_err(signal);
     let nil = Decimal::from_int(0);
     let from_2026_27 = v["year"]
         .as_str()
@@ -1201,7 +1217,6 @@ fn income_from_labour(v: &Value, foreign: bool) -> Result<Option<[Decimal; 4]>, 
 /// The refund and amount payable when the total is compared with the tax
 /// withheld, as [`CREDIT_WORKING`]'s amounts.
 fn credit_lines(withheld: Decimal, total: &Decimal) -> Result<[Decimal; 3], Refusal> {
-    let calc = |r: Result<Decimal, Signal>| r.map_err(signal);
     let nil = Decimal::from_int(0);
     let refund = greater(nil.clone(), calc(withheld.sub(total))?)?;
     let payable = greater(nil, calc(total.sub(&withheld))?)?;
@@ -1384,6 +1399,10 @@ fn pays_in_year(v: &Value, pay: &str, regular: &Value) -> Result<i64, Refusal> {
 /// exemption and declaration confirmation), study loan and pay date.
 fn bonus_input(v: &Value, pay: &str) -> Value {
     let mut input = part_input(v, BONUS, false);
+    if !input.is_object() {
+        // The part's own refusal says so.
+        return input;
+    }
     for key in BONUS_FROM_PAY {
         if let Some(value) = v[pay].get(key) {
             input[key] = value.clone();
@@ -1414,7 +1433,6 @@ fn worked_withholding(
     let pays = pays_in_year(v, pay, &regular)?;
     results.insert(pay.into(), regular);
     let per_pay = amount(results, pay, "withholding")?;
-    let calc = |r: Result<Decimal, Signal>| r.map_err(signal);
     let mut withheld = calc(per_pay.mul(&Decimal::from_int(pays)))?;
     let mut lines = vec![(
         "withholding_per_pay",

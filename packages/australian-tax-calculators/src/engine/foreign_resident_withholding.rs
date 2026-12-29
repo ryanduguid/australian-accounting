@@ -170,7 +170,7 @@ fn covered(args: &ForeignResidentWithholdingArgs) -> Result<()> {
         Some(asset) if ASSETS.contains(&asset) => Ok(()),
         _ => refuse(
             "foreign_resident_withholding.asset_unsupported",
-            "asset must be taxable_australian_real_property or company_title_interest. For another indirect Australian real property interest or an option or right, s 14-210(1)(a) to (d) turn on what the purchaser knows or believes and s 14-225 declarations can apply.",
+            "asset must be taxable_australian_real_property or company_title_interest. From 1 October 2026 an option or right to acquire taxable Australian real property is itself taxable Australian real property (ITAA 1997 s 855-20(d)), so s 14-210(1)(e) applies unless the vendor gives a clearance certificate. For any other option or right, or another indirect Australian real property interest, s 14-210(1)(a) to (d) turn on what the purchaser knows or believes and s 14-225 declarations can apply.",
         ),
     }
 }
@@ -312,7 +312,9 @@ fn allocate(rows: &mut [Row], payable: &Decimal) -> Result<()> {
     let mut left = payable.clone();
     for (i, row) in rows.iter_mut().enumerate() {
         let down = row.1.quantize(-2, Rounding::Down)?;
-        remainders.push((row.1.sub(&down)?, i));
+        // Past 24 places equal remainders differ only by where each row was cut.
+        let remainder = row.1.sub(&down)?.quantize(-24, Rounding::HalfEven)?;
+        remainders.push((remainder, i));
         left = left.sub(&down)?;
         row.1 = down;
     }

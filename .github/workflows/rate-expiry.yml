@@ -63,8 +63,11 @@ jobs:
             rm -rf "packages/$package"
             git checkout FETCH_HEAD -- "packages/$package"
           done
-      - name: Install pinned toolchain
-        run: rustup toolchain install 1.99 --profile minimal
+      - name: Install pinned toolchains
+        run: |
+          set -euo pipefail
+          (cd packages/australian-tax-calculators && rustup toolchain install)
+          (cd tools/ci-tools && rustup toolchain install)
       - name: Check the worksheets and the dated tables
         id: check
         env:

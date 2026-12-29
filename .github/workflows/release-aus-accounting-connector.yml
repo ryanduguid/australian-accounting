@@ -33,15 +33,18 @@ jobs:
       contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.stress.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: tools/aus-accounting-connector
+          sparse-checkout: |
+            tools/aus-accounting-connector
+            apps/aus-accounting-mcp/core/data
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ryanduguid/release-policy
-          ref: 3c9de7be918bc9a37b90a9c2a16d028c4402bacf
+          ref: 434f8fa18424aec114b7526a7e48ae410af82410
           path: policy
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -57,6 +60,23 @@ jobs:
           test "$GITHUB_REF_NAME" = "aus-accounting-connector/v$version"
           test "$(sed -n 1p tools/aus-accounting-connector/RELEASE_NOTES.md)" = "# v$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.11.1
+          package-manager-cache: false
+      - name: Require signed measurements from the test Worker
+        id: stress
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_ACTOR_ID" = "$GITHUB_REPOSITORY_OWNER_ID"
+          tag="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq 'select(.object.type == "tag") | .object.sha')"
+          [[ "$tag" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/git/tags/$tag" |
+            env -u GH_TOKEN node tools/aus-accounting-connector/stress-check.mjs "$GITHUB_SHA" --verify-stage
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Require the release commit to be main's head
         env:
           GH_TOKEN: ${{ github.token }}
@@ -109,6 +129,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26.11.1
+          package-manager-cache: false
       - run: rustup toolchain install 1.99 --profile minimal --target wasm32-unknown-unknown
       - run: cargo +1.99 install worker-build --version 0.9.0 --locked
       - run: npm ci --ignore-scripts
@@ -125,6 +146,14 @@ jobs:
           AUS_ACCOUNTING_CONNECTOR_SERVE_UNTIL=2000-01-01 worker-build --release --out-dir build-expired
           worker-build --release
       - run: npm test
+      - name: Compare the built Worker with every signed staging reply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MEASURED_TAG: ${{ needs.checks.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/git/tags/$MEASURED_TAG" |
+            env -u GH_TOKEN node tests/replay-release.mjs "$GITHUB_SHA"
       - name: Pack the bundle with both deploy configurations
         env:
           ASSET: aus-accounting-connector-${{ needs.checks.outputs.version }}.tar.gz
@@ -132,6 +161,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/pack" "$RUNNER_TEMP/dist"
           cp -R build "$RUNNER_TEMP/pack/"
+          cp entry.mjs "$RUNNER_TEMP/pack/"
           cp wrangler.toml "$RUNNER_TEMP/pack/wrangler.deploy.toml"
           cp wrangler.test.toml "$RUNNER_TEMP/pack/wrangler.test.toml"
           tar --sort=name --owner=0 --group=0 --numeric-owner \
@@ -167,7 +197,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ryanduguid/release-policy
-          ref: 3c9de7be918bc9a37b90a9c2a16d028c4402bacf
+          ref: 434f8fa18424aec114b7526a7e48ae410af82410
           path: policy
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -194,13 +224,15 @@ jobs:
               --source-digest "$GITHUB_SHA" --source-ref "$GITHUB_REF" \
               --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-aus-accounting-connector.yml"
           done
-      - name: Re-check main and that no release exists for the tag
+      - name: Re-check main, the measured tag and the absence of a release
         env:
           GH_TOKEN: ${{ github.token }}
+          MEASURED_TAG: ${{ needs.checks.outputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
           . policy/scripts/gates.sh
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq .object.sha)" = "$MEASURED_TAG"
           rp="$(release_policy_bin)"
           "$rp" gates main-contains "$GITHUB_SHA" "$GITHUB_REPOSITORY" tools/aus-accounting-connector
           "$rp" gates no-existing-release "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY"

@@ -14,8 +14,8 @@
 use serde_json::Value;
 
 use super::{
-    Arg, Result, Step, cents, d, derived_result, flag, int, money, precise, rate, refuse, scope,
-    step, whole_dollars,
+    Arg, Result, Step, cents, d, derived_result, five_cents_down, flag, int, money, precise, rate,
+    refuse, scope, step, whole_dollars,
 };
 use crate::decimal::{Decimal, Rounding as Round};
 
@@ -151,13 +151,20 @@ fn general_step(
         operands.push(minimum.clone());
         rates.push(rate("minimum_duty", &minimum));
     }
-    if place.rounding == Rounding::DollarHalfDown {
-        amount = up(&amount.sub(&d("0.5"))?)?;
-        if amount.is_zero() {
-            // Below 50 cents: nil, not the negative zero the ceiling gives.
-            amount = d("0");
+    match place.rounding {
+        Rounding::Cents => {}
+        Rounding::DollarHalfDown => {
+            amount = up(&amount.sub(&d("0.5"))?)?;
+            if amount.is_zero() {
+                // Below 50 cents: nil, not the negative zero the ceiling gives.
+                amount = d("0");
+            }
+            formula = format!("dollars_up({formula} - 0.5)");
         }
-        formula = format!("dollars_up({formula} - 0.5)");
+        Rounding::FiveCentsDown => {
+            amount = five_cents_down(&amount)?;
+            formula = format!("floor(({formula}) x 20) / 20");
+        }
     }
     let operands: Vec<&Decimal> = operands.iter().collect();
     Ok((step(id, authority, &formula, &operands, amount), rates))

@@ -23,7 +23,7 @@ use serde_json::{Map, Value, json};
 
 use super::stated;
 use super::{
-    Arg, Result, Step, derived_result, flag, int, money, precise, rate, refuse, scope, step,
+    Arg, Result, Step, d, derived_result, flag, int, money, precise, rate, refuse, scope, step,
 };
 use crate::dates;
 use crate::decimal::{Decimal, Rounding};
@@ -197,6 +197,10 @@ const RATES: [Indexed; 3] = [
 ];
 const UNTIL: &str = "2027-03-19";
 
+pub(crate) fn coverage() -> (&'static str, &'static str) {
+    (RATES[0].0, UNTIL)
+}
+
 /// The amounts indexed on 1 July (SS Guide 4.10.3, 4.4.1.10 and 5.2.2.10):
 /// (financial year, income free area, assets value limits, deeming
 /// thresholds).
@@ -232,10 +236,6 @@ pub struct AgePensionArgs<'a> {
     pub facts: &'a Arg,
     pub year: &'a Arg,
     pub scope_confirmed: &'a Arg,
-}
-
-fn d(text: &str) -> Decimal {
-    super::d(text)
 }
 
 fn period(given: &Arg, year: &str) -> Result<Period> {

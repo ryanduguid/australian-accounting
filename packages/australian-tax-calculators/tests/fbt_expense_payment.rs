@@ -354,6 +354,12 @@ fn refusals_name_the_input_or_rule() {
         "fbt.in_house_reduction_invalid"
     );
     input["in_house_reduction_available"] = json!("0.00");
+    input["lowest_price"] = json!("0.00");
+    assert_eq!(
+        code(api::evaluate_coded("fbt-expense-payment", &input)),
+        "fbt.valuation_amount_nil"
+    );
+    input["lowest_price"] = json!("12.00");
     input["recipients_portion_deduction"] = json!("0.00");
     assert_eq!(
         code(api::evaluate_coded("fbt-expense-payment", &input)),

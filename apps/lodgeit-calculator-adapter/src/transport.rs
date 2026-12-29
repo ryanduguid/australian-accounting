@@ -274,22 +274,6 @@ fn lower_char(c: char) -> char {
     char::from_u32(pytext::lower(u32::from(c))).unwrap_or(c)
 }
 
-/// `_PyUnicode_IsCased`.
-fn cased(c: char) -> bool {
-    let cp = u32::from(c);
-    crate::pycase::CASED
-        .binary_search_by(|&(lo, hi)| {
-            if hi < cp {
-                std::cmp::Ordering::Less
-            } else if lo > cp {
-                std::cmp::Ordering::Greater
-            } else {
-                std::cmp::Ordering::Equal
-            }
-        })
-        .is_ok()
-}
-
 // shortcut: `str.capitalize()` and `str.title()` with the simple case
 // mappings; Python's full title mappings differ for ligatures and digraphs
 // (`'ﬀ'.title()` is 'Ff'), which only a non-ASCII header name meets.
@@ -312,7 +296,7 @@ fn title(text: &str) -> String {
             } else {
                 upper_char(c)
             };
-            previous_cased = cased(c);
+            previous_cased = pytext::in_ranges(crate::pycase::CASED, u32::from(c));
             out
         })
         .collect()

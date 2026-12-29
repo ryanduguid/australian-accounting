@@ -255,10 +255,15 @@ fn refuses_payments_and_assets_not_built() {
         "indirect_australian_real_property_interest",
         "option_or_right",
     ] {
-        assert_eq!(
-            code(&with(json!({"asset": asset}))),
-            "foreign_resident_withholding.asset_unsupported"
-        );
+        let err = api::evaluate_coded(
+            "foreign-resident-withholding",
+            &with(json!({"asset": asset})),
+        )
+        .unwrap_err();
+        assert_eq!(err.code, "foreign_resident_withholding.asset_unsupported");
+        assert!(err.message.contains("From 1 October 2026"));
+        assert!(err.message.contains("ITAA 1997 s 855-20(d)"));
+        assert!(err.message.contains("clearance certificate"));
     }
     let company_title = with(json!({"asset": "company_title_interest"}));
     assert_eq!(payable(&company_title), "150000.00");
@@ -507,4 +512,24 @@ fn an_amount_just_under_a_half_cent_rounds_down() {
         "sale_price": "1000.00", "vendors": [notice],
     })));
     assert_eq!(result["amounts"]["amount_payable"], "49.99");
+}
+
+/// Each vendor's exact share ends in a third of a cent, so the odd cent goes to
+/// the first. Cutting the shares at 40 digits had made the second look larger.
+#[test]
+fn an_odd_cent_goes_to_the_first_of_equal_remainders() {
+    let vendor = |interest: &str| json!({"interest": interest, "document": "none"});
+    let r = run(&with(json!({
+        "sale_price": "2478244", "market_value": "2478244", "cost_base_first_element": "2478244",
+        "acquisition_date": "2026-01-15", "year": "2025-26",
+        "vendors": [vendor("7"), vendor("1"), vendor("10")],
+    })));
+    assert_eq!(r["amounts"]["amount_payable"], "371736.60");
+    let shares: Vec<_> = r["vendors"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| &v["amount"])
+        .collect();
+    assert_eq!(shares, ["144564.24", "20652.03", "206520.33"]);
 }

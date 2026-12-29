@@ -258,6 +258,40 @@ fn refusals_name_the_input_or_rule() {
 }
 
 #[test]
+fn nil_valuation_amounts_are_refused() {
+    for (method, field, extra) in [
+        ("in_house_public_price", "lowest_price", json!({})),
+        (
+            "in_house_acquired",
+            "notional_value",
+            json!({"arms_length_price": "500.00"}),
+        ),
+        (
+            "in_house_acquired",
+            "arms_length_price",
+            json!({"notional_value": "500.00"}),
+        ),
+        ("external_cost_price", "cost_price", json!({})),
+        ("external_expenditure", "employer_expenditure", json!({})),
+        ("external_notional_value", "notional_value", json!({})),
+    ] {
+        let mut nil = json!({"method": method, "employee_contribution": "0.00",
+            "income_use": "0", "contribution_deduction": "0.00",
+            "year_ended": 2026, "scope_confirmed": true});
+        if method.starts_with("in_house_") {
+            nil["in_house_reduction_available"] = json!("0.00");
+        }
+        for (k, v) in extra.as_object().unwrap() {
+            nil[k] = v.clone();
+        }
+        nil[field] = json!("0.00");
+        let err = api::evaluate_coded("fbt-property", &nil).unwrap_err();
+        assert_eq!(err.code, "fbt.valuation_amount_nil", "{method} {field}");
+        assert!(err.message.contains(field), "{method} {field}");
+    }
+}
+
+#[test]
 fn the_catalogue_describes_the_worksheet() {
     let catalogue = api::evaluate("worksheet-catalogue", &json!({})).unwrap();
     let entry = &catalogue["fbt_property"];

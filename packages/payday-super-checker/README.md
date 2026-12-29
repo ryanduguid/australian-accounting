@@ -24,7 +24,7 @@
 
 </div>
 
-Payday Super Checker 1.0.2 is a standalone Rust binary, command `payday-super-check`.
+Payday Super Checker 1.0.3 is a standalone Rust binary, command `payday-super-check`.
 It replaces the Python `payday-super-checker` package, last released as 0.2.3, and its `paydaysuper` import API.
 
 Check Australian super contributions against the payday-super deadlines and
@@ -54,7 +54,7 @@ Citation: [`CITATION.cff`](CITATION.cff).
 
 ## Release status and examples
 
-This documentation describes Rust checker 1.0.2. The [changelog](CHANGELOG.md)
+This documentation describes Rust checker 1.0.3. The [changelog](CHANGELOG.md)
 records where its results differ from Python checker 0.2.2. See the
 [release notes](RELEASE_NOTES.md) for the receipt amount migration and workbook
 corrections. Check
@@ -64,7 +64,7 @@ for available distributions.
 
 `aus-accounting-mcp` 0.2.12 pins checker 0.1.9, 0.2.10 and 0.2.11 pin 0.1.8, 0.2.5 to 0.2.9 pin 0.1.7, and 0.2.4 pins 0.1.6,
 which assumes full receipt as described above. In this checkout the Rust MCP
-server links checker 1.0.2. The Python MCP server pins checker 0.2.3 from PyPI.
+server links checker 1.0.3. The Python MCP server pins checker 0.2.3 from PyPI.
 Check the installed engine version when comparing CLI and MCP results.
 
 The quick trial below pins release 0.2.3. The historical public evaluation
@@ -142,9 +142,8 @@ into the binary and nothing is fetched at run time.
 
 **Upgrade notice for the Python package.** `payday-super-checker` 0.1.3 to 0.2.2 treat Employment Hero's Beam status Reconciled as sent to the fund, which writes a remittance date for money Beam has cleared but not yet sent. Version 0.2.3 on PyPI corrects this and changes no other check; it needs Python 3.14 or later. Upgrade, and re-run any review of an Employment Hero export that contains Reconciled rows.
 
-`--version` prints `payday-super-check 1.0.2`.
-`pip install payday-super-checker==1.0.2` installs this command from
-the final PyPI release. Keep the `==1.0.2`: on a platform without a wheel, a plain
+`--version` prints `payday-super-check 1.0.3`.
+`pip install payday-super-checker==1.0.2` installs 1.0.2, the final PyPI release, without the 1.0.3 fix. Keep the `==1.0.2`: on a platform without a wheel, a plain
 `pip install payday-super-checker` can install an old Python version without a warning.
 Pin `payday-super-checker==0.2.3` for the Python package. Use the synthetic CSV
 above for a first run before preparing your own input.
@@ -445,8 +444,8 @@ exception or clear exit 2. The existing check, import and review-pack commands
 retain their exit meanings and report format.
 
 The exported report has 17 columns and its terminal `NOTE` marker is in `row`.
-It is not input to the legacy 18-column `review-pack` command or the accounting
-review pipeline's `PaydaySuper.Report` Excel importer; its matching checklist is
+It is not input to the legacy 18-column `review-pack` command or MonthEndgame's
+`PaydaySuper.Report` Excel importer; its matching checklist is
 already included. Use the ordinary checker report for that existing importer.
 No input path or employee identifier is exported in the evidence pack.
 Dates, amounts and engine warnings remain, so keep the pack and its original

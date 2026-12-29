@@ -13,8 +13,8 @@
 use serde_json::Value;
 
 use super::{
-    APPLIED, Arg, EXCESS, NET, Result, Step, cents, d, day_count, derived_result, fbt_year,
-    finite_between, int, lookup, money, precise, py_min, rate, refuse, step, steps_from,
+    APPLIED, Arg, EXCESS, NET, Result, Step, cents, d, derived_result, fbt_year, finite_between,
+    int, lookup, money, precise, py_min, rate, refuse, step, steps_from,
 };
 use crate::decimal::Decimal;
 use crate::metadata as meta;
@@ -701,6 +701,16 @@ fn average_cost(given: &[(String, Arg)], when: &str, threshold: &Decimal) -> Res
     ];
     let [fee, benefits, first, last, contribution] = take(given, PARKING, when, names)?;
     let (count, first, last) = (benefit_count(benefits)?, money(first)?, money(last)?);
+    for (name, amount) in [("first_day_fee", &first), ("last_day_fee", &last)] {
+        if amount.is_zero() {
+            return refuse(
+                "fbt_car_parking.fee_nil",
+                format!(
+                    "{name} must be more than nil (FBTAA s 39DA(3)): a commercial parking station charges a fee for all-day parking."
+                ),
+            );
+        }
+    }
     let authority = "FBTAA s 39DA(2)";
     let fee = money(fee)?;
     let (average, gross) = precise(|| {
@@ -807,7 +817,16 @@ fn register_parking(
     ];
     let [fee, value, days, first] = take(given, PARKING, when, names)?;
     let (fee, value) = (money(fee)?, money(value)?);
-    let days = int(day_count(days, days_in_year, "availability_days")?);
+    let Some(Some(days)) = days
+        .int()
+        .filter(|n| n.is_some_and(|n| (1..=days_in_year).contains(&n)))
+    else {
+        return refuse(
+            "input.day_count_invalid",
+            format!("availability_days must be an integer from 1 to {days_in_year}."),
+        );
+    };
+    let days = int(days);
     register_year(first, year, "s 39GF")?;
     let authority = "FBTAA s 39GB";
     precise(|| {

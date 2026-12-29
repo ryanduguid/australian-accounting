@@ -289,20 +289,33 @@ fn a_seniors_offset_relieves_under_the_years_amount() {
     }
 }
 
-/// An exception that holds for a person covered by a provision it names
-/// leaves nothing required under the instrument, whatever else they meet;
-/// for anyone else it relieves nothing.
+/// An exception relieves only the provisions it names (ATO, 'Do you need to
+/// lodge a tax return?', 2021 to 2026); other met conditions such as tax
+/// withheld still require a return.
 #[test]
-fn an_exception_relieves_the_instrument_only_for_a_person_it_covers() {
-    for year in ["2022-23", "2025-26"] {
+fn an_exception_relieves_only_the_provisions_it_names() {
+    for (year, withheld_cite) in [
+        ("2022-23", "Table A item (1)"),
+        ("2025-26", "paragraph 6(2)(a)"),
+    ] {
         let both = run(&with(
             base(year, "25000.00"),
             json!({"triggers": ["payg_withheld"],
                 "sapto": {"rebate_income": "25000.00", "category": "single"}}),
         ));
-        assert_eq!(both["lodgment_required"], false, "{year}");
+        assert_eq!(both["lodgment_required"], true, "{year}");
+        assert_eq!(both["required_by"], json!([withheld_cite]), "{year}");
         assert_eq!(both["exceptions_applied"].as_array().unwrap().len(), 1);
     }
+    // 2025-26, resident, $20,000, listed payment, tax withheld -> Reason 1 still requires lodgment.
+    let listed = run(&with(
+        base("2025-26", "20000.00"),
+        json!({"triggers": ["payg_withheld"],
+            "listed_payment": {"other_assessable_income": true}}),
+    ));
+    assert_eq!(listed["lodgment_required"], true);
+    assert_eq!(listed["required_by"], json!(["paragraph 6(2)(a)"]));
+    assert_eq!(listed["exceptions_applied"], json!(["subsection 7(2)"]));
     let withheld_only = run(&with(
         base("2025-26", "15000.00"),
         json!({"triggers": ["payg_withheld"],
@@ -310,36 +323,57 @@ fn an_exception_relieves_the_instrument_only_for_a_person_it_covers() {
     ));
     assert_eq!(withheld_only["lodgment_required"], true);
     assert_eq!(withheld_only["exceptions_applied"], json!([]));
-    // s 7(2) names s 6(2)(i); section 4 of the Notices reaches Table B only.
-    let minor = |year: &str| {
+}
+
+/// s 7(2) lifts the $416 minor condition only when dividends do not exceed $416,
+/// and for a non-resident an applicable exception also lifts tax withheld and instalments.
+#[test]
+fn listed_payment_minor_and_non_resident_relief() {
+    let minor = |year: &str, dividends: &str| {
         with(
             base(year, "10000.00"),
             json!({"under_18": {"income_excluding_work": "500.00"},
+                "dividends_and_franking_credits": dividends,
                 "listed_payment": {"other_assessable_income": false}}),
         )
     };
-    assert_eq!(decided(&minor("2024-25")), (false, vec![]));
+    assert_eq!(decided(&minor("2024-25", "416.00")), (false, vec![]));
     assert_eq!(
-        decided(&minor("2022-23")),
+        decided(&minor("2024-25", "416.01")),
+        (true, vec!["paragraph 6(2)(i)".to_owned()])
+    );
+    assert_eq!(
+        decided(&minor("2022-23", "0.00")),
         (true, vec!["Table A item (9)".to_owned()])
     );
+    let non_res = with(
+        base("2025-26", "10000.00"),
+        json!({"residency": {"status": "none", "taxable_australian_income": true},
+            "triggers": ["payg_withheld", "payg_instalment"],
+            "listed_payment": {"other_assessable_income": false}}),
+    );
+    assert_eq!(decided(&non_res), (false, vec![]));
 }
 
 #[test]
 fn the_due_date_is_31_october_after_the_year() {
-    for (year, due) in YEARS.iter().zip([
-        "2021-10-31",
-        "2022-10-31",
-        "2023-10-31",
-        "2024-10-31",
-        "2025-10-31",
-        "2026-10-31",
-    ]) {
+    for (year, due, next_biz) in [
+        ("2020-21", "2021-10-31", "2021-11-01"),
+        ("2021-22", "2022-10-31", "2022-10-31"),
+        ("2022-23", "2023-10-31", "2023-10-31"),
+        ("2023-24", "2024-10-31", "2024-10-31"),
+        ("2024-25", "2025-10-31", "2025-10-31"),
+        ("2025-26", "2026-10-31", "2026-11-02"),
+    ] {
         let got = run(&base(year, "50000.00"));
         assert_eq!(got["due_date"], json!(due), "{year}");
+        assert_eq!(got["due_date_next_business_day"], json!(next_biz), "{year}");
         let id = got["instrument"]["id"].as_str().unwrap();
         assert_eq!(&id[1..5], &due[..4], "{year}");
     }
+    let none = run(&base("2025-26", "10000.00"));
+    assert_eq!(none["due_date"], Value::Null);
+    assert_eq!(none["due_date_next_business_day"], Value::Null);
     let got = run(&base("2025-26", "50000.00"));
     assert_eq!(
         got["instrument"]["title"],

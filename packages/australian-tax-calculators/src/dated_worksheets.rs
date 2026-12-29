@@ -157,11 +157,21 @@ const STATED_END_ONLY: &[(&str, &str)] = &[
 /// The commands that refuse the day after their last stated period with a code
 /// of their own, not `period.unsupported`.
 const OWN_CODE: &[(&str, &str)] = &[
+    ("age-pension", "age_pension.date_uncovered"),
+    ("alcohol-excise", "alcohol_excise.rate_unpublished"),
+    ("carer-payment", "carer_payment.date_uncovered"),
+    (
+        "disability-support-pension",
+        "disability_support_pension.date_uncovered",
+    ),
+    ("fuel-tax-credits", "fuel_tax_credits.rate_unpublished"),
     (
         "invalid-carer-tax-offset",
         "invalid_carer_tax_offset.rate_unpublished",
     ),
+    ("jobseeker-payment", "jobseeker_payment.date_uncovered"),
     ("lodgment-required", "lodgment_required.instrument_not_made"),
+    ("rent-assistance", "rent_assistance.date_uncovered"),
 ];
 
 /// The day `help-indexation` is no longer allowed to refuse: move it on a year

@@ -22,7 +22,7 @@ pub(super) fn row<'r>(
     let i = match rows.iter().position(|r| r.account == account) {
         Some(i) if rows[i].class == class => i,
         Some(_) => {
-            return bad(
+            return refuse(
                 "consolidation_eliminations.class_conflict",
                 format!(
                     "{account} is given with more than one class; like items combine only with like (AASB 10 para B86(a))."

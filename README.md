@@ -35,7 +35,7 @@
 claude mcp add --scope user aus-accounting -- uvx aus-accounting-mcp@1.0.0
 ```
 
-That connects Claude Code. It needs [uv](https://docs.astral.sh/uv/) and no API key. An [installer](apps/aus-accounting-mcp/README.md#install) does without uv. For Claude Desktop, download the `.mcpb` file from the [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true) and open it with Claude Desktop. These installs run locally. For ChatGPT and Claude.ai, use the [hosted connector](tools/aus-accounting-connector/README.md#deployment-status) at https://duguid.com.au/mcp over Streamable HTTP. It offers 8 tools. Use only public or fictional data, and never send client records or identifying numbers. [Other clients](apps/aus-accounting-mcp/README.md#client-integration).
+That connects Claude Code. It needs [uv](https://docs.astral.sh/uv/) and no API key. An [installer](apps/aus-accounting-mcp/README.md#install) does without uv. For Claude Desktop, download the `.mcpb` file from the [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true) and open it with Claude Desktop. These installs run locally. For ChatGPT and Claude.ai, use the [hosted connector](tools/aus-accounting-connector/README.md#deployment-status) at https://duguid.com.au/mcp over Streamable HTTP. It offers 14 tools. In Claude, you can add it from [Claude's directory](https://claude.ai/directory/connectors/aus-accounting). Use only public or fictional data, and never send client records or identifying numbers. [Other clients](apps/aus-accounting-mcp/README.md#client-integration).
 
 Australian Accounting is a set of local tax and payroll calculation engines and an
 MCP server for Australian accountants and bookkeepers, and the developers who build
@@ -156,7 +156,12 @@ This starts a **local stdio server**; it waits for an MCP client rather than ope
 a web page. It requires no API key. `uvx` downloads the server;
 the tools then use bundled data without network requests or record writes. The
 MCP host you connect it to is a separate boundary: it sends every tool argument
-and result to its model provider, so use fabricated data with a hosted model.
+and result to its model provider.
+
+You may use de-identified client figures in the local tools. If you connect one to a
+cloud AI app, its provider receives the inputs and results, so get the client's
+permission first. Use only public or fictional data with the hosted connector. Never
+send tax file numbers to either.
 
 The pin selects the 1.0.0 release, so a new release does not reach you on
 its own. If your client names 0.17.2 or earlier, change it to the command above.

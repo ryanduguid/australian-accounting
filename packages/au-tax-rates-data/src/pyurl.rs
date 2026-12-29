@@ -18,22 +18,13 @@ fn c0_or_space(c: char) -> bool {
     (c as u32) <= 0x20
 }
 
-/// `_urlsplit`: components absent from the URL are `None`, as CPython 3.15 keeps them.
-struct Parts {
-    scheme: Option<String>,
-    netloc: Option<String>,
-    path: String,
-    query: Option<String>,
-    fragment: Option<String>,
-}
-
-fn split_parts(url: &str) -> Result<Parts, String> {
+pub fn urlsplit(url: &str) -> Result<Split, String> {
     let mut url: String = url
         .trim_start_matches(c0_or_space)
         .chars()
         .filter(|c| !matches!(c, '\t' | '\r' | '\n'))
         .collect();
-    let mut scheme = None;
+    let mut scheme = String::new();
     if let Some(i) = url.find(':')
         && i > 0
         && url.as_bytes()[0].is_ascii_alphabetic()
@@ -41,10 +32,10 @@ fn split_parts(url: &str) -> Result<Parts, String> {
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
     {
-        scheme = Some(url[..i].to_ascii_lowercase());
+        scheme = url[..i].to_ascii_lowercase();
         url = url[i + 1..].to_owned();
     }
-    let mut netloc = None;
+    let mut netloc = String::new();
     if url.starts_with("//") {
         let rest = &url[2..];
         let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
@@ -56,36 +47,25 @@ fn split_parts(url: &str) -> Result<Parts, String> {
         if found.contains('[') && found.contains(']') {
             check_bracketed_netloc(&found)?;
         }
-        netloc = Some(found);
+        netloc = found;
     }
-    let mut fragment = None;
+    let mut fragment = String::new();
     if let Some((before, after)) = url.split_once('#') {
-        fragment = Some(after.to_owned());
+        fragment = after.to_owned();
         url = before.to_owned();
     }
-    let mut query = None;
+    let mut query = String::new();
     if let Some((before, after)) = url.split_once('?') {
-        query = Some(after.to_owned());
+        query = after.to_owned();
         url = before.to_owned();
     }
-    check_netloc(netloc.as_deref().unwrap_or(""))?;
-    Ok(Parts {
+    check_netloc(&netloc)?;
+    Ok(Split {
         scheme,
         netloc,
         path: url,
         query,
         fragment,
-    })
-}
-
-pub fn urlsplit(url: &str) -> Result<Split, String> {
-    let parts = split_parts(url)?;
-    Ok(Split {
-        scheme: parts.scheme.unwrap_or_default(),
-        netloc: parts.netloc.unwrap_or_default(),
-        path: parts.path,
-        query: parts.query.unwrap_or_default(),
-        fragment: parts.fragment.unwrap_or_default(),
     })
 }
 

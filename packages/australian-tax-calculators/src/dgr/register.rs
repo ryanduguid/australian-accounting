@@ -9,13 +9,15 @@ use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-/// The register: the extract's header and every ABN with a DGR entry, sorted by ABN.
-pub(super) struct Register {
+type WordIndex = HashMap<String, Vec<(usize, usize)>>;
+
+/// Keep the bundled rows in place. Only searches by name need the word index.
+pub(super) struct Register<'a> {
     pub(super) header: Value,
     pub(super) data_date: String,
-    pub(super) entries: Vec<Entry>,
+    pub(super) rows: Vec<&'a str>,
     /// Each name word and the (entry, name) pairs it appears in.
-    pub(super) words: HashMap<String, Vec<(usize, usize)>>,
+    pub(super) words: OnceLock<WordIndex>,
 }
 
 /// A data row: ABN, status, status date, name, DGR entries and other names.
@@ -41,55 +43,86 @@ pub(super) struct Entry {
     pub(super) dgr: Vec<(String, Option<String>)>,
 }
 
-pub(super) fn register() -> &'static Register {
-    static REGISTER: OnceLock<Register> = OnceLock::new();
+pub(super) fn register() -> &'static Register<'static> {
+    static REGISTER: OnceLock<Register<'static>> = OnceLock::new();
     REGISTER.get_or_init(|| parse_register(include_str!("../../data/dgr-register.jsonl")))
 }
 
 /// The bundled data, which `tests/dgr_check.rs` reads in full.
-pub(super) fn parse_register(text: &str) -> Register {
+pub(super) fn parse_register(text: &str) -> Register<'_> {
     let mut lines = text.lines();
     let header: Value = serde_json::from_str(lines.next().expect("a header")).expect("JSON header");
     let time = header["extract_time"].as_str().expect("an extract time");
     let data_date = time.get(..10).filter(|d| dates::parse(d).is_some());
     let data_date = data_date.expect("a YYYY-MM-DD extract date").to_string();
-    let mut entries: Vec<Entry> = Vec::new();
-    let mut words: HashMap<String, Vec<(usize, usize)>> = HashMap::new();
-    for line in lines {
-        let row: Row = serde_json::from_str(line).expect("a register row");
-        let (abn, status, status_from, name, dgr, others) = row;
-        assert!(abn_digits(&abn).is_some(), "{abn}: a valid ABN");
-        assert!(entries.last().is_none_or(|e| e.abn < abn), "{abn}: sorted");
-        assert!(matches!(status.as_str(), "ACT" | "CAN"), "{abn}: {status}");
-        let dated = std::iter::once(&status_from).chain(dgr.iter().map(|(from, _)| from));
-        assert!(
-            dated.clone().all(|d| dates::parse(d).is_some()),
-            "{abn}: dates"
-        );
-        assert!(!dgr.is_empty(), "{abn}: a DGR entry");
-        let other_names = others.len();
-        let mut names = vec![name];
-        names.extend(others);
-        names.extend(dgr.iter().filter_map(|(_, fund)| fund.clone()));
-        for (at, name) in names.iter().enumerate() {
-            for word in name_words(name) {
-                words.entry(word).or_default().push((entries.len(), at));
-            }
-        }
-        entries.push(Entry {
-            abn,
-            cancelled: status == "CAN",
-            status_from,
-            names,
-            other_names,
-            dgr,
-        });
-    }
     Register {
         header,
         data_date,
-        entries,
-        words,
+        rows: register_rows(lines),
+        words: OnceLock::new(),
+    }
+}
+
+// Both extracts start each compact JSON row with the unspaced ABN.
+fn row_key(line: &str) -> &str {
+    line.strip_prefix("[\"")
+        .and_then(|rest| rest.split_once("\","))
+        .expect("an ABN as the first field")
+        .0
+}
+
+pub(crate) fn register_rows(lines: std::str::Lines<'_>) -> Vec<&str> {
+    let mut rows = Vec::new();
+    let mut previous = "";
+    for line in lines {
+        let abn = row_key(line);
+        assert_eq!(abn_digits(abn).as_deref(), Some(abn), "a valid ABN");
+        assert!(previous < abn, "register rows sorted by ABN");
+        previous = abn;
+        rows.push(line);
+    }
+    rows
+}
+
+pub(crate) fn find_row<'a>(rows: &[&'a str], abn: &str) -> Option<&'a str> {
+    let at = rows.binary_search_by(|line| row_key(line).cmp(abn)).ok()?;
+    Some(rows[at])
+}
+
+pub(super) fn read_entry(line: &str) -> Entry {
+    let row: Row = serde_json::from_str(line).expect("a register row");
+    let (abn, status, status_from, name, dgr, others) = row;
+    assert!(matches!(status.as_str(), "ACT" | "CAN"), "{abn}: {status}");
+    let mut dated = std::iter::once(&status_from).chain(dgr.iter().map(|(from, _)| from));
+    assert!(dated.all(|d| dates::parse(d).is_some()), "{abn}: dates");
+    assert!(!dgr.is_empty(), "{abn}: a DGR entry");
+    let other_names = others.len();
+    let mut names = vec![name];
+    names.extend(others);
+    names.extend(dgr.iter().filter_map(|(_, fund)| fund.clone()));
+    Entry {
+        abn,
+        cancelled: status == "CAN",
+        status_from,
+        names,
+        other_names,
+        dgr,
+    }
+}
+
+impl Register<'_> {
+    pub(super) fn words(&self) -> &WordIndex {
+        self.words.get_or_init(|| {
+            let mut words = WordIndex::new();
+            for (row, line) in self.rows.iter().enumerate() {
+                for (at, name) in read_entry(line).names.iter().enumerate() {
+                    for word in name_words(name) {
+                        words.entry(word).or_default().push((row, at));
+                    }
+                }
+            }
+            words
+        })
     }
 }
 

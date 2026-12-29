@@ -19,6 +19,7 @@ use serde_json::{Map, Value, json};
 
 use super::stated;
 use super::{Arg, Result, flag, int, money, refuse, result, scope};
+use crate::dates;
 use crate::decimal::Decimal;
 use crate::texts;
 
@@ -392,11 +393,11 @@ fn listed_payment(given: &Arg, w: &mut Work, f: &Facts, i: &Year) -> Result<Opti
             applies(holds)
         ),
     );
-    Ok(holds.then(|| ("listed_payment", payment_relief(i.notice))))
+    Ok(holds.then(|| ("listed_payment", payment_relief(f, i.notice))))
 }
 
 /// s 7(3) [Table K(2)]: the seniors and pensioners tax offset.
-fn seniors(given: &Arg, w: &mut Work, i: &Year) -> Result<Option<Relief>> {
+fn seniors(given: &Arg, w: &mut Work, f: &Facts, i: &Year) -> Result<Option<Relief>> {
     let Some(g) = group(given, "sapto", &["rebate_income", "category"])? else {
         return Ok(None);
     };
@@ -421,7 +422,7 @@ fn seniors(given: &Arg, w: &mut Work, i: &Year) -> Result<Option<Relief>> {
             applies(holds)
         ),
     );
-    Ok(holds.then(|| ("sapto", SUBSECTION_6_3.to_vec())))
+    Ok(holds.then(|| ("sapto", residency_relief(f))))
 }
 
 /// The exceptions that hold, each with the provisions it names.
@@ -434,16 +435,27 @@ fn exceptions(
     let held = [
         holiday_maker(args.working_holiday_maker, w)?,
         listed_payment(args.listed_payment, w, f, i)?,
-        seniors(args.sapto, w, i)?,
+        seniors(args.sapto, w, f, i)?,
     ];
     Ok(held.into_iter().flatten().collect())
 }
 
-/// s 7(2) names s 6(2)(i) and 6(3); section 4 of the Notices reaches a
-/// person described in Table B only.
-fn payment_relief(notice: bool) -> Vec<&'static str> {
+/// Subsection 6(3) [Table B], plus tax withheld and instalments for a
+/// non-resident (ATO, 'Do you need to lodge a tax return?').
+fn residency_relief(f: &Facts) -> Vec<&'static str> {
     let mut relief = SUBSECTION_6_3.to_vec();
-    if !notice {
+    if matches!(f.residency, Residency::None(_)) {
+        relief.extend(["payg_withheld", "payg_instalment"]);
+    }
+    relief
+}
+
+/// s 7(2) names s 6(2)(i) and 6(3); section 4 of the Notices reaches Table B
+/// only. The $416 condition is lifted only where dividends and franking credits
+/// do not exceed $416 (ATO, 'Do you need to lodge a tax return?').
+fn payment_relief(f: &Facts, notice: bool) -> Vec<&'static str> {
+    let mut relief = residency_relief(f);
+    if !notice && !f.dividends.gt(&int(416)).unwrap_or(true) {
         relief.push("under_18");
     }
     relief
@@ -458,14 +470,16 @@ fn applies(holds: bool) -> &'static str {
 }
 
 /// The answer: the conditions still requiring a return and the exceptions
-/// applied. An exception that holds for a person covered by a provision it
-/// names leaves no requirement 'under this instrument' (s 7(1) to 7(3); in
-/// the Notices, section 4 with Table K for a person described in Table B).
+/// applied. Each exception relieves only the provisions it names (ATO, 'Do you
+/// need to lodge a tax return?', 2021 to 2026: any other reason still requires
+/// a return).
 fn decide(w: &mut Work, held: Vec<Relief>) -> (Vec<&'static str>, Vec<&'static str>) {
     let mut applied = Vec::new();
+    let mut relieved = BTreeSet::new();
     for (key, names) in held {
         if names.iter().any(|k| w.required.contains(k)) {
             applied.push(key);
+            relieved.extend(names);
         } else {
             w.push(
                 key,
@@ -473,12 +487,26 @@ fn decide(w: &mut Work, held: Vec<Relief>) -> (Vec<&'static str>, Vec<&'static s
             );
         }
     }
-    let left = if applied.is_empty() {
-        w.required.clone()
-    } else {
-        Vec::new()
-    };
+    let left = w
+        .required
+        .iter()
+        .copied()
+        .filter(|k| !relieved.contains(k))
+        .collect();
     (left, applied)
+}
+
+/// 31 October of `year`, moved to Monday when it falls on a weekend (ATO,
+/// 'Preparing your tax return': if 31 October falls on a weekend, the due date
+/// is the next business day after 31 October).
+fn next_business_day(year: i64) -> String {
+    let day = dates::from_civil(year, 10, 31);
+    let shift = match (day + 3).rem_euclid(7) {
+        5 => 2,
+        6 => 1,
+        _ => 0,
+    };
+    dates::format(day + shift)
 }
 
 pub fn lodgment_required(args: &LodgmentRequiredArgs) -> Result<Value> {
@@ -522,6 +550,11 @@ pub fn lodgment_required(args: &LodgmentRequiredArgs) -> Result<Value> {
         Value::Null
     } else {
         json!(format!("{}-10-31", i.end))
+    };
+    out["due_date_next_business_day"] = if left.is_empty() {
+        Value::Null
+    } else {
+        json!(next_business_day(i.end))
     };
     out["instrument"] = json!({"id": i.id, "title": title(i)});
     out["tests"] = Value::Object(w.figures);

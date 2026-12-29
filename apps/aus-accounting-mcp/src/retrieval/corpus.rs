@@ -11,6 +11,7 @@ mod rank;
 mod read;
 mod rows;
 mod search;
+mod windows;
 
 use super::Context;
 use serde_json::Value;
