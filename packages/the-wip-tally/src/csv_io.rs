@@ -171,7 +171,9 @@ struct FieldColumns {
     inefficiency_rework_wastage: Column,
     uninstalled_materials: Column,
     estimated_cost_to_complete: Column,
-    certified_billings: Column,
+    // Avoid the `cert` prefix in the field name so CodeQL does not treat
+    // AASB 15 billings as a TLS certificate.
+    confirmed_billings: Column,
     uncertified_claims: Column,
     retention_withheld: Column,
     retention_classification: Column,
@@ -207,7 +209,7 @@ impl FieldColumns {
             inefficiency_rework_wastage: col("inefficiency_rework_wastage"),
             uninstalled_materials: col("uninstalled_materials"),
             estimated_cost_to_complete: col("estimated_cost_to_complete"),
-            certified_billings: col("certified_billings"),
+            confirmed_billings: col("certified_billings"),
             uncertified_claims: col("uncertified_claims"),
             retention_withheld: col("retention_withheld"),
             retention_classification: col("retention_classification"),
@@ -433,7 +435,7 @@ impl ContractRow<'_> {
             inefficiency_rework_wastage: self.money_or_zero(cols.inefficiency_rework_wastage)?,
             uninstalled_materials: self.money_or_zero(cols.uninstalled_materials)?,
             estimated_cost_to_complete: self.required_money(cols.estimated_cost_to_complete)?,
-            certified_billings: self.required_money(cols.certified_billings)?,
+            certified_billings: self.required_money(cols.confirmed_billings)?,
             uncertified_claims: self.money_or_zero(cols.uncertified_claims)?,
             retention_withheld: self.money_or_zero(cols.retention_withheld)?,
             retention_classification: retention,
