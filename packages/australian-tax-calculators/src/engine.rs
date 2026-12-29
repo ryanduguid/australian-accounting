@@ -7899,6 +7899,53 @@ const KINDS: [&str; 181] = [
     "carer_payment",
 ];
 
+#[cfg(feature = "full")]
+fn coverage_bounds(kind: &str) -> Option<(&'static str, &'static str)> {
+    match kind {
+        "age_pension" | "carer_payment" | "disability_support_pension" => {
+            Some(age_pension::coverage())
+        }
+        "rent_assistance" => Some(rent_assistance::coverage()),
+        "jobseeker_payment" => Some(jobseeker_payment::coverage()),
+        "fuel_tax_credits" => Some(fuel_tax_credits::coverage()),
+        "alcohol_excise" => Some(alcohol_excise::coverage()),
+        _ => None,
+    }
+}
+
+#[cfg(feature = "full")]
+fn income_year_period(kind: &str, year: &str) -> Value {
+    let start: i64 = year[..4].parse().expect("income year");
+    let full_start = format!("{start}-07-01");
+    let full_end = format!("{}-06-30", start + 1);
+    let (period_start, period_end) = match coverage_bounds(kind) {
+        Some((first, last)) => (full_start.as_str().max(first), full_end.as_str().min(last)),
+        None => (full_start.as_str(), full_end.as_str()),
+    };
+    // Overwriting a key keeps its position (`preserve_order`).
+    let mut period = json!({
+        "id": year,
+        "basis": "income year",
+        "start": period_start,
+        "end": period_end,
+        "arguments": { "year": year },
+    });
+    if kind == "study_loan_withholding" {
+        period["start"] = json!(lookup(meta::STUDY_LOAN_WITHHOLDING_FROM, year));
+    }
+    if kind == "quarterly_sg" {
+        period["basis"] = json!("complete quarter within income year");
+        let next = start + 1;
+        period["quarters"] = json!([
+            {"quarter": 1, "start": format!("{start}-07-01"), "end": format!("{start}-09-30")},
+            {"quarter": 2, "start": format!("{start}-10-01"), "end": format!("{start}-12-31")},
+            {"quarter": 3, "start": format!("{next}-01-01"), "end": format!("{next}-03-31")},
+            {"quarter": 4, "start": format!("{next}-04-01"), "end": format!("{next}-06-30")},
+        ]);
+    }
+    period
+}
+
 /// `periods(kind)`: accepted period arguments and inclusive calendar boundaries.
 #[cfg(feature = "full")]
 pub fn periods(kind: &str) -> Value {
@@ -7926,29 +7973,7 @@ pub fn periods(kind: &str) -> Value {
             }));
             continue;
         }
-        let start: i64 = year[..4].parse().expect("income year");
-        // Overwriting a key keeps its position (`preserve_order`).
-        let mut period = json!({
-            "id": year,
-            "basis": "income year",
-            "start": format!("{start}-07-01"),
-            "end": format!("{}-06-30", start + 1),
-            "arguments": { "year": year },
-        });
-        if kind == "study_loan_withholding" {
-            period["start"] = json!(lookup(meta::STUDY_LOAN_WITHHOLDING_FROM, year));
-        }
-        if kind == "quarterly_sg" {
-            period["basis"] = json!("complete quarter within income year");
-            let next = start + 1;
-            period["quarters"] = json!([
-                {"quarter": 1, "start": format!("{start}-07-01"), "end": format!("{start}-09-30")},
-                {"quarter": 2, "start": format!("{start}-10-01"), "end": format!("{start}-12-31")},
-                {"quarter": 3, "start": format!("{next}-01-01"), "end": format!("{next}-03-31")},
-                {"quarter": 4, "start": format!("{next}-04-01"), "end": format!("{next}-06-30")},
-            ]);
-        }
-        out.push(period);
+        out.push(income_year_period(kind, year));
     }
     Value::Array(out)
 }
