@@ -536,6 +536,7 @@ const FORMER: [(&str, &[&str]); 5] = [
         &[
             "apps/aus-accounting-mcp/core/src/lib.rs",
             "apps/aus-accounting-mcp/src/schema/structure.rs",
+            "apps/aus-accounting-mcp/src/adapters/worksheet_input.rs",
             "apps/aus-accounting-mcp/conformance/cases.json",
             "packages/div7a-loan-review/src/api.rs",
             "tools/aus-accounting-connector/src/lib.rs",
