@@ -6,10 +6,11 @@
 // Only change facts that control term length or keep that term valid.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { MODERN } from './protocol.mjs';
+import { MODERN, metaOf } from './protocol.mjs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
-const calls = JSON.parse(read('fixtures/reference.json'))[MODERN].calls;
+const { [MODERN]: { calls, tools } } = JSON.parse(read('fixtures/reference.json'));
+export const nativeMeta = metaOf(tools);
 const terms = JSON.parse(read('fixtures/long-schedules.json'));
 const released = read('../../../apps/aus-accounting-mcp/core/data/released-worksheets.txt')
   .split(/\r?\n/).filter(line => line && !line.startsWith('#')).sort();
@@ -103,6 +104,13 @@ export function stressCases(catalogue = calls) {
         calculation(label + '-first', facts, { response_detail: 'full', offset: 0 }, check),
         calculation(label + '-last', facts, { response_detail: 'full', offset }, { ...check, last: true }));
     }
+  }
+  for (const label of ['bas_with_test_holiday', 'reviewed_inside_record', 'abn_check_digit_valid',
+    'acn_check_digit_valid', 'industries_first_page', 'benchmark_comparison', 'freshness_page']) {
+    const call = catalogue.find(item => item.name === label);
+    if (!call) throw new Error('Missing reference case ' + label);
+    plan.push({ label, method: 'tools/call', params: { name: call.tool, arguments: call.arguments },
+      reference: call.result });
   }
   return plan;
 }
