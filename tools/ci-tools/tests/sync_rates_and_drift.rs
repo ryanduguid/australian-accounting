@@ -11,11 +11,11 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-use chrono::NaiveDate;
 use ci_tools::indexation_drift::{
     ABS_SERIES, DriftContext, HttpFetcher, abs_period_end, parse_latest_abs_csv, run as run_drift,
 };
 use ci_tools::sync_rates::{check_sync, run as run_sync, write_sync};
+use jiff::civil::Date;
 use tempfile::TempDir;
 
 struct StubFetcher(BTreeMap<String, Result<String, String>>);
@@ -200,14 +200,14 @@ fn sync_rates_reports_usage_and_io_errors() {
 #[test]
 fn abs_period_end_and_csv_parser_cover_formats_and_errors() {
     for (period, expected) in [
-        ("2026-10", NaiveDate::from_ymd_opt(2026, 10, 31)),
-        ("2026-12", NaiveDate::from_ymd_opt(2026, 12, 31)),
-        ("2026-Q1", NaiveDate::from_ymd_opt(2026, 3, 31)),
-        ("2026-Q2", NaiveDate::from_ymd_opt(2026, 6, 30)),
-        ("2026-Q3", NaiveDate::from_ymd_opt(2026, 9, 30)),
-        ("2026-Q4", NaiveDate::from_ymd_opt(2026, 12, 31)),
-        ("2026-S1", NaiveDate::from_ymd_opt(2026, 5, 31)),
-        ("2026-S2", NaiveDate::from_ymd_opt(2026, 11, 30)),
+        ("2026-10", Date::new(2026, 10, 31).ok()),
+        ("2026-12", Date::new(2026, 12, 31).ok()),
+        ("2026-Q1", Date::new(2026, 3, 31).ok()),
+        ("2026-Q2", Date::new(2026, 6, 30).ok()),
+        ("2026-Q3", Date::new(2026, 9, 30).ok()),
+        ("2026-Q4", Date::new(2026, 12, 31).ok()),
+        ("2026-S1", Date::new(2026, 5, 31).ok()),
+        ("2026-S2", Date::new(2026, 11, 30).ok()),
         ("2026-Q5", None),
         ("2026-S3", None),
         ("2026-13", None),
@@ -232,7 +232,7 @@ fn abs_period_end_and_csv_parser_cover_formats_and_errors() {
 fn indexation_drift_compares_abs_baselines_and_expiry_horizons() {
     let dir = TempDir::new().expect("tempdir");
     seed_fixture(dir.path());
-    let today = NaiveDate::from_ymd_opt(2026, 12, 18).expect("date");
+    let today = Date::new(2026, 12, 18).expect("date");
     let mut map: BTreeMap<String, Result<String, String>> = ABS_SERIES
         .iter()
         .map(|&(_, url, baseline)| {
@@ -260,7 +260,7 @@ fn indexation_drift_compares_abs_baselines_and_expiry_horizons() {
         Ok("TIME_PERIOD,OBS_VALUE\nBAD-PER,164.0\n".into()),
     );
     let ctx2 = DriftContext {
-        default_today: NaiveDate::from_ymd_opt(2027, 3, 15).expect("near expiry"),
+        default_today: Date::new(2027, 3, 15).expect("near expiry"),
         fetcher: &StubFetcher(map),
     };
     err.clear();
@@ -275,7 +275,7 @@ fn indexation_drift_compares_abs_baselines_and_expiry_horizons() {
 fn indexation_drift_reports_fetch_and_cli_errors() {
     let dir = TempDir::new().expect("tempdir");
     seed_fixture(dir.path());
-    let today = NaiveDate::from_ymd_opt(2026, 12, 18).expect("date");
+    let today = Date::new(2026, 12, 18).expect("date");
     let empty_fetcher = StubFetcher(BTreeMap::new());
     let ctx = DriftContext {
         default_today: today,
@@ -320,7 +320,7 @@ fn indexation_drift_rejects_empty_dir_and_malformed_records() {
     ];
     let fetcher = StubFetcher(BTreeMap::new());
     let ctx = DriftContext {
-        default_today: NaiveDate::from_ymd_opt(2026, 12, 18).expect("date"),
+        default_today: Date::new(2026, 12, 18).expect("date"),
         fetcher: &fetcher,
     };
     for payload in cases {

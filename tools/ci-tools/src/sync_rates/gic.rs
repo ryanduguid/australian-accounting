@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use chrono::DateTime;
+use jiff::fmt::temporal::DateTimeParser;
 use serde_json::{Map, Value};
 
 use super::rates_rs::{RATES_RS_PATH, check_rates_rs, plan_rates_rs};
@@ -188,15 +188,21 @@ fn parse_record(name: &str, bytes: &[u8]) -> Result<GicRecord, String> {
         non_empty_str(obj, "source_url").ok_or_else(|| format!("{name}: missing source_url"))?;
     let retrieved = non_empty_str(obj, "retrieved_at")
         .ok_or_else(|| format!("{name}: missing retrieved_at"))?;
-    let dt = DateTime::parse_from_rfc3339(retrieved)
+    let _: jiff::Timestamp = retrieved
+        .parse()
         .map_err(|e| format!("{name}: invalid retrieved_at {retrieved:?}: {e}"))?;
+    let seen = DateTimeParser::new()
+        .parse_pieces(retrieved)
+        .expect("validated RFC 3339 timestamp")
+        .date()
+        .to_string();
     Ok(GicRecord {
         from,
         to,
         bps,
         source: source.to_owned(),
         verify_at: verify_at.to_owned(),
-        seen: dt.format("%Y-%m-%d").to_string(),
+        seen,
     })
 }
 
