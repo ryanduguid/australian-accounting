@@ -1,12 +1,12 @@
 # Changes
 
-## Unreleased
+## 1.0.4 - 2026-12-29
 
 - A loss carry back claim requires `net_exempt_income` for the claim year and
   the unused amount for each earlier year, even when nil. Treating a missing
   amount as nil could overstate the loss or refundable offset.
 
-## 1.0.3 (unreleased)
+## 1.0.3 - 2026-12-23
 
 This is the final PyPI release. `pip install the-exchequer-tally==1.0.3` installs
 the Rust program's `the-exchequer-tally` command, from wheels that hold this
