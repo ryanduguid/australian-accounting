@@ -501,7 +501,9 @@ pub fn rate_records(row: &mut Value) {
     if row["dataset"] == "reviewed_ato_rates" && row["provenance"]["records"] == 72 {
         row["provenance"]["records"] = json!(83);
         if let Some(sources) = row.get_mut("sources").and_then(Value::as_array_mut) {
-            sources.iter_mut().for_each(update_lito_source);
+            for source in &mut *sources {
+                update_lito_source(source);
+            }
             for (index, url) in ADDED_RATE_SOURCES {
                 if !sources.iter().any(|v| v.as_str() == Some(url)) {
                     sources.insert(index.min(sources.len()), json!(url));
