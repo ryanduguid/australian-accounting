@@ -676,6 +676,15 @@ mod tests {
         assert!(!covers(&row(None, None), day(2026, 7, 9)));
     }
 
+    #[test]
+    fn a_bounded_row_covers_both_endpoints_inclusively() {
+        let bounded = row(Some(day(2026, 7, 1)), Some(day(2026, 7, 14)));
+        assert!(covers(&bounded, day(2026, 7, 1)));
+        assert!(covers(&bounded, day(2026, 7, 14)));
+        assert!(!covers(&bounded, day(2026, 6, 30)));
+        assert!(!covers(&bounded, day(2026, 7, 15)));
+    }
+
     fn payroll_row(id: &str, payday: Date, end: Option<Date>, sg: &str, row: i64) -> PayrollRow {
         PayrollRow {
             employee_id: Some(id.into()),
