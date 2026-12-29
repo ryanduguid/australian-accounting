@@ -9,6 +9,7 @@
 use crate::{BODY_LIMIT, COMMIT, Headers, ORIGINS, Reply, SERVE_UNTIL, expiry_message};
 use aus_accounting_mcp_core::contracts;
 use serde_json::{Map, Value, json};
+use std::sync::OnceLock;
 
 pub const HEALTH_PATH: &str = "/health";
 pub const OPENAPI_PATH: &str = "/openapi.json";
@@ -101,13 +102,25 @@ fn resolve_route(method: &str, path: &str) -> Result<(&'static str, HttpRoute), 
     }
 }
 
+// Only these four payloads are fixed for the life of a release. Apply the
+// normal size check once and give each request its own headers and body.
+fn static_reply(cache: &OnceLock<Reply>, build: fn() -> Value) -> Reply {
+    let cached = cache.get_or_init(|| Reply::json(200, &build()));
+    Reply::new(cached.status, cached.body.clone())
+}
+
 /// Builds the JSON reply for an admitted plain HTTP route.
 pub fn respond_http(route: &HttpRoute, body: &[u8], today: &str) -> Reply {
+    static HEALTH: OnceLock<Reply> = OnceLock::new();
+    static OPENAPI: OnceLock<Reply> = OnceLock::new();
+    static TOOLS: OnceLock<Reply> = OnceLock::new();
+    static OPENAI_TOOLS: OnceLock<Reply> = OnceLock::new();
+
     match route {
-        HttpRoute::Health => Reply::json(200, &health_payload()),
-        HttpRoute::OpenApi => Reply::json(200, &openapi_spec()),
-        HttpRoute::Tools => Reply::json(200, &tools_manifest()),
-        HttpRoute::OpenAiTools => Reply::json(200, &openai_tools_manifest()),
+        HttpRoute::Health => static_reply(&HEALTH, health_payload),
+        HttpRoute::OpenApi => static_reply(&OPENAPI, openapi_spec),
+        HttpRoute::Tools => static_reply(&TOOLS, tools_manifest),
+        HttpRoute::OpenAiTools => static_reply(&OPENAI_TOOLS, openai_tools_manifest),
         HttpRoute::ApiGet(tool) => call_api(tool, &json!({}), today),
         HttpRoute::ApiPost(tool) => {
             let arguments = if body.iter().all(u8::is_ascii_whitespace) {
@@ -252,6 +265,39 @@ mod tests {
     use super::*;
     use crate::{GIC_UNTIL, LOCAL};
     use std::collections::HashMap;
+
+    #[test]
+    fn cached_replies_match_the_release_and_keep_headers_local() {
+        let cases = [
+            (HttpRoute::Health, health_payload()),
+            (HttpRoute::OpenApi, openapi_spec()),
+            (HttpRoute::Tools, tools_manifest()),
+            (HttpRoute::OpenAiTools, openai_tools_manifest()),
+        ];
+        for (route, payload) in cases {
+            let expected = Reply::json(200, &payload);
+            assert_eq!(expected.status, 200);
+            for date in ["2026-12-29", "2027-01-01"] {
+                let mut reply = respond_http(&route, b"", date);
+                assert_eq!(reply.status, expected.status);
+                assert_eq!(reply.body, expected.body);
+                assert_eq!(reply.headers, expected.headers);
+                assert_eq!(reply.usage, None);
+                reply.headers.clear();
+                reply.body.as_mut().unwrap().clear();
+            }
+        }
+    }
+
+    #[test]
+    fn static_replies_cache_the_normal_size_refusal() {
+        let cache = OnceLock::new();
+        let first = static_reply(&cache, || Value::String("x".repeat(crate::REPLY_LIMIT)));
+        assert_eq!(first.status, 422);
+        let next = static_reply(&cache, || panic!("already built"));
+        assert_eq!(next.status, first.status);
+        assert_eq!(next.body, first.body);
+    }
 
     struct TestHeaders(HashMap<&'static str, String>);
     impl Headers for TestHeaders {
