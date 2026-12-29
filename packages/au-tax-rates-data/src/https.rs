@@ -10,7 +10,7 @@
 //! write may take 60 seconds, as Python's socket timeout allows.
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 pub(crate) const TIMEOUT: Duration = Duration::from_secs(60);
@@ -133,7 +133,13 @@ fn handshake(
 
 fn tls_config() -> Result<Arc<rustls::ClientConfig>, Failure> {
     use rustls_platform_verifier::BuilderVerifierExt;
-    tls_config_with(BuilderVerifierExt::with_platform_verifier)
+    static CONFIG: OnceLock<Arc<rustls::ClientConfig>> = OnceLock::new();
+    if let Some(cached) = CONFIG.get() {
+        return Ok(Arc::clone(cached));
+    }
+    let config = tls_config_with(BuilderVerifierExt::with_platform_verifier)?;
+    let _ = CONFIG.set(Arc::clone(&config));
+    Ok(config)
 }
 
 type WantsVerifier = rustls::ConfigBuilder<rustls::ClientConfig, rustls::WantsVerifier>;
