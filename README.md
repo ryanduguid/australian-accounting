@@ -12,12 +12,12 @@
 [![tests](https://github.com/ryanduguid/australian-accounting/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ryanduguid/australian-accounting/actions/workflows/ci.yml)
 [![Codecov](https://codecov.io/gh/ryanduguid/australian-accounting/graph/badge.svg)](https://codecov.io/gh/ryanduguid/australian-accounting)
 [![Mutation score (GST going concern)](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fryanduguid%2Faustralian-accounting%2Fmain%2F.github%2Fmutation-score%2Fbadge.json)](.github/mutation-score/report.md)
-[![CodeQL](https://github.com/ryanduguid/australian-accounting/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/ryanduguid/australian-accounting/actions/workflows/codeql.yml)
 [![SonarCloud](https://sonarcloud.io/api/project_badges/measure?project=ryanduguid_australian-accounting&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=ryanduguid_australian-accounting)
 [![Codacy code quality](https://app.codacy.com/project/badge/Grade/657574ca064f48499b4839693bafd4bf)](https://app.codacy.com/gh/ryanduguid/australian-accounting/dashboard)<br>
+[![SLSA build provenance](.github/assets/badges/slsa.svg)](https://github.com/ryanduguid/australian-accounting/attestations)
 [![OpenSSF Scorecard](https://raw.githubusercontent.com/ryanduguid/.github/badges/ryanduguid/australian-accounting.svg)](https://scorecard.dev/viewer/?uri=github.com/ryanduguid/australian-accounting)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15429/badge)](https://www.bestpractices.dev/projects/15429)
-[![SLSA provenance](.github/assets/badges/slsa.svg)](https://github.com/ryanduguid/australian-accounting/attestations)
+[![CodeQL](https://github.com/ryanduguid/australian-accounting/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/ryanduguid/australian-accounting/actions/workflows/codeql.yml)
 [![VirusTotal](.github/assets/badges/virustotal.svg)](https://github.com/ryanduguid/australian-accounting/releases)
 [![dependency status](https://deps.rs/repo/github/ryanduguid/australian-accounting/status.svg?path=apps/aus-accounting-mcp)](https://deps.rs/repo/github/ryanduguid/australian-accounting?path=apps/aus-accounting-mcp)<br>
 [![licence: AGPL-3.0-or-later](.github/assets/badges/licence.svg)](LICENSE)
@@ -27,9 +27,16 @@
 [![Aus Accounting MCP server](https://mcprush.com/badge/aus-accounting-mcp/card.svg)](https://mcprush.com/to/aus-accounting-mcp?ref=badge)
 [![Australian Accounting MCP server: quality and maintenance score on Glama](https://glama.ai/mcp/servers/ryanduguid/australian-accounting/badges/card.svg)](https://glama.ai/mcp/servers/ryanduguid/australian-accounting)
 
-[Try one contribution](#try-one-contribution) · [Next examples](#choose-the-next-example) · [MCP server](#use-aus-accounting-mcp) · [Components](#components) · [Licence](#licence)
+[Try one contribution](#try-one-contribution) · [Next examples](#choose-the-next-example) · [MCP server](#use-aus-accounting-mcp) · [Components](#components) · [Limits](#limits) · [Questions](#frequently-asked-questions) · [Licence](#licence)
 
 </div>
+
+Australian Accounting is an open source Model Context Protocol (MCP) server and set of calculation engines for Australian tax, BAS, GST, payroll and super. It is for accountants and bookkeepers, and developers building tools for them, who want an AI assistant's figures to come from tested code. Each tool returns a calculation, the facts it used and the matters it refuses to decide.
+
+- **Coverage:** Nine engines (8 in Rust, 1 in Python). Aus Accounting MCP gives an AI assistant 6 of them in 1 executable, which links their Rust crates, with 33 local tools, 181 bounded tax and super worksheets and 83 reviewed rate records.
+- **Local:** the engines and server read files you point them at, contact no service, write to no ledger and lodge nothing. [Two boundaries](#limits) sit outside that: your AI host's model provider and an optional adapter.
+- **Compared with the ATO:** its Division 7A calculator and a Payday Super worked example, with [dates and limits](#results-you-can-check).
+- **Open and verifiable:** AGPL-3.0-or-later code, with checksums and SLSA provenance for [releases](https://github.com/ryanduguid/release-policy/blob/main/docs/verify-a-release.md).
 
 ```bash
 claude mcp add --scope user aus-accounting -- uvx aus-accounting-mcp@1.0.0
@@ -37,21 +44,9 @@ claude mcp add --scope user aus-accounting -- uvx aus-accounting-mcp@1.0.0
 
 That connects Claude Code. It needs [uv](https://docs.astral.sh/uv/) and no API key. An [installer](apps/aus-accounting-mcp/README.md#install) does without uv. For Claude Desktop, download the `.mcpb` file from the [bundle releases](https://github.com/ryanduguid/australian-accounting/releases?q=aus-accounting-mcp-bundle&expanded=true) and open it with Claude Desktop. These installs run locally. For ChatGPT and Claude.ai, use the [hosted connector](tools/aus-accounting-connector/README.md#deployment-status) at https://duguid.com.au/mcp over Streamable HTTP. It offers 14 tools. In Claude, you can add it from [Claude's directory](https://claude.ai/directory/connectors/aus-accounting). Use only public or fictional data, and never send client records or identifying numbers. [Other clients](apps/aus-accounting-mcp/README.md#client-integration).
 
-Australian Accounting is a set of local tax and payroll calculation engines and an
-MCP server for Australian accountants and bookkeepers, and the developers who build
-tooling for them.
+## Results you can check
 
-Nine engines (8 in Rust, 1 in Python) apply Australian tax and payroll rules to figures
-you supply. **Aus Accounting MCP**, a local Model Context Protocol server, gives an AI
-assistant 6 of them in 1 executable, which links their Rust crates.
-
-Each tool returns a calculation, the facts it used and the matters it refuses to
-decide. The engines and the MCP server run locally: they read files you point them at, contact no
-service, write to no ledger and lodge nothing. Two boundaries sit outside that: an MCP host sends every tool argument and result to its model provider, and the optional third-party calculator adapter below makes bounded HTTP calls only when you enable it.
-
-Missing facts stay unknown: a Payday Super row with a fund-receipt date but no matched_amount or remitted_amount evidences when the fund received something, not how much, so the checker leaves it UNKNOWN rather than ON_TIME and names the amount it needs (from payday-super-checker 0.1.7; 0.1.6 and earlier read that receipt as covering the whole SG amount and say so in a caveat). Supply the amount the fund received with every receipt date.
-
-**Results you can check**, dated because sources and releases move:
+These results are dated because sources and releases move:
 
 - **Division 7A.** On 7 October 2026 the minimum yearly repayment function of the ATO's
   [Division 7A calculator and decision tool](https://www.ato.gov.au/calculators-and-tools/division-7a-calculator-and-decision-tool)
@@ -92,10 +87,7 @@ kill "$MCP_PID"
 
 </details>
 
-**Start here:** [what each component is](#components) ·
-[MCP client setup](apps/aus-accounting-mcp/README.md#client-integration) ·
-[tool reference](apps/aus-accounting-mcp/README.md#tools) ·
-[scope, limits and examples](https://duguid.com.au/tools/australian-tax-ai-agents/)
+The author's site has [scope, limits and examples](https://duguid.com.au/tools/australian-tax-ai-agents/).
 
 ## Try one contribution
 
@@ -120,7 +112,7 @@ The confirmation acknowledges the missing receipt; it does not establish payment
 | Remitted before the deadline; receipt missing | `AT_RISK` | Obtain fund receipt evidence before concluding it was on time. |
 | Fund receipt recorded on 17 August for the full $120 contribution | `ON_TIME` on supplied facts | Confirm the evidence and any applicable timing exception. |
 
-[Read the 5-minute Payday Super case](packages/payday-super-checker/docs/manager-case-study.md) · [Division 7A repayment case](packages/div7a-loan-review/docs/manager-case-study.md) · [MCP setup](apps/aus-accounting-mcp/README.md#client-integration)
+[Read the 5-minute Payday Super case](packages/payday-super-checker/docs/manager-case-study.md) · [Division 7A repayment case](packages/div7a-loan-review/docs/manager-case-study.md)
 
 The [recorded public evaluation](https://duguid.com.au/evaluate/payday-super-evidence/) uses release 0.1.3. Follow its fixed revision and commands to reproduce that historical run; the quick trial above uses release 0.2.3, which, like every release from 0.1.7, requires an evidenced amount alongside a fund-receipt date.
 
@@ -153,10 +145,8 @@ uvx aus-accounting-mcp@1.0.0
 ```
 
 This starts a **local stdio server**; it waits for an MCP client rather than opening
-a web page. It requires no API key. `uvx` downloads the server;
-the tools then use bundled data without network requests or record writes. The
-MCP host you connect it to is a separate boundary: it sends every tool argument
-and result to its model provider.
+a web page. `uvx` downloads the server; the tools then use bundled data without
+network requests or record writes.
 
 You may use de-identified client figures in the local tools. If you connect one to a
 cloud AI app, its provider receives the inputs and results, so get the client's
@@ -194,7 +184,7 @@ The tools list ATO benchmark industries, compare supplied expense buckets,
 review Payday Super timing, look up reviewed Division 7A rates, review an
 operator-supplied Division 7A loan, refuse unsupported Division 7A matters and
 generate synthetic CTR/BAS fixtures. They also assess related Payday contributions,
-build a Payday Super evidence pack, calculate 181 bounded tax and super worksheets,
+build a Payday Super evidence pack, calculate bounded tax and super worksheets,
 review GST coding, reconcile BAS figures with the ledger, list lodgment due dates,
 test ABN and ACN check digits, report data freshness and retrieve cited excerpts
 from a local Markdown library, legislation corpus or ATO rulings corpus.
@@ -265,10 +255,20 @@ The uv workspace keeps the Python MCP server, last released as 0.17.2, and the P
 `ato-benchmark-compare` 0.2.2 and `payday-super-checker` 0.2.3, the last Python releases,
 from PyPI.
 
+## Limits
+
+- **AI hosts:** an MCP host sends every tool argument and result to its model provider.
+- **Optional adapter:** the third-party calculator adapter makes bounded HTTP calls only when you enable it.
+- **Missing facts stay unknown:** a Payday Super row with a fund-receipt date but no matched_amount or remitted_amount evidences when the fund received something, not how much, so the checker leaves it UNKNOWN rather than ON_TIME and names the amount it needs (from payday-super-checker 0.1.7; 0.1.6 and earlier read that receipt as covering the whole SG amount and say so in a caveat). Supply the amount the fund received with every receipt date.
+- **Hosted connector:** it offers a subset of the local tools. The service is not a registered tax or BAS agent, does not lodge and holds no third-party certification such as ISO 27001.
+- **Rulings:** the local rulings tools search a corpus you supply. No ATO guidance or rulings corpus is bundled.
+
 ## Alternatives
 
-Australian Accounting calculates from figures you supply, and its research tools use folders
-you configure. As read on 13 November 2026, these kinds of project cover nearby ground:
+Choose Australian Accounting to calculate locally from figures you supply, with refusals where a
+fact is missing and code you can inspect. Its research tools search only folders you configure.
+Use another kind of tool if you need lodgement, practice management or a hosted library of ATO
+guidance. As read on 13 November 2026, these kinds of project cover nearby ground:
 
 - A hosted MCP connector over more than 34,500 ATO documents (guidance, legislation and public
   rulings), with point-in-time legislation queries, for Claude.ai, ChatGPT and other clients after
@@ -285,9 +285,22 @@ you configure. As read on 13 November 2026, these kinds of project cover nearby 
   also offered inside AI assistants, and a remote MCP server for Australian pay, income tax,
   super, HECS, family payments and child care subsidy.
 
-The hosted connector offers a subset of the local tools. The local rulings tools search
-a corpus you supply. No ATO guidance or rulings corpus is bundled. The service is not a
-registered tax or BAS agent, does not lodge and holds no third-party certification such as ISO 27001.
+## Frequently asked questions
+
+**Is there an MCP server for Australian tax and accounting?**
+Yes, Aus Accounting MCP is an open source one that runs on your computer. Its tools cover ATO benchmarks, BAS reconciliation, GST coding review, PAYG withholding, Payday Super, Division 7A and lodgment dates.
+
+**Which AI assistants can use it?**
+Any MCP client that starts a local stdio server can use it, including Claude Code, Claude Desktop, Codex and Antigravity. ChatGPT and Claude.ai use the hosted connector, which has 14 tools. The [client guide](apps/aus-accounting-mcp/README.md#client-integration) gives the setup.
+
+**Does it send client data anywhere?**
+The local engines and server contact no service, but your AI host sends every tool argument and result to its model provider. De-identify client figures and get the client's permission before using a cloud AI app. Never send tax file numbers.
+
+**Can it prepare or lodge a BAS or tax return?**
+No, it lodges nothing and its worksheets are not a completed BAS or return. It can reconcile BAS figures with the ledger and review GST coding, and a person reviews each result.
+
+**How do I check whether super was paid on time under Payday Super?**
+Run `payday-super-check` on a CSV of contributions, or ask an assistant connected to the MCP server. A contribution sent on time with no evidence that the fund received it is `AT_RISK`; the [example above](#try-one-contribution) shows one.
 
 <details>
 <summary>Rust engine installation, component development, boundaries and releases</summary>
