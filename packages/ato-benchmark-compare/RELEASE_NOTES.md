@@ -1,3 +1,14 @@
+# v1.0.4
+
+The console report, notes and errors now display terminal control characters
+in account names and column headings as escapes. The JSON output and mapping
+CSV are unchanged.
+
+The program rejects a dataset or `canonical-digest` input with JSON nested
+more than 490 levels deep. Previously, deep nesting could crash the program.
+
+Use the GitHub release for this update. The final PyPI version is 1.0.3.
+
 # v1.0.3
 
 This is the final PyPI release. `pip install ato-benchmark-compare==1.0.3` installs
