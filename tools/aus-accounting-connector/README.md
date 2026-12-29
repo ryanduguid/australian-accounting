@@ -221,8 +221,12 @@ Each SHA-256 digest covers both the arguments and the structured answer,
 including every row on that page. To inspect an intentional change, run
 `node tests/snapshot-stress.mjs` on the local build. Check changed answers
 against the native engine before replacing any digests. The release job
-never updates them. It repeats the heavy
-calls and checks the tool list and GST description. Allow about 5 minutes.
+never updates them.
+
+The check also compares lodgment dates, reviewed rates, ABN and ACN checks,
+both benchmark tools and a full page of data freshness with the native replies
+in [reference.json](tests/fixtures/reference.json). It checks the tool list
+and GST description and repeats the heaviest calls. Allow about 5 minutes.
 The script waits at least 1.25 seconds between requests. It matches each
 reply to a filtered Wrangler trace and writes the case name, CPU time in
 milliseconds, reply bytes, SHA-256 digest and outcome to standard error.

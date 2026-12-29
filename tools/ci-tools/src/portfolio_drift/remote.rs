@@ -28,11 +28,9 @@ pub const OZFPA_SG_URL: &str =
     "https://raw.githubusercontent.com/ryanduguid/OzFPA/main/pyfpa/au/data/super_guarantee.yaml";
 pub const OZFPA_GST_URL: &str =
     "https://raw.githubusercontent.com/ryanduguid/OzFPA/main/pyfpa/au/data/gst_bas.yaml";
-pub const OZFPA_HOLIDAYS_URL: &str =
-    "https://raw.githubusercontent.com/ryanduguid/OzFPA/main/pyfpa/au/data/public_holidays.yaml";
 pub const OZZIT_FINANCIAL_URL: &str =
     "https://raw.githubusercontent.com/ryanduguid/Ozzit/main/src/Financial.txt";
-pub const ARP_PAYROLL_URL: &str = "https://raw.githubusercontent.com/ryanduguid/accounting-review-pipeline/main/packages/monthly-close-control-plane/src/payroll.rs";
+pub const ARP_PAYROLL_URL: &str = "https://raw.githubusercontent.com/ryanduguid/MonthEndgame/main/packages/monthly-close-control-plane/src/payroll.rs";
 
 fn re(pattern: &str) -> Regex {
     Regex::new(pattern).expect("valid static regex")
@@ -377,41 +375,44 @@ fn strip_matching_quotes(s: &str) -> &str {
     }
 }
 
-fn yaml_holidays(text: &str) -> Option<BTreeSet<String>> {
+fn yaml_unresolved_days(text: &str) -> Option<BTreeSet<&str>> {
     let (mut in_block, mut days) = (false, BTreeSet::new());
+    let mut child_indent = None;
     for raw in text.lines() {
         let line = raw.split_once('#').map_or(raw, |(l, _)| l);
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
         }
-        if !line.starts_with([' ', '\t']) {
-            in_block = trimmed == "holidays:";
+        let indent = line.len() - line.trim_start().len();
+        if indent == 0 {
+            in_block = trimmed == "unresolved_business_days:";
+            child_indent = None;
         } else if in_block
+            && indent == *child_indent.get_or_insert(indent)
             && !trimmed.starts_with('-')
             && let Some((key, _)) = trimmed.split_once(':')
         {
             let day = strip_matching_quotes(key.trim());
             if date(day).is_ok() {
-                days.insert(day.to_owned());
+                days.insert(day);
             }
         }
     }
     (!days.is_empty()).then_some(days)
 }
 
-fn check_ozfpa_holidays(f: &dyn HttpFetcher, c: &CanonicalFacts, out: &mut Vec<String>) {
-    let Some(b) = fetch(f, OZFPA_HOLIDAYS_URL, "text/yaml, text/plain", out) else {
-        return;
-    };
-    let Some(days) = yaml_holidays(&b) else {
-        out.push("OzFPA public_holidays.yaml: missing holidays section or no valid dates".into());
+fn check_ozfpa_unresolved_days(text: &str, c: &CanonicalFacts, out: &mut Vec<String>) {
+    let Some(days) = yaml_unresolved_days(text) else {
+        out.push(
+            "OzFPA super_guarantee.yaml: missing unresolved_business_days or no valid dates".into(),
+        );
         return;
     };
     for day in &c.unresolved_days {
-        if days.contains(day) {
+        if !days.contains(day.as_str()) {
             out.push(format!(
-                "OzFPA public_holidays.yaml lists unresolved day {day}"
+                "OzFPA super_guarantee.yaml: unresolved day {day} missing from unresolved_business_days"
             ));
         }
     }
@@ -434,6 +435,7 @@ fn check_ozfpa(f: &dyn HttpFetcher, c: &CanonicalFacts, out: &mut Vec<String>) {
             yaml_sg_rate(&b, SG_AS_OF),
             c.get("super-guarantee-rate-2026-27"),
         );
+        check_ozfpa_unresolved_days(&b, c, out);
     }
     if let Some(b) = fetch(f, OZFPA_GST_URL, ACCEPT, out) {
         let r1 = yaml_scalar(&b, "registration_threshold");
@@ -451,7 +453,6 @@ fn check_ozfpa(f: &dyn HttpFetcher, c: &CanonicalFacts, out: &mut Vec<String>) {
             c.get("gst-registration-threshold-non-profit"),
         );
     }
-    check_ozfpa_holidays(f, c, out);
 }
 
 fn ozzit_list(text: &str, name: &str) -> Option<Vec<String>> {
@@ -515,13 +516,13 @@ fn check_arp(f: &dyn HttpFetcher, c: &CanonicalFacts, out: &mut Vec<String>) {
     let base = cap(&b, &RE_ARP_MAX).and_then(norm_decimal);
     check_eq(
         out,
-        "accounting-review-pipeline payroll.rs SG_PERCENT",
+        "MonthEndgame payroll.rs SG_PERCENT",
         sg,
         c.get("super-guarantee-rate-2026-27"),
     );
     check_eq(
         out,
-        "accounting-review-pipeline payroll.rs MAXIMUM_BASE",
+        "MonthEndgame payroll.rs MAXIMUM_BASE",
         base,
         c.get("sg-maximum-contribution-base-2026-27"),
     );

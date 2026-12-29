@@ -13,8 +13,8 @@ use chrono::NaiveDate;
 use ci_tools::indexation_drift::{DriftContext, HttpFetcher};
 use ci_tools::portfolio_drift::{
     ANNUAL_EXCEPTIONS, ARP_PAYROLL_URL, NO_RATE_TABLE_REPOS, OZFPA_GIC_URL, OZFPA_GST_URL,
-    OZFPA_HOLIDAYS_URL, OZFPA_SG_URL, OZZIT_FINANCIAL_URL, SITE_RATES_URL, SKILLS_CAPS_URL,
-    SKILLS_CAR_URL, SKILLS_PENALTIES_URL, norm_decimal, run, scale_100,
+    OZFPA_SG_URL, OZZIT_FINANCIAL_URL, SITE_RATES_URL, SKILLS_CAPS_URL, SKILLS_CAR_URL,
+    SKILLS_PENALTIES_URL, norm_decimal, run, scale_100,
 };
 use tempfile::TempDir;
 
@@ -75,9 +75,16 @@ const SKILLS_CAPS_OK: &str = r#"{"sources":[
 ]}"#;
 const SKILLS_CAR_OK: &str = r#"{"sources":[{"title":"ATO: Cents per kilometre method","fact":"91 cents per kilometre for 2026-27"}]}"#;
 const OZFPA_GIC_OK: &str = "schedule:\n  - from: 2026-10-01\n    rate: 0.1151\n  - from: 2027-01-01\n    rate: 0.1193 # Q1 2027\n";
-const OZFPA_SG_OK: &str = "schedule:\n  - from: 2025-07-01\n    rate: 0.12\n";
+const OZFPA_SG_OK: &str = r#"unresolved_business_days: # super calendar
+  2026-09-28: pending
+  2026-11-03: pending
+  '2026-12-24': pending
+  "2026-12-31": pending
+schedule:
+  - from: 2025-07-01
+    rate: 0.12
+"#;
 const OZFPA_GST_OK: &str = "reviewed_until: 2027-06-30\n  ignored: 999\nregistration_threshold: 75000\nregistration_threshold_nonprofit: 150000\n";
-const OZFPA_HOL_OK: &str = "reviewed_until: 2027-08-31\n\nholidays:\n  2026-12-25: Christmas Day\n";
 const OZZIT_OK: &str = "  CapYears, {2026; 2027},\n  CapAmounts, {30000; 32500},\n  Levy, TaxableIncome * 0.02,\n  FBT, 0.47,\n  Table, VSTACK(Given, {2026,0.0837;2027,0.0877}),\n";
 const ARP_OK: &str = "const SG_PERCENT: &str = \"0.12\";\nconst MAXIMUM_BASE: &str = \"270830\";\n";
 
@@ -124,7 +131,6 @@ fn clean_remote() -> BTreeMap<String, Result<String, String>> {
         (OZFPA_GIC_URL, OZFPA_GIC_OK),
         (OZFPA_SG_URL, OZFPA_SG_OK),
         (OZFPA_GST_URL, OZFPA_GST_OK),
-        (OZFPA_HOLIDAYS_URL, OZFPA_HOL_OK),
         (OZZIT_FINANCIAL_URL, OZZIT_OK),
         (ARP_PAYROLL_URL, ARP_OK),
     ]
@@ -180,7 +186,7 @@ fn clean_remote_fixtures_pass_and_three_drift_fixture_exits_one() {
     assert!(String::from_utf8_lossy(&out).contains("no portfolio tax-fact drift"));
 
     // Acceptance fixture: (a) missing 2027 GIC quarter, (b) changed concessional
-    // cap, (c) added 24 December holiday -> exact 3 findings and exit 1.
+    // cap, (c) 24 December missing from the super calendar.
     let mut drifted = clean_remote();
     drifted.insert(
         OZFPA_GIC_URL.to_owned(),
@@ -191,8 +197,11 @@ fn clean_remote_fixtures_pass_and_three_drift_fixture_exits_one() {
         Ok(SKILLS_CAPS_OK.replace("$32,500", "$30,000")),
     );
     drifted.insert(
-        OZFPA_HOLIDAYS_URL.to_owned(),
-        Ok(format!("{OZFPA_HOL_OK}  2026-12-24: Christmas Eve\n")),
+        OZFPA_SG_URL.to_owned(),
+        Ok(OZFPA_SG_OK.replace(
+            "'2026-12-24': pending",
+            "notes:\n    2026-12-24: nested\n  # 2026-12-24: commented",
+        ) + "holidays:\n  2026-12-24: Christmas Eve\n"),
     );
     let ctx2 = DriftContext {
         default_today: d(2026, 12, 26),
@@ -204,7 +213,7 @@ fn clean_remote_fixtures_pass_and_three_drift_fixture_exits_one() {
     assert_eq!(text.lines().count(), 3, "{text}");
     assert!(text.contains("OzFPA gic.yaml 2027-01-01"));
     assert!(text.contains("concessional cap: found 30000, expected 32500"));
-    assert!(text.contains("unresolved day 2026-12-24"));
+    assert!(text.contains("unresolved day 2026-12-24 missing from unresolved_business_days"));
 }
 
 #[test]
@@ -217,15 +226,11 @@ fn missing_and_malformed_remote_files_fail_with_exit_one() {
         fetcher: &StubFetcher(BTreeMap::new()),
     };
     assert_eq!(run(dir.path(), &[], &empty_ctx, &mut out, &mut err), 1);
-    assert_eq!(String::from_utf8_lossy(&err).lines().count(), 10);
+    assert_eq!(String::from_utf8_lossy(&err).lines().count(), 9);
 
     let mut bad = clean_remote();
     bad.insert(SKILLS_PENALTIES_URL.to_owned(), Ok("{bad".into()));
     bad.insert(SITE_RATES_URL.to_owned(), Ok("{}".into()));
-    bad.insert(
-        OZFPA_HOLIDAYS_URL.to_owned(),
-        Ok("reviewed_until: 2027-08-31\n\nholidays:\n  - 2026-12-24\n  note: x\n".into()),
-    );
     bad.insert(
         OZFPA_GST_URL.to_owned(),
         Ok("reviewed_until: 2027-06-30\n".into()),
@@ -250,18 +255,41 @@ fn missing_and_malformed_remote_files_fail_with_exit_one() {
     for needle in [
         "invalid JSON",
         "missing tables array",
-        "missing holidays section",
+        "missing unresolved_business_days",
         "OzFPA gic.yaml 2027-01-01",
         "gst_bas.yaml registration_threshold",
         "Ozzit Financial.txt",
-        "payroll.rs SG_PERCENT",
+        "MonthEndgame payroll.rs SG_PERCENT",
+        "MonthEndgame payroll.rs MAXIMUM_BASE",
     ] {
         assert!(text.contains(needle), "{needle} in {text}");
     }
 }
 
 #[test]
-fn superseding_sg_rows_and_quoted_holidays_are_detected() {
+fn malformed_unresolved_business_days_section_fails_with_exit_one() {
+    let dir = TempDir::new().expect("tempdir");
+    seed_local(dir.path());
+    let mut bad = clean_remote();
+    bad.insert(
+        OZFPA_SG_URL.to_owned(),
+        Ok("unresolved_business_days:\n  - 2026-12-24\n  note: x\n".into()),
+    );
+    let ctx = DriftContext {
+        default_today: d(2026, 12, 26),
+        fetcher: &StubFetcher(bad),
+    };
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    assert_eq!(run(dir.path(), &[], &ctx, &mut out, &mut err), 1);
+    let text = String::from_utf8_lossy(&err);
+    assert!(
+        text.contains("missing unresolved_business_days"),
+        "expected malformed unresolved_business_days error in:\n{text}"
+    );
+}
+
+#[test]
+fn superseding_sg_rows_are_detected_and_quoted_unresolved_days_match() {
     let dir = TempDir::new().expect("tempdir");
     seed_local(dir.path());
     let mut m = clean_remote();
@@ -278,10 +306,6 @@ fn superseding_sg_rows_and_quoted_holidays_are_detected() {
             "{OZFPA_SG_OK}  - from: 2026-07-01\n    rate: 0.125\n  - from: 2027-07-01\n    rate: 0.13\n"
         )),
     );
-    m.insert(
-        OZFPA_HOLIDAYS_URL.to_owned(),
-        Ok("holidays:\n  '2026-12-24': Eve\n  \"2026-12-31\": NYE\n".into()),
-    );
     let ctx = DriftContext {
         default_today: d(2026, 12, 26),
         fetcher: &StubFetcher(m),
@@ -289,11 +313,10 @@ fn superseding_sg_rows_and_quoted_holidays_are_detected() {
     let (mut out, mut err) = (Vec::new(), Vec::new());
     assert_eq!(run(dir.path(), &[], &ctx, &mut out, &mut err), 1);
     let text = String::from_utf8_lossy(&err);
+    assert_eq!(text.lines().count(), 2, "{text}");
     for needle in [
         "super-guarantee.general_sg_rate_percent: found 12.5, expected 12",
         "OzFPA super_guarantee.yaml 2026-07-01: found 12.5, expected 12",
-        "unresolved day 2026-12-24",
-        "unresolved day 2026-12-31",
     ] {
         assert!(text.contains(needle), "{needle} in {text}");
     }
