@@ -17,6 +17,46 @@ CATALOGUE_UPDATES = (
     ("which read the same; the ATO's non-commercial loss pages",
      "which read the same but for the defined term real property added by Act No. 86 of 2026 "
      "for income years starting on or after 1 October 2026; the ATO's non-commercial loss pages"),
+    ("and its $20 minimum (s 273), and Victoria's duty to the nearest whole dollar, 50 cents "
+     "down (Duties Act 2000 (Vic) s 28(1)).",
+     "and its $20 minimum (s 273), Victoria's duty to the nearest whole dollar, 50 cents down "
+     "(Duties Act 2000 (Vic) s 28(1)), and Northern Territory duty rounded down to a multiple "
+     "of 5 cents (Taxation Administration Act 2007 (NT) s 27)."),
+    ("whose pensioner has not satisfied a condition of release with a nil cashing restriction; "
+     "true adds maximum_payment, 10% of account_balance (SISR reg 6.01(2)), and leaves the "
+     "minimum unchanged",
+     "whose pensioner has not satisfied another condition of release with a nil cashing "
+     "restriction; true adds maximum_payment, 10% of account_balance (SISR reg 6.01(2)), for "
+     "age under 65 and omits it from age 65 (SISR Schedule 1 item 106), leaving the minimum "
+     "unchanged"),
+    ("AUD, average_cost only and required there: the lowest all-day fee any commercial parking "
+     "station within 1 km charged on the day a car parking benefit was first provided",
+     "AUD above nil, average_cost only and required there: the lowest all-day fee any commercial "
+     "parking station within 1 km charged on the day a car parking benefit was first provided"),
+    ("AUD, average_cost only and required there: the lowest all-day fee any commercial parking "
+     "station within 1 km charged on the day a car parking benefit was last provided",
+     "AUD above nil, average_cost only and required there: the lowest all-day fee any commercial "
+     "parking station within 1 km charged on the day a car parking benefit was last provided"),
+    ("daily_rate_amount (AUD, a benefit's value for the space",
+     "daily_rate_amount (AUD above nil, a benefit's value for the space"),
+    ("integer from 0, spaces only and required there: the employees the election covers at the "
+     "start",
+     "integer from 1, spaces only and required there: the employees the election covers at the "
+     "start"),
+    ("integer from 0, spaces only and required there: the employees the election covers at the "
+     "end",
+     "integer from 1, spaces only and required there: the employees the election covers at the "
+     "end"),
+    ("integer from 0, spaces only and required there: the spaces with an availability period at "
+     "the start of the parking period (FBTAA s 39FB(1) and (4))",
+     "integer from 1, spaces only and required there: the spaces with an availability period at "
+     "the start of the parking period (FBTAA s 39FB(1), (4) and (5))"),
+    ("integer from 0, spaces only and required there: the spaces with an availability period at "
+     "the end of the parking period (FBTAA s 39FB(1) and (4))",
+     "integer from 1, spaces only and required there: the spaces with an availability period at "
+     "the end of the parking period (FBTAA s 39FB(1), (4) and (5))"),
+    ("integer from 0 to the days in the FBT year, 12_week_register only",
+     "integer from 1 to the days in the FBT year, 12_week_register only"),
     *((f'"{tail}"]', f'"{tail}", "https://standards.aasb.gov.au/{slug}"]')
       for _, tail, slug in ADDED_AASB),
 )
