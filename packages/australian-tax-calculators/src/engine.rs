@@ -1187,6 +1187,43 @@ fn base_value(cost: &Decimal, accessories: &Decimal, reduce: bool) -> Calc<Step>
     ))
 }
 
+/// Car benefit days, capped at the days from an optional `first_use_date` to
+/// 31 March of the FBT year inclusive (FBTAA s 9(1)).
+#[cfg(feature = "full")]
+fn car_days(
+    given: &Arg,
+    first_use_date: Option<&Arg>,
+    year: &str,
+    days_in_year: i64,
+    name: &str,
+) -> Result<i64> {
+    let Some(first_use) = first_use_date else {
+        return day_count(given, days_in_year, name);
+    };
+    let day = date_arg(first_use, "first_use_date")?;
+    let ended: i64 = year.parse().expect("FBT year");
+    let end = dates::parse(&format!("{ended}-03-31")).expect("a date");
+    if day > end {
+        return refuse(
+            "fbt_car.first_use_after_year",
+            format!(
+                "first_use_date must be on or before 31 March {ended}: a car first held and used or available for use after the FBT year gave no car benefit in it (FBTAA s 9(1))."
+            ),
+        );
+    }
+    let limit = days_in_year.min(end - day + 1);
+    match given.int() {
+        Some(Some(n)) if (0..=limit).contains(&n) => Ok(n),
+        _ => refuse(
+            "input.day_count_invalid",
+            format!(
+                "{name} must be an integer from 0 to {limit} for a car first used on {}.",
+                dates::format(day)
+            ),
+        ),
+    }
+}
+
 /// FBTAA s 9: `(A x B x C) / D - E` on the operator's established base value.
 #[allow(clippy::too_many_arguments)]
 #[cfg(feature = "full")]
@@ -1199,13 +1236,20 @@ pub fn fbt_car_statutory(
     electric_car_exempt: &Arg,
     year_ended: &Arg,
     scope_confirmed: &Arg,
+    first_use_date: Option<&Arg>,
 ) -> Result<Value> {
     let kind = "fbt_car_statutory";
-    let (_, period, days_in_year) = fbt_year(scope_confirmed, year_ended, kind)?;
+    let (year, period, days_in_year) = fbt_year(scope_confirmed, year_ended, kind)?;
     let cost = money(cost_price)?;
     let accessories = money(later_accessories)?;
     let reduce = flag(one_third_reduction, "one_third_reduction")?;
-    let days = day_count(days_available, days_in_year, "days_available")?;
+    let days = car_days(
+        days_available,
+        first_use_date,
+        &year,
+        days_in_year,
+        "days_available",
+    )?;
     let contribution = money(employee_contribution)?;
     let exempt = flag(electric_car_exempt, "electric_car_exempt")?;
     let percentage = d("0.20");
@@ -1294,6 +1338,7 @@ pub fn fbt_car_operating_cost(
     electric_car_exempt: &Arg,
     year_ended: &Arg,
     scope_confirmed: &Arg,
+    first_use_date: Option<&Arg>,
 ) -> Result<Value> {
     let kind = "fbt_car_operating_cost";
     let (year, period, days_in_year) = fbt_year(scope_confirmed, year_ended, kind)?;
@@ -1318,7 +1363,7 @@ pub fn fbt_car_operating_cost(
             "effective_life_years must be a finite Decimal from 2 to 1000 years, or 0 for a leased car or an owned car with no depreciated value left.",
         );
     };
-    let days = day_count(days_held, days_in_year, "days_held")?;
+    let days = car_days(days_held, first_use_date, &year, days_in_year, "days_held")?;
     let Some(business) = finite_between(business_use, "0", "1")? else {
         return refuse(
             "input.fraction_invalid",

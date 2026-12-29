@@ -29,7 +29,15 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from test_published_server_rules import ADDED_AASB, CATALOGUE_UPDATES, MOVED, PERIOD_BOUNDS
+from test_published_server_rules import (
+    ADDED_AASB,
+    ADDED_OPTIONAL_INPUTS,
+    CATALOGUE_UPDATES,
+    LODGMENT_REQUIRED_SCOPE,
+    MOVED,
+    PERIOD_BOUNDS,
+    UPWARD_VARIATION_SCOPE,
+)
 
 APP = Path(__file__).resolve().parents[2] / "apps" / "aus-accounting-mcp"
 FIXTURES = APP / "tests" / "fixtures" / "native"
@@ -72,6 +80,8 @@ DIFFERENCES = (
      "a count only the native server gives, always 0 as the tool takes no supplier ABN"),
     (r"calculate_tax_worksheet", r"/warnings/2", r"absent", re.escape(f'"{RELIEF}"'),
      "the native server says when the July 2026 relief was not given"),
+    (r"calculate_tax_worksheet", r"/due_date_next_business_day", r"absent", r'"2026-11-02"',
+     "lodgment-required adds the next business day for a weekend 31 October due date"),
     *((r"calculate_tax_worksheet|get_data_freshness", rf"(/datasets/\d+)?/sources/{i}", r"absent",
        re.escape(f'"https://standards.aasb.gov.au/{slug}"'), "post-1-July-2026 AASB link")
       for i, _, slug in ADDED_AASB),
@@ -139,6 +149,10 @@ WORDING = (
     (r"get_data_freshness", re.escape(CATALOGUE_UPDATES[1][0]), CATALOGUE_UPDATES[1][1], "Div 35"),
     (r"calculate_tax_worksheet", re.escape(CATALOGUE_UPDATES[2][0]), CATALOGUE_UPDATES[2][1],
      "NT transfer duty s 27 rounding"),
+    (r"calculate_tax_worksheet", re.escape(UPWARD_VARIATION_SCOPE[0]), UPWARD_VARIATION_SCOPE[1],
+     "Schedule 14 study loan component"),
+    (r"calculate_tax_worksheet", re.escape(LODGMENT_REQUIRED_SCOPE[0]), LODGMENT_REQUIRED_SCOPE[1],
+     "lodgment-required per-exception relief and next business day due date"),
 )
 
 Call = tuple[str, dict[str, Any]]
@@ -422,6 +436,8 @@ class PublishedServer(unittest.TestCase):
             for period in expected[kind]["supported_periods"]:
                 period["start"] = max(period["start"], first)
                 period["end"] = min(period["end"], last)
+        for kind, fields in ADDED_OPTIONAL_INPUTS.items():
+            expected[kind].setdefault("optional_inputs", {}).update(fields)
         self.assertEqual(expected, self.catalogues[1])
         listed = [entry[1] for entry in (*DIFFERENCES, *VARIES, *WORDING)]
         self.assertEqual([entry for entry in listed if not used[entry]], [], "unused entries")

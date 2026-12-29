@@ -3353,9 +3353,20 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
                 "boolean, for a member at or above preservation age and under 60, and then required: true (the member receives another superannuation lump sum in the same income year in that band) is refused while any of the low rate cap is left, as ss 301-20(3) and 301-105(5) and (6) share the year's low rate cap across them, the element taxed in the fund first",
             ),
         ],
-        "upward_variation_withholding" | "annuity_withholding" => {
-            optional_inputs("payg_withholding")
+        "upward_variation_withholding" => {
+            let mut opts = optional_inputs("payg_withholding");
+            opts.push((
+                "study_loan",
+                "boolean, whether the payee declared a study and training support loan debt and claimed no Medicare levy reduction for a spouse or dependants and low family income; true adds Schedule 8's component (for scale 1, no tax-free threshold, and scales 2, 3, 5 and 6) for 2026-27 and 2025-26 pays made from 24 September 2025; not with scale 4 or medicare_adjustment_children; omit for false",
+            ));
+            opts.push(optional_inputs("seniors_pensioners_withholding")[1]);
+            opts
         }
+        "annuity_withholding" => optional_inputs("payg_withholding"),
+        "fbt_car_statutory" | "fbt_car_operating_cost" => vec![(
+            "first_use_date",
+            "YYYY-MM-DD date the car was first held and used or available for use by anyone; when given, must be on or before 31 March of the FBT year and caps the private-use or holding days to the days remaining in the FBT year from that date inclusive (FBTAA s 9(1))",
+        )],
         "entertainer_withholding" => vec![(
             "tax_offsets",
             "AUD, with a TFN and the tax-free threshold only, and one performance a day: the yearly total the performer claimed on their Withholding declaration",
