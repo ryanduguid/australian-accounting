@@ -30,6 +30,11 @@ pub fn format(day: i64) -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
+/// Formats an inclusive `(first, last)` day span as `(YYYY-MM-DD, YYYY-MM-DD)`.
+pub fn format_span(first: i64, last: i64) -> (String, String) {
+    (format(first), format(last))
+}
+
 /// The same day of the month `months` later (or earlier), or the month's last
 /// day when it is shorter: 31 August plus 6 months is 28 or 29 February.
 pub fn add_months(day: i64, months: i64) -> i64 {

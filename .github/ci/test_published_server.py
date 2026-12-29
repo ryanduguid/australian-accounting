@@ -29,7 +29,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from published_server_rules import ADDED_AASB, CATALOGUE_UPDATES, MOVED, PERIOD_BOUNDS
+from test_published_server_rules import ADDED_AASB, CATALOGUE_UPDATES, MOVED, PERIOD_BOUNDS
 
 APP = Path(__file__).resolve().parents[2] / "apps" / "aus-accounting-mcp"
 FIXTURES = APP / "tests" / "fixtures" / "native"

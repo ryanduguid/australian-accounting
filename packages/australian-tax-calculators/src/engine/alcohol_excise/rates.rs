@@ -36,6 +36,7 @@ pub(super) struct Rates {
     /// The days after the last period on which s 6L holds the [`DRAUGHT`]
     /// rates, and only those, at the last period's.
     draught: Option<Period>,
+    coverage: (String, String),
 }
 
 pub(super) fn rates() -> &'static Rates {
@@ -88,10 +89,12 @@ fn parse_rates(text: &str) -> Rates {
             rates: last.rates.clone(),
         }
     });
+    let coverage = dates::format_span(periods[0].from, periods[periods.len() - 1].to);
     Rates {
         read,
         periods,
         draught,
+        coverage,
     }
 }
 
@@ -131,13 +134,6 @@ pub(super) fn period_json(p: &Period) -> Value {
 /// The inclusive date range covered across all 12 alcohol subitems (excluding
 /// the post-indexation draught beer freeze, which covers only [`DRAUGHT`]).
 pub(crate) fn coverage() -> (&'static str, &'static str) {
-    static BOUNDS: OnceLock<(String, String)> = OnceLock::new();
-    let (first, last) = BOUNDS.get_or_init(|| {
-        let periods = &rates().periods;
-        (
-            dates::format(periods.first().expect("a period").from),
-            dates::format(periods.last().expect("a period").to),
-        )
-    });
-    (first.as_str(), last.as_str())
+    let (first, last) = &rates().coverage;
+    (first, last)
 }
