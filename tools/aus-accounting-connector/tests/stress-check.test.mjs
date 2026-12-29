@@ -23,7 +23,10 @@ const server = release + '; commit=' + commit + '; serve-until=2027-06-30';
 const cases = stressCases();
 const worksheets = cases.filter(c => c.params?.name === 'calculate_tax_worksheet');
 const { [MODERN]: { calls } } = createRequire(import.meta.url)('./fixtures/reference.json');
-const worker = { server: 'synthetic Worker' };
+const serverKey = 'io.modelcontextprotocol/serverInfo';
+const info = { name: 'aus-accounting-connector', title: 'Aus Accounting MCP hosted calculators',
+  version: version + '+' + commit };
+const worker = { [serverKey]: info };
 
 function resultFor(testCase) {
   if (testCase.method === 'tools/list') return { _meta: worker, tools: [{ name: 'calculate_tax_worksheet' }] };
@@ -169,6 +172,15 @@ test('the plan exercises the 6 added tools and a full page of data freshness', (
     if (name === 'get_data_freshness') assert.equal(call.arguments.response_detail, 'full');
   }
   assert.throws(() => stressCases(calls.filter(c => c.name !== 'benchmark_comparison')), /benchmark_comparison/);
+});
+
+test('the list and all reference replies cannot agree on a false server identity', async () => {
+  for (const meta of [null, { [serverKey]: { ...info, name: 'other' } },
+    { [serverKey]: { ...info, version: version + '+' + 'b'.repeat(40) } }]) {
+    await assert.rejects(simulate(f => {
+      if (Object.hasOwn(f.reply.result, '_meta')) f.reply.result._meta = meta;
+    }), /Failed stress case list/);
+  }
 });
 
 test('the signed report covers all calls, maximum terms and repeats within the rate limit', async () => {

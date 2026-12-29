@@ -131,8 +131,8 @@ function matches(test, raw, id, context) {
   const result = body?.result;
   if (body?.id !== id || body.jsonrpc !== '2.0' || body.error || !result || result.isError) return false;
   if (test.method === 'tools/list') {
-    context.meta = JSON.stringify(result._meta);
-    return result.tools?.some(t => t.name === 'calculate_tax_worksheet');
+    return JSON.stringify(result._meta) === context.meta &&
+      result.tools?.some(t => t.name === 'calculate_tax_worksheet');
   }
   if (test.reference) return resultText(raw, id) === servedBy(test.reference, nativeMeta, context.meta);
   const data = result.structuredContent;
@@ -247,11 +247,14 @@ export async function check(commit, mode, {
   const proof = verify ? verifyTag(tag ?? JSON.parse(readFileSync(0, 'utf8')), commit) : null;
   if (mode === '--verify-tag') return 'Verified ' + proof.rows.length + ' signed test Worker measurements';
   if (!proof) identity(commit, mode);
+  // The native fixture uses a placeholder for the build that serves the reply.
+  const meta = JSON.parse(nativeMeta);
+  meta['io.modelcontextprotocol/serverInfo'].version = version + '+' + commit;
   const marker = 'x-check-' + randomUUID();
   const tail = proof ? null : startTail(launch, marker);
   const startedAt = Date.now();
   const context = { marker, request, trace: tail && events(tail.stdout), commit, deployment: proof?.deployment ?? mode,
-    log, answers: new Map(Object.entries(answers)) };
+    meta: JSON.stringify(meta), log, answers: new Map(Object.entries(answers)) };
   const plan = proof?.plan ?? [...cases];
   const rows = [];
   try {
