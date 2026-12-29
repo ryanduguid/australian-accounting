@@ -70,7 +70,7 @@ DIFFERENCES = (
      "a count only the native server gives, always 0 as the tool takes no supplier ABN"),
     (r"calculate_tax_worksheet", r"/warnings/2", r"absent", re.escape(f'"{RELIEF}"'),
      "the native server says when the July 2026 relief was not given"),
-    *((r"calculate_tax_worksheet", f"/sources/{i}", r"absent",
+    *((r"calculate_tax_worksheet|get_data_freshness", rf"(/datasets/\d+)?/sources/{i}", r"absent",
        re.escape(f'"https://standards.aasb.gov.au/{slug}"'), "post-1-July-2026 AASB link")
       for i, _, slug in ADDED_AASB),
 )
@@ -199,6 +199,7 @@ WORDING = (
      "a pack with no estimated row says so instead of showing $0.00"),
     (r"calculate_tax_worksheet", r'(contribution_caps.*Obtain human review\.\\n)"$',
      rf'\1- {RELIEF}\\n"', "the same warning, in the file note"),
+    (r"get_data_freshness", re.escape(CATALOGUE_UPDATES[1][0]), CATALOGUE_UPDATES[1][1], "Div 35"),
 )
 
 Call = tuple[str, dict[str, Any]]
