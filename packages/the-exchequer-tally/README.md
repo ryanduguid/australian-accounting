@@ -1,6 +1,6 @@
 # Company tax and franking checks
 
-The Exchequer Tally 1.0.3 is a standalone Rust binary. It replaces the Python
+The Exchequer Tally 1.0.4 is a standalone Rust binary. It replaces the Python
 `the-exchequer-tally` 0.2.0 package and its `edwinnixon` import API.
 
 ## Build and check
@@ -17,9 +17,8 @@ cargo test --locked
 The toolchain is pinned in `rust-toolchain.toml`. The executable is
 `target/release/the-exchequer-tally` (`.exe` on Windows). Add that directory to
 PATH or copy the executable to a directory on PATH. No Python runtime is needed.
-`--version` prints `the-exchequer-tally 1.0.3`.
-`pip install the-exchequer-tally==1.0.3` installs this command from
-the final PyPI release. Keep the `==1.0.3`: on a platform without a wheel, a plain
+`--version` prints `the-exchequer-tally 1.0.4`.
+`pip install the-exchequer-tally==1.0.3` installs 1.0.3, the final PyPI release, without the 1.0.4 fix. Keep the `==1.0.3`: on a platform without a wheel, a plain
 `pip install the-exchequer-tally` can install an old Python version without a warning.
 Pin `the-exchequer-tally==0.2.0` for the Python package.
 

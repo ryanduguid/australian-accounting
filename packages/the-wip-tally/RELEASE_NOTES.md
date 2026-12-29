@@ -1,3 +1,12 @@
+# v1.0.3
+
+The console report, review pack and error messages now display a terminal
+control character in a contract ID as an escape. The schedule CSV keeps
+the original ID. The program rejects a mapping file nested more than 490
+levels deep. Previously, a deeply nested file could crash the program.
+
+Use the GitHub release for this update. The final PyPI version is 1.0.2.
+
 # v1.0.2
 
 This is the final PyPI release. `pip install the-wip-tally==1.0.2` installs the Rust

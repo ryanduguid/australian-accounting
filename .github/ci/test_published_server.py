@@ -69,9 +69,9 @@ DIFFERENCES = (
 INPUT = ("(Act No. 112 of 2026 Sch 6); omit for none", "(Act No. 112 of 2026 Sch 6); 0 for none")
 #: Tool, pattern, replacement and reason, applied to every string in both replies.
 VARIES = (
-    (PAYDAY, r"payday-super-checker (0\.2\.3|1\.0\.2)\b", "payday-super-checker",
+    (PAYDAY, r"payday-super-checker (0\.2\.3|1\.0\.3)\b", "payday-super-checker",
      "each server reports its own versions"),
-    (r"calculate_tax_worksheet", r"australian-tax-calculators (2\.3\.6|2\.3\.7)\b",
+    (r"calculate_tax_worksheet", r"australian-tax-calculators (2\.3\.6|2\.3\.8)\b",
      "australian-tax-calculators", "each server reports its own versions"),
     (r"build_payday_super_evidence_pack", r"\b[0-9a-f]{64}\b", "digest",
      "the digest of a report that names those versions"),
