@@ -27,8 +27,8 @@ use crate::indexation_drift::{DriftContext, ParsedArgs, family_key, parse_drift_
 use crate::sync_rates::{list_json_paths, path_err, read_file_bytes};
 
 pub use remote::{
-    ARP_PAYROLL_URL, OZFPA_GIC_URL, OZFPA_GST_URL, OZFPA_HOLIDAYS_URL, OZFPA_SG_URL,
-    OZZIT_FINANCIAL_URL, SITE_RATES_URL, SKILLS_CAPS_URL, SKILLS_CAR_URL, SKILLS_PENALTIES_URL,
+    ARP_PAYROLL_URL, OZFPA_GIC_URL, OZFPA_GST_URL, OZFPA_SG_URL, OZZIT_FINANCIAL_URL,
+    SITE_RATES_URL, SKILLS_CAPS_URL, SKILLS_CAR_URL, SKILLS_PENALTIES_URL,
 };
 
 const USAGE: &str = "usage: ci-tools portfolio-drift [--offline] [--today YYYY-MM-DD] [--help]";

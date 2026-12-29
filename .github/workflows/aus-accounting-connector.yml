@@ -17,6 +17,7 @@ on:
       - apps/aus-accounting-mcp/src/adapters/benchmarks.rs
       - apps/aus-accounting-mcp/src/adapters/lodgment.rs
       - apps/aus-accounting-mcp/src/adapters/reviewed_rates.rs
+      - apps/aus-accounting-mcp/src/adapters/worksheet_input.rs
       - apps/aus-accounting-mcp/src/business_identifiers.rs
       - apps/aus-accounting-mcp/src/rate_id.rs
       - apps/aus-accounting-mcp/src/rate_records_build.rs
@@ -78,6 +79,7 @@ jobs:
             apps/aus-accounting-mcp/src/adapters/benchmarks.rs
             apps/aus-accounting-mcp/src/adapters/lodgment.rs
             apps/aus-accounting-mcp/src/adapters/reviewed_rates.rs
+            apps/aus-accounting-mcp/src/adapters/worksheet_input.rs
             apps/aus-accounting-mcp/src/business_identifiers.rs
             apps/aus-accounting-mcp/src/rate_id.rs
             apps/aus-accounting-mcp/src/rate_records_build.rs

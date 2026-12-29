@@ -1,3 +1,18 @@
+# v2.3.8
+
+This patch corrects 2 rounding errors. At the 30% rate, a fully franked
+distribution could show a spurious debit or deficit. The calculation now
+divides each quotient once. When vendors have equal remainders, the first
+receives the odd cent of foreign resident withholding. The total is unchanged.
+
+The patch also fixes the family threshold for very large child counts and
+handles negative zero in interest and member allocations. Several worksheets
+now reject malformed inputs without crashing. `periods` and
+`worksheet-catalogue` reject unknown fields.
+
+See [the changelog](https://github.com/ryanduguid/australian-accounting/blob/australian-tax-calculators/v2.3.8/packages/australian-tax-calculators/CHANGELOG.md)
+for worked examples, validation changes and updated source links.
+
 # v2.3.7
 
 This patch, dated 25 December 2026, refuses unknown input fields on all 181
