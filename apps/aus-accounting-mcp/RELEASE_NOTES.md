@@ -1,3 +1,10 @@
+# Unreleased
+
+## Changed
+
+- Links `australian-tax-calculators` 2.3.8, `payday-super-checker` 1.0.3 and
+  `ato-benchmark-compare` 1.0.4 ahead of the next server release.
+
 # v1.0.2
 
 Use `as_at` with `search_tax_legislation` and `read_tax_legislation_section`

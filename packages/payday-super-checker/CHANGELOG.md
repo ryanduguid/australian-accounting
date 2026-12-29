@@ -1,12 +1,12 @@
 # Changes
 
-## Unreleased
+## 1.0.3 - 2026-12-29
 
 A `--mapping-file` or `--holidays-override` file with JSON nested more than 490
 levels deep is now refused as not valid JSON. Deep enough nesting used to crash the
 program.
 
-## 1.0.2 (unreleased)
+## 1.0.2 - 2026-12-23
 
 This is the final PyPI release. `pip install payday-super-checker==1.0.2` installs
 the Rust program's `payday-super-check` command, from wheels that hold this
