@@ -129,7 +129,9 @@ function matches(test, raw, id, context) {
   let body;
   try { body = JSON.parse(raw); } catch { throw new Error('Invalid JSON at ' + test.label); }
   const result = body?.result;
-  if (body?.id !== id || body.jsonrpc !== '2.0' || body.error || !result || result.isError) return false;
+  if (body?.id !== id || body.jsonrpc !== '2.0' || Object.hasOwn(body, 'error') || !result || result.isError) {
+    return false;
+  }
   if (test.method === 'tools/list') {
     return JSON.stringify(result._meta) === context.meta &&
       result.tools?.some(t => t.name === 'calculate_tax_worksheet');

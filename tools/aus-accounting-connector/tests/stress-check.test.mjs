@@ -309,6 +309,7 @@ test('a successful HTTP response cannot hide oversized replies, refusals or brok
   }), /exceeds 144 KiB at chattel_mortgage_schedule-180/);
   for (const [name, change] of [
     ['list', f => { f.reply.result.tools = []; }],
+    ['list', f => { f.reply.error = null; }],
     ['describe-gst', f => { f.reply.result.isError = true; }],
     ['bas_with_test_holiday', f => { f.reply.result.isError = true; }],
     ['abn_check_digit_valid', f => { f.reply.result.structuredContent.check_digit_valid = false; }],
