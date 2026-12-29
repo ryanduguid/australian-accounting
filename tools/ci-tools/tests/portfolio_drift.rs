@@ -9,13 +9,13 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-use chrono::NaiveDate;
 use ci_tools::indexation_drift::{DriftContext, HttpFetcher};
 use ci_tools::portfolio_drift::{
     ANNUAL_EXCEPTIONS, ARP_PAYROLL_URL, NO_RATE_TABLE_REPOS, OZFPA_GIC_URL, OZFPA_GST_URL,
     OZFPA_SG_URL, OZZIT_FINANCIAL_URL, SITE_RATES_URL, SKILLS_CAPS_URL, SKILLS_CAR_URL,
     SKILLS_PENALTIES_URL, norm_decimal, run, scale_100,
 };
+use jiff::civil::Date;
 use tempfile::TempDir;
 
 struct StubFetcher(BTreeMap<String, Result<String, String>>);
@@ -139,11 +139,11 @@ fn clean_remote() -> BTreeMap<String, Result<String, String>> {
     .collect()
 }
 
-fn d(y: i32, m: u32, day: u32) -> NaiveDate {
-    NaiveDate::from_ymd_opt(y, m, day).expect("valid date")
+fn d(y: i16, m: i8, day: i8) -> Date {
+    Date::new(y, m, day).expect("valid date")
 }
 
-fn run_offline(root: &Path, args: &[&str], today: NaiveDate) -> (u8, String, String) {
+fn run_offline(root: &Path, args: &[&str], today: Date) -> (u8, String, String) {
     let fetcher = StubFetcher(clean_remote());
     let ctx = DriftContext {
         default_today: today,

@@ -15,7 +15,7 @@ use std::io::{Read, Write};
 use std::path::Path;
 use std::time::Duration;
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use serde_json::Value;
 
 use crate::WARN_DAYS;
@@ -76,7 +76,7 @@ pub struct LiveFetcher;
 
 /// Context passed into [`run`] (`<= 5` parameters).
 pub struct DriftContext<'a> {
-    pub default_today: NaiveDate,
+    pub default_today: Date,
     pub fetcher: &'a dyn HttpFetcher,
 }
 
@@ -133,7 +133,7 @@ impl HttpFetcher for LiveFetcher {
     }
 }
 
-fn strict_iso_date(raw: &str) -> Option<NaiveDate> {
+fn strict_iso_date(raw: &str) -> Option<Date> {
     if raw.len() != 10
         || raw.as_bytes()[4] != b'-'
         || raw.as_bytes()[7] != b'-'
@@ -144,40 +144,32 @@ fn strict_iso_date(raw: &str) -> Option<NaiveDate> {
     {
         return None;
     }
-    NaiveDate::parse_from_str(raw, "%Y-%m-%d").ok()
+    raw.parse().ok()
 }
 
 /// Convert an ABS `TIME_PERIOD` (`YYYY-MM`, `YYYY-Qn`, `YYYY-Sn`) to its end date.
 #[must_use]
-pub fn abs_period_end(period: &str) -> Option<NaiveDate> {
+pub fn abs_period_end(period: &str) -> Option<Date> {
     let (y, m) = period.trim().split_once('-')?;
-    let year: i32 = y.parse().ok()?;
+    let year: i16 = y.parse().ok()?;
     if let Some(q) = m.strip_prefix('Q').and_then(|n| n.parse::<u32>().ok()) {
         return match q {
-            1 => NaiveDate::from_ymd_opt(year, 3, 31),
-            2 => NaiveDate::from_ymd_opt(year, 6, 30),
-            3 => NaiveDate::from_ymd_opt(year, 9, 30),
-            4 => NaiveDate::from_ymd_opt(year, 12, 31),
+            1 => Date::new(year, 3, 31).ok(),
+            2 => Date::new(year, 6, 30).ok(),
+            3 => Date::new(year, 9, 30).ok(),
+            4 => Date::new(year, 12, 31).ok(),
             _ => None,
         };
     }
     if let Some(s) = m.strip_prefix('S').and_then(|n| n.parse::<u32>().ok()) {
         return match s {
-            1 => NaiveDate::from_ymd_opt(year, 5, 31),
-            2 => NaiveDate::from_ymd_opt(year, 11, 30),
+            1 => Date::new(year, 5, 31).ok(),
+            2 => Date::new(year, 11, 30).ok(),
             _ => None,
         };
     }
-    let month: u32 = m.parse().ok()?;
-    if !(1..=12).contains(&month) {
-        return None;
-    }
-    let (ny, nm) = if month == 12 {
-        (year.checked_add(1)?, 1)
-    } else {
-        (year, month + 1)
-    };
-    NaiveDate::from_ymd_opt(ny, nm, 1)?.pred_opt()
+    let month: i8 = m.parse().ok()?;
+    Date::new(year, month, 1).ok().map(Date::last_of_month)
 }
 
 fn split_csv_row(line: &str) -> Vec<String> {
@@ -265,15 +257,15 @@ pub(crate) fn family_key(id: &str) -> String {
 }
 
 struct FamilyState {
-    latest_dated: Option<(String, NaiveDate)>,
-    latest_open_from: Option<NaiveDate>,
+    latest_dated: Option<(String, Date)>,
+    latest_open_from: Option<Date>,
 }
 
 fn record_family_dates(
     path: &Path,
     val: &Value,
     families: &mut BTreeMap<String, FamilyState>,
-) -> Result<NaiveDate, String> {
+) -> Result<Date, String> {
     let id = val
         .get("id")
         .and_then(Value::as_str)
@@ -312,9 +304,9 @@ fn record_family_dates(
     Ok(reviewed)
 }
 
-fn inspect_rate_records(root: &Path, today: NaiveDate) -> Result<(NaiveDate, Vec<String>), String> {
+fn inspect_rate_records(root: &Path, today: Date) -> Result<(Date, Vec<String>), String> {
     let dir = root.join(RATE_DATA_DIR);
-    let mut latest_review: Option<NaiveDate> = None;
+    let mut latest_review: Option<Date> = None;
     let mut families: BTreeMap<String, FamilyState> = BTreeMap::new();
     for path in list_json_paths(&dir)? {
         let bytes = read_file_bytes(&path)?;
@@ -335,7 +327,12 @@ fn inspect_rate_records(root: &Path, today: NaiveDate) -> Result<(NaiveDate, Vec
         if state.latest_open_from.is_some_and(|open| open > end) {
             continue;
         }
-        let days_left = (end - today).num_days();
+        let days_left = i64::from(
+            today
+                .until(end)
+                .expect("civil date span fits in days")
+                .get_days(),
+        );
         if days_left < WARN_DAYS {
             warnings.push(format!(
                 "rate record family {family} ({id}) ends on {end} ({days_left} days left)"
@@ -347,12 +344,12 @@ fn inspect_rate_records(root: &Path, today: NaiveDate) -> Result<(NaiveDate, Vec
 
 pub(crate) enum ParsedArgs {
     Help,
-    Run { offline: bool, today: NaiveDate },
+    Run { offline: bool, today: Date },
 }
 
 pub(crate) fn parse_drift_args(
     args: &[String],
-    default_today: NaiveDate,
+    default_today: Date,
     usage: &str,
 ) -> Result<ParsedArgs, String> {
     let mut offline = false;

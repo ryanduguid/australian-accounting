@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use serde_json::Value;
 
 use super::xlsx::{
@@ -87,10 +87,7 @@ fn cached_values_were_calculated_by_desktop_excel() {
     assert_eq!(opt_str(sources.at("B2")), Some(WORKBOOK_ENGINE_VERSION));
     assert!(str_or_empty(sources.at("B3")).starts_with("Excel "));
     let summary = book.sheet("Summary");
-    assert_eq!(
-        as_date(summary.at("B2")),
-        NaiveDate::from_ymd_opt(2026, 8, 10)
-    );
+    assert_eq!(as_date(summary.at("B2")), Date::new(2026, 8, 10).ok());
     assert_eq!(opt_str(summary.at("B4")), Some("N"));
     let checks = book.sheet("Review Checks");
     assert_eq!(opt_str(checks.at("B16")), Some("BLOCKED"));
@@ -145,7 +142,7 @@ fn sample_matches_the_engine_line_by_line() {
         );
         let due = json_field(result, "final_due")
             .as_str()
-            .map(|s| NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap());
+            .map(|s| s.parse::<Date>().unwrap());
         assert_eq!(as_date(row["Final_due"]), due, "row {row_num}");
         assert_eq!(
             str_or_empty(row["Unassessable_between"]),
@@ -230,7 +227,7 @@ fn holiday_and_gic_tables_match_the_shipped_data() {
         &std::fs::read_to_string(root().join("data/business_days.json")).unwrap(),
     )
     .unwrap();
-    let mut want: Vec<NaiveDate> = json_field(&calendar, "non_business_days")
+    let mut want: Vec<Date> = json_field(&calendar, "non_business_days")
         .as_array()
         .unwrap()
         .iter()
@@ -238,15 +235,13 @@ fn holiday_and_gic_tables_match_the_shipped_data() {
             !json_field(h, "provisional").as_bool().unwrap()
                 && json_field(h, "date").as_str().unwrap() >= "2026-01-01"
         })
-        .map(|h| {
-            NaiveDate::parse_from_str(json_field(h, "date").as_str().unwrap(), "%Y-%m-%d").unwrap()
-        })
+        .map(|h| json_field(h, "date").as_str().unwrap().parse().unwrap())
         .collect();
     want.sort();
 
     let ws = book.sheet("Holidays");
     let last_row = ws.table("tblHolidays").last_row();
-    let mut got: Vec<NaiveDate> = (2..=last_row)
+    let mut got: Vec<Date> = (2..=last_row)
         .map(|row| as_date(ws.cell(row, 1)).unwrap())
         .collect();
     got.sort();
@@ -255,27 +250,25 @@ fn holiday_and_gic_tables_match_the_shipped_data() {
     assert_eq!(
         as_date(book.sheet("Summary").at("B6")),
         Some(
-            NaiveDate::parse_from_str(
-                json_field(&calendar, "verified_until").as_str().unwrap(),
-                "%Y-%m-%d"
-            )
-            .unwrap()
+            json_field(&calendar, "verified_until")
+                .as_str()
+                .unwrap()
+                .parse()
+                .unwrap()
         )
     );
 
     let gic: Value =
         serde_json::from_str(&std::fs::read_to_string(root().join("data/gic_rates.json")).unwrap())
             .unwrap();
-    let known: Vec<(NaiveDate, NaiveDate, Decimal)> = json_field(&gic, "quarters")
+    let known: Vec<(Date, Date, Decimal)> = json_field(&gic, "quarters")
         .as_array()
         .unwrap()
         .iter()
         .map(|q| {
             (
-                NaiveDate::parse_from_str(json_field(q, "from").as_str().unwrap(), "%Y-%m-%d")
-                    .unwrap(),
-                NaiveDate::parse_from_str(json_field(q, "to").as_str().unwrap(), "%Y-%m-%d")
-                    .unwrap(),
+                json_field(q, "from").as_str().unwrap().parse().unwrap(),
+                json_field(q, "to").as_str().unwrap().parse().unwrap(),
                 Decimal::parse(json_field(q, "annual_pct").as_str().unwrap()),
             )
         })
