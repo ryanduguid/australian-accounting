@@ -2,3 +2,4 @@
 # the path from the repository root, a space, then the reason.
 # ci-tools orphan-tests fails on an entry without a reason. It also fails on
 # an entry naming no test file or crate, or one that a workflow step now runs.
+.github/ci/test_published_server_rules.py Shared expectation tables imported by .github/ci/test_published_server.py
