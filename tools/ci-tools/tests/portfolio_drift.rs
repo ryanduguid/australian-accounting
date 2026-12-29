@@ -267,6 +267,28 @@ fn missing_and_malformed_remote_files_fail_with_exit_one() {
 }
 
 #[test]
+fn malformed_unresolved_business_days_section_fails_with_exit_one() {
+    let dir = TempDir::new().expect("tempdir");
+    seed_local(dir.path());
+    let mut bad = clean_remote();
+    bad.insert(
+        OZFPA_SG_URL.to_owned(),
+        Ok("unresolved_business_days:\n  - 2026-12-24\n  note: x\n".into()),
+    );
+    let ctx = DriftContext {
+        default_today: d(2026, 12, 26),
+        fetcher: &StubFetcher(bad),
+    };
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    assert_eq!(run(dir.path(), &[], &ctx, &mut out, &mut err), 1);
+    let text = String::from_utf8_lossy(&err);
+    assert!(
+        text.contains("missing unresolved_business_days"),
+        "expected malformed unresolved_business_days error in:\n{text}"
+    );
+}
+
+#[test]
 fn superseding_sg_rows_are_detected_and_quoted_unresolved_days_match() {
     let dir = TempDir::new().expect("tempdir");
     seed_local(dir.path());
