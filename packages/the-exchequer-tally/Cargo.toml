@@ -21,6 +21,7 @@ libc = "0.2"
 [profile.release]
 lto = true
 codegen-units = 1
+strip = "symbols"
 
 # The assets release-the-exchequer-tally.yml publishes through release-policy's
 # release-binary.yml: the executable sits at each archive's top level, for
