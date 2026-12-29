@@ -338,23 +338,17 @@ fn scanstring(s: &[char], end: usize) -> Result<(String, usize), DecodeError> {
         }
         next += 1;
         end = next + 4;
-        if end >= len {
-            return Err(decode_error("Invalid \\uXXXX escape", s, next - 1));
-        }
-        let hex = |from: usize, end: usize| -> Result<u32, DecodeError> {
+        let hex = |from: usize| -> Result<u32, DecodeError> {
+            let invalid = || decode_error("Invalid \\uXXXX escape", s, from - 1);
             let mut value = 0;
-            for &digit in &s[from..from + 4] {
-                value = value << 4
-                    | digit
-                        .to_digit(16)
-                        .ok_or_else(|| decode_error("Invalid \\uXXXX escape", s, end - 5))?;
+            for digit in s.get(from..from + 4).ok_or_else(invalid)? {
+                value = value << 4 | digit.to_digit(16).ok_or_else(invalid)?;
             }
             Ok(value)
         };
-        let mut code = hex(next, end)?;
-        if (0xd800..=0xdbff).contains(&code) && end + 6 < len && s[end] == '\\' && s[end + 1] == 'u'
-        {
-            let low = hex(end + 2, end + 6)?;
+        let mut code = hex(next)?;
+        if (0xd800..=0xdbff).contains(&code) && s[end..].starts_with(&['\\', 'u']) {
+            let low = hex(end + 2)?;
             if (0xdc00..=0xdfff).contains(&low) {
                 code = 0x10000 + (((code - 0xd800) << 10) | (low - 0xdc00));
                 end += 6;
@@ -550,6 +544,28 @@ mod tests {
                 err(json),
                 "Unpaired surrogate in \\uXXXX escape: line 1 column 2 (char 1)",
                 "{json}"
+            );
+        }
+    }
+
+    #[test]
+    fn positions_count_characters_including_non_ascii_text() {
+        assert_eq!(
+            err("[\"🚀é\", \n \"水\" 2]"),
+            "Expecting ',' delimiter: line 2 column 6 (char 13)"
+        );
+        assert_eq!(
+            err(r#""\u+fff""#),
+            "Invalid \\uXXXX escape: line 1 column 3 (char 2)"
+        );
+        assert_eq!(
+            err(r#""\ud800\u水水""#),
+            "Invalid \\uXXXX escape: line 1 column 9 (char 8)"
+        );
+        for text in [r#""\uABCD"#, r#""\ud83d\ude80"#] {
+            assert_eq!(
+                err(text),
+                "Unterminated string starting at: line 1 column 1 (char 0)"
             );
         }
     }
