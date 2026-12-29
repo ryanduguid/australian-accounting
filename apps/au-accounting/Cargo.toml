@@ -23,6 +23,7 @@ the-wip-tally = { path = "../../packages/the-wip-tally" }
 [profile.release]
 lto = true
 codegen-units = 1
+strip = "symbols"
 
 # Asset names the release workflow will publish once release-policy has a Rust
 # binary family; see README.md.
