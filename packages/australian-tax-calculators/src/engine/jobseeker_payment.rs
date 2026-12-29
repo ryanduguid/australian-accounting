@@ -78,6 +78,10 @@ const RATES: [(&str, [&str; 3]); 2] = [
     ("2026-09-20", ["824.90", "883.30", "755.10"]),
 ];
 const UNTIL: &str = "2027-03-19";
+
+pub(crate) fn coverage() -> (&'static str, &'static str) {
+    (RATES[0].0, UNTIL)
+}
 /// The energy supplement per year by column (SS Guide 5.1.10.20), not indexed.
 const ENERGY: [&str; 3] = ["228.80", "247.00", "205.40"];
 /// Pharmaceutical allowance per fortnight, single then partnered, each from

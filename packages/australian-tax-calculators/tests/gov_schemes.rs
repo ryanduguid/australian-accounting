@@ -613,6 +613,49 @@ fn age_pension_refuses_what_it_cannot_work() {
     assert_eq!(refused(json!({"homeowner": "yes"})), "input.flag_invalid");
 }
 
+#[test]
+fn centrelink_advertised_periods_match_engine_coverage() {
+    let catalogue = australian_tax_calculators::engine::worksheet_catalogue();
+    let pension = json!([
+        {"id": "2025-26", "start": "2025-09-20", "end": "2026-06-30"},
+        {"id": "2026-27", "start": "2026-07-01", "end": "2027-03-19"},
+    ]);
+    let fy27 = json!([{"id": "2026-27", "start": "2026-07-01", "end": "2027-03-19"}]);
+    let expected_periods = [
+        ("age_pension", &pension),
+        ("carer_payment", &pension),
+        ("disability_support_pension", &pension),
+        ("rent_assistance", &fy27),
+        ("jobseeker_payment", &fy27),
+    ];
+    let project = |arr: &Value| -> Vec<Value> {
+        arr.as_array()
+            .unwrap()
+            .iter()
+            .map(|p| json!({"id": p["id"], "start": p["start"], "end": p["end"]}))
+            .collect()
+    };
+    for (kind, expected) in expected_periods {
+        assert_eq!(
+            &Value::Array(project(&catalogue[kind]["supported_periods"])),
+            expected,
+            "{kind}"
+        );
+        let periods = australian_tax_calculators::engine::periods(kind);
+        assert_eq!(
+            &Value::Array(project(&periods)),
+            expected,
+            "{kind} periods()"
+        );
+    }
+    for kind in ["fuel_tax_credits", "alcohol_excise"] {
+        let periods = project(&catalogue[kind]["supported_periods"]);
+        let fy27 = periods.iter().find(|p| p["id"] == "2026-27").unwrap();
+        assert_eq!(fy27["start"], "2026-07-01", "{kind}");
+        assert_eq!(fy27["end"], "2027-01-31", "{kind}");
+    }
+}
+
 // ---- FTB Part A ------------------------------------------------------------
 
 fn ftb(young: i64, older: i64, income: &str) -> Value {

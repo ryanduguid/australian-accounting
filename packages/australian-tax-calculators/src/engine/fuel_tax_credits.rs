@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 mod input;
 mod rates;
 use input::{Basic, Line, Work, parse_line};
+pub(crate) use rates::coverage;
 use rates::{Period, period_json, period_on, rates};
 
 use super::{Arg, Result, date_arg, flag, rate, refuse, result, scope};

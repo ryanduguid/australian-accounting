@@ -127,3 +127,17 @@ pub(super) fn rate_of<'p>(period: &'p Period, subitem: &str) -> &'p Decimal {
 pub(super) fn period_json(p: &Period) -> Value {
     json!({"from": dates::format(p.from), "to": dates::format(p.to), "notice": p.notice})
 }
+
+/// The inclusive date range covered across all 12 alcohol subitems (excluding
+/// the post-indexation draught beer freeze, which covers only [`DRAUGHT`]).
+pub(crate) fn coverage() -> (&'static str, &'static str) {
+    static BOUNDS: OnceLock<(String, String)> = OnceLock::new();
+    let (first, last) = BOUNDS.get_or_init(|| {
+        let periods = &rates().periods;
+        (
+            dates::format(periods.first().expect("a period").from),
+            dates::format(periods.last().expect("a period").to),
+        )
+    });
+    (first.as_str(), last.as_str())
+}
