@@ -140,6 +140,12 @@ MOVED = {
 WORDING = (
     *(("calculate_tax_worksheet|get_data_freshness", re.escape(f'"{old}"'), f'"{new}"',
        "the source page moved") for old, new in MOVED.items()),
+    (r"get_data_freshness|get_reviewed_rate",
+     re.escape('"https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-rec'
+               'ords/tax-offsets/low-income-tax-offset"'),
+     '"https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/'
+     'tax-offsets/tax-offsets-a-m/low-income-tax-offset"',
+     "the ATO low income tax offset page moved"),
     (r".*", r"(aus_accounting_mcp/payday_|paydaysuper/data/|div7aloan/data/)(?=\w+\.(json|csv))",
      "data/", "the path of a rate table inside each program"),
     (PAYDAY, r"If it is a new starter or a fund switch,",
