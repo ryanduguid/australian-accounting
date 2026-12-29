@@ -33,7 +33,7 @@
 
 Australian Accounting is an open source Model Context Protocol (MCP) server and set of calculation engines for Australian tax, BAS, GST, payroll and super. It is for accountants and bookkeepers, and developers building tools for them, who want an AI assistant's figures to come from tested code. Each tool returns a calculation, the facts it used and the matters it refuses to decide.
 
-- **Coverage:** Aus Accounting MCP has 33 local tools, 181 bounded tax and super worksheets and 83 reviewed rate records. It links 6 of the 9 engines (8 in Rust, 1 in Python).
+- **Coverage:** Nine engines (8 in Rust, 1 in Python). Aus Accounting MCP gives an AI assistant 6 of them in 1 executable, which links their Rust crates, with 33 local tools, 181 bounded tax and super worksheets and 83 reviewed rate records.
 - **Local:** the engines and server read files you point them at, contact no service, write to no ledger and lodge nothing. [Two boundaries](#limits) sit outside that: your AI host's model provider and an optional adapter.
 - **Compared with the ATO:** its Division 7A calculator and a Payday Super worked example, with [dates and limits](#results-you-can-check).
 - **Open and verifiable:** AGPL-3.0-or-later code, with checksums and SLSA provenance for [releases](https://github.com/ryanduguid/release-policy/blob/main/docs/verify-a-release.md).
