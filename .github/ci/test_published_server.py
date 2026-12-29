@@ -49,6 +49,12 @@ RELIEF = ("An excess of concessional contributions, or the carried-forward cap u
           "disregards certain employer contributions for the June 2026 quarter, not salary "
           "sacrificed, up to the excess over the basic concessional contributions cap. Give the "
           "amount that meets its conditions, or 0 if there is none.")
+#: Post-1-July-2026 AASB links appended to worksheet sources: (index, tail_url, new_slug).
+ADDED_AASB = (
+    (3, "https://www.legislation.gov.au/F2023C00187/latest/text", "aasb-15-dec-2022-0"),
+    (2, "https://standards.aasb.gov.au/aasb-136-dec-2022", "aasb-136-jan-2026-0"),
+    (5, "https://standards.aasb.gov.au/aasb-101-dec-2022", "aasb-119-dec-2022-0"),
+)
 #: Tool, place in the reply, the published value, the native one and why they may differ.
 #: Values are JSON text, or absent. Nothing else may differ, VARIES and WORDING aside.
 DIFFERENCES = (
@@ -64,9 +70,19 @@ DIFFERENCES = (
      "a count only the native server gives, always 0 as the tool takes no supplier ABN"),
     (r"calculate_tax_worksheet", r"/warnings/2", r"absent", re.escape(f'"{RELIEF}"'),
      "the native server says when the July 2026 relief was not given"),
+    *((r"calculate_tax_worksheet|get_data_freshness", rf"(/datasets/\d+)?/sources/{i}", r"absent",
+       re.escape(f'"https://standards.aasb.gov.au/{slug}"'), "post-1-July-2026 AASB link")
+      for i, _, slug in ADDED_AASB),
 )
-#: The published and native words for the July 2026 input, whose absence the native server reports.
-INPUT = ("(Act No. 112 of 2026 Sch 6); omit for none", "(Act No. 112 of 2026 Sch 6); 0 for none")
+#: Exact one-occurrence updates applied to the published catalogue after MOVED.
+CATALOGUE_UPDATES = (
+    ("(Act No. 112 of 2026 Sch 6); omit for none", "(Act No. 112 of 2026 Sch 6); 0 for none"),
+    ("which read the same; the ATO's non-commercial loss pages",
+     "which read the same but for the defined term real property added by Act No. 86 of 2026 "
+     "for income years starting on or after 1 October 2026; the ATO's non-commercial loss pages"),
+    *((f'"{tail}"]', f'"{tail}", "https://standards.aasb.gov.au/{slug}"]')
+      for _, tail, slug in ADDED_AASB),
+)
 #: Tool, pattern, replacement and reason, applied to every string in both replies.
 VARIES = (
     (PAYDAY, r"payday-super-checker (0\.2\.3|1\.0\.3)\b", "payday-super-checker",
@@ -183,6 +199,7 @@ WORDING = (
      "a pack with no estimated row says so instead of showing $0.00"),
     (r"calculate_tax_worksheet", r'(contribution_caps.*Obtain human review\.\\n)"$',
      rf'\1- {RELIEF}\\n"', "the same warning, in the file note"),
+    (r"get_data_freshness", re.escape(CATALOGUE_UPDATES[1][0]), CATALOGUE_UPDATES[1][1], "Div 35"),
 )
 
 Call = tuple[str, dict[str, Any]]
@@ -456,10 +473,11 @@ class PublishedServer(unittest.TestCase):
         if found:
             self.fail(f"{len(found)} differences:\n" + "\n".join(found[:40]))
         published = json.dumps(self.catalogues[0])
-        self.assertEqual(published.count(INPUT[0]), 1)
-        published = published.replace(*INPUT)
         for old, new in MOVED.items():
             published = published.replace(json.dumps(old), json.dumps(new))
+        for old, new in CATALOGUE_UPDATES:
+            self.assertEqual(published.count(old), 1, old)
+            published = published.replace(old, new)
         self.assertEqual(json.loads(published), self.catalogues[1])
         listed = [entry[1] for entry in (*DIFFERENCES, *VARIES, *WORDING)]
         self.assertEqual([entry for entry in listed if not used[entry]], [], "unused entries")

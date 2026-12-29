@@ -1432,7 +1432,8 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // (trading stock from 2021-22; prepayments from 1 July 2020).
         "trading_stock" | "prepayments" => YEARS_2020_TO_2027.to_vec(),
         // Division 35 reads the same in compilations 210 (1 July 2020), 223
-        // (1 July 2021) and 268 (1 October 2026).
+        // (1 July 2021) and 268 (1 October 2026), but for the defined term
+        // real property, for income years starting on or after 1 October 2026.
         "non_commercial_losses" => YEARS_2020_TO_2027.to_vec(),
         // Part 2-42 reads the same in compilations 210 (1 July 2020), 223
         // (1 July 2021) and 268 (1 October 2026).
@@ -2141,7 +2142,7 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
         ),
         "non_commercial_losses" => (
             "2026-11-22",
-            "ITAA 1997 Division 35 (ss 35-10 to 35-55), compilation 268 (1 October 2026), against compilations 210 (1 July 2020) and 223 (1 July 2021), which read the same; the ATO's non-commercial loss pages 'Four tests', 'The income requirement', 'Excepted business activities' and 'How to defer your losses' (each last updated 7 April 2025)",
+            "ITAA 1997 Division 35 (ss 35-10 to 35-55), compilation 268 (1 October 2026), against compilations 210 (1 July 2020) and 223 (1 July 2021), which read the same but for the defined term real property added by Act No. 86 of 2026 for income years starting on or after 1 October 2026; the ATO's non-commercial loss pages 'Four tests', 'The income requirement', 'Excepted business activities' and 'How to defer your losses' (each last updated 7 April 2025)",
         ),
         "minors_income" => (
             "2026-11-22",
