@@ -337,3 +337,43 @@ fn refuses_what_a_weekend_or_a_new_year_could_change() {
     let beyond = run(&late("late_review_payment", "2027-02-27", "2027-04-08")).unwrap();
     assert_eq!(beyond["amounts"]["fee"], "428.00");
 }
+
+#[test]
+fn warns_when_late_fee_due_date_falls_in_shutdown_window() {
+    let has_shutdown = |out: &Value| {
+        out["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| w.as_str().unwrap().contains("23 December 2026"))
+    };
+    let start = run(&late("late_lodgement", "2026-12-23", "2027-01-10")).unwrap();
+    assert_eq!(start["amounts"]["fee"], "102.00");
+    assert_eq!(start["tier"], "within one month");
+    assert!(has_shutdown(&start));
+
+    let end = run(&late("late_review_payment", "2027-01-04", "2027-02-10")).unwrap();
+    assert_eq!(end["amounts"]["fee"], "428.00");
+    assert_eq!(end["tier"], "more than one month");
+    assert!(has_shutdown(&end));
+    assert!(
+        end["warnings"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap()
+            .as_str()
+            .unwrap()
+            .contains("BPAY")
+    );
+
+    let before = run(&late("late_lodgement", "2026-12-22", "2027-01-10")).unwrap();
+    assert!(!has_shutdown(&before));
+    let after = run(&late("late_lodgement", "2027-01-05", "2027-01-20")).unwrap();
+    assert!(!has_shutdown(&after));
+    let on_time = run(&late("late_lodgement", "2026-12-24", "2026-12-24")).unwrap();
+    assert_eq!(on_time["amounts"]["fee"], "0.00");
+    assert!(!has_shutdown(&on_time));
+    let standard = run(&fee("review_proprietary")).unwrap();
+    assert!(!has_shutdown(&standard));
+}

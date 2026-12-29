@@ -255,10 +255,15 @@ fn refuses_payments_and_assets_not_built() {
         "indirect_australian_real_property_interest",
         "option_or_right",
     ] {
-        assert_eq!(
-            code(&with(json!({"asset": asset}))),
-            "foreign_resident_withholding.asset_unsupported"
-        );
+        let err = api::evaluate_coded(
+            "foreign-resident-withholding",
+            &with(json!({"asset": asset})),
+        )
+        .unwrap_err();
+        assert_eq!(err.code, "foreign_resident_withholding.asset_unsupported");
+        assert!(err.message.contains("From 1 October 2026"));
+        assert!(err.message.contains("ITAA 1997 s 855-20(d)"));
+        assert!(err.message.contains("clearance certificate"));
     }
     let company_title = with(json!({"asset": "company_title_interest"}));
     assert_eq!(payable(&company_title), "150000.00");

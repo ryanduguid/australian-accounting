@@ -2985,6 +2985,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
         &[
             "https://standards.aasb.gov.au/aasb-15-dec-2022",
             "https://www.legislation.gov.au/F2023C00187/latest/text",
+            "https://standards.aasb.gov.au/aasb-15-dec-2022-0",
         ],
     ),
     (
@@ -3015,7 +3016,10 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
     ),
     (
         "impairment_test",
-        &["https://standards.aasb.gov.au/aasb-136-dec-2022"],
+        &[
+            "https://standards.aasb.gov.au/aasb-136-dec-2022",
+            "https://standards.aasb.gov.au/aasb-136-jan-2026-0",
+        ],
     ),
     (
         "leave_provisions",
@@ -3024,6 +3028,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://www.legislation.gov.au/F2023L00015/latest/text",
             "https://standards.aasb.gov.au/aasb-101-dec-2022-0",
             "https://standards.aasb.gov.au/aasb-101-dec-2022",
+            "https://standards.aasb.gov.au/aasb-119-dec-2022-0",
         ],
     ),
     (

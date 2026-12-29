@@ -6246,8 +6246,10 @@ This worksheet was added on 22 November 2026. ITAA 1997 Division 35 was read
 that day in compilation 268 (1 October 2026), volume 1
 (https://www.legislation.gov.au/C2004A05138/2026-10-01/2026-10-01/text/original/epub/OEBPS/document_1/document_1.html),
 and compared with compilations 210 (from 1 July 2020) and 223 (from 1 July
-2021): ss 35-10 to 35-55 read the same in all 3 but for defined-term
-asterisks. The ATO's 'Four tests', 'The income requirement', 'Excepted
+2021): ss 35-10 to 35-55 read the same in all 3 but for the defined term real
+property (Act No. 86 of 2026 Sch 2 items 2 to 4 and 20, which applies to income
+years starting on or after 1 October 2026 and takes in licences over land and
+things fixed to land). The ATO's 'Four tests', 'The income requirement', 'Excepted
 business activities' and 'How to defer your losses' pages (each last updated
 7 April 2025) were read the same day.
 
@@ -7801,9 +7803,11 @@ and AASB 2022-9, insurance definitions and footnote Aus1), and paras 57 and
 156 (AASB 2018-2, cross-references to para 122A, from periods beginning
 1 January 2019, before every period in scope). None changes a rule applied
 here, so the AASB 119 rules read the same for every reporting period ending
-from 1 July 2020 to 30 June 2027, whatever its reporting date. AASB 18 and
-AASB 2026-2 apply to periods beginning from 1 January 2027 and 1 July 2029,
-outside the scope.
+from 1 July 2020 to 30 June 2027, whatever its reporting date. AASB 2026-2
+applies to periods beginning from 1 July 2029, outside the scope. AASB 18
+replaces AASB 101 for annual periods beginning on or after 1 January 2027
+(1 January 2028 for not-for-profit entities), or earlier if adopted early; its
+paras 101, 102, B99 and B104 carry the same test, so the split is the same.
 
 AASB 101 para 69 was amended only by AASB 2020-1, which AASB 2020-6 and
 AASB 2022-6 deferred to periods beginning on or after 1 January 2024 (para

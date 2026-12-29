@@ -6510,7 +6510,8 @@ before 1 January 2024 only an unconditional right counts (AASB 101 para 69(d)
 before AASB 2020-1): that is every period ending in 2020-21 to 2023-24 and a
 2024-25 period ending before 31 December 2024, unless AASB 2020-1 and AASB
 2022-6 were applied early (AASB 101 paras 139U and 139W). From 1 January 2024 the right must have substance and exist at the
-reporting date (paras 72A and 75A).
+reporting date (paras 72A and 75A). AASB 18 paras 101 and 102 carry the same
+test where that Standard applies; Tier 2 entities apply AASB 1060.
 `lines` in the result shows each line's value at the current rate, its
 projected value, its provision and its class.
 
