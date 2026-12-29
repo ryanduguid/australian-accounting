@@ -268,6 +268,47 @@ fn one_residency_month_keeps_the_full_low_income_offset() {
     assert_eq!(refusal(&most).code, "input.day_count_invalid");
 }
 
+/// For m months under 12, the most days of residence is min(31m, 30m + 7),
+/// so at least days_in_year - min(31m, 30m + 7) non-resident days fall in the
+/// year (334 for 1 month in a 365-day year, 335 in a 366-day leap year).
+#[test]
+fn part_year_residency_months_sets_minimum_non_resident_days() {
+    let case = |year: &str, months: i64, days: i64| {
+        input(
+            year,
+            "30000",
+            json!({"part_year_residency_months": months,
+                "medicare-levy": {"section_9a_adjustment_applies": false, "non_resident_days": days}}),
+        )
+    };
+    for (months, bad, good) in [(1, 0, 334), (1, 333, 334), (8, 117, 118), (11, 27, 28)] {
+        assert_eq!(
+            refusal(&case("2025-26", months, bad)).code,
+            "input.day_count_invalid",
+            "m={months} bad={bad}"
+        );
+        assert!(
+            api::evaluate(COMMAND, &case("2025-26", months, good)).is_ok(),
+            "m={months} good={good}"
+        );
+    }
+    // 2023-24 is a 366-day leap year (unsupported by personal-tax-estimate,
+    // so 335 clears the day-count check and reaches period.unsupported).
+    for (months, bad, good) in [(1, 334, 335), (11, 28, 29)] {
+        assert_eq!(
+            refusal(&case("2023-24", months, bad)).code,
+            "input.day_count_invalid",
+            "m={months}"
+        );
+        assert_eq!(
+            refusal(&case("2023-24", months, good)).code,
+            "period.unsupported",
+            "m={months}"
+        );
+    }
+    assert!(api::evaluate(COMMAND, &case("2025-26", 12, 0)).is_ok());
+}
+
 /// 12 residency months (arrived 3 July 2025, or 2 periods that between them
 /// touch every month): the threshold is the full $18,200, (45,000 - 18,200) x
 /// 16% + 4,500 = 8,788; 2 non-resident days, 1,200 x 726 / 730 = 1,193.424...;

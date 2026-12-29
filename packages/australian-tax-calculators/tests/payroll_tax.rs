@@ -728,7 +728,12 @@ fn a_half_cent_after_a_recurring_share_rounds_up() {
         // The phased-in rate, 3.7125%.
         ("sa", "1152040.00", "1650000.00", "27216.95"),
         ("act", "1470600.00", "1944000.00", "9906.13"),
-        ("nt", "1535800.00", "2640000.00", "6719.13"),
+        // NT rounds the exact liability down to a multiple of 5 cents (TAA 2007 (NT) s 27):
+        // 6,719.125 -> 6,719.10; exact 437.50 keeps its 5-cent multiple;
+        // 0.0495 (taxable $0.90 x 5.5%) rounds down to 0.00, not cent-rounded 0.05.
+        ("nt", "1535800.00", "2640000.00", "6719.10"),
+        ("nt", "100000.00", "2640000.00", "437.50"),
+        ("nt", "2500000.60", "2500000.60", "0.00"),
     ] {
         let r = run(&input(place, taxable, australian));
         assert_eq!(r["amounts"]["payroll_tax"], want, "{place}");

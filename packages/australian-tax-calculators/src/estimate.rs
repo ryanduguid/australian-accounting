@@ -381,12 +381,27 @@ fn check_part_year(v: &Value) -> Result<(), Refusal> {
     let months = v["part_year_residency_months"].as_i64();
     let days = v["medicare-levy"][NON_RESIDENT_DAYS].as_i64();
     if let (Some(year), Some(months @ 1..=12), Some(days)) = (year, months, days) {
-        let most = engine::income_year_days(year) - months;
+        let days_in_year = engine::income_year_days(year);
+        let most = days_in_year - months;
         if days > most {
             return Err(Refusal::new(
                 "input.day_count_invalid",
                 format!(
                     "medicare-levy: non_resident_days must be no more than {most}: the person was resident on at least 1 day in each of the {months} part_year_residency_months (Income Tax Rates Act 1986 s 18(1))"
+                ),
+            ));
+        }
+        let max_resident = if months == 12 {
+            days_in_year
+        } else {
+            (31 * months).min(30 * months + 7)
+        };
+        let least = days_in_year - max_resident;
+        if days < least {
+            return Err(Refusal::new(
+                "input.day_count_invalid",
+                format!(
+                    "medicare-levy: non_resident_days must be at least {least}: {months} part_year_residency_months hold at most {max_resident} days of a {days_in_year}-day year (Income Tax Rates Act 1986 s 18(1)); omit non_resident_days if none qualify under ITAA 1936 s 251U(2)"
                 ),
             ));
         }

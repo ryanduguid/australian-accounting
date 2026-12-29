@@ -137,6 +137,8 @@ WORDING = (
     (r"calculate_tax_worksheet", r'(contribution_caps.*Obtain human review\.\\n)"$',
      rf'\1- {RELIEF}\\n"', "the same warning, in the file note"),
     (r"get_data_freshness", re.escape(CATALOGUE_UPDATES[1][0]), CATALOGUE_UPDATES[1][1], "Div 35"),
+    (r"calculate_tax_worksheet", re.escape(CATALOGUE_UPDATES[2][0]), CATALOGUE_UPDATES[2][1],
+     "NT transfer duty s 27 rounding"),
 )
 
 Call = tuple[str, dict[str, Any]]

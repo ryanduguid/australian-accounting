@@ -249,7 +249,7 @@ fn the_spaces_method_refuses_spaces_without_a_benefit_and_malformed_groups() {
         json!({"space_groups": [{"first_business_day_fee": fee, "daily_rate_amount": "10.00",
                                  "availability_days": days, "spaces": count}]})
     };
-    let shape = "space_groups must be a list of 1 to 1000000 objects, each with exactly first_business_day_fee and daily_rate_amount as decimal strings, availability_days as a JSON integer from 1 to the days in the FBT year and spaces as a JSON integer from 1 to 1000000.";
+    let shape = "space_groups must be a list of 1 to 1000000 objects, each with exactly first_business_day_fee as a decimal string, daily_rate_amount as a decimal string above nil, availability_days as a JSON integer from 1 to the days in the FBT year and spaces as a JSON integer from 1 to 1000000.";
     let cases = [
         (
             spaces(group("11.03", json!(182), json!(4))),
@@ -272,8 +272,21 @@ fn the_spaces_method_refuses_spaces_without_a_benefit_and_malformed_groups() {
             shape,
         ),
         (
+            spaces(json!({"space_groups": [{"first_business_day_fee": "12.00",
+                "daily_rate_amount": "0.00", "availability_days": 182, "spaces": 4}]})),
+            shape,
+        ),
+        (
             spaces(json!({"employees_at_start": -1})),
-            "employees_at_start, employees_at_end, eligible_spaces_at_start and eligible_spaces_at_end must each be a JSON integer from 0 to 1000000 (FBTAA s 39FB(3) and (4)).",
+            "employees_at_start, employees_at_end, eligible_spaces_at_start and eligible_spaces_at_end must each be a JSON integer from 1 to 1000000 (FBTAA s 39FB(3) to (5)).",
+        ),
+        (
+            spaces(json!({"employees_at_start": 0})),
+            "employees_at_start, employees_at_end, eligible_spaces_at_start and eligible_spaces_at_end must each be a JSON integer from 1 to 1000000 (FBTAA s 39FB(3) to (5)).",
+        ),
+        (
+            spaces(json!({"eligible_spaces_at_start": 0, "eligible_spaces_at_end": 0})),
+            "employees_at_start, employees_at_end, eligible_spaces_at_start and eligible_spaces_at_end must each be a JSON integer from 1 to 1000000 (FBTAA s 39FB(3) to (5)).",
         ),
         (
             spaces(json!({"benefits": 4})),
@@ -297,6 +310,16 @@ fn the_spaces_method_refuses_spaces_without_a_benefit_and_malformed_groups() {
         .unwrap_err()
         .code;
     assert_eq!(code, "fbt_car_parking.spaces_without_benefit");
+    // 5 spaces at $12.36 for 365 days with 2 employees: 0 eligible spaces is
+    // refused (s 39FB(5)), while 5 eligible spaces gives $5,620.76.
+    let five = json!({
+        "space_groups": [{"first_business_day_fee": "12.36", "daily_rate_amount": "12.36",
+                          "availability_days": 365, "spaces": 5}],
+        "employees_at_start": 2, "employees_at_end": 2,
+        "eligible_spaces_at_start": 5, "eligible_spaces_at_end": 5,
+        "employee_contribution": "0.00",
+    });
+    assert_eq!(amounts(spaces(five))["taxable_value"], "5620.76");
 }
 
 #[test]
@@ -393,8 +416,20 @@ fn refusals_name_the_fact_to_establish() {
             "register_first_year must be the FBT year, from 2022 to 2026, the register was first valid for: a register is valid for that year and the 4 after it (FBTAA s 39GF).",
         ),
         (
+            register(json!({"availability_days": 0})),
+            "availability_days must be an integer from 1 to 365.",
+        ),
+        (
             register(json!({"availability_days": 366})),
-            "availability_days must be an integer from 0 to 365.",
+            "availability_days must be an integer from 1 to 365.",
+        ),
+        (
+            average(json!({"first_day_fee": "0.00"})),
+            "first_day_fee must be more than nil (FBTAA s 39DA(3)): a commercial parking station charges a fee for all-day parking.",
+        ),
+        (
+            average(json!({"last_day_fee": "0.00"})),
+            "last_day_fee must be more than nil (FBTAA s 39DA(3)): a commercial parking station charges a fee for all-day parking.",
         ),
         (
             station(json!({"benefits": -1})),
@@ -443,6 +478,10 @@ fn refusals_name_the_fact_to_establish() {
     assert_eq!(code(&input), "input.benefit_count_invalid");
     input["method"] = json!("actual");
     assert_eq!(code(&input), "input.fbt_method_invalid");
+    let nil_avg = json!({"method": "average_cost", "first_business_day_fee": "17.00",
+        "benefits": 1, "first_day_fee": "0.00", "last_day_fee": "20.00",
+        "employee_contribution": "0.00", "year_ended": 2026, "scope_confirmed": true});
+    assert_eq!(code(&nil_avg), "fbt_car_parking.fee_nil");
 }
 
 #[test]
