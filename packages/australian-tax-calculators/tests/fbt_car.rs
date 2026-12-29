@@ -510,3 +510,53 @@ fn a_value_just_under_a_half_cent_rounds_down() {
         assert_eq!(a[key], "0.00", "{key}");
     }
 }
+
+/// FBTAA s 9(1): an optional first_use_date caps days_available and days_held
+/// to the days remaining in the FBT year from first use to 31 March inclusive.
+#[test]
+fn first_use_date_caps_days_in_fbt_year() {
+    let stat = |days: i64, first: &str| {
+        json!({
+            "cost_price": "50000.00", "later_accessories": "0.00",
+            "one_third_reduction": false, "days_available": days,
+            "employee_contribution": "2000.00", "electric_car_exempt": true,
+            "year_ended": 2027, "scope_confirmed": true, "first_use_date": first,
+        })
+    };
+    // 1 October 2026 to 31 March 2027 is 182 days ($2,986.30 reportable).
+    let ok = api::evaluate("fbt-car-statutory", &stat(182, "2026-10-01")).unwrap();
+    assert_eq!(ok["amounts"]["reportable_taxable_value"], "2986.30");
+    assert_eq!(
+        api::evaluate_coded("fbt-car-statutory", &stat(183, "2026-10-01"))
+            .unwrap_err()
+            .code,
+        "input.day_count_invalid"
+    );
+    assert_eq!(
+        api::evaluate_coded("fbt-car-statutory", &stat(365, "2027-03-31"))
+            .unwrap_err()
+            .code,
+        "input.day_count_invalid"
+    );
+    assert!(api::evaluate("fbt-car-statutory", &stat(1, "2027-03-31")).is_ok());
+    assert!(api::evaluate("fbt-car-statutory", &stat(365, "2026-01-01")).is_ok());
+    assert_eq!(
+        api::evaluate_coded("fbt-car-statutory", &stat(0, "2027-04-01"))
+            .unwrap_err()
+            .code,
+        "fbt_car.first_use_after_year"
+    );
+    let op_bad = json!({
+        "running_costs": "5200.00", "lease_charges": "0.00",
+        "depreciated_value": "50000.00", "effective_life_years": "8",
+        "days_held": 183, "business_use": "0.5", "employee_contribution": "0.00",
+        "statutory_formula_taxable_value": "8500.00", "electric_car_exempt": false,
+        "year_ended": 2027, "scope_confirmed": true, "first_use_date": "2026-10-01",
+    });
+    assert_eq!(
+        api::evaluate_coded("fbt-car-operating-cost", &op_bad)
+            .unwrap_err()
+            .code,
+        "input.day_count_invalid"
+    );
+}

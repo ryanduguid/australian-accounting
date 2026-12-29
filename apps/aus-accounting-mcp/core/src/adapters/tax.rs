@@ -28,13 +28,9 @@ const MONEY: &[&str] = &[
     "low_tax_contributions",
 ];
 
-/// The linked engine's scope words for periods and inputs the input schema refuses
-/// (b4a70733, d8f34dc2, 149f98ad, 0be34fb0, 17188fa6, 87a3f76d and the contribution caps
-/// carry-forward by year), each with the published 0.2.0 words, or for study loan withholding
-/// the words before 0be34fb0, for the Medicare levy the single person without SAPTO, offsets
-/// or exemption its facts state, and for contribution caps the supplied unused total alone,
-/// for what it admits. Remove an entry when the schema opens them.
-const NARROWED_SCOPE: [(&str, &str, &str); 7] = [
+/// Narrow the engine's scope to the hosted facts and explain missing periods.
+/// Each match is checked against the pinned engine in the scope tests.
+const NARROWED_SCOPE: [(&str, &str, &str); 8] = [
     (
         "medicare_levy",
         "Australian resident individual for the full income year, or for part of it. The operator establishes the days in the year, if any, for which they qualified for a full or a half Medicare levy exemption: a full exemption as a prescribed person under ITAA 1936 s 251U(1) in the medical category (a blind pensioner, or entitled to full free medical treatment under Defence Force or Veterans' Affairs arrangements) or as one not entitled to Medicare benefits, with no dependant outside the exemption categories; a half exemption in the medical category with such a dependant (s 251U(3)). For a part-year resident the operator also establishes the days they were not a resident on which every dependant was also a prescribed person (s 251U(1)(d) and (2)): each is a whole prescribed day, as s 251U(3) gives no half under para (d), and a day is counted once. A person not resident at any time in the year pays no levy (s 251S(1)(a)) and is outside this worksheet. The operator also establishes whether they are entitled to the seniors and pensioners tax offset (SAPTO) for the year at more than nil; whether they had a spouse on the last day of the year as s 3(3) reads it (a spouse living separately and apart does not count, but one living apart only because of illness, as in the ATO's Ashton example, does; so does one who died in the year), and if so the spouse's whole-dollar taxable income and SAPTO entitlement; without a spouse, whether they are entitled to the invalid and invalid carer tax offset for their child (ITAA 1997 Subdivision 61-A) or the sole parent notional tax offset (Subdivision 961-B); and the number of dependent children and students (s 961-5(1)(c)) for whom they or their spouse are entitled to the Subdivision 961-A notional tax offset, counting, without a spouse, only those for whom family tax benefit was payable to them. A spouse must also be an Australian resident for the full year, not entitled to any exemption and not a person to whom s 9A applies. Omitting those inputs states a person without SAPTO, spouse or those offsets. The operator must also establish whether",
@@ -61,14 +57,19 @@ const NARROWED_SCOPE: [(&str, &str, &str); 7] = [
         "Unused concessional cap is the established total of unexpired amounts from the previous 5 years. Cap arithmetic only: it does not say what to contribute.",
     ),
     (
-        "fbt",
-        "for the year ended 31 March 2026 or 2027, both at the 47% FBT rate. Uses the formulas in FBTAA s 5B(1B) and (1C) for gross-up. Excludes",
-        "for the year ended 31 March 2026 at the 47% FBT rate. Uses the formulas in FBTAA s 5B(1B) and (1C) for gross-up. Excludes",
+        "excess_contributions",
+        "the ATO's published Table 5 rates.",
+        "the ATO's published Table 5 rates. Excludes 2026-27 until the ATO publishes the April to June 2027 general interest charge rate needed for the annual average.",
     ),
     (
-        "fbt",
-        "before any optional rounding down to 5 cents. For 2027 the items follow the FBT return 2026 instructions until the ATO publishes the 2027 return.",
-        "before any optional rounding down to 5 cents.",
+        "invalid_carer_tax_offset",
+        "whose indexed amounts were unpublished on 22 November 2026.",
+        "for which the ATO's annual and daily offset amounts were unavailable on 28 December 2026.",
+    ),
+    (
+        "lodgment_required",
+        "whether lodging would be worthwhile.",
+        "whether lodging would be worthwhile. Excludes 2026-27 until the return lodgment instrument for the year ending 30 June 2027 is available.",
     ),
 ];
 

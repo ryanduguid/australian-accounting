@@ -34,6 +34,27 @@ fn run(donations: Value) -> Result<Value, Refusal> {
     check_with(&parse_register(REGISTER), &json!({"donations": donations}))
 }
 
+#[test]
+fn abn_queries_leave_the_name_index_cold() {
+    let copy = parse_register(include_str!("../../data/dgr-register.jsonl"));
+    assert_eq!(copy.header["abns"], copy.rows.len());
+    for at in [0, copy.rows.len() / 2, copy.rows.len() - 1] {
+        let raw: Value = serde_json::from_str(copy.rows[at]).unwrap();
+        let input = json!({"donations": [{"abn": raw[0]}]});
+        let first = check_with(&copy, &input).unwrap();
+        let entity = &first["donations"][0]["entity"];
+        assert_eq!(entity["abn"], raw[0]);
+        assert_eq!(entity["name"], raw[3]);
+        assert_eq!(check_with(&copy, &input).unwrap(), first);
+    }
+    assert!(copy.words.get().is_none());
+    // Indexing the names also checks every row in the bundled extract.
+    let input = json!({"donations": [{"name": "SCHOOL"}]});
+    let matches = check_with(&copy, &input).unwrap();
+    assert!(copy.words.get().is_some());
+    assert_eq!(check_with(&copy, &input).unwrap(), matches);
+}
+
 fn one(donation: Value) -> Value {
     run(json!([donation])).unwrap()["donations"][0].clone()
 }

@@ -1,3 +1,60 @@
+# v0.5.0
+
+The hosted connector adds 6 tools. Look up lodgment dates and reviewed
+rates, check ABN and ACN digits, list ATO benchmark industries and look
+up their benchmarks. A digit check cannot establish registration or
+ownership. Use only public or synthetic inputs.
+
+The shorter tool list describes 14 tools. The connector still requires
+confirmed scope and serves 159 worksheet kinds. For long TOFA accruals,
+use the summary or request up to 12 intervals per page.
+
+GST, depreciation, capital gains and the single Medicare levy now cover
+2026-27. FBT covers the year ended 31 March 2027. Excess contributions,
+the invalid carer offset and the lodgment requirement still stop at
+2025-26. Each worksheet explains which source it needs for the next year.
+
+The production configuration counts tool names, success or failure,
+elapsed time and reply size. For a rate limit refusal it counts only the
+refusal and the address group. It stores no addresses, arguments, results
+or caller identifiers. The limit stays at 60 requests per minute per
+address at each location. See the [privacy notice](https://duguid.com.au/privacy/#connector-usage).
+
+# v0.4.3
+
+The hosted connector now gives totals and yearly figures first for hire
+purchase, chattel mortgages, loan transactions, lessee leases and lease
+remeasurements. For the rows, repeat the same facts with `response_detail`
+set to `full` and pass each `next_offset` back as `offset` until it is null.
+Each page includes up to 12 rows and their journal entries or statement
+lines. The native server and the calculations are unchanged.
+
+Replies are limited to 144 KiB including the protocol envelope. The
+production and test Workers require Workers Paid and set a CPU limit of
+10,000 ms per invocation. The request rate limit and expiry dates are unchanged.
+
+# v0.4.2
+
+The hosted connector now summarises bundled data by default. In
+`get_data_freshness`, pass `kind` for one worksheet or `response_detail: "full"`
+for up to 4 complete records at a time. Pass `next_offset` back as `offset`
+with the same filters for the next page. The tool filter lists the 8 hosted
+tools and includes the business-day calendar for `upcoming_super_deadlines`.
+
+The descriptions now explain where the calculations run and direct callers
+to `describe_tax_worksheet` for scope. Replies over 160 KiB return an error
+without partial figures. The native server and calculation engines are unchanged.
+
+# v0.4.1
+
+Adds the tool metadata that connector directories check. The 8 tools, their inputs and the
+159 served worksheet kinds are unchanged from `0.4.0`.
+
+- **Titles in annotations.** Every tool in `tools/list` now carries its title in
+  `annotations.title` as well as `title`.
+- **Typed `frequency`.** `upcoming_super_deadlines` declares `frequency` as a string or
+  null beside its list of accepted values.
+
 # v0.4.0
 
 Upgrades the linked core to `aus-accounting-mcp-core` `1.0.1` and

@@ -22,7 +22,7 @@ use super::{
     Arg, Result, condition, date_arg, flag, int, money, rate, refuse, result, scope, signed_money,
 };
 
-mod business;
+pub(super) mod business;
 use crate::dates;
 use crate::decimal::Decimal;
 use business::{Active, active_asset, anniversary, choice, optional_date, small_business};
@@ -112,15 +112,6 @@ pub(super) fn invalid<T>(message: &str) -> Result<T> {
     refuse("sb_cgt_concessions.fact_invalid", message.to_string())
 }
 
-/// The optional facts: each required where `wanted` says so and refused
-/// otherwise.
-fn optional_facts<'a>(
-    args: &SbCgtConcessionsArgs<'a>,
-    wanted: [bool; 7],
-) -> Result<[Option<&'a Arg>; 7]> {
-    stated::optional_facts(&SB_CGT_OPTIONAL, args.optional, wanted)
-}
-
 /// The facts every test reads, checked against each other and the year.
 struct Facts<'a> {
     year: String,
@@ -162,7 +153,7 @@ fn facts<'a>(args: &SbCgtConcessionsArgs<'a>) -> Result<Facts<'a>> {
         individual,
         individual,
     ];
-    let optional = optional_facts(args, wanted)?;
+    let optional = stated::optional_facts(&SB_CGT_OPTIONAL, args.optional, wanted)?;
     let (acquired, event, last_event) = contract_dates(args, &year)?;
     let earnout = optional_date(args.earnout_latest_due, "earnout_latest_due")?;
     if earnout.is_some_and(|due| due < event) {
@@ -527,9 +518,12 @@ fn replacement_asset_period(f: &Facts) -> Value {
 }
 
 /// The replacement asset period's first and last days (s 104-190(1A)), from
-/// the last CGT event in the year and an earnout's latest due time.
+/// the last CGT event in the year and an earnout's latest due time. Two years
+/// after 29 February ends on 28 February (Acts Interpretation Act 1901
+/// s 2G(2)(b)(ii), the narrower reading for the taxpayer); 1 year before
+/// remains 1 March.
 pub(super) fn replacement_period(last_event: i64, earnout: Option<i64>) -> (i64, i64) {
-    let two_years = anniversary(last_event, 2);
+    let two_years = dates::add_months(last_event, 24);
     let to = earnout.map_or(two_years, |due| two_years.max(dates::add_months(due, 6)));
     (anniversary(last_event, -1), to)
 }

@@ -186,8 +186,10 @@ The Python server stays in the repository as the reference for these comparisons
 | Python adapters, fixtures, tests and exact engine pins | Retain as the reference for the native tests and for anyone who pins 0.17.2. |
 | Root uv overrides, development tools and Dependabot ignores | Retain whilst the Python checks need them. Remove only with the corresponding runtime/tooling retirement. |
 
-`compatibility.json` and `server.json` describe the native release. `pyproject.toml` keeps the
-Python server's own version and pins.
+Read `compatibility.json` at a native release tag for the engine versions linked
+in that binary. On `main` the engines can be newer. `server.json` identifies the
+published Registry package. `pyproject.toml` keeps the Python server's own
+version and pins.
 
 ## Scope
 

@@ -29,6 +29,16 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+from test_published_server_rules import (
+    ADDED_AASB,
+    ADDED_OPTIONAL_INPUTS,
+    CATALOGUE_UPDATES,
+    LODGMENT_REQUIRED_SCOPE,
+    MOVED,
+    PERIOD_BOUNDS,
+    UPWARD_VARIATION_SCOPE,
+)
+
 APP = Path(__file__).resolve().parents[2] / "apps" / "aus-accounting-mcp"
 FIXTURES = APP / "tests" / "fixtures" / "native"
 #: Wheels only, and nothing uploaded later, so each run compares the same programs.
@@ -60,18 +70,27 @@ DIFFERENCES = (
      r"/datasets/187/source_checked|(/obligations/\d+)?/source_checked",
      r'"2026-10-31"', r'"2026-12-23"',
      "the native lodgment calendar's sources were read again on 23 December 2026"),
+    (r"get_data_freshness", r"/datasets/\d+/effective_periods/0/start",
+     r'"2025-07-01"', r'"2025-09-20"',
+     "Centrelink pension rates start on 2025-09-20"),
+    (r"get_data_freshness", r"/datasets/\d+/effective_periods/\d+/end",
+     r'"2027-06-30"', r'"2027-(01-31|03-19)"',
+     "Centrelink, fuel tax credit and alcohol excise rates end before 2027-06-30"),
     (r"review_gst_coding", r"/counts/supplier_abn_invalid", r"absent", r"0",
      "a count only the native server gives, always 0 as the tool takes no supplier ABN"),
     (r"calculate_tax_worksheet", r"/warnings/2", r"absent", re.escape(f'"{RELIEF}"'),
      "the native server says when the July 2026 relief was not given"),
+    (r"calculate_tax_worksheet", r"/due_date_next_business_day", r"absent", r'"2026-11-02"',
+     "lodgment-required adds the next business day for a weekend 31 October due date"),
+    *((r"calculate_tax_worksheet|get_data_freshness", rf"(/datasets/\d+)?/sources/{i}", r"absent",
+       re.escape(f'"https://standards.aasb.gov.au/{slug}"'), "post-1-July-2026 AASB link")
+      for i, _, slug in ADDED_AASB),
 )
-#: The published and native words for the July 2026 input, whose absence the native server reports.
-INPUT = ("(Act No. 112 of 2026 Sch 6); omit for none", "(Act No. 112 of 2026 Sch 6); 0 for none")
 #: Tool, pattern, replacement and reason, applied to every string in both replies.
 VARIES = (
-    (PAYDAY, r"payday-super-checker (0\.2\.3|1\.0\.2)\b", "payday-super-checker",
+    (PAYDAY, r"payday-super-checker (0\.2\.3|1\.0\.3)\b", "payday-super-checker",
      "each server reports its own versions"),
-    (r"calculate_tax_worksheet", r"australian-tax-calculators (2\.3\.6|2\.3\.7)\b",
+    (r"calculate_tax_worksheet", r"australian-tax-calculators (2\.3\.6|2\.3\.8)\b",
      "australian-tax-calculators", "each server reports its own versions"),
     (r"build_payday_super_evidence_pack", r"\b[0-9a-f]{64}\b", "digest",
      "the digest of a report that names those versions"),
@@ -82,6 +101,14 @@ RANGE = r"The displayed experimental SG-charge range across LATE and UNPAID rows
 #: Tool, pattern, replacement and reason. Each turns the published words into the native ones.
 #: The native reply is never changed, so any date or number in it must still agree.
 WORDING = (
+    *(("calculate_tax_worksheet|get_data_freshness", re.escape(f'"{old}"'), f'"{new}"',
+       "the source page moved") for old, new in MOVED.items()),
+    (r"get_data_freshness|get_reviewed_rate",
+     re.escape('"https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-rec'
+               'ords/tax-offsets/low-income-tax-offset"'),
+     '"https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/'
+     'tax-offsets/tax-offsets-a-m/low-income-tax-offset"',
+     "the ATO low income tax offset page moved"),
     (r".*", r"(aus_accounting_mcp/payday_|paydaysuper/data/|div7aloan/data/)(?=\w+\.(json|csv))",
      "data/", "the path of a rate table inside each program"),
     (PAYDAY, r"If it is a new starter or a fund switch,",
@@ -119,6 +146,13 @@ WORDING = (
      "a pack with no estimated row says so instead of showing $0.00"),
     (r"calculate_tax_worksheet", r'(contribution_caps.*Obtain human review\.\\n)"$',
      rf'\1- {RELIEF}\\n"', "the same warning, in the file note"),
+    (r"get_data_freshness", re.escape(CATALOGUE_UPDATES[1][0]), CATALOGUE_UPDATES[1][1], "Div 35"),
+    (r"calculate_tax_worksheet", re.escape(CATALOGUE_UPDATES[2][0]), CATALOGUE_UPDATES[2][1],
+     "NT transfer duty s 27 rounding"),
+    (r"calculate_tax_worksheet", re.escape(UPWARD_VARIATION_SCOPE[0]), UPWARD_VARIATION_SCOPE[1],
+     "Schedule 14 study loan component"),
+    (r"calculate_tax_worksheet", re.escape(LODGMENT_REQUIRED_SCOPE[0]), LODGMENT_REQUIRED_SCOPE[1],
+     "lodgment-required per-exception relief and next business day due date"),
 )
 
 Call = tuple[str, dict[str, Any]]
@@ -392,8 +426,19 @@ class PublishedServer(unittest.TestCase):
         if found:
             self.fail(f"{len(found)} differences:\n" + "\n".join(found[:40]))
         published = json.dumps(self.catalogues[0])
-        self.assertEqual(published.count(INPUT[0]), 1)
-        self.assertEqual(json.loads(published.replace(*INPUT)), self.catalogues[1])
+        for old, new in MOVED.items():
+            published = published.replace(json.dumps(old), json.dumps(new))
+        for old, new in CATALOGUE_UPDATES:
+            self.assertEqual(published.count(old), 1, old)
+            published = published.replace(old, new)
+        expected = json.loads(published)
+        for kind, (first, last) in PERIOD_BOUNDS.items():
+            for period in expected[kind]["supported_periods"]:
+                period["start"] = max(period["start"], first)
+                period["end"] = min(period["end"], last)
+        for kind, fields in ADDED_OPTIONAL_INPUTS.items():
+            expected[kind].setdefault("optional_inputs", {}).update(fields)
+        self.assertEqual(expected, self.catalogues[1])
         listed = [entry[1] for entry in (*DIFFERENCES, *VARIES, *WORDING)]
         self.assertEqual([entry for entry in listed if not used[entry]], [], "unused entries")
         print(f"{len(self.calls)} calls agree")

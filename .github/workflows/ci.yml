@@ -232,7 +232,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Install pinned toolchain
-        run: rustup toolchain install 1.99 --profile minimal
+        working-directory: apps/au-accounting
+        run: rustup toolchain install
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: "${{ needs.crates.outputs.parity }}-${{ matrix.os }}"
@@ -341,8 +342,9 @@ jobs:
           echo "$GITHUB_WORKSPACE/packages/australian-tax-calculators/target/debug" >> "$GITHUB_PATH"
       # The same branch-coverage gate ci-package.yml runs for the engines, through
       # the pytest-cov the application already pins in its dev extra.
+      # Share individual cases so one worker does not inherit every worksheet input check.
       - name: run tests with branch coverage
-        run: uv run --locked --extra dev pytest -q --cov=. --cov-branch --cov-report=term-missing  # NOSONAR: unprivileged job; uv installs the hash-locked set
+        run: uv run --locked --extra dev pytest -q --numprocesses=auto --dist=worksteal --cov=. --cov-branch --cov-report=term-missing  # NOSONAR: unprivileged job; uv installs the hash-locked set
         working-directory: apps/aus-accounting-mcp
         env:
           UV_PYTHON: ${{ matrix.python }}
@@ -425,7 +427,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: coverage-codecov
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           use_oidc: true
           files: coverage-codecov.xml
@@ -457,7 +459,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: coverage-codecov-rust-${{ matrix.package }}
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           use_oidc: true
           files: lcov.info
@@ -472,7 +474,7 @@ jobs:
           name: coverage-codecov-rust-windows-${{ matrix.package }}
           path: windows
       - if: matrix.windows-coverage == 'true'
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           use_oidc: true
           files: windows/lcov.info
@@ -498,7 +500,7 @@ jobs:
       # The default toolchain, so llvm-cov's test and report steps share it.
       - run: rustup toolchain install 1.99 --profile minimal --component llvm-tools && rustup default 1.99
       - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
         with:
           tool: cargo-llvm-cov@0.9.1
           fallback: none
@@ -537,8 +539,21 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26.11.1
-      - name: Measure live-check.mjs coverage with a 100% line floor
-        run: node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=tools/aus-accounting-connector/lcov.info --test-coverage-include=tools/aus-accounting-connector/live-check.mjs --test-coverage-lines=100 tools/aus-accounting-connector/tests/live-check-unit.test.mjs
+      - name: Measure connector checks with a 100% line floor
+        run: >-
+          node --test --experimental-test-coverage --test-reporter=lcov
+          --test-reporter-destination=tools/aus-accounting-connector/lcov.info
+          --test-coverage-include=tools/aus-accounting-connector/entry.mjs
+          --test-coverage-include=tools/aus-accounting-connector/live-check.mjs
+          --test-coverage-include=tools/aus-accounting-connector/stress-check.mjs
+          --test-coverage-include=tools/aus-accounting-connector/tests/stress-cases.mjs
+          --test-coverage-include=tools/aus-accounting-connector/health/check.mjs
+          --test-coverage-include=tools/aus-accounting-connector/health/worker.mjs
+          --test-coverage-lines=100
+          tools/aus-accounting-connector/tests/entry.test.mjs
+          tools/aus-accounting-connector/tests/live-check-unit.test.mjs
+          tools/aus-accounting-connector/tests/health.test.mjs
+          tools/aus-accounting-connector/tests/stress-check.test.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-codecov-tool-aus-accounting-connector-live-check
@@ -568,7 +583,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: coverage-codecov-tool-${{ matrix.tool }}
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           use_oidc: true
           files: lcov.info
@@ -648,7 +663,7 @@ jobs:
             echo "Waiting for: $(paste -sd ' ' - <<<"$pending")"
             sleep 30
           done
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           use_oidc: true
           run_command: send-notifications

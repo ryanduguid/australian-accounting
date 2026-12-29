@@ -23,8 +23,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ato-benchmark-compare"
+version = "1.0.4"
+dependencies = [
+ "libc",
+ "num-bigint",
+ "num-integer",
+ "num-traits",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "aus-accounting-connector"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "aus-accounting-mcp-core",
  "base64",
@@ -38,9 +50,11 @@ dependencies = [
 name = "aus-accounting-mcp-core"
 version = "1.0.1"
 dependencies = [
+ "ato-benchmark-compare",
  "australian-tax-calculators",
  "div7a-loan-review",
  "jiff",
+ "lodgment-calendar",
  "payday-super-checker",
  "regex",
  "serde_json",
@@ -483,6 +497,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
+name = "lodgment-calendar"
+version = "1.0.3"
+dependencies = [
+ "jiff",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -530,7 +554,7 @@ dependencies = [
 
 [[package]]
 name = "payday-super-checker"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "jiff",
  "libc",

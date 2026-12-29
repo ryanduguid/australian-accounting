@@ -10,9 +10,10 @@ use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::Path;
 
-use chrono::{Days, NaiveDate};
 use flate2::Crc;
 use flate2::read::DeflateDecoder;
+use jiff::Span;
+use jiff::civil::{Date, DateTime};
 
 /// Canonical decimal representation matching Python `Decimal` equality.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -464,20 +465,20 @@ pub fn json_field<'a>(value: &'a serde_json::Value, key: &str) -> &'a serde_json
         .unwrap_or_else(|| panic!("missing JSON key {key:?}"))
 }
 
-fn parse_ooxml_iso_date(raw: &str) -> NaiveDate {
+fn parse_ooxml_iso_date(raw: &str) -> Date {
     if raw.contains('T') {
         let clean = raw.strip_suffix('Z').unwrap_or(raw);
-        chrono::NaiveDateTime::parse_from_str(clean, "%Y-%m-%dT%H:%M:%S")
-            .or_else(|_| chrono::NaiveDateTime::parse_from_str(clean, "%Y-%m-%dT%H:%M:%S%.f"))
+        clean
+            .parse::<DateTime>()
             .unwrap_or_else(|e| panic!("invalid ISO datetime {raw:?}: {e}"))
             .date()
     } else {
-        NaiveDate::parse_from_str(raw, "%Y-%m-%d")
+        raw.parse::<Date>()
             .unwrap_or_else(|e| panic!("invalid ISO date {raw:?}: {e}"))
     }
 }
 
-pub fn as_date(cell: Option<&Cell>) -> Option<NaiveDate> {
+pub fn as_date(cell: Option<&Cell>) -> Option<Date> {
     let c = cell?;
     match &c.kind {
         CellKind::Empty => None,
@@ -505,10 +506,12 @@ pub fn as_date(cell: Option<&Cell>) -> Option<NaiveDate> {
                 .unwrap_or_else(|e| panic!("invalid Excel serial date {raw:?}: {e}"));
             assert!(f.is_finite() && f >= 61.0, "{raw:?}");
             let days = f.trunc();
-            let epoch = NaiveDate::from_ymd_opt(1899, 12, 30).unwrap();
+            let epoch = Date::new(1899, 12, 30).unwrap();
             Some(
-                epoch
-                    .checked_add_days(Days::new(days as u64))
+                Span::new()
+                    .try_days(days as i64)
+                    .ok()
+                    .and_then(|span| epoch.checked_add(span).ok())
                     .unwrap_or_else(|| panic!("overflowed Excel serial date {raw:?}")),
             )
         }
@@ -1527,11 +1530,11 @@ mod unit_tests {
             &BTreeMap::new(),
             &BTreeMap::new(),
         );
-        let want_date = NaiveDate::from_ymd_opt(2026, 8, 10);
+        let want_date = Date::new(2026, 8, 10).ok();
         assert_eq!(as_date(ws.at("A1")), want_date);
         assert_eq!(as_date(ws.at("B1")), want_date);
         assert_eq!(as_date(ws.at("C1")), want_date);
-        assert_eq!(as_date(ws.at("D1")), NaiveDate::from_ymd_opt(1900, 3, 1));
+        assert_eq!(as_date(ws.at("D1")), Date::new(1900, 3, 1).ok());
 
         let bool_cell = Cell {
             kind: CellKind::Bool(true),

@@ -13,7 +13,7 @@ use super::{Month, nil, taxed};
 pub(super) const SHARED: &str = "(estimated_taxable_wages + estimated_interstate_wages)";
 use crate::decimal::Decimal;
 use crate::engine::payroll_tax::{Worked, whole};
-use crate::engine::{Result, Step, d, int, py_max, py_min, rate, refuse, step};
+use crate::engine::{Result, Step, d, five_cents_down, int, py_max, py_min, rate, refuse, step};
 
 const VIC_LOCAL: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 5(1) and (1A), authorised version 041 (in force from 1 May 2026), read on 26 November 2026: for a month without interstate wages, the lesser of BDA - (ETW - APT) / 12 x PR (nil if below nil) and BDA, where BDA is $83,333 (cl 1A, a month from 1 July 2025), APT $3,000,000 and PR 50% (Sch 1 cl 1) and ETW the estimated taxable wages for the year, its cents dropped (cl 23)";
 const VIC_LIMIT: &str = "Payroll Tax Act 2007 (Vic) Sch 2 cl 5(1) and (1A): BDA - (ETW - APT) / 12 x PR (nil if below nil), and not more than BDA, its cents dropped (cl 23); cl 6(4) caps the deduction claimed at this amount";
@@ -378,7 +378,7 @@ pub(super) fn act(m: &Month) -> Result<Worked> {
 }
 
 const NT_DEDUCTION: &str = "Payroll Tax Act 2009 (NT) Sch 2 cll 6(1) and 7, as in force at 1 July 2026, read on 26 November 2026: the deductible amount determined in a manner approved by the Commissioner, as stated, not more than TA / 12 (TA $2,500,000, Sch 1 cl 1)";
-const NT_RATE: &str = "Payroll Tax Act 2009 (NT) Sch 2 cl 5 ((TW - D) x R) and s 7A(1): 5.5%. Section 7A(2)'s 6.5% turns on the year's taxable and interstate wages reaching $100,000,000, so a month whose estimate for the year reaches it is refused, and the annual adjustment (s 83) settles a year that reaches it unforeseen";
+const NT_RATE: &str = "Payroll Tax Act 2009 (NT) Sch 2 cl 5 ((TW - D) x R) and s 7A(1): 5.5%, rounded down to a multiple of 5 cents (Taxation Administration Act 2007 (NT) s 27). Section 7A(2)'s 6.5% turns on the year's taxable and interstate wages reaching $100,000,000, so a month whose estimate for the year reaches it is refused, and the annual adjustment (s 83) settles a year that reaches it unforeseen";
 const NT_CAP: &str = "stated_deduction cannot be more than the threshold amount over 12, $208,333.33 (Payroll Tax Act 2009 (NT) Sch 2 cll 6(1) and 7(2)).";
 
 pub(super) fn nt(m: &Month) -> Result<Worked> {
@@ -392,7 +392,15 @@ pub(super) fn nt(m: &Month) -> Result<Worked> {
     let deduction = stated_deduction(m, NT_DEDUCTION, Some((&cap, NT_CAP)))?
         .expect("required for the Northern Territory");
     let applied = d("0.055");
-    let steps = taxed(m, deduction, (NT_RATE, &applied))?;
+    let mut steps = taxed(m, deduction, (NT_RATE, &applied))?;
+    let exact = steps[2].value.clone();
+    steps[2] = step(
+        "payroll_tax",
+        NT_RATE,
+        "floor(taxable_amount x rate x 20) / 20",
+        &[&steps[1].value, &applied],
+        five_cents_down(&exact)?,
+    );
     let rates = vec![rate("threshold", d("2500000")), rate("rate", &applied)];
     Ok(Worked {
         steps,

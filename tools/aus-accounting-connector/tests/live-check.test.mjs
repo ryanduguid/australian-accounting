@@ -7,8 +7,10 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { after, before, test } from 'node:test';
+import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
 import { check } from '../live-check.mjs';
-import { start } from './harness.mjs';
+import { healthy } from '../health/check.mjs';
+import { caller, start } from './harness.mjs';
 
 let worker;
 before(async () => { worker = await start(); });
@@ -16,21 +18,57 @@ after(async () => { await worker?.mf.dispose(); });
 
 const endpoint = () => new URL('/mcp', worker.url).href;
 
+function probe(_, init) {
+  const headers = new Headers(init.headers);
+  headers.set('cf-connecting-ip', caller());
+  return worker.mf.dispatchFetch(endpoint(), { ...init, headers });
+}
+
+test('the scheduled probes pass against the built Worker', async () => {
+  assert.equal(await healthy(probe), true);
+});
+
+test('workerd runs both cron requests against the local connector in consecutive intervals', async t => {
+  const root = new URL('../', import.meta.url);
+  let calls = 0;
+  const monitor = new Miniflare(convertV4MiniflareOptions({
+    modulesRoot: fileURLToPath(root),
+    modules: ['health/worker.mjs', 'health/check.mjs', 'tests/protocol.mjs'].map(path =>
+      ({ type: 'ESModule', path: fileURLToPath(new URL(path, root)) })),
+    compatibilityDate: '2026-07-30',
+    compatibilityFlags: ['global_fetch_strictly_public'],
+    durableObjects: { MONITOR: { className: 'Monitor', useSQLite: true } },
+    outboundService: async request => {
+      assert.equal(request.url, 'https://duguid.com.au/mcp');
+      calls++;
+      return probe(request.url, { method: request.method, headers: request.headers, body: await request.text() });
+    },
+  }));
+  t.after(() => monitor.dispose());
+  const service = await monitor.getWorker();
+  for (const scheduledTime of [Date.parse('2027-01-05T00:00Z'), Date.parse('2027-01-05T00:05Z')]) {
+    // Two failures would attempt to use the deliberately absent mail binding.
+    const event = await service.scheduled({ scheduledTime, cron: '*/5 * * * *' });
+    assert.equal(event.outcome, 'ok');
+  }
+  assert.equal(calls, 4);
+});
+
 test('the live check passes against the built Worker', async () => {
   assert.match(endpoint(), /^http:\/\/(127\.0\.0\.1|localhost):\d+\/mcp$/);
-  const result = await check(endpoint(), 'aus-accounting-connector/v0.4.0');
-  assert.equal(result.cases, 33);
-  assert.match(result.release, /^aus-accounting-connector\/v0\.4\.0; /);
+  const result = await check(endpoint(), 'aus-accounting-connector/v0.5.0');
+  assert.equal(result.cases, 53);
+  assert.match(result.release, /^aus-accounting-connector\/v0\.5\.0; /);
 });
 
 test('the live check fails on another release name', async () => {
-  await assert.rejects(check(endpoint(), 'aus-accounting-connector/v0.5.0'), /release is/);
+  await assert.rejects(check(endpoint(), 'aus-accounting-connector/v0.4.3'), /release is/);
 });
 
 test('the live check fails when one result differs', async () => {
   let calls = 0;
   const tampered = async (url, init) => {
-    const response = await fetch(url, init);
+    const response = await probe(url, init);
     calls += 1;
     if (calls !== 10) return response;
     // A byte changed, not a value: the check compares bytes.
@@ -43,7 +81,7 @@ test('the live check fails when one result differs', async () => {
 test('the live check names another release that answers part-way through', async () => {
   let calls = 0;
   const mixed = async (url, init) => {
-    const response = await fetch(url, init);
+    const response = await probe(url, init);
     calls += 1;
     if (calls !== 10) return response;
     const headers = new Headers(response.headers);

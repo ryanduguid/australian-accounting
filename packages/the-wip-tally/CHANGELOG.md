@@ -1,11 +1,15 @@
 # Changes
 
-## Unreleased
+## 1.0.3 - 2026-12-29
 
 A `--mapping-file` with JSON nested more than 490 levels deep is now refused as not
 JSON. Deep enough nesting used to crash the program.
 
-## 1.0.2 (unreleased)
+- A terminal control character in a contract ID is written as its escape, such as `\u{1b}`,
+  in the console report, the review pack and error messages. The schedule CSV is
+  unchanged.
+
+## 1.0.2 - 2026-12-23
 
 This is the final PyPI release. `pip install the-wip-tally==1.0.2` installs the Rust
 program's `wip-tally` command, from wheels that hold this release's executables for

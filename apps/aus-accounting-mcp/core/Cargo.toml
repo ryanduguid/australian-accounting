@@ -11,6 +11,8 @@ repository = "https://github.com/ryanduguid/australian-accounting"
 publish = false
 
 [dependencies]
+ato-benchmark-compare = { version = "=1.0.4", path = "../../../packages/ato-benchmark-compare" }
+lodgment-calendar = { version = "=1.0.3", path = "../../../packages/lodgment-calendar" }
 div7a-loan-review = { path = "../../../packages/div7a-loan-review" }
 australian-tax-calculators = { git = "https://github.com/ryanduguid/australian-accounting", tag = "australian-tax-calculators/v2.3.7" }
 payday-super-checker = { path = "../../../packages/payday-super-checker" }

@@ -76,7 +76,7 @@ with, from the same subsection:
 ## Deriving the remaining term for each fixture
 
 The engine takes the remaining term as an operator input, because computing
-it needs the constituent loans and v1 does not form amalgamated loans. It is
+it needs the constituent loans, which a register row does not carry. It is
 derived here so the fixtures can be checked end to end.
 
 | Fixture | Year loan made | (a) longest term | Year of income | (b) years from end of loan year to end of previous year | Remaining term (a) - (b) |

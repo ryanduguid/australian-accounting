@@ -85,12 +85,12 @@ jobs:
     steps:
       # The current repository uses the event revision, including the PR merge.
       # Companion commits stay fixed until deliberately updated.
-      - name: Check out accounting-review-pipeline
+      - name: Check out MonthEndgame
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: ryanduguid/accounting-review-pipeline
+          repository: ryanduguid/MonthEndgame
           ref: f009f410d3392b25715a9afb4b4d1cbb6a37bfde
-          path: sources/accounting-review-pipeline
+          path: sources/MonthEndgame
           persist-credentials: false
       - name: Check out au-fpa-pack
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -115,7 +115,7 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: |
-            sources/accounting-review-pipeline/packages/monthly-close-control-plane
+            sources/MonthEndgame/packages/monthly-close-control-plane
             sources/australian-accounting/packages/the-wip-tally
           shared-key: joined-fixtures
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -123,12 +123,12 @@ jobs:
         shell: bash
         run: |
           (
-            cd "$GITHUB_WORKSPACE/sources/accounting-review-pipeline/packages/monthly-close-control-plane"
+            cd "$GITHUB_WORKSPACE/sources/MonthEndgame/packages/monthly-close-control-plane"
             cargo build --locked --example utility_workflows
           )
           fixture_status=0
           for workflow in close-forecast quarter job-cash; do
-            "$GITHUB_WORKSPACE/sources/accounting-review-pipeline/packages/monthly-close-control-plane/target/debug/examples/utility_workflows" \
+            "$GITHUB_WORKSPACE/sources/MonthEndgame/packages/monthly-close-control-plane/target/debug/examples/utility_workflows" \
               --workflow "$workflow" \
               --fpa "$GITHUB_WORKSPACE/sources/au-fpa-pack" \
               --accounting "$GITHUB_WORKSPACE/sources/australian-accounting" \

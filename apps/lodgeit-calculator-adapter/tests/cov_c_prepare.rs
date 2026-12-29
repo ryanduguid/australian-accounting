@@ -75,14 +75,7 @@ fn send(
     };
     let result = request(&config, &mut dial, &call, &mut |_| Ok(()))
         .map(|raw| String::from_utf8(raw.body).expect("an ASCII body"))
-        .map_err(|error: Exc| {
-            let text = error
-                .text
-                .iter()
-                .filter_map(|&c| char::from_u32(c))
-                .collect();
-            (error.class, text)
-        });
+        .map_err(|error: Exc| (error.class, support::text(&error.text)));
     Sent {
         result,
         dials: dial.dials,

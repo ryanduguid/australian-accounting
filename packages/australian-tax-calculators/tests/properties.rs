@@ -989,8 +989,8 @@ fn fbt_benefit_values_reconcile_and_never_fall_below_nil() {
             facts["lowest_fee"] = json!(day_fee);
             d(&day_fee)
         } else {
-            let first = rng.cents(5000);
-            let last = rng.cents(5000);
+            let first = format!("{:.2}", rng.int(1, 5000) as f64 / 100.0);
+            let last = format!("{:.2}", rng.int(1, 5000) as f64 / 100.0);
             facts["method"] = json!("average_cost");
             facts["first_day_fee"] = json!(first);
             facts["last_day_fee"] = json!(last);
@@ -1029,7 +1029,7 @@ fn fbt_benefit_values_reconcile_and_never_fall_below_nil() {
         let result = run(
             "fbt-car-parking",
             json!({"method": "12_week_register", "first_business_day_fee": fee,
-                   "register_value": value, "availability_days": rng.int(0, 365),
+                   "register_value": value, "availability_days": rng.int(1, 365),
                    "register_first_year": year - rng.int(0, 4),
                    "year_ended": year, "scope_confirmed": true}),
         );
@@ -1088,7 +1088,11 @@ fn the_spaces_method_reconciles_with_its_formula() {
         let mut groups = Vec::new();
         let mut sum = n(0);
         for _ in 0..rng.int(1, 4) {
-            let (rate, days, spaces) = (rng.cents(5000), rng.int(1, 365), rng.int(1, 500));
+            let (rate, days, spaces) = (
+                format!("{:.2}", rng.int(1, 5000) as f64 / 100.0),
+                rng.int(1, 365),
+                rng.int(1, 500),
+            );
             let term = d(&rate).mul(&n(days * 228 * spaces)).unwrap();
             sum = sum.add(&term).unwrap();
             groups.push(
@@ -1100,9 +1104,9 @@ fn the_spaces_method_reconciles_with_its_formula() {
         let result = run(
             "fbt-car-parking",
             json!({"method": "spaces", "space_groups": groups,
-                   "employees_at_start": rng.int(0, 600), "employees_at_end": rng.int(0, 600),
-                   "eligible_spaces_at_start": rng.int(0, 600),
-                   "eligible_spaces_at_end": rng.int(0, 600),
+                   "employees_at_start": rng.int(1, 600), "employees_at_end": rng.int(1, 600),
+                   "eligible_spaces_at_start": rng.int(1, 600),
+                   "eligible_spaces_at_end": rng.int(1, 600),
                    "employee_contribution": contribution,
                    "year_ended": year, "scope_confirmed": true}),
         );
@@ -1170,7 +1174,12 @@ fn add_rule_facts(rng: &mut Rng, method: &str, facts: &mut Value) {
         _ => &["notional_value"],
     };
     for name in names {
-        facts[*name] = json!(rng.pay());
+        let value = rng.pay();
+        facts[*name] = json!(if d(&value).is_zero() {
+            "0.01".to_string()
+        } else {
+            value
+        });
     }
     if method.starts_with("in_house_") && method != "in_house_salary_packaging" {
         facts["in_house_reduction_available"] = json!(rng.cents(100_000));

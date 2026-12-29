@@ -6,7 +6,8 @@
 
 The registry lists ``server.json``, which points at the MCP Bundle on GitHub. Nothing on
 the registry side checks that the version named there is the one this repository
-released, so this script does, with public reads only and no credential. It binds
+released, so this script does, with public reads only (sending an optional read-only
+GitHub token to ``api.github.com`` when set to avoid runner rate limits). It binds
 ``server.json`` and every README install pin to ``VERSION``, and requires a published
 GitHub release of both the server and its bundle.
 
@@ -202,8 +203,29 @@ def run(
     ]
 
 
-def _fetch_json(url: str) -> object:
+def _github_token() -> str | None:
+    token = (os.environ.get("GH_TOKEN") or "").strip() or (
+        os.environ.get("GITHUB_TOKEN") or ""
+    ).strip()
+    if not token:
+        return None
+    if re.fullmatch(r"[\x21-\x7e]+", token) is None:
+        raise PreflightError("GitHub token contains invalid header characters")
+    return token
+
+
+def _build_request(url: str) -> urllib.request.Request:
     request = urllib.request.Request(url, headers={"Accept": "application/json"})
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme == "https" and parsed.netloc == "api.github.com":
+        token = _github_token()
+        if token is not None:
+            request.add_unredirected_header("Authorization", f"Bearer {token}")
+    return request
+
+
+def _fetch_json(url: str) -> object:
+    request = _build_request(url)
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             return json.load(response)

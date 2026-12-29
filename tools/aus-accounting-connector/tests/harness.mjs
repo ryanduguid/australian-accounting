@@ -22,15 +22,22 @@ export async function limiter() {
   return { name: value('name'), namespace_id: value('namespace_id'), simple: { limit: value('limit'), period: value('period') } };
 }
 
-export async function start({ bundle = 'build', limit = true, bindings = {} } = {}) {
+export async function start({ bundle = 'build', limit = true, bindings = {}, usage = false } = {}) {
   const outbound = [];
   const output = [];
   const { name, namespace_id, simple } = await limiter();
   const build = new URL(`${bundle}/`, root);
-  const module = (type, path) => ({ type, path: fileURLToPath(new URL(path, build)) });
+  const module = (type, path) => ({ type, path: fileURLToPath(new URL(path, root)) });
+  const modules = [module('ESModule', 'entry.mjs')];
+  for (const file of ['worker/shim.mjs', 'index.js', 'index_bg.wasm']) {
+    const item = module(file.endsWith('.wasm') ? 'CompiledWasm' : 'ESModule', 'build/' + file);
+    if (bundle !== 'build') item.contents = await readFile(new URL(file, build));
+    modules.push(item);
+  }
+  if (usage) modules.unshift(module('ESModule', 'tests/usage.mjs'));
   const mf = new Miniflare(convertV4MiniflareOptions({
-    modulesRoot: fileURLToPath(build),
-    modules: [module('ESModule', 'worker/shim.mjs'), module('ESModule', 'index.js'), module('CompiledWasm', 'index_bg.wasm')],
+    modulesRoot: fileURLToPath(root),
+    modules,
     compatibilityDate: '2026-07-30',
     ratelimits: limit ? { [name]: { namespace_id, simple } } : {},
     bindings,

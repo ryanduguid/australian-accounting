@@ -494,11 +494,7 @@ pub fn gst_margin_scheme(args: &MarginSchemeArgs) -> Result<Value> {
     let year = scope(args.scope_confirmed, args.year, KIND)?;
     let (rows, acquisition) = conditions(args)?;
     let consideration = money(args.consideration)?;
-    let failing: Vec<Value> = rows
-        .iter()
-        .filter(|row| row["met"] == json!(false))
-        .map(|row| row["condition"].clone())
-        .collect();
+    let failing = super::failing(&rows);
     let eligible = failing.is_empty();
     let (steps, rule) = precise(|| {
         let (base, rule) = base_step(args, acquisition, &year)?;

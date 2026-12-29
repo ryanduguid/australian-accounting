@@ -16,8 +16,8 @@ use serde_json::{Map, Value, json};
 mod input;
 mod register;
 use input::{Donation, read_donation};
-pub(crate) use register::abn_digits;
-use register::{Entry, Register, name_words, register};
+use register::{Entry, Register, name_words, read_entry, register};
+pub(crate) use register::{abn_digits, find_row, register_rows};
 
 const COMMAND: &str = "dgr-check";
 const FIELDS: [&str; 4] = ["abn", "name", "date", "amount"];
@@ -253,13 +253,11 @@ fn by_abn(
     donation: &Donation,
 ) -> Result<Map<String, Value>, Refusal> {
     let data_date = &register.data_date;
-    let found = register
-        .entries
-        .binary_search_by(|e| e.abn.as_str().cmp(abn));
-    let Ok(at) = found else {
+    let Some(line) = find_row(&register.rows, abn) else {
         return not_in_data(abn, data_date, donation);
     };
-    let entry = &register.entries[at];
+    let entry = &read_entry(line);
+
     let mut out = Map::new();
     out.insert("abn".into(), json!(abn));
     let (status, reading) = on_date(entry, donation.date.as_deref(), data_date);
@@ -341,10 +339,11 @@ fn by_name(
     donation: &Donation,
 ) -> Result<Map<String, Value>, Refusal> {
     let mut words = name_words(name);
-    words.sort_by_key(|w| register.words.get(w).map_or(0, Vec::len));
-    let mut hits: Vec<(usize, usize)> = register.words.get(&words[0]).cloned().unwrap_or_default();
+    let index = register.words();
+    words.sort_by_key(|w| index.get(w).map_or(0, Vec::len));
+    let mut hits: Vec<(usize, usize)> = index.get(&words[0]).cloned().unwrap_or_default();
     for word in &words[1..] {
-        let postings = register.words.get(word).map_or(&[][..], Vec::as_slice);
+        let postings = index.get(word).map_or(&[][..], Vec::as_slice);
         hits.retain(|hit| postings.binary_search(hit).is_ok());
     }
     hits.dedup_by_key(|(entry, _)| *entry);
@@ -352,7 +351,7 @@ fn by_name(
         .iter()
         .take(MAX_CANDIDATES)
         .map(|&(at, name_at)| {
-            let entry = &register.entries[at];
+            let entry = &read_entry(register.rows[at]);
             json!({
                 "status": "unconfirmed",
                 "matched_name": entry.names[name_at],
@@ -455,7 +454,7 @@ fn envelope(register: &Register, results: Vec<Value>) -> Value {
             "data_date": register.data_date,
             "licence": "Creative Commons Attribution 3.0 Australia",
             "attribution": "Contains deductible gift recipient entries from the ABN Bulk Extract, Australian Business Register, licensed under CC BY 3.0 AU.",
-            "abns_with_dgr_entries": register.entries.len(),
+            "abns_with_dgr_entries": register.rows.len(),
         },
         "donations": results,
         "scope": SCOPE,

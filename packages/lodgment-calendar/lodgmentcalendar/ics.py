@@ -79,14 +79,19 @@ def _text(value: str) -> str:
 
 def _fold(line: str) -> str:
     """Fold at 75 octets without splitting a character (RFC 5545 section 3.1)."""
-    parts: list[str] = []
-    current, size = "", 0
-    for char in line:
-        width = len(char.encode())
-        if size + width > _MAX_OCTETS:
-            parts.append(current)
-            current, size = " ", 1
-        current += char
-        size += width
-    parts.append(current)
-    return "\r\n".join(parts)
+    data = line.encode()
+    if len(data) <= _MAX_OCTETS:
+        return line
+    folded = bytearray()
+    start, end = 0, _MAX_OCTETS
+    while end < len(data):
+        # Back up over UTF-8 continuation bytes to the start of the next character.
+        while data[end] & 0xC0 == 0x80:
+            end -= 1
+        folded.extend(data[start:end])
+        folded.extend(b"\r\n ")
+        start = end
+        end += _MAX_OCTETS - 1  # The continuation space takes one octet.
+    folded.extend(data[start:])
+    del data  # Release the input buffer before decoding a long line.
+    return folded.decode()

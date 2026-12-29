@@ -119,7 +119,7 @@ fn decimal(
         Ok(floor && v.le(&d("1e12"))? && v.exponent() >= -places)
     };
     match parsed {
-        Some(v) if valid(&v)? => Ok(v),
+        Some(v) if v.is_finite() && valid(&v)? => Ok(v),
         _ => refuse(
             "input.amount_invalid",
             format!(

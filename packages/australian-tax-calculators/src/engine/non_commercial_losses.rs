@@ -8,7 +8,8 @@
 //! production and professional arts exception and the amount deferred. The
 //! citations are to ITAA 1997 compilation 268 (1 October 2026), volume 1,
 //! read on 22 November 2026; Division 35 reads the same in compilations 210
-//! (1 July 2020) and 223 (1 July 2021). Every amount is the operator's figure
+//! (1 July 2020) and 223 (1 July 2021), but for the defined term real
+//! property, for income years starting on or after 1 October 2026. Every amount is the operator's figure
 //! for the activity, or for a group of similar ones (s 35-10(3)); the
 //! Commissioner's discretion (s 35-55) is never decided here.
 

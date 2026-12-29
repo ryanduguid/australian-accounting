@@ -597,16 +597,16 @@ impl Parser {
         if choices.iter().any(|c| c == value) {
             return Ok(());
         }
-        let quoted: Vec<String> = choices.iter().map(|c| pytext::repr(c)).collect();
+        let quoted: Vec<String> = choices.iter().map(|c| crate::py::repr_str(c)).collect();
         let names: Vec<&str> = choices.iter().map(String::as_str).collect();
         let suggestion = close_match(value, &names)
-            .map(|m| format!(", maybe you meant {}?", pytext::repr(m)))
+            .map(|m| format!(", maybe you meant {}?", crate::py::repr_str(m)))
             .unwrap_or_default();
         Err(ArgError(
             Some(action_name(action)),
             format!(
                 "invalid choice: {}{suggestion} (choose from {})",
-                pytext::repr(value),
+                crate::py::repr_str(value),
                 quoted.join(", ")
             ),
         ))
@@ -815,7 +815,7 @@ impl Parser {
                     if sep.as_deref().is_some_and(|s| !s.is_empty()) || arg.starts_with('-') {
                         return Err(Fail::Arg(ArgError(
                             Some(action_name(act)),
-                            format!("ignored explicit argument {}", pytext::repr(&arg)),
+                            format!("ignored explicit argument {}", crate::py::repr_str(&arg)),
                         )));
                     }
                     action_tuples.push((index, vec![], option_string.clone()));
@@ -849,7 +849,7 @@ impl Parser {
                 } else {
                     return Err(Fail::Arg(ArgError(
                         Some(action_name(act)),
-                        format!("ignored explicit argument {}", pytext::repr(&arg)),
+                        format!("ignored explicit argument {}", crate::py::repr_str(&arg)),
                     )));
                 }
             } else {

@@ -55,6 +55,10 @@ const RATES: [(&str, Indexed); 2] = [
 ];
 const UNTIL: &str = "2027-03-19";
 
+pub(crate) fn coverage() -> (&'static str, &'static str) {
+    (RATES[0].0, UNTIL)
+}
+
 /// Each family situation: (name, threshold and maximum `[single, couple]`
 /// index, share of the amount, the table item in s 1070L and s 1070Q).
 #[derive(Clone, Copy, PartialEq)]

@@ -1,0 +1,345 @@
+{
+  "schema_version": 2,
+  "cases": [
+    {
+      "id": "bas_after_calendar",
+      "tool": "get_lodgment_due_dates",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because the bundled holiday cut-off controls how the engine represents uncertainty.",
+      "arguments": {
+        "obligation": "bas",
+        "entity_type": "trust",
+        "financial_year": "2026-27",
+        "channel": "self",
+        "reporting_cycle": "quarterly",
+        "facts": {
+          "lodges_electronically": false
+        }
+      },
+      "expect": {
+        "/obligations/3/status": "UNKNOWN",
+        "/obligations/3/due_date": null
+      }
+    },
+    {
+      "id": "bas_with_test_holiday",
+      "tool": "get_lodgment_due_dates",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because the operator supplies a fictitious holiday on 28 July 2027.",
+      "arguments": {
+        "obligation": "bas",
+        "entity_type": "trust",
+        "financial_year": "2026-27",
+        "channel": "self",
+        "reporting_cycle": "quarterly",
+        "facts": {
+          "lodges_electronically": false
+        },
+        "extra_holidays": [
+          {
+            "date": "2027-07-28",
+            "name": "Synthetic test holiday"
+          }
+        ],
+        "holidays_complete_until": "2027-08-31"
+      },
+      "expect": {
+        "/obligations/3/status": "DETERMINED",
+        "/obligations/3/due_date": "2027-07-29",
+        "/holiday_calendar/caller_holidays/2027-07-28": "Synthetic test holiday (caller-supplied)"
+      }
+    },
+    {
+      "id": "bas_impossible_holiday",
+      "tool": "get_lodgment_due_dates",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because invalid date messages belong to the input contract.",
+      "arguments": {
+        "obligation": "bas",
+        "entity_type": "trust",
+        "financial_year": "2026-27",
+        "channel": "self",
+        "reporting_cycle": "quarterly",
+        "facts": {
+          "lodges_electronically": false
+        },
+        "extra_holidays": [
+          {
+            "date": "2027-02-30",
+            "name": "Synthetic test holiday"
+          }
+        ]
+      },
+      "expect_error_contains": "is not a YYYY-MM-DD date"
+    },
+    {
+      "id": "bas_duplicate_holiday",
+      "tool": "get_lodgment_due_dates",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because duplicate detection is an adapter safeguard.",
+      "arguments": {
+        "obligation": "bas",
+        "entity_type": "trust",
+        "financial_year": "2026-27",
+        "channel": "self",
+        "reporting_cycle": "quarterly",
+        "facts": {
+          "lodges_electronically": false
+        },
+        "extra_holidays": [
+          {
+            "date": "2027-07-28",
+            "name": "Synthetic test holiday"
+          },
+          {
+            "date": "2027-07-28",
+            "name": "Synthetic test holiday"
+          }
+        ]
+      },
+      "expect_error_contains": "appears more than once"
+    },
+    {
+      "id": "reviewed_inside_record",
+      "tool": "get_reviewed_rate",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because this checks which bundled record the server returns, without evaluating the figure.",
+      "arguments": {
+        "record_id": "concessional-cap-2026-27",
+        "as_at": "2026-08-01"
+      },
+      "expect": {
+        "/status": "FOUND",
+        "/record/id": "concessional-cap-2026-27",
+        "/as_at": "2026-08-01"
+      }
+    },
+    {
+      "id": "reviewed_before_record",
+      "tool": "get_reviewed_rate",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because the lookup cannot substitute a nearby year.",
+      "arguments": {
+        "record_id": "concessional-cap-2026-27",
+        "as_at": "2026-06-30"
+      },
+      "expect": {
+        "/status": "REFUSED",
+        "/record": null
+      }
+    },
+    {
+      "id": "reviewed_unknown",
+      "tool": "get_reviewed_rate",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because unknown record identifiers must give no figure.",
+      "arguments": {
+        "record_id": "synthetic-missing-rate",
+        "as_at": "2026-08-01"
+      },
+      "expect": {
+        "/status": "REFUSED",
+        "/record": null
+      }
+    },
+    {
+      "id": "reviewed_after_coverage",
+      "tool": "get_reviewed_rate",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because the coverage boundary is a property of this bundle.",
+      "arguments": {
+        "record_id": "concessional-cap-2026-27",
+        "as_at": "2027-07-01"
+      },
+      "expect": {
+        "/status": "REFUSED",
+        "/record": null
+      }
+    },
+    {
+      "id": "abn_check_digit_valid",
+      "tool": "validate_abn",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because the ATO example checks the reply format, without a register lookup.",
+      "arguments": {
+        "abn": "51 824 753 556"
+      },
+      "expect": {
+        "/identifier": "ABN",
+        "/result": "CHECK_DIGIT_VALID",
+        "/check_digit_valid": true,
+        "/abr_registration_established": false,
+        "/gst_registration_established": false
+      }
+    },
+    {
+      "id": "abn_check_digit_invalid",
+      "tool": "validate_abn",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because changing the last digit of the ATO example tests the rejection message.",
+      "arguments": {
+        "abn": "51 824 753 557"
+      },
+      "expect": {
+        "/identifier": "ABN",
+        "/result": "CHECK_DIGIT_INVALID",
+        "/check_digit_valid": false,
+        "/abr_registration_established": false,
+        "/gst_registration_established": false
+      }
+    },
+    {
+      "id": "abn_malformed",
+      "tool": "validate_abn",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because hyphens in the ATO example test this tool’s input format.",
+      "arguments": {
+        "abn": "51-824-753-556"
+      },
+      "expect": {
+        "/identifier": "ABN",
+        "/result": "MALFORMED",
+        "/check_digit_valid": false,
+        "/abr_registration_established": false,
+        "/gst_registration_established": false
+      }
+    },
+    {
+      "id": "acn_check_digit_valid",
+      "tool": "validate_acn",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because the ASIC example checks the reply format, without a register lookup.",
+      "arguments": {
+        "acn": "000 250 000"
+      },
+      "expect": {
+        "/identifier": "ACN",
+        "/result": "CHECK_DIGIT_VALID",
+        "/check_digit_valid": true,
+        "/abr_registration_established": false,
+        "/gst_registration_established": false
+      }
+    },
+    {
+      "id": "acn_check_digit_invalid",
+      "tool": "validate_acn",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because changing the last digit of the ASIC example tests the rejection message.",
+      "arguments": {
+        "acn": "000250001"
+      },
+      "expect": {
+        "/identifier": "ACN",
+        "/result": "CHECK_DIGIT_INVALID",
+        "/check_digit_valid": false,
+        "/abr_registration_established": false,
+        "/gst_registration_established": false
+      }
+    },
+    {
+      "id": "acn_malformed",
+      "tool": "validate_acn",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because full stops in the ASIC example test this tool’s input format.",
+      "arguments": {
+        "acn": "000.250.000"
+      },
+      "expect": {
+        "/identifier": "ACN",
+        "/result": "MALFORMED",
+        "/check_digit_valid": false,
+        "/abr_registration_established": false,
+        "/gst_registration_established": false
+      }
+    },
+    {
+      "id": "industries_first_page",
+      "tool": "list_ato_benchmark_industries",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because this checks the cursor on the shipped dataset.",
+      "arguments": {
+        "year": "2023-24",
+        "limit": 1,
+        "offset": 0
+      },
+      "expect": {
+        "/count": 1,
+        "/offset": 0,
+        "/next_offset": 1,
+        "/has_more": true,
+        "/benchmark_year": "2023-24"
+      }
+    },
+    {
+      "id": "industries_no_match",
+      "tool": "list_ato_benchmark_industries",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because a fictitious industry has no matches.",
+      "arguments": {
+        "search": "synthetic-zqx-absent",
+        "year": "2023-24"
+      },
+      "expect": {
+        "/count": 0,
+        "/has_more": false,
+        "/industries": [],
+        "/next_offset": null
+      }
+    },
+    {
+      "id": "industries_bad_limit",
+      "tool": "list_ato_benchmark_industries",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because the 100 row page limit is a server rule.",
+      "arguments": {
+        "limit": 101
+      },
+      "expect_error_contains": "less than or equal to 100"
+    },
+    {
+      "id": "benchmark_comparison",
+      "tool": "get_ato_benchmarks",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because these fabricated incomplete figures check the engine hand-off and omitted expense buckets.",
+      "arguments": {
+        "year": "2023-24",
+        "industry": "Bakeries and hot bread shops",
+        "turnover": "850000.00",
+        "other_income": "0.00",
+        "cost_of_sales": "350000.00"
+      },
+      "expect": {
+        "/ok": true,
+        "/engine": "ato-benchmark-compare",
+        "/benchmark_year": "2023-24",
+        "/business_type": "Bakeries and hot bread shops",
+        "/complete_buckets": false
+      }
+    },
+    {
+      "id": "benchmark_no_expenses",
+      "tool": "get_ato_benchmarks",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because the engine must never invent an expense.",
+      "arguments": {
+        "industry": "Bakeries and hot bread shops",
+        "turnover": "850000.00"
+      },
+      "expect_error_contains": "no expense figures were supplied"
+    },
+    {
+      "id": "benchmark_unknown_industry",
+      "tool": "get_ato_benchmarks",
+      "basis": "self-pinned",
+      "source": "Kept self-pinned because the connector must direct an unknown industry to the hosted list.",
+      "arguments": {
+        "year": "2023-24",
+        "industry": "synthetic-zqx-absent",
+        "turnover": "850000.00",
+        "other_income": "0.00",
+        "cost_of_sales": "350000.00"
+      },
+      "expect_error_contains": "Call list_ato_benchmark_industries"
+    }
+  ]
+}

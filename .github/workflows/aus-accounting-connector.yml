@@ -11,6 +11,18 @@ on:
       - apps/aus-accounting-mcp/core/**
       - apps/aus-accounting-mcp/src/schema/**
       - apps/aus-accounting-mcp/conformance/**
+      - apps/aus-accounting-mcp/aus_accounting_mcp/rate_records/**
+      - apps/aus-accounting-mcp/data/catalogue.v1.json
+      - apps/aus-accounting-mcp/data/effective-inputs.v1.json
+      - apps/aus-accounting-mcp/src/adapters/benchmarks.rs
+      - apps/aus-accounting-mcp/src/adapters/lodgment.rs
+      - apps/aus-accounting-mcp/src/adapters/reviewed_rates.rs
+      - apps/aus-accounting-mcp/src/adapters/worksheet_input.rs
+      - apps/aus-accounting-mcp/src/business_identifiers.rs
+      - apps/aus-accounting-mcp/src/rate_id.rs
+      - apps/aus-accounting-mcp/src/rate_records_build.rs
+      - packages/ato-benchmark-compare/**
+      - packages/lodgment-calendar/**
       - packages/australian-tax-calculators/**
       - packages/div7a-loan-review/**
       - packages/payday-super-checker/**
@@ -61,6 +73,18 @@ jobs:
             apps/aus-accounting-mcp/core/**
             apps/aus-accounting-mcp/src/schema/**
             apps/aus-accounting-mcp/conformance/**
+            apps/aus-accounting-mcp/aus_accounting_mcp/rate_records/**
+            apps/aus-accounting-mcp/data/catalogue.v1.json
+            apps/aus-accounting-mcp/data/effective-inputs.v1.json
+            apps/aus-accounting-mcp/src/adapters/benchmarks.rs
+            apps/aus-accounting-mcp/src/adapters/lodgment.rs
+            apps/aus-accounting-mcp/src/adapters/reviewed_rates.rs
+            apps/aus-accounting-mcp/src/adapters/worksheet_input.rs
+            apps/aus-accounting-mcp/src/business_identifiers.rs
+            apps/aus-accounting-mcp/src/rate_id.rs
+            apps/aus-accounting-mcp/src/rate_records_build.rs
+            packages/ato-benchmark-compare/**
+            packages/lodgment-calendar/**
             packages/australian-tax-calculators/**
             packages/div7a-loan-review/**
             packages/payday-super-checker/**
@@ -111,7 +135,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+      - uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
         id: install-cargo-audit
         continue-on-error: true
         with:
@@ -119,7 +143,7 @@ jobs:
           fallback: none
       - name: Retry the tool install
         if: steps.install-cargo-audit.outcome == 'failure'
-        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
         with:
           tool: cargo-audit@0.23.0
           fallback: none
@@ -198,6 +222,8 @@ jobs:
             ~/.cargo/bin/worker-build
             ~/.cargo/bin/worker-codegen
           key: ${{ steps.worker-build-cache.outputs.cache-primary-key }}
+      - name: Test the release gate offline
+        run: node --test tests/stress-check.test.mjs
       - run: npm ci --ignore-scripts
       - run: AUS_ACCOUNTING_CONNECTOR_SERVE_UNTIL=2000-01-01 worker-build --release --out-dir build-expired
       - run: worker-build --release

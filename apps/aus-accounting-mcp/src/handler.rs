@@ -289,6 +289,7 @@ mod tests {
     use std::{
         collections::VecDeque,
         future::poll_fn,
+        pin::pin,
         sync::{
             Arc, Mutex,
             atomic::{AtomicBool, Ordering},
@@ -403,7 +404,7 @@ mod tests {
         };
         let mut context = Context::from_waker(Waker::noop());
         assert!(matches!(
-            Box::pin(transport.receive()).as_mut().poll(&mut context),
+            pin!(transport.receive()).poll(&mut context),
             Poll::Ready(None)
         ));
         assert_eq!(
@@ -413,7 +414,7 @@ mod tests {
         );
         assert!(transport.rejection.is_none());
         assert!(matches!(
-            Box::pin(transport.close()).as_mut().poll(&mut context),
+            pin!(transport.close()).poll(&mut context),
             Poll::Ready(Ok(()))
         ));
     }
@@ -421,15 +422,10 @@ mod tests {
     fn close_releases_a_parked_rejection_before_closing_writer() {
         let mut transport = pending_transport();
         let mut context = Context::from_waker(Waker::noop());
-        assert!(
-            Box::pin(transport.receive())
-                .as_mut()
-                .poll(&mut context)
-                .is_pending()
-        );
+        assert!(pin!(transport.receive()).poll(&mut context).is_pending());
         assert!(transport.inner.writing.load(Ordering::Relaxed));
         assert!(matches!(
-            Box::pin(transport.close()).as_mut().poll(&mut context),
+            pin!(transport.close()).poll(&mut context),
             Poll::Ready(Ok(()))
         ));
         assert!(!transport.inner.writing.load(Ordering::Relaxed));
@@ -441,14 +437,14 @@ mod tests {
         let sent = transport.inner.sent.clone();
         let mut context = Context::from_waker(Waker::noop());
         {
-            let mut receive = Box::pin(transport.receive());
-            assert!(receive.as_mut().poll(&mut context).is_pending());
+            let receive = pin!(transport.receive());
+            assert!(receive.poll(&mut context).is_pending());
         }
         assert!(transport.inner.input.is_empty());
         assert!(sent.lock().unwrap().is_empty());
         ready.store(true, Ordering::Relaxed);
         assert!(matches!(
-            Box::pin(transport.receive()).as_mut().poll(&mut context),
+            pin!(transport.receive()).poll(&mut context),
             Poll::Ready(None)
         ));
         let sent = sent.lock().unwrap();

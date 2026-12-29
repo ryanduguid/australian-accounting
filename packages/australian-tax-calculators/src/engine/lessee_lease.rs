@@ -86,12 +86,12 @@ struct Terms {
     life: Option<i64>,
 }
 
-struct Row {
-    period: i64,
-    date: i64,
-    opening: i128,
-    payment: i128,
-    interest: i128,
+pub(super) struct Row {
+    pub(super) period: i64,
+    pub(super) date: i64,
+    pub(super) opening: i128,
+    pub(super) payment: i128,
+    pub(super) interest: i128,
 }
 
 fn fact_invalid<T>(message: impl Into<String>) -> Result<T> {
@@ -336,17 +336,22 @@ fn straight_line(cost: i128, start: i64, count: i64, freq: (i64, i64, i64)) -> B
 }
 
 /// Each row's interest by income year, over the period that ends on its date.
-fn interest_by_year(t: &Terms, rows: &[Row]) -> BTreeMap<i64, i128> {
+pub(super) fn interest_by_year(
+    rows: &[Row],
+    start: i64,
+    freq: (i64, i64, i64),
+    advance: bool,
+) -> BTreeMap<i64, i128> {
     let mut years = BTreeMap::new();
     for row in rows.iter().filter(|r| r.interest != 0) {
-        let back = if t.advance {
+        let back = if advance {
             row.period - 2
         } else {
             row.period - 1
         };
         spread(
             &mut years,
-            periods_after(t.start, back, t.freq),
+            periods_after(start, back, freq),
             row.date,
             row.interest,
         );
@@ -360,7 +365,7 @@ fn income_years(
     depreciation: &BTreeMap<i64, i128>,
     opening: (i128, i128),
 ) -> Vec<Value> {
-    let interest = interest_by_year(t, rows);
+    let interest = interest_by_year(rows, t.start, t.freq, t.advance);
     let mut paid: BTreeMap<i64, i128> = BTreeMap::new();
     for row in rows {
         *paid.entry(year_starting(row.date)).or_default() += row.payment;
@@ -388,7 +393,7 @@ fn income_years(
         .collect()
 }
 
-fn schedule(rows: &[Row], count: i64) -> Vec<Value> {
+pub(super) fn schedule(rows: &[Row], count: i64) -> Vec<Value> {
     rows.iter()
         .map(|r| {
             json!({"payment": if r.period > count { "residual".into() } else { r.period.to_string() },

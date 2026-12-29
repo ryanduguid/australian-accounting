@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! Stateless Streamable HTTP for the native server's 8 hosted tools. Everything
+//! Stateless Streamable HTTP for the native server's 14 hosted tools. Everything
 //! but the Workers glue in `worker.rs` is plain Rust, tested natively.
 
+mod hosted;
 pub mod http_api;
 
 use aus_accounting_mcp_core::contracts;
@@ -15,6 +16,9 @@ pub const PATH: &str = "/mcp";
 /// Served instead of `PATH` only when the test Worker's `MCP_PATH` var names it.
 pub const TEST_PATH: &str = "/mcp-test";
 pub const BODY_LIMIT: usize = 16 * 1024;
+/// UTF-8 bytes including the JSON-RPC envelope, text and structured results.
+/// Keep even an all-ASCII reply below 150,000 characters.
+pub const REPLY_LIMIT: usize = 144 * 1024;
 pub const RELEASE: &str = concat!("aus-accounting-connector/v", env!("CARGO_PKG_VERSION"));
 pub const COMMIT: &str = env!("CONNECTOR_COMMIT");
 /// The first day every tool call is refused (build.rs).
@@ -40,6 +44,7 @@ pub struct Reply {
     pub status: u16,
     pub headers: Vec<(&'static str, String)>,
     pub body: Option<String>,
+    usage: Option<(&'static str, bool)>,
 }
 
 impl Reply {
@@ -57,10 +62,52 @@ impl Reply {
             status,
             headers,
             body,
+            usage: None,
         }
     }
     pub(crate) fn json(status: u16, value: &Value) -> Self {
-        Self::new(status, Some(value.to_string()))
+        Self::json_for(status, value, None)
+    }
+
+    fn json_for(status: u16, value: &Value, tool: Option<&str>) -> Self {
+        let body = value.to_string();
+        let fits = body.len() <= REPLY_LIMIT;
+        let mut reply = if fits {
+            Self::new(status, Some(body))
+        } else {
+            Self::oversized(value)
+        };
+        // Only use the catalogue's static label. No request or result crosses into analytics.
+        if let Some(name) = tool
+            .and_then(contracts::tool)
+            .and_then(|t| t["name"].as_str())
+        {
+            let success = fits
+                && status == 200
+                && if value["jsonrpc"] == "2.0" {
+                    value["result"]["isError"] == false
+                        && value["result"]["structuredContent"]["ok"] != false
+                } else {
+                    value["ok"] != false
+                };
+            reply.usage = Some((name, success));
+        }
+        reply
+    }
+
+    fn oversized(value: &Value) -> Self {
+        // Never cut a calculation, caveat or source in half. Echo the request ID
+        // only if it fits the same bound imposed on incoming requests.
+        let message = "Result exceeds 144 KiB. Request a smaller result.";
+        if value["jsonrpc"] == "2.0" {
+            let id = value
+                .get("id")
+                .filter(|id| id.to_string().len() <= BODY_LIMIT);
+            let error = json!({"jsonrpc":"2.0","id":id,"error":{"code":-32000,"message":message}});
+            Self::new(200, Some(error.to_string()))
+        } else {
+            Self::new(422, Some(json!({"ok":false,"error":message}).to_string()))
+        }
     }
     fn error(status: u16, id: &Value, code: i64, message: &str, data: Option<Value>) -> Self {
         let mut error = json!({"code":code,"message":message});
@@ -132,12 +179,81 @@ pub(crate) fn tools() -> Value {
     catalogue
         .map(|tool| {
             let mut entry = ordered(tool, &TOOL);
+            hosted::describe(&mut entry);
             if let Some(annotations) = tool.get("annotations") {
                 entry["annotations"] = ordered(annotations, &ANNOTATIONS);
             }
             entry
         })
         .collect()
+}
+
+// Titles generated from argument and definition names add no validation rules.
+// Only visit schema nodes. A property called "title" is still a valid input.
+fn omit_input_labels(schema: &mut Value) {
+    let Some(node) = schema.as_object_mut() else {
+        return;
+    };
+    node.shift_remove("title");
+    for key in ["properties", "$defs"] {
+        if let Some(fields) = node.get_mut(key).and_then(Value::as_object_mut) {
+            for field in fields.values_mut() {
+                omit_input_labels(field);
+            }
+        }
+    }
+}
+
+/// Keep the full contracts for HTTP manifests and OpenAPI. MCP clients need
+/// the limits on interpreting a result even without its optional output schema.
+fn listed_tools() -> Value {
+    const REVIEW: &str = "ok: true means only that the review ran. It establishes neither \
+                          compliance nor a known verdict.";
+    let mut list = tools();
+    for tool in list.as_array_mut().into_iter().flatten() {
+        if let Some(fields) = tool.as_object_mut() {
+            fields.shift_remove("outputSchema");
+        }
+        omit_input_labels(&mut tool["inputSchema"]);
+        let (status, note) = match tool["name"].as_str() {
+            Some("calc_payday_super_deadline") => (
+                REVIEW,
+                "Read the verdict with its pathway and caveats. Retain decimal precision. \
+                 Null calculated shortfalls, notional earnings and charge estimates are \
+                 unavailable, never zero. With remitted supplied, a null remitted_amount keeps \
+                 the full-remittance convention. Experimental SG charge estimates exclude choice \
+                 loading, the maximum contributions base and post-assessment penalties.",
+            ),
+            Some("get_div7a_benchmark_rate") => (
+                REVIEW,
+                "Experimental. Human review is required. The rate is a decimal fraction \
+                 (0.08 means 8%). UNKNOWN has a null rate. Retain decimal precision, \
+                 the source and the reason for any missing rate.",
+            ),
+            Some("review_div7a_loan") => (
+                REVIEW,
+                "Human review is required. Retain the limitations, sources and reasons. \
+                 UNKNOWN establishes neither compliance nor failure. Keep the s 109N finding \
+                 separate from the s 109E outcome (MYR_MET, MYR_SHORT, UNKNOWN or REFUSED). \
+                 Retain decimal precision. Null amounts are unknown. Exposure is an estimate, \
+                 never an assessed dividend.",
+            ),
+            Some("calculate_tax_worksheet") => (
+                REVIEW,
+                "Keep the precision of decimal strings, including exponents. A file note adds \
+                 no new figures. Retain its caveats.",
+            ),
+            Some("get_data_freshness") => (
+                "ok: true means only that the report ran.",
+                "INSIDE_RECORDED_PERIOD describes coverage only. UNKNOWN means the engine \
+                 has no record. Summaries omit the full dataset records.",
+            ),
+            _ => continue,
+        };
+        let description = tool["description"].as_str().unwrap_or_default();
+        tool["description"] = json!(format!("{} {status} {note}", description.trim_end()));
+    }
+    list
 }
 
 /// Header lookup by case-insensitive name, as the platform's `Headers` gives it.
@@ -310,7 +426,7 @@ fn modern(
         "server/discover" => json!({"resultType":"complete","supportedVersions":[MODERN],
             "capabilities":{"tools":{}},"_meta":meta(),"ttlMs":TTL_MS,"cacheScope":"public"}),
         "tools/list" => json!({"resultType":"complete","_meta":meta(),"ttlMs":TTL_MS,
-            "cacheScope":"public","tools":tools()}),
+            "cacheScope":"public","tools":listed_tools()}),
         "tools/call" => {
             let name = params["name"].as_str().unwrap_or_default();
             let sent = headers.get("mcp-name");
@@ -346,7 +462,7 @@ fn legacy(id: &Value, method: &str, params: &Value, header: Option<&str>, today:
     }
     let result = match method {
         "ping" => json!({}),
-        "tools/list" => json!({"tools":tools()}),
+        "tools/list" => json!({"tools":listed_tools()}),
         "tools/call" => return call(id, params, today, false),
         // Before 2026-07-28 a 404 tells the client its session has ended.
         _ => return Reply::error(200, id, -32601, "Method not found", Some(json!(method))),
@@ -394,7 +510,7 @@ fn call(id: &Value, params: &Value, today: &str, modern: bool) -> Reply {
         contracts::error(message)
     } else {
         let arguments = params.get("arguments").cloned().unwrap_or(json!({}));
-        aus_accounting_mcp_core::call(name, &arguments)
+        hosted::call(name, &arguments)
     };
     // The core's result ends with `resultType`, which the native server sends
     // first in 2026-07-28 and not at all before it.
@@ -411,9 +527,15 @@ fn call(id: &Value, params: &Value, today: &str, modern: bool) -> Reply {
     } else {
         fields
     };
-    Reply::json(200, &json!({"jsonrpc":"2.0","id":id,"result":result}))
+    Reply::json_for(
+        200,
+        &json!({"jsonrpc":"2.0","id":id,"result":result}),
+        Some(name),
+    )
 }
 
+#[cfg(any(target_arch = "wasm32", test))]
+mod usage;
 #[cfg(target_arch = "wasm32")]
 mod worker;
 
@@ -439,6 +561,22 @@ mod tests {
         ]));
         let reply = respond(body.to_string().as_bytes(), &headers, today);
         serde_json::from_str(&reply.body.unwrap()).unwrap()
+    }
+
+    #[test]
+    fn oversized_replies_return_a_complete_error_instead_of_partial_figures() {
+        let text = "£".repeat(REPLY_LIMIT / 2 - 1);
+        let exact = Reply::json(200, &json!(text));
+        assert_eq!(exact.body.unwrap().len(), REPLY_LIMIT);
+        let too_long = json!({"jsonrpc":"2.0", "id":"test", "result":text});
+        let wire = Reply::json(200, &too_long).body.unwrap();
+        let error: Value = serde_json::from_str(&wire).unwrap();
+        assert_eq!(error["id"], "test");
+        assert_eq!(error["error"]["code"], -32000);
+        assert!(error.get("result").is_none());
+        let http = Reply::json(200, &json!({"figures":text}));
+        assert_eq!(http.status, 422);
+        assert!(http.body.unwrap().len() < REPLY_LIMIT);
     }
 
     #[test]
@@ -617,6 +755,42 @@ mod tests {
                 -32020,
                 "{wrong}"
             );
+        }
+    }
+
+    #[test]
+    fn removing_schema_labels_keeps_an_argument_named_title_and_boolean_schemas() {
+        let mut schema = json!({
+            "title": "Inputs",
+            "properties": {"title": {"title": "Heading", "type": "string"}, "extra": false},
+            "$defs": {"title": true},
+            "required": ["title"]
+        });
+        omit_input_labels(&mut schema);
+        assert_eq!(
+            schema,
+            json!({
+                "properties": {"title": {"type": "string"}, "extra": false},
+                "$defs": {"title": true},
+                "required": ["title"]
+            })
+        );
+    }
+
+    #[test]
+    fn listed_tools_carry_the_metadata_the_connector_directory_checks() {
+        for tool in listed_tools().as_array().unwrap() {
+            let name = &tool["name"];
+            assert!(tool["title"].is_string(), "{name}");
+            assert_eq!(tool["annotations"]["title"], tool["title"], "{name}");
+            for (field, schema) in tool["inputSchema"]["properties"].as_object().unwrap() {
+                assert!(
+                    ["type", "anyOf", "oneOf"]
+                        .iter()
+                        .any(|key| schema.get(key).is_some()),
+                    "{name}.{field} declares no type"
+                );
+            }
         }
     }
 

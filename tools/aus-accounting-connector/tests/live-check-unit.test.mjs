@@ -12,10 +12,11 @@ import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { check } from '../live-check.mjs';
 import { MODERN } from './protocol.mjs';
+import { cases } from './conformance.mjs';
 
 const require = createRequire(import.meta.url);
 const modern = new Map(Object.entries(require('./fixtures/reference.json'))).get(MODERN);
-const { cases } = require('../../../apps/aus-accounting-mcp/conformance/cases.json');
+
 
 const RELEASE = 'aus-accounting-connector/v0.3.0; 2026-12-25';
 const SCRIPT = fileURLToPath(new URL('../live-check.mjs', import.meta.url));
@@ -64,7 +65,8 @@ after(async () => {
 
 test('passes against a conforming local endpoint', async () => {
   const result = await check(endpoint, 'aus-accounting-connector/v0.3.0');
-  assert.equal(result.cases, 33);
+  assert.equal(result.cases, 53);
+  assert.ok(result.cases + 2 <= 60);
   assert.equal(result.release, RELEASE);
 });
 
@@ -77,7 +79,7 @@ test('allows https for a remote endpoint without hitting the network', async () 
     });
   };
   const result = await check('https://example.invalid/mcp', 'aus-accounting-connector/v0.3.0', stub);
-  assert.equal(result.cases, 33);
+  assert.equal(result.cases, 53);
 });
 
 test('refuses plain HTTP to a remote host before sending anything', async () => {
@@ -165,7 +167,7 @@ test('CLI handles missing args, success and failure exit codes', async () => {
 
   const ok = await runCli([endpoint, 'aus-accounting-connector/v0.3.0']);
   assert.equal(ok.status, 0);
-  assert.match(ok.stdout, /^ok: 33 conformance cases match; /);
+  assert.match(ok.stdout, /^ok: 53 conformance cases match; /);
 
   const fail = await runCli(['http://example.invalid/mcp']);
   assert.equal(fail.status, 1);
