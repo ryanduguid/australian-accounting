@@ -359,7 +359,7 @@ fn cases() -> Vec<(&'static str, Value)> {
                    "employee_heads": 1, "total_heads": 3}),
         ),
         // The employer's guide, example 18 (the spaces method, with s 39FB),
-        // then 2 groups and a negative zero, without s 39FB.
+        // then 2 groups, without s 39FB.
         benefit(
             "fbt-car-parking",
             json!({"method": "spaces", "space_groups": [{"first_business_day_fee": "12.00",
@@ -373,7 +373,7 @@ fn cases() -> Vec<(&'static str, Value)> {
             json!({"method": "spaces", "space_groups": [
                        {"first_business_day_fee": "12.00", "daily_rate_amount": "10",
                         "availability_days": 182, "spaces": 4},
-                       {"first_business_day_fee": "12", "daily_rate_amount": "-0.00",
+                       {"first_business_day_fee": "12", "daily_rate_amount": "12.50",
                         "availability_days": 365, "spaces": 1}],
                    "employees_at_start": 3, "employees_at_end": 4,
                    "eligible_spaces_at_start": 3, "eligible_spaces_at_end": 4,

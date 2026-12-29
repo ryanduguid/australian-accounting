@@ -152,7 +152,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     (
         "transfer_duty",
-        "2026-27 transfer (stamp) duty on one dutiable transaction in one of New South Wales, Victoria, Queensland, Western Australia, South Australia, Tasmania, the Australian Capital Territory and the Northern Territory, occurring (the contract or agreement the Act charges, or the transfer where there is none) from 1 July 2026 to 30 June 2027, at the rates and concessions in force when read on 24 November 2026. The operator establishes the dutiable value (generally the greater of the consideration and the property's unencumbered or market value), whether the dutiable property is wholly residential land (in New South Wales one parcel of residential land under Duties Act 1997 (NSW) s 32A(3), no more than 2 hectares and not partly used for other purposes, s 32B and s 32C being outside this worksheet), and, for a first home buyer, that every condition of the jurisdiction's first home concession is met (citizenship or residency, never having owned a home, age, the residence requirement) and that the dutiable property is the home and its land alone. The general duty is the jurisdiction's general rate, with New South Wales' premium rate on residential land over $3,870,000 and its $20 minimum (s 273), and Victoria's duty to the nearest whole dollar, 50 cents down (Duties Act 2000 (Vic) s 28(1)). A first home buyer of a home pays: in New South Wales nil to $800,000 and below $1,000,000 the s 78A amount, the bracket rounded to the cent as Revenue NSW's calculator does; in Victoria nil to $600,000 and to $750,000 the s 57JA share; in Queensland, for an established home, the s 91 home concession duty less the Sch 4A amount, and nil for a new home (s 92A); in Western Australia nil to $600,000 and to $800,000 $16.15 for every $100 or part over $600,000 (Duties Act 2008 (WA) Sch 2 Div 2); in South Australia nil for a new home (Stamp Duties Act 1923 (SA) s 71DD) and the general rate for an established one; in the ACT nil under the Home Buyer Concession Scheme (DI2026-157), which is open to buyers without an interest in land for 5 years; and in Tasmania and the Northern Territory the general rate, as neither has a first home concession for 2026-27. Other amounts are worked exactly and shown to the cent, half up, before any rounding a revenue office applies to the amount it collects. Refuses land that is not wholly residential in South Australia (qualifying land) and the ACT (commercial rates), in New South Wales above $3,870,000 (where s 32B or s 32C may charge premium duty), and for a first home buyer. Excludes whether a transaction is dutiable, its dutiable value and who is liable; eligibility for a concession; every other concession, exemption and surcharge (Victoria's principal place of residence, off-the-plan and pensioner concessions, Queensland's home concession for a buyer who is not a first home buyer, Western Australia's concessional rate to $200,000, the ACT's owner occupier rates, the Northern Territory's house and land package exemption, first home buyers of vacant land, shared equity and every foreign purchaser surcharge); landholder, corporate trustee and trust acquisition duty; partial interests, joint tenants and aggregation; and any change made after 24 November 2026 to a rate or concession for later transactions in 2026-27.",
+        "2026-27 transfer (stamp) duty on one dutiable transaction in one of New South Wales, Victoria, Queensland, Western Australia, South Australia, Tasmania, the Australian Capital Territory and the Northern Territory, occurring (the contract or agreement the Act charges, or the transfer where there is none) from 1 July 2026 to 30 June 2027, at the rates and concessions in force when read on 24 November 2026. The operator establishes the dutiable value (generally the greater of the consideration and the property's unencumbered or market value), whether the dutiable property is wholly residential land (in New South Wales one parcel of residential land under Duties Act 1997 (NSW) s 32A(3), no more than 2 hectares and not partly used for other purposes, s 32B and s 32C being outside this worksheet), and, for a first home buyer, that every condition of the jurisdiction's first home concession is met (citizenship or residency, never having owned a home, age, the residence requirement) and that the dutiable property is the home and its land alone. The general duty is the jurisdiction's general rate, with New South Wales' premium rate on residential land over $3,870,000 and its $20 minimum (s 273), Victoria's duty to the nearest whole dollar, 50 cents down (Duties Act 2000 (Vic) s 28(1)), and Northern Territory duty rounded down to a multiple of 5 cents (Taxation Administration Act 2007 (NT) s 27). A first home buyer of a home pays: in New South Wales nil to $800,000 and below $1,000,000 the s 78A amount, the bracket rounded to the cent as Revenue NSW's calculator does; in Victoria nil to $600,000 and to $750,000 the s 57JA share; in Queensland, for an established home, the s 91 home concession duty less the Sch 4A amount, and nil for a new home (s 92A); in Western Australia nil to $600,000 and to $800,000 $16.15 for every $100 or part over $600,000 (Duties Act 2008 (WA) Sch 2 Div 2); in South Australia nil for a new home (Stamp Duties Act 1923 (SA) s 71DD) and the general rate for an established one; in the ACT nil under the Home Buyer Concession Scheme (DI2026-157), which is open to buyers without an interest in land for 5 years; and in Tasmania and the Northern Territory the general rate, as neither has a first home concession for 2026-27. Other amounts are worked exactly and shown to the cent, half up, before any rounding a revenue office applies to the amount it collects. Refuses land that is not wholly residential in South Australia (qualifying land) and the ACT (commercial rates), in New South Wales above $3,870,000 (where s 32B or s 32C may charge premium duty), and for a first home buyer. Excludes whether a transaction is dutiable, its dutiable value and who is liable; eligibility for a concession; every other concession, exemption and surcharge (Victoria's principal place of residence, off-the-plan and pensioner concessions, Queensland's home concession for a buyer who is not a first home buyer, Western Australia's concessional rate to $200,000, the ACT's owner occupier rates, the Northern Territory's house and land package exemption, first home buyers of vacant land, shared equity and every foreign purchaser surcharge); landholder, corporate trustee and trust acquisition duty; partial interests, joint tenants and aggregation; and any change made after 24 November 2026 to a rate or concession for later transactions in 2026-27.",
     ),
     (
         "balancing_adjustment",
@@ -4165,6 +4165,18 @@ pub const TTR_MAXIMUM_SCOPE: &[(&str, &str)] = &[
 ];
 #[cfg(feature = "full")]
 pub const TTR_MAXIMUM_WARNING: &str = "maximum_payment is 10% of the account balance on 1 July, or on the commencement day in the first year, under SISR reg 6.01(2) 'transition to retirement income stream'; it is not reduced for a part year, it is shown down to the cent so a payment of it stays within the limit, it excludes commutations and includes payment splits, and it ends once the pensioner satisfies a condition of release with a nil cashing restriction.";
+/// The rewrites of the `pension-minimum` scope for a transition to retirement
+/// income stream whose pensioner has attained age 65 (SISR Schedule 1 item 106).
+#[cfg(feature = "full")]
+pub const TTR_NO_MAXIMUM_SCOPE: &[(&str, &str)] = &[
+    (
+        "Excludes pensions under",
+        "Omits the transition to retirement 10% maximum at age 65 or over (SISR reg 6.01(2) and Schedule 1 item 106). Excludes pensions under",
+    ),
+    ("the transition to retirement 10% maximum, ", ""),
+];
+#[cfg(feature = "full")]
+pub const TTR_NO_MAXIMUM_WARNING: &str = "No maximum_payment applies at age 65 or over: attaining age 65 is a condition of release with a nil cashing restriction (SISR Schedule 1 item 106), which ends the 10% transition to retirement maximum under SISR reg 6.01(2).";
 
 #[cfg(feature = "full")]
 const FINANCIAL_ASSETS_ABOVE_ASSETS: &str =
@@ -5218,6 +5230,10 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "A 12 week register's first valid FBT year is not the year given or one of the 4 before it.",
     ),
     (
+        "fbt.valuation_amount_nil",
+        "A property or in-house expense payment valuation rule's price, cost, expenditure or notional value is nil.",
+    ),
+    (
         "fbt_car.cost_basis_conflict",
         "A car has neither or both of a depreciated value and lease charges.",
     ),
@@ -5230,12 +5246,16 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "A combined parking contribution exceeds one benefit's value, so the amounts need capping per benefit before combining.",
     ),
     (
+        "fbt_car_parking.fee_nil",
+        "An average cost method's first_day_fee or last_day_fee is nil.",
+    ),
+    (
         "fbt_car_parking.head_counts_invalid",
-        "A spaces method's employees or eligible spaces at the start or end of the parking period are not a JSON integer from 0 to 1,000,000.",
+        "A spaces method's employees or eligible spaces at the start or end of the parking period are not a JSON integer from 1 to 1,000,000.",
     ),
     (
         "fbt_car_parking.space_groups_invalid",
-        "A spaces method's space groups are not a list of 1 to 1,000,000 objects each with exactly a first business day fee, a daily rate amount, availability days and spaces.",
+        "A spaces method's space groups are not a list of 1 to 1,000,000 objects each with exactly a first business day fee, a daily rate amount above nil, availability days and spaces.",
     ),
     (
         "fbt_car_parking.spaces_without_benefit",
@@ -7487,7 +7507,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "smsf_member_allocation.transition_reaches_65",
-        "A transition to retirement pension's recipient is 64 or older on 1 July, so it may enter the retirement phase by the end of the year.",
+        "A transition to retirement pension's recipient is 64 on 1 July (so it may enter the retirement phase during the year) or 65 or older (so it is already in the retirement phase).",
     ),
     (
         "smsf_tax.disregarded_small_fund_assets",

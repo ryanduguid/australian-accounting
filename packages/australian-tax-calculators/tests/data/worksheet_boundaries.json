@@ -670,7 +670,7 @@
       "provision": "NT Stamp Duty Act 1978 Sch 1 cl 1(2)(a) to (d), 27 November 2026 reprint.",
       "source_url": "https://legislation.nt.gov.au/api/sitecore/Act/PDF?id=11906",
       "checked": "2026-12-26",
-      "working": "0.06571441 × 100² + 15 × 100. Show cents.",
+      "working": "0.06571441 × 100² + 15 × 100 = 2157.1441; NT TAA 2007 s 27 rounds down to 5 cents.",
       "input": {
         "year": "2026-27",
         "scope_confirmed": true,
@@ -680,7 +680,7 @@
         "residential": true
       },
       "expected_amounts": {
-        "duty": "2157.14"
+        "duty": "2157.10"
       }
     },
     {
@@ -710,7 +710,7 @@
       "provision": "NT Stamp Duty Act 1978 Sch 1 cl 1(2)(a) to (d), 27 November 2026 reprint.",
       "source_url": "https://legislation.nt.gov.au/api/sitecore/Act/PDF?id=11906",
       "checked": "2026-12-26",
-      "working": "0.06571441 × 525² + 15 × 525. Show cents.",
+      "working": "0.06571441 × 525² + 15 × 525 = 25987.53425625; NT TAA 2007 s 27 rounds down to 5 cents.",
       "input": {
         "year": "2026-27",
         "scope_confirmed": true,
@@ -720,7 +720,7 @@
         "residential": true
       },
       "expected_amounts": {
-        "duty": "25987.53"
+        "duty": "25987.50"
       }
     },
     {
@@ -730,7 +730,7 @@
       "provision": "NT Stamp Duty Act 1978 Sch 1 cl 1(2)(a) to (d), 27 November 2026 reprint.",
       "source_url": "https://legislation.nt.gov.au/api/sitecore/Act/PDF?id=11906",
       "checked": "2026-12-26",
-      "working": "0.0495 × 525001. Show cents.",
+      "working": "0.0495 × 525001 = 25987.5495; NT TAA 2007 s 27 rounds exact duty down to 5 cents.",
       "input": {
         "year": "2026-27",
         "scope_confirmed": true,
@@ -740,7 +740,7 @@
         "residential": true
       },
       "expected_amounts": {
-        "duty": "25987.55"
+        "duty": "25987.50"
       }
     },
     {
@@ -790,7 +790,7 @@
       "provision": "NT Stamp Duty Act 1978 Sch 1 cl 1(2)(a) to (d), 27 November 2026 reprint.",
       "source_url": "https://legislation.nt.gov.au/api/sitecore/Act/PDF?id=11906",
       "checked": "2026-12-26",
-      "working": "0.0575 × 4999999. Show cents.",
+      "working": "0.0575 × 4999999 = 287499.9425; NT TAA 2007 s 27 rounds down to 5 cents.",
       "input": {
         "year": "2026-27",
         "scope_confirmed": true,
@@ -800,7 +800,7 @@
         "residential": true
       },
       "expected_amounts": {
-        "duty": "287499.94"
+        "duty": "287499.90"
       }
     },
     {

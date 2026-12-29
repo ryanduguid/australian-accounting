@@ -501,7 +501,9 @@ fn the_revenue_offices_examples() {
 }
 
 /// New South Wales, Western Australia, Tasmania, the ACT and the Northern
-/// Territory have no such provision, so wages with cents keep their results.
+/// Territory have no whole-dollar formula rule, so wages with cents keep their
+/// cents (with Northern Territory liabilities rounded down to a multiple of
+/// 5 cents under Taxation Administration Act 2007 (NT) s 27).
 #[test]
 fn the_other_jurisdictions_keep_the_cents() {
     let text = include_str!("data/payroll_tax_cents_kept.json");

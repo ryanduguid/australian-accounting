@@ -4574,7 +4574,8 @@ pub fn pension_minimum(
     let (days, days_in_year) = held_days(days, &year)?;
     let factor = pension_factor(age);
     let steps = minimum_steps(&balance, &factor, days, days_in_year)?;
-    let steps = ttr_maximum(steps, &balance, ttr)?;
+    let capped_ttr = ttr && age < 65;
+    let steps = ttr_maximum(steps, &balance, capped_ttr)?;
     let mut out = derived_result(
         "pension_minimum",
         &year,
@@ -4586,11 +4587,12 @@ pub fn pension_minimum(
         ],
     )?;
     if ttr {
-        texts::add_note(
-            &mut out,
-            (texts::TTR_MAXIMUM_SOURCE, texts::TTR_MAXIMUM_WARNING),
-            texts::TTR_MAXIMUM_SCOPE,
-        );
+        let (warning, rewrite) = if capped_ttr {
+            (texts::TTR_MAXIMUM_WARNING, texts::TTR_MAXIMUM_SCOPE)
+        } else {
+            (texts::TTR_NO_MAXIMUM_WARNING, texts::TTR_NO_MAXIMUM_SCOPE)
+        };
+        texts::add_note(&mut out, (texts::TTR_MAXIMUM_SOURCE, warning), rewrite);
     }
     Ok(out)
 }
@@ -4692,6 +4694,17 @@ fn minimum_steps(
             minimum,
         ),
     ])
+}
+
+/// Taxation Administration Act 2007 (NT) s 27: an exact liability rounded down
+/// to the highest exact multiple of 5 cents.
+#[cfg(feature = "full")]
+fn five_cents_down(amount: &Decimal) -> Result<Decimal> {
+    let twenty = int(20);
+    Ok(amount
+        .mul(&twenty)?
+        .quantize(0, Rounding::Down)?
+        .div(&twenty)?)
 }
 
 /// SISR reg 6.01(2) 'transition to retirement income stream': the maximum

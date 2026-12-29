@@ -19,8 +19,8 @@ use serde_json::Value;
 
 use super::trade_in::when;
 use super::{
-    Arg, Result, Step, cents, d, derived_result, flag, int, money, precise, py_max, py_min, rate,
-    refuse, scope, step,
+    Arg, Result, Step, cents, d, derived_result, five_cents_down, flag, int, money, precise,
+    py_max, py_min, rate, refuse, scope, step,
 };
 use crate::decimal::Decimal;
 
@@ -337,7 +337,7 @@ fn australian_capital_territory(w: &Wages) -> Result<Worked> {
 
 const NT_BASE: &str = "Payroll Tax Act 2009 (NT) Sch 1 cl 1 (TA $2,500,000) and cl 3 (the annual deduction falls by $1 for every $2 of Australian wages above the threshold, never below zero), as in force at 1 July 2026, with the Territory Revenue Office's 'Payroll tax rates and thresholds' and 'Payroll changes from 1 July 2026' (the deduction settings unchanged), both read on 19 November 2026";
 const NT_SHARED: &str = "Payroll Tax Act 2009 (NT) Sch 1 cl 5: TW / (TW + IW) x AD, the deduction shared by the Territory taxable wages over the Australian wages";
-const NT_RATE: &str = "Payroll Tax Act 2009 (NT) s 7A and the Territory Revenue Office's 'Payroll tax rates and thresholds': 5.5%, or 6.5% when the Australian wages are equal to or greater than $100,000,000";
+const NT_RATE: &str = "Payroll Tax Act 2009 (NT) s 7A and the Territory Revenue Office's 'Payroll tax rates and thresholds': 5.5%, or 6.5% when the Australian wages are equal to or greater than $100,000,000, rounded down to a multiple of 5 cents (Taxation Administration Act 2007 (NT) s 27)";
 
 fn northern_territory(w: &Wages) -> Result<Worked> {
     let [threshold, upper, low, high] = ["2500000", "100000000", "0.055", "0.065"].map(d);
@@ -350,7 +350,18 @@ fn northern_territory(w: &Wages) -> Result<Worked> {
         value,
     );
     let applied = if w.australian.lt(&upper)? { low } else { high };
-    let steps = one_rate(w, base, NT_SHARED, (NT_RATE, &applied))?;
+    let base_value = base.value.clone();
+    let mut steps = deduction(w, base, NT_SHARED)?;
+    let over = py_max(int(0), w.australian.sub(&base_value)?)?;
+    let exact = w.taxable.mul(&over)?.mul(&applied)?.div(&w.australian)?;
+    let tax = five_cents_down(&exact)?;
+    steps.push(step(
+        "payroll_tax",
+        NT_RATE,
+        "floor(taxable_wages x max(0, australian_wages - australian_deduction) x rate / australian_wages x 20) / 20",
+        &[&w.taxable, &w.australian, &base_value, &applied, &w.australian],
+        tax,
+    ));
     let rates = vec![rate("threshold", &threshold), rate("rate", &applied)];
     Ok(Worked {
         steps,
