@@ -3582,11 +3582,36 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
         }
         "fbt" => engine::fbt(&a[0], &a[1], &a[2], &a[3]),
         "fbt-car-statutory" => {
-            engine::fbt_car_statutory(&a[0], &a[1], &a[2], &a[3], &a[4], &a[5], &a[6], &a[7])
+            let first_use = optional(v, "first_use_date", Raw)?;
+            engine::fbt_car_statutory(
+                &a[0],
+                &a[1],
+                &a[2],
+                &a[3],
+                &a[4],
+                &a[5],
+                &a[6],
+                &a[7],
+                first_use.as_ref(),
+            )
         }
-        "fbt-car-operating-cost" => engine::fbt_car_operating_cost(
-            &a[0], &a[1], &a[2], &a[3], &a[4], &a[5], &a[6], &a[7], &a[8], &a[9], &a[10],
-        ),
+        "fbt-car-operating-cost" => {
+            let first_use = optional(v, "first_use_date", Raw)?;
+            engine::fbt_car_operating_cost(
+                &a[0],
+                &a[1],
+                &a[2],
+                &a[3],
+                &a[4],
+                &a[5],
+                &a[6],
+                &a[7],
+                &a[8],
+                &a[9],
+                &a[10],
+                first_use.as_ref(),
+            )
+        }
         "fbt-ev-exemption-check" => {
             // Optional: a plug-in hybrid's transitional facts.
             let [before, new, exempt] = [
@@ -3784,6 +3809,7 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
         ),
         "upward-variation-withholding" => {
             let o = payg_option_args(v)?;
+            let study_loan = v.get("study_loan").map_or(Arg::Bool(false), arg);
             engine::upward_variation_withholding(
                 &a[0],
                 &a[1],
@@ -3792,6 +3818,7 @@ pub fn evaluate_coded(command: &str, v: &Value) -> Result<Value> {
                 &a[4],
                 &a[5],
                 &payg_options(&o),
+                (&study_loan, pay_date.as_ref()),
             )
         }
         "daily-casual-withholding" => {

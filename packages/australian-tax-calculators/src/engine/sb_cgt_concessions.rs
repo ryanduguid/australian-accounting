@@ -518,9 +518,12 @@ fn replacement_asset_period(f: &Facts) -> Value {
 }
 
 /// The replacement asset period's first and last days (s 104-190(1A)), from
-/// the last CGT event in the year and an earnout's latest due time.
+/// the last CGT event in the year and an earnout's latest due time. Two years
+/// after 29 February ends on 28 February (Acts Interpretation Act 1901
+/// s 2G(2)(b)(ii), the narrower reading for the taxpayer); 1 year before
+/// remains 1 March.
 pub(super) fn replacement_period(last_event: i64, earnout: Option<i64>) -> (i64, i64) {
-    let two_years = anniversary(last_event, 2);
+    let two_years = dates::add_months(last_event, 24);
     let to = earnout.map_or(two_years, |due| two_years.max(dates::add_months(due, 6)));
     (anniversary(last_event, -1), to)
 }

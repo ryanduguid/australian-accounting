@@ -11,6 +11,66 @@ ADDED_AASB = (
     (5, "https://standards.aasb.gov.au/aasb-101-dec-2022", "aasb-119-dec-2022-0"),
 )
 
+#: Scope updates reused by both catalogue checks and calculate_tax_worksheet wording rules.
+UPWARD_VARIATION_SCOPE = (
+    "Schedule 14 withholding for a payment from 1 July 2024 to 30 June 2027 covered by Schedule 1, "
+    "where the payee asked in writing for an additional amount to be withheld and the payer "
+    "agreed: the Schedule 1 amount for the pay period, as payg-withholding works it out from the "
+    "same inputs (its scale, residency, tax offsets, Medicare levy adjustment and 53 or 27 pay "
+    "options), plus the additional amount.",
+    "Schedule 14 withholding for a payment from 1 July 2024 to 30 June 2027 covered by Schedule 1, "
+    "where the payee asked in writing for an additional amount to be withheld and the payer "
+    "agreed: the Schedule 1 amount for the pay period, as payg-withholding works it out from the "
+    "same inputs (its scale, residency, tax offsets, Medicare levy adjustment and 53 or 27 pay "
+    "options), plus any Schedule 8 study and training support loan component (for 2026-27 and "
+    "2025-26 pays from 24 September 2025, scales 1, 2, 3, 5 and 6, without a Medicare levy "
+    "reduction for dependants) and the additional amount.",
+)
+LODGMENT_REQUIRED_SCOPE = (
+    "Whether one individual must lodge their own income tax return for an income year from "
+    "2020-21 to 2025-26 under that year's lodgment instrument, made under ITAA 1936 s 161: not as "
+    "a trustee, partner, agent, ship's master or person controlling a non-resident's money, not a "
+    "full self-assessment taxpayer and without a substituted accounting period. The residency "
+    "status, the conditions in s 6(2) that need a judgement and the exceptions' facts are the "
+    "operator's answers.",
+    "Whether one individual must lodge their own income tax return for an income year from "
+    "2020-21 to 2025-26 under that year's lodgment instrument, made under ITAA 1936 s 161, and the "
+    "ATO's 'Do you need to lodge a tax return?' instructions (2021 to 2026): not as a trustee, "
+    "partner, agent, ship's master or person controlling a non-resident's money, not a full "
+    "self-assessment taxpayer and without a substituted accounting period. Each exception lifts "
+    "only the conditions it names (plus tax withheld and instalments for a non-resident, and the "
+    "$416 condition for a listed payment where dividends and franking credits do not exceed "
+    "$416). due_date is the instrument's 31 October date (s 8(1)); due_date_next_business_day "
+    "moves weekend dates to the next business day as the ATO's 'Preparing your tax return' "
+    "states. The residency status, the conditions in s 6(2) that need a judgement and the "
+    "exceptions' facts are the operator's answers.",
+)
+
+_FIRST_USE_DATE = (
+    "YYYY-MM-DD date the car was first held and used or available for use by anyone; when given, "
+    "must be on or before 31 March of the FBT year and caps the private-use or holding days to "
+    "the days remaining in the FBT year from that date inclusive (FBTAA s 9(1))"
+)
+#: Optional inputs added to existing worksheets in the native catalogue.
+ADDED_OPTIONAL_INPUTS = {
+    "fbt_car_statutory": {"first_use_date": _FIRST_USE_DATE},
+    "fbt_car_operating_cost": {"first_use_date": _FIRST_USE_DATE},
+    "upward_variation_withholding": {
+        "study_loan": (
+            "boolean, whether the payee declared a study and training support loan debt and "
+            "claimed no Medicare levy reduction for a spouse or dependants and low family income; "
+            "true adds Schedule 8's component (for scale 1, no tax-free threshold, and scales 2, "
+            "3, 5 and 6) for 2026-27 and 2025-26 pays made from 24 September 2025; not with "
+            "scale 4 or medicare_adjustment_children; omit for false"
+        ),
+        "pay_date": (
+            "YYYY-MM-DD date the payment is made, within the income year, with study_loan true "
+            "only; required with it for 2025-26, whose Schedule 8 coefficients apply from "
+            "24 September 2025"
+        ),
+    },
+}
+
 #: Exact one-occurrence updates applied to the published catalogue after MOVED.
 CATALOGUE_UPDATES = (
     ("(Act No. 112 of 2026 Sch 6); omit for none", "(Act No. 112 of 2026 Sch 6); 0 for none"),
@@ -57,6 +117,8 @@ CATALOGUE_UPDATES = (
      "the end of the parking period (FBTAA s 39FB(1), (4) and (5))"),
     ("integer from 0 to the days in the FBT year, 12_week_register only",
      "integer from 1 to the days in the FBT year, 12_week_register only"),
+    UPWARD_VARIATION_SCOPE,
+    LODGMENT_REQUIRED_SCOPE,
     *((f'"{tail}"]', f'"{tail}", "https://standards.aasb.gov.au/{slug}"]')
       for _, tail, slug in ADDED_AASB),
 )

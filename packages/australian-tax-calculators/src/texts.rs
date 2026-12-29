@@ -497,7 +497,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     (
         "upward_variation_withholding",
-        "Schedule 14 withholding for a payment from 1 July 2024 to 30 June 2027 covered by Schedule 1, where the payee asked in writing for an additional amount to be withheld and the payer agreed: the Schedule 1 amount for the pay period, as payg-withholding works it out from the same inputs (its scale, residency, tax offsets, Medicare levy adjustment and 53 or 27 pay options), plus the additional amount. The normal amount under any other schedule (Schedules 2, 3, 5, 9, 15 and the others) is outside it: work that out with its own command and add the additional amount. Excludes a Commissioner's variation and 2021-22 to 2023-24, for which the Schedule 1 coefficients are not held.",
+        "Schedule 14 withholding for a payment from 1 July 2024 to 30 June 2027 covered by Schedule 1, where the payee asked in writing for an additional amount to be withheld and the payer agreed: the Schedule 1 amount for the pay period, as payg-withholding works it out from the same inputs (its scale, residency, tax offsets, Medicare levy adjustment and 53 or 27 pay options), plus any Schedule 8 study and training support loan component (for 2026-27 and 2025-26 pays from 24 September 2025, scales 1, 2, 3, 5 and 6, without a Medicare levy reduction for dependants) and the additional amount. The normal amount under any other schedule (Schedules 2, 3, 5, 9, 15 and the others) is outside it: work that out with its own command and add the additional amount. Excludes a Commissioner's variation and 2021-22 to 2023-24, for which the Schedule 1 coefficients are not held.",
     ),
     (
         "daily_casual_withholding",
@@ -529,7 +529,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     (
         "lodgment_required",
-        "Whether one individual must lodge their own income tax return for an income year from 2020-21 to 2025-26 under that year's lodgment instrument, made under ITAA 1936 s 161: not as a trustee, partner, agent, ship's master or person controlling a non-resident's money, not a full self-assessment taxpayer and without a substituted accounting period. The residency status, the conditions in s 6(2) that need a judgement and the exceptions' facts are the operator's answers. It does not apply the separate instrument for parents liable for or entitled to child support, or say whether lodging would be worthwhile.",
+        "Whether one individual must lodge their own income tax return for an income year from 2020-21 to 2025-26 under that year's lodgment instrument, made under ITAA 1936 s 161, and the ATO's 'Do you need to lodge a tax return?' instructions (2021 to 2026): not as a trustee, partner, agent, ship's master or person controlling a non-resident's money, not a full self-assessment taxpayer and without a substituted accounting period. Each exception lifts only the conditions it names (plus tax withheld and instalments for a non-resident, and the $416 condition for a listed payment where dividends and franking credits do not exceed $416). due_date is the instrument's 31 October date (s 8(1)); due_date_next_business_day moves weekend dates to the next business day as the ATO's 'Preparing your tax return' states. The residency status, the conditions in s 6(2) that need a judgement and the exceptions' facts are the operator's answers. It does not apply the separate instrument for parents liable for or entitled to child support, or say whether lodging would be worthwhile.",
     ),
     (
         "esic",
@@ -5236,6 +5236,10 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     (
         "fbt_car.cost_basis_conflict",
         "A car has neither or both of a depreciated value and lease charges.",
+    ),
+    (
+        "fbt_car.first_use_after_year",
+        "A car's first_use_date is after 31 March of the FBT year.",
     ),
     (
         "fbt_car_parking.capped_contribution_invalid",

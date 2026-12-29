@@ -188,6 +188,76 @@ fn schedule_14s_normal_amount_is_payg_withholdings() {
 }
 
 #[test]
+fn schedule_14_with_study_loan_adds_schedule_8_component() {
+    // 2026-27 weekly $2,000 + $50 extra on scale 2: $459 + $100 + $50 = $609 (not $509).
+    let base = upward(json!({"earnings": "2000.00", "additional_amount": "50.00"}));
+    assert_eq!(amount(&run(UPWARD, &base), "withholding"), "509.00");
+    let r = run(
+        UPWARD,
+        &upward(json!({"earnings": "2000.00", "additional_amount": "50.00", "study_loan": true})),
+    );
+    assert_eq!(
+        [
+            amount(&r, "normal_withholding"),
+            amount(&r, "study_loan_component"),
+            amount(&r, "additional_amount"),
+            amount(&r, "withholding"),
+        ],
+        ["459.00", "100.00", "50.00", "609.00"]
+    );
+    // Scale 1 (no tax-free threshold): Schedule 8 no_threshold coefficients ($152 on $2,000).
+    let r1 = run(
+        UPWARD,
+        &upward(json!({"earnings": "2000.00", "scale": 1, "study_loan": true})),
+    );
+    assert_eq!(amount(&r1, "study_loan_component"), "152.00");
+    // 2025-26 requires pay_date on or after 2025-09-24.
+    let r25 = run(
+        UPWARD,
+        &upward(
+            json!({"year": "2025-26", "earnings": "2000.00", "study_loan": true, "pay_date": "2025-09-24"}),
+        ),
+    );
+    assert_eq!(amount(&r25, "study_loan_component"), "107.00");
+}
+
+#[test]
+fn schedule_14_study_loan_refusals() {
+    for (overrides, expected) in [
+        (
+            json!({"scale": 4, "foreign_resident": false, "study_loan": true}),
+            "input.tax_scale_unsupported",
+        ),
+        (
+            json!({"medicare_adjustment_children": 1, "study_loan": true}),
+            "payg.medicare_adjustment_not_allowed",
+        ),
+        (
+            json!({"year": "2024-25", "study_loan": true}),
+            "period.unsupported",
+        ),
+        (
+            json!({"year": "2025-26", "study_loan": true}),
+            "input.missing_field",
+        ),
+        (
+            json!({"year": "2025-26", "study_loan": true, "pay_date": "2025-09-23"}),
+            "payg.pay_date_before_schedule",
+        ),
+        (
+            json!({"study_loan": false, "pay_date": "2026-07-01"}),
+            "payg.pay_date_without_study_loan",
+        ),
+    ] {
+        assert_eq!(
+            code(UPWARD, &upward(overrides.clone())),
+            expected,
+            "{overrides}"
+        );
+    }
+}
+
+#[test]
 fn schedule_14_refusals() {
     for (overrides, expected) in [
         (json!({"pay_period": "daily"}), "input.pay_period_invalid"),
