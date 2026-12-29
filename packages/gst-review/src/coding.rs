@@ -233,7 +233,7 @@ fn exact_cents(amount: &Decimal) -> Option<i128> {
         .filter(|&b| b != b'.')
         .map(char::from)
         .collect();
-    digits.parse::<i128>().ok()
+    digits.parse::<i128>().ok().filter(|&c| c != i128::MIN)
 }
 
 fn matching(lines: &[BankLine<'_>], window: i64) -> Result<BTreeMap<String, String>> {
@@ -450,6 +450,14 @@ mod tests {
         assert_eq!(
             exact_cents(&d("1701411834604692317316873037158841057.28")),
             None
+        );
+        assert_eq!(
+            exact_cents(&d("-1701411834604692317316873037158841057.28")),
+            None
+        );
+        assert_eq!(
+            exact_cents(&d("-1701411834604692317316873037158841057.27")),
+            Some(i128::MIN + 1)
         );
         assert_eq!(exact_cents(&d("NaN")), None);
     }
