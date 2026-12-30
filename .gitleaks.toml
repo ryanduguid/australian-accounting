@@ -23,6 +23,9 @@ title = "australian-accounting"
 #   checksum; and an unissued, checksum-valid ABN in the
 #   dgr-check and charity-check fixtures (ABN Lookup found no such ABN on
 #   16 November 2026);
+# - 2 old test assertions, one ABN match per commit and file. The charity
+#   test used a fabricated example. The DGR test used a charity listed in
+#   both public registers. The same lines in new commits are still checked.
 # - ABNs in organisations' legal names on the copy of the ACNC Register of
 #   Australian charities, a public register of organisations, where a
 #   charity's legal name can carry another entity's ABN, such as a trustee's.
@@ -42,6 +45,16 @@ filter = '''
 || (finding.rule_id == "au-business-number" && finding.secret == "11 222 333 444")
 || (finding.rule_id == "au-business-number" && finding.secret == "12 345 678 901")
 || (finding.rule_id == "au-business-number" && finding.secret == "23000000004")
+|| (
+  finding.rule_id == "au-business-number"
+  && attributes["git.sha"] == "afad45f5408f624dd81556f0776a9f32df4e77d7"
+  && attributes["path"] == "packages/australian-tax-calculators/src/charity/tests.rs"
+)
+|| (
+  finding.rule_id == "au-business-number"
+  && attributes["git.sha"] == "ec429fe0aa5f23c09723afd2afd5c6f2e2a853df"
+  && attributes["path"] == "packages/australian-tax-calculators/src/dgr/tests.rs"
+)
 || (
   finding.rule_id == "au-business-number"
   && matchesAny(attributes["path"] ?? "", [`^packages/australian-tax-calculators/data/acnc-register\.jsonl$`])
