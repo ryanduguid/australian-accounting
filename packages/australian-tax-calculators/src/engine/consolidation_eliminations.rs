@@ -378,7 +378,13 @@ fn unrealised_item(
     let tax = profit.mul(rate)?.cents()?;
     if !tax.is_zero() {
         let expense = label(&o["income_tax_account"], &item)?;
-        postings.push(g.take(seller, &expense, "expense", &tax)?);
+        if [NCI, GOODWILL].contains(&expense.as_str()) {
+            return refuse(
+                "consolidation_eliminations.item_invalid",
+                format!("{item}: needs an income tax account other than {NCI} or {GOODWILL}."),
+            );
+        }
+        postings.push(add(&expense, "expense", tax.neg()?));
         postings.push(add(&deferred, "asset", tax.clone()));
     }
     g.post(item, "AASB 10 para B86(c); AASB 112", postings);
