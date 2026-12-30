@@ -46,6 +46,23 @@ pub static CATALOGUE: LazyLock<Value> = LazyLock::new(|| {
         .as_array_mut()
         .unwrap()
         .push(json!("itr_label"));
+    freshness["description"] = json!(concat!(
+        "Report bundled datasets, effective periods, engine versions, source URLs and ",
+        "retrieval and review dates. Missing values read UNKNOWN. as_at checks recorded ",
+        "periods only. No live lookup. Cached figures may be stale. Retain the statement ",
+        "and currency NOT_ESTABLISHED. Worksheets default to a summary. Request full ",
+        "for pages or kind for one.",
+    ));
+    let inputs = &mut freshness["inputSchema"]["properties"];
+    inputs["kind"] = json!({"type":"string","minLength":1,"maxLength":80,
+        "description":"Full worksheet, e.g. gst for tax_worksheet:gst."});
+    inputs["response_detail"] = json!({"type":"string","enum":["summary","full"],
+        "default":"summary","description":"Full returns up to 4 records per page."});
+    inputs["offset"] = json!({"type":"integer","minimum":0,
+        "description":"Continue at next_offset."});
+    freshness["outputSchema"]["properties"]["next_offset"] = json!({
+        "anyOf":[{"type":"integer"},{"type":"null"}],
+        "description":"Next full page, or null at the end."});
     let covered_years = crate::adapters::reviewed_rates::covered_years().join(" and ");
     let resources = catalogue["resources"].as_array_mut().expect("resources");
     resources.push(json!({

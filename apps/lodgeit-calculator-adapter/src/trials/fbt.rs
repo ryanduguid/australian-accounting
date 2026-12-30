@@ -229,6 +229,7 @@ pub fn run_local_statutory(benefit: &CarBenefit) -> R<Money> {
         &Arg::Bool(false),
         &Arg::Int(*year_ended),
         &Arg::Bool(true),
+        None,
     )
     .map_err(worksheet_error)?;
     let text = result["amounts"]["taxable_value"]

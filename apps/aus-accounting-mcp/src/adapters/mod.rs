@@ -8,6 +8,7 @@ mod business_days;
 mod div7a;
 pub(crate) mod freshness;
 mod gst;
+mod lodgment;
 mod money;
 mod part_ivc;
 pub mod payday;
@@ -60,7 +61,7 @@ fn evaluate_domain(name: &str, input: &Value) -> Result<Value, String> {
             "reason":"The reviewed div7a-loan-review engine covers s 109N loan terms, s 109N(2) benchmark rates and s 109E minimum yearly repayments for an operator-supplied amalgamated loan. It does not form amalgamated loans, classify repayments under s 109R, model unpaid present entitlements, distributable surplus, interposed entities, debt forgiveness or the Commissioner's discretion. Those matters remain refused."})),
         "get_div7a_benchmark_rate" => div7a::rate(input),
         "review_div7a_loan" => div7a::loan(input),
-        "get_lodgment_due_dates" => lodgment(input),
+        "get_lodgment_due_dates" => lodgment::evaluate(input),
         "get_bas_preparation_checklist" => lodgment_calendar::api::evaluate("bas-checklist", input),
         "calculate_business_days" => business_days::evaluate(input),
         "calculate_part_ivc_objection_deadline" => part_ivc::evaluate(input),
@@ -74,38 +75,6 @@ fn evaluate_domain(name: &str, input: &Value) -> Result<Value, String> {
             "{name}: native migration is incomplete; use the existing Python server"
         )),
     }
-}
-
-fn lodgment(input: &Value) -> Result<Value, String> {
-    let mut input = input.clone();
-    // Native engine expects the established holiday map, not MCP's typed list.
-    let mut holidays = serde_json::Map::new();
-    if let Some(items) = input["extra_holidays"].as_array() {
-        for item in items {
-            let day = item["date"]
-                .as_str()
-                .ok_or("extra_holidays.date must be a string")?;
-            valid_day(day, "extra_holidays.date")?;
-            let name = item["name"]
-                .as_str()
-                .ok_or("extra_holidays.name must be a string")?;
-            if holidays.insert(day.into(), json!(name.trim())).is_some() {
-                return Err(format!("extra_holidays: {day} appears more than once"));
-            }
-        }
-    }
-    input
-        .as_object_mut()
-        .unwrap()
-        .insert("extra_holidays".into(), Value::Object(holidays));
-    if let Some(day) = input["holidays_complete_until"].as_str() {
-        valid_day(day, "holidays_complete_until")?;
-    }
-    let mut result = lodgment_calendar::api::evaluate("due-dates", &input)?;
-    result["disclaimer"] = json!(
-        "Preparation aid, not a lodgement or a determination of any due date. The operator supplies the facts, and none of them is verified. The ATO calls its program list a guide only: confirm each client's dates in Online services for agents, the practitioner lodgment service or on the statement before acting."
-    );
-    Ok(result)
 }
 
 pub(super) fn valid_day(day: &str, field: &str) -> Result<(), String> {

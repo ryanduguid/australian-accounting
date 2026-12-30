@@ -408,6 +408,40 @@ fn root_policy_changes_run_every_engine() {
     }
 }
 
+#[test]
+fn release_workflows_skip_package_gates_whilst_non_release_workflows_run() {
+    let wf = ".github/workflows/release-gst-review.yml".to_owned();
+    assert!(!should_run("lodgment-calendar", std::slice::from_ref(&wf)));
+    assert!(should_run(
+        "lodgment-calendar",
+        &[".github/workflows/release-lodgment-calendar.yml".to_owned()]
+    ));
+    assert!(should_run(
+        "lodgment-calendar",
+        &[".github/workflows/release-.yml".to_owned()]
+    ));
+    assert!(should_run(
+        "lodgment-calendar",
+        &[".github/workflows/release-foo/bar.yml".to_owned()]
+    ));
+    assert!(should_run(
+        "lodgment-calendar",
+        &[".github/workflows/release-foo.yaml".to_owned()]
+    ));
+    assert!(should_run(
+        "lodgment-calendar",
+        &[".github/workflows/release-a/../ci.yml".to_owned()]
+    ));
+    assert!(should_run(
+        "lodgment-calendar",
+        &[wf, "packages/lodgment-calendar/pyproject.toml".to_owned()]
+    ));
+    assert!(should_run(
+        "lodgment-calendar",
+        &[".github/workflows/ci.yml".to_owned()]
+    ));
+}
+
 /// The release check over the repository's own engines: each version reads,
 /// and only its own tag ends the wait.
 #[test]
@@ -490,6 +524,53 @@ fn component_and_root_routing_takes_the_cargo_version() {
         assert_eq!(
             project_version(package, &root).unwrap(),
             cargo["package"]["version"].as_str().unwrap(),
+            "{package}"
+        );
+    }
+}
+
+#[test]
+fn anneal_paths_skip_package_gates_and_fail_closed_on_traversal() {
+    for package in PACKAGES {
+        assert!(
+            !should_run(
+                package,
+                &[
+                    ".github/workflows/anneal.yml".into(),
+                    "verify/anneal/run-anneal.sh".into(),
+                ]
+            ),
+            "{package}"
+        );
+        assert!(
+            should_run(package, &[".github/workflows/anneal.yml/../ci.yml".into()]),
+            "{package}"
+        );
+        assert!(
+            should_run(
+                package,
+                &[format!("verify/anneal/../packages/{package}/src/lib.rs")]
+            ),
+            "{package}"
+        );
+        for fail_closed in [
+            ".github/workflows/anneal.yaml",
+            ".github/workflows/anneal.yml.bak",
+            "verify/anneal/./Proof.lean",
+        ] {
+            assert!(
+                should_run(package, &[fail_closed.into()]),
+                "{package}: {fail_closed}"
+            );
+        }
+        assert!(
+            should_run(
+                package,
+                &[
+                    ".github/workflows/anneal.yml".into(),
+                    format!("packages/{package}/src/lib.rs"),
+                ]
+            ),
             "{package}"
         );
     }

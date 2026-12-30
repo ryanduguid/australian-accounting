@@ -136,6 +136,11 @@ fn files_no_crate_reads_select_only_the_crates_changed_with_them() {
         ".github/dependabot.yml",
         ".github/assets/demo.svg",
         ".github/mutation-score/Cargo.lock",
+        ".github/workflows/release-australian-tax-calculators.yml",
+        ".github/workflows/release-aus-accounting-connector.yml",
+        ".github/workflows/anneal.yml",
+        "verify/anneal/README.md",
+        "verify/anneal/solomons-sword-days-in-month/Proof.lean",
     ];
     let crate_file = "packages/solomons-sword/src/lib.rs";
     let alone = select(&[crate_file]);
@@ -176,6 +181,18 @@ fn shared_or_uncertain_changes_require_every_crate_and_full_parity() {
         &["tools.toml"],
         &[".github/assets"],
         &[".github/assets/../workflows/ci.yml"],
+        &[".github/workflows/release-.yml"],
+        &[".github/workflows/release-foo/bar.yml"],
+        &[".github/workflows/release-foo.yaml"],
+        &[".github/workflows/release-a/../ci.yml"],
+        &[".github/workflows/release-lodgment-calendar.yml"],
+        &["verify/anneal"],
+        &["verify/anneal/./Proof.lean"],
+        &["verify/anneal-extra/foo"],
+        &["verify/Anneal/Proof.lean"],
+        &[".github/workflows/anneal.yaml"],
+        &[".github/workflows/anneal.yml.bak"],
+        &["verify/anneal/../packages/solomons-sword/src/lib.rs"],
         &["README.md", ".github/workflows/ci.yml"],
         &["packages/solomons-sword/../gst-review/src/lib.rs"],
         &[""],
@@ -184,6 +201,99 @@ fn shared_or_uncertain_changes_require_every_crate_and_full_parity() {
         assert!(full.run && full.parity_run && full.all_parity, "{paths:?}");
         assert_eq!(packages(&full), all_names);
         assert_eq!(full.parity_engines, linked_engines);
+    }
+}
+
+#[test]
+fn release_workflows_skip_adapter_but_still_run_mcp_python_tests() {
+    let wf = ".github/workflows/release-gst-review.yml";
+    assert!(
+        !should_run("lodgeit-calculator-adapter", &strings(&[wf])),
+        "unrelated release workflow skips adapter"
+    );
+    assert!(
+        should_run(
+            "lodgeit-calculator-adapter",
+            &strings(&[".github/workflows/release-lodgment-calendar.yml"])
+        ),
+        "audit_locks.sh reads release-lodgment-calendar.yml"
+    );
+    assert!(
+        should_run(
+            "lodgeit-calculator-adapter",
+            &strings(&[wf, ".github/workflows/ci.yml"])
+        ),
+        "mixed with ci.yml runs adapter"
+    );
+    assert!(
+        should_run(
+            "lodgeit-calculator-adapter",
+            &strings(&[wf, "apps/lodgeit-calculator-adapter/src/lib.rs"])
+        ),
+        "mixed with adapter source runs adapter"
+    );
+    assert!(
+        should_run(
+            "lodgeit-calculator-adapter",
+            &strings(&[".github/workflows/release-a/../ci.yml"])
+        ),
+        "traversal path fails closed"
+    );
+    assert!(
+        should_run(
+            "lodgeit-calculator-adapter",
+            &strings(&[".github/workflows/release-.yml"])
+        ),
+        "empty stem fails closed"
+    );
+    assert!(
+        should_run("lodgeit-calculator-adapter", &[]),
+        "empty path list fails closed"
+    );
+    assert!(
+        should_run(app_ci::MCP, &strings(&[wf])),
+        "MCP workflow tests still run"
+    );
+}
+
+#[test]
+fn anneal_paths_skip_adapter_and_proof_units_skip_mcp_too() {
+    let wf = ".github/workflows/anneal.yml";
+    let proof = "verify/anneal/solomons-sword-days-in-month/Proof.lean";
+    assert!(
+        !should_run("lodgeit-calculator-adapter", &strings(&[wf, proof])),
+        "Anneal workflow and proof units skip adapter"
+    );
+    assert!(
+        !should_run(app_ci::MCP, &strings(&[proof])),
+        "proof-only edits skip MCP"
+    );
+    assert!(
+        should_run(app_ci::MCP, &strings(&[wf])),
+        "Anneal workflow edits still run MCP workflow tests"
+    );
+    assert!(
+        should_run(
+            "lodgeit-calculator-adapter",
+            &strings(&["verify/anneal/../apps/lodgeit-calculator-adapter/src/lib.rs"])
+        ),
+        "traversal out of verify/anneal fails closed"
+    );
+    assert!(
+        should_run("lodgeit-calculator-adapter", &strings(&["verify/anneal"])),
+        "bare verify/anneal without slash fails closed"
+    );
+    for fail_closed in [
+        "verify/anneal-extra/foo",
+        "verify/Anneal/Proof.lean",
+        "verify/anneal/./Proof.lean",
+        ".github/workflows/anneal.yaml",
+        ".github/workflows/anneal.yml.bak",
+    ] {
+        assert!(
+            should_run("lodgeit-calculator-adapter", &strings(&[fail_closed])),
+            "non-matching path {fail_closed} fails closed"
+        );
     }
 }
 
@@ -426,6 +536,7 @@ const FORMER: [(&str, &[&str]); 5] = [
         &[
             "apps/aus-accounting-mcp/core/src/lib.rs",
             "apps/aus-accounting-mcp/src/schema/structure.rs",
+            "apps/aus-accounting-mcp/src/adapters/worksheet_input.rs",
             "apps/aus-accounting-mcp/conformance/cases.json",
             "packages/div7a-loan-review/src/api.rs",
             "tools/aus-accounting-connector/src/lib.rs",

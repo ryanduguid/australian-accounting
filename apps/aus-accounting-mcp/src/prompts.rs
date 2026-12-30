@@ -9,19 +9,6 @@ use serde_json::{Map, Value, json};
 pub const READ_ONLY_TAG: &str = "[READ-ONLY]";
 pub const PREPARE_FOR_APPROVAL_TAG: &str = "[PREPARE FOR APPROVAL]";
 
-/// Returns the safety classification tag for a known prompt.
-pub fn safety_tag(name: &str) -> Option<&'static str> {
-    match name {
-        "compare_ato_benchmarks"
-        | "review_payday_super_contribution"
-        | "review_div7a_loan_terms" => Some(READ_ONLY_TAG),
-        "prepare_bas_workpaper_for_approval" | "prepare_div7a_repayment_schedule_for_approval" => {
-            Some(PREPARE_FOR_APPROVAL_TAG)
-        }
-        _ => None,
-    }
-}
-
 /// Returns all advertised prompts with explicit safety tags in their descriptions.
 pub fn list() -> Value {
     let mut prompts: Vec<Value> = crate::contracts::CATALOGUE["prompts"]
@@ -130,22 +117,6 @@ mod tests {
 
     #[test]
     fn prompts_list_and_get_apply_read_only_and_prepare_for_approval_tags() {
-        assert_eq!(safety_tag("compare_ato_benchmarks"), Some(READ_ONLY_TAG));
-        assert_eq!(
-            safety_tag("review_payday_super_contribution"),
-            Some(READ_ONLY_TAG)
-        );
-        assert_eq!(safety_tag("review_div7a_loan_terms"), Some(READ_ONLY_TAG));
-        assert_eq!(
-            safety_tag("prepare_bas_workpaper_for_approval"),
-            Some(PREPARE_FOR_APPROVAL_TAG)
-        );
-        assert_eq!(
-            safety_tag("prepare_div7a_repayment_schedule_for_approval"),
-            Some(PREPARE_FOR_APPROVAL_TAG)
-        );
-        assert_eq!(safety_tag("unknown_prompt"), None);
-
         let listed = list();
         let entries = listed.as_array().unwrap();
         assert_eq!(entries.len(), 5);

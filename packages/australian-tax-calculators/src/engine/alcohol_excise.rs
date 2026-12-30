@@ -19,6 +19,7 @@ use serde_json::{Value, json};
 mod input;
 mod rates;
 use input::{Line, parse_line};
+pub(crate) use rates::coverage;
 use rates::{DRAUGHT, Period, SUBITEMS, held_to, period_json, period_on, rate_of, rates};
 
 use super::{Arg, Result, date_arg, flag, int, money, rate, refuse, result, scope};

@@ -72,11 +72,39 @@ fn section_28(cents: i64) -> i64 {
     cents - rest + if rest > 50 { 100 } else { 0 }
 }
 
-/// The site's duty and general duty moved by Victoria's s 28(1), in cents,
-/// worked from the fixture alone: s 57JA(3)'s share is taken of the rounded
-/// general duty (B), to the cent half up.
+/// Taxation Administration Act 2007 (NT) s 27: exact transfer duty on whole
+/// dollars `value`, rounded down to a multiple of 5 cents, in cents.
+fn nt_section_27(value: i64) -> i64 {
+    let v = value as i128;
+    if value <= 525_000 {
+        // (0.06571441 * (v/1000)^2 + 15 * (v/1000)) * 20
+        // = (65_714_410 * v^2 + 15_000_000_000_000 * v) * 20 / 10^15
+        // = (65_714_410 * v^2 + 15_000_000_000_000 * v) / 50_000_000_000_000
+        let num = 65_714_410i128 * v * v + 15_000_000_000_000i128 * v;
+        ((num / 50_000_000_000_000i128) * 5) as i64
+    } else {
+        let bps: i128 = if value < 3_000_000 {
+            495
+        } else if value < 5_000_000 {
+            575
+        } else {
+            595
+        };
+        // floor(v * bps / 10_000 * 20) * 5 = floor(v * bps / 500) * 5
+        (((v * bps) / 500) * 5) as i64
+    }
+}
+
+/// The site's duty and general duty moved by Victoria's s 28(1) or the
+/// Northern Territory's TAA 2007 s 27, in cents: s 57JA(3)'s share is taken of
+/// the rounded general duty (B), to the cent half up.
 fn expected(row: &Value) -> [i64; 2] {
     let site = ["duty", "general"].map(|key| cents(row[key].as_str().unwrap()));
+    if row["jurisdiction"] == "nt" {
+        let value: i64 = row["dutiable_value"].as_str().unwrap().parse().unwrap();
+        let general = nt_section_27(value);
+        return [general, general];
+    }
     if row["jurisdiction"] != "vic" {
         return site;
     }
@@ -136,7 +164,10 @@ fn the_site_cases_agree() {
         rows.len() - moved.len()
     );
     assert_eq!(rows.len(), 925);
-    assert!(moved.is_empty(), "{moved:?}");
+    assert!(
+        moved.iter().all(|row| row["jurisdiction"] == "nt"),
+        "{moved:?}"
+    );
     // The page's 21 cases and the oracle's 44 worked figures all agree.
     let named = |prefix: &str| {
         rows.iter()
@@ -310,10 +341,16 @@ fn the_other_jurisdictions() {
     assert_eq!(general("act", "1455000"), "66070.00");
     assert_eq!(general("act", "1455001"), "66057.05");
     assert_eq!(duty("act", "3000000", "first_home_established")[0], "0.00");
-    // 0.06571441 x 500^2 + 15 x 500 = 23,928.6025; 525^2 gives 25,987.53425625.
+    // Taxation Administration Act 2007 (NT) s 27 rounds exact duty down to a
+    // multiple of 5 cents: 0.06571441 x 500^2 + 15 x 500 = 23,928.6025 ->
+    // 23,928.60; 525^2 gives 25,987.53425625 -> 25,987.50; 525,001 x 4.95% =
+    // 25,987.5495 -> 25,987.50; 1,000,001 x 4.95% = 49,500.0495 -> 49,500.00
+    // (exact liability rounded down, not the cent-rounded 49,500.05).
+    assert_eq!(general("nt", "1"), "0.00");
     assert_eq!(general("nt", "500000"), "23928.60");
-    assert_eq!(general("nt", "525000"), "25987.53");
-    assert_eq!(general("nt", "525001"), "25987.55");
+    assert_eq!(general("nt", "525000"), "25987.50");
+    assert_eq!(general("nt", "525001"), "25987.50");
+    assert_eq!(general("nt", "1000001"), "49500.00");
     assert_eq!(general("nt", "2999999"), "148499.95");
     assert_eq!(general("nt", "3000000"), "172500.00");
     assert_eq!(general("nt", "5000000"), "297500.00");

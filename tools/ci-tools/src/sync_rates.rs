@@ -2,13 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! Check or synchronise the MCP server's bundled rate copies from their
-//! canonical package sources (`packages/au-tax-rates-data/data/` and
-//! `packages/payday-super-checker/data/gic_rates.json`).
+//! Check or synchronise rate datasets from `packages/au-tax-rates-data/data/`
+//! into `packages/payday-super-checker/data/gic_rates.json`,
+//! `packages/australian-tax-calculators/src/engine/ato_interest_penalties/rates.rs`,
+//! and the MCP server's bundled rate copies.
 //!
 //! `apps/aus-accounting-mcp` builds as a standalone PyPI sdist from its own
 //! subdirectory, so the bundled copies stay committed whilst this command keeps
 //! them byte-identical without manual copying.
+
+mod gic;
+mod rates_rs;
 
 use std::collections::BTreeMap;
 use std::fmt::Display;
@@ -18,7 +22,7 @@ use std::path::{Path, PathBuf};
 
 const RATE_DATA_SRC: &str = "packages/au-tax-rates-data/data";
 const RATE_DATA_DST: &str = "apps/aus-accounting-mcp/aus_accounting_mcp/rate_records";
-const PAYDAY_GIC_SRC: &str = "packages/payday-super-checker/data/gic_rates.json";
+pub(crate) const PAYDAY_GIC_SRC: &str = "packages/payday-super-checker/data/gic_rates.json";
 const PAYDAY_GIC_DST: &str = "apps/aus-accounting-mcp/aus_accounting_mcp/payday_gic_rates.json";
 
 const USAGE: &str = "usage: ci-tools sync-rates [--check | --write | --help]";
@@ -100,6 +104,7 @@ pub fn check_sync(root: &Path) -> Result<Vec<String>, String> {
         }
     }
     let gic_src = read_file_bytes(&root.join(PAYDAY_GIC_SRC))?;
+    drift.extend(gic::check_targets(root, &src_map, &gic_src)?);
     let gic_dst = read_file_bytes(&root.join(PAYDAY_GIC_DST))?;
     if gic_src != gic_dst {
         drift.push("bundled payday_gic_rates.json differs from canonical gic_rates.json".into());
@@ -107,7 +112,7 @@ pub fn check_sync(root: &Path) -> Result<Vec<String>, String> {
     Ok(drift)
 }
 
-fn write_file_bytes(path: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn write_file_bytes(path: &Path, bytes: &[u8]) -> Result<(), String> {
     refuse_symlink(path)?;
     check_io(path, fs::write(path, bytes))
 }
@@ -135,7 +140,13 @@ pub fn write_sync(root: &Path) -> Result<usize, String> {
             changed += 1;
         }
     }
-    let gic_src = read_file_bytes(&root.join(PAYDAY_GIC_SRC))?;
+    let gic_src = match gic::write_targets(root, &src_map)? {
+        Some(plan) => {
+            changed += plan.changed;
+            plan.payday_bytes
+        }
+        None => read_file_bytes(&root.join(PAYDAY_GIC_SRC))?,
+    };
     let gic_dst_path = root.join(PAYDAY_GIC_DST);
     refuse_symlink(&gic_dst_path)?;
     let existing = match fs::read(&gic_dst_path) {

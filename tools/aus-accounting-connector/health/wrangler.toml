@@ -1,0 +1,26 @@
+name = "aus-accounting-connector-health"
+main = "worker.mjs"
+compatibility_date = "2026-07-30"
+compatibility_flags = ["global_fetch_strictly_public"]
+workers_dev = false
+preview_urls = false
+
+[observability]
+enabled = false
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[secrets]
+required = ["ALERT_FROM", "ALERT_TO"]
+
+[[send_email]]
+name = "ALERT"
+
+[[durable_objects.bindings]]
+name = "MONITOR"
+class_name = "Monitor"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Monitor"]

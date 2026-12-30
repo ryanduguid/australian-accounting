@@ -1432,7 +1432,8 @@ fn full_supported_periods(kind: &str) -> Option<Vec<&'static str>> {
         // (trading stock from 2021-22; prepayments from 1 July 2020).
         "trading_stock" | "prepayments" => YEARS_2020_TO_2027.to_vec(),
         // Division 35 reads the same in compilations 210 (1 July 2020), 223
-        // (1 July 2021) and 268 (1 October 2026).
+        // (1 July 2021) and 268 (1 October 2026), but for the defined term
+        // real property, for income years starting on or after 1 October 2026.
         "non_commercial_losses" => YEARS_2020_TO_2027.to_vec(),
         // Part 2-42 reads the same in compilations 210 (1 July 2020), 223
         // (1 July 2021) and 268 (1 October 2026).
@@ -2141,7 +2142,7 @@ fn full_source_review(kind: &str) -> Option<(&'static str, &'static str)> {
         ),
         "non_commercial_losses" => (
             "2026-11-22",
-            "ITAA 1997 Division 35 (ss 35-10 to 35-55), compilation 268 (1 October 2026), against compilations 210 (1 July 2020) and 223 (1 July 2021), which read the same; the ATO's non-commercial loss pages 'Four tests', 'The income requirement', 'Excepted business activities' and 'How to defer your losses' (each last updated 7 April 2025)",
+            "ITAA 1997 Division 35 (ss 35-10 to 35-55), compilation 268 (1 October 2026), against compilations 210 (1 July 2020) and 223 (1 July 2021), which read the same but for the defined term real property added by Act No. 86 of 2026 for income years starting on or after 1 October 2026; the ATO's non-commercial loss pages 'Four tests', 'The income requirement', 'Excepted business activities' and 'How to defer your losses' (each last updated 7 April 2025)",
         ),
         "minors_income" => (
             "2026-11-22",
@@ -3352,9 +3353,20 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
                 "boolean, for a member at or above preservation age and under 60, and then required: true (the member receives another superannuation lump sum in the same income year in that band) is refused while any of the low rate cap is left, as ss 301-20(3) and 301-105(5) and (6) share the year's low rate cap across them, the element taxed in the fund first",
             ),
         ],
-        "upward_variation_withholding" | "annuity_withholding" => {
-            optional_inputs("payg_withholding")
+        "upward_variation_withholding" => {
+            let mut opts = optional_inputs("payg_withholding");
+            opts.push((
+                "study_loan",
+                "boolean, whether the payee declared a study and training support loan debt and claimed no Medicare levy reduction for a spouse or dependants and low family income; true adds Schedule 8's component (for scale 1, no tax-free threshold, and scales 2, 3, 5 and 6) for 2026-27 and 2025-26 pays made from 24 September 2025; not with scale 4 or medicare_adjustment_children; omit for false",
+            ));
+            opts.push(optional_inputs("seniors_pensioners_withholding")[1]);
+            opts
         }
+        "annuity_withholding" => optional_inputs("payg_withholding"),
+        "fbt_car_statutory" | "fbt_car_operating_cost" => vec![(
+            "first_use_date",
+            "YYYY-MM-DD date the car was first held and used or available for use by anyone; when given, must be on or before 31 March of the FBT year and caps the private-use or holding days to the days remaining in the FBT year from that date inclusive (FBTAA s 9(1))",
+        )],
         "entertainer_withholding" => vec![(
             "tax_offsets",
             "AUD, with a TFN and the tax-free threshold only, and one performance a day: the yearly total the performer claimed on their Withholding declaration",
@@ -5126,7 +5138,7 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
         ],
         "pension_minimum" => vec![(
             "transition_to_retirement",
-            "boolean: the pension is a transition to retirement income stream whose pensioner has not satisfied a condition of release with a nil cashing restriction; true adds maximum_payment, 10% of account_balance (SISR reg 6.01(2)), and leaves the minimum unchanged",
+            "boolean: the pension is a transition to retirement income stream whose pensioner has not satisfied another condition of release with a nil cashing restriction; true adds maximum_payment, 10% of account_balance (SISR reg 6.01(2)), for age under 65 and omits it from age 65 (SISR Schedule 1 item 106), leaving the minimum unchanged",
         )],
         "private_health_insurance_rebate" => vec![
             (
@@ -5231,11 +5243,11 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "first_day_fee",
-                "AUD, average_cost only and required there: the lowest all-day fee any commercial parking station within 1 km charged on the day a car parking benefit was first provided in the FBT year (FBTAA s 39DA(3), A)",
+                "AUD above nil, average_cost only and required there: the lowest all-day fee any commercial parking station within 1 km charged on the day a car parking benefit was first provided in the FBT year (FBTAA s 39DA(3), A)",
             ),
             (
                 "last_day_fee",
-                "AUD, average_cost only and required there: the lowest all-day fee any commercial parking station within 1 km charged on the day a car parking benefit was last provided in the FBT year (FBTAA s 39DA(3), B)",
+                "AUD above nil, average_cost only and required there: the lowest all-day fee any commercial parking station within 1 km charged on the day a car parking benefit was last provided in the FBT year (FBTAA s 39DA(3), B)",
             ),
             (
                 "employee_contribution",
@@ -5243,23 +5255,23 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "space_groups",
-                "list, spaces only and required there: one object for each group of spaces with at least one car parking benefit in the FBT year for an employee the election covers and the same daily rate amount and availability period, with first_business_day_fee (AUD, as above, for the stations within 1 km of the spaces' premises; more than the car parking threshold), daily_rate_amount (AUD, a benefit's value for the space by the commercial parking station, market value or average cost method, as if there were no recipients contribution; FBTAA s 39FC), availability_days (integer from 1, the days from the first to the last day in the FBT year with a car parking benefit for the space; s 39FD) and spaces (integer from 1)",
+                "list, spaces only and required there: one object for each group of spaces with at least one car parking benefit in the FBT year for an employee the election covers and the same daily rate amount and availability period, with first_business_day_fee (AUD, as above, for the stations within 1 km of the spaces' premises; more than the car parking threshold), daily_rate_amount (AUD above nil, a benefit's value for the space by the commercial parking station, market value or average cost method, as if there were no recipients contribution; FBTAA s 39FC), availability_days (integer from 1, the days from the first to the last day in the FBT year with a car parking benefit for the space; s 39FD) and spaces (integer from 1)",
             ),
             (
                 "employees_at_start",
-                "integer from 0, spaces only and required there: the employees the election covers at the start of the parking period, the first day in the FBT year a covered space gave rise to a car parking fringe benefit for one of them (FBTAA s 39FB(3) and (5))",
+                "integer from 1, spaces only and required there: the employees the election covers at the start of the parking period, the first day in the FBT year a covered space gave rise to a car parking fringe benefit for one of them (FBTAA s 39FB(3) and (5))",
             ),
             (
                 "employees_at_end",
-                "integer from 0, spaces only and required there: the employees the election covers at the end of the parking period, the last such day (FBTAA s 39FB(3) and (5))",
+                "integer from 1, spaces only and required there: the employees the election covers at the end of the parking period, the last such day (FBTAA s 39FB(3) and (5))",
             ),
             (
                 "eligible_spaces_at_start",
-                "integer from 0, spaces only and required there: the spaces with an availability period at the start of the parking period (FBTAA s 39FB(1) and (4))",
+                "integer from 1, spaces only and required there: the spaces with an availability period at the start of the parking period (FBTAA s 39FB(1), (4) and (5))",
             ),
             (
                 "eligible_spaces_at_end",
-                "integer from 0, spaces only and required there: the spaces with an availability period at the end of the parking period (FBTAA s 39FB(1) and (4))",
+                "integer from 1, spaces only and required there: the spaces with an availability period at the end of the parking period (FBTAA s 39FB(1), (4) and (5))",
             ),
             (
                 "register_value",
@@ -5267,7 +5279,7 @@ pub fn optional_inputs(kind: &str) -> Vec<(&'static str, &'static str)> {
             ),
             (
                 "availability_days",
-                "integer from 0 to the days in the FBT year, 12_week_register only and required there: the days in the car parking availability period (FBTAA s 39GD), from the first to the last day in the FBT year with a car parking benefit for an employee the election covers",
+                "integer from 1 to the days in the FBT year, 12_week_register only and required there: the days in the car parking availability period (FBTAA s 39GD), from the first to the last day in the FBT year with a car parking benefit for an employee the election covers",
             ),
             (
                 "register_first_year",

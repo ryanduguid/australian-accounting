@@ -56,10 +56,10 @@ fn refuse_div7a_and_unmigrated_adapter_dispatch_match_contract() {
             .contains("s 109N")
     );
 
-    let err = adapters::evaluate("list_ato_benchmark_industries", &json!({})).unwrap_err();
+    let err = adapters::evaluate("validate_bsb_format", &json!({})).unwrap_err();
     assert_eq!(
         err,
-        "list_ato_benchmark_industries: native migration is incomplete; use the existing Python server"
+        "validate_bsb_format: native migration is incomplete; use the existing Python server"
     );
 }
 

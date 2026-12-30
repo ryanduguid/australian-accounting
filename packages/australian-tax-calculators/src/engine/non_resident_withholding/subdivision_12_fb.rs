@@ -28,31 +28,6 @@ struct FbSetup {
     entity_bre: Option<(&'static str, Option<bool>)>,
 }
 
-/// Apply ITRA 1986 Schedule 7 Part II clause 1 foreign resident individual
-/// marginal rates to `amount` (reusing `FOREIGN_RESIDENT_TAX_SCALES`).
-fn foreign_individual_scale(amount: &Decimal, year: &str) -> Result<Decimal> {
-    let scale = lookup(meta::FOREIGN_RESIDENT_TAX_SCALES, year);
-    let mut total = int(0);
-    for (lower, upper, rate_str) in *scale {
-        let lo = int(*lower);
-        if amount.gt(&lo)? {
-            let slice = match upper {
-                Some(hi) => {
-                    let cap = int(*hi);
-                    if amount.gt(&cap)? {
-                        cap.sub(&lo)?
-                    } else {
-                        amount.sub(&lo)?
-                    }
-                }
-                None => amount.sub(&lo)?,
-            };
-            total = total.add(&slice.mul(&d(rate_str))?)?;
-        }
-    }
-    Ok(total)
-}
-
 fn check_construction_cutoff(facts: &Facts) -> Result<()> {
     let day = date_arg(facts.get(9), "contract_date")?;
     let cutoff = dates::parse(CONSTRUCTION_CONTRACT_CUTOFF).expect("a date");
@@ -164,7 +139,12 @@ fn raw_12_fb_rate(
             _ => {
                 rates.push(rate("scale", "ITRA 1986 Sch 7 Pt II (30%/37%/45%)"));
                 Ok((
-                    foreign_individual_scale(used, year)?,
+                    super::super::lump_sum_arrears::scale_tax(
+                        lookup(meta::FOREIGN_RESIDENT_TAX_SCALES, year),
+                        used,
+                        "x",
+                    )?
+                    .0,
                     "TAR 2017 ss 32 and 50(2)(b) and ITRA 1986 Sch 7 Pt II cl 1 (foreign resident individual marginal rates applied to payment as taxable income) and TAR 2017 s 26(1)(b), (2) and (3): cents disregarded",
                 ))
             }

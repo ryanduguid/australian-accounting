@@ -5,6 +5,7 @@
 //! Opt-in, bounded reads of operator-configured reference folders.
 mod as_at;
 mod corpus;
+mod index;
 mod library;
 mod rulings;
 #[cfg(test)]
@@ -79,10 +80,9 @@ impl Context {
         if self.denied && path.file_name().is_some_and(|n| n == "locked.md") {
             return Err(io::ErrorKind::PermissionDenied.into());
         }
+        let file = fs::File::open(path)?;
         let mut raw = Vec::new();
-        fs::File::open(path)?
-            .take(limit as u64 + 1)
-            .read_to_end(&mut raw)?;
+        file.take(limit as u64 + 1).read_to_end(&mut raw)?;
         Ok(raw)
     }
 }
@@ -153,18 +153,24 @@ fn splitlines(text: &str) -> Vec<String> {
 
 /// Incremental universal-newline UTF-8 input; CR-only files remain streaming.
 struct Lines {
-    reader: BufReader<fs::File>,
+    reader: BufReader<io::Take<fs::File>>,
     after_cr: bool,
     /// Bytes consumed before the line being read.
     offset: usize,
 }
 impl Lines {
-    fn open(path: &Path) -> io::Result<Self> {
-        Ok(Self {
-            reader: BufReader::new(fs::File::open(path)?),
+    fn from_file(file: fs::File) -> Self {
+        Self {
+            reader: BufReader::new(file.take(u64::MAX)),
             after_cr: false,
             offset: 0,
-        })
+        }
+    }
+    fn open(path: &Path) -> io::Result<Self> {
+        Ok(Self::from_file(fs::File::open(path)?))
+    }
+    fn into_file(self) -> fs::File {
+        self.reader.into_inner().into_inner()
     }
 }
 
@@ -199,9 +205,8 @@ fn decoded(raw: Vec<u8>, start: usize, at_end: bool) -> io::Result<String> {
         )
     })
 }
-impl Iterator for Lines {
-    type Item = io::Result<String>;
-    fn next(&mut self) -> Option<Self::Item> {
+impl Lines {
+    fn next_with_span(&mut self) -> Option<io::Result<(index::LineSpan, String)>> {
         let mut raw = Vec::new();
         loop {
             let buffer = match self.reader.fill_buf() {
@@ -213,8 +218,13 @@ impl Iterator for Lines {
                     None
                 } else {
                     let start = self.offset;
-                    self.offset += raw.len();
-                    Some(decoded(raw, start, true))
+                    let len = raw.len();
+                    self.offset += len;
+                    let span = index::LineSpan {
+                        offset: start as u64,
+                        len,
+                    };
+                    Some(decoded(raw, start, true).map(|line| (span, line)))
                 };
             }
             if self.after_cr {
@@ -230,13 +240,24 @@ impl Iterator for Lines {
                 self.after_cr = buffer[end] == b'\r';
                 self.reader.consume(end + 1);
                 let start = self.offset;
-                self.offset += raw.len() + 1;
-                return Some(decoded(raw, start, false));
+                let len = raw.len();
+                self.offset += len + 1;
+                let span = index::LineSpan {
+                    offset: start as u64,
+                    len,
+                };
+                return Some(decoded(raw, start, false).map(|line| (span, line)));
             }
             raw.extend_from_slice(buffer);
             let consumed = buffer.len();
             self.reader.consume(consumed);
         }
+    }
+}
+impl Iterator for Lines {
+    type Item = io::Result<String>;
+    fn next(&mut self) -> Option<Self::Item> {
+        self.next_with_span().map(|res| res.map(|(_, line)| line))
     }
 }
 

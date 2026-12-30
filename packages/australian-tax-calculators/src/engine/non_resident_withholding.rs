@@ -74,28 +74,13 @@ fn checked<'a>(
     args: &NonResidentWithholdingArgs<'a>,
     wanted: &[usize],
 ) -> Result<[Option<&'a Arg>; 13]> {
-    for (i, (key, given)) in NON_RESIDENT_WITHHOLDING_OPTIONAL
-        .iter()
-        .zip(args.optional)
-        .enumerate()
-    {
-        match (wanted.contains(&i), given) {
-            (true, None) => {
-                return refuse(
-                    "input.missing_field",
-                    format!("{key} is required for this payment_type."),
-                );
-            }
-            (false, Some(_)) => {
-                return refuse(
-                    "input.field_unknown",
-                    format!("{key} is not an input for this payment_type"),
-                );
-            }
-            _ => {}
-        }
-    }
-    Ok(args.optional)
+    let want = std::array::from_fn(|i| wanted.contains(&i));
+    super::stated::optional_facts_for(
+        &NON_RESIDENT_WITHHOLDING_OPTIONAL,
+        args.optional,
+        want,
+        "this payment_type",
+    )
 }
 
 /// The payment type's optional facts, each present once [`checked`] has passed.

@@ -17,8 +17,9 @@
 use serde_json::Value;
 
 use super::{
-    Arg, PaygOptions, Result, SchedulePay, Step, d, derived_result, flag, lookup, money,
-    payg_checks, payg_options, payg_rows, precise, rate, refuse, scope, step, weekly_formula,
+    Arg, PaygOptions, Result, SchedulePay, Step, StudyLoan, d, derived_result, flag, lookup, money,
+    payg_checks, payg_options, payg_rows, precise, rate, refuse, scope, step, study_loan_component,
+    study_loan_flag, study_loan_rows, weekly_formula,
 };
 use crate::decimal::{Decimal, Rounding};
 use crate::metadata as meta;
@@ -176,8 +177,56 @@ pub fn horticulture_shearing_withholding(
 
 const UPWARD: &str = "upward_variation_withholding";
 
+/// Appends the optional Schedule 8 component, the additional amount and the
+/// final Schedule 14 withholding total to `w`.
+fn finish_upward(
+    w: &mut super::Workings,
+    pay: &SchedulePay,
+    additional: &Decimal,
+    has_loan: bool,
+) -> Result<()> {
+    let mut normal = w.steps.pop().expect("a withholding step");
+    normal.id = "normal_withholding".into();
+    let add_step = step(
+        "additional_amount",
+        "Schedule 14, step 2: the additional amount the payee asked for in writing",
+        "additional_amount",
+        &[additional],
+        additional.clone(),
+    );
+    if !has_loan {
+        let total = precise(|| Ok(normal.value.add(additional)?))?;
+        let added = step(
+            "withholding",
+            "Schedule 14, 'How to work out the withholding amount', step 3: the normal amount plus the additional amount",
+            "normal_withholding + additional_amount",
+            &[&normal.value, additional],
+            total,
+        );
+        w.steps.extend([normal, add_step, added]);
+        return Ok(());
+    }
+    let loan_rows = study_loan_rows(&pay.year, pay.scale);
+    let x = w.steps[0].value.clone();
+    let (component, component_rates) =
+        precise(|| Ok(study_loan_component(&x, &pay.period, loan_rows)?))?;
+    let total = precise(|| Ok(normal.value.add(&component.value)?.add(additional)?))?;
+    let added = step(
+        "withholding",
+        "Schedule 14, 'How to work out the withholding amount', step 3, and Schedule 8: the normal amount plus the study loan component and the additional amount",
+        "normal_withholding + study_loan_component + additional_amount",
+        &[&normal.value, &component.value, additional],
+        total,
+    );
+    w.steps.extend([normal, component, add_step, added]);
+    w.rates.extend(component_rates);
+    Ok(())
+}
+
 /// Schedule 14: the Schedule 1 amount for the pay period, as payg-withholding
-/// works it out, plus the additional amount the payee asked for in writing.
+/// works it out, plus any Schedule 8 study and training support loan component
+/// and the additional amount the payee asked for in writing.
+#[allow(clippy::too_many_arguments)]
 pub fn upward_variation_withholding(
     earnings: &Arg,
     pay_period: &Arg,
@@ -186,10 +235,24 @@ pub fn upward_variation_withholding(
     year: &Arg,
     scope_confirmed: &Arg,
     options: &PaygOptions,
+    study_loan: StudyLoan,
 ) -> Result<Value> {
     let (year, earnings, period, scale) =
         payg_checks(UPWARD, earnings, pay_period, scale, year, scope_confirmed)?;
     let additional = money(additional_amount)?;
+    let has_loan = study_loan_flag(UPWARD, &year, study_loan)?;
+    if has_loan && scale == 4 {
+        return refuse(
+            "input.tax_scale_unsupported",
+            "Schedule 8 has no study and training support loan component for scale 4 (no TFN quoted).",
+        );
+    }
+    if has_loan && options.medicare_adjustment_children.is_some() {
+        return refuse(
+            "payg.medicare_adjustment_not_allowed",
+            "Schedule 8 has no study and training support loan component for a payee claiming a Medicare levy reduction for dependants.",
+        );
+    }
     let rules = *lookup(meta::PAYG_WITHHOLDING_RULES, &year);
     let pay = SchedulePay {
         choices: payg_options(options, scale, &period)?,
@@ -200,25 +263,7 @@ pub fn upward_variation_withholding(
         scale,
     };
     let mut w = precise(|| pay.workings())?;
-    let mut normal = w.steps.pop().expect("a withholding step");
-    normal.id = "normal_withholding".into();
-    let total = precise(|| Ok(normal.value.add(&additional)?))?;
-    let added = step(
-        "withholding",
-        "Schedule 14, 'How to work out the withholding amount', step 3: the normal amount plus the additional amount",
-        "normal_withholding + additional_amount",
-        &[&normal.value, &additional],
-        total,
-    );
-    w.steps.push(normal);
-    w.steps.push(step(
-        "additional_amount",
-        "Schedule 14, step 2: the additional amount the payee asked for in writing",
-        "additional_amount",
-        &[&additional],
-        additional.clone(),
-    ));
-    w.steps.push(added);
+    finish_upward(&mut w, &pay, &additional, has_loan)?;
     let label = format!("{} {}", pay.year, pay.period);
     derived_result(UPWARD, &label, w.steps, w.rates)
 }

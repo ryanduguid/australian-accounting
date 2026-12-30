@@ -162,7 +162,9 @@ pub(super) fn distribution(
 /// rate'): 25% or 30% for 2025-26 (the ATO's section B, 'Over-franking tax').
 pub(super) fn rates(value: &Arg) -> Result<(Decimal, Decimal)> {
     let rate = match value {
-        Arg::Decimal(r) if r.equals(&d("0.25"))? || r.equals(&d("0.30"))? => r.clone(),
+        Arg::Decimal(r) if r.is_finite() && (r.equals(&d("0.25"))? || r.equals(&d("0.30"))?) => {
+            r.clone()
+        }
         _ => {
             return refuse(
                 "franking_account.rate_invalid",

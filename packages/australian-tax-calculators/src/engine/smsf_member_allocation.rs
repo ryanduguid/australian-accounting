@@ -21,6 +21,7 @@
 
 use serde_json::{Value, json};
 
+use super::deferred_tax::plain;
 use super::{
     Arg, Result, cents, d, int, minimum_steps, money, pension_factor, precise, rate, refuse,
     result, scope, signed_money, ttr_maximum,
@@ -197,15 +198,21 @@ fn account(v: &Value, span: (i64, i64), n: usize) -> Result<Account> {
     let Some((age, exception)) = pension_facts(o, kind) else {
         return bad();
     };
-    // ITAA 1997 s 307-80(2)(c)(iv) and (3)(b): attaining 65 puts a transition
+    // ITAA 1997 s 307-80(2)(c)(iv) and (3): attaining 65 puts a transition
     // to retirement income stream in the retirement phase; at 64 on 1 July
-    // that is almost always within the year.
-    if kind == Kind::TransitionToRetirement && age.is_some_and(|n| n >= 64) {
+    // that is almost always within the year, and at 65 or older it has already
+    // happened.
+    if kind == Kind::TransitionToRetirement
+        && let Some(years) = age.filter(|&n| n >= 64)
+    {
+        let detail = if years >= 65 {
+            "65 or older on 1 July is already in the retirement phase (ITAA 1997 s 307-80(3)) with no 10% maximum; enter it as account_based_pension."
+        } else {
+            "64 on 1 July may reach 65 during the year, when it enters the retirement phase (ITAA 1997 s 307-80(3)(b)) and its 10% maximum ends; allocate the year by hand."
+        };
         return refuse(
             "smsf_member_allocation.transition_reaches_65",
-            format!(
-                "{at}: a transition to retirement pension whose recipient is 64 or older on 1 July may reach 65 by the end of the year, when it enters the retirement phase (ITAA 1997 s 307-80(3)(b)) and its 10% maximum ends; state it as account_based_pension if 65 or older on 1 July, or allocate the year by hand."
-            ),
+            format!("{at}: a transition to retirement pension whose recipient is {detail}"),
         );
     }
     let moves = transactions(o.get("transactions"), span, &at)?;
@@ -302,7 +309,8 @@ fn weighted(a: &Account, span: (i64, i64)) -> Result<Decimal> {
 }
 
 /// `total` shared by `weights`, each share rounded half up to the cent
-/// cumulatively so that the shares add to `total`.
+/// cumulatively so that the shares add to `total`, a nil share without the sign
+/// of a loss.
 fn shares(total: &Decimal, weights: &[Decimal]) -> Result<Vec<Decimal>> {
     precise(|| {
         let mut whole = int(0);
@@ -316,7 +324,7 @@ fn shares(total: &Decimal, weights: &[Decimal]) -> Result<Vec<Decimal>> {
             let upto = if whole.is_zero() {
                 d("0.00")
             } else {
-                cents(total.mul(&running)?.div(&whole)?)?
+                plain(cents(total.mul(&running)?.div(&whole)?)?)?
             };
             out.push(upto.sub(&before)?);
             before = upto;

@@ -69,10 +69,10 @@ pub(super) fn spaces(
     let [groups, e0, e1, s0, s1, contribution] = take(given, PARKING, when, names)?;
     let groups = space_groups(groups, threshold, days_in_year)?;
     let count = |value: &Arg| match value.int() {
-        Some(Some(n)) if (0..=MOST).contains(&n) => Ok(int(n)),
+        Some(Some(n)) if (1..=MOST).contains(&n) => Ok(int(n)),
         _ => refuse(
             "fbt_car_parking.head_counts_invalid",
-            "employees_at_start, employees_at_end, eligible_spaces_at_start and eligible_spaces_at_end must each be a JSON integer from 0 to 1000000 (FBTAA s 39FB(3) and (4)).",
+            "employees_at_start, employees_at_end, eligible_spaces_at_start and eligible_spaces_at_end must each be a JSON integer from 1 to 1000000 (FBTAA s 39FB(3) to (5)).",
         ),
     };
     let counts = [[count(e0)?, count(e1)?], [count(s0)?, count(s1)?]];
@@ -95,7 +95,7 @@ pub(super) fn spaces(
 fn groups_invalid<T>() -> Result<T> {
     refuse(
         "fbt_car_parking.space_groups_invalid",
-        "space_groups must be a list of 1 to 1000000 objects, each with exactly first_business_day_fee and daily_rate_amount as decimal strings, availability_days as a JSON integer from 1 to the days in the FBT year and spaces as a JSON integer from 1 to 1000000.",
+        "space_groups must be a list of 1 to 1000000 objects, each with exactly first_business_day_fee as a decimal string, daily_rate_amount as a decimal string above nil, availability_days as a JSON integer from 1 to the days in the FBT year and spaces as a JSON integer from 1 to 1000000.",
     )
 }
 
@@ -124,10 +124,13 @@ fn space_groups(value: &Arg, threshold: &Decimal, days_in_year: i64) -> Result<V
                 _ => groups_invalid(),
             };
             let rate = amount("daily_rate_amount")?;
+            if rate.is_zero() {
+                return groups_invalid();
+            }
             let group = Group {
                 fee: amount("first_business_day_fee")?,
-                // Written as a sum adds it, to 0, so that the working reads
-                // 50 for 5E+1 and 0.00 for -0.00.
+                // Written as a sum adds it to 0, so that the working uses
+                // canonical decimal form.
                 rate: precise(|| Ok(int(0).add(&rate)?))?,
                 days: whole("availability_days", days_in_year)?,
                 spaces: whole("spaces", MOST)?,

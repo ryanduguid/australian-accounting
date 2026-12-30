@@ -1,6 +1,6 @@
 [package]
 name = "australian-tax-calculators"
-version = "2.3.7"
+version = "2.3.8"
 edition = "2024"
 rust-version = "1.99"
 description = "Bounded Australian tax calculation worksheets with explicit scope and sources"
@@ -380,6 +380,10 @@ required-features = ["full"]
 
 [[test]]
 name = "income_tests"
+required-features = ["full"]
+
+[[test]]
+name = "independent_cases"
 required-features = ["full"]
 
 [[test]]

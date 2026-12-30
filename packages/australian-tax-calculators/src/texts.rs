@@ -152,7 +152,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     (
         "transfer_duty",
-        "2026-27 transfer (stamp) duty on one dutiable transaction in one of New South Wales, Victoria, Queensland, Western Australia, South Australia, Tasmania, the Australian Capital Territory and the Northern Territory, occurring (the contract or agreement the Act charges, or the transfer where there is none) from 1 July 2026 to 30 June 2027, at the rates and concessions in force when read on 24 November 2026. The operator establishes the dutiable value (generally the greater of the consideration and the property's unencumbered or market value), whether the dutiable property is wholly residential land (in New South Wales one parcel of residential land under Duties Act 1997 (NSW) s 32A(3), no more than 2 hectares and not partly used for other purposes, s 32B and s 32C being outside this worksheet), and, for a first home buyer, that every condition of the jurisdiction's first home concession is met (citizenship or residency, never having owned a home, age, the residence requirement) and that the dutiable property is the home and its land alone. The general duty is the jurisdiction's general rate, with New South Wales' premium rate on residential land over $3,870,000 and its $20 minimum (s 273), and Victoria's duty to the nearest whole dollar, 50 cents down (Duties Act 2000 (Vic) s 28(1)). A first home buyer of a home pays: in New South Wales nil to $800,000 and below $1,000,000 the s 78A amount, the bracket rounded to the cent as Revenue NSW's calculator does; in Victoria nil to $600,000 and to $750,000 the s 57JA share; in Queensland, for an established home, the s 91 home concession duty less the Sch 4A amount, and nil for a new home (s 92A); in Western Australia nil to $600,000 and to $800,000 $16.15 for every $100 or part over $600,000 (Duties Act 2008 (WA) Sch 2 Div 2); in South Australia nil for a new home (Stamp Duties Act 1923 (SA) s 71DD) and the general rate for an established one; in the ACT nil under the Home Buyer Concession Scheme (DI2026-157), which is open to buyers without an interest in land for 5 years; and in Tasmania and the Northern Territory the general rate, as neither has a first home concession for 2026-27. Other amounts are worked exactly and shown to the cent, half up, before any rounding a revenue office applies to the amount it collects. Refuses land that is not wholly residential in South Australia (qualifying land) and the ACT (commercial rates), in New South Wales above $3,870,000 (where s 32B or s 32C may charge premium duty), and for a first home buyer. Excludes whether a transaction is dutiable, its dutiable value and who is liable; eligibility for a concession; every other concession, exemption and surcharge (Victoria's principal place of residence, off-the-plan and pensioner concessions, Queensland's home concession for a buyer who is not a first home buyer, Western Australia's concessional rate to $200,000, the ACT's owner occupier rates, the Northern Territory's house and land package exemption, first home buyers of vacant land, shared equity and every foreign purchaser surcharge); landholder, corporate trustee and trust acquisition duty; partial interests, joint tenants and aggregation; and any change made after 24 November 2026 to a rate or concession for later transactions in 2026-27.",
+        "2026-27 transfer (stamp) duty on one dutiable transaction in one of New South Wales, Victoria, Queensland, Western Australia, South Australia, Tasmania, the Australian Capital Territory and the Northern Territory, occurring (the contract or agreement the Act charges, or the transfer where there is none) from 1 July 2026 to 30 June 2027, at the rates and concessions in force when read on 24 November 2026. The operator establishes the dutiable value (generally the greater of the consideration and the property's unencumbered or market value), whether the dutiable property is wholly residential land (in New South Wales one parcel of residential land under Duties Act 1997 (NSW) s 32A(3), no more than 2 hectares and not partly used for other purposes, s 32B and s 32C being outside this worksheet), and, for a first home buyer, that every condition of the jurisdiction's first home concession is met (citizenship or residency, never having owned a home, age, the residence requirement) and that the dutiable property is the home and its land alone. The general duty is the jurisdiction's general rate, with New South Wales' premium rate on residential land over $3,870,000 and its $20 minimum (s 273), Victoria's duty to the nearest whole dollar, 50 cents down (Duties Act 2000 (Vic) s 28(1)), and Northern Territory duty rounded down to a multiple of 5 cents (Taxation Administration Act 2007 (NT) s 27). A first home buyer of a home pays: in New South Wales nil to $800,000 and below $1,000,000 the s 78A amount, the bracket rounded to the cent as Revenue NSW's calculator does; in Victoria nil to $600,000 and to $750,000 the s 57JA share; in Queensland, for an established home, the s 91 home concession duty less the Sch 4A amount, and nil for a new home (s 92A); in Western Australia nil to $600,000 and to $800,000 $16.15 for every $100 or part over $600,000 (Duties Act 2008 (WA) Sch 2 Div 2); in South Australia nil for a new home (Stamp Duties Act 1923 (SA) s 71DD) and the general rate for an established one; in the ACT nil under the Home Buyer Concession Scheme (DI2026-157), which is open to buyers without an interest in land for 5 years; and in Tasmania and the Northern Territory the general rate, as neither has a first home concession for 2026-27. Other amounts are worked exactly and shown to the cent, half up, before any rounding a revenue office applies to the amount it collects. Refuses land that is not wholly residential in South Australia (qualifying land) and the ACT (commercial rates), in New South Wales above $3,870,000 (where s 32B or s 32C may charge premium duty), and for a first home buyer. Excludes whether a transaction is dutiable, its dutiable value and who is liable; eligibility for a concession; every other concession, exemption and surcharge (Victoria's principal place of residence, off-the-plan and pensioner concessions, Queensland's home concession for a buyer who is not a first home buyer, Western Australia's concessional rate to $200,000, the ACT's owner occupier rates, the Northern Territory's house and land package exemption, first home buyers of vacant land, shared equity and every foreign purchaser surcharge); landholder, corporate trustee and trust acquisition duty; partial interests, joint tenants and aggregation; and any change made after 24 November 2026 to a rate or concession for later transactions in 2026-27.",
     ),
     (
         "balancing_adjustment",
@@ -497,7 +497,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     (
         "upward_variation_withholding",
-        "Schedule 14 withholding for a payment from 1 July 2024 to 30 June 2027 covered by Schedule 1, where the payee asked in writing for an additional amount to be withheld and the payer agreed: the Schedule 1 amount for the pay period, as payg-withholding works it out from the same inputs (its scale, residency, tax offsets, Medicare levy adjustment and 53 or 27 pay options), plus the additional amount. The normal amount under any other schedule (Schedules 2, 3, 5, 9, 15 and the others) is outside it: work that out with its own command and add the additional amount. Excludes a Commissioner's variation and 2021-22 to 2023-24, for which the Schedule 1 coefficients are not held.",
+        "Schedule 14 withholding for a payment from 1 July 2024 to 30 June 2027 covered by Schedule 1, where the payee asked in writing for an additional amount to be withheld and the payer agreed: the Schedule 1 amount for the pay period, as payg-withholding works it out from the same inputs (its scale, residency, tax offsets, Medicare levy adjustment and 53 or 27 pay options), plus any Schedule 8 study and training support loan component (for 2026-27 and 2025-26 pays from 24 September 2025, scales 1, 2, 3, 5 and 6, without a Medicare levy reduction for dependants) and the additional amount. The normal amount under any other schedule (Schedules 2, 3, 5, 9, 15 and the others) is outside it: work that out with its own command and add the additional amount. Excludes a Commissioner's variation and 2021-22 to 2023-24, for which the Schedule 1 coefficients are not held.",
     ),
     (
         "daily_casual_withholding",
@@ -529,7 +529,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     ),
     (
         "lodgment_required",
-        "Whether one individual must lodge their own income tax return for an income year from 2020-21 to 2025-26 under that year's lodgment instrument, made under ITAA 1936 s 161: not as a trustee, partner, agent, ship's master or person controlling a non-resident's money, not a full self-assessment taxpayer and without a substituted accounting period. The residency status, the conditions in s 6(2) that need a judgement and the exceptions' facts are the operator's answers. It does not apply the separate instrument for parents liable for or entitled to child support, or say whether lodging would be worthwhile.",
+        "Whether one individual must lodge their own income tax return for an income year from 2020-21 to 2025-26 under that year's lodgment instrument, made under ITAA 1936 s 161, and the ATO's 'Do you need to lodge a tax return?' instructions (2021 to 2026): not as a trustee, partner, agent, ship's master or person controlling a non-resident's money, not a full self-assessment taxpayer and without a substituted accounting period. Each exception lifts only the conditions it names (plus tax withheld and instalments for a non-resident, and the $416 condition for a listed payment where dividends and franking credits do not exceed $416). due_date is the instrument's 31 October date (s 8(1)); due_date_next_business_day moves weekend dates to the next business day as the ATO's 'Preparing your tax return' states. The residency status, the conditions in s 6(2) that need a judgement and the exceptions' facts are the operator's answers. It does not apply the separate instrument for parents liable for or entitled to child support, or say whether lodging would be worthwhile.",
     ),
     (
         "esic",
@@ -1005,7 +1005,7 @@ pub const SOURCES: &[(&str, &str)] = &[
     ),
     (
         "invalid_carer_tax_offset",
-        "https://www.ato.gov.au/forms-and-instructions/individual-supplementary-tax-return-2026-instructions/tax-offset-questions-t3-t9-supplementary-tax-return-2026/t5-invalid-and-invalid-carer-2026",
+        "https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return/paper-tax-return-instructions/2026/individual-supplementary-tax-return-2026-instructions/tax-offset-questions-t3-t9-supplementary-tax-return-2026/t5-invalid-and-invalid-carer-2026",
     ),
     (
         "zone_tax_offset",
@@ -1275,11 +1275,11 @@ pub const SOURCES: &[(&str, &str)] = &[
     ("objection_deadline", TAA_1953),
     (
         "lessee_lease",
-        "https://www.aasb.gov.au/admin/file/content105/c9/AASB16_02-16_COMPnov22_01-24.pdf",
+        "https://standards.aasb.gov.au/aasb-16-nov-2022",
     ),
     (
         "lease_remeasurement",
-        "https://www.aasb.gov.au/admin/file/content105/c9/AASB16_02-16_COMPnov22_01-24.pdf",
+        "https://standards.aasb.gov.au/aasb-16-nov-2022",
     ),
     ("cpi_indexation", ITAA_1997),
     ("thin_capitalisation", ITAA_1997),
@@ -1290,7 +1290,7 @@ pub const SOURCES: &[(&str, &str)] = &[
     ),
     (
         "leave_provisions",
-        "https://www.aasb.gov.au/admin/file/content105/c9/AASB119_08-15_COMPdec22_01-23.pdf",
+        "https://standards.aasb.gov.au/aasb-119-dec-2022",
     ),
     (
         "long_service_leave",
@@ -1443,11 +1443,15 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
     ),
     (
         "lessee_lease",
-        &["https://www.aasb.gov.au/admin/file/content105/c9/IFRS16_IE_1-22.pdf"],
+        &[
+            "https://web.archive.org/web/20230404161405/https://aasb.gov.au/admin/file/content105/c9/IFRS16_IE_1-22.pdf",
+        ],
     ),
     (
         "lease_remeasurement",
-        &["https://www.aasb.gov.au/admin/file/content105/c9/IFRS16_IE_1-22.pdf"],
+        &[
+            "https://web.archive.org/web/20230404161405/https://aasb.gov.au/admin/file/content105/c9/IFRS16_IE_1-22.pdf",
+        ],
     ),
     (
         "cpi_indexation",
@@ -2314,7 +2318,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://www.legislation.gov.au/F2018L01001/asmade/2018-07-04/text/original/epub/OEBPS/document_1/document_1.html",
             "https://www.legislation.gov.au/C2004A00818/2026-09-19/2026-09-19/text/original/epub/OEBPS/document_1/document_1.html",
             "https://www.legislation.gov.au/C2004A00818/2026-09-19/2026-09-19/text/original/epub/OEBPS/document_2/document_2.html",
-            "https://www.ppsr.gov.au/fees",
+            "https://www.ppsr.gov.au/about-us/laws-rules-and-regulations/fees-using-ppsr",
         ],
     ),
     (
@@ -2357,7 +2361,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
         "notice_period",
         &[
             "https://www.legislation.gov.au/C2021A00025/asmade/text",
-            "https://www.fairwork.gov.au/ending-employment/notice-and-final-pay/dismissal-how-much-notice",
+            "https://www.fairwork.gov.au/ending-employment/dismissal",
             "https://www.fairwork.gov.au/tools-and-resources/fact-sheets/minimum-workplace-entitlements/notice-of-termination-and-redundancy-pay",
             "https://www.fairwork.gov.au/ending-employment/dismissal/who-doesnt-get-notice",
         ],
@@ -2953,7 +2957,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
     (
         "deferred_tax",
         &[
-            "https://www.aasb.gov.au/admin/file/content105/c9/AASB112_08-15_COMPmar20_07-21.pdf",
+            "https://standards.aasb.gov.au/aasb-112-mar-2020",
             "https://standards.aasb.gov.au/sites/default/files/2024-06/AASB18_06-24_AppendixD_0.pdf",
             "https://standards.aasb.gov.au/ad-aasb-112-12-12-dec-2012",
             "https://www.legislation.gov.au/C2004A03348/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html",
@@ -2979,13 +2983,14 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
     (
         "deferred_revenue",
         &[
-            "https://www.aasb.gov.au/admin/file/content105/c9/AASB15_12-14_COMPdec22_01-23.pdf",
+            "https://standards.aasb.gov.au/aasb-15-dec-2022",
             "https://www.legislation.gov.au/F2023C00187/latest/text",
+            "https://standards.aasb.gov.au/aasb-15-dec-2022-0",
         ],
     ),
     (
         "consolidation_eliminations",
-        &["https://www.aasb.gov.au/admin/file/content105/c9/AASB3_08-15_COMPdec22_01-23.pdf"],
+        &["https://standards.aasb.gov.au/aasb-3-dec-2022"],
     ),
     (
         "tofa_accruals",
@@ -3011,15 +3016,19 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
     ),
     (
         "impairment_test",
-        &["https://www.aasb.gov.au/admin/file/content105/c9/AASB136_08-15_COMPdec22_01-23.pdf"],
+        &[
+            "https://standards.aasb.gov.au/aasb-136-dec-2022",
+            "https://standards.aasb.gov.au/aasb-136-jan-2026-0",
+        ],
     ),
     (
         "leave_provisions",
         &[
             "https://standards.aasb.gov.au/sites/default/files/2026-11/AASB119_08-15_COMPdec22_07-26.pdf",
-            "https://aasb.gov.au/admin/file/content105/c9/AASB2022-9_12-22.pdf",
-            "https://www.aasb.gov.au/admin/file/content105/c9/AASB101_07-15_COMPdec22_01-24.pdf",
-            "https://www.aasb.gov.au/admin/file/content105/c9/AASB101_07-15_ACOMPdec22_01-23.pdf",
+            "https://www.legislation.gov.au/F2023L00015/latest/text",
+            "https://standards.aasb.gov.au/aasb-101-dec-2022-0",
+            "https://standards.aasb.gov.au/aasb-101-dec-2022",
+            "https://standards.aasb.gov.au/aasb-119-dec-2022-0",
         ],
     ),
     (
@@ -3090,7 +3099,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
         &[
             "https://www.legislation.gov.au/C1936A00027/2007-05-11/2007-05-11/text/original/pdf/1",
             "https://www.legislation.gov.au/F2025L01060/asmade/2025-09-09/text/original/pdf",
-            "https://www.ato.gov.au/forms-and-instructions/individual-supplementary-tax-return-2026-instructions/deduction-questions-d11-d15-supplementary-tax-return-2026/d11-deductible-amount-of-upp-of-a-foreign-pension-or-annuity-2026",
+            "https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return/paper-tax-return-instructions/2026/individual-supplementary-tax-return-2026-instructions/deduction-questions-d11-d15-supplementary-tax-return-2026/d11-deductible-amount-of-upp-of-a-foreign-pension-or-annuity-2026",
         ],
     ),
     (
@@ -3148,7 +3157,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
         &[
             "https://guides.dss.gov.au/social-security-guide/5/1/7/10",
             "https://www.servicesaustralia.gov.au/sites/default/files/2026-09/co029-2609.pdf",
-            "https://www.servicesaustralia.gov.au/sites/default/files/2026-07/co029-2607.pdf",
+            "https://www.servicesaustralia.gov.au/sites/default/files/2026-06/co029-2607.pdf",
         ],
     ),
     (
@@ -3158,7 +3167,7 @@ pub const EXTRA_SOURCES: &[(&str, &[&str])] = &[
             "https://guides.dss.gov.au/social-security-guide/5/1/8/20",
             "https://guides.dss.gov.au/social-security-guide/5/1/10/20",
             "https://www.servicesaustralia.gov.au/sites/default/files/2026-09/co029-2609.pdf",
-            "https://www.servicesaustralia.gov.au/sites/default/files/2026-07/co029-2607.pdf",
+            "https://www.servicesaustralia.gov.au/sites/default/files/2026-06/co029-2607.pdf",
             "https://www.dss.gov.au/system/files/documents/2026-12/rates-list-1-january-2027-upload.pdf",
         ],
     ),
@@ -4156,6 +4165,18 @@ pub const TTR_MAXIMUM_SCOPE: &[(&str, &str)] = &[
 ];
 #[cfg(feature = "full")]
 pub const TTR_MAXIMUM_WARNING: &str = "maximum_payment is 10% of the account balance on 1 July, or on the commencement day in the first year, under SISR reg 6.01(2) 'transition to retirement income stream'; it is not reduced for a part year, it is shown down to the cent so a payment of it stays within the limit, it excludes commutations and includes payment splits, and it ends once the pensioner satisfies a condition of release with a nil cashing restriction.";
+/// The rewrites of the `pension-minimum` scope for a transition to retirement
+/// income stream whose pensioner has attained age 65 (SISR Schedule 1 item 106).
+#[cfg(feature = "full")]
+pub const TTR_NO_MAXIMUM_SCOPE: &[(&str, &str)] = &[
+    (
+        "Excludes pensions under",
+        "Omits the transition to retirement 10% maximum at age 65 or over (SISR reg 6.01(2) and Schedule 1 item 106). Excludes pensions under",
+    ),
+    ("the transition to retirement 10% maximum, ", ""),
+];
+#[cfg(feature = "full")]
+pub const TTR_NO_MAXIMUM_WARNING: &str = "No maximum_payment applies at age 65 or over: attaining age 65 is a condition of release with a nil cashing restriction (SISR Schedule 1 item 106), which ends the 10% transition to retirement maximum under SISR reg 6.01(2).";
 
 #[cfg(feature = "full")]
 const FINANCIAL_ASSETS_ABOVE_ASSETS: &str =
@@ -5209,8 +5230,16 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "A 12 week register's first valid FBT year is not the year given or one of the 4 before it.",
     ),
     (
+        "fbt.valuation_amount_nil",
+        "A property or in-house expense payment valuation rule's price, cost, expenditure or notional value is nil.",
+    ),
+    (
         "fbt_car.cost_basis_conflict",
         "A car has neither or both of a depreciated value and lease charges.",
+    ),
+    (
+        "fbt_car.first_use_after_year",
+        "A car's first_use_date is after 31 March of the FBT year.",
     ),
     (
         "fbt_car_parking.capped_contribution_invalid",
@@ -5221,12 +5250,16 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
         "A combined parking contribution exceeds one benefit's value, so the amounts need capping per benefit before combining.",
     ),
     (
+        "fbt_car_parking.fee_nil",
+        "An average cost method's first_day_fee or last_day_fee is nil.",
+    ),
+    (
         "fbt_car_parking.head_counts_invalid",
-        "A spaces method's employees or eligible spaces at the start or end of the parking period are not a JSON integer from 0 to 1,000,000.",
+        "A spaces method's employees or eligible spaces at the start or end of the parking period are not a JSON integer from 1 to 1,000,000.",
     ),
     (
         "fbt_car_parking.space_groups_invalid",
-        "A spaces method's space groups are not a list of 1 to 1,000,000 objects each with exactly a first business day fee, a daily rate amount, availability days and spaces.",
+        "A spaces method's space groups are not a list of 1 to 1,000,000 objects each with exactly a first business day fee, a daily rate amount above nil, availability days and spaces.",
     ),
     (
         "fbt_car_parking.spaces_without_benefit",
@@ -7478,7 +7511,7 @@ pub const REFUSAL_CODES: &[(&str, &str)] = &[
     ),
     (
         "smsf_member_allocation.transition_reaches_65",
-        "A transition to retirement pension's recipient is 64 or older on 1 July, so it may enter the retirement phase by the end of the year.",
+        "A transition to retirement pension's recipient is 64 on 1 July (so it may enter the retirement phase during the year) or 65 or older (so it is already in the retirement phase).",
     ),
     (
         "smsf_tax.disregarded_small_fund_assets",

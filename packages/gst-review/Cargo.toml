@@ -19,6 +19,7 @@ serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision
 [profile.release]
 lto = true
 codegen-units = 1
+strip = "symbols"
 
 # The assets release-gst-review.yml publishes through release-policy's
 # release-binary.yml: the executable sits at each archive's top level.

@@ -8,7 +8,7 @@
 use serde_json::Value;
 
 #[test]
-fn each_argument_refusal_is_the_python_servers() {
+fn python_refusals_match_except_for_the_extended_worksheet_periods() {
     let fixture: Value =
         serde_json::from_str(include_str!("fixtures/python-refusals.json")).unwrap();
     let cases = fixture["cases"].as_array().unwrap();
@@ -17,6 +17,17 @@ fn each_argument_refusal_is_the_python_servers() {
         let origin = &case["origin"];
         let name = case["name"].as_str().unwrap();
         let reply = aus_accounting_mcp_core::call(name, &case["arguments"]);
+        // The Python fixture refused this period before the hosted schema opened it.
+        let facts = &case["arguments"]["facts"];
+        if facts["kind"] == "medicare_levy" && facts["year"] == "2026-27" {
+            assert_eq!(case["isError"], true);
+            assert_eq!(reply["isError"], false, "{origin}: {reply}");
+            assert_eq!(
+                reply["structuredContent"]["amounts"]["medicare_levy"],
+                "1000.00"
+            );
+            continue;
+        }
         assert_eq!(reply["isError"], case["isError"], "{origin}: {reply}");
         let Some(expected) = case["text"].as_str() else {
             continue;
@@ -34,6 +45,11 @@ fn each_argument_refusal_is_the_python_servers() {
             listed.sort_unstable();
             assert_eq!(listed, tags(), "{origin}");
         } else if expected.contains(" validation error") {
+            // These earlier and later years still fail with the expanded year list.
+            let expected = expected.replace(
+                "Input should be '2025-26' [type=literal_error",
+                "Input should be '2025-26' or '2026-27' [type=literal_error",
+            );
             assert_eq!(text, expected, "{origin}");
         } else {
             // An input the checks admit reaches the adapter, whose wording is the

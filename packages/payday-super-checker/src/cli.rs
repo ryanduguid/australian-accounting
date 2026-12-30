@@ -56,15 +56,6 @@ struct Opt {
     help: String,
 }
 
-const fn kind_opt(
-    flags: &'static [&'static str],
-    dest: &'static str,
-    metavar: &'static str,
-    kind: Kind,
-) -> (&'static [&'static str], &'static str, &'static str, Kind) {
-    (flags, dest, metavar, kind)
-}
-
 fn opt(
     spec: (&'static [&'static str], &'static str, &'static str, Kind),
     required: bool,
@@ -94,7 +85,7 @@ const CHECK_DESCRIPTION: &str = "Experimental review of super contributions agai
 
 fn help_opt() -> Opt {
     opt(
-        kind_opt(&["-h", "--help"], "help", "", Kind::Help),
+        (&["-h", "--help"], "help", "", Kind::Help),
         false,
         HELP_HELP,
     )
@@ -116,7 +107,7 @@ fn check_parser(evidence_pack: bool) -> Parser {
         options: vec![
             help_opt(),
             opt(
-                kind_opt(&["-o", "--output"], "output", "OUTPUT", Kind::Store),
+                (&["-o", "--output"], "output", "OUTPUT", Kind::Store),
                 false,
                 if evidence_pack {
                     "new pack directory (default: evidence-pack)"
@@ -125,12 +116,12 @@ fn check_parser(evidence_pack: bool) -> Parser {
                 },
             ),
             opt(
-                kind_opt(&["--as-at"], "as_at", "AS_AT", Kind::Store),
+                (&["--as-at"], "as_at", "AS_AT", Kind::Store),
                 false,
                 "date to measure unpaid notional earnings to (YYYY-MM-DD, default: today)",
             ),
             opt(
-                kind_opt(
+                (
                     &["--assessment-date"],
                     "assessment_date",
                     "ASSESSMENT_DATE",
@@ -142,7 +133,7 @@ fn check_parser(evidence_pack: bool) -> Parser {
                  Omit if no assessment has issued.",
             ),
             opt(
-                kind_opt(
+                (
                     &["--mapping-file"],
                     "mapping_file",
                     "MAPPING_FILE",
@@ -152,18 +143,18 @@ fn check_parser(evidence_pack: bool) -> Parser {
                 "JSON file mapping canonical field names to your CSV columns",
             ),
             opt(
-                kind_opt(&["--map"], "map", "FIELD=COLUMN", Kind::Append),
+                (&["--map"], "map", "FIELD=COLUMN", Kind::Append),
                 false,
                 "override one column mapping; repeatable (e.g. --map qe_day=PayDate)",
             ),
             opt(
-                kind_opt(&["--events"], "events", "EVENTS", Kind::Store),
+                (&["--events"], "events", "EVENTS", Kind::Store),
                 false,
                 "CSV of dated, amount-specific fund receipts and returns for the rows in \
                  the input (see README). An event that matches no row is refused",
             ),
             opt(
-                kind_opt(
+                (
                     &["--holidays-override"],
                     "holidays_override",
                     "HOLIDAYS_OVERRIDE",
@@ -173,7 +164,7 @@ fn check_parser(evidence_pack: bool) -> Parser {
                 "JSON file adding or removing public holidays from the bundled calendar",
             ),
             opt(
-                kind_opt(
+                (
                     &["--confirm-transition-allocation"],
                     "confirm_transition_allocation",
                     "",
@@ -185,13 +176,13 @@ fn check_parser(evidence_pack: bool) -> Parser {
                  amounts remain after any June-quarter employee shortfall",
             ),
             opt(
-                kind_opt(&["--allow-stale-gic"], "allow_stale_gic", "", Kind::Flag),
+                (&["--allow-stale-gic"], "allow_stale_gic", "", Kind::Flag),
                 false,
                 "estimate notional earnings past the last published GIC quarter at the \
                  last known rate, instead of refusing. The report says it did so",
             ),
             opt(
-                kind_opt(
+                (
                     &["--confirm-remittance-only"],
                     "confirm_remittance_only",
                     "",
@@ -203,7 +194,7 @@ fn check_parser(evidence_pack: bool) -> Parser {
                  cannot produce ON_TIME",
             ),
             opt(
-                kind_opt(&["--version"], "version", "", Kind::Version),
+                (&["--version"], "version", "", Kind::Version),
                 false,
                 VERSION_HELP,
             ),
@@ -222,27 +213,27 @@ fn import_parser() -> Parser {
         options: vec![
             help_opt(),
             opt(
-                kind_opt(&["--payroll"], "payroll", "PAYROLL", Kind::Store),
+                (&["--payroll"], "payroll", "PAYROLL", Kind::Store),
                 true,
                 "payroll activity export CSV",
             ),
             opt(
-                kind_opt(&["--super"], "super_path", "SUPER_PATH", Kind::Store),
+                (&["--super"], "super_path", "SUPER_PATH", Kind::Store),
                 true,
                 "super payments export CSV",
             ),
             opt(
-                kind_opt(&["-o", "--output"], "output", "OUTPUT", Kind::Store),
+                (&["-o", "--output"], "output", "OUTPUT", Kind::Store),
                 false,
                 "canonical CSV to write (default: contributions.csv)",
             ),
             opt(
-                kind_opt(&["--vendor"], "vendor", "VENDOR", Kind::Store),
+                (&["--vendor"], "vendor", "VENDOR", Kind::Store),
                 false,
                 "force a profile instead of detecting one (e.g. xero, myob-ar, employment-hero)",
             ),
             opt(
-                kind_opt(
+                (
                     &["--confirm-statutory-allocation"],
                     "confirm_statutory_allocation",
                     "",
@@ -269,22 +260,22 @@ fn usi_check_parser() -> Parser {
         options: vec![
             help_opt(),
             opt(
-                kind_opt(&["--usi-extract"], "usi_extract", "FILE", Kind::Store),
+                (&["--usi-extract"], "usi_extract", "FILE", Kind::Store),
                 true,
                 "your downloaded SflUsiExtract.txt; never bundled or republished",
             ),
             opt(
-                kind_opt(&["--as-at"], "as_at", "AS_AT", Kind::Store),
+                (&["--as-at"], "as_at", "AS_AT", Kind::Store),
                 true,
                 "the date to read the listings at",
             ),
             opt(
-                kind_opt(&["--max-extract-age-days"], "max_age", "DAYS", Kind::Store),
+                (&["--max-extract-age-days"], "max_age", "DAYS", Kind::Store),
                 false,
                 "oldest extract to accept, in days before --as-at (default: 2)",
             ),
             opt(
-                kind_opt(&["-o", "--output"], "output", "OUTPUT", Kind::Store),
+                (&["-o", "--output"], "output", "OUTPUT", Kind::Store),
                 false,
                 "report CSV to write (default: usi-check.csv)",
             ),
@@ -302,16 +293,12 @@ fn review_pack_parser() -> Parser {
         options: vec![
             help_opt(),
             opt(
-                kind_opt(&["-o", "--output"], "output", "OUTPUT", Kind::Store),
+                (&["-o", "--output"], "output", "OUTPUT", Kind::Store),
                 false,
                 "Markdown review pack to write (default: practitioner-review.md)",
             ),
         ],
     }
-}
-
-fn is_long(flag: &str) -> bool {
-    flag.len() > 2
 }
 
 /// argparse's formatter width: `shutil.get_terminal_size().columns` minus 2.
@@ -460,7 +447,7 @@ fn heading(text: &str, t: &Theme) -> String {
 }
 
 fn flag_colour<'a>(flag: &str, long: &'a str, short: &'a str) -> &'a str {
-    if is_long(flag) { long } else { short }
+    if flag.len() > 2 { long } else { short }
 }
 
 fn usage_text(parser: &Parser, t: &Theme) -> String {

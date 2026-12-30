@@ -15,7 +15,7 @@ use std::io::{Read, Write};
 use std::path::Path;
 use std::time::Duration;
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use serde_json::Value;
 
 use crate::WARN_DAYS;
@@ -62,17 +62,21 @@ pub const ABS_SERIES: &[(&str, &str, &str)] = &[
     ),
 ];
 
-/// Transport abstraction so live ABS drift checks stay 100% testable offline.
+/// Transport abstraction so live drift checks stay 100% testable offline.
 pub trait HttpFetcher {
-    fn fetch_csv(&self, url: &str) -> Result<String, String>;
+    fn fetch_text(&self, url: &str, accept: &str) -> Result<String, String>;
+
+    fn fetch_csv(&self, url: &str) -> Result<String, String> {
+        self.fetch_text(url, "text/csv")
+    }
 }
 
-/// Strict HTTPS-only ABS CSV fetcher (no redirects, 30 s timeout, 2 MiB cap).
+/// Strict HTTPS-only fetcher (no redirects, 30 s timeout, 2 MiB cap).
 pub struct LiveFetcher;
 
 /// Context passed into [`run`] (`<= 5` parameters).
 pub struct DriftContext<'a> {
-    pub default_today: NaiveDate,
+    pub default_today: Date,
     pub fetcher: &'a dyn HttpFetcher,
 }
 
@@ -95,7 +99,7 @@ fn read_bounded(reader: &mut dyn Read, url: &str, max_bytes: u64) -> Result<Stri
     String::from_utf8(buf).map_err(|err| format!("non-UTF-8 response from {url}: {err}"))
 }
 
-fn fetch_with_policy(url: &str, policy: TlsPolicy) -> Result<String, String> {
+fn fetch_with_policy(url: &str, accept: &str, policy: TlsPolicy) -> Result<String, String> {
     let https_only = policy == TlsPolicy::HttpsOnly;
     if https_only && !url.starts_with("https://") {
         return Err(format!("refusing non-HTTPS URL: {url}"));
@@ -107,23 +111,29 @@ fn fetch_with_policy(url: &str, policy: TlsPolicy) -> Result<String, String> {
         .http_status_as_error(true)
         .build()
         .into();
-    let response = agent
-        .get(url)
-        .header("Accept", "text/csv")
-        .header("User-Agent", "australian-accounting ci-tools")
-        .call()
-        .map_err(|err| format!("GET {url}: {err}"))?;
+    let request = || {
+        agent
+            .get(url)
+            .header("Accept", accept)
+            .header("User-Agent", "australian-accounting ci-tools")
+            .call()
+    };
+    let response = match request() {
+        Err(ureq::Error::StatusCode(500 | 502 | 503 | 504)) => request(),
+        result => result,
+    }
+    .map_err(|err| format!("GET {url}: {err}"))?;
     let mut reader = response.into_body().into_reader();
     read_bounded(&mut reader, url, MAX_BODY_BYTES)
 }
 
 impl HttpFetcher for LiveFetcher {
-    fn fetch_csv(&self, url: &str) -> Result<String, String> {
-        fetch_with_policy(url, TlsPolicy::HttpsOnly)
+    fn fetch_text(&self, url: &str, accept: &str) -> Result<String, String> {
+        fetch_with_policy(url, accept, TlsPolicy::HttpsOnly)
     }
 }
 
-fn strict_iso_date(raw: &str) -> Option<NaiveDate> {
+fn strict_iso_date(raw: &str) -> Option<Date> {
     if raw.len() != 10
         || raw.as_bytes()[4] != b'-'
         || raw.as_bytes()[7] != b'-'
@@ -134,40 +144,32 @@ fn strict_iso_date(raw: &str) -> Option<NaiveDate> {
     {
         return None;
     }
-    NaiveDate::parse_from_str(raw, "%Y-%m-%d").ok()
+    raw.parse().ok()
 }
 
 /// Convert an ABS `TIME_PERIOD` (`YYYY-MM`, `YYYY-Qn`, `YYYY-Sn`) to its end date.
 #[must_use]
-pub fn abs_period_end(period: &str) -> Option<NaiveDate> {
+pub fn abs_period_end(period: &str) -> Option<Date> {
     let (y, m) = period.trim().split_once('-')?;
-    let year: i32 = y.parse().ok()?;
+    let year: i16 = y.parse().ok()?;
     if let Some(q) = m.strip_prefix('Q').and_then(|n| n.parse::<u32>().ok()) {
         return match q {
-            1 => NaiveDate::from_ymd_opt(year, 3, 31),
-            2 => NaiveDate::from_ymd_opt(year, 6, 30),
-            3 => NaiveDate::from_ymd_opt(year, 9, 30),
-            4 => NaiveDate::from_ymd_opt(year, 12, 31),
+            1 => Date::new(year, 3, 31).ok(),
+            2 => Date::new(year, 6, 30).ok(),
+            3 => Date::new(year, 9, 30).ok(),
+            4 => Date::new(year, 12, 31).ok(),
             _ => None,
         };
     }
     if let Some(s) = m.strip_prefix('S').and_then(|n| n.parse::<u32>().ok()) {
         return match s {
-            1 => NaiveDate::from_ymd_opt(year, 5, 31),
-            2 => NaiveDate::from_ymd_opt(year, 11, 30),
+            1 => Date::new(year, 5, 31).ok(),
+            2 => Date::new(year, 11, 30).ok(),
             _ => None,
         };
     }
-    let month: u32 = m.parse().ok()?;
-    if !(1..=12).contains(&month) {
-        return None;
-    }
-    let (ny, nm) = if month == 12 {
-        (year.checked_add(1)?, 1)
-    } else {
-        (year, month + 1)
-    };
-    NaiveDate::from_ymd_opt(ny, nm, 1)?.pred_opt()
+    let month: i8 = m.parse().ok()?;
+    Date::new(year, month, 1).ok().map(Date::last_of_month)
 }
 
 fn split_csv_row(line: &str) -> Vec<String> {
@@ -224,7 +226,7 @@ fn is_digits(s: &str, len: usize) -> bool {
     s.len() == len && s.bytes().all(|b| b.is_ascii_digit())
 }
 
-fn family_key(id: &str) -> String {
+pub(crate) fn family_key(id: &str) -> String {
     let p: Vec<&str> = id.split('-').collect();
     let n = p.len();
     if n >= 5
@@ -255,15 +257,15 @@ fn family_key(id: &str) -> String {
 }
 
 struct FamilyState {
-    latest_dated: Option<(String, NaiveDate)>,
-    latest_open_from: Option<NaiveDate>,
+    latest_dated: Option<(String, Date)>,
+    latest_open_from: Option<Date>,
 }
 
 fn record_family_dates(
     path: &Path,
     val: &Value,
     families: &mut BTreeMap<String, FamilyState>,
-) -> Result<NaiveDate, String> {
+) -> Result<Date, String> {
     let id = val
         .get("id")
         .and_then(Value::as_str)
@@ -302,9 +304,9 @@ fn record_family_dates(
     Ok(reviewed)
 }
 
-fn inspect_rate_records(root: &Path, today: NaiveDate) -> Result<(NaiveDate, Vec<String>), String> {
+fn inspect_rate_records(root: &Path, today: Date) -> Result<(Date, Vec<String>), String> {
     let dir = root.join(RATE_DATA_DIR);
-    let mut latest_review: Option<NaiveDate> = None;
+    let mut latest_review: Option<Date> = None;
     let mut families: BTreeMap<String, FamilyState> = BTreeMap::new();
     for path in list_json_paths(&dir)? {
         let bytes = read_file_bytes(&path)?;
@@ -325,7 +327,12 @@ fn inspect_rate_records(root: &Path, today: NaiveDate) -> Result<(NaiveDate, Vec
         if state.latest_open_from.is_some_and(|open| open > end) {
             continue;
         }
-        let days_left = (end - today).num_days();
+        let days_left = i64::from(
+            today
+                .until(end)
+                .expect("civil date span fits in days")
+                .get_days(),
+        );
         if days_left < WARN_DAYS {
             warnings.push(format!(
                 "rate record family {family} ({id}) ends on {end} ({days_left} days left)"
@@ -335,12 +342,16 @@ fn inspect_rate_records(root: &Path, today: NaiveDate) -> Result<(NaiveDate, Vec
     Ok((newest, warnings))
 }
 
-enum ParsedArgs {
+pub(crate) enum ParsedArgs {
     Help,
-    Run { offline: bool, today: NaiveDate },
+    Run { offline: bool, today: Date },
 }
 
-fn parse_args(args: &[String], default_today: NaiveDate) -> Result<ParsedArgs, String> {
+pub(crate) fn parse_drift_args(
+    args: &[String],
+    default_today: Date,
+    usage: &str,
+) -> Result<ParsedArgs, String> {
     let mut offline = false;
     let mut today = default_today;
     let mut iter = args.iter();
@@ -350,11 +361,11 @@ fn parse_args(args: &[String], default_today: NaiveDate) -> Result<ParsedArgs, S
         } else if arg == "--offline" {
             offline = true;
         } else if arg == "--today" {
-            let raw = iter.next().ok_or_else(|| USAGE.to_owned())?;
+            let raw = iter.next().ok_or_else(|| usage.to_owned())?;
             today = strict_iso_date(raw)
-                .ok_or_else(|| format!("invalid --today date: {raw}\n{USAGE}"))?;
+                .ok_or_else(|| format!("invalid --today date: {raw}\n{usage}"))?;
         } else {
-            return Err(USAGE.to_owned());
+            return Err(usage.to_owned());
         }
     }
     Ok(ParsedArgs::Run { offline, today })
@@ -396,7 +407,7 @@ pub fn run(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> u8 {
-    let (offline, today) = match parse_args(args, ctx.default_today) {
+    let (offline, today) = match parse_drift_args(args, ctx.default_today, USAGE) {
         Ok(ParsedArgs::Help) => {
             let _ = writeln!(out, "{USAGE}");
             return 0;
@@ -464,25 +475,36 @@ mod unit_tests {
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind loopback");
         let addr = listener.local_addr().expect("addr");
         let server = thread::spawn(move || {
-            let (mut stream, _) = listener.accept().expect("accept");
-            let mut req = [0u8; 512];
-            let _ = stream.read(&mut req);
             let body = "LABEL,TIME_PERIOD,OBS_VALUE\n\"CPI, All groups\",2026-Q3,103.64\n";
-            let resp = format!(
-                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                body.len()
-            );
-            let _ = stream.write_all(resp.as_bytes());
+            for status in [503, 200, 404, 501, 503, 502] {
+                let (mut stream, _) = listener.accept().expect("accept");
+                let mut req = [0u8; 512];
+                let _ = stream.read(&mut req);
+                let resp = format!(
+                    "HTTP/1.1 {status} Test\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = stream.write_all(resp.as_bytes());
+            }
         });
-        let csv =
-            fetch_with_policy(&format!("http://{addr}/csv"), TlsPolicy::LoopbackHttp).expect("ok");
+        let url = format!("http://{addr}/csv");
+        let fetch = || fetch_with_policy(&url, "text/csv", TlsPolicy::LoopbackHttp);
+        let csv = fetch().expect("retry after 503");
+        assert!(fetch().expect_err("do not retry 404").contains("404"));
+        assert!(fetch().expect_err("do not retry 501").contains("501"));
+        assert!(fetch().expect_err("stop after one retry").contains("502"));
         server.join().expect("server join");
         assert_eq!(
             parse_latest_abs_csv(&csv).expect("parse quoted csv"),
             ("2026-Q3".into(), "103.64".into())
         );
         assert!(
-            fetch_with_policy(&format!("http://{addr}/closed"), TlsPolicy::LoopbackHttp).is_err()
+            fetch_with_policy(
+                &format!("http://{addr}/closed"),
+                "text/csv",
+                TlsPolicy::LoopbackHttp
+            )
+            .is_err()
         );
     }
 

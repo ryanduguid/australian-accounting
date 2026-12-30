@@ -61,6 +61,11 @@ const LATE_WITHIN: i64 = 102;
 const LATE_BEYOND: i64 = 428;
 /// The payment or lodgement dates the 2026-27 amounts apply to.
 const YEAR_DATES: (&str, &str) = ("2026-07-01", "2027-06-30");
+/// ASIC's registers, portals and lodgements are offline from 5 pm on
+/// 23 December 2026 to 9 am on 4 January 2027 (service availability page,
+/// read 29 December 2026).
+const SHUTDOWN_DATES: (&str, &str) = ("2026-12-23", "2027-01-04");
+const SHUTDOWN_WARNING: &str = "ASIC's registers, portals and lodgements are suspended from 5 pm on 23 December 2026 to 9 am on 4 January 2027. ASIC states it will not take regulatory action or pursue late fees where the suspension is the only reason a lodgement or annual review obligation was missed. Existing invoices can still be paid by BPAY, so check whether the suspension caused the delay before relying on relief.";
 const MONTH: &str =
     "Acts Interpretation Act 1901 s 2G(1) and s 36(1) item 6; Corporations Act 2001 s 105(1)";
 
@@ -135,8 +140,16 @@ fn tier(due: i64, received: i64, ends: i64) -> Result<Tier> {
     Ok(Tier::Beyond)
 }
 
+fn shutdown_warning(due: i64, amount: i64) -> Option<&'static str> {
+    let (from, to) = (
+        dates::parse(SHUTDOWN_DATES.0).unwrap_or_default(),
+        dates::parse(SHUTDOWN_DATES.1).unwrap_or_default(),
+    );
+    (amount > 0 && (from..=to).contains(&due)).then_some(SHUTDOWN_WARNING)
+}
+
 /// A late fee's amount, code, tier and first month, from its dates.
-fn late(fee: &Fee, args: &AsicFeesArgs, out: &mut Value) -> Result<i64> {
+fn late(fee: &Fee, args: &AsicFeesArgs, out: &mut Value) -> Result<(i64, Option<&'static str>)> {
     let date = |given: Option<&Arg>, key: &str| match given {
         Some(value) => date_arg(value, key),
         None => refuse(
@@ -162,6 +175,7 @@ fn late(fee: &Fee, args: &AsicFeesArgs, out: &mut Value) -> Result<i64> {
         Tier::Within => (LATE_WITHIN, json!("LPF1_ETM"), "within one month"),
         Tier::Beyond => (LATE_BEYOND, json!("LPF2_ETM"), "more than one month"),
     };
+    let warning = shutdown_warning(due, amount);
     let (due, received, ends) = (
         dates::format(due),
         dates::format(received),
@@ -176,7 +190,7 @@ fn late(fee: &Fee, args: &AsicFeesArgs, out: &mut Value) -> Result<i64> {
         {"id": "tier", "authority": fee.item,
          "working": format!("Received {received}, due {due}: {tier}, ${amount}")},
     ]);
-    Ok(amount)
+    Ok((amount, warning))
 }
 
 pub fn asic_fees(args: &AsicFeesArgs) -> Result<Value> {
@@ -190,11 +204,17 @@ pub fn asic_fees(args: &AsicFeesArgs) -> Result<Value> {
         );
     };
     let mut out = json!({"code": fee.code, "tier": null, "first_month_ends": null, "steps": []});
-    let amount = match fee.amount {
-        Some(amount) => amount,
+    let (amount, warning) = match fee.amount {
+        Some(amount) => (amount, None),
         None => late(&fee, args, &mut out)?,
     };
     let mut full = result(KIND, &year, vec![("fee", int(amount))], Vec::new())?;
+    if let Some(warning) = warning {
+        full["warnings"]
+            .as_array_mut()
+            .expect("warnings")
+            .push(json!(warning));
+    }
     full["fee"] = json!(fee.key);
     full["description"] = json!(fee.name);
     full["authority"] = json!(fee.item);

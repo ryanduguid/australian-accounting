@@ -3,11 +3,19 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 //! Translation only. All statutory calculation and provenance belong to engines.
+#[path = "../../../src/adapters/benchmarks.rs"]
+mod benchmarks;
+#[path = "../../../src/business_identifiers.rs"]
+mod business;
 mod div7a;
 pub mod freshness;
+#[path = "../../../src/adapters/lodgment.rs"]
+mod lodgment;
 mod money;
 mod payday;
 mod payday_upcoming;
+#[path = "../../../src/adapters/reviewed_rates.rs"]
+mod reviewed_rates;
 pub mod tax;
 
 use serde_json::{Value, json};
@@ -22,6 +30,12 @@ pub fn evaluate(name: &str, input: &Value) -> Result<Value, String> {
         "calculate_tax_worksheet" => tax::calculate(input),
         "describe_tax_worksheet" => tax::describe(input),
         "get_data_freshness" => freshness::report(input),
+        "get_lodgment_due_dates" => lodgment::evaluate(input),
+        "get_reviewed_rate" => reviewed_rates::lookup(input),
+        "validate_abn" => Ok(business::check_abn(input["abn"].as_str().unwrap())),
+        "validate_acn" => Ok(business::check_acn(input["acn"].as_str().unwrap())),
+        "list_ato_benchmark_industries" => benchmarks::list(input),
+        "get_ato_benchmarks" => benchmarks::compare(input),
         "calc_payday_super_deadline" => payday::evaluate(input),
         "upcoming_super_deadlines" => payday_upcoming::evaluate(input),
         _ => Err(format!(

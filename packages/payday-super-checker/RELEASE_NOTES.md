@@ -1,3 +1,10 @@
+# v1.0.3
+
+The checker now rejects JSON nested more than 490 levels deep in a mapping
+file or holiday override. Previously, deep nesting could crash the checker.
+
+Use the GitHub release for this update. The final PyPI version is 1.0.2.
+
 # v1.0.2
 
 This is the final PyPI release. `pip install payday-super-checker==1.0.2` installs

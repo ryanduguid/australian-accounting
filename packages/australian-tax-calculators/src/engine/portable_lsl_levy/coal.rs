@@ -174,31 +174,6 @@ fn finish_simple_worked(
     })
 }
 
-/// Format a non-negative `Decimal` with exactly `scale` fixed decimal places,
-/// never in scientific notation (Python-style `Decimal::to_string()` prints
-/// `"0E-8"` when `exponent < -6`).
-fn format_fixed(value: &Decimal, scale: usize) -> crate::decimal::Calc<String> {
-    let mut factor_str = String::with_capacity(scale + 1);
-    factor_str.push('1');
-    for _ in 0..scale {
-        factor_str.push('0');
-    }
-    let scaled = value.mul(&d(&factor_str))?.quantize(0, Rounding::HalfUp)?;
-    let digits = scaled.to_string();
-    if digits.len() <= scale {
-        let mut out = String::with_capacity(scale + 2);
-        out.push_str("0.");
-        for _ in 0..(scale - digits.len()) {
-            out.push('0');
-        }
-        out.push_str(&digits);
-        Ok(out)
-    } else {
-        let split = digits.len() - scale;
-        Ok(format!("{}.{}", &digits[..split], &digits[split..]))
-    }
-}
-
 fn parse_coal_header<'a>(
     args: &'a PortableLslLevyArgs,
     year: &str,
@@ -287,8 +262,14 @@ pub(super) fn calculate(args: &PortableLslLevyArgs, year: &str) -> Result<Value>
             "annual_salary" => work_annual_salary(args, &ctx)?,
             _ => work_casual(args, reporting_month, &ctx)?,
         };
-        let eligible_exact_str = format_fixed(&worked.eligible_wages, 4)?;
-        let levy_before_str = format_fixed(&worked.levy_exact, 8)?;
+        let eligible_exact_str = worked
+            .eligible_wages
+            .quantize(-4, Rounding::HalfUp)?
+            .fixed_format();
+        let levy_before_str = worked
+            .levy_exact
+            .quantize(-8, Rounding::HalfUp)?
+            .fixed_format();
         Ok((worked, eligible_exact_str, levy_before_str))
     })?;
 

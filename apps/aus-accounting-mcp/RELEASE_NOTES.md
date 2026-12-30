@@ -1,3 +1,30 @@
+# Unreleased
+
+## Changed
+
+- Links `australian-tax-calculators` 2.3.8, `payday-super-checker` 1.0.3 and
+  `ato-benchmark-compare` 1.0.4 ahead of the next server release.
+
+# v1.0.2
+
+Use `as_at` with `search_tax_legislation` and `read_tax_legislation_section`
+to retrieve an earlier compilation in your local corpus. The server now
+selects the edition covering the date, even when the same section has the
+same row ID in several editions. If no edition covers the date, the server
+withholds the text. Overlapping windows and mismatched title IDs are errors.
+
+This patch also refreshes cached searches when a file changes without
+changing its size or modification time. It covers the legislation corpus,
+ATO rulings and the local Markdown library.
+
+Install the GitHub release or the `aus-accounting-mcp-1.0.2.mcpb` bundle.
+The server uses the local files you supply. Check the authorised text
+before relying on a passage. The final PyPI release remains 1.0.0.
+
+The linked engines remain `australian-tax-calculators` 2.3.7, `gst-review` 1.3.0,
+`payday-super-checker` 1.0.2, `ato-benchmark-compare` 1.0.3, `div7a-loan-review` 1.0.2
+and `lodgment-calendar` 1.0.3.
+
 # v1.0.1
 
 This patch, dated 25 December 2026, fixes audit-log handling and long section-list
@@ -283,11 +310,14 @@ This release follows 0.17.0. Version 0.17.1 was not published.
 
 # v0.14.2
 
+**Correction (26 December 2026):** The published Python wheels for `0.14.2` through
+`0.17.2` did not include `--audit-log`, raw-TFN and BSB leak guards or prompt safety
+tags. Those controls shipped in the native Rust server from `1.0.0` (with startup
+`--audit-log` failure handling fixed in `1.0.1`). Do not rely on any `0.x` Python wheel
+for audit logging or query leak blocking.
+
 ## Changed
 
-- Adds optional PII-free JSONL `--audit-log <path>` recording with per-session
-  isolated opaque hashes, raw-TFN and BSB leak guards on free-text query tools,
-  and `[READ-ONLY]` / `[PREPARE FOR APPROVAL]` safety tags on MCP prompts.
 - Retains `payday-super-checker` 0.2.3, `ato-benchmark-compare` 0.2.2,
   `div7a-loan-review` 0.3.2, `gst-review` 0.1.0, `lodgment-calendar` 0.2.0 and
   `australian-tax-calculators` 2.0.0 unchanged, with the same 179 worksheet kinds.

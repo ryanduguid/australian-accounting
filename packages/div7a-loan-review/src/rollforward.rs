@@ -15,10 +15,11 @@
 
 use serde_json::{Value, json};
 
+use crate::api::signal;
 use crate::decimal::{Calc, Decimal, with_precision};
 use crate::money::{FORMULA_PRECISION, ROUNDING, cents_str, d, parse_money, to_cents};
 use crate::myr::GENUINE_REPAYMENT_CAVEAT;
-use crate::rates::benchmark_rate;
+use crate::rates::{RateResult, benchmark_rate};
 use crate::raw::Raw;
 use crate::years::{YearOfIncome, parse_year};
 
@@ -30,7 +31,7 @@ const KEYS: [&str; 4] = [
 ];
 
 /// Days since 1970-01-01 of a proleptic Gregorian date (Hinnant's algorithm).
-fn day_number(year: i64, month: i64, day: i64) -> i64 {
+pub(crate) fn day_number(year: i64, month: i64, day: i64) -> i64 {
     let y = if month <= 2 { year - 1 } else { year };
     let era = y.div_euclid(400);
     let yoe = y - era * 400;
@@ -40,7 +41,7 @@ fn day_number(year: i64, month: i64, day: i64) -> i64 {
     era * 146_097 + doe - 719_468
 }
 
-fn civil(n: i64) -> String {
+pub(crate) fn civil(n: i64) -> String {
     let z = n + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z - era * 146_097;
@@ -54,7 +55,7 @@ fn civil(n: i64) -> String {
 }
 
 /// A calendar date written YYYY-MM-DD, as its day number.
-fn parse_date(text: &str, where_: &str) -> Result<i64, String> {
+pub(crate) fn parse_date(text: &str, where_: &str) -> Result<i64, String> {
     let shown = Raw::text(text).py_repr();
     let refuse = || format!("{where_} {shown} must be a date written like 2026-10-01");
     let bytes = text.as_bytes();
@@ -107,12 +108,58 @@ fn period_interest(period: &Period, rate: &Decimal, days_in_year: i64) -> Calc<D
     to_cents(&raw)
 }
 
+/// The `{"date", "amount"}` repayments listed under `name`, in date order. Each
+/// must fall from the first day of `bounds` to the day before the second.
+pub(crate) fn read_repayments(
+    items: &[Value],
+    name: &str,
+    (start, end): (i64, i64),
+    label: &str,
+) -> Result<Vec<(i64, Decimal)>, String> {
+    let mut repayments: Vec<(i64, Decimal)> = Vec::new();
+    for (i, item) in items.iter().enumerate() {
+        let at = format!("{name}[{i}]");
+        if !item
+            .as_object()
+            .is_some_and(|o| o.keys().all(|k| k == "date" || k == "amount"))
+        {
+            return Err(format!(
+                "{at} must be an object with only \"date\" and \"amount\""
+            ));
+        }
+        let date = parse_date(
+            text(item, "date").map_err(|e| format!("{at} {e}"))?,
+            &format!("{at}.date"),
+        )?;
+        if !(start..end).contains(&date) {
+            return Err(format!(
+                "{at}.date {} is outside {} ({} to {})",
+                civil(date),
+                label,
+                civil(start),
+                civil(end - 1)
+            ));
+        }
+        let amount = parse_money(
+            &Raw::text(text(item, "amount").map_err(|e| format!("{at} {e}"))?),
+            &format!("{at}.amount"),
+        )?;
+        // A nil repayment repays nothing, but it would split a period and so
+        // can move the rounded interest by a cent.
+        if amount.equals(&d("0")).expect("finite") {
+            return Err(format!(
+                "{at}.amount is {}; a repayment of nil repays nothing, so leave it out",
+                cents_str(&amount).expect("bounded amounts quantise")
+            ));
+        }
+        repayments.push((date, amount));
+    }
+    repayments.sort_by_key(|(date, _)| *date);
+    Ok(repayments)
+}
+
 /// Work out one year of income for the `rollforward` command. Every refusal is
 /// an `Err` with the reason, as for the bare s 109E(6) formula.
-#[expect(
-    clippy::too_many_lines,
-    reason = "cohesive statutory calculation routine keeping rule branches together"
-)]
 pub fn rollforward(v: &Value) -> Result<Value, String> {
     let Some(input) = v.as_object() else {
         return Err("input must be a JSON object".into());
@@ -151,54 +198,28 @@ pub fn rollforward(v: &Value) -> Result<Value, String> {
         return Err("repayments must be a list of {\"date\", \"amount\"} objects".into());
     };
     let (start, end) = bounds(year);
-    let mut repayments: Vec<(i64, Decimal)> = Vec::new();
-    for (i, item) in items.iter().enumerate() {
-        let at = format!("repayments[{i}]");
-        if !item
-            .as_object()
-            .is_some_and(|o| o.keys().all(|k| k == "date" || k == "amount"))
-        {
-            return Err(format!(
-                "{at} must be an object with only \"date\" and \"amount\""
-            ));
-        }
-        let date = parse_date(
-            text(item, "date").map_err(|e| format!("{at} {e}"))?,
-            &format!("{at}.date"),
-        )?;
-        if !(start..end).contains(&date) {
-            return Err(format!(
-                "{at}.date {} is outside {} ({} to {})",
-                civil(date),
-                year.label(),
-                civil(start),
-                civil(end - 1)
-            ));
-        }
-        let amount = parse_money(
-            &Raw::text(text(item, "amount").map_err(|e| format!("{at} {e}"))?),
-            &format!("{at}.amount"),
-        )?;
-        // A nil repayment repays nothing, but it would split a period and so
-        // can move the rounded interest by a cent.
-        if amount.equals(&d("0")).expect("finite") {
-            return Err(format!(
-                "{at}.amount is {}; a repayment of nil repays nothing, so leave it out",
-                cents_str(&amount).expect("bounded amounts quantise")
-            ));
-        }
-        repayments.push((date, amount));
-    }
-    repayments.sort_by_key(|(date, _)| *date);
-    let mut result = compute(year, made, &benchmark, opening, &repayments)
-        .map_err(|s| format!("decimal.{}", s.name()))??;
-    result["benchmark_provenance"] = rate.provenance();
-    result["manifest"] = rate.manifest();
-    Ok(result)
+    let repayments = read_repayments(items, "repayments", (start, end), &year.label())?;
+    work_year(year, made, (&rate, &benchmark), opening, &repayments).map_err(signal)?
+}
+
+/// `compute`, with where the year's benchmark rate came from.
+pub(crate) fn work_year(
+    year: YearOfIncome,
+    made: YearOfIncome,
+    (rate, benchmark): (&RateResult, &Decimal),
+    opening: Decimal,
+    repayments: &[(i64, Decimal)],
+) -> Calc<Result<Value, String>> {
+    let worked = compute(year, made, benchmark, opening, repayments)?;
+    Ok(worked.map(|mut result| {
+        result["benchmark_provenance"] = rate.provenance();
+        result["manifest"] = rate.manifest();
+        result
+    }))
 }
 
 /// 1 July of the year of income and 1 July of the next, as day numbers.
-fn bounds(year: YearOfIncome) -> (i64, i64) {
+pub(crate) fn bounds(year: YearOfIncome) -> (i64, i64) {
     (
         day_number(year.start_year, 7, 1),
         day_number(year.start_year + 1, 7, 1),
@@ -351,7 +372,7 @@ fn compute(
         "year_of_income": year.label(),
         "year_loan_made": made.label(),
         "benchmark_rate": rate_text,
-        // Filled in from the rate table by `rollforward`.
+        // Filled in from the rate table by `work_year`.
         "benchmark_provenance": Value::Null,
         "manifest": Value::Null,
         "balance_at_start_of_year": cents_str(&opening)?,

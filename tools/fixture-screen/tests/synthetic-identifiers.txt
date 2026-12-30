@@ -123,6 +123,10 @@ packages/the-exchequer-tally/tests/data/python-cli.json medicare 6427577554 gene
 packages/the-exchequer-tally/tests/data/python-cli.json medicare 6594838493 generated turnover argument in the frozen Python differential corpus, not an identifier
 packages/the-exchequer-tally/tests/data/python-cli.json medicare 6850365658 generated turnover argument in the frozen Python differential corpus, not an identifier
 packages/the-exchequer-tally/tests/data/python-cli.json tfn 604134057 generated turnover argument in the frozen Python differential corpus, not an identifier
+apps/aus-accounting-mcp/conformance/hosted-stateless.json abn 51824753556 ABN Lookup's worked example in Format of the ABN
+apps/aus-accounting-mcp/conformance/hosted-stateless.json acn 000250000 valid ACN example from ASIC's EDGE Document Messages Specification 5.10, Appendix D
+tools/aus-accounting-connector/tests/fixtures/reference.json abn 51824753556 ABN Lookup's worked example in Format of the ABN, replayed for both hosted protocols
+tools/aus-accounting-connector/tests/fixtures/reference.json acn 000250000 ASIC's EDGE Document Messages Specification 5.10, Appendix D, replayed for both hosted protocols
 tools/fixture-screen/tests/fixture_screen.rs abn 51824753556 ABN Lookup's worked example in Format of the ABN (https://abr.business.gov.au/Help/AbnFormat), read on 14 November 2026
 tools/fixture-screen/tests/fixture_screen.rs acn 000250000 valid ACN example from ASIC's EDGE Document Messages Specification 5.10, Appendix D
 tools/fixture-screen/tests/fixture_screen.rs tfn 123456782 the screen's own planted test value
@@ -134,7 +138,6 @@ apps/aus-accounting-mcp/data/catalogue.v1.json tfn 320000000 maximum character o
 apps/aus-accounting-mcp/data/effective-inputs.v1.json tfn 320000000 maximum character offset in a paginated read that also passes the TFN checksum
 apps/aus-accounting-mcp/data/retrieval-policy.v1.json tfn 320000000 configured corpus byte limit that also passes the TFN checksum
 apps/aus-accounting-mcp/src/adapters/synthetic.rs tfn 222333444 last 9 digits of the placeholder ABN 11 222 333 444, which fails the ABN check
-apps/aus-accounting-mcp/src/identifiers.rs abn 00000090000 placeholder in a comment on why the ABN check rejects a leading zero
 apps/aus-accounting-mcp/tests/boundary_contracts.rs abn 51824753556 the ATO's own ABN, a public register number; checked on ABN Lookup on 4 November 2026
 apps/aus-accounting-mcp/tests/boundary_contracts.rs acn 004085616 ACN of B P Australia Pty Ltd, a company's public register number used as an ACN check digit example; checked on ABN Lookup on 4 November 2026
 apps/aus-accounting-mcp/tests/fixtures/native/adapter-contracts.json abn 00000090000 placeholder in a comment on why the ABN check rejects a leading zero
