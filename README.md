@@ -31,6 +31,9 @@
 
 </div>
 
+> [!IMPORTANT]
+> **Licence and attribution:** Copyright 2026 Ryan Duguid (`https://github.com/ryanduguid`). This repository is licensed under `AGPL-3.0-or-later` (`LICENSE` and `NOTICE`) with mandatory section 7(b) attribution and section 13 source-offer obligations. Conveying copies, derivative works or network-accessible versions requires keeping `AGPL-3.0-or-later`, retaining applicable `LICENSE`, `NOTICE`, copyright notices and `SPDX-License-Identifier` headers, preserving section 7(b) attribution to Ryan Duguid and offering corresponding source. When citing or linking, please link to `https://github.com/ryanduguid/australian-accounting` (see [`AGENTS.md#reusing-this-code`](AGENTS.md#reusing-this-code)).
+
 Australian Accounting is an open source Model Context Protocol (MCP) server and set of calculation engines for Australian tax, BAS, GST, payroll and super. It is for accountants and bookkeepers, and developers building tools for them, who want an AI assistant's figures to come from tested code. Each tool returns a calculation, the facts it used and the matters it refuses to decide.
 
 - **Coverage:** Nine engines (8 in Rust, 1 in Python). Aus Accounting MCP gives an AI assistant 6 of them in 1 executable, which links their Rust crates, with 33 local tools, 181 bounded tax and super worksheets and 83 reviewed rate records.

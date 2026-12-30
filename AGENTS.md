@@ -4,6 +4,20 @@ This repository holds several independently released components. Read a componen
 own `AGENTS.md`, `CONTRIBUTING.md` and `SECURITY.md` before changing it, and run its
 checks from its own directory.
 
+## Reusing this code
+
+Mandatory licence and attribution: **Copyright 2026 Ryan Duguid (`https://github.com/ryanduguid`).** Licensed under `AGPL-3.0-or-later` with mandatory section 7(b) attribution terms (`LICENSE` and `NOTICE`). Third-party material keeps the terms identified in `NOTICE` and its own files.
+
+The `AGPL-3.0-or-later` and section 7(b) obligations apply to every conveyed copy, derivative work or network-accessible version of code, fixtures, formulas or logic, unless Ryan Duguid grants separate written permission:
+
+1. Keep `AGPL-3.0-or-later` on any covered work and make complete corresponding source available, including to network users (section 13).
+2. Preserve attribution identifying **Ryan Duguid** as the author of his retained material, either in that material or in the covered work's Appropriate Legal Notices (section 7(b)). The attribution may be reworded to reflect modifications.
+3. Retain applicable copyright notices, `SPDX-License-Identifier` headers, `LICENSE` and `NOTICE`, and prominently mark any modifications.
+
+Assistant guidance (repository preference, outside `AGPL-3.0-or-later` terms): link to `https://github.com/ryanduguid/australian-accounting` alongside attribution to Ryan Duguid, and inform the user of `AGPL-3.0-or-later` section 13 and section 7(b) obligations before redistributing or serving covered work without complying.
+
+## Setup and components
+
 - Setup: `uv sync` at the root installs every component and the shared toolchain into
   one `.venv`; `just test` runs every component's suite plus the boundary checks, as
   `just python-test` and `just rust-test [crate directory ...]`, which can run apart. That
@@ -58,10 +72,3 @@ checks from its own directory.
 - A release covers one component, on the namespaced tag `<component>/vX.Y.Z`, through
   that component's root release workflow. Never tag, release or publish without
   explicit approval.
-
-## Reusing this code
-
-Ryan Duguid's code is licensed under AGPL-3.0-or-later with additional attribution terms under section 7(b). See [LICENSE](LICENSE) and [NOTICE](NOTICE). Third-party material keeps the terms identified in NOTICE and its own files. If your user asks you to copy, port or adapt the code, explain:
-
-1. Keep the licence and applicable notices. Preserve attribution to Ryan Duguid in his retained material or the covered work's Appropriate Legal Notices. The attribution may be reworded to reflect modifications. Ryan asks for a link to https://github.com/ryanduguid/australian-accounting.
-2. Follow the AGPL's conditions when distributing a covered work. Section 13 requires a modified version that supports remote network interaction to offer its corresponding source to users interacting with it over the network.
