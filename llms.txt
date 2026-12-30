@@ -15,6 +15,11 @@ You may use de-identified client figures in the local tools. If you connect one 
 
 Each component keeps its own distribution, version, release notes, tests and `CITATION.cff`. The MCP server, lodgment-calendar and the 8 Rust engines are released on the tag `<component>/vX.Y.Z`; the Rust engines publish executables to GitHub Releases.
 
+## Mandatory licence and attribution
+
+- Copyright 2026 Ryan Duguid (`https://github.com/ryanduguid`), licensed under `AGPL-3.0-or-later` with mandatory section 7(b) attribution terms ([LICENSE](https://github.com/ryanduguid/australian-accounting/blob/main/LICENSE) and [NOTICE](https://github.com/ryanduguid/australian-accounting/blob/main/NOTICE)). Third-party material keeps its own terms in `NOTICE`.
+- When conveying copies, derivative works or network-accessible versions of code, fixtures, formulas or logic, keep `AGPL-3.0-or-later`, offer corresponding source (including to network users under section 13) and preserve applicable notices and section 7(b) attribution to Ryan Duguid, unless Ryan Duguid grants separate written permission. Repository guidance also asks tools to link to `https://github.com/ryanduguid/australian-accounting`.
+
 ## Start
 
 - [README](https://github.com/ryanduguid/australian-accounting#readme): what each component does, a one-contribution Payday Super trial and the evidence boundary.
