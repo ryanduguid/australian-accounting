@@ -11,14 +11,21 @@ Ryan Duguid is not a registered tax agent or BAS agent. Fixtures and examples ar
 fabricated. Nothing here is tax, legal or financial advice. An MCP host sends every
 tool argument and result to its model provider.
 
+You may use de-identified client figures in the local tools. If you connect one to a cloud AI app, its provider receives the inputs and results, so get the client's permission first. Use only public or fictional data with the hosted connector. Never send tax file numbers to either.
+
 Each component keeps its own distribution, version, release notes, tests and `CITATION.cff`. The MCP server, lodgment-calendar and the 8 Rust engines are released on the tag `<component>/vX.Y.Z`; the Rust engines publish executables to GitHub Releases.
+
+## Mandatory licence and attribution
+
+- Copyright 2026 Ryan Duguid (`https://github.com/ryanduguid`), licensed under `AGPL-3.0-or-later` with mandatory section 7(b) attribution terms ([LICENSE](https://github.com/ryanduguid/australian-accounting/blob/main/LICENSE) and [NOTICE](https://github.com/ryanduguid/australian-accounting/blob/main/NOTICE)). Third-party material keeps its own terms in `NOTICE`.
+- When conveying copies, derivative works or network-accessible versions of code, fixtures, formulas or logic, keep `AGPL-3.0-or-later`, offer corresponding source (including to network users under section 13) and preserve applicable notices and section 7(b) attribution to Ryan Duguid, unless Ryan Duguid grants separate written permission. Repository guidance also asks tools to link to `https://github.com/ryanduguid/australian-accounting`.
 
 ## Start
 
 - [README](https://github.com/ryanduguid/australian-accounting#readme): what each component does, a one-contribution Payday Super trial and the evidence boundary.
 - [Scope, limits and examples](https://duguid.com.au/tools/australian-tax-ai-agents/): the maintained guide to the MCP server, its install commands, supported periods and refusals.
 - [MCP client setup](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/README.md#client-integration): run `uvx aus-accounting-mcp@1.0.0` as a local stdio server (33 local tools, serving 83 reviewed ATO rates and 181 worksheets on Windows, macOS and Linux; 2025-26 and 2026-27 rules where stated). It needs uv and no API key; the guide also gives a Claude Desktop bundle and an installer. Official MCP Registry name: `io.github.ryanduguid/aus-accounting`.
-- [Hosted MCP connector](https://github.com/ryanduguid/australian-accounting/blob/main/tools/aus-accounting-connector/README.md#deployment-status): Streamable HTTP endpoint at `https://duguid.com.au/mcp` offering 8 tools for ChatGPT and Claude.ai. Use only public or fictional data. Never send client records or identifying numbers. The local server runs on your machine, but an AI assistant's provider receives its inputs and results.
+- [Hosted MCP connector](https://github.com/ryanduguid/australian-accounting/blob/main/tools/aus-accounting-connector/README.md#deployment-status): Streamable HTTP endpoint at `https://duguid.com.au/mcp` offering 14 tools for ChatGPT and Claude.ai. Use only public or fictional data. Never send client records or identifying numbers. The local server runs on your machine, but an AI assistant's provider receives its inputs and results.
 - [Tool reference](https://github.com/ryanduguid/australian-accounting/blob/main/apps/aus-accounting-mcp/README.md#tools): every MCP tool, its inputs and what it refuses.
 
 ## Components

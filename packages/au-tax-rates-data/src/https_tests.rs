@@ -196,6 +196,8 @@ fn socket_errors_read_as_python_words_them() {
 #[test]
 fn the_tls_config_verifies_with_the_platform_and_offers_http_1_1() {
     let config = tls_config().expect("the platform verifier");
+    let cached = tls_config().expect("the cached platform verifier");
+    assert!(Arc::ptr_eq(&config, &cached));
     assert_eq!(config.alpn_protocols, [b"http/1.1".to_vec()]);
 }
 

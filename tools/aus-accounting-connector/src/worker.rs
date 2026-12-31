@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! The Workers glue: no storage, no outbound request and no logging.
+//! The Worker stores no request logs and makes no outbound requests.
 
 use crate::{
     BODY_LIMIT, Reply, admit, allow_origin,
@@ -10,7 +10,9 @@ use crate::{
     respond, served_path, today,
 };
 use futures_util::StreamExt;
-use worker::{Context, Date, Env, Request, Response, Result, event};
+use worker::{
+    AnalyticsEngineDataPointBuilder, Context, Date, Env, Request, Response, Result, event,
+};
 
 struct Incoming<'a>(&'a worker::Headers);
 
@@ -50,7 +52,29 @@ async fn bounded(request: &mut Request) -> Result<Option<Vec<u8>>> {
 #[event(fetch)]
 async fn fetch(mut request: Request, env: Env, _context: Context) -> Result<Response> {
     let reply = handle(&mut request, &env).await?;
-    send(allow_origin(reply, &Incoming(request.headers())))
+    let limited = reply.status == 429;
+    let usage = reply.usage;
+    let bytes = reply.body.as_ref().map_or(0, String::len);
+    let response = send(allow_origin(reply, &Incoming(request.headers())))?;
+    if (limited || usage.is_some())
+        && let Ok(counter) = env.analytics_engine("COUNTER")
+    {
+        let point = AnalyticsEngineDataPointBuilder::new();
+        if limited {
+            let address = request.headers().get("cf-connecting-ip").ok().flatten();
+            let _ = point
+                .indexes(["rate_limited"])
+                .blobs([crate::usage::range(address.as_deref())])
+                .write_to(&counter);
+        } else if let Some((tool, ok)) = usage {
+            let _ = point
+                .indexes([tool])
+                .blobs([if ok { "success" } else { "failure" }])
+                .doubles([bytes as f64])
+                .write_to(&counter);
+        }
+    }
+    Ok(response)
 }
 
 async fn check_rate_limit(request: &Request, env: &Env) -> Result<Option<Reply>> {
@@ -112,5 +136,16 @@ async fn handle(request: &mut Request, env: &Env) -> Result<Reply> {
         return Ok(Reply::new(413, None));
     };
     let today = today(Date::now().as_millis());
-    Ok(respond(&body, &Incoming(request.headers()), &today))
+    let reply = respond(&body, &Incoming(request.headers()), &today);
+    Ok(with_test_version(reply, path, env))
+}
+
+fn with_test_version(mut reply: Reply, path: &str, env: &Env) -> Reply {
+    if path == crate::TEST_PATH
+        && let Ok(metadata) = env.object_var::<serde_json::Value>("CF_VERSION_METADATA")
+        && let Some(id) = metadata["id"].as_str()
+    {
+        reply = reply.header("x-connector-test-version", id);
+    }
+    reply
 }

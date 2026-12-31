@@ -1,6 +1,6 @@
 [package]
 name = "the-exchequer-tally"
-version = "1.0.3"
+version = "1.0.4"
 edition = "2024"
 rust-version = "1.99"
 description = "Corporate tax, franking ledger and Division 203 benchmark review aids"
@@ -21,6 +21,7 @@ libc = "0.2"
 [profile.release]
 lto = true
 codegen-units = 1
+strip = "symbols"
 
 # The assets release-the-exchequer-tally.yml publishes through release-policy's
 # release-binary.yml: the executable sits at each archive's top level, for

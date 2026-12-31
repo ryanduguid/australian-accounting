@@ -1,0 +1,13 @@
+[
+  {"kind":"hire_purchase_schedule","changes":{"instalments":360,"instalment":"150.00"},"key":"schedule","count":360},
+  {"kind":"hire_purchase_schedule","changes":{"frequency":"weekly","instalments":1565,"instalment":"35.00"},"key":"schedule","count":1565},
+  {"kind":"chattel_mortgage_schedule","changes":{"instalments":360},"key":"schedule","count":360},
+  {"kind":"chattel_mortgage_schedule","changes":{"frequency":"weekly","instalments":1565},"key":"schedule","count":1565},
+  {"kind":"lessee_lease","changes":{"payments":600},"key":"schedule","count":600},
+  {"kind":"lessee_lease","changes":{"frequency":"weekly","payments":2600},"key":"schedule","count":2600},
+  {"kind":"lease_remeasurement","changes":{"frequency":"weekly","payments":2600},"key":"revised_schedule","count":2598},
+  {"kind":"loan_transactions","changes":{"end_date":"2056-06-30"},"key":"statement_rows","count":363},
+  {"kind":"tofa_accruals","changes":{"year":"2020-21","start":"2020-07-01","end":"2050-06-30","interval_months":1,"financial_benefits":[{"date":"2020-07-01","amount":"-10000.00"},{"date":"2050-06-30","amount":"20736.00"}]},"key":"intervals","count":360},
+  {"kind":"tofa_accruals","changes":{"year":"2020-21","start":"2020-07-01","end":"2080-06-30","interval_months":2,"financial_benefits":[{"date":"2020-07-01","amount":"-10000.00"},{"date":"2080-06-30","amount":"20736.00"}]},"key":"intervals","count":360},
+  {"kind":"tofa_accruals","changes":{"year":"2020-21","start":"2020-07-01","end":"2100-12-31","interval_months":3,"financial_benefits":[{"date":"2020-07-01","amount":"-10000.00"},{"date":"2100-12-31","amount":"20736.00"}]},"key":"intervals","count":322}
+]

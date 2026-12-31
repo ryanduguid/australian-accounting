@@ -370,16 +370,28 @@ fn tax_and_earnings_with_nowhere_to_go() {
 
 #[test]
 fn a_transition_to_retirement_pension_reaching_65_is_refused() {
-    // ITAA 1997 s 307-80(3)(b): attaining 65 ends a transition to retirement
-    // pension's non-retirement phase status, which at 64 on 1 July may fall within the year.
-    for age in [64, 65, 80] {
+    // ITAA 1997 s 307-80(3): at 64 on 1 July attaining 65 may fall within the
+    // year; at 65 or over the pension is already in the retirement phase.
+    let mut at_64 = shortfalls(None);
+    at_64["accounts"][0]["age"] = json!(64);
+    let r64 = api::evaluate_coded("smsf-member-allocation", &at_64).unwrap_err();
+    assert_eq!(r64.code, "smsf_member_allocation.transition_reaches_65");
+    assert!(r64.message.contains("may reach 65 during the year"));
+    assert!(r64.message.contains("allocate the year by hand"));
+    for age in [65, 80] {
         let mut i = shortfalls(None);
         i["accounts"][0]["age"] = json!(age);
+        let r = api::evaluate_coded("smsf-member-allocation", &i).unwrap_err();
         assert_eq!(
-            code(&i),
-            "smsf_member_allocation.transition_reaches_65",
+            r.code, "smsf_member_allocation.transition_reaches_65",
             "{age}"
         );
+        assert!(
+            r.message.contains("already in the retirement phase"),
+            "{age}"
+        );
+        assert!(r.message.contains("account_based_pension"), "{age}");
+        assert!(!r.message.contains("may reach 65"), "{age}");
     }
     let mut i = shortfalls(None);
     i["accounts"][0]["age"] = json!(63);

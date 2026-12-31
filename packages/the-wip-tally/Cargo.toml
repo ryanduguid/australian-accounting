@@ -1,6 +1,6 @@
 [package]
 name = "the-wip-tally"
-version = "1.0.2"
+version = "1.0.3"
 edition = "2024"
 rust-version = "1.99"
 description = "Deterministic AASB 15 construction WIP schedule and practitioner review pack"
@@ -29,6 +29,7 @@ libc = "0.2"
 [profile.release]
 lto = true
 codegen-units = 1
+strip = "symbols"
 
 # The assets release-the-wip-tally.yml publishes through release-policy's
 # release-binary.yml: the executable sits at each archive's top level.

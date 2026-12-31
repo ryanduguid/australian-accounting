@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 2.3.8 - 2026-12-29
 
 ### Fixed
 
@@ -31,6 +31,15 @@
   `input.field_unknown`, as every worksheet does.
 - `smsf-member-allocation` shows a member's share of a loss that rounds to nil as
   `0.00`, not `-0.00`.
+- `invalid-carer-tax-offset` and `foreign-pension-upp` link to the ATO's 2026
+  instructions in place of links that no longer open. `ppsr-timing` and
+  `notice-period` link straight to the pages their regulators redirect to.
+- 7 worksheets that cited accounting standards on the AASB's closed website link
+  to the same versions on `standards.aasb.gov.au`, AASB 2022-9 on the Federal
+  Register of Legislation and an archived copy of the IFRS 16 Illustrative
+  Examples.
+- `rent-assistance` and `jobseeker-payment` link to the July 2026 payment guide
+  at the address Services Australia publishes it.
 
 ## 2.3.7 - 2026-12-25
 

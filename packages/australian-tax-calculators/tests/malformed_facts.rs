@@ -105,17 +105,7 @@ fn a_roll_over_refuses_a_flag_that_is_not_a_boolean() {
     assert_eq!(code("cgt-rollover", &input), "cgt_parcels.fact_invalid");
 }
 
-fn loan(overrides: Value) -> Value {
-    let mut loan = json!({
-        "borrowing_expenses": "1600.00", "loan_start": "2020-07-03",
-        "loan_term_end": "2045-07-02", "repaid_on": null, "income_use": "1",
-        "section_26_50_applies": false,
-    });
-    for (k, v) in overrides.as_object().unwrap() {
-        loan[k] = v.clone();
-    }
-    loan
-}
+include!("common/loan.rs");
 
 fn loans(loans: Value) -> Value {
     json!({"loans": loans, "year": "2026-27", "scope_confirmed": true})

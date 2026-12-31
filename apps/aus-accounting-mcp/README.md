@@ -15,7 +15,7 @@ network calls. Your AI assistant's provider still receives the inputs and
 results of each tool call. For web clients that only accept remote servers (such as
 Claude.ai and ChatGPT connectors), use `https://duguid.com.au/mcp` over Streamable
 HTTP without an API key. The [hosted connector](https://github.com/ryanduguid/australian-accounting/blob/main/tools/aus-accounting-connector/README.md#deployment-status)
-serves 8 tools. Release `aus-accounting-connector/v0.4.0` refuses tool calls from
+serves 14 tools. It refuses tool calls from
 30 June 2027 UTC (`serve_until=2027-06-30`) and `calc_payday_super_deadline` from
 31 March 2027 UTC. With the hosted connector, use only public
 or fictional data. Never send client records or identifying numbers. The
@@ -113,6 +113,10 @@ provider, so use fabricated data with a hosted model.
 
 Call `get_data_freshness` to see the installed version and the periods its bundled data
 records. It cannot tell you whether a newer release or newer official figures exist.
+The default keeps worksheet details in a summary. Use `kind: "gst"` or
+`dataset: "tax_worksheet:gst"` for one complete record. For all matching
+records, set `response_detail` to `"full"`. Each page contains up to 4 datasets.
+Keep the same filters and use `next_offset` as `offset` until it is null.
 
 ## Client integration
 

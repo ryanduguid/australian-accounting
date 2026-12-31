@@ -208,7 +208,16 @@ fn value_step<'a>(rule: Rule, input: impl Fn(&str) -> &'a Arg) -> Result<Step> {
     let (_, authority, valuation, names) = rule;
     let amounts = names
         .iter()
-        .map(|name| money(input(name)))
+        .map(|name| {
+            let amount = money(input(name))?;
+            if amount.is_zero() {
+                return refuse(
+                    "fbt.valuation_amount_nil",
+                    format!("{name} must be more than nil ({authority})."),
+                );
+            }
+            Ok(amount)
+        })
         .collect::<Result<Vec<_>>>()?;
     let id = "gross_taxable_value";
     precise(|| {

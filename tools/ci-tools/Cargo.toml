@@ -9,7 +9,7 @@ repository = "https://github.com/ryanduguid/australian-accounting"
 publish = false
 
 [dependencies]
-chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+jiff = { version = "1.0.0", default-features = false, features = ["std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }
 # preserve_order keeps a JSON object's keys in document order, as Python's
 # json module does: the app-ci gate lists failing jobs in that order.
 serde_json = { version = "1", features = ["preserve_order"] }

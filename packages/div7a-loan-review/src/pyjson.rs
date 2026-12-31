@@ -4,6 +4,8 @@
 //! position, and objects behave as a plain `dict`: a repeated key keeps its
 //! first position and takes the last value.
 
+use std::collections::HashMap;
+
 use num_bigint::BigInt;
 
 use crate::py;
@@ -200,16 +202,7 @@ pub fn loads(text: &str) -> Result<Json, DecodeError> {
                         idx += 1;
                         let pairs = std::mem::take(pairs);
                         stack.pop();
-                        // A plain dict: a repeated key keeps its first position
-                        // and takes the last value.
-                        let mut object: Vec<(String, Json)> = Vec::with_capacity(pairs.len());
-                        for (k, v) in pairs {
-                            match object.iter_mut().find(|(earlier, _)| *earlier == k) {
-                                Some(slot) => slot.1 = v,
-                                None => object.push((k, v)),
-                            }
-                        }
-                        value = Json::Object(object);
+                        value = Json::Object(dict(pairs));
                         continue;
                     }
                     if idx >= len || s[idx] != ',' {
@@ -338,23 +331,17 @@ fn scanstring(s: &[char], end: usize) -> Result<(String, usize), DecodeError> {
         }
         next += 1;
         end = next + 4;
-        if end >= len {
-            return Err(decode_error("Invalid \\uXXXX escape", s, next - 1));
-        }
-        let hex = |from: usize, end: usize| -> Result<u32, DecodeError> {
+        let hex = |from: usize| -> Result<u32, DecodeError> {
+            let invalid = || decode_error("Invalid \\uXXXX escape", s, from - 1);
             let mut value = 0;
-            for &digit in &s[from..from + 4] {
-                value = value << 4
-                    | digit
-                        .to_digit(16)
-                        .ok_or_else(|| decode_error("Invalid \\uXXXX escape", s, end - 5))?;
+            for digit in s.get(from..from + 4).ok_or_else(invalid)? {
+                value = value << 4 | digit.to_digit(16).ok_or_else(invalid)?;
             }
             Ok(value)
         };
-        let mut code = hex(next, end)?;
-        if (0xd800..=0xdbff).contains(&code) && end + 6 < len && s[end] == '\\' && s[end + 1] == 'u'
-        {
-            let low = hex(end + 2, end + 6)?;
+        let mut code = hex(next)?;
+        if (0xd800..=0xdbff).contains(&code) && s[end..].starts_with(&['\\', 'u']) {
+            let low = hex(end + 2)?;
             if (0xdc00..=0xdfff).contains(&low) {
                 code = 0x10000 + (((code - 0xd800) << 10) | (low - 0xdc00));
                 end += 6;
@@ -374,6 +361,46 @@ fn scanstring(s: &[char], end: usize) -> Result<(String, usize), DecodeError> {
             }
         }
     }
+}
+
+// Small objects need no extra allocation. For wider objects, borrow names from
+// the finished vector and assign each a dense slot in first-seen order.
+fn dict(mut pairs: Vec<(String, Json)>) -> Vec<(String, Json)> {
+    if pairs.len() < 2 {
+        return pairs;
+    }
+    if pairs.len() <= 16 {
+        let mut used = 0;
+        for i in 0..pairs.len() {
+            let slot = pairs[..used]
+                .iter()
+                .position(|(key, _)| key == &pairs[i].0)
+                .unwrap_or(used);
+            pairs.swap(i, slot);
+            if slot == used {
+                used += 1;
+            }
+        }
+        pairs.truncate(used);
+        return pairs;
+    }
+
+    let mut positions = HashMap::with_capacity(pairs.len());
+    let mut slots = Vec::with_capacity(pairs.len());
+    for (key, _) in &pairs {
+        let next = positions.len();
+        slots.push(*positions.entry(key.as_str()).or_insert(next));
+    }
+    let distinct = positions.len();
+    if distinct != pairs.len() {
+        // Each slot is at or before the current entry, so the last value wins
+        // without disturbing any unread entry.
+        for (i, slot) in slots.into_iter().enumerate() {
+            pairs.swap(i, slot);
+        }
+        pairs.truncate(distinct);
+    }
+    pairs
 }
 
 #[cfg(test)]
@@ -550,6 +577,47 @@ mod tests {
                 err(json),
                 "Unpaired surrogate in \\uXXXX escape: line 1 column 2 (char 1)",
                 "{json}"
+            );
+        }
+    }
+
+    #[test]
+    fn keys_keep_the_first_position_and_last_value() {
+        let read = |fields: &[String]| loads(&format!("{{{}}}", fields.join(","))).unwrap();
+        for count in [1, 5, 14, 15, 16, 17, 128] {
+            let mut fields = Vec::new();
+            let mut expected = Vec::new();
+            for i in 0..count {
+                fields.push(format!(r#""k{i}":null"#));
+                expected.push((format!("k{i}"), Json::Null));
+            }
+            assert_eq!(read(&fields), Json::Object(expected.clone()));
+            for i in (0..count).rev() {
+                fields.push(format!(r#""\u006b{i}":true"#));
+                expected[i].1 = Json::Bool(true);
+            }
+            assert_eq!(read(&fields), Json::Object(expected));
+        }
+    }
+
+    #[test]
+    fn positions_count_characters_including_non_ascii_text() {
+        assert_eq!(
+            err("[\"🚀é\", \n \"水\" 2]"),
+            "Expecting ',' delimiter: line 2 column 6 (char 13)"
+        );
+        assert_eq!(
+            err(r#""\u+fff""#),
+            "Invalid \\uXXXX escape: line 1 column 3 (char 2)"
+        );
+        assert_eq!(
+            err(r#""\ud800\u水水""#),
+            "Invalid \\uXXXX escape: line 1 column 9 (char 8)"
+        );
+        for text in [r#""\uABCD"#, r#""\ud83d\ude80"#] {
+            assert_eq!(
+                err(text),
+                "Unterminated string starting at: line 1 column 1 (char 0)"
             );
         }
     }

@@ -501,14 +501,20 @@ fn act_monthly_threshold_and_table_2_rates() {
     assert_eq!(code(&unset), "payroll_tax_monthly.rate_unset");
 }
 
-/// Payroll Tax Act 2009 (NT) Sch 2 cll 5 to 7 and s 7A: the stated
-/// deduction, at most $2,500,000 / 12, at 5.5%; s 7A(2)'s 6.5% turns on
-/// the year's wages, so an estimate of $100 million or more is refused.
+/// Payroll Tax Act 2009 (NT) Sch 2 cll 5 to 7, s 7A and Taxation Administration
+/// Act 2007 (NT) s 27: the stated deduction, at most $2,500,000 / 12, at 5.5%,
+/// exact liability rounded down to a multiple of 5 cents; s 7A(2)'s 6.5% turns
+/// on the year's wages, so an estimate of $100 million or more is refused.
 #[test]
 fn northern_territory_stated_deduction_and_rate() {
     let mut v = input("nt", "2027-04", ["300000.00", "0.00", "3600000.00", "0.00"]);
     v["stated_deduction"] = json!("208333.33");
-    assert_eq!(run(&v)["amounts"]["total"], "5041.67");
+    // (300,000 - 208,333.33) x 5.5% = 5,041.66685 -> 5,041.65 under s 27.
+    assert_eq!(run(&v)["amounts"]["total"], "5041.65");
+    // 0.90 x 5.5% = 0.0495 -> 0.00 (not cent-rounded 0.05).
+    let mut edge = input("nt", "2027-04", ["100000.90", "0.00", "1200000.00", "0.00"]);
+    edge["stated_deduction"] = json!("100000.00");
+    assert_eq!(run(&edge)["amounts"]["total"], "0.00");
     v["estimated_taxable_wages"] = json!("99999999.99");
     assert_eq!(run(&v)["rates"]["rate"], "0.055");
     v["estimated_taxable_wages"] = json!("100000000.00");

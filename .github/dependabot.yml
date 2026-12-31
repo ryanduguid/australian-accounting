@@ -122,7 +122,7 @@ updates:
         patterns: ["*"]
 
   # The fixture screen's evatt is a git dependency pinned to one
-  # accounting-review-pipeline commit; updates also cover its locked crates.
+  # MonthEndgame commit; updates also cover its locked crates.
   - package-ecosystem: cargo
     directory: /tools/fixture-screen
     schedule:

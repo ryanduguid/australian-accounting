@@ -28,6 +28,7 @@ pub(super) struct Period {
 pub(super) struct Rates {
     pub(super) read: String,
     pub(super) periods: Vec<Period>,
+    coverage: (String, String),
 }
 
 pub(super) fn rates() -> &'static Rates {
@@ -79,7 +80,12 @@ fn parse_rates(text: &str) -> Rates {
         .as_str()
         .expect("read date")
         .to_string();
-    Rates { read, periods }
+    let coverage = dates::format_span(periods[0].from, periods[periods.len() - 1].to);
+    Rates {
+        read,
+        periods,
+        coverage,
+    }
 }
 
 /// The period whose rates apply on `day`, which lies in the published range.
@@ -93,4 +99,10 @@ pub(super) fn period_on(day: i64) -> &'static Period {
 
 pub(super) fn period_json(p: &Period) -> Value {
     json!({"from": dates::format(p.from), "to": dates::format(p.to), "source": p.source})
+}
+
+/// The inclusive date range covered across all fuel types.
+pub(crate) fn coverage() -> (&'static str, &'static str) {
+    let (first, last) = &rates().coverage;
+    (first, last)
 }

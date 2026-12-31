@@ -19,7 +19,7 @@ use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::Path;
 
-use chrono::{Datelike, NaiveDate};
+use jiff::civil::Date;
 use serde_json::Value;
 
 use crate::date;
@@ -27,8 +27,8 @@ use crate::indexation_drift::{DriftContext, ParsedArgs, family_key, parse_drift_
 use crate::sync_rates::{list_json_paths, path_err, read_file_bytes};
 
 pub use remote::{
-    ARP_PAYROLL_URL, OZFPA_GIC_URL, OZFPA_GST_URL, OZFPA_HOLIDAYS_URL, OZFPA_SG_URL,
-    OZZIT_FINANCIAL_URL, SITE_RATES_URL, SKILLS_CAPS_URL, SKILLS_CAR_URL, SKILLS_PENALTIES_URL,
+    ARP_PAYROLL_URL, OZFPA_GIC_URL, OZFPA_GST_URL, OZFPA_SG_URL, OZZIT_FINANCIAL_URL,
+    SITE_RATES_URL, SKILLS_CAPS_URL, SKILLS_CAR_URL, SKILLS_PENALTIES_URL,
 };
 
 const USAGE: &str = "usage: ci-tools portfolio-drift [--offline] [--today YYYY-MM-DD] [--help]";
@@ -183,11 +183,11 @@ fn fmt_income_year(start: u32) -> String {
 }
 
 /// Return the start year of the current Australian income year (July to June).
-fn current_income_year_start(today: NaiveDate) -> u32 {
+fn current_income_year_start(today: Date) -> u32 {
     let year = if today.month() >= 7 {
-        today.year()
+        i32::from(today.year())
     } else {
-        today.year() - 1
+        i32::from(today.year()) - 1
     };
     u32::try_from(year).expect("positive Gregorian year")
 }
@@ -234,11 +234,7 @@ fn load_unresolved_days(root: &Path) -> Result<Vec<String>, String> {
     Ok(days)
 }
 
-fn check_income_years(
-    families: BTreeMap<String, u32>,
-    today: NaiveDate,
-    findings: &mut Vec<String>,
-) {
+fn check_income_years(families: BTreeMap<String, u32>, today: Date, findings: &mut Vec<String>) {
     let current_fy = current_income_year_start(today);
     for (family, latest) in families {
         if latest >= current_fy {
@@ -318,7 +314,7 @@ fn load_rate_values(root: &Path) -> Result<LoadedRates, String> {
     Ok(LoadedRates { values, families })
 }
 
-fn load_canonical(root: &Path, today: NaiveDate) -> Result<(CanonicalFacts, Vec<String>), String> {
+fn load_canonical(root: &Path, today: Date) -> Result<(CanonicalFacts, Vec<String>), String> {
     let loaded = load_rate_values(root)?;
     let mut findings = Vec::new();
     check_income_years(loaded.families, today, &mut findings);

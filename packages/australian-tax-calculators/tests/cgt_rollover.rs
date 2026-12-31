@@ -264,7 +264,29 @@ fn s3_period_bounds_earnouts_and_29_february() {
     let r = api::evaluate(CMD, &leap).unwrap();
     assert_eq!(
         r["replacement_asset_period"],
-        json!({"from": "2023-03-01", "to": "2026-03-01"})
+        json!({"from": "2023-03-01", "to": "2026-02-28"})
+    );
+    let late_shop = with(
+        with(rolled(), "last_cgt_event", json!("2024-02-29")),
+        "replacement_assets",
+        json!([asset("Shop", "2026-03-01", "25000.00", true)]),
+    );
+    let mut late_input = input("small_business", late_shop);
+    late_input["year"] = json!("2023-24");
+    assert_eq!(
+        api::evaluate_coded(CMD, &late_input).unwrap_err().code,
+        "cgt_parcels.fact_conflict"
+    );
+    let on_time = with(
+        with(rolled(), "last_cgt_event", json!("2024-02-29")),
+        "replacement_assets",
+        json!([asset("Shop", "2026-02-28", "25000.00", true)]),
+    );
+    let mut on_time_input = input("small_business", on_time);
+    on_time_input["year"] = json!("2023-24");
+    assert_eq!(
+        api::evaluate(CMD, &on_time_input).unwrap()["cgt_event"],
+        Value::Null
     );
 }
 

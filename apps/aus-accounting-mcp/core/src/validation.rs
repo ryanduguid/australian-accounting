@@ -13,6 +13,9 @@ use std::sync::LazyLock;
 static RULES: LazyLock<Value> = LazyLock::new(|| {
     let mut rules: Value =
         serde_json::from_str(include_str!("../data/effective-inputs.v1.json")).unwrap();
+    let inputs: Map<String, Value> =
+        serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/inputs.json"))).unwrap();
+    rules.as_object_mut().unwrap().extend(inputs);
     // The local server's TaxFacts for each kind without typed facts: a strict
     // confirmation and kind, and the kind's other inputs as given.
     let other = serde_json::json!({"type":"model","name":"WorksheetFacts","schema":{
@@ -104,9 +107,54 @@ fn validate(
         "bool" => scalars::boolean(rule, value, path, config, errors),
         "int" => scalars::int(rule, value, path, errors),
         "literal" => scalars::literal(rule, value, path, errors),
+        "list" => list(rule, value, path, config, errors),
         "tagged-union" => tagged_union(rule, value, path, config, errors),
         _ => panic!("unsupported embedded input descriptor {kind}"),
     }
+}
+
+fn list(rule: &Value, value: &Value, path: &str, config: &Value, errors: &mut Vec<Issue>) -> Value {
+    let Some(items) = value.as_array() else {
+        issue(
+            errors,
+            path,
+            "list_type",
+            "Input should be a valid list",
+            value,
+        );
+        return value.clone();
+    };
+    // Enforce the holiday limit before reporting errors for individual items.
+    if let Some(limit) = rule["max_length"].as_u64()
+        && items.len() as u64 > limit
+    {
+        issue(
+            errors,
+            path,
+            "too_long",
+            format!(
+                "List should have at most {limit} items after validation, not {}",
+                items.len()
+            ),
+            value,
+        );
+        return value.clone();
+    }
+    Value::Array(
+        items
+            .iter()
+            .enumerate()
+            .map(|(i, item)| {
+                validate(
+                    &rule["items_schema"],
+                    Some(item),
+                    &location(path, &i.to_string()),
+                    config,
+                    errors,
+                )
+            })
+            .collect(),
+    )
 }
 
 fn model(rule: &Value, value: &Value, path: &str, errors: &mut Vec<Issue>) -> Value {

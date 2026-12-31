@@ -5,9 +5,6 @@
 use super::*;
 use std::path::PathBuf;
 
-#[path = "../rate_id.rs"]
-mod rate_id;
-
 fn evaluate_live(kind: &str, facts: &Value) -> Result<Value, String> {
     let mut engine_facts = facts.clone();
     engine_facts.as_object_mut().unwrap().shift_remove("kind");
@@ -457,12 +454,11 @@ fn missing_well_formed_resource_uris_return_not_found() {
 
 #[test]
 fn rate_id_extractor_decodes_json_escapes_and_rejects_bad_ids() {
+    use super::rate_records_build::extract_id;
+
+    assert_eq!(extract_id(r#"{"id":"a\u002db"}"#).as_deref(), Ok("a-b"));
     assert_eq!(
-        rate_id::extract_id(r#"{"id":"a\u002db"}"#).as_deref(),
-        Ok("a-b")
-    );
-    assert_eq!(
-        rate_id::extract_id(r#"{"nested":{"id":"ignored"},"id":"top-level"}"#).as_deref(),
+        extract_id(r#"{"nested":{"id":"ignored"},"id":"top-level"}"#).as_deref(),
         Ok("top-level")
     );
     for bad in [
@@ -475,6 +471,62 @@ fn rate_id_extractor_decodes_json_escapes_and_rejects_bad_ids() {
         r#"{"id":"double--dash"}"#,
         r#"{"id":"Upper"}"#,
     ] {
-        assert!(rate_id::extract_id(bad).is_err(), "must reject {bad}");
+        assert!(extract_id(bad).is_err(), "must reject {bad}");
     }
+}
+
+#[test]
+fn unique_canonical_rate_ids() {
+    use std::{env, fs, path::Path, process::Command, time::UNIX_EPOCH};
+
+    // Give the build step its own Cargo paths without changing the test runner's environment.
+    const CHILD: &str = "MCP_RATE_RECORDS_BUILD_TEST";
+    const TEST: &str = "resources::tests::unique_canonical_rate_ids";
+    if env::var_os(CHILD).is_some() {
+        rate_records_build::embed(Path::new("records"));
+        return;
+    }
+
+    let stamp = UNIX_EPOCH.elapsed().unwrap().as_nanos();
+    let root = env::temp_dir().join(format!("mcp-rates-{}-{stamp}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    let records = root.join("records");
+    fs::create_dir(&records).unwrap();
+    fs::write(records.join("a.json"), r#"{"id":"zeta"}"#).unwrap();
+    fs::write(records.join("b.json"), r#"{"id":"alpha"}"#).unwrap();
+    fs::write(records.join("notes.txt"), "not a rate").unwrap();
+
+    let mut run = Command::new(env::current_exe().unwrap());
+    run.args(["--exact", TEST, "--nocapture"])
+        .current_dir(&root)
+        .env(CHILD, "1")
+        .env("CARGO_MANIFEST_DIR", &root)
+        .env("OUT_DIR", &root);
+    let result = run.output().unwrap();
+    assert!(result.status.success(), "{result:?}");
+    let output = root.join("rate_records.rs");
+    let first = fs::read_to_string(&output).unwrap();
+    let path = root.display().to_string().replace('\\', "/");
+    assert_eq!(
+        first,
+        format!(
+            r#"&[
+    ("alpha", "aus-accounting://rates/alpha", include_str!("{path}/records/b.json")),
+    ("zeta", "aus-accounting://rates/zeta", include_str!("{path}/records/a.json")),
+]
+"#
+        )
+    );
+
+    for (record, error) in [
+        (r#"{"id":"alpha"}"#, "duplicate canonical rate record id"),
+        (r#"{"id":"invalid id"}"#, "invalid canonical rate record id"),
+    ] {
+        fs::write(records.join("a.json"), record).unwrap();
+        let failed = run.output().unwrap();
+        assert!(!failed.status.success());
+        assert!(String::from_utf8_lossy(&failed.stderr).contains(error));
+        assert_eq!(fs::read_to_string(&output).unwrap(), first);
+    }
+    fs::remove_dir_all(root).unwrap();
 }

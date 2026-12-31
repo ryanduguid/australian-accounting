@@ -60,7 +60,7 @@ fn payroll_group_requires_each_members_interstate_wages() {
     assert!(persons.contains("interstate_wages") && persons.contains("required for each member"));
     let reply = call(&facts);
     assert_eq!(reply["isError"], false);
-    assert_eq!(reply["structuredContent"]["engine_version"], "2.3.7");
+    assert_eq!(reply["structuredContent"]["engine_version"], "2.3.8");
     for i in [0, 1] {
         let person = &mut facts["persons"][i];
         assert_eq!(person["interstate_wages"], "0.00");
@@ -141,5 +141,174 @@ fn current_periods_require_established_facts() {
         }
         facts["year"] = json!("2099-00");
         assert_eq!(call(&facts)["isError"], true);
+    }
+}
+
+fn centrelink_cases() -> Vec<(&'static str, &'static str, &'static str, bool)> {
+    let mut cases = Vec::new();
+    for kind in [
+        "age_pension",
+        "carer_payment",
+        "disability_support_pension",
+        "rent_assistance",
+        "jobseeker_payment",
+    ] {
+        for (date, inside) in [
+            ("2027-03-19", true),
+            ("2027-03-20", false),
+            ("2027-04-01", false),
+            ("2027-06-30", false),
+        ] {
+            cases.push((kind, "2026-27", date, inside));
+        }
+    }
+    for kind in ["age_pension", "carer_payment", "disability_support_pension"] {
+        for (date, inside) in [("2025-09-19", false), ("2025-09-20", true)] {
+            cases.push((kind, "2025-26", date, inside));
+        }
+    }
+    cases
+}
+
+#[test]
+fn centrelink_freshness_matches_calculator_on_all_26_cases() {
+    let catalogue = australian_tax_calculators::engine::worksheet_catalogue();
+    let cases = centrelink_cases();
+    assert_eq!(cases.len(), 26);
+    let (mut inside_count, mut outside_count) = (0, 0);
+    for (kind, year, date, expected_inside) in cases {
+        let freshness = AccountingServer.call(
+            "get_data_freshness",
+            &json!({"dataset": format!("tax_worksheet:{kind}"), "as_at": date}),
+        );
+        assert_eq!(freshness["isError"], false, "{kind} {date}: {freshness}");
+        let status = freshness["structuredContent"]["datasets"][0]["as_at_status"]
+            .as_str()
+            .unwrap();
+        let expected_status = if expected_inside {
+            inside_count += 1;
+            "INSIDE_RECORDED_PERIOD"
+        } else {
+            outside_count += 1;
+            "OUTSIDE_RECORDED_PERIOD"
+        };
+        assert_eq!(status, expected_status, "{kind} {year} {date}");
+        let mut facts = catalogue[kind]["example"]["facts"].clone();
+        assert_eq!(catalogue[kind]["example"]["synthetic"], true, "{kind}");
+        facts["year"] = json!(year);
+        facts["date"] = json!(date);
+        let calc = call(&facts);
+        assert_eq!(
+            calc["isError"],
+            json!(!expected_inside),
+            "{kind} {year} {date}: {calc}"
+        );
+        if !expected_inside {
+            let text = calc["content"][0]["text"].as_str().unwrap();
+            assert!(
+                text.contains("date must be a YYYY-MM-DD day"),
+                "{kind} {year} {date}: {text}"
+            );
+        }
+    }
+    assert_eq!((inside_count, outside_count), (8, 18));
+}
+
+fn rate_window_status(kind: &str, as_at: &str) -> String {
+    let reply = AccountingServer.call(
+        "get_data_freshness",
+        &json!({"dataset": format!("tax_worksheet:{kind}"), "as_at": as_at}),
+    );
+    assert_eq!(reply["isError"], false, "{kind} {as_at}: {reply}");
+    reply["structuredContent"]["datasets"][0]["as_at_status"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}
+
+fn fuel_lines(a: &str, b: &str) -> Value {
+    json!({
+        "kind": "fuel_tax_credits",
+        "scope_confirmed": true,
+        "year": "2026-27",
+        "lines": [
+            {"fuel": "diesel", "use": "heavy_vehicle_public_road", "acquired": a, "quantity": "10000"},
+            {"fuel": "diesel", "use": "other_business", "acquired": b, "quantity": "2000"},
+        ]
+    })
+}
+
+fn alcohol_lines(a: &str, b: &str, reversed: bool) -> Value {
+    let packaged = json!({
+        "date": a, "product": "beer", "volume_litres": "90",
+        "strength_percent": "4.8", "container_litres": "0.375"
+    });
+    let draught = json!({
+        "date": b, "product": "beer", "volume_litres": "50",
+        "strength_percent": "4.8", "container_litres": "50"
+    });
+    let lines = if reversed {
+        [draught, packaged]
+    } else {
+        [packaged, draught]
+    };
+    json!({"kind": "alcohol_excise", "scope_confirmed": true, "year": "2026-27", "lines": lines})
+}
+
+#[test]
+fn fuel_tax_credits_freshness_matches_calculator_on_all_8_cases() {
+    let cases = [
+        ("2026-09-15", "2026-09-15", "2026-09-15", true, true),
+        ("2027-01-30", "2027-01-30", "2027-01-30", true, true),
+        ("2027-01-31", "2027-01-31", "2027-01-31", true, true),
+        ("2027-02-01", "2027-02-01", "2027-02-01", false, false),
+        ("2027-02-02", "2027-02-02", "2027-02-02", false, false),
+        ("2027-06-30", "2027-06-30", "2027-06-30", false, false),
+        ("2027-02-01", "2027-02-01", "2027-01-31", false, false),
+        ("2027-02-01", "2027-01-31", "2027-02-01", false, false),
+    ];
+    for (as_at, a, b, inside, accepted) in cases {
+        let want = if inside {
+            "INSIDE_RECORDED_PERIOD"
+        } else {
+            "OUTSIDE_RECORDED_PERIOD"
+        };
+        assert_eq!(
+            rate_window_status("fuel_tax_credits", as_at),
+            want,
+            "{as_at}"
+        );
+        let calc = call(&fuel_lines(a, b));
+        assert_eq!(calc["isError"], json!(!accepted), "fuel {a}/{b}: {calc}");
+    }
+}
+
+#[test]
+fn alcohol_excise_freshness_and_draught_coverage_hold_in_both_orders() {
+    let cases = [
+        ("2026-09-15", "2026-09-15", "2026-09-15", true, true),
+        ("2027-01-30", "2027-01-30", "2027-01-30", true, true),
+        ("2027-01-31", "2027-01-31", "2027-01-31", true, true),
+        ("2027-02-01", "2027-02-01", "2027-02-01", false, false),
+        ("2027-02-02", "2027-02-02", "2027-02-02", false, false),
+        ("2027-06-30", "2027-06-30", "2027-06-30", false, false),
+        ("2027-02-01", "2027-02-01", "2027-01-31", false, false),
+        ("2027-02-01", "2027-01-31", "2027-02-01", false, true),
+    ];
+    for (as_at, a, b, inside, accepted) in cases {
+        let want = if inside {
+            "INSIDE_RECORDED_PERIOD"
+        } else {
+            "OUTSIDE_RECORDED_PERIOD"
+        };
+        assert_eq!(rate_window_status("alcohol_excise", as_at), want, "{as_at}");
+        for reversed in [false, true] {
+            let calc = call(&alcohol_lines(a, b, reversed));
+            assert_eq!(
+                calc["isError"],
+                json!(!accepted),
+                "alc {a}/{b} rev={reversed}: {calc}"
+            );
+        }
     }
 }

@@ -315,3 +315,40 @@ fn the_ttr_maximum() {
     bad["year"] = json!("2023-24");
     assert_eq!(code("pension-minimum", &bad), "period.unsupported");
 }
+
+/// SISR reg 6.01(2) and Schedule 1 item 106: at age 64 the 10% maximum still
+/// applies on 1 July; at age 65 or over attaining 65 is a condition of release
+/// with a nil cashing restriction, so no maximum_payment is returned.
+#[test]
+fn the_ttr_maximum_ends_at_65() {
+    let call = |age: i64| {
+        run(
+            "pension-minimum",
+            &json!({"account_balance": "500000.00", "age": age, "days": 365,
+                "year": "2025-26", "scope_confirmed": true, "transition_to_retirement": true}),
+        )
+    };
+    let at_64 = call(64);
+    assert_eq!(at_64["amounts"]["minimum_payment"], "20000.00");
+    assert_eq!(at_64["amounts"]["maximum_payment"], "50000.00");
+    for (age, min) in [(65, "25000.00"), (75, "30000.00")] {
+        let over = call(age);
+        assert_eq!(over["amounts"]["minimum_payment"], min, "{age}");
+        assert!(over["amounts"].get("maximum_payment").is_none(), "{age}");
+        assert!(
+            over["scope"]
+                .as_str()
+                .unwrap()
+                .contains("Schedule 1 item 106"),
+            "{age}"
+        );
+        assert!(
+            over["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|w| w.as_str().unwrap().contains("Schedule 1 item 106")),
+            "{age}"
+        );
+    }
+}

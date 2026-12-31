@@ -454,3 +454,80 @@ fn no_equity_movement_posts_no_non_controlling_interest_since_acquisition() {
     still["subsidiaries"][0]["equity_at_acquisition"][1]["amount"] = json!("30000.00");
     assert!(!run(&still).to_string().contains(ID));
 }
+
+#[test]
+fn deferred_tax_credit_reduces_consolidated_tax_below_nil() {
+    let v = edited(|v| {
+        v["parent"]["lines"][0]["amount"] = json!("69800.00");
+        v["parent"]["lines"][8]["amount"] = json!("200.00");
+        v["subsidiaries"][0]["lines"][0]["amount"] = json!("44500.00");
+        v["subsidiaries"][0]["lines"][8]["amount"] = json!("500.00");
+    });
+    let r = run(&v);
+    assert_eq!(line(&r, "Income tax expense")["consolidated"], "-800.00");
+    assert_eq!(line(&r, "Deferred tax asset")["consolidated"], "1500.00");
+    assert_eq!(r["amounts"]["consolidated_profit"], "75800.00");
+    assert_eq!(
+        r["amounts"]["profit_attributable_to_non_controlling_interests"],
+        "7200.00"
+    );
+    assert_eq!(r["amounts"]["profit_attributable_to_owners"], "68600.00");
+    balances(&r);
+}
+
+#[test]
+fn deferred_tax_credit_allows_tax_income_and_missing_tax_lines() {
+    let tax_income = edited(|v| {
+        v["subsidiaries"][0]["lines"][0]["amount"] = json!("47000.00");
+        v["subsidiaries"][0]["lines"][8]["amount"] = json!("-2000.00");
+    });
+    let r1 = run(&tax_income);
+    assert_eq!(line(&r1, "Income tax expense")["consolidated"], "20500.00");
+    assert_eq!(r1["amounts"]["consolidated_profit"], "54500.00");
+    assert_eq!(
+        r1["amounts"]["profit_attributable_to_non_controlling_interests"],
+        "7700.00"
+    );
+    balances(&r1);
+
+    let no_lines = edited(|v| {
+        v["parent"]["lines"][0]["amount"] = json!("70000.00");
+        v["parent"]["lines"].as_array_mut().unwrap().remove(8);
+        v["subsidiaries"][0]["lines"][0]["amount"] = json!("45000.00");
+        v["subsidiaries"][0]["lines"]
+            .as_array_mut()
+            .unwrap()
+            .remove(8);
+    });
+    let r2 = run(&no_lines);
+    assert_eq!(line(&r2, "Income tax expense")["combined"], "0");
+    assert_eq!(line(&r2, "Income tax expense")["consolidated"], "-1500.00");
+    assert_eq!(r2["amounts"]["consolidated_profit"], "76500.00");
+    assert_eq!(
+        r2["amounts"]["profit_attributable_to_non_controlling_interests"],
+        "7300.00"
+    );
+    assert_eq!(r2["amounts"]["profit_attributable_to_owners"], "69200.00");
+    balances(&r2);
+}
+
+#[test]
+fn deferred_tax_income_tax_account_refuses_reserved_and_conflicting_accounts() {
+    check(vec![
+        (
+            edited(|v| v["unrealised_profits"][0]["income_tax_account"] = json!("Goodwill")),
+            "consolidation_eliminations.item_invalid",
+        ),
+        (
+            edited(|v| {
+                v["unrealised_profits"][0]["income_tax_account"] =
+                    json!("Non-controlling interests")
+            }),
+            "consolidation_eliminations.item_invalid",
+        ),
+        (
+            edited(|v| v["unrealised_profits"][0]["income_tax_account"] = json!("Cash")),
+            "consolidation_eliminations.class_conflict",
+        ),
+    ]);
+}

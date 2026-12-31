@@ -9,16 +9,12 @@ use num_bigint::BigInt;
 use lodgeit_calculator_adapter::decimal::Decimal;
 use lodgeit_calculator_adapter::pyjson::{Json, PyStr};
 use lodgeit_calculator_adapter::pyvalue::{
-    self, Key, Stop, dump_until_stop, dumps_line, dumps_sorted, encode_print, float_to_int, key,
-    py_eq, repr, repr_points, str_for_stderr, type_name, utf8_strict_error,
+    Key, Stop, dump_until_stop, dumps_line, dumps_sorted, encode_print, float_to_int, key,
+    points_lossy as text, py_eq, repr, repr_points, str_for_stderr, type_name, utf8_strict_error,
 };
 
 fn points(text: &str) -> Vec<u32> {
     text.chars().map(u32::from).collect()
-}
-
-fn text(points: &[u32]) -> String {
-    pyvalue::points_lossy(points)
 }
 
 const LONE: u32 = 0xd800;

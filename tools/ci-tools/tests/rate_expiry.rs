@@ -10,8 +10,9 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::process::Command;
 
-use chrono::{Days, NaiveDate};
 use common::write;
+use jiff::ToSpan;
+use jiff::civil::Date;
 use tempfile::TempDir;
 
 const BUSINESS_DAYS: &str = "packages/payday-super-checker/data/business_days.json";
@@ -21,8 +22,8 @@ const ALCOHOL_EXCISE: &str = "packages/australian-tax-calculators/data/alcohol-e
 const FUEL_TAX_CREDITS: &str =
     "packages/australian-tax-calculators/data/fuel-tax-credit-rates.json";
 
-fn day(text: &str) -> NaiveDate {
-    NaiveDate::parse_from_str(text, "%Y-%m-%d").unwrap()
+fn day(text: &str) -> Date {
+    text.parse().unwrap()
 }
 
 /// A checkout whose tables end on 2030-06-30 (business days), 2030-03-31 (GIC),
@@ -77,7 +78,10 @@ fn run(root: &Path, args: &[&str]) -> (u8, String, String) {
 fn warns_inside_28_days_only(table: &str, end: &str, file: &str) {
     let root = checkout();
     for (days_before, code) in [(95, 0), (28, 0), (27, 1), (16, 1)] {
-        let today = (day(end) - Days::new(days_before)).to_string();
+        let today = day(end)
+            .checked_sub(i64::from(days_before).days())
+            .unwrap()
+            .to_string();
         let (got, out, _) = run(
             root.path(),
             &["rate-expiry", "--today", &today, "--table", table],
@@ -376,7 +380,7 @@ fn an_unreadable_table_fails_and_names_it() {
             r#"{"quarters": [{"to": "31/03/2030"}]}"#,
             "\"31/03/2030\" is not a YYYY-MM-DD date",
         ),
-        // Exactly YYYY-MM-DD: chrono alone took the first 2, Python the last 2.
+        // Exactly YYYY-MM-DD: permissive parsers can accept non-padded or spaced forms.
         (
             GIC,
             r#"{"quarters": [{"to": "2030-3-31"}]}"#,
