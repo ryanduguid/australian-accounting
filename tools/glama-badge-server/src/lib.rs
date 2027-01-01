@@ -128,8 +128,8 @@ fn write_painted_node(
         for child in node.children() {
             if child.is_element() {
                 write_node(output, child, None);
-            } else if let Some(text) = child.text() {
-                escaped(output, text);
+            } else {
+                escaped(output, child.text().unwrap_or_default());
             }
         }
         output.push_str("</");
