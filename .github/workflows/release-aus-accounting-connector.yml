@@ -130,15 +130,15 @@ jobs:
         with:
           node-version: 26.11.1
           package-manager-cache: false
-      - run: rustup toolchain install 1.99 --profile minimal --target wasm32-unknown-unknown
-      - run: cargo +1.99 install worker-build --version 0.9.0 --locked
+      - run: rustup toolchain install 1.101.0 --profile minimal --target wasm32-unknown-unknown
+      - run: cargo +1.101.0 install worker-build --version 0.9.0 --locked
       - run: npm ci --ignore-scripts
       # The commit time fixes the build date, so serve_until and the bundle
       # do not depend on the day the tag was pushed.
       - name: Build the bundle and its serve_until-expired twin
         env:
           AUS_ACCOUNTING_CONNECTOR_COMMIT: ${{ github.sha }}
-          RUSTUP_TOOLCHAIN: '1.99'
+          RUSTUP_TOOLCHAIN: '1.101.0'
         run: |
           set -euo pipefail
           SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
