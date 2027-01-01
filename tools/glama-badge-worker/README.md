@@ -10,7 +10,7 @@ Use Rust 1.99 and Node.js 26.11.1. From this directory:
 
 ```sh
 rustup target add wasm32-unknown-unknown
-cargo install worker-build --version 0.9.0 --locked
+cargo install worker-build --version 0.10.0 --locked
 npm ci --ignore-scripts
 cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
