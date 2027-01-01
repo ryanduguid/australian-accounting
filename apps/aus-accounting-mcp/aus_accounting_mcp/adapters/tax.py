@@ -40,7 +40,7 @@ from ..errors import InputError
 CALCULATORS = "australian-tax-calculators"
 #: The oldest calculators release this server accepts. It also accepts later patches of
 #: the same minor release. pyproject.toml's requirement states the same range.
-CALCULATORS_VERSION = "2.3.2"
+CALCULATORS_VERSION = "2.3.7"
 #: The release-policy commit whose release-binary.yml signed that release, as its
 #: attestations record it. Change it with CALCULATORS_VERSION, not with the
 #: calculators workflow's pin: a release keeps the signer it was cut with.
@@ -50,8 +50,8 @@ CALCULATORS_SIGNER = "3c9de7be918bc9a37b90a9c2a16d028c4402bacf"
 #: admit a copy downloaded from that release; one that pip or uv installed is held to
 #: the digest in its wheel's RECORD instead, so a later patch needs no entry here.
 RELEASED_DIGESTS = frozenset({
-    "0e307f62c3e8473be71b9beca877f1d52790cbbffdd898346403344e4cfc8fb1",  # linux-musl
-    "9a4a1eb783dc2e1f163d68a0dcdf2eb1e9fa1994b14ad19728b2a2fbe5bb9737",  # windows-msvc
+    "650207452264a5554df84695bdb36b90b8edbc6c198762206d14820c978093ca",  # linux-musl
+    "071ad2f4206c91618f021e8620952086229ae49d60c0926754ba2e79a28baf6b",  # windows-msvc
 })
 BINARY_VARIABLE = "AUS_TAX_CALCULATORS_BIN"
 DIGEST_VARIABLE = "AUS_TAX_CALCULATORS_SHA256"

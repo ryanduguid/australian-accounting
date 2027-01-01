@@ -79,7 +79,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "ato-benchmark-compare", specifier = "==0.2.2" },
-    { name = "australian-tax-calculators", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')", specifier = ">=2.3.2,<2.4" },
+    { name = "australian-tax-calculators", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')", specifier = ">=2.3.7,<2.4" },
     { name = "build", marker = "extra == 'dev'", specifier = ">=1.6.1" },
     { name = "div7a-loan-review", specifier = "==0.3.2" },
     { name = "gst-review", specifier = "==0.1.0" },
@@ -98,11 +98,11 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "australian-tax-calculators"
-version = "2.3.2"
+version = "2.3.7"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f5/f4/a7c5c07f1183b01c6d58fa76d54d6bee74339e72cab7ef3f563401f913a9/australian_tax_calculators-2.3.2-py3-none-manylinux_2_12_x86_64.manylinux2010_x86_64.musllinux_1_1_x86_64.whl", hash = "sha256:b9e33b334851126b488eab183a45fbf9f718e6982915e125c6ebdcaebc7aae28", size = 7287204, upload-time = "2026-12-23T06:45:14.839Z" },
-    { url = "https://files.pythonhosted.org/packages/64/54/c470d10d32e38b05d9d3ecebe3496f54f62f78727cfaac7a8aa4fb394014/australian_tax_calculators-2.3.2-py3-none-win_amd64.whl", hash = "sha256:11866529b02f87cf44e4fc06e7257d63c81e887fb0d186a2d1b023ef077e3c72", size = 7404904, upload-time = "2026-12-23T06:45:16.962Z" },
+    { url = "https://files.pythonhosted.org/packages/d4/6c/81a0053d8cc5613e3aa2e344470f0a9c5d605714e510bfbe7c2135f562cd/australian_tax_calculators-2.3.7-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.musllinux_1_1_x86_64.whl", hash = "sha256:76c393234b0215ac3c89de1b4ce3fdf38d568f9ca86ef8ffe08b38905b1df14f", size = 7306925, upload-time = "2026-12-25T04:50:29.333Z" },
+    { url = "https://files.pythonhosted.org/packages/e9/ef/53991842ebab66c2f553d273fa425666b74a0475ebc07be8c460a99525c0/australian_tax_calculators-2.3.7-py3-none-win_amd64.whl", hash = "sha256:098a4aca2b847aa18311009dcef46a704255e61176149c3f6fb22c8734db49a8", size = 7470927, upload-time = "2026-12-25T04:50:32.601Z" },
 ]
 
 [[package]]
