@@ -5,7 +5,7 @@
 // The built Worker in local workerd through Miniflare, with the rate limiter
 // wrangler.toml declares, every outbound request recorded and workerd's own
 // log messages captured. Nothing here reaches the network.
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
 
@@ -29,7 +29,9 @@ export async function start({ bundle = 'build', limit = true, bindings = {}, usa
   const build = new URL(`${bundle}/`, root);
   const module = (type, path) => ({ type, path: fileURLToPath(new URL(path, root)) });
   const modules = [module('ESModule', 'entry.mjs')];
-  for (const file of ['worker/shim.mjs', 'index.js', 'index_bg.wasm']) {
+  // worker-build leaves its modules unbundled, some in folders named by hash.
+  const scripts = (await readdir(build, { recursive: true })).filter(name => name.endsWith('.js'));
+  for (const file of ['worker/shim.mjs', ...scripts, 'index_bg.wasm']) {
     const item = module(file.endsWith('.wasm') ? 'CompiledWasm' : 'ESModule', 'build/' + file);
     if (bundle !== 'build') item.contents = await readFile(new URL(file, build));
     modules.push(item);
