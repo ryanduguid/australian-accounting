@@ -100,7 +100,7 @@ requires-dist = [
     { name = "australian-tax-calculators", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32')", specifier = ">=2.3.2,<2.4" },
     { name = "build", marker = "extra == 'dev'", specifier = ">=1.6.1" },
     { name = "div7a-loan-review", specifier = "==0.3.2" },
-    { name = "gst-review", specifier = "==0.1.0" },
+    { name = "gst-review", specifier = "==1.2.1" },
     { name = "lodgment-calendar", editable = "packages/lodgment-calendar" },
     { name = "mcp", specifier = ">=2.3.0,<3" },
     { name = "nodejs-wheel-binaries", marker = "extra == 'dev'", specifier = "==24.19.0" },
@@ -377,11 +377,15 @@ wheels = [
 
 [[package]]
 name = "gst-review"
-version = "0.1.0"
+version = "1.2.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/4b/5b/3d75d9b92e023ac0355cf804a8528349f15310a9cd45f7f04b96f84615c5/gst_review-0.1.0.tar.gz", hash = "sha256:6524ca3a084300294187a542b6eb42bda59a1c9694d40dcc9a896eeddfb47ab6", size = 38340, upload-time = "2026-10-19T14:23:04.001Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ec/c0/648ff3d04461fb0883aadfc084de0ba827e16146fe80d887f44bc16a5516/gst_review-0.1.0-py3-none-any.whl", hash = "sha256:aae5020766ab8c576e912d50ec78f232a1fcf5f2dce4033f0862b0ed5e95edd8", size = 18548, upload-time = "2026-10-19T14:23:02.752Z" },
+    { url = "https://files.pythonhosted.org/packages/e9/fa/1212d4722f4d8a72908d760ff8136dbd51fd86b2cd9a8d3e37a02bf6074b/gst_review-1.2.1-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:7525f224691bdd3e635e557b8f3cbdf1203bc1d7d07f55efbf2b273217d471a2", size = 528730, upload-time = "2026-12-23T11:18:30.78Z" },
+    { url = "https://files.pythonhosted.org/packages/05/04/95dde7a9ca40df495fdc755c67728cdcad7056e25037aad615a63e1a3e7b/gst_review-1.2.1-py3-none-macosx_11_0_arm64.whl", hash = "sha256:1a99dc99a930939ce959a5bbf52ef0f2578f3f889c24f4f98ef3957e26d07e1a", size = 494937, upload-time = "2026-12-23T11:18:32.241Z" },
+    { url = "https://files.pythonhosted.org/packages/49/84/3fff85f44b822d0d680902165e473933a08d78a9ad69a9232812efe9c03f/gst_review-1.2.1-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.musllinux_1_1_x86_64.whl", hash = "sha256:e056fddb551e96fbfa66b35d084ba11d5b18c1174bf1e97ef18684dcc75e7e9a", size = 597768, upload-time = "2026-12-23T11:18:33.783Z" },
+    { url = "https://files.pythonhosted.org/packages/4a/e9/623b292737ae744da5a3137549dbda85d8f7460d80808b1db333bc6fa595/gst_review-1.2.1-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.musllinux_1_1_aarch64.whl", hash = "sha256:8c6d45ccdca0148413b660429029458f8ff355123970e8e8a10371065d267392", size = 568242, upload-time = "2026-12-23T11:18:34.88Z" },
+    { url = "https://files.pythonhosted.org/packages/c1/b3/490ebce643e5d10953403a6f0dbb7a545e7b39d603a55115ee118f05fc69/gst_review-1.2.1-py3-none-win_amd64.whl", hash = "sha256:27d01fda8444b7f051a0efd6a323f5614c1de3baf0ac4030d440a9b14ae3be33", size = 490644, upload-time = "2026-12-23T11:18:36.093Z" },
+    { url = "https://files.pythonhosted.org/packages/4c/ea/04a84949e4a7bbfd76abba0ba6a239def1c940769a8342057e9a1cad6a78/gst_review-1.2.1-py3-none-win_arm64.whl", hash = "sha256:701006d935f391676c40b10fa74edc0d93a1c1eeaccd9045765e7882cc7925d4", size = 446909, upload-time = "2026-12-23T11:18:37.485Z" },
 ]
 
 [[package]]
