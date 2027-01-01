@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 import assert from 'node:assert/strict';
-import { writeFile } from 'node:fs/promises';
+import { readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare';
@@ -12,9 +12,11 @@ const origin = 'https://trial.example';
 let outbound = 0;
 const active = { SYNTHETIC_START_MS: String(Date.now() - 1_000), SYNTHETIC_END_MS: String(Date.now() + 120_000) };
 const build = new URL('../build-synthetic/', import.meta.url);
+// worker-build leaves its modules unbundled, some in folders named by hash.
+const scripts = (await readdir(build, { recursive: true })).filter(name => name.endsWith('.js'));
 const module = (type, path) => ({ type, path: fileURLToPath(new URL(path, build)) });
 function runtime(bindings, entry = 'worker/shim.mjs') {
-  const modules = [...new Set([entry, 'worker/shim.mjs', 'index.js'])].map(path => module('ESModule', path));
+  const modules = [...new Set([entry, 'worker/shim.mjs', ...scripts])].map(path => module('ESModule', path));
   return new Miniflare(convertV4MiniflareOptions({
     modulesRoot: fileURLToPath(build),
     modules: [...modules, module('CompiledWasm', 'index_bg.wasm')],
