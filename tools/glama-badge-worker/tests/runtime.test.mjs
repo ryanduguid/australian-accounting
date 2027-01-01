@@ -17,10 +17,12 @@ let styledSample;
 let calls = [];
 let releaseGate;
 const build = new URL('../build/', import.meta.url);
+// worker-build leaves its modules unbundled, some in folders named by hash.
+const scripts = (await readdir(build, { recursive: true })).filter(name => name.endsWith('.js'));
 const module = (type, path) => ({ type, path: fileURLToPath(new URL(path, build)) });
 const mf = new Miniflare(convertV4MiniflareOptions({
   modulesRoot: fileURLToPath(build),
-  modules: [module('ESModule', 'worker/shim.mjs'), module('ESModule', 'index.js'), module('CompiledWasm', 'index_bg.wasm')],
+  modules: [module('ESModule', 'worker/shim.mjs'), ...scripts.map(path => module('ESModule', path)), module('CompiledWasm', 'index_bg.wasm')],
   compatibilityDate: '2026-07-30',
   outboundService: async request => {
     calls.push({ url: request.url, method: request.method, headers: Object.fromEntries(request.headers) });
