@@ -14,7 +14,7 @@ crate-type = ["cdylib", "rlib"]
 australian-tax-calculators = { path = "../../packages/australian-tax-calculators", default-features = false }
 serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
 # The wasm-bindgen command that writes pkg/ must be this exact version.
-wasm-bindgen = "=0.2.130"
+wasm-bindgen = "=0.2.131"
 
 [profile.release]
 lto = true
