@@ -52,7 +52,7 @@ also limit freshness summaries to 6 KiB and detailed examples to 64 KiB.
 
 ## Build and check
 
-Use Rust 1.99 and Node.js 26.11.1. From this directory:
+Use Rust 1.101.0 and Node.js 26.11.1. From this directory:
 
 ```sh
 rustup target add wasm32-unknown-unknown

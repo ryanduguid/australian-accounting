@@ -346,6 +346,37 @@ async fn full_cache_evicts_oldest_entry_before_inserting_new_result() {
     assert!(cache.contains_key(KEY));
 }
 
+#[test]
+fn rejects_bad_logo_bytes_and_grade_positions_before_rendering() {
+    let document = roxmltree::Document::parse(SVG).unwrap();
+    let image = document
+        .descendants()
+        .find(|n| n.has_tag_name("image"))
+        .unwrap();
+    let logo = SVG.replace(
+        image.attribute("href").unwrap(),
+        "data:image/svg+xml;base64,/w==",
+    );
+    let shifted = SVG.replace("x=\"12.27\"", "x=\"9.99\"");
+    for (input, reason) in [
+        (logo, "Invalid logo encoding"),
+        (shifted, "Position outside badge"),
+    ] {
+        assert_eq!(
+            glama_badge_server::restyle(&input).unwrap_err().to_string(),
+            reason
+        );
+    }
+}
+
+#[test]
+fn rejects_a_non_numeric_translation() {
+    let card = include_str!("../tests/fixtures/mcprush/card-dark.svg")
+        .replace("translate(18 38)", "translate(bad 38)");
+    let error = glama_badge_server::restyle_mcprush_card(&card).unwrap_err();
+    assert_eq!(error.to_string(), "Invalid card transform");
+}
+
 async fn gated_provider() -> (Mock, Arc<Semaphore>) {
     let hits = Arc::new(AtomicUsize::new(0));
     let requests = hits.clone();
