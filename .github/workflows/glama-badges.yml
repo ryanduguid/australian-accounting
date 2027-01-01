@@ -74,7 +74,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup toolchain install 1.99 --profile minimal --component rustfmt,clippy
+      - run: rustup toolchain install 1.101.0 --profile minimal --component rustfmt,clippy
       - name: Restore the glama-badge-server build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -82,10 +82,10 @@ jobs:
           shared-key: glama-badge-server
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo +1.99 fmt --check
-      - run: cargo +1.99 clippy --locked --all-targets -- -D warnings
-      - run: cargo +1.99 test --locked
-      - run: cargo +1.99 build --locked --release
+      - run: cargo +1.101.0 fmt --check
+      - run: cargo +1.101.0 clippy --locked --all-targets -- -D warnings
+      - run: cargo +1.101.0 test --locked
+      - run: cargo +1.101.0 build --locked --release
 
   dependency-audit:
     needs: changes
@@ -150,7 +150,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26.11.1
-      - run: rustup toolchain install 1.99 --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown
+      - run: rustup toolchain install 1.101.0 --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown
       - name: Restore the glama-badge-worker build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -158,10 +158,10 @@ jobs:
           shared-key: glama-badge-worker
           cache-bin: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo +1.99 fmt --check
-      - run: cargo +1.99 clippy --locked --all-targets -- -D warnings
-      - run: cargo +1.99 clippy --locked --target wasm32-unknown-unknown --lib -- -D warnings
-      - run: cargo +1.99 test --locked
+      - run: cargo +1.101.0 fmt --check
+      - run: cargo +1.101.0 clippy --locked --all-targets -- -D warnings
+      - run: cargo +1.101.0 clippy --locked --target wasm32-unknown-unknown --lib -- -D warnings
+      - run: cargo +1.101.0 test --locked
       - name: Restore the worker-build cache
         id: worker-build-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -169,10 +169,10 @@ jobs:
           path: |
             ~/.cargo/bin/worker-build
             ~/.cargo/bin/worker-codegen
-          key: worker-build-0.9.0-rust-1.99-${{ runner.os }}-${{ runner.arch }}-v1
+          key: worker-build-0.9.0-rust-1.101.0-${{ runner.os }}-${{ runner.arch }}-v1
       - name: Install worker-build
         if: steps.worker-build-cache.outputs.cache-hit != 'true'
-        run: cargo +1.99 install worker-build --version 0.9.0 --locked
+        run: cargo +1.101.0 install worker-build --version 0.9.0 --locked
       - name: Save the worker-build cache
         if: steps.worker-build-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -185,9 +185,9 @@ jobs:
       - run: worker-build --release
       - run: npm test
       - run: npm run dry-run
-      - run: cargo +1.99 clippy --locked --all-targets --features synthetic-trial -- -D warnings
-      - run: cargo +1.99 clippy --locked --target wasm32-unknown-unknown --lib --features synthetic-trial -- -D warnings
-      - run: cargo +1.99 test --locked --features synthetic-trial
+      - run: cargo +1.101.0 clippy --locked --all-targets --features synthetic-trial -- -D warnings
+      - run: cargo +1.101.0 clippy --locked --target wasm32-unknown-unknown --lib --features synthetic-trial -- -D warnings
+      - run: cargo +1.101.0 test --locked --features synthetic-trial
       - run: worker-build --release --out-dir build-synthetic -- --features synthetic-trial
       - run: npm run test:synthetic
       - run: npm run dry-run:synthetic

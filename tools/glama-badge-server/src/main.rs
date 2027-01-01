@@ -59,14 +59,11 @@ impl Service {
 
     fn cache_result(&self, identity: &str, svg: String) {
         let mut cache = self.cache.lock().expect("cache mutex");
-        if cache.len() >= MAX_CACHE {
-            let oldest = cache
-                .iter()
-                .min_by_key(|(_, entry)| entry.fetched)
-                .map(|(key, _)| key.clone());
-            if let Some(oldest) = oldest {
-                cache.remove(&oldest);
-            }
+        if cache.len() >= MAX_CACHE
+            && let Some((oldest, _)) = cache.iter().min_by_key(|(_, entry)| entry.fetched)
+        {
+            let oldest = oldest.clone();
+            cache.remove(&oldest);
         }
         cache.insert(
             identity.to_owned(),
