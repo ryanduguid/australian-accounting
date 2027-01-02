@@ -33,10 +33,9 @@ from __future__ import annotations
 import json
 import os
 import re
-from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterator, Literal
+from typing import Iterable, Iterator, Literal
 
 from . import corpus
 from .as_at import is_date
@@ -534,6 +533,22 @@ def census() -> Row:
     }
 
 
+def _document_rows(
+    lines: Iterable[str], key: str, target: int, neighbours: int,
+) -> Iterator[tuple[int, Row]]:
+    """Keep the run's line numbers and skip paragraphs from other documents."""
+    for line, raw in enumerate(lines, 1):
+        if not neighbours and line < target:
+            continue
+        row: object = json.loads(raw)
+        if not is_record(row) or (docid := corpus.string(row, "docid")) is None:
+            raise InputError("The rulings run changed during the read. Search again.")
+        if _canonical(docid) == key:
+            yield line, row
+        elif line == target:
+            raise InputError("The row at that row_ref belongs to another document; search again.")
+
+
 def read_ruling(row_ref: str, neighbours: int = 0, start: int = 0) -> RulingExcerpt:
     """Read one cited paragraph from the run its row_ref names.
 
@@ -557,35 +572,12 @@ def read_ruling(row_ref: str, neighbours: int = 0, start: int = 0) -> RulingExce
         raise InputError(
             "A later rulings run excluded that document, so no copy of it can be read."
         )
-    before: deque[tuple[int, Row]] = deque(maxlen=neighbours)
-    found: Row | None = None
-    after: list[tuple[int, Row]] = []
     try:
         with run.rows_path.open(encoding="utf-8") as stream:
-            for line, raw in enumerate(stream, start=1):
-                if line < target and not neighbours:
-                    continue
-                row = json.loads(raw)
-                same_document = _canonical(row["docid"]) == key
-                if line < target:
-                    # Only the cited document's rows can be context, so another
-                    # document's paragraph never takes a neighbour slot.
-                    if same_document:
-                        before.append((line, row))
-                    continue
-                if line == target:
-                    if not same_document:
-                        raise InputError(
-                            "The row at that row_ref belongs to another document; search again."
-                        )
-                    found = row
-                    if not neighbours:
-                        break
-                    continue
-                if same_document:
-                    after.append((line, row))
-                    if len(after) >= neighbours:
-                        break
+            rows = _document_rows(stream, key, target, neighbours)
+            found, before, after = corpus.neighbours_of(
+                rows, lambda item: item[0] == target, neighbours
+            )
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise InputError("Cannot read that rulings run as UTF-8 JSONL.") from exc
     if found is None:
@@ -593,7 +585,7 @@ def read_ruling(row_ref: str, neighbours: int = 0, start: int = 0) -> RulingExce
             "No paragraph at that row_ref in the configured rulings runs; search again."
         )
     paragraph, next_start = corpus.read_part(
-        found, start, lambda row, cap: _paragraph(row, run, key, target, catalogue, cap),
+        found[1], start, lambda row, cap: _paragraph(row, run, key, target, catalogue, cap),
         kind="paragraph", caveat=PART_CAVEAT,
     )
     return {

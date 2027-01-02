@@ -18,9 +18,11 @@ import json
 import os
 import re
 from collections import deque
+from contextlib import closing
+from itertools import islice
 from operator import itemgetter
 from pathlib import Path
-from typing import Callable, Iterable, Iterator, Literal, TypedDict, TypeGuard
+from typing import Callable, Generator, Iterable, Iterator, Literal, TypedDict, TypeGuard
 
 from .as_at import AS_AT_NOTICE, CAPTURED, COVERS, REFUSED_NOTICE, STATUSES, checked_date, standing
 from .errors import NOT_CONFIGURED, InputError
@@ -329,7 +331,7 @@ def _compilations(root: Path, files: list[Path]) -> list[list[Path]]:
     return list(groups.values())
 
 
-def split_terms(query: str, field: str) -> list[str]:
+def _terms(query: str, field: str) -> list[str]:
     terms = re.findall(r"\w+", query.casefold())
     if not terms:
         raise InputError(f"Supply at least one word in {field}.")
@@ -402,7 +404,7 @@ def _opposite(term: str) -> str:
 
 def _rows(
     path: Path, prefilter: list[str], every: Callable[[Iterable[bool]], bool] = all
-) -> Iterator[Row]:
+) -> Generator[Row]:
     """Parse only the lines that could match, so a whole-corpus scan stays subsecond.
 
     Every searchable field is part of the raw line, so a line failing every(), which
@@ -415,12 +417,12 @@ def _rows(
     """
     with path.open(encoding="utf-8") as stream:
         for line in stream:
-            row = parse_row(line, prefilter, every)
+            row = _row(line, prefilter, every)
             if row is not None:
                 yield row
 
 
-def parse_row(
+def _row(
     line: str, prefilter: list[str], every: Callable[[Iterable[bool]], bool] = all
 ) -> Row | None:
     """The parsed row when the raw line could match, else None."""
@@ -442,6 +444,11 @@ def parse_row(
     except ValueError:
         return None
     return row if is_record(row) else None
+
+
+# Keep the original lookup names in this module for the source-bound reader tests.
+split_terms = _terms
+parse_row = _row
 
 
 def joined(row: Row, fields: tuple[str, ...]) -> str:
@@ -757,7 +764,7 @@ def _first_row(path: Path, on: str) -> _First | None:
     try:
         with path.open(encoding="utf-8") as stream:
             for line in stream:
-                if (row := parse_row(line, [])) is not None:
+                if (row := _row(line, [])) is not None:
                     title = {key: row.get(key) for key in ("register_id", "act")}
                     return title, standing(row, on)
     except (OSError, UnicodeError) as exc:
@@ -949,8 +956,8 @@ def search_sections(
     _dated_search says how.
     """
     on = None if as_at is None else checked_date(as_at)
-    terms = split_terms(query, "query")
-    act_terms = split_terms(act, "act") if act else []
+    terms = _terms(query, "query")
+    act_terms = _terms(act, "act") if act else []
     root = _root()
     files = _index_files(root)
     if on is not None:
@@ -986,44 +993,29 @@ def read_part[T: (LegislationSection, RulingParagraph)](
     return part, end if end < total else None
 
 
+def neighbours_of[T](
+    rows: Iterator[T], matches: Callable[[T], bool], count: int,
+) -> tuple[T | None, list[T], list[T]]:
+    """Stop after the first match and its requested neighbours on either side."""
+    before: deque[T] = deque(maxlen=count)
+    for row in rows:
+        if matches(row):
+            return row, list(before), list(islice(rows, count))
+        before.append(row)
+    return None, list(before), []
+
+
 def _around(
     path: Path, row_id: str, neighbours: int
 ) -> tuple[Row | None, list[Row], list[Row]]:
-    """The cited row of a title index, if any, and up to neighbours rows on each side."""
-    # A title index is written in document order, so the parsed rows either side of the
-    # cited one are the neighbouring provisions, including any container heading. The
-    # file is streamed once: the last `neighbours` valid rows are kept in a bounded
-    # deque, and reading stops once that many valid rows follow the cited one, so a
-    # malformed line never costs a neighbour slot and no index is held whole.
-    # A quote or backslash in a row_id is always escaped in the raw line, so such
-    # an id cannot be prefiltered; every line of the one title is parsed instead.
-    needle = [] if '"' in row_id or "\\" in row_id else [row_id.casefold()]
-    before: deque[Row] = deque(maxlen=neighbours)
-    found: Row | None = None
-    after: list[Row] = []
+    """Read valid provisions around the citation in document order."""
+    # Neighbours lack the cited ID. Quotes and backslashes are escaped in JSON.
+    scan_all = neighbours or '"' in row_id or "\\" in row_id
     try:
-        with path.open(encoding="utf-8") as stream:
-            for line in stream:
-                row = parse_row(line, [] if neighbours else needle)
-                if row is None:
-                    continue
-                if found is None:
-                    if row.get("row_id") == row_id:
-                        found = row
-                        if not neighbours:
-                            # Stop at the hit: a later line holding a JSON escape is
-                            # parsed regardless of the prefilter and must not be
-                            # returned as context nobody asked for.
-                            break
-                    else:
-                        before.append(row)
-                    continue
-                after.append(row)
-                if len(after) >= neighbours:
-                    break
+        with closing(_rows(path, [] if scan_all else [row_id.casefold()])) as rows:
+            return neighbours_of(rows, lambda row: row.get("row_id") == row_id, neighbours)
     except (OSError, UnicodeError) as exc:
         raise InputError("Cannot read that UTF-8 JSONL index in the configured corpus.") from exc
-    return found, list(before), after
 
 
 def _read_rows(
@@ -1225,9 +1217,9 @@ def define_term(
     Acts come first in PRINCIPAL_ACTS order, then other titles in corpus order.
     At most MAX_DEFINITIONS partial matches are kept, the best ranked first.
     """
-    words = split_terms(term, "term")
+    words = _terms(term, "term")
     wanted = _plain(term)
-    act_terms = split_terms(act, "act") if act else []
+    act_terms = _terms(act, "act") if act else []
     root = _root()
 
     def ranked() -> Iterator[tuple[tuple[int, int], TermDefinition]]:
@@ -1374,8 +1366,8 @@ def search_rates(
     A row from a superseded compilation is left out unless in_force_only is False;
     a row whose currency the corpus did not record is kept either way.
     """
-    terms = split_terms(query, "query")
-    topic_terms = split_terms(topic, "topic") if topic else []
+    terms = _terms(query, "query")
+    topic_terms = _terms(topic, "topic") if topic else []
     wanted_year = year.strip().casefold() if year and year.strip() else None
     root = _root()
     path = root / "rates" / "rates.jsonl"
@@ -1407,7 +1399,7 @@ def _count_rows(paths: Iterable[Path], *required: str) -> tuple[int, int]:
     for path in paths:
         with path.open(encoding="utf-8") as stream:
             for line in stream:
-                row = parse_row(line, [])
+                row = _row(line, [])
                 if row is not None and all(isinstance(row.get(key), str) for key in required):
                     rows += 1
                 elif line.strip():

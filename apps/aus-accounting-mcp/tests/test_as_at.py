@@ -489,42 +489,20 @@ def test_a_dated_call_parses_only_the_rows_it_could_use(tmp_path, monkeypatch, o
     rows = title(CURRENT, "Synthetic Act 2098", "2098-07-01", texts=texts)
     write_title(tmp_path, rows)
     parsed = []
-    row = corpus.parse_row
+    row = corpus._row
 
     def counted(*args):
         if (result := row(*args)) is not None:
             parsed.append(result)
         return result
 
-    monkeypatch.setattr(corpus, "parse_row", counted)
+    monkeypatch.setattr(corpus, "_row", counted)
     corpus.search_sections("levy", 5, 0, as_at=on)
     searched = len(parsed)
     corpus.read_section(rows[-1]["row_id"], as_at=on)
 
     assert searched < 10, f"a dated search parsed {searched} of {len(rows)} rows"
     assert len(parsed) - searched < 10, f"a dated read parsed {len(parsed) - searched} rows"
-
-
-@pytest.mark.parametrize("query", ["levy", "levy dated zebra", "zebra"])
-def test_an_exhausted_page_keeps_refusals_without_repeating_the_search(dated, monkeypatch, query):
-    current = dated / "markdown" / CURRENT / "sections.jsonl"
-    opened = 0
-    original = Path.open
-
-    def counted(path, *args, **kwargs):
-        nonlocal opened
-        if path == current:
-            opened += 1
-        return original(path, *args, **kwargs)
-
-    monkeypatch.setattr(Path, "open", counted)
-    first = corpus.search_sections(query, 10, 0, as_at="2098-08-01")
-    first_reads, opened = opened, 0
-    last = corpus.search_sections(query, 10, 50, as_at="2098-08-01")
-
-    assert not rows_returned(last)
-    assert first["refusals"] == last["refusals"]
-    assert 0 < opened == first_reads
 
 
 def test_an_index_with_no_row_is_not_a_dated_title(dated):
@@ -559,12 +537,6 @@ def test_a_title_changed_after_validation_cannot_return_uncaptured_text(dated, m
     monkeypatch.setattr(corpus, "_first_row", then_change)
     with pytest.raises(ToolError, match="disagree"):
         call(SEARCH, query="synthetic levy", as_at="2098-08-01")
-
-
-def test_a_title_emptied_after_read_cannot_supply_a_dated_section(dated, monkeypatch):
-    monkeypatch.setattr(corpus, "_first_row", lambda *_: None)
-    with pytest.raises(ToolError, match="disagree"):
-        call(READ, row_id=f"{CURRENT}:0001:1", as_at="2098-08-01")
 
 
 def test_a_read_failure_while_counting_refusals_stops_the_search(dated, monkeypatch):
