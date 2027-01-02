@@ -392,6 +392,10 @@ name = "individual_offsets"
 required-features = ["full"]
 
 [[test]]
+name = "input_guards"
+required-features = ["full"]
+
+[[test]]
 name = "input_refusals_reached"
 required-features = ["full"]
 
@@ -529,6 +533,10 @@ required-features = ["full"]
 
 [[test]]
 name = "payroll_tax"
+required-features = ["full"]
+
+[[test]]
+name = "payroll_tax_cents"
 required-features = ["full"]
 
 [[test]]
