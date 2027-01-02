@@ -210,10 +210,10 @@ jobs:
           path: |
             ~/.cargo/bin/worker-build
             ~/.cargo/bin/worker-codegen
-          key: worker-build-0.9.0-rust-1.101.0-${{ runner.os }}-${{ runner.arch }}-v1
+          key: worker-build-0.10.0-rust-1.101.0-${{ runner.os }}-${{ runner.arch }}-v1
       - name: Install worker-build
         if: steps.worker-build-cache.outputs.cache-hit != 'true'
-        run: cargo +1.101.0 install worker-build --version 0.9.0 --locked
+        run: cargo +1.101.0 install worker-build --version 0.10.0 --locked
       - name: Save the worker-build cache
         if: steps.worker-build-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

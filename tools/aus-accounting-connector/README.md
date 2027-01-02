@@ -56,7 +56,7 @@ Use Rust 1.101.0 and Node.js 26.11.1. From this directory:
 
 ```sh
 rustup target add wasm32-unknown-unknown
-cargo install worker-build --version 0.9.0 --locked
+cargo install worker-build --version 0.10.0 --locked
 npm ci --ignore-scripts
 cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
@@ -96,7 +96,7 @@ is now recorded from this repository alone, so it no longer compares the
 Worker with that server; the core's own tests compare the core with the conformance
 cases and the Python server's recorded refusals and Division 7A results.
 
-`worker-build` 0.9.0 uses a source-phase import for WebAssembly.
+`worker-build` 0.10.0 uses a source-phase import for WebAssembly.
 Miniflare 5 and Wrangler share the workerd runtime in
 [`package-lock.json`](package-lock.json).
 
