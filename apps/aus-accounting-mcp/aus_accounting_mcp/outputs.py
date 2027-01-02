@@ -1446,6 +1446,6 @@ class SyntheticFixture(RootModel[CtrFixture | BasFixture]):
                 if form == "CTR_AU_2025"
                 else (CTR_SECTIONS if form == "BAS_AU_ACTIVITY_STATEMENT" else ())
             )
-            if not value.keys().isdisjoint(forbidden):
+            if any(name in value for name in forbidden):
                 raise ValueError("Fixture contains sections from the other form")
         return value
