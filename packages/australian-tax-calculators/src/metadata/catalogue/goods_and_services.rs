@@ -6,7 +6,6 @@ use super::super::Example::{Flag, Json, Text, Whole};
 use super::Periods::Fixed;
 use super::{
     Worksheet, YEARS_2017_TO_2027, YEARS_2020_TO_2027, YEARS_2024_TO_2027, YEARS_2025_TO_2027,
-    evidence,
 };
 
 pub(crate) static GST: Worksheet = Worksheet {
@@ -14,12 +13,12 @@ pub(crate) static GST: Worksheet = Worksheet {
     // The GST rate (GST Act s 9-70) has no year; the years are those read.
     periods: Fixed(&["2025-26", "2026-27", "2027-28"]),
     review: ("2026-09-10", "GST fast facts: Charging GST"),
-    evidence: evidence(
+    evidence: [
         "tax-examples-gst-and-other-indirect-taxes",
         "12-020",
         "2026-06-30",
         "2026-09-15",
-    ),
+    ],
     required: &[fields! {
         amount: "AUD",
         gst_inclusive: "boolean",
@@ -38,12 +37,12 @@ pub(crate) static GST_MARGIN_SCHEME: Worksheet = Worksheet {
         "2026-11-19",
         "GST Act ss 9-90, 11-5, 75-5, 75-10, 75-11, 75-12, 75-13, 75-14, 75-15, 75-20, 75-35 and 195-1 ('approved valuation', 'long-term lease', 'margin scheme'), from the ATO's legal database; GSTR 2006/8 (paras 15 to 39F: the agreement, a conditional agreement, ineligible supplies and examples 1 and 2); the ATO's 'GST and the margin scheme' (last updated 19 August 2021)",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-gst-and-other-indirect-taxes",
         "12-200",
         "2026-06-30",
         "2026-11-19",
-    ),
+    ],
     required: &[fields! {
         interest: "freehold_interest, stratum_unit, long_term_lease (at least 50 years, GST Act s 195-1) or other: what the supply sells or grants (s 75-5(1))",
         agreement: "written_on_or_before_supply, written_in_further_period_allowed (within a further period the Commissioner allowed) or none: the written agreement between you and the recipient that the margin scheme is to apply (s 75-5(1) and (1A))",
@@ -93,12 +92,12 @@ pub(crate) static GST_CREDITABLE_PURPOSE_CHANGE: Worksheet = Worksheet {
         "2026-11-22",
         "GST Act ss 129-5, 129-10, 129-15, 129-20, 129-25, 129-40, 129-70, 129-75, 129-80 and 129-90 and the s 195-1 definition of GST exclusive value, compilation 96 (C2026C00081, from 1 January 2026), against compilation 82 (C2020C00143, in force on 1 July 2020); GSTR 2000/24 paras 12 to 83",
     ),
-    evidence: evidence(
+    evidence: [
         "GSTR 2000/24",
         "Bill's computer ($300 x (90% - 60%) = $90, paras 57 to 71), the XYZ Credit Union's $1,000 decrease (paras 64 to 72), Elizabeth's $960 (paras 75 to 78) and the adjustment periods of Farmco and Isabelle (paras 30 to 42)",
         "2000-06-28",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         gst_exclusive_value: "AUD: the GST exclusive value of the thing acquired (GST Act s 195-1: 10/11 of the price, for a luxury car excluding the luxury car tax payable on the supply), each thing separately (GSTR 2000/24 para 18)",
         relates_to_business_finance: "boolean: at the acquisition the thing related solely or partly to making financial supplies and was not solely or partly of a private or domestic nature (s 129-10(3))",
@@ -135,12 +134,12 @@ pub(crate) static GST_ANNUAL_APPORTIONMENT: Worksheet = Worksheet {
         "2026-11-22",
         "GST Act ss 11-15, 11-30, 131-5, 131-10, 131-15, 131-20, 131-40, 131-50, 131-55 and 131-60, compilation 96 (C2026C00081, from 1 January 2026), against compilation 82 (C2020C00143, in force on 1 July 2020); GST Regulations 2019 compilation 5 (F2025C01015), which specify no other threshold or kind; the ATO's 'Annual private apportionment of GST: Eligibility' (last updated 14 September 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "GST Act s 131-55 example and the ATO's eligibility page",
         "A $1,100 acquisition at 10% creditable purpose: a $100 credit and, after a $10 Division 19 and a $60 Division 21 adjustment, a $45 increasing adjustment",
         "2026-09-14",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         small_business_entity: "boolean: you are a small business entity (ITAA 1997 s 328-110), other than because of s 328-110(4), for the income year",
         carries_on_business: "boolean: you carry on a business",
@@ -178,12 +177,12 @@ pub(crate) static GST_FINANCIAL_ACQUISITIONS_THRESHOLD: Worksheet = Worksheet {
         "2026-11-22",
         "GST Act ss 11-15(4), 129-5(2), 189-5, 189-10 and 189-15, compilation 96 (C2026C00081, from 1 January 2026), against compilation 82 (C2020C00143, in force on 1 July 2020); GST Regulations 2019 compilation 5 (F2025C01015), which specify no other amount; GSTR 2003/9 paras 12 to 20C and 103 to 118",
     ),
-    evidence: evidence(
+    evidence: [
         "GSTR 2003/9",
         "Cedar's current and future tests (Examples 1A and 2A: $104,550 of $1,100,000, then $131,000 of $1,220,000) and the ABC group (Examples 13 and 14: $3,600 of $69,000, then $10,200 of $99,000)",
         "2003-05-14",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         current_financial_credits: "AUD: the input tax credits for the financial acquisitions (s 189-15: relating to financial supplies other than borrowings) made or likely in the 12 months ending at the end of the month, as if solely for a creditable purpose (s 189-5)",
         current_total_credits: "AUD: the input tax credits for all acquisitions and importations of those 12 months, the financial acquisitions included as if solely for a creditable purpose",
@@ -204,8 +203,6 @@ pub(crate) static GST_FINANCIAL_ACQUISITIONS_THRESHOLD: Worksheet = Worksheet {
 };
 pub(crate) static GST_FOOD_RETAILER_SAM: Worksheet = Worksheet {
     kind: "gst_food_retailer_sam",
-    // GST Act s 38-325, Subdivision 66-A, Division 21 and Subdivision
-    // 136-A read the same in compilations 82 and 96.
     // Tax periods from 28 September 2017, when the 2017 food retailer
     // determination (F2017L01274) commenced; the supermarket (F2025L01055)
     // and restaurant (F2026L01275) methods from their own commencement.
@@ -214,12 +211,12 @@ pub(crate) static GST_FOOD_RETAILER_SAM: Worksheet = Worksheet {
         "2026-11-24",
         "GST Act Div 123 (ss 123-5, 123-7, 123-10 and 123-15), compilation 96 (C2026C00081, from 1 January 2026); Simplified Accounting Methods Determination 2017 for Retailers who sell Food (F2017L01274, as made); Simplified Accounting Methods - Supermarket and Convenience Stores Determination 2025 (F2025L01055); Simplified Accounting Method for Restaurants, Cafes and Caterers Determination 2026 (F2026L01275), each from the Federal Register of Legislation",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO 'GST for food retailers - simplified accounting methods'",
         "Carlo (business norms), Connie (every tax period), Andrew (two 4-week samples), Valda and Lee (5% basis), Anita (sales percentage) and Anil (purchases snapshot)",
         "2019-10-23",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         method: "business_norms, stock_purchases_every_period, stock_purchases_two_samples, stock_purchases_five_percent, snapshot_every_period, snapshot_two_samples, snapshot_five_percent (F2017L01274), supermarket_sales_percentage (F2025L01055) or restaurant_purchases_snapshot (F2026L01275): the method the retailer has chosen under GST Act s 123-10",
         tax_period_start: "YYYY-MM-DD in the year: the first day of the tax period",
@@ -262,17 +259,19 @@ pub(crate) static GST_FOOD_RETAILER_SAM: Worksheet = Worksheet {
 };
 pub(crate) static GST_GOING_CONCERN: Worksheet = Worksheet {
     kind: "gst_going_concern",
+    // GST Act s 38-325, Subdivision 66-A, Division 21 and Subdivision
+    // 136-A read the same in compilations 82 and 96.
     periods: Fixed(YEARS_2020_TO_2027),
     review: (
         "2026-11-22",
         "GST Act ss 38-325, 38-480, 135-5 and 135-10 and the s 195-1 definition of supply of a going concern, compilation 96 (C2026C00081, from 1 January 2026), against compilation 82 (C2020C00143, in force on 1 July 2020); GSTR 2002/5 paras 13, 14, 168, 169 and 182",
     ),
-    evidence: evidence(
+    evidence: [
         "GSTR 2002/5",
         "The 5 conditions of s 38-325, the written agreement on or before the day of the supply (para 182) and the apportionment of a supply partly outside the arrangement (paras 168 and 169)",
         "2002-10-16",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         for_consideration: "boolean: the supply is for consideration (GST Act s 38-325(1)(a))",
         recipient_registration: "registered, required_to_be_registered or neither: the recipient's GST registration status (s 38-325(1)(b))",
@@ -302,12 +301,12 @@ pub(crate) static GST_SECOND_HAND_GOODS: Worksheet = Worksheet {
         "2026-11-22",
         "GST Act ss 66-5, 66-10, 66-15, 66-17 and 66-40 and the s 195-1 definitions of second-hand goods and valuable metal, compilation 96 (C2026C00081, from 1 January 2026), against compilation 82 (C2020C00143, in force on 1 July 2020); GSTD 2012/6 paras 1 to 13",
     ),
-    evidence: evidence(
+    evidence: [
         "GSTD 2012/6",
         "Finance Co's $5,500 vehicle: a notional credit of $500, 1/11 of the consideration (para 7)",
         "2012-08-01",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         consideration: "AUD: the consideration you provide, or are liable to provide, for the acquisition (GST Act s 66-10)",
         acquired_for_sale_or_exchange: "boolean: the goods are acquired for sale or exchange, not manufacture, in the ordinary course of business (s 66-5(1))",
@@ -348,12 +347,12 @@ pub(crate) static GST_ERROR_CORRECTION: Worksheet = Worksheet {
         "2026-11-24",
         "F2023L01284 ss 4, 6, 7 and 8 (as made, read on the Federal Register of Legislation); TAA 1953 Sch 1 ss 105-65 and 155-35(2); GST Act Division 93, compilation 96 (C2026C00081, from 1 January 2026); Acts Interpretation Act 1901 ss 2G and 36, compilation 39, applied by Legislation Act 2003 s 13(1)(a)",
     ),
-    evidence: evidence(
+    evidence: [
         "A New Tax System (Goods and Services Tax) (Correcting GST Errors) Determination 2023",
         "Sections 4, 6, 7 and 8 and the s 7 table of debit error time and value limits by current GST turnover; the ATO's 'Types of GST errors' examples (last updated 14 September 2026) give the 18-month day without the s 36(2) move",
         "2023-09-06",
         "2026-11-30",
-    ),
+    ],
     required: &[fields! {
         error_kind: "credit or debit: a mistake that overstated (credit) or understated (debit) the earlier period's assessed net amount (F2023L01284 s 4)",
         earlier_period_start: "YYYY-MM-DD: the first day of the tax period in which the error was made",
@@ -398,12 +397,12 @@ pub(crate) static GST_CREDIT_TIME_LIMIT: Worksheet = Worksheet {
         "2026-11-24",
         "GST Act ss 29-10(1) to (6), 29-80(1), 93-5, 93-10 and 93-15, compilation 96 (C2026C00081, from 1 January 2026); GST Regulations 2019 reg 29-80.01, compilation 5 (F2025C01015)",
     ),
-    evidence: evidence(
+    evidence: [
         "GST Act Division 93 and s 29-10(3)",
         "Sections 29-10(3), 29-80(1), 93-5(1), 93-10(1), (4) and (5) and 93-15, with reg 29-80.01; no ATO example was read",
         "2026-01-01",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         supply_value: "AUD: the value (GST exclusive) of the taxable supply the acquisition relates to; $75 or less needs no tax invoice (GST Act s 29-80(1), reg 29-80.01)",
         return_due: "YYYY-MM-DD: the day the GST return was required for the tax period the credit is attributable to apart from s 29-10(3) (s 93-5(1))",
@@ -443,12 +442,12 @@ pub(crate) static TOURIST_REFUND: Worksheet = Worksheet {
         "2026-11-24",
         "GST Act s 168-5(1) and (2), compilation 96 (C2026C00081, from 1 January 2026); GST Regulations 2019 regs 168-5.01 to 168-5.11 and 168-5.14, compilation 5 (F2025C01015, from 1 November 2025); WET Act ss 25-5(1) and (2) and 31-10(3), compilation 32 (C2026C00149, from 1 April 2026); WET Regulations 2019 regs 25-5.01 to 25-5.04 (F2019L01154, as made)",
     ),
-    evidence: evidence(
+    evidence: [
         "GST Regulations 2019 Division 168 and WET Regulations 2019 Division 25",
         "Regs 168-5.02 to 168-5.10 (goods, registered supplier, $300, tax invoice, departure, accompanied baggage, 60 days, 30 and 60 minutes), 168-5.11 and 168-5.14 (cash), and 25-5.01 to 25-5.04 (29% of half the price); no ATO or ABF worked example with figures was found",
         "2025-11-01",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         departure_date: "YYYY-MM-DD: the actual day the traveller and every item leave the indirect tax zone (not a scheduled or booked date), from 1 November 2025 and in year; a later actual export day is refused by stating that day",
         departing_by: "aircraft or ship: sets the 30 or 60 minutes of reg 168-5.10(3)",
@@ -485,12 +484,12 @@ pub(crate) static GST_BAD_DEBT: Worksheet = Worksheet {
         "2026-11-22",
         "GST Act ss 21-5, 21-10, 21-15, 21-20, 136-5, 136-10 and 136-30 and the s 195-1 definition of overdue, compilation 96 (C2026C00081, from 1 January 2026), against compilation 82 (C2020C00143, in force on 1 July 2020); GSTR 2000/2 paras 49AA to 75",
     ),
-    evidence: evidence(
+    evidence: [
         "GSTR 2000/2",
         "Marcus's $50 on a $550 debt overdue 12 months (paras 49AA to 53), ABC Pty Ltd's $24 at 40% taxable (para 55), Isabella's $60 at 60% creditable purpose (paras 69 and 70) and Y's $100 at a 25% extent of consideration (para 72)",
         "2000-03-29",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         party: "supplier or recipient: you made the supply (ss 21-5 and 21-10) or the acquisition (ss 21-15 and 21-20)",
         event: "written_off, overdue_12_months or recovered: the debt, or part of it, is written off as bad (by the supplier), has been overdue for 12 months or more, or is recovered by the supplier or paid by the recipient after the earlier adjustment",

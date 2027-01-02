@@ -6,7 +6,7 @@ use super::super::Example::{Flag, Json, Text, Whole};
 use super::super::historical::{FBT_ARMS_LENGTH_PRICE, FBT_IN_HOUSE_REDUCTION, FBT_LOWEST_PRICE};
 use super::super::{FBT_HOUSING_INDEXATION, keys};
 use super::Periods::{Fixed, FromTable};
-use super::{FBT_2026_TO_2027, NO_EVIDENCE, Worksheet, evidence};
+use super::{FBT_2026_TO_2027, NO_EVIDENCE, Worksheet};
 
 pub(crate) static FBT_DEBT_WAIVER: Worksheet = Worksheet {
     kind: "fbt_debt_waiver",
@@ -17,12 +17,12 @@ pub(crate) static FBT_DEBT_WAIVER: Worksheet = Worksheet {
         "2026-11-15",
         "FBTAA ss 14 and 15, compilation 97 (1 July 2026); Fringe benefits tax - a guide for employers, 8.1 and 8.2; FBT return 2026 instructions, item 23D and example 9; Loan and debt waiver fringe benefits",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO FBT return 2026 instructions, item 23",
         "item 23D, example 9",
         "2026-04-01",
         "2026-11-15",
-    ),
+    ],
     required: &[fields! {
         amount_waived: "AUD, the amounts whose payment or repayment the employer or an associate waived in the FBT year for the employee or an associate, principal and interest together (FBTAA ss 14 and 15); not a genuine bad debt written off for reasons unrelated to the employment",
     }],
@@ -38,12 +38,12 @@ pub(crate) static FBT_EXPENSE_PAYMENT: Worksheet = Worksheet {
         "2026-11-16",
         "FBTAA ss 20, 22A, 23, 24, 48, 49 and 62 and s 136(1), providers portion and recipients portion, compilation 97 (1 July 2026); Fringe benefits tax - a guide for employers, 9.2 to 9.4 and their examples, 17.3, 18.4 and its example and 19.5; FBT return 2026 instructions, item 23E and example 10",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-fringe-benefits-tax-fbt",
         "3-240, 3-340",
         "2026-06-30",
         "2026-11-15",
-    ),
+    ],
     required: &[fields! {
         method: "external, in_house_salary_packaging, in_house_trade_price, in_house_public_price, in_house_produced_other, in_house_acquired, in_house_other, in_house_residual_salary_packaging, in_house_residual_public_price or in_house_residual_other",
         recipients_expenditure: "AUD, the expenditure the recipient incurred that the payment or reimbursement relates to (FBTAA s 136(1), recipients expenditure)",
@@ -74,12 +74,12 @@ pub(crate) static FBT_PROPERTY: Worksheet = Worksheet {
         "2026-11-15",
         "FBTAA ss 40, 42, 43, 44 and 62 and s 136(1), notional value, compilation 97 (1 July 2026); Fringe benefits tax - a guide for employers, 17.2 to 17.5 and their examples and 19.5; FBT return 2026 instructions, item 23K and example 14",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-fringe-benefits-tax-fbt",
         "3-260",
         "2026-06-30",
         "2026-11-15",
-    ),
+    ],
     required: &[fields! {
         method: "in_house_salary_packaging, in_house_trade_price, in_house_public_price, in_house_produced_other, in_house_acquired, in_house_other, external_cost_price, external_expenditure or external_notional_value",
         employee_contribution: "AUD, the recipient's contribution: the consideration the recipient or employee paid the provider or employer for the property, less any reimbursement of it (FBTAA s 136(1))",
@@ -142,12 +142,12 @@ pub(crate) static FBT_HOUSING: Worksheet = Worksheet {
         "2026-11-15",
         "FBTAA ss 25 to 28 and 58ZC and s 136(1), recipients rent and tenancy period, compilation 97 (1 July 2026); Fringe benefits tax - a guide for employers, chapter 10, 10.4 and 10.5 and their examples; FBT return 2026 instructions, item 23F and example 11; FBT rates and thresholds, Table 11, housing indexation",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-fringe-benefits-tax-fbt",
         "3-120",
         "2026-06-30",
         "2026-11-15",
-    ),
+    ],
     required: &[fields! {
         method: "outside_australia, accommodation_business, base_year or indexed",
         employee_contribution: "AUD, the recipients rent (FBTAA s 136(1)): rent or other consideration the recipient or employee paid for the housing right in the FBT year, net of any reimbursement; it cannot take the value below nil",
@@ -175,12 +175,12 @@ pub(crate) static FBT_LAFHA: Worksheet = Worksheet {
         "2026-11-15",
         "FBTAA ss 30 to 31H and s 136(1), accommodation component, food component and statutory food amount, compilation 97 (1 July 2026); Fringe benefits tax - a guide for employers, chapter 11, 11.4 to 11.6 and their examples; FBT return 2026 instructions, item 23G and example 12",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-fringe-benefits-tax-fbt",
         "3-160, 3-180",
         "2026-06-30",
         "2026-11-15",
-    ),
+    ],
     required: &[fields! {
         method: "maintains_home, fly_in_fly_out or other",
         allowance: "AUD, the living-away-from-home allowance fringe benefit for the period: the allowance, or the part of it, in the nature of compensation for the employee's additional non-deductible expenses, and other disadvantages, of living away from the normal residence (FBTAA s 30)",
@@ -263,12 +263,12 @@ pub(crate) static FBT_MINOR_BENEFIT_CHECK: Worksheet = Worksheet {
         "2026-11-19",
         "FBTAA ss 58P, 136(1) ('fringe benefit' para (g) and 'eligible premises') and 152B, from the ATO's legal database (s 58P(1)(b) repealed by Act No. 88 of 2013); TR 2007/12 (paras 8 to 23 and examples 1 to 13)",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-fringe-benefits-tax-fbt",
         "3-060",
         "2026-06-30",
         "2026-11-19",
-    ),
+    ],
     required: &[fields! {
         category: "expense_payment, property, residual, tax_exempt_body_entertainment (where the provider incurs non-deductible exempt entertainment expenditure for it), meal_entertainment, entertainment_facility_leasing or other (such as a car, loan or board benefit)",
         notional_taxable_value: "AUD, the benefit's notional taxable value in the current FBT year, for one benefit to one employee or associate (FBTAA s 58P(1)(e); TR 2007/12 paras 17 and 18)",
@@ -285,6 +285,8 @@ pub(crate) static FBT_MINOR_BENEFIT_CHECK: Worksheet = Worksheet {
         tax_exempt_body_exception: "for tax_exempt_body_entertainment and then required: incidental_to_outsiders_no_meal (incidental to entertaining outsiders, and neither a meal nor provided in connection with a meal, other than light refreshments: s 58P(1)(d)(i)), special_achievement_on_premises (on eligible premises of the employer, s 136(1): its premises, a related company's for a company, or a location at or next to a site where the employee works, solely to recognise the employee's special achievements in the employment: (d)(ii)) or none",
         fifty_fifty_split: "boolean, for meal_entertainment or entertainment_facility_leasing and then required: true when the employer elected the 50/50 split method, of Division 9A for meal entertainment or s 152B for entertainment facility leasing (TR 2007/12 para 14); false is refused, as the benefit is then screened under its own category",
     }],
+    // The Library's birthday flowers (Tax Examples, FBT, 3-060): an $80
+    // bouquet on the employee's birthday, a property benefit.
     examples: fields! {
         category: Text("property"),
         in_house: Flag(false),
@@ -314,6 +316,8 @@ pub(crate) static FBT_ENTERTAINMENT_CLASSIFIER: Worksheet = Worksheet {
         method: "actual, 50_50_split or 12_week_register: how the employer values meal entertainment for the FBT year (FBTAA Division 9A); required when a line is meal entertainment",
         income_tax_register_percentage: "decimal string from 0 to 100, 12_week_register only and required there when a line is meal entertainment: the register percentage of ITAA 1936 s 51AEB(2), the deductions that would be allowable for the register period's meal entertainment over its expenses, x 100",
     }],
+    // TR 97/17 example 1.1 (paras 49 to 52): an end of financial year
+    // function on the employer's premises, valued per head.
     examples: fields! {
         lines: Json(r#"[{"cost": "1100.00", "gst_status": "includes_gst", "provided": "food_or_drink", "occasion": "social_function", "venue": "business_premises_working_day", "paid_by": "employer", "attendees": {"employees": 6, "associates": 2, "others": 2}}]"#),
         income_tax_exempt: Flag(false),

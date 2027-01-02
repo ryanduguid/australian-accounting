@@ -8,13 +8,6 @@ use super::{NO_EVIDENCE, Worksheet, YEARS_2020_TO_2027};
 
 pub(crate) static DEFERRED_REVENUE: Worksheet = Worksheet {
     kind: "deferred_revenue",
-    // AASB 119 paras 8, 9, 11, 13, 15, 16, 67, 68, 70, 72, 75 to 87 and 153 to 156
-    // read the same for every reporting period ending in these years: since
-    // 2016 only para 3 (AASB 2021-7, an editorial reference), para 8 (insurance
-    // definitions) and paras 57 and 156 (cross-references to para 122A, AASB
-    // 2018-2, periods from 1 January 2019) changed, and AASB 2022-9 changes
-    // footnote Aus1 alone. AASB 101 para 69(d) changed for periods beginning
-    // from 1 January 2024 (AASB 2020-1); the caller's right to defer follows it.
     // AASB 15 paras 35 to 45, 105 to 108 and B14 to B18 were not amended
     // after 2014 (the compilation's table of amendments, read on
     // 24 November 2026), so they read the same for every year.

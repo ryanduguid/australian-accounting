@@ -4,14 +4,10 @@
 
 use super::super::Example::{Flag, Json, Text, Whole};
 use super::Periods::Fixed;
-use super::{
-    NO_EVIDENCE, Worksheet, YEARS_2017_TO_2027, YEARS_2020_TO_2027, YEARS_2024_TO_2027, evidence,
-};
+use super::{NO_EVIDENCE, Worksheet, YEARS_2017_TO_2027, YEARS_2020_TO_2027, YEARS_2024_TO_2027};
 
 pub(crate) static SUPER_WITHHOLDING: Worksheet = Worksheet {
     kind: "super_withholding",
-    // The years the map asks for; the untaxed plan cap for 2027-28 is not
-    // yet published (s 307-350, indexed each February).
     // Schedule 12 as read covers payments from 13 October 2020; the
     // untaxed plan cap for 2027-28 is not yet published.
     periods: Fixed(YEARS_2020_TO_2027),
@@ -43,9 +39,6 @@ pub(crate) static SUPER_WITHHOLDING: Worksheet = Worksheet {
         capped_defined_benefit: "boolean, for an income stream, and then required: true is refused for a payee 60 or over (Schedule 13 Parts B to E)",
         deceased_aged_60_or_over: "boolean, for an income stream to recipient death_benefits_dependant, and then required: the deceased died aged 60 or over (ss 302-65, 302-85); true is refused for a recipient under 60",
     }],
-    // The Library's example (Superannuation Benefits, 8-420): a $42,000
-    // benefit of a $25,000 tax free component and a $17,000 element
-    // taxed in the fund, applied for on 1 August 2026.
     // Schedule 12 (2026): Chloe, 62, receives $300,000 with a $30,000
     // tax free component, a $190,000 element taxed in the fund and an
     // $80,000 element untaxed in the fund; $13,600 is withheld.
@@ -68,6 +61,8 @@ pub(crate) static SUPER_WITHHOLDING: Worksheet = Worksheet {
 };
 pub(crate) static SUPER_BENEFIT_TAX: Worksheet = Worksheet {
     kind: "super_benefit_tax",
+    // The years the map asks for; the untaxed plan cap for 2027-28 is not
+    // yet published (s 307-350, indexed each February).
     periods: Fixed(YEARS_2020_TO_2027),
     review: (
         "2026-11-22",
@@ -112,17 +107,19 @@ pub(crate) static SUPER_BENEFIT_TAX: Worksheet = Worksheet {
 };
 pub(crate) static DASP_TAX: Worksheet = Worksheet {
     kind: "dasp_tax",
+    // s 5 sets fixed rates; the temporary budget repair levy of s 6 ended
+    // with 2016-17. The years are the other superannuation worksheets'.
     periods: Fixed(&["2025-26", "2026-27", "2027-28"]),
     review: (
         "2026-11-19",
         "Superannuation (Departing Australia Superannuation Payments Tax) Act 2007 ss 4 to 6 (compilation 5, 2 December 2016, Federal Register of Legislation); ITAA 1997 ss 301-170 and 301-175, from the ATO's legal database; the ATO's 'Payments from super' rates (last updated 16 September 2026) and 'Departing Australia superannuation payment (DASP)' (last updated 21 April 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "superannuation-superannuation-benefits-termination-payments",
         "8-420",
         "2026-06-30",
         "2026-11-19",
-    ),
+    ],
     required: &[fields! {
         tax_free_component: "AUD, the payment's tax free component, as the paying fund states it",
         taxed_element: "AUD, the element taxed in the fund of the payment's taxable component",
@@ -131,6 +128,9 @@ pub(crate) static DASP_TAX: Worksheet = Worksheet {
         unclaimed_money_rollover: "boolean, true when the payment is a roll-over superannuation benefit paid under s 20H(2), (2AA) or (2A) of the Superannuation (Unclaimed Money and Lost Members) Act 1999; true with an element untaxed in the fund is refused, as s 5(2) taxes any excess untaxed roll-over amount in it at nil",
     }],
     optional: &[],
+    // The Library's example (Superannuation Benefits, 8-420): a $42,000
+    // benefit of a $25,000 tax free component and a $17,000 element
+    // taxed in the fund, applied for on 1 August 2026.
     examples: fields! {
         tax_free_component: Text("25000.00"),
         taxed_element: Text("17000.00"),
@@ -146,12 +146,12 @@ pub(crate) static PENSION_MINIMUM: Worksheet = Worksheet {
         "2026-09-24",
         "Income stream (pension) rules and payments: how to calculate the minimum annual payment; SISR Schedule 7 clauses 1 to 5",
     ),
-    evidence: evidence(
+    evidence: [
         "superannuation-instant-reference-rates-thresholds-and-checklists",
         "18-500",
         "2026-06-30",
         "2026-09-24",
-    ),
+    ],
     required: &[fields! {
         account_balance: "AUD, at 1 July or on the commencement day in the first year",
         age: "integer years on the same day as the account balance",
@@ -203,12 +203,12 @@ pub(crate) static SMSF_TAX: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1997 ss 295-10, 295-160, 295-385, 295-387, 295-390, 295-545, 295-550, 295-605 and 295-610 on the ATO legal database with their history notes (s 295-545 last amended by Act No. 52 of 2024, whose Schedule 7 item 5 applies it to income derived from 2018-19); Income Tax Rates Act 1986 ss 26 and 29 and Schedule 7 Part I, compilation 66 (1 July 2026); Superannuation (Self Managed Superannuation Funds) Supervisory Levy Imposition Act 1991 s 6 and Regulations 2018 s 6; the ATO's Instructions to complete your SMSF annual return 2026 Sections B and D and Appendix 1 (30 May 2026), SAR 2021 levy questions (6 August 2024), Exempt current pension income (16 September 2025) and Tax rates - Australian residents (13 August 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "Instructions to complete your SMSF annual return 2026",
         "Appendix 1 examples 1 and 2 (proportionate and segregated ECPI, refunds of $44,176 and $56,611), Section D label B examples 1 and 2 (SMSF B and SMSF BB), the T2, T3 and T5 examples, the E2 no-TFN example and table 9 (supervisory levy)",
         "2026-05-30",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         complying_fund: "boolean: the fund is a complying superannuation fund for the year; false is refused",
         australian_superannuation_fund: "boolean: the fund is an Australian superannuation fund for the year; false is refused",
@@ -269,12 +269,12 @@ pub(crate) static DEFINED_BENEFIT_INCOME_CAP: Worksheet = Worksheet {
         "2026-11-24",
         "ITAA 1997 ss 301-10, 301-100, 302-65, 302-85, 303-2, 303-3, 303-4 and 294-35(3) on the ATO's legal database; LCR 2017/1 paragraphs 23 to 68 and Examples 2 to 6; ATO Schedule 13 supporting information (2025-26 cap $125,000); ATO transfer balance cap page (last updated 27 April 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "LCR 2017/1",
         "Examples 2 (Greg), 3 (Sally), 4 (Alastair), 5 (Mary) and 6 (Ann)",
         "2017-04-28",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         tax_free_and_taxed: "AUD: the tax free components and taxed elements of the year's defined benefit income (benefits from a capped defined benefit income stream) to which ITAA 1997 s 301-10 or 302-65 applies: you were 60 or over, or it is a death benefit from someone who died at 60 or over; from first_day only, when given",
         untaxed: "AUD: the untaxed elements of the year's defined benefit income to which s 301-100 or 302-85 applies, from first_day only when given",
@@ -300,12 +300,12 @@ pub(crate) static SUPER_CRYSTALLISATION: Worksheet = Worksheet {
         "2026-11-24",
         "ITAA 1997 ss 307-210, 307-220 and 307-225 and ITTPA 1997 s 307-125 on the ATO's legal database; former ITAA 1936 s 27AA(1)(d), compilation of 19 February 2007 (C2007C00085); ATO 'Calculating components of a super benefit' (last updated 12 November 2025), example 9; ATO 'Super crystallisation calculator'",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Calculating components of a super benefit",
         "example 9 (Chris): the eligible service period's day count and the lesser of the 2 pre-July 1983 amounts",
         "2025-11-12",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         eligible_service_start: "YYYY-MM-DD, on or before 30 June 2007: the first day of the member's eligible service period (former ITAA 1936 s 27A(1)), counted",
         interest_value: "AUD: the value of the superannuation interest just before 1 July 2007; for a defined benefit interest, the value the ATO's 3 steps give (the greater of the retirement and resignation benefit values at 30 June 2007)",

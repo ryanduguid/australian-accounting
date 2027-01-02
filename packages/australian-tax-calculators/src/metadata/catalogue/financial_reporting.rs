@@ -8,6 +8,7 @@ use super::{NO_EVIDENCE, Worksheet, YEARS_2020_TO_2027, YEARS_2024_TO_2027};
 
 pub(crate) static LESSEE_LEASE: Worksheet = Worksheet {
     kind: "lessee_lease",
+    // AASB 16 compilation no. 8 applies to annual periods from 1 January 2024.
     periods: Fixed(YEARS_2024_TO_2027),
     review: (
         "2026-11-26",
@@ -141,9 +142,6 @@ pub(crate) static CPI_INDEXATION: Worksheet = Worksheet {
 };
 pub(crate) static CONSOLIDATION_ELIMINATIONS: Worksheet = Worksheet {
     kind: "consolidation_eliminations",
-    // AASB 136 paras 6, 18 to 20, 30 to 33, 39, 50 to 57, 59 to 62, 104 and
-    // 105 were not amended after 2015 (the compilation's tables of
-    // amendments, read on 24 November 2026).
     // AASB 10 paras 19 to 24 and B86 to B96 were not amended after July
     // 2015 (the ACOMPnov24_01-26 compilation's table of amendments, read on
     // 26 November 2026).
@@ -167,8 +165,6 @@ pub(crate) static CONSOLIDATION_ELIMINATIONS: Worksheet = Worksheet {
         intra_group_dividends: "boolean: an entity declared or paid a dividend to another in the group; true is refused",
     }],
     optional: &[],
-    // AASB 136 Illustrative Example 2's Country A unit at the start of 20X2,
-    // dated in 2025-26.
     // Fabricated: an 80% subsidiary selling inventory to its parent.
     examples: fields! {
         year: Text("2025-26"),
@@ -187,6 +183,9 @@ pub(crate) static CONSOLIDATION_ELIMINATIONS: Worksheet = Worksheet {
 };
 pub(crate) static IMPAIRMENT_TEST: Worksheet = Worksheet {
     kind: "impairment_test",
+    // AASB 136 paras 6, 18 to 20, 30 to 33, 39, 50 to 57, 59 to 62, 104 and
+    // 105 were not amended after 2015 (the compilation's tables of
+    // amendments, read on 24 November 2026).
     periods: Fixed(YEARS_2020_TO_2027),
     review: (
         "2026-11-24",
@@ -204,6 +203,8 @@ pub(crate) static IMPAIRMENT_TEST: Worksheet = Worksheet {
         terminal_value: "AUD that may be negative: the stated net cash flow at the end of year n, such as disposal at the end of useful life (paras 39(c) and 52) or the value of the years beyond n (para 33(c)); default nil",
         fair_value_less_costs_of_disposal: "AUD from 0: the stated fair value less costs of disposal of the asset or unit, omitted where it cannot be measured (para 20)",
     }],
+    // AASB 136 Illustrative Example 2's Country A unit at the start of 20X2,
+    // dated in 2025-26.
     examples: fields! {
         year: Text("2025-26"),
         cash_flows: Json(r#"["230", "253", "273", "290", "304", "313", "307", "289", "245", "184", "61"]"#),
@@ -237,8 +238,6 @@ pub(crate) static BOOK_TO_TAX: Worksheet = Worksheet {
         tax_consolidated_group: "boolean: the company is a member of a consolidated group (Part 3-90); true is refused",
     }],
     optional: &[],
-    // Fabricated: plant, a leave provision and a prepayment of a company
-    // that is not a base rate entity.
     // The deferred_tax example's year reconciled from accounting profit:
     // its plant, leave provision and prepayment differences.
     examples: fields! {
@@ -287,6 +286,8 @@ pub(crate) static DEFERRED_TAX: Worksheet = Worksheet {
         outside_profit_or_loss: "boolean: any tax relates to items recognised in other comprehensive income or equity (paras 61A to 63); true is refused",
     }],
     optional: &[],
+    // Fabricated: plant, a leave provision and a prepayment of a company
+    // that is not a base rate entity.
     examples: fields! {
         year: Text("2025-26"),
         items: Json(r#"[{"label": "Plant", "class": "asset", "carrying_amount": "70000.00", "tax_base": "50000.00", "opening_carrying_amount": "80000.00", "opening_tax_base": "65000.00"}, {"label": "Leave provision", "class": "liability", "carrying_amount": "12000.00", "tax_base": "0.00", "opening_carrying_amount": "10000.00", "opening_tax_base": "0.00"}, {"label": "Prepayment", "class": "asset", "carrying_amount": "3000.00", "tax_base": "0.00", "opening_carrying_amount": "2000.00", "opening_tax_base": "0.00"}]"#),

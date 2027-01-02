@@ -184,9 +184,7 @@ pub(crate) static STAFF_COST: Worksheet = Worksheet {
 };
 pub(crate) static SUPER_PROJECTION: Worksheet = Worksheet {
     kind: "super_projection",
-    // Mirrors of the site's pages: the first projected year's caps and
-    // base, and s 14ZW as compiled on 1 October 2026; AASB 16 compilation
-    // no. 8 applies to annual periods from 1 January 2024.
+    // The projection uses the first year's caps and base from the site.
     periods: Fixed(&["2026-27"]),
     review: (
         "2026-11-26",

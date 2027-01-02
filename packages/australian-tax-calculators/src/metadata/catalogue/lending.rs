@@ -4,9 +4,7 @@
 
 use super::super::Example::{Flag, Json, Text, Whole};
 use super::Periods::Fixed;
-use super::{
-    NO_EVIDENCE, Worksheet, YEARS_2022_TO_2027, YEARS_2024_TO_2027, YEARS_2025_TO_2027, evidence,
-};
+use super::{NO_EVIDENCE, Worksheet, YEARS_2022_TO_2027, YEARS_2024_TO_2027, YEARS_2025_TO_2027};
 
 pub(crate) static CHATTEL_MORTGAGE_SCHEDULE: Worksheet = Worksheet {
     kind: "chattel_mortgage_schedule",
@@ -15,12 +13,12 @@ pub(crate) static CHATTEL_MORTGAGE_SCHEDULE: Worksheet = Worksheet {
         "2026-12-06",
         "ITAA 1997 ss 8-1, 240-10 and 995-1 'hire purchase agreement', compilation 268 (1 October 2026); GST Act ss 9-75, 9-90, 11-25, 11-30, 29-10, 40-5 and 69-10, compilation 96 (1 January 2026); the ATO's GST issues register 'Financial services - questions and answers' (issues 1.1, 1.14 and 1.19 to 1.21, updated to 2 May 2013), TR 93/16 (paras 2, 18 and 28 to 31) and 'Purchasing a motor vehicle' (last updated 3 June 2026: the 2026-27 car limit and Darren's example); for the earlier contracts, ITAA 1997 compilations 234 and 243, GST Act compilations 89 and 90, and the ATO's 'Assets and exclusions', Table 2; for a substituted accounting period, ITAA 1936 ss 18 and 18A (compilations 179A, 1 July 2022, and 193, 1 October 2026), ITAA 1997 s 4-10(2) and the ATO's PS LA 2007/21 para 4A (amended to 18 July 2024); for fees, stamp duty and the Division 40 cost, ITAA 1997 ss 25-25, 27-80, 40-175, 40-180, 40-185 and 40-230 on the ATO's legal database, ATO ID 2002/933 and the ATO's 'Guide to depreciating assets 2026' (car limit), read on 6 December 2026; for deposit and trade-in dates, GST Act s 99-5, GSTR 2000/29 (paras 54 to 57) and GSTR 2006/2 (paras 31 and 36), read on 6 December 2026",
     ),
-    evidence: evidence(
+    evidence: [
         "GST: Transport, Travel and Vehicles",
         "12-110 (the car limit on input tax credits)",
         "2025-06-03",
         "2026-11-19",
-    ),
+    ],
     required: &[fields! {
         amount_financed: "AUD, the amount lent: paid to the supplier for the goods (the price less any deposit or trade-in), with any fees and stamp duty given as financed",
         instalments: "integer, the number of instalments: 1 to 360 monthly, 1,565 weekly, 782 fortnightly, 120 quarterly or 30 annual",
@@ -59,12 +57,12 @@ pub(crate) static LOAN_TRANSACTIONS: Worksheet = Worksheet {
         "2026-11-19",
         "ITAA 1997 s 8-1, compilation 268 (1 October 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "ITAA 1997, compilation 268",
         "s 8-1",
         "2026-10-01",
         "2026-11-19",
-    ),
+    ],
     required: &[fields! {
         opening_balance: "AUD, the balance owing at the start of start_date; 0.00 for a new loan",
         annual_rate: "decimal fraction from 0 to 1, the annual interest rate from start_date",
@@ -91,12 +89,12 @@ pub(crate) static HIRE_PURCHASE_SCHEDULE: Worksheet = Worksheet {
         "2026-12-06",
         "ITAA 1997 Division 240 (ss 240-17, 240-20, 240-25, 240-55, 240-60, 240-65, 240-70, 240-75, 240-85, 240-105 and 240-110), s 40-230 and s 995-1 'termination amount', compilation 268 (1 October 2026); GST Act ss 9-70, 9-75, 9-90, 11-5, 11-25, 11-30, 29-10, 69-10 and 158-5, compilation 96 (1 January 2026); the ATO's 'GST – Hire purchase and leasing' (last updated 6 April 2017), 'Purchasing a motor vehicle' (last updated 3 June 2026: the 2026-27 car limit), 'Assets and exclusions' (last updated 27 May 2026: the 2022-23 to 2025-26 car limits) and the GST issues register 'Financial services - questions and answers' (issues 1.1, 1.3, 1.9, 1.15 and 1.17, updated to 7 September 2012 and 2 May 2013); for the earlier contracts, ITAA 1997 compilations 234 and 243, GST Act compilations 89 and 90, and the ATO's 'Assets and exclusions', Table 2; for deposit and trade-in dates and separate tax invoices, GST Act s 99-5 and GSTR 2000/29 (paras 54 to 57 and 104A) and GSTR 2006/2 (paras 31 and 36), read on 6 December 2026",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Legal database, ITAA 1997 Division 240",
         "s 240-60(1) steps 1 to 4, with s 240-60 as amended by No 79 of 2010",
         "2026-11-15",
         "2026-11-15",
-    ),
+    ],
     required: &[fields! {
         amount_financed: "AUD, the notional loan principal: the price of the goods less any deposit or trade-in",
         balloon: "AUD, paid at the end of the term (with the last instalment in arrears, at the end of its period in advance) and shown as the last period's balloon; 0.00 for none",
@@ -127,17 +125,23 @@ pub(crate) static HIRE_PURCHASE_SCHEDULE: Worksheet = Worksheet {
 };
 pub(crate) static PPSR_TIMING: Worksheet = Worksheet {
     kind: "ppsr_timing",
+    // The year of the registration, possession or attachment, or
+    // agreement: the fees are unchanged since 1 August 2018 and the law
+    // read is in force from 14 October 2024 (PPSA), and the Corporations
+    // Act's ss 9 and 588FL to 588FN read the same from 1 July 2025 with no
+    // enacted amendment; critical times are taken within the same years.
     periods: Fixed(YEARS_2025_TO_2027),
     review: (
         "2026-11-20",
         "Personal Property Securities Act 2009 ss 10 ('business day'), 62, 153 and 294, compilation 22 (14 October 2024); Personal Property Securities Regulations 2010, compilation 6 (1 July 2022), which prescribe no day for the s 10 definition; Personal Property Securities (Fees) Determination 2018 ss 2, 4, 5 and 6, as made (from 1 August 2018); Corporations Act 2001 ss 9 ('business day'), 588FL and 588FM, compilation 149 (19 September 2026), the same text in compilation 142 (1 July 2025) and unamended by the Acts listed for its versions from 1 December 2026 to 1 July 2027 (Nos. 61, 35, 38 and 57 of 2026 and 72 of 2025); the Registrar's 'Fees for using the PPSR' page",
     ),
-    evidence: evidence(
+    // No Library volume covers the PPSR; the Acts themselves were read.
+    evidence: [
         "Personal Property Securities Act 2009, compilation 22; Corporations Act 2001, compilation 149",
         "PPSA ss 10, 62 and 153; Corporations Act ss 9 and 588FL",
         "2026-09-19",
         "2026-11-20",
-    ),
+    ],
     required: &[fields! {
         question: "registration (end time and fee), pmsi (registration deadline for super-priority) or company_grantor (Corporations Act s 588FL time)",
     }],
@@ -157,6 +161,8 @@ pub(crate) static PPSR_TIMING: Worksheet = Worksheet {
         critical_time: "YYYY-MM-DDTHH:MM, company_grantor only: the critical time (s 588FL(7)), from 1 July 2025 to 30 June 2027",
         court_ordered_time: "YYYY-MM-DDTHH:MM, company_grantor with critical_time only: a later time the Court ordered (ss 588FL(2)(b)(iv) and 588FM)",
     }],
+    // Constructed: consumer goods described by serial number, registered
+    // on 2 March 2026 with no end date asked for.
     examples: fields! {
         question: Text("registration"),
         registration_time: Text("2026-03-02T10:30"),
@@ -173,12 +179,12 @@ pub(crate) static FIRST_HOME_OWNER_GRANT: Worksheet = Worksheet {
         "2026-12-23",
         "The First Home Owner Grant Acts of New South Wales (current from 10 July 2026), Victoria (version 053), Queensland (22 October 2026), Western Australia (22 October 2026), South Australia (4.12.2025), Tasmania (14 October 2026), the Northern Territory (1 July 2026) and the ACT (republication 37); Revenue NSW, SRO Victoria, QRO, DTF WA, RevenueSA, SRO Tasmania, NT Government and ACT Revenue Office pages; the site's grant page and its 26 cases (checked 23 November 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "Not a Library document: each First Home Owner Grant Act and revenue office page",
         "RevenueSA's $10,000 example; the site page's 26 cases",
         "2026-10-22",
         "2026-11-23",
-    ),
+    ],
     required: &[fields! {
         jurisdiction: "nsw, vic, qld, wa, sa, tas, act or nt",
         contract_date: "date, YYYY-MM-DD, within year: the date the contract to buy or build was made (the commencement date)",

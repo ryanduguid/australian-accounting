@@ -9,7 +9,7 @@ use super::super::{
 use super::Periods::{Fixed, FromTable};
 use super::{
     INCOME_TEST_FIELDS, NO_EVIDENCE, Worksheet, YEARS_2017_TO_2027, YEARS_2020_TO_2027,
-    YEARS_2024_TO_2027, evidence,
+    YEARS_2024_TO_2027,
 };
 
 pub(crate) static CONTRIBUTION_CAPS: Worksheet = Worksheet {
@@ -19,12 +19,12 @@ pub(crate) static CONTRIBUTION_CAPS: Worksheet = Worksheet {
         "2026-11-16",
         "Contributions caps, tables 1.1, 2 and 4 and unused concessional cap carry forward; Concessional contributions cap, carry forward unused contribution cap amounts and the Sam example; ITAA 1997 s 291-20(1) to (7), compilation 268; Non-concessional contributions cap, bring-forward arrangement",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-individuals",
         "7-278",
         "2025-06-30",
         "2026-09-24",
-    ),
+    ],
     required: &[fields! {
         total_super_balance: "AUD, total super balance at 30 June before the income year",
         concessional_contributions: "AUD",
@@ -64,12 +64,12 @@ pub(crate) static DIVISION_293: Worksheet = Worksheet {
         "2026-10-15",
         "ITAA 1997 ss 293-15 to 293-25, compilation 266 (1 July 2026); Imposition Act 2013 s 5; ATO Key superannuation rates, table 7",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Division 293 tax on concessional contributions by high-income earners",
         "example: Division 293 tax calculation",
         "2026-08-24",
         "2026-10-15",
-    ),
+    ],
     required: &[fields! {
         division_293_income: "AUD, income for surcharge purposes disregarding reportable super contributions",
         low_tax_contributions: "AUD, low tax contributed amounts less excess concessional contributions for the financial year",
@@ -87,12 +87,12 @@ pub(crate) static DIVISION_296: Worksheet = Worksheet {
         "2026-11-13",
         "ITAA 1997 ss 296-15 to 296-55, compilation 268 (1 October 2026); Imposition Act 2026 s 5; Income Tax (Transitional Provisions) Act 1997 s 296-1; Explanatory Memorandum examples 1.1 to 1.3; ATO Division 296 tax on large super balances",
     ),
-    evidence: evidence(
+    evidence: [
         "superannuation-contributions-to-superannuation-funds-and-rsas",
         "6-495",
         "2026-06-30",
         "2026-11-13",
-    ),
+    ],
     required: &[fields! {
         total_super_balance_end_of_year: "AUD, the total superannuation balance at the end of 30 June 2027 for Division 296, including reversionary retirement phase interests and Division 296 excluded interests, disregarding any LRBA amount (s 296-260) and foreign superannuation fund interests (s 307-230(1)(a))",
         total_super_earnings: "AUD, may be negative: total superannuation earnings for the income year (s 296-55), the relevant superannuation earnings for each interest, including one supporting a retirement phase income stream received because of another person's death (s 296-55(1)(b)), with foreign fund, excluded and prescribed amounts as nil",
@@ -209,12 +209,12 @@ pub(crate) static GOVERNMENT_SUPER_AMOUNTS: Worksheet = Worksheet {
         "2026-11-22",
         "Superannuation (Government Co-contribution for Low Income Earners) Act 2003 ss 6 to 11, 12C and 12E, compilation 28 (1 July 2018 to 30 June 2027); its Regulations 2004 reg 24(2), compilation 8, and Regulations 2022 reg 15(2); ITAA 1997 ss 290-230 and 290-235, compilation 268 (1 October 2026), compared with compilation 210 (1 July 2020); income-tests' definitions in A New Tax System (Family Assistance) Act 1999 Sch 3 and ITAA 1997 s 995-1 compared with the 1 July 2020 compilations (101 and 210); Treasury Laws Amendment (Building a Stronger and Fairer Super System) Act 2026 Sch 4; ATO Government contributions (Table 25, 27 April 2026), Super co-contribution and Low income super tax offset (2 August 2023), Superannuation-related tax offsets (8 June 2026), myTax 2026 Government super contributions (1 June 2026) and the FBT rates pages (20 May 2026 and 1 April 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO super pages",
         "Angelo (Super co-contribution), Julie (Low income super tax offset) and Examples 1 to 3 (Superannuation-related tax offsets)",
         "2026-06-08",
         "2026-11-22",
-    ),
+    ],
     required: &[
         INCOME_TEST_FIELDS,
         fields! {
@@ -271,19 +271,25 @@ pub(crate) static GOVERNMENT_SUPER_AMOUNTS: Worksheet = Worksheet {
 };
 pub(crate) static INCOME_TESTS: Worksheet = Worksheet {
     kind: "income_tests",
+    // The years whose definitions were read: the 1 July 2024 compilations
+    // define them as the current ones do, and the ATO's 2025 and 2026
+    // return instructions and its current pages apply them.
     periods: Fixed(YEARS_2024_TO_2027),
     review: (
         "2026-11-16",
         "ITAA 1997 s 995-1 (income for surcharge purposes, reportable superannuation contributions, total net investment loss, adjusted taxable income for offsets, exempt foreign employment income, assessable FHSS released amount) and ss 4-15, 61-580, 291-15, 293-20, 301-20 and 313-20, compilation 268 (1 October 2026); Medicare Levy Act 1986 s 3(1), compilation 53 (1 July 2026); A New Tax System (Medicare Levy Surcharge—Fringe Benefits) Act 1999 s 3(1), compilation 42 (1 July 2026); ITAA 1936 s 6(1) (rebate income, adjusted taxable income for rebates, adjusted fringe benefits total) and s 251S, compilation 193 (1 October 2026); HESA ss 154-5, 154-16 and 154-17, compilation 105 (17 October 2026); A New Tax System (Family Assistance) Act 1999 Sch 3 cls 2, 4, 5, 7 and 8, compilation 124 (1 July 2026); FBTAA ss 135N, 135P and 135Q (1 July 2026); SISR reg 6.01(2) preservation age, compilation 159 (1 July 2026); Superannuation (Government Co-contribution for Low Income Earners) Act 2003 s 8, compilation 28 (1 July 2018); and the 1 July 2024 compilations of the ITAA 1997 (250), ITAA 1936 (184) and Family Assistance Act (119), compared; ATO Income tests (last updated 8 June 2026), Rebate income and Adjusted taxable income for you and your dependants for 2025 and 2026, IT1 Total reportable fringe benefits amounts 2025 and 2026, A3 Government super contributions 2025 and 2026, Medicare levy surcharge income, thresholds and rates (22 June 2026), When you must repay your loan (13 October 2026), Division 293 tax on concessional contributions by high-income earners (24 August 2026), Exempt income and other tax obligations (3 June 2026) and Fringe benefits tax - rates and thresholds (20 May 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO income test pages",
         "Christina's repayment income (When you must repay your loan) and Tom's income for MLS purposes (Medicare levy surcharge income, thresholds and rates)",
         "2026-10-13",
         "2026-11-16",
-    ),
+    ],
     required: &[INCOME_TEST_FIELDS],
     optional: &[],
+    // The ATO's Christina example for repayment income; the split of her
+    // investment loss, fringe benefits and super contributions, her target
+    // foreign income and her assessable income are fabricated.
     examples: fields! {
         year: Text("2025-26"),
         taxable_income: Text("50420"),

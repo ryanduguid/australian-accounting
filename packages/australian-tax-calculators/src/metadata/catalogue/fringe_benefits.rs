@@ -5,13 +5,10 @@
 use super::super::Example::{Flag, Json, Text, Whole};
 use super::super::{FBT_BENCHMARK_INTEREST_RATES, FBT_CAR_PARKING_THRESHOLDS, keys};
 use super::Periods::{Fixed, FromTable};
-use super::{FBT_2026_TO_2027, Worksheet, evidence};
+use super::{FBT_2026_TO_2027, Worksheet};
 
 pub(crate) static FBT_INSTALMENT: Worksheet = Worksheet {
     kind: "fbt_instalment",
-    // The car worksheets' years. The year ended 31 March 2028 is refused:
-    // the change announced for 1 April 2027 was not law on 19 November
-    // 2026.
     // FBTAA ss 101 to 112A, compilation 97 (1 July 2026), the same for
     // both years; the ATO's labels page was last updated 1 May 2025.
     periods: Fixed(FBT_2026_TO_2027),
@@ -19,12 +16,12 @@ pub(crate) static FBT_INSTALMENT: Worksheet = Worksheet {
         "2026-11-22",
         "FBTAA ss 101 to 112B, compilation 97 (1 July 2026), with the formula images' text; the ATO's 'Fringe benefits tax (FBT) instalment' page (last updated 1 May 2025: labels F1 to F4, 6A and 6B, the reason codes and the varying example); Fringe benefits tax - a guide for employers, chapter 3 (the variation examples)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO 'Fringe benefits tax (FBT) instalment' page; Fringe benefits tax - a guide for employers, chapter 3",
         "the varying example ($28,000 estimate at the December quarter after $20,000: $1,000, code 31) and the guide's $3,000, $4,000 and $600 varied instalments",
         "2025-05-01",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         quarter: "integer from 1 to 4: the instalment for the quarter ending 30 June, 30 September, 31 December or 31 March of the FBT year (FBTAA ss 103 and 109)",
     }],
@@ -35,8 +32,6 @@ pub(crate) static FBT_INSTALMENT: Worksheet = Worksheet {
         previous_credits: "AUD, with estimated_tax only; nil when not given: the credits claimed at 6B under FBTAA s 112A for earlier instalments of the year (s 111(1A))",
         reason_code: "integer, with estimated_tax only, and then required: the label F4 reason code, 22, 30, 31 or 32",
     }],
-    // The Library's Cleancut example (Tax Examples, FBT, 3-045): an
-    // electric car bought for $72,000 plus GST on 1 July 2025.
     // The ATO's varying example: the December quarter, a $28,000
     // estimate after $20,000 of instalments, reason code 31.
     examples: fields! {
@@ -49,17 +44,20 @@ pub(crate) static FBT_INSTALMENT: Worksheet = Worksheet {
 };
 pub(crate) static FBT_EV_EXEMPTION_CHECK: Worksheet = Worksheet {
     kind: "fbt_ev_exemption_check",
+    // The car worksheets' years. The year ended 31 March 2028 is refused:
+    // the change announced for 1 April 2027 was not law on 19 November
+    // 2026.
     periods: Fixed(FBT_2026_TO_2027),
     review: (
         "2026-11-19",
         "FBTAA ss 7(1), 8A, 53(1), 135P and 136(1), compilation 97 (1 July 2026); Treasury Laws Amendment (Electric Car Discount) Act 2022 (No. 86 of 2022), as made, s 8A(2)(c) and (5) as inserted, Schedule 1 item 7 and Schedule 2 item 5; A New Tax System (Luxury Car Tax) Act 1999 ss 5-20 and 25-1, compilation of 1 April 2025; the ATO's 'Electric cars exemption' (last updated 1 April 2026: its Shelly, John and GHI Co examples), 'FBT on plug-in hybrid electric vehicles' (last updated 14 March 2025: its Sonia, Simon, Tony, Courtney and pool car examples), 'Luxury car tax rate and thresholds' (last updated 1 June 2026) and 'Electric car discount – more sustainable fringe benefits tax treatment of electric cars' (last updated 3 November 2026: not yet law)",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-fringe-benefits-tax-fbt",
         "3-045",
         "2026-06-30",
         "2026-11-19",
-    ),
+    ],
     required: &[fields! {
         vehicle: "battery_electric (only an electric motor for propulsion, no fuel cell or internal combustion engine: FBTAA s 8A(3)), hydrogen_fuel_cell_electric (an electric motor and a fuel cell converting hydrogen, no internal combustion engine: s 8A(4)), plug_in_hybrid_electric (an electric motor, energy taken and stored from an external source and an internal combustion engine: s 8A(5) as made) or other",
         car: "boolean, true when the vehicle is a car: a motor vehicle, except a motor cycle or similar vehicle, designed to carry a load of less than 1 tonne and fewer than 9 passengers (FBTAA s 136(1), ITAA 1997 s 995-1)",
@@ -74,6 +72,8 @@ pub(crate) static FBT_EV_EXEMPTION_CHECK: Worksheet = Worksheet {
         new_commitment_from_1_april_2025: "boolean, for a plug_in_hybrid_electric vehicle only and then required: true when, on or after 1 April 2025 and before or at the benefit, any of them committed again to the car's application or availability for a period that includes the benefit, as an exercised extension, a break in a novation, a change to the lease payments or residual value, or a change of employer does (item 5(2)(c); the ATO's 'FBT on plug-in hybrid electric vehicles')",
         exempt_benefit_before_1_april_2025: "boolean, for a plug_in_hybrid_electric vehicle only and then required: true when a car benefit relating to the car was provided before 1 April 2025 and was exempt under s 8A as it then read (item 5(2)(d) and (e))",
     }],
+    // The Library's Cleancut example (Tax Examples, FBT, 3-045): an
+    // electric car bought for $72,000 plus GST on 1 July 2025.
     examples: fields! {
         vehicle: Text("battery_electric"),
         car: Flag(true),
@@ -91,12 +91,12 @@ pub(crate) static FBT: Worksheet = Worksheet {
         "2026-11-04",
         "Calculating your FBT, steps 3 to 7 and the MantCo example; FBT return 2026 instructions, items 14A to 16; FBT rates and thresholds, the FBT rate and gross-up rates for years ending 31 March 2023 to 2027",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-fringe-benefits-tax-fbt",
         "3-000, 3-020",
         "2026-06-30",
         "2026-09-15",
-    ),
+    ],
     required: &[fields! {
         type_one_value: "AUD",
         type_two_value: "AUD",
@@ -114,12 +114,12 @@ pub(crate) static FBT_CAR_STATUTORY: Worksheet = Worksheet {
         "2026-10-29",
         "Fringe benefits tax - a guide for employers, 7.8 statutory formula method and examples 23 and 26; FBT return 2026 instructions, item 23A and example 6; Electric cars exemption, reportable fringe benefits",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-fringe-benefits-tax-fbt",
         "3-020",
         "2026-06-30",
         "2026-10-29",
-    ),
+    ],
     required: &[fields! {
         cost_price: "AUD, the part of the base value the one-third reduction applies to: for a car the provider or an associate owned at the earliest holding time, its cost price with dealer delivery and accessories fitted at acquisition, excluding registration, tax on registration, insurance and extended warranty; otherwise its leased car value then, the lessor's cost price only if the lease began then and the lessor bought the car at or about that time, else its arm's-length purchase price",
         later_accessories: "AUD, non-business accessories fitted after the earliest holding time and still fitted in the year",
@@ -147,12 +147,12 @@ pub(crate) static FBT_CAR_OPERATING_COST: Worksheet = Worksheet {
         "2026-11-06",
         "Fringe benefits tax - a guide for employers, 7.9 operating cost method and example 31; FBT return 2026 instructions, item 23B and example 7; FBT rates and thresholds, benchmark interest rate; Electric cars exemption, reportable fringe benefits; Income Tax Assessment (Effective Life of Depreciating Assets) Determination 2025 (LI 2025/20, F2025L01097) and TR 2022/1, Table B, effective lives of cars",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-fringe-benefits-tax-fbt",
         "3-020",
         "2026-06-30",
         "2026-10-29",
-    ),
+    ],
     required: &[fields! {
         running_costs: "AUD, GST-inclusive car expenses for the holding period under FBTAA s 10(3), including those the employee paid: repairs, maintenance and fuel, and registration and insurance attributable to the period; excluding insured repair expenses, an owned car's registration and insurance incurred before the provider owned it, and expenses the lessor bears under the lease",
         lease_charges: "AUD, for the holding period; 0 for an owned car",
@@ -186,12 +186,12 @@ pub(crate) static FBT_LOAN: Worksheet = Worksheet {
         "2026-11-15",
         "FBTAA ss 16 to 19 and s 136(1), notional amount of interest and statutory interest rate, compilation 97 (1 July 2026); Fringe benefits tax - a guide for employers, 8.5 and 8.8 and their examples; FBT return 2026 instructions, item 23C and example 8; FBT rates and thresholds, statutory or benchmark interest rate; Loan and debt waiver fringe benefits",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-fringe-benefits-tax-fbt",
         "3-100",
         "2026-06-30",
         "2026-11-15",
-    ),
+    ],
     required: &[fields! {
         daily_balance_total: "AUD, the loan's balance at the end of each day in the FBT year on which the employee owed it, added together (a balance of $20,000 for 182 days is 3640000.00)",
         interest_accrued: "AUD, the interest that accrued on the loan in respect of the FBT year (FBTAA s 18(1)); 0.00 for an interest-free loan",
@@ -215,12 +215,12 @@ pub(crate) static FBT_MEAL_ENTERTAINMENT: Worksheet = Worksheet {
         "2026-11-16",
         "FBTAA ss 37AB, 37BA, 37CB and 37CD, compilation 97 (1 July 2026); Fringe benefits tax - a guide for employers, 14.8 methods of valuing meal entertainment; FBT return 2026 instructions, item 23P and example 18",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-fringe-benefits-tax-fbt",
         "3-220",
         "2026-06-30",
         "2026-11-15",
-    ),
+    ],
     required: &[fields! {
         method: "50_50_split or 12_week_register",
         meal_entertainment_expenditure: "AUD, the employer's total expenses for providing meal entertainment in the FBT year to all persons, excluding amounts employees paid (FBTAA ss 37AB and 37CB(3))",
@@ -243,12 +243,12 @@ pub(crate) static FBT_MEAL_ENTERTAINMENT_REGISTER: Worksheet = Worksheet {
         "2026-11-19",
         "FBTAA ss 37CA to 37CF, on the ATO's legal database; Fringe benefits tax - a guide for employers, 14.8 (chapter 14 last updated January 2020), 'Valid register' and 'Details to be included in register'",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Fringe benefits tax - a guide for employers, chapter 14",
         "14.8, Valid register and Details to be included in register",
         "2020-01-01",
         "2026-11-19",
-    ),
+    ],
     required: &[fields! {
         register_start: "YYYY-MM-DD, the first day of the continuous period the 12 week register was kept for (FBTAA s 37CC(1))",
         register_end: "YYYY-MM-DD, its last day; at least 83 days after register_start",
@@ -272,12 +272,12 @@ pub(crate) static FBT_CAR_PARKING: Worksheet = Worksheet {
         "2026-11-16",
         "FBTAA ss 39A, 39C, 39D, 39DA, 39E, 39FA to 39FE and 39GB to 39GF, compilation 97 (1 July 2026); Fringe benefits tax - a guide for employers, chapter 16, 16.2.5, 16.2.8, examples 12, 13, 15, 17 and 18 and the 12 week register steps; FBT return 2026 instructions, item 23N and example 17; FBT rates and thresholds, car parking threshold; Car parking and FBT",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-fringe-benefits-tax-fbt",
         "3-055",
         "2026-06-30",
         "2026-11-15",
-    ),
+    ],
     required: &[fields! {
         method: "commercial_parking_station, market_value, average_cost, spaces or 12_week_register",
         first_business_day_fee: "AUD, every method but spaces, which takes it for each group of spaces: the highest of the lowest all-day fees the commercial parking stations within 1 km each charged on the first business day of the FBT year: car parking benefits arise only when one station's lowest fee is more than the car parking threshold (FBTAA s 39A(1)(a)(iii); the employer's guide, example 12), and benefits are valued at their own fee, which can be lower",

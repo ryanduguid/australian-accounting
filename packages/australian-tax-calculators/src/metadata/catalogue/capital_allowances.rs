@@ -4,7 +4,7 @@
 
 use super::super::Example::{Flag, Json, Text, Whole};
 use super::Periods::Fixed;
-use super::{Worksheet, YEARS_2020_TO_2027, YEARS_2024_TO_2027, evidence};
+use super::{Worksheet, YEARS_2020_TO_2027, YEARS_2024_TO_2027};
 
 pub(crate) static BUSINESS_CAPITAL_EXPENDITURE: Worksheet = Worksheet {
     kind: "business_capital_expenditure",
@@ -19,12 +19,12 @@ pub(crate) static BUSINESS_CAPITAL_EXPENDITURE: Worksheet = Worksheet {
         "2026-11-16",
         "ITAA 1997 s 40-880, compilation 268 (1 October 2026), last amended by Act No 92 of 2020 (Schedule 3 items 25 to 27, applied by item 40(7) from 1 July 2020); TR 2011/6, the Commissioner's view, paras 10, 128 to 134, 160 to 212, 318A to 321 and examples 14, 16 to 18, 21 to 25, 40A and 41; Deductions for depreciating assets and capital expenses (last updated 28 August 2026), other capital expenses",
     ),
-    evidence: evidence(
+    evidence: [
         "TR 2011/6",
         "examples 14, 16 to 18, 21 to 25, 40A and 41",
         "2011-11-30",
         "2026-11-16",
-    ),
+    ],
     required: &[fields! {
         items: "list of objects, one for each item of capital expenditure, each stating: amount (AUD); incurred_in (the income year incurred, from 2020-21 to the year asked about); capital (boolean, true: the operator establishes that the outlay is capital; false is refused); business (current, former, proposed or wind_up: s 40-880(2)(a) to (d)); taxable_purpose (decimal fraction from 0 to 1, the extent s 40-880(3) or (4)(a) allows, as the business is, was or is proposed to be carried on for a taxable purpose); exclusions (list of the paragraphs that exclude it, from \"5(a)\" to \"5(j)\", \"8\", \"9(a)\" and \"9(b)\", [] for none; 5(a) and 5(f) are refused). A former or proposed business also states carried_on_by (you or another_entity); another entity's, and wind_up, assessable_income_connection (boolean, s 40-880(4)(b)); a proposed business within_reasonable_time (boolean, s 40-880(7)) and start_up_expense (advice_or_services, government_fees or neither: s 40-880(2A)(b)), with entity_test for the income year incurred unless neither (small_business_entity, covered_by_2b, not_in_business_and_unconnected or none: s 40-880(2A)(c) and (2B)); and 5(d) or 5(f) goodwill_right (boolean, s 40-880(6))",
     }],
@@ -45,12 +45,12 @@ pub(crate) static BALANCING_ADJUSTMENT: Worksheet = Worksheet {
         "2026-11-18",
         "ITAA 1997 ss 40-25, 40-85, 40-230, 40-285, 40-290, 40-291A, 40-295, 40-300, 40-305, 40-325, 40-370, 104-235, 104-240, 118-5 and 118-10 (its example) and Subdivision 27-B, compilation 268 (1 October 2026), with the endnotes' amendment history; Treasury Laws Amendment (Tax Reform No. 1) Act 2026 (No 49 of 2026), Schedule 4 item 17 (s 40-291A from 2026-27); Guide to depreciating assets 2026, 'What happens if you no longer hold or use a depreciating asset?', its Bridget, Andrew and Louise examples and the car limit formula",
     ),
-    evidence: evidence(
+    evidence: [
         "Guide to depreciating assets 2026; ITAA 1997 s 118-10(1)",
         "Bridget, Andrew and Louise examples; the Gayle example",
         "2026-06-01",
         "2026-11-18",
-    ),
+    ],
     required: &[fields! {
         cost: "AUD, the first and second elements of cost after Subdivision 27-B and, for a car, the car limit (s 40-230)",
         termination_value: "AUD, under ss 40-300 to 40-320 after Subdivision 27-B, before s 40-325",
@@ -79,12 +79,12 @@ pub(crate) static DEPRECIATION: Worksheet = Worksheet {
         "2026-11-23",
         "Decline in value: diminishing value and prime cost methods, with the later-year diminishing value example; taxable use; ITAA 1997 ss 40-70(1), 40-72 and 40-75(1) and (7), base value and the limit on decline in a later year; Guides to depreciating assets 2021 to 2026, the methods and days held in a leap year, with Laura's photocopier in the 2021 and 2024 guides and Paul's refrigerator in the 2023 guide; IT(TP)A 1997 Subdivisions 40-BA and 40-BB, flagged",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-depreciation",
         "6-000, 6-020",
         "2025-06-30",
         "2026-09-15",
-    ),
+    ],
     required: &[fields! {
         cost: "AUD",
         effective_life: "years, decimal string from 0.01 to 1000",
@@ -112,12 +112,12 @@ pub(crate) static DEPRECIATION_LOW_VALUE_POOL: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1997 ss 40-425, 40-430, 40-435, 40-440 and 40-445 (ATO legal database); ATO Low-value pool (last updated 26 June 2025), examples 1 to 3 and the closing balance example; Guide to depreciating assets 2026, Working out the decline in value of depreciating assets in a low-value pool and its examples",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Low-value pool page and Guide to depreciating assets 2026",
         "John's printer: $111 and $1,875, a $1,986 decline and a $3,608 closing balance; then $1,353, a $300 disposal and $1,955",
         "2025-06-26",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         previous_closing_pool_balance: "AUD: the pool's closing pool balance for the previous income year (ITAA 1997 s 40-440(1) step 3(a)); 0.00 in the year the pool starts",
         low_cost_assets: "AUD: the taxable use percentage of the cost of the low-cost assets (cost under $1,000, s 40-425(2)) allocated to the pool for the year",
@@ -144,12 +144,12 @@ pub(crate) static DEPRECIATION_SMALL_BUSINESS_POOL: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1997 ss 328-185, 328-190, 328-195, 328-200, 328-210 and 328-215 (ATO legal database); IT(TP)A 1997 ss 328-180(6) and 328-181(5); Treasury Laws Amendment (Tax Reform No. 2) Act 2026 (No. 71 of 2026) Sch 2 items 7 and 15; ATO Small business pool calculations (last updated 16 June 2025), examples 2 and 3; Instant asset write-off for eligible businesses (last updated 28 August 2026), table 1; LCR 2021/3, example 13",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Small business pool calculations, s 328-210(3) and LCR 2021/3",
         "Loretta's 2018-19 pool ($30,000 and $4,200, closing $85,800), Cassidy's Gardens ($15,700 written off) and example 13 ($200,000 written off in 2020-21)",
         "2025-06-16",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         opening_pool_balance: "AUD: the general small business pool's opening pool balance (ITAA 1997 s 328-195), including any s 328-225 adjustment",
         additions: "AUD: the taxable purpose proportions of the adjustable values of assets first used, or installed ready for use, for a taxable purpose in the year and allocated to the pool (s 328-185(4)), not those written off under s 328-180 or temporary full expensing",
@@ -174,12 +174,12 @@ pub(crate) static INSTANT_ASSET_WRITE_OFF: Worksheet = Worksheet {
         "2026-11-23",
         "ITAA 1997 ss 40-25, 40-82 and 328-180 (ATO legal database); IT(TP)A 1997 ss 40-145, 40-150, 40-160, 40-165, 40-190, 328-180 and 328-181; Treasury Laws Amendment (Tax Reform No. 2) Act 2026 (No. 71 of 2026) Sch 2 items 3 and 15; ATO Instant asset write-off for eligible businesses (last updated 28 August 2026), tables 1 and 2 and the examples; ATO TFE for small business entities using simplified depreciation, example 1",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Instant asset write-off for eligible businesses; TFE for small business entities using simplified depreciation",
         "Fiona's $6,800 computer at 80% ($5,440) and $700 printer, Jack's $4,500 welder and $220,000 excavator, Daryl's $40,000 ute ($16,000 to the pool) and X Co's $35,000 van",
         "2026-08-28",
         "2026-11-23",
-    ),
+    ],
     required: &[fields! {
         entity: "small_business_simplified (a small business entity that chose the simplified depreciation rules, Subdivision 328-D, for the year it started to hold the asset and the year of first use), medium_business (not a small business entity, with aggregated turnover under $500 million under Subdivision 328-C's tests, for both years; ITAA 1997 s 40-82(4A)) or other",
         acquired: "YYYY-MM-DD: when you first acquired, or started to hold, the asset",
@@ -188,8 +188,6 @@ pub(crate) static INSTANT_ASSET_WRITE_OFF: Worksheet = Worksheet {
         taxable_use: "fraction, decimal string from 0 to 1: the taxable purpose proportion",
     }],
     optional: &[],
-    // Rental properties guide 2026, example 29; the day in August 1991 and
-    // the undeducted construction expenditure are fabricated.
     // The ATO's Fiona: a $6,800 computer used 80% for business.
     examples: fields! {
         year: Text("2025-26"),
@@ -207,12 +205,12 @@ pub(crate) static CAPITAL_WORKS: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1997 ss 43-140, 43-145, 43-210 and 43-215 (ATO legal database); ATO Rental properties guide 2026, Capital works deductions, tables 1 and 2 and example 29; Guide to depreciating assets 2026, days held in a leap year",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Rental properties guide 2026",
         "Example 29: Greg and Suzie's $115,800 at 2.5% for 346 days, $2,744",
         "2026-06-30",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         construction_expenditure: "AUD: your construction expenditure attributable to the part of your area this deduction is for (ITAA 1997 s 43-210 'portion of your CE')",
         construction_start: "YYYY-MM-DD: when the capital works began, from 16 September 1987",
@@ -222,6 +220,8 @@ pub(crate) static CAPITAL_WORKS: Worksheet = Worksheet {
         undeducted_construction_expenditure: "AUD: the undeducted construction expenditure for your area (s 43-235), at most construction_expenditure; the deduction cannot exceed it",
     }],
     optional: &[],
+    // Rental properties guide 2026, example 29; the day in August 1991 and
+    // the undeducted construction expenditure are fabricated.
     examples: fields! {
         year: Text("2025-26"),
         construction_expenditure: Text("115800.00"),

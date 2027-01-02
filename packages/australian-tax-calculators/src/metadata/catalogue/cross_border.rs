@@ -4,7 +4,7 @@
 
 use super::super::Example::{Flag, Json, Text, Whole};
 use super::Periods::Fixed;
-use super::{NO_EVIDENCE, Worksheet, YEARS_2020_TO_2027, evidence};
+use super::{NO_EVIDENCE, Worksheet, YEARS_2020_TO_2027};
 
 pub(crate) static TOFA_ACCRUALS: Worksheet = Worksheet {
     kind: "tofa_accruals",
@@ -181,12 +181,12 @@ pub(crate) static FOREIGN_INCOME_TAX_OFFSET: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1997 Division 770 (ss 770-5 to 770-80) and s 63-10(1) item 22, compilation 268 (1 October 2026), against compilation 210 (1 July 2020); Income Tax Rates Act 1986 ss 3(1), 16, 18 and 20, compilation 66 (1 July 2026), against compilation 55 (1 July 2020); the ATO's Guide to foreign income tax offset rules 2024, 2025 and 2026 and its part-year tax-free threshold pages",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Guide to foreign income tax offset rules 2026, 2025 and 2024 and the part-year tax-free threshold pages",
         "Anna's offset limit ($2,198.80 for 2025-26, $2,321.00 for 2024-25, $2,769.60 for 2023-24), Karen's ($6,400 and $6,900) and the thresholds of John ($14,648) and Britney ($15,832)",
         "2026-06-03",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         foreign_tax_paid: "AUD: the foreign income tax you paid, or are treated as paying, on amounts included in your assessable income for the year that counts towards the offset (ITAA 1997 s 770-10(1), after s 770-10(3) to (6), s 770-130 and s 770-140), translated into AUD",
         nane_foreign_tax: "AUD: foreign income tax paid on s 23AI or 23AK non-assessable non-exempt income that counts towards the offset (s 770-10(2)); nil for none",
@@ -227,12 +227,12 @@ pub(crate) static FOREIGN_INCOME_CONVERSION: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1997 ss 960-49 to 960-55, compilation 268 (1 October 2026), against compilation 210 (1 July 2020); Income Tax Assessment (1997 Act) Regulations 2021 s 960-50.01, Schedule 2 and s 1000-1.02, compilation 16 (27 June 2026); Income Tax Assessment Regulations 1997 reg 960-50.01 and Schedule 2, compilation 85 (in force 1 July 2020); the ATO's Translation (conversion) rules, General information on average rates and Foreign exchange rates pages",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Translation of foreign currency rental expenses and rental income",
         "NZD1,000 and NZD1,500 at 1.10, NZD600 at 1.20 and an NZD2,000 asset held and paid for on the day of 1.05: AUD909, AUD1,364, AUD500 and AUD1,905 in whole dollars",
         "2016-03-01",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         items: "list of 1 to 200 objects: kind (ordinary_income, statutory_income, deduction, depreciating_asset_cost, cgt_event or foreign_tax_paid); currency (a 3-letter code other than AUD); amount (a decimal string in that currency, at most 4dp); the kind's YYYY-MM-DD dates (derived, and received if received; included, and received if received; deductible, and paid if paid; held, and satisfied if the obligation was satisfied; event; paid); rate (the foreign currency equal to 1 AUD, as the ATO publishes rates, above zero, at most 6dp); rate_source (text of 1 to 200 characters: where the rate comes from); basis: specific with rate_date, the day the kind's rule translates on, or average with average_from and average_to, a period of at most 12 months containing that day",
     }],
@@ -257,12 +257,12 @@ pub(crate) static FOREIGN_PENSION_UPP: Worksheet = Worksheet {
         "2026-11-24",
         "ITAA 1936 s 27H on the ATO's legal database, against the compilation of 11 May 2007 (C2007C00325), which reads the same; Income Tax Assessment (1936 Act) Regulations 2025 s 7 (Life Tables); ATO individual supplementary tax return instructions 2026, D11 (last updated 30 May 2026); ATO 'Undeducted purchase price of a foreign pension or annuity' and NAT 16543",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO individual supplementary tax return instructions 2026, D11",
         "British pensions (category A or B widow's 8%, C or D nil) and Dutch pensions (25% when the amount cannot be determined)",
         "2026-05-30",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         method: "formula (s 27H(2)), uk_state_pension or dutch_svb_fallback (the ATO's 2026 D11 shortcuts, 2025-26 only; dutch_svb_fallback only when the deductible amount cannot be determined)",
         annuity_derived: "AUD: your foreign pension or annuity derived in the income year, gross, in Australian dollars",

@@ -4,7 +4,7 @@
 
 use super::super::Example::{Flag, Json, Text, Whole};
 use super::Periods::Fixed;
-use super::{Worksheet, YEARS_2017_TO_2027, YEARS_2020_TO_2027, YEARS_2024_TO_2027, evidence};
+use super::{Worksheet, YEARS_2017_TO_2027, YEARS_2020_TO_2027, YEARS_2024_TO_2027};
 
 pub(crate) static BORROWING_EXPENSES: Worksheet = Worksheet {
     kind: "borrowing_expenses",
@@ -19,12 +19,12 @@ pub(crate) static BORROWING_EXPENSES: Worksheet = Worksheet {
         "2026-11-19",
         "ITAA 1997 s 25-25 with its history notes, s 26-50 and s 26-155 on the ATO's legal database; Acts Interpretation Act 1901 ss 2G and 36, compilation 39 (28 March 2026); Borrowing expenses (last updated 22 May 2026): the Peter and the Fiona and Max examples",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-deductions",
         "4-160",
         "2026-06-30",
         "2026-11-19",
-    ),
+    ],
     required: &[fields! {
         borrowing_expenses: "AUD, this loan's expenditure for borrowing the money, such as establishment, valuation and mortgage document fees and stamp duty on the mortgage, but not interest; incurred in the income year the loan began",
         other_borrowing_expenses_in_year: "AUD, the income-producing share of the taxpayer's other borrowing expenses incurred in that income year, for the s 25-25(6) $100 test",
@@ -35,6 +35,9 @@ pub(crate) static BORROWING_EXPENSES: Worksheet = Worksheet {
         section_26_50_applies: "boolean, false only when the property is not a leisure facility, or s 26-50(3) applies to it at all times in the income year (such as a holiday home held mainly to produce rent)",
     }],
     optional: &[],
+    // Peter's loan (ATO, Borrowing expenses) from 3 July 2024, refinanced
+    // on 2 March 2026 by a second loan whose money is half used to produce
+    // income from 2026-27.
     examples: fields! {
         borrowing_expenses: Text("1600.00"),
         other_borrowing_expenses_in_year: Text("0.00"),
@@ -57,12 +60,12 @@ pub(crate) static RENTAL_PROPERTY: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1997 ss 6-5, 8-1, 26-31, 26-102, 40-27, 43-10, 43-15, 43-20, 43-25, 43-80, 43-140, 43-145, 43-210, 43-215, 43-220, 43-230, 43-235 and 43-240 on the ATO's legal database, with the amendment history of compilation 264 (21 May 2026); Treasury Laws Amendment (Housing Tax Integrity) Act 2017 (No. 126, 2017) Schedule 1 and Schedule 2 item 13; TR 2000/2 paragraphs 13 to 26; TR 93/32 paragraphs 6 and 11 to 13; ATO Rental properties guide 2026 (NAT 1729-06.2026, current at 1 June 2026): the time-based method, Tables 1 and 2 and Examples 1, 2, 12, 20 to 23, 29, 33, 34 and 40; s 25-25 through borrowing-expenses-schedule (checked 19 November 2026) and the resident scale through resident-tax",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Rental properties guide 2026 (NAT 1729-06.2026)",
         "Examples 1, 2, 12, 20 to 23, 29, 33, 34 and 40 and Tables 1 and 2",
         "2026-05-30",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         ownership_share: "decimal fraction above 0 and at most 1 with at most 10 decimal places as written (trailing zeros count): your legal interest in the property (TR 93/32); income, expenses, decline in value and construction expenditure are the whole property's and are multiplied by it",
         acquired: "YYYY-MM-DD: when you acquired the property, on or before the last day of the year",
@@ -80,9 +83,6 @@ pub(crate) static RENTAL_PROPERTY: Worksheet = Worksheet {
     optional: &[fields! {
         other_taxable_income: "AUD, whole dollars, 2024-25 to 2026-27 only: the taxable income apart from this property, for the tax at the resident scale without and with the net rent",
     }],
-    // Peter's loan (ATO, Borrowing expenses) from 3 July 2024, refinanced
-    // on 2 March 2026 by a second loan whose money is half used to produce
-    // income from 2026-27.
     // The ATO's Rental properties guide 2026, Example 34: a holiday home
     // let mainly for rent, held all year and available 330 days, owned in
     // equal shares; the $37,000 of costs is entered on one line.
@@ -113,12 +113,12 @@ pub(crate) static NON_RESIDENT_WITHHOLDING: Worksheet = Worksheet {
         "2026-11-24",
         "TAA 1953 Sch 1 Subdivs 12-F (ss 12-210 to 12-300), 12-FB (ss 12-315 to 12-319), 12-H (ss 12-383 to 12-450) and ss 12-1, 15-10 and 15-15, compilation 227 (C2026C00468, 1 October 2026); ITAA 1936 Div 11A ss 128B to 128D, compilation 193 (C2026C00454, 1 October 2026); Income Tax (Dividends, Interest and Royalties Withholding Tax) Act 1974 s 7 (C2007C00596, 24 September 2007); Income Tax (Managed Investment Trust Withholding Tax) Act 2008 s 4, compilation 3 (C2019C00219, 1 July 2019); Taxation Administration Regulations 2017 ss 26, 31 to 34, 39 to 45 and 48 to 51, compilation 18 (F2026C01210, 14 November 2026); Income Tax Rates Act 1986 s 23(2) and Sch 7 Pt II cl 1, compilation 66 (C2026C00300, 1 July 2026); Act No. 138 of 2024 Sch 1 (active build to rent exclusion in s 12-450(5) from 1 January 2025)",
     ),
-    evidence: evidence(
+    evidence: [
         "TAA 1953 Sch 1, ITAA 1936 s 128B, IT(DIRWHT)A 1974, IT(MITWHT)A 2008, TAR 2017 and ITRA 1986",
         "statutory rate schedules across Subdivisions 12-F, 12-H and 12-FB, TAR 2017 s 26 whole-dollar truncation and s 12-300(b) ceiling cases",
         "2026-11-14",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         payment_type: "dividend, interest, royalty (Subdivision 12-F), mit_fund_payment (Subdivision 12-H), gaming_junket, entertainment_or_sports or construction (Subdivision 12-FB / s 12-315); capital_gains is refused (use foreign-resident-withholding)",
         payment: "AUD: the gross monetary payment dealt with under the Subdivision (excluding non-cash benefits under Division 14 and LAFHA or expense payment benefits disregarded under TAA Sch 1 s 12-1(2) and (3))",
@@ -154,8 +154,6 @@ pub(crate) static NON_RESIDENT_WITHHOLDING: Worksheet = Worksheet {
 };
 pub(crate) static RESIDENTIAL_VACANCY_FEE: Worksheet = Worksheet {
     kind: "residential_vacancy_fee",
-    // TAA Sch 1 s 14-200 from 1 July 2017 (Act No. 57 of 2017) to 30 June
-    // 2027; 15% and no threshold from 1 January 2025 (Act No. 135 of 2024).
     // FATA 1975 Part 6A (ss 115A to 115T) and Fees Imposition Regulations
     // 2020 Part 3 (commenced 1 January 2021, s 62): vacancy years starting
     // in 2020-21 to 2026-27 (each ending on or after 30 June 2021), with
@@ -166,12 +164,12 @@ pub(crate) static RESIDENTIAL_VACANCY_FEE: Worksheet = Worksheet {
         "2026-11-24",
         "FATA 1975 Part 6A (ss 115A to 115T), compilation 35 (C2025C00672, 5 December 2025); FATR 2015 Div 4A (ss 43C and 43D), compilation 20 (F2025C01038, 1 November 2025); Fees Imposition Act 2015 ss 5 to 9, compilations 4 to 6 (C2021C00021, C2022C00334, C2024C00141); Fees Imposition Amendment Act 2024 (No. 17, 2024, C2024A00017); Fees Imposition Regulations 2020 Part 2 Div 2, Part 3 (ss 42 to 46), ss 53, 57, 59 to 61A and 67, compilations 1, 2 and 4 (F2021C00683, F2022C00757, F2024C01252); ATO Vacancy fee return for foreign owners and Residential fees for a foreign person pages; Treasury Guidance Note 6 (v5, 1 July 2026), Guidance Note 10 (v12, 18 September 2026) and Schedule of Fees (v8, June 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Vacancy fee return for foreign owners and Residential fees for a foreign person pages; Treasury Guidance Notes 6 (v5) and 10 (v12)",
         "Myeong ($13,200 pre-9 April 2024, $26,400 from 1 August 2024), Edmond (vacancy year and 30-day due date), Rishi ($62,600 for 2026-27 exemption certificate), Sara (25% tenant in common), GN10 Example 34 ($88,500 to $177,000 established dwelling) and GN6 Examples 23 to 27 (short-stay exclusion and late-return deemed liability)",
         "2026-09-18",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         vacancy_year_start: "YYYY-MM-DD inside the stated financial year: the first day of this 12-month vacancy year (occupation day or its anniversary, FATA 1975 s 115C(2) and (3))",
         held_full_vacancy_year: "boolean: whether the owner continuously held the residential land interest as a foreign person for the entire 12-month vacancy year (false if sold, transferred, deceased or ceased to be a foreign person during the year)",
@@ -190,9 +188,6 @@ pub(crate) static RESIDENTIAL_VACANCY_FEE: Worksheet = Worksheet {
         application_date: "YYYY-MM-DD from 2021-01-01 to 2027-06-30: date the notice or application was given (or date of acquisition for developer_exemption_certificate); required when deriving from consideration or for a post-9 April 2024 full waiver",
         ownership_share: "decimal string strictly between 0 and 1: this tenant in common's share of the interest (Fees Regulations s 57(2)); required for tenants_in_common when deriving from the schedule or under a full waiver, omitted otherwise",
     }],
-    // The ATO's multiple vendor example: Zac (foreign resident, no
-    // document) and Jen (clearance certificate) sell a $1 million property
-    // in equal shares under a contract of 1 February 2025.
     // The ATO's Myeong example (Vacancy fee return for foreign owners):
     // $850,000 new townhouse settled 1 August 2022, $13,200 application fee,
     // vacancy year 1 August 2024 to 31 July 2025 -> doubled fee $26,400.
@@ -212,17 +207,19 @@ pub(crate) static RESIDENTIAL_VACANCY_FEE: Worksheet = Worksheet {
 };
 pub(crate) static FOREIGN_RESIDENT_WITHHOLDING: Worksheet = Worksheet {
     kind: "foreign_resident_withholding",
+    // TAA Sch 1 s 14-200 from 1 July 2017 (Act No. 57 of 2017) to 30 June
+    // 2027; 15% and no threshold from 1 January 2025 (Act No. 135 of 2024).
     periods: Fixed(YEARS_2017_TO_2027),
     review: (
         "2026-11-22",
         "TAA 1953 Sch 1 ss 14-200, 14-210, 14-215, 14-220 and 14-235, compilation 227 (1 October 2026), against compilations 148 (1 July 2017) and 215 (11 December 2024) and the compilation of 1 January 2025; Acts No. 57 of 2017 and No. 135 of 2024 Sch 1; ITAA 1997 ss 108-7 and 109-5; F2016L01123 and LI 2026/38 (F2026L01231); the ATO's foreign resident capital gains withholding pages (last updated 22 June to 9 October 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO foreign resident capital gains withholding pages",
         "the rate examples (Jane and Toni), the clearance certificate examples (Willow and Stanley, Maisie and Max) and the multiple vendor examples (Zac and Jen, Kim)",
         "2026-10-09",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         payment: "capital_gains: foreign resident capital gains withholding (TAA Sch 1 s 14-200); any other payment is refused",
         acquisition_date: "YYYY-MM-DD in the year given: when the contract was entered into or, if none, when the vendor stopped being the owner (ITAA 1997 s 109-5(2) item A1); it sets the rate",
@@ -236,6 +233,9 @@ pub(crate) static FOREIGN_RESIDENT_WITHHOLDING: Worksheet = Worksheet {
         class_variation_to_nil: "boolean: a class variation under s 14-235(5) varies the amount to nil, such as LI 2026/38 ss 7 to 10 (death, exempt entity, relationship breakdown, mortgagee sale with no residue)",
     }],
     optional: &[],
+    // The ATO's multiple vendor example: Zac (foreign resident, no
+    // document) and Jen (clearance certificate) sell a $1 million property
+    // in equal shares under a contract of 1 February 2025.
     examples: fields! {
         year: Text("2024-25"),
         payment: Text("capital_gains"),
@@ -260,12 +260,12 @@ pub(crate) static BORROWING_EXPENSES_SCHEDULE: Worksheet = Worksheet {
         "2026-11-19",
         "ITAA 1997 s 25-25 with its history notes, s 26-50 and s 26-155 on the ATO's legal database; Acts Interpretation Act 1901 ss 2G and 36, compilation 39 (28 March 2026); Borrowing expenses (last updated 22 May 2026): the Peter and the Fiona and Max examples",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-deductions",
         "4-160",
         "2026-06-30",
         "2026-11-19",
-    ),
+    ],
     required: &[fields! {
         loans: "list of objects, one for each loan, each stating: borrowing_expenses (AUD, as for borrowing_expenses, incurred in the income year the loan began); loan_start (YYYY-MM-DD, the first day the money was borrowed, from 1 July 2017 to the end of the year asked about); loan_term_end and repaid_on (YYYY-MM-DD or null, as for borrowing_expenses); income_use (a decimal fraction from 0 to 1 for every income year of the loan, or an object giving one for each income year from the year the loan began to the year its period ends, such as {\"2025-26\": \"1\", \"2026-27\": \"0.5\"}); section_26_50_applies (boolean, as for borrowing_expenses; true is refused); and optionally refinances (the number, from 1, of an earlier loan in the list that this loan repaid on its loan_start, which must be that loan's repaid_on)",
     }],

@@ -4,12 +4,10 @@
 
 use super::super::Example::{Flag, Json, Text};
 use super::Periods::Fixed;
-use super::{Worksheet, evidence};
+use super::Worksheet;
 
 pub(crate) static FOREIGN_PURCHASER_SURCHARGE: Worksheet = Worksheet {
     kind: "foreign_purchaser_surcharge",
-    // s 5 sets fixed rates; the temporary budget repair levy of s 6 ended
-    // with 2016-17. The years are the other superannuation worksheets'.
     // Duty surcharges on transactions in 2026-27 and land tax surcharges
     // for the 2026 and 2027 (nsw, vic) or 2026-27 land tax year, read on
     // 24 November and 23 December 2026.
@@ -18,12 +16,12 @@ pub(crate) static FOREIGN_PURCHASER_SURCHARGE: Worksheet = Worksheet {
         "2026-11-24",
         "Duties Act 1997 (NSW) s 104U (AustLII, as at 29 June 2026); Duties Act 2000 (Vic) s 28A (authorised version 141); Duties Act 2001 (Qld) s 244 (current as at 22 October 2026); Duties Act 2008 (WA) s 205O (AustLII); Stamp Duties Act 1923 (SA) s 72 (version 15.9.2026); Duties Act 2001 (Tas) ss 30C and 30E; DI2026-155 (ACT); Land Tax Act 2005 (Vic) Sch 1 Tables 1.6 and 4.5 (version 086); Land Tax Act 2010 (Qld) Schs 2 and 3; Land Tax Rating Act 2000 (Tas) ss 6A and 7; Land Tax Act 2004 (ACT) s 17E with DI2026-152; and each revenue office's surcharge pages, with Revenue NSW's surcharge land tax page for the 5% rate (the Land Tax Act 1956 (NSW) could not be read); for the 2027 land tax year, that page and SRO Victoria's land tax current rates, read on 23 December 2026",
     ),
-    evidence: evidence(
+    evidence: [
         "Revenue office foreign purchaser pages: Revenue NSW 'What is surcharge purchaser duty' and 'What is surcharge land tax'; SRO Victoria 'Calculating foreign purchaser additional duty' and its absentee owner surcharge pages; the DTF foreign transfer duty fact sheet; RevenueSA's foreign ownership surcharge page; the ACT Revenue Office's foreign ownership surcharge page",
         "SRO Victoria's Emily ($16,000) and absentee corporation ($40,000); the DTF's Simon ($14,000); RevenueSA's $7,000 on a $100,000 interest; the ACT's 0.75% of the AUV",
         "2026-10-22",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         jurisdiction: "nsw, vic, qld, wa, sa, tas, act or nt",
         property_use: "residential (residential property as the jurisdiction's surcharge defines it), primary_production (Tasmania's primary production property) or other",
@@ -56,12 +54,12 @@ pub(crate) static LAND_TAX: Worksheet = Worksheet {
         "2026-11-23",
         "Land Tax Act 2005 (Vic) Sch 1 Tables 1.6, 3.6, 4.5 and 5.5 (authorised version 086, 1 May 2026); Land Tax Act 2010 (Qld) s 32 and Schs 1 to 3 (current reprint); Land Tax Act 2002 (WA) s 5 Table 11 (02-d0-04) and Metropolitan Region Improvement Tax Act 1959 (WA) s 3 Table 3 (04-a0-08); Land Tax Act 1936 (SA) ss 6 and 8A and Sch 1 (version 4.12.2025); Land Tax Rating Act 2000 (Tas) ss 6, 6A and 7 and Sch 1; Land Tax Act 2004 (ACT) ss 9 and 17E (republication 34) with DI2026-152 ss 6 and 7; Revenue NSW's thresholds and rates, trusts and surcharge land tax pages (the NSW Acts were not readable; read again, with 'Preparing for land tax in 2027' and SRO Victoria's current rates, for the 2027 land tax year on 23 December 2026); and each revenue office's rates page",
     ),
-    evidence: evidence(
+    evidence: [
         "Revenue office land tax pages: Revenue NSW thresholds and rates, trusts and surcharge land tax; SRO Victoria current rates; QRO rates for individuals, companies and trusts, absentees and foreign companies; RevenueSA rates and thresholds; SRO Tasmania foreign investor land tax surcharge guideline",
         "Revenue NSW's 3-year average, special trust and surcharge examples 1 to 3; SRO Victoria's $5,550 and $44,650; QRO's 6 examples; RevenueSA's $2,670 and $3,550; SRO Tasmania FILTS example 1",
         "2026-09-29",
         "2026-11-23",
-    ),
+    ],
     required: &[fields! {
         jurisdiction: "nsw, vic, qld, wa, sa, tas or act",
         taxable_value: "AUD, whole dollars: the total taxable value of the owner's land in the jurisdiction after exemptions (nsw the 3-year average land value, vic and sa the site value, act one parcel's average unimproved value, elsewhere the land value)",
@@ -82,8 +80,6 @@ pub(crate) static LAND_TAX: Worksheet = Worksheet {
 };
 pub(crate) static MOTOR_VEHICLE_DUTY: Worksheet = Worksheet {
     kind: "motor_vehicle_duty",
-    // The 2026-27 rates and thresholds each revenue office published, read
-    // on 19 November 2026.
     // Duty dates in 2026-27, under the scales in force or made on 24
     // November 2026 (the ACT's changing on 1 February 2027).
     periods: Fixed(&["2026-27"]),
@@ -91,12 +87,12 @@ pub(crate) static MOTOR_VEHICLE_DUTY: Worksheet = Worksheet {
         "2026-11-24",
         "Duties Act 2000 (Vic) ss 3(1), 218 and 219 (authorised version 141, 24 June 2026); Duties Act 2001 (Qld) ss 377 to 383 and Sch 4C (current as at 22 October 2026); Duties Act 2008 (WA) ss 228 to 236 (03-z0-00); Stamp Duties Act 1923 (SA) ss 42A and 42B and Sch 2 cl 2(1) (version 15.9.2026); Duties Act 2001 (Tas) s 197 (in force 24 November 2026); Duties Act 1999 (ACT) ss 203 to 208 (republication 79) with DI2025-152 and DI2026-154; Stamp Duty Act 1978 (NT) ss 57, 59 and 92A and Sch 1 (as in force at 1 July 2025); Revenue NSW's and Service NSW's motor vehicle duty pages (the NSW Act was not readable); and each revenue office's rates page",
     ),
-    evidence: evidence(
+    evidence: [
         "Revenue office motor vehicle duty pages: Revenue NSW and Service NSW; SRO Victoria current rates and drive-away deals 2026-27; TMR vehicle registration duty rates and help; RevenueWA vehicle licence duty; RevenueSA stamp duty on vehicles; SRO Tasmania rates of duty; ACT Revenue Office motor vehicle duty and circular DAA005.9; TRO stamp duty",
         "TMR's 8 light vehicle examples ($35,600 and $135,600 for each engine row)",
         "2026-11-13",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         jurisdiction: "nsw, vic, qld, wa, sa, tas, act or nt",
         vehicle_class: "passenger: the jurisdiction's passenger vehicle (in sa one that is not a commercial motor vehicle or trailer; in qld and wa one of 4.5t GVM or less); any other class is refused",
@@ -129,12 +125,12 @@ pub(crate) static INSURANCE_DUTY: Worksheet = Worksheet {
         "2026-11-24",
         "Duties Act 2000 (Vic) ss 3(1) and 179 (authorised version 141); Duties Act 2001 (Qld) s 362 (current as at 22 October 2026); Duties Act 2008 (WA) s 215 (03-z0-00); Stamp Duties Act 1923 (SA) s 34 (version 15.9.2026); Duties Act 2001 (Tas) s 166 (in force 24 November 2026); Duties Act 1999 (ACT) republication 79 endnotes (ch 8 omitted by A2017-11 from 1 July 2017); Stamp Duty Act 1978 (NT) Sch 1 cl 6(3) (as in force at 1 July 2025); Revenue NSW's 'Types of insurance' (the NSW Act was not readable); and each revenue office's insurance duty page",
     ),
-    evidence: evidence(
+    evidence: [
         "Revenue office insurance duty pages: Revenue NSW types of insurance; SRO Victoria insurance policies current rates; QRO insurance duty rates; RevenueWA self-assess and pay insurance duty; RevenueSA stamp duty on insurance; SRO Tasmania rates of duty; TRO stamp duty",
         "No revenue office publishes a worked general insurance example with figures; each rate is applied to hand-worked premiums",
         "2026-11-24",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         jurisdiction: "nsw, vic, qld, wa, sa, tas, act or nt",
         class: "nsw type_a, type_b or type_c; vic general or business (s 3(1) 'business insurance'); qld class_1, class_2 (including a life insurance rider) or ctp; general elsewhere (in sa any insurance other than life insurance, personal accident included; in the act, nil since chapter 8's repeal on 1 July 2017)",
@@ -162,12 +158,12 @@ pub(crate) static TRANSFER_DUTY: Worksheet = Worksheet {
         "2026-11-24",
         "Duties Act 1997 (NSW) ss 32, 32A, 33AC to 33AF, 74, 78A and 273 (AustLII, as at 29 June 2026; legislation.nsw.gov.au served a challenge) with Revenue NSW's 2026-27 rates and First Home Buyers Assistance Scheme pages; Duties Act 2000 (Vic) ss 28 and 57JA (authorised version 141, 24 June 2026); Duties Act 2001 (Qld) ss 24, 91, 92 and 92A and Schs 3 and 4A (current as at 22 October 2026); Duties Act 2008 (WA) s 143 and Sch 2 (AustLII, with No. 18 of 2026); Stamp Duties Act 1923 (SA) s 71DD and Sch 2 (version 15.9.2026); Duties Act 2001 (Tas) ss 29, 57C and 57G; DI2026-155 and DI2026-157 (ACT, from 1 July 2026); Stamp Duty Act 1978 (NT) s 88A and Sch 1 cl 1(2) (reprint REPS013, as in force at 1 July 2025); and each revenue office's rates and first home pages",
     ),
-    evidence: evidence(
+    evidence: [
         "Revenue office transfer duty pages: Revenue NSW 'How to calculate transfer duty' and the NSW Government's First Home Buyers Assistance Scheme table; SRO Victoria non-principal place of residence rates; QRO transfer duty and home concession rates; RevenueSA rate of stamp duty",
         "Revenue NSW's $55,537, $203,237 and $14,437 and the 4 reduced rates from $9,796.75; SRO Victoria's $28,070 and $19,070; QRO's $31,275, $6,555 and $24,100; RevenueSA's $26,830 and $11,330",
         "2026-10-06",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         jurisdiction: "nsw, vic, qld, wa, sa, tas, act or nt",
         dutiable_value: "AUD, whole dollars, more than nil: the dutiable value as the revenue office decides it (generally the greater of the consideration and the property's unencumbered or market value)",
@@ -194,12 +190,12 @@ pub(crate) static VIC_PROPERTY_TAXES: Worksheet = Worksheet {
         "2026-11-24",
         "Land Tax Act 2005 (Vic) ss 19(1A), 34A to 34C, 35(3), 37A, 88EA and 88EB (authorised version 086, 1 May 2026), with s 35(3) as substituted for 2025 by the State Taxation Acts and Other Acts Amendment Act 2023 (Vic) s 27A and that Act's commencement (s 2(3) and (4)); Commercial and Industrial Property Tax Reform Act 2024 (Vic) ss 2, 3, 7, 17, 19 and 22 (authorised version 004), with Interpretation of Legislation Act 1984 (Vic) s 44(1) and (6)(a) (authorised version 134); Windfall Gains Tax Act 2021 (Vic) ss 2, 3, 6 to 19 and 36 to 41 (authorised version 010), with no regulations prescribing deductions in force; SRO Victoria's pages on vacant residential land tax (current rates, 13 November 2026), the commercial and industrial property tax (29 September 2026) and windfall gains tax; for the 2027 tax year, its current rates and 'Understanding vacant residential land tax' pages and 'Understanding windfall gains tax', read on 23 December 2026",
     ),
-    evidence: evidence(
+    evidence: [
         "SRO Victoria pages: vacant residential land tax current rates, understanding VRLT and its assessment; understanding the commercial and industrial property tax; understanding windfall gains tax",
         "SRO Victoria's windfall gains tax examples ($187,500 on a $400,000 uplift; $300,000 on $600,000) and its CIPT start years (2035 for a 1 July 2024 entry; 2045 for 1 August 2034), which the earliest possible tax year matches",
         "2026-11-24",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         tax: "vacant_residential_land (vacant residential land tax), commercial_industrial (the commercial and industrial property tax) or windfall_gains (windfall gains tax)",
     }],

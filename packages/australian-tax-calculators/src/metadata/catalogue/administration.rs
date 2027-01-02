@@ -4,27 +4,21 @@
 
 use super::super::Example::{Flag, Json, Text};
 use super::Periods::Fixed;
-use super::{NO_EVIDENCE, Worksheet, evidence};
+use super::{NO_EVIDENCE, Worksheet};
 
 pub(crate) static AML_CDD_REVIEW: Worksheet = Worksheet {
     kind: "aml_cdd_review",
-    // The year of the registration, possession or attachment, or
-    // agreement: the fees are unchanged since 1 August 2018 and the law
-    // read is in force from 14 October 2024 (PPSA), and the Corporations
-    // Act's ss 9 and 588FL to 588FN read the same from 1 July 2025 with no
-    // enacted amendment; critical times are taken within the same years.
     periods: Fixed(&["2026-27"]),
     review: (
         "2026-12-15",
         "Anti-Money Laundering and Counter-Terrorism Financing Act 2006 ss 5, 11, 26C, 28, 30, 31 and 32, compilation 64 (C2026C00520, 27 November 2026, incorporating Act No. 106 of 2026 Sch 3 items 1 to 13); Anti-Money Laundering and Counter-Terrorism Financing Rules 2025 ss 5-2, 6-7(1)-(1C), 6-8, 6-16 and 6-20 to 6-24, compilation 1 (31 March 2026); AUSTRAC Step 2: Identify and assess your risks (country risk Basel AML Index bands and FATF/sanctions overrides); AUSTRAC Accountant program starter kit: Step 2 - Use your accounting program; AUSTRAC Determining ownership and control structures; AUSTRAC Reviewing and updating customers' ML/TF risk and KYC information (29 October 2026)",
     ),
-    // No Library volume covers the PPSR; the Acts themselves were read.
-    evidence: evidence(
+    evidence: [
         "AML/CTF Act 2006 compilation 64 (C2026C00520) and Act No. 106 of 2026 Sch 3; AML/CTF Rules 2025 compilation 1; AUSTRAC Step 2 country risk and Accountant program starter kit",
         "AUSTRAC Country A (Basel 5.75 medium), Country B (Basel 5.25 + override high), 25% indirect ownership chain, statutory ECDD (including pre/post-27 November 2026 s 32(c) commencement) and starter-kit vs statutory cadence",
         "2026-11-27",
         "2026-12-15",
-    ),
+    ],
     required: &[fields! {
         question: "country_risk (Basel AML Index band and FATF/sanctions override), beneficial_ownership (25% indirect chain and s 11 control test) or cdd_review (statutory CDD tier, ECDD/SoW-SoF/immediate triggers and periodic review cadence)",
     }],
@@ -58,12 +52,6 @@ pub(crate) static AML_CDD_REVIEW: Worksheet = Worksheet {
         cadence_basis: "cdd_review only and required: austrac_accountant_starter_kit (12/24/36-month guidance defaults), custom_policy (requires policy_review_months) or statutory_only (no fixed interval)",
         policy_review_months: "integer 1 to 60, cdd_review with cadence_basis custom_policy only and required: periodic review interval set by the reporting entity's AML/CTF policies",
     }],
-    // TR 97/17 example 1.1 (paras 49 to 52): an end of financial year
-    // function on the employer's premises, valued per head.
-    // The Library's birthday flowers (Tax Examples, FBT, 3-060): an $80
-    // bouquet on the employee's birthday, a property benefit.
-    // Constructed: consumer goods described by serial number, registered
-    // on 2 March 2026 with no end date asked for.
     examples: fields! {
         question: Text("country_risk"),
         basel_aml_score: Text("5.75"),
@@ -126,6 +114,7 @@ pub(crate) static ATO_INTEREST_PENALTIES: Worksheet = Worksheet {
 };
 pub(crate) static OBJECTION_DEADLINE: Worksheet = Worksheet {
     kind: "objection_deadline",
+    // The site uses s 14ZW as compiled on 1 October 2026.
     periods: Fixed(&["2026-27"]),
     review: (
         "2026-11-26",
@@ -159,12 +148,12 @@ pub(crate) static ENDORSEMENT_REVIEW: Worksheet = Worksheet {
         "2026-11-24",
         "ITAA 1997 ss 30-15 item 1, 30-125, 30-130, 30-228, 50-5, 50-47, 50-50, 50-52 and 50-110 and TAA 1953 Sch 1 ss 426-45 and 426-55 on the ATO's legal database; ATO worksheets NAT 74110-02.2021, NAT 11685-02.2021 and NAT 11686-02.2021",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO endorsement review worksheets NAT 74110, NAT 11685 and NAT 11686",
         "every question and its outcome",
         "2021-05-03",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         worksheet: "income_tax_exempt_charity (NAT 74110), dgr_whole (Worksheet 1, NAT 11685) or dgr_fund (Worksheet 2, NAT 11686)",
         answers: "object of booleans, the worksheet's yes or no answers: income_tax_exempt_charity {abn_current, registered_charity, meets_a_test, meets_both_conditions}; dgr_whole {abn_current, within_category, winding_up_clause (true too for an entity established by an Act that does not provide for its winding up, s 30-125(1)(c)), in_australia, receipts_correct}; dgr_fund {abn_current, within_category, gift_fund_maintained, in_australia, receipts_correct}",

@@ -10,19 +10,19 @@ use super::super::{
 use super::Periods::{Fixed, FromTable};
 use super::{
     GROSS_EARNINGS, PAYG_INPUTS, PAYG_OPTIONS, PAYG_PERIOD, PAYG_SCALE, SCALE_FOUR_RESIDENCY,
-    SCHEDULE_FIVE, STANDARD_PAY_PERIOD, WITHHOLDING_PAY_DATE, Worksheet, evidence,
+    SCHEDULE_FIVE, STANDARD_PAY_PERIOD, WITHHOLDING_PAY_DATE, Worksheet,
 };
 
 pub(crate) static PAYG_WITHHOLDING: Worksheet = Worksheet {
     kind: "payg_withholding",
     periods: FromTable(|| keys(PAYG_WITHHOLDING_COEFFICIENTS)),
     review: PAYG_WITHHOLDING_SOURCE_REVIEW,
-    evidence: evidence(
+    evidence: [
         "ATO Schedule 1 sample data",
         "withholding amounts, Medicare levy adjustment scale 2 and Medicare half-levy adjustment scale 6: weekly, fortnightly and monthly tables",
         "2026-06-17",
         "2026-11-14",
-    ),
+    ],
     required: &[PAYG_INPUTS],
     optional: &[PAYG_OPTIONS],
     // The current schedule, which the 2026 sample data in the evidence checks.
@@ -40,12 +40,12 @@ pub(crate) static PAYG_GROSS_UP: Worksheet = Worksheet {
         "2026-11-16",
         "Schedule 1 (NAT 1004) and Schedule 8 (NAT 3539) for payments from 1 July 2026: Schedule 1's weekly coefficients, Schedule 8's component rates and its coefficients with the component, examples 1 to 3, calculating fortnightly, monthly and quarterly amounts, rounding and software; earlier payments as payg_withholding and study_loan_withholding record",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Schedule 1 sample data; ATO Schedule 8 statement of formulas for STSL components, and F2025L01016 Schedule 8 for 2025-26",
         "withholding amounts: weekly, fortnightly and monthly tables, each row's net pay grossed up; Schedule 8 examples 1 to 3, each pay's net after the Schedule 1 amount and the component grossed up",
         "2026-06-17",
         "2026-11-16",
-    ),
+    ],
     required: &[fields! {
         net_pay: "AUD, the pay for the pay period after Schedule 1 withholding",
         pay_period: PAYG_PERIOD,
@@ -73,12 +73,12 @@ pub(crate) static SCHEDULE_5_METHOD_A: Worksheet = Worksheet {
         "2026-11-14",
         "Schedule 5 (NAT 3348) for payments from 1 July 2026, from 1 July 2025 to 30 June 2026 and from 1 July 2024 to 30 June 2025: about this schedule, working out the withholding amount (Methods A, B(i) and B(ii), the withholding limit, study and training support loans) and withholding amounts examples 1 to 4; Schedule 8's coefficients for the pay date",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Schedule 5 (NAT 3348) withholding amounts examples",
         "examples 1 to 4",
         "2026-06-17",
         "2026-11-14",
-    ),
+    ],
     required: &[fields! {
         earnings: "AUD, the pay's gross earnings excluding additional payments; cents are ignored",
         additional_payment: "AUD, the back payments, commissions, bonuses and similar payments made in this pay",
@@ -111,12 +111,12 @@ pub(crate) static SCHEDULE_5_METHOD_B_I: Worksheet = Worksheet {
         "2026-11-14",
         "Schedule 5 (NAT 3348) for payments from 1 July 2026, from 1 July 2025 to 30 June 2026 and from 1 July 2024 to 30 June 2025: about this schedule, working out the withholding amount (Methods A, B(i) and B(ii), the withholding limit, study and training support loans) and withholding amounts examples 1 to 4; Schedule 8's coefficients for the pay date",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Schedule 5 (NAT 3348) withholding amounts examples",
         "examples 1 to 4",
         "2026-06-17",
         "2026-11-14",
-    ),
+    ],
     required: &[
         fields! {
             earnings: "AUD, the current pay's gross earnings excluding additional payments",
@@ -143,12 +143,12 @@ pub(crate) static SCHEDULE_5_METHOD_B_II: Worksheet = Worksheet {
         "2026-11-14",
         "Schedule 5 (NAT 3348) for payments from 1 July 2026, from 1 July 2025 to 30 June 2026 and from 1 July 2024 to 30 June 2025: about this schedule, working out the withholding amount (Methods A, B(i) and B(ii), the withholding limit, study and training support loans) and withholding amounts examples 1 to 4; Schedule 8's coefficients for the pay date",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Schedule 5 (NAT 3348) withholding amounts examples",
         "examples 1 to 4",
         "2026-06-17",
         "2026-11-14",
-    ),
+    ],
     required: &[
         fields! {
             earnings: "AUD, the current pay's gross earnings excluding additional payments",
@@ -183,12 +183,12 @@ pub(crate) static WORKING_HOLIDAY_MAKER_WITHHOLDING: Worksheet = Worksheet {
         "2026-11-14",
         "Schedule 15 (working holiday makers) for payments from 1 July 2026 and for payments from 1 July 2024 to 30 June 2026: using this schedule, working out the withholding amount, registered and unregistered employers, using a formula, Table A, examples 1 and 2, rounding and TFN declarations",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Schedule 15 tax table for working holiday makers",
         "withholding lookup tool example, examples 1 and 2",
         "2026-06-17",
         "2026-11-14",
-    ),
+    ],
     required: &[fields! {
         payment: "AUD, the total payments to the working holiday maker for the pay period: salary, wages, allowances, back payments, bonuses and other payments Schedule 15 covers",
         payments_before: "AUD, the total payments made to them in the income year before this payment",
@@ -214,12 +214,12 @@ pub(crate) static SENIORS_PENSIONERS_WITHHOLDING: Worksheet = Worksheet {
         "2026-11-15",
         "Schedule 9 (NAT 4466, seniors and pensioners) for payments from 1 July 2026 and for payments from 1 July 2024 to 30 June 2026: using this schedule, working out the withholding amount and its example, calculating fortnightly or monthly withholding amounts, using a formula and the coefficients for scales 1 to 9, rounding, claiming tax offsets, Medicare levy exemptions and adjustments, study and training support loan debts, and the weekly tax table; the study and training support loans weekly tax table it refers to (NAT 2173, from 1 July 2026 and from 24 September 2025) with Schedule 8's component rates and conversions",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Schedule 9 tax table for seniors and pensioners (NAT 4466)",
         "the worked example ($662.95 a week) and every row of the weekly tax table; with a study loan, the tax-free threshold column of every row of the study and training support loans weekly tax table (NAT 2173) from 1 July 2026",
         "2026-06-17",
         "2026-11-15",
-    ),
+    ],
     required: &[fields! {
         earnings: GROSS_EARNINGS,
         pay_period: STANDARD_PAY_PERIOD,
@@ -249,12 +249,12 @@ pub(crate) static HORTICULTURE_SHEARING_WITHHOLDING: Worksheet = Worksheet {
         "2026-11-22",
         "Schedule 2 (NAT 1013, horticultural or shearing industry) of F2024L00664, F2025L00647, F2025L01016 and F2026L00716: using this schedule, working out the withholding amount and its example, resident and foreign resident workers, pay period, using a formula, Table A, rounding and TFN declarations",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Schedule 2 tax table for the horticultural or shearing industry (NAT 1013)",
         "Example: earnings of $231.50, $30, $108, $69 and $103 by residency and TFN",
         "2026-06-17",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         earnings: "AUD: the worker's total earnings for the pay period, whatever its length",
         tfn_quoted: "boolean: the worker has given a valid TFN (false when no TFN, exemption or application has been given, or 28 days have passed since an application)",
@@ -282,12 +282,12 @@ pub(crate) static UPWARD_VARIATION_WITHHOLDING: Worksheet = Worksheet {
         "2026-11-22",
         "Schedule 14 (NAT 5441, an agreement to increase withholding) of F2024L00664, F2025L00647, F2025L01016 and F2026L00716: using this schedule, how to work out the withholding amount and its example; Schedule 1 as payg_withholding records",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Schedule 14 table of additional amounts to withhold (NAT 5441)",
         "Example: $563.00 weekly, $33 plus $50, $83 (2026-27); $39 plus $50 in the 2024 and 2025 schedules",
         "2026-06-17",
         "2026-11-22",
-    ),
+    ],
     required: &[
         PAYG_INPUTS,
         fields! {

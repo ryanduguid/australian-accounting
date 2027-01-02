@@ -4,9 +4,7 @@
 
 use super::super::Example::{Flag, Json, Text, Whole};
 use super::Periods::Fixed;
-use super::{
-    NO_EVIDENCE, Worksheet, YEARS_2020_TO_2027, YEARS_2024_TO_2027, YEARS_2025_TO_2027, evidence,
-};
+use super::{NO_EVIDENCE, Worksheet, YEARS_2020_TO_2027, YEARS_2024_TO_2027, YEARS_2025_TO_2027};
 
 pub(crate) static CAPITAL_GAINS: Worksheet = Worksheet {
     kind: "capital_gains",
@@ -15,12 +13,12 @@ pub(crate) static CAPITAL_GAINS: Worksheet = Worksheet {
         "2026-09-10",
         "Capital gains tax guide 2014, step 6: Applying current year capital losses",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-capital-gains-tax-cgt",
         "2-040, 2-240",
         "2026-06-30",
         "2026-09-15",
-    ),
+    ],
     required: &[fields! {
         other_gains: "AUD",
         discount_gains: "AUD",
@@ -42,12 +40,12 @@ pub(crate) static MAIN_RESIDENCE: Worksheet = Worksheet {
         "2026-11-01",
         "Treating former home as main residence: the 6-year rule, Roya and Helen examples; Using your home for rental or business: working out the capital gain, the home first used to produce income rule and its examples",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-capital-gains-tax-cgt",
         "2-060, 2-075",
         "2026-06-30",
         "2026-11-01",
-    ),
+    ],
     required: &[fields! {
         capital_gain: "AUD, the gain on the caller's whole ownership interest before any exemption or discount; 0.00 when there is a loss",
         capital_loss: "AUD, from the reduced cost base; 0.00 when there is a gain",
@@ -113,12 +111,12 @@ pub(crate) static CGT_PARCELS: Worksheet = Worksheet {
         "2026-11-19",
         "ITAA 1997 ss 102-5, 102-10, 102-15, 104-10, 109-5, 110-25, 110-35, 110-55, 112-30, 114-1, 114-10, 115-5 to 115-25, 115-100 and 116-40, compilation 264 (21 May 2026), the text for 2025-26 and 2026-27 under Act No. 49 of 2026 Schedule 1 items 82 to 84; TD 33 (identical shares); the ATO's 'Keeping records of shares and units' (last updated 22 June 2026: Boris's example), 'CGT discount' (last updated 29 June 2026: the 12 months exclude the days of acquisition and the event) and the individual tax return instructions supplement 2026, question 18 (last updated 30 May 2026: Kathleen's examples 1 to 4)",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-capital-gains-tax-cgt",
         "2-240",
         "2026-06-30",
         "2026-11-19",
-    ),
+    ],
     required: &[fields! {
         entity: "individual, trust, complying_superannuation_entity or company (not a life insurance company): the entity that made the gains (ITAA 1997 ss 115-10 and 115-100)",
         identification: "first_in_first_out (the earliest acquired parcel of the security first) or selected (each disposal lists its parcels, as TD 33 para 4 accepts)",
@@ -157,12 +155,12 @@ pub(crate) static CGT_COST_BASE_ADJUSTMENTS: Worksheet = Worksheet {
         "2026-11-26",
         "ITAA 1997 ss 104-70, 104-71, 104-107A to 104-107E, 104-135, 109-5, 110-25, 110-55, 114-1, 115-25, 115-30 and 125-55 to 125-85 (read on 22 November 2026) and ss 124-780 to 124-795 (read on 26 November 2026), with their history notes, on the ATO's legal database; CR 2018/59 and CR 2021/50; the ATO's 'Wesfarmers Limited – demerger of Coles Group Limited (2018)' (last updated 28 June 2019: examples 1 to 4); the Guide to capital gains tax 2025 (examples 20, 30 and 45); the Personal investors guide to capital gains tax 2025, Part C (examples 26 to 28)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO 'Wesfarmers Limited – demerger of Coles Group Limited (2018)' and Personal investors guide to capital gains tax 2025",
         "Tom's $23,000 split $16,350.70 and $6,649.30 with a $3,360 G1 gain; Bob's $105, Ilena's $30 and $35 and Miriam's $10 a unit",
         "2019-06-28",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         entity: "individual, trust, complying_superannuation_entity or company (not a life insurance company): the entity that owns the parcels; a company makes no discount capital gain (ITAA 1997 s 115-10)",
         parcels: "list of 1 to 1,000 parcel objects as cgt-parcels takes them (parcel, security, acquired, units, acquisition_cost, incidental_costs and optionally ownership_costs, capital_expenditure and title_costs), each with its cost base just before the first event",
@@ -185,12 +183,12 @@ pub(crate) static SB_CGT_CONCESSIONS: Worksheet = Worksheet {
         "2026-11-19",
         "ITAA 1997 Division 152 (ss 152-5 to 152-35, 152-50, 152-55, 152-105, 152-110, 152-205 to 152-220, 152-305, 152-320, 152-325, 152-330, 152-410 and 152-430), s 104-190(1A) and s 328-110, compilation 264 (21 May 2026), the text for 2025-26 and 2026-27 under Act No. 49 of 2026 Schedule 1 item 82",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-capital-gains-tax-cgt",
         "2-280",
         "2026-06-30",
         "2026-11-19",
-    ),
+    ],
     required: &[fields! {
         entity: "individual, company or trust: the entity that made the capital gain",
         share_or_trust_interest: "boolean: the asset is a share in a company or an interest in a trust; true is refused (ITAA 1997 s 152-10(2))",
@@ -221,6 +219,8 @@ pub(crate) static SB_CGT_CONCESSIONS: Worksheet = Worksheet {
         retirement_exemption_used: "AUD, for an individual only, and then required: the CGT exempt amounts of the individual's earlier choices of the retirement exemption (s 152-320(1))",
         choice_date: "YYYY-MM-DD, for an individual only, and then required: when the individual chooses the retirement exemption, on or after the CGT event (s 152-305(1)(b))",
     }],
+    // The Library's Neil Swan (Tax Examples ¶2-280): the days, his
+    // birthday, the turnover 2 years back and the net value are fabricated.
     examples: fields! {
         year: Text("2025-26"),
         entity: Text("individual"),

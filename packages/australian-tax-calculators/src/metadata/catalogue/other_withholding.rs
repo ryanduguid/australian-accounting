@@ -7,7 +7,7 @@ use super::super::{
     PAYG_WITHHOLDING_COEFFICIENTS, TERMINATION_PAYMENT_YEARS, UNUSED_LEAVE_PAYMENT_YEARS, keys,
 };
 use super::Periods::{Fixed, FromTable};
-use super::{PAYG_OPTIONS, STANDARD_PAY_PERIOD, Worksheet, evidence};
+use super::{PAYG_OPTIONS, STANDARD_PAY_PERIOD, Worksheet};
 
 pub(crate) static TERMINATION_PAYMENT: Worksheet = Worksheet {
     kind: "termination_payment",
@@ -16,12 +16,12 @@ pub(crate) static TERMINATION_PAYMENT: Worksheet = Worksheet {
         "2026-11-14",
         "ATO Schedule 11, tax table for employment termination payments (from 1 July 2026), Table A and examples 1 to 4; ATO Key superannuation rates, tables 17 and 20; ITAA 1997 ss 82-10, 82-130 to 82-160 and 83-170 to 83-180, compilation 268 (1 October 2026); SISR reg 6.01(2), compilation 159 (1 July 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Schedule 11 tax table for employment termination payments",
         "examples 1 to 4",
         "2026-06-17",
         "2026-11-14",
-    ),
+    ],
     required: &[fields! {
         redundancy_payment: "AUD, the genuine redundancy payment (s 83-175) or early retirement scheme payment (s 83-180): the part of the termination payment above what voluntary termination would have paid, excluding salary, wages, unused annual and long service leave and payments in lieu of superannuation; 0.00 for none",
         completed_years_of_service: "integer from 0 to 150, the whole years in the period of employment the redundancy payment relates to (s 83-170(3))",
@@ -49,12 +49,12 @@ pub(crate) static ETP_TAX_FREE_COMPONENT: Worksheet = Worksheet {
         "2026-11-19",
         "ITAA 1997 ss 82-10(6), 82-140, 82-145, 82-150 and 82-155 and s 995-1(1) 'last retirement day', on the ATO's legal database; ATO 'Tax-free component of ETPs' (last updated 24 July 2025), Jackson's example; ATO Employment termination payment with an invalidity segment worksheet (NAT 71949, June 2014), steps 1 to 9",
     ),
-    evidence: evidence(
+    evidence: [
         "superannuation-superannuation-benefits-termination-payments",
         "8-850",
         "2026-06-30",
         "2026-11-19",
-    ),
+    ],
     required: &[fields! {
         payment: "AUD, the whole life benefit employment termination payment (ITAA 1997 s 82-130), every part of it made because of the termination: such as a golden handshake, compensation, unused sick leave and rostered days off, but not unused annual or long service leave (s 82-135)",
         employment_start: "YYYY-MM-DD, the first day of the employment to which the payment relates, counted",
@@ -82,12 +82,12 @@ pub(crate) static UNUSED_LEAVE_PAYMENT: Worksheet = Worksheet {
         "2026-11-16",
         "ATO Schedule 7, tax table for unused leave payments on termination of employment (from 1 July 2026): using this schedule, working out the withholding amount, the rates and labels table, rounding, the marginal rate calculation, normal gross earnings, the long service leave example and when a TFN has not been provided; ITAA 1997 ss 83-10, 83-15 and 83-70 to 83-115, compilation 268 (1 October 2026); ATO STP Phase 2 employer reporting guidelines, 'When an employee transfers or leaves'; Superannuation Guarantee (Administration) Act 1992 ss 6(1) 'ordinary time earnings' and 10A(1), compilation 78 (1 July 2026); ATO 'What payments are qualifying earnings', table 13",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Schedule 7 tax table for unused leave payments on termination of employment",
         "example: long service leave (Norman)",
         "2026-06-17",
         "2026-11-16",
-    ),
+    ],
     required: &[fields! {
         annual_leave: "AUD, the unused annual leave paid in consequence of the termination (s 83-10(3)(a) and (c)), excluding leave loading",
         leave_loading: "AUD, the leave loading, bonus or other additional payment for that unused annual leave (s 83-10(3)(b))",
@@ -129,12 +129,12 @@ pub(crate) static DAILY_CASUAL_WITHHOLDING: Worksheet = Worksheet {
         "2026-11-22",
         "Schedule 1, 'Calculating withholding amounts for payments made on a daily or casual basis', of F2024L00664, F2025L01016 and F2026L00716; the tax table for daily and casual workers (NAT 1024) from 1 July 2024 and from 1 July 2026: using this tax table, working out the withholding amount and its example, using a formula, TFN declarations, claiming tax offsets and foreign residents",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Tax table for daily and casual workers (NAT 1024)",
         "Example: $193.62 with $500 of tax offsets, $25 less $2 (2026-27); $26 less $2 from 1 July 2024",
         "2026-06-17",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         earnings: "AUD: the payee's earnings for the day",
         tfn_quoted: "boolean: the payee has given a valid TFN",
@@ -162,12 +162,12 @@ pub(crate) static NO_ABN_WITHHOLDING: Worksheet = Worksheet {
         "2026-11-22",
         "TAA 1953 Sch 1 ss 12-190 and 15-10 (ATO legal database); Taxation Administration Regulations 2017 ss 4 ('top rate'), 26 and 38, compilations 12 (1 July 2024) and 18 (14 November 2026); A New Tax System (Goods and Services Tax) Regulations 2019 s 29-80.01, compilations 4 and 5; ATO Payments you don't withhold from (last updated 11 June 2025); Rental expenses (Rental properties 2025)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Rental expenses (Rental properties 2025) and Payments you don't withhold from",
         "Derek's $1,800 cash job, $846 withheld; Ana's $150 sign and $40 flowers",
         "2025-06-11",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         payment: "AUD: the payment for the supply, including any GST in it",
         gst_included: "AUD: the GST included in the payment, 0.00 for none; at most the payment",
@@ -189,12 +189,12 @@ pub(crate) static ENTERTAINER_WITHHOLDING: Worksheet = Worksheet {
         "2026-11-22",
         "Schedule 3 (NAT 1023, actors, variety artists and other entertainers) of F2024L00664, F2025L00647, F2025L01016 and F2026L00716: using this schedule, working out the withholding amount and its example, using a formula, Tables A and B and Sandra's example, TFN declarations, foreign residents and claiming tax offsets",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Schedule 3 tax table for actors, variety artists and other entertainers (NAT 1023)",
         "Sandra's 2 performances at $500.35, $42 each (2026-27), $44 in the 2024 and 2025 schedules; $279.35 a day, 3 performances and $500 of tax offsets, $17 ($18)",
         "2026-06-17",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         performances_per_week: "integer from 1: the performer's performances for the week",
         performances_per_day: "integer from 1 to performances_per_week: the performances on the day this payment covers; 1 when each performance is paid separately",
@@ -226,12 +226,12 @@ pub(crate) static RETURN_TO_WORK_WITHHOLDING: Worksheet = Worksheet {
         "2026-11-22",
         "Schedule 4 (return to work payments) of F2024L00664, F2025L00647, F2025L01016 and F2026L00716: using this schedule, working out the withholding amount and George's example, rounding and TFN declarations; TAA 1953 Sch 1 s 12-50 (ATO legal database)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Schedule 4 tax table for return to work payments",
         "George's $18,000 return to work payment, $5,760 withheld",
         "2026-06-17",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         payment: "AUD: the return to work payment",
         tfn_quoted: "boolean: the payee has given a valid TFN",
@@ -255,12 +255,12 @@ pub(crate) static ANNUITY_WITHHOLDING: Worksheet = Worksheet {
         "2026-11-22",
         "Schedule 6 (NAT 1005, annuities) of F2024L00664, F2025L00647, F2025L01016 and F2026L00716: using this schedule, working out the withholding amount, rounding, Barbara's and Kenneth's examples and TFN declarations; TAA 1953 Sch 1 s 12-80 (ATO legal database); Schedule 1 as payg_withholding records",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Schedule 6 tax table for annuities (NAT 1005)",
         "Barbara's $1,000 a week less $5,200 over 52, $106 on $900 (2026-27), $111 in the 2024 and 2025 schedules; Kenneth's $850 a fortnight less $1,000 over 10, $4 on $750",
         "2026-06-17",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         payment: "AUD: the annuity payment",
         deductible_amount: "AUD: the deductible amount for the income year (ITAA 1936 s 27H), the payee's share where 2 or more people hold the annuity",
@@ -286,12 +286,12 @@ pub(crate) static VOLUNTARY_AGREEMENT_WITHHOLDING: Worksheet = Worksheet {
         "2026-11-22",
         "Schedule 10 (voluntary agreements) of F2024L00664, F2025L00647, F2025L01016 and F2026L00716: using this schedule, how to work out the withholding amount, the CIR and GST rules, Francesca's example and rounding; TAA 1953 Sch 1 s 12-55 (ATO legal database)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Schedule 10 tax table for payments made under voluntary agreements",
         "Francesca's CIR of 16.44% applied by agreement, otherwise 20%",
         "2026-06-17",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         payment: "AUD: the payment, including any GST in it",
         gst_included: "AUD: the GST included in the payment, 0.00 for none; at most the payment",

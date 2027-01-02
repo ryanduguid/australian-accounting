@@ -4,7 +4,7 @@
 
 use super::super::Example::{Flag, Json, Text};
 use super::Periods::Fixed;
-use super::{Worksheet, YEARS_2020_TO_2027, YEARS_2025_TO_2027, evidence};
+use super::{Worksheet, YEARS_2020_TO_2027, YEARS_2025_TO_2027};
 
 pub(crate) static FRANKING_ACCOUNT: Worksheet = Worksheet {
     kind: "franking_account",
@@ -17,12 +17,12 @@ pub(crate) static FRANKING_ACCOUNT: Worksheet = Worksheet {
         "2026-11-19",
         "ITAA 1997 ss 202-60, 202-65, 202-75, 203-20 to 203-55, 204-70, 204-75, 205-15, 205-25, 205-30, 205-40, 205-45, 205-50, 205-70, 214-15 to 214-25, 214-150 and 214-155, on the ATO's legal database; New Business Tax System (Franking Deficit Tax) Act 2002 s 5 (C2004A00982) and (Over-franking Tax) Act 2002 s 5 (C2004A00981), latest versions on the Federal Register of Legislation; the ATO's Franking account tax return 2026 instructions (published 30 May 2026): How to get, About (example 2), How to lodge and pay, and sections A, B (examples 4 and 5) and C (examples 7 to 9)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Franking account tax return 2026 instructions",
         "About example 2; section B examples 4 and 5; section C examples 7 to 9",
         "2026-05-30",
         "2026-11-19",
-    ),
+    ],
     required: &[fields! {
         private_company: "boolean, true when the entity is a private company for the income year (ITAA 1997 s 995-1(1)): its franking period is then the income year (s 203-45)",
         benchmark_rule_exempt: "boolean, true when s 203-20 exempts the entity from the benchmark rule for the year's franking periods: a listed public company meeting s 203-20(1)(a) throughout, or its 100% subsidiary; false for a private company",
@@ -62,12 +62,12 @@ pub(crate) static ESIC: Worksheet = Worksheet {
         "2026-11-24",
         "ITAA 1997 ss 360-10 to 360-50 with their history notes (ATO legal database): Act No. 54 of 2016 Sch 1 item 1, Act No. 8 of 2020 Sch 2 items 5 to 8, 12 and 13, Act No. 92 of 2020 Sch 5 item 37; Income Tax Assessment (1997 Act) Regulations 2021 compilation C16 (27 June 2026) and Income Tax Assessment Regulations 1997 (1 April 2020): nothing prescribed for Division 360; the ATO's early stage investor pages (16 August and 9 September 2024)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Calculating the early stage investor tax offset; Qualifying as an early stage innovation company; Limits for investors who don't meet the sophisticated investor test",
         "Thomas's $20,000; Savannah's $200,000 of $800,000; Georgia Co's affiliate cap; Jason's $150,000 of $190,000 with $50,000 carried forward; Tim's $10,000 and his $60,000",
         "2024-09-09",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         investor: "individual, company, widely_held_company (a widely held company or a 100% subsidiary of one), esvclp, trust or partnership; trust and partnership, and esvclp before 2018-19, are refused (ITAA 1997 s 360-15(1)(a))",
         affiliate_of_company: "boolean: the investor and the company are affiliates of each other when the shares are issued (s 360-15(1)(d)); true means not entitled",
@@ -133,12 +133,12 @@ pub(crate) static RD_TAX_OFFSET: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1997 ss 355-100, 355-105, 355-115, 355-435, 355-440, 355-445, 355-450, 63-10(1) item 35, 67-30 and s 995-1 'corporate tax rate', and Income Tax Rates Act 1986 s 23(2) (ATO legal database); Act No. 92 of 2020 Sch 4 items 1 and 14 and Sch 5 items 29 and 56; ATO Rates of R&D tax incentive offset and Calculate the clawback adjustment (last updated 13 May 2026), its examples for Companies V, F, Y, Q, L and J; R&D tax incentive schedule 2022 instructions, Part E",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Calculate the clawback adjustment",
         "Company F: $1,000,000 at 43.5% ($435,000), $500,000 reimbursed, adjusted offset $217,500, deduction amount $125,000, $370,000 included in assessable income",
         "2026-05-13",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         notional_deductions: "AUD: the total of the amounts the R&D entity can deduct for the year under ITAA 1997 ss 355-205, 355-305, 355-480, 355-520 and 355-580 (s 355-100(1)), as established",
         rsp_crc_expenditure: "AUD: the part of notional_deductions s 355-100(2) keeps when the total is under $20,000: s 355-205 expenditure incurred to a research service provider that is not an associate, for services within a research field it is registered for and applicable to the R&D activities, and s 355-580 CRC contributions; at most notional_deductions",
@@ -179,12 +179,12 @@ pub(crate) static TRADING_STOCK: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1997 ss 70-35, 70-40, 70-45, 70-50, 328-285 and 328-295, compilation 268 (1 October 2026), against compilations 210 (1 July 2020; s 328-285 without subsection (2)) and 223 (1 July 2021); Act No. 92 of 2020 Sch 3 item 40(8); the ATO's 'Simplified trading stock rules' (last updated 27 May 2026) and 'Valuing trading stock' (7 May 2025) pages",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Simplified trading stock rules page and the s 328-295 example",
         "Colin's $6,800 and $7,820, Joel's $5,600 against $8,000 and $12,000, and Angela's $30,000 and $34,000",
         "2026-05-27",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         entity: "small_business_entity, medium_business_entity (not a small business entity, but one at $50 million: ITAA 1997 s 328-285(2)) or other: the entity's status for the income year, which the operator establishes (s 328-110)",
         opening_value: "AUD: the value of all trading stock on hand at the start of the year, the amount taken into account at the end of the last year; nil for none (ss 70-40 and 328-295(1))",
@@ -212,12 +212,12 @@ pub(crate) static PREPAYMENTS: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1936 ss 82KZL, 82KZM, 82KZMA, 82KZMD, 82KZME and 82KZMF, compilation 193 (1 October 2026), against compilations 169 (1 July 2020) and 175 (4 April 2021); Act No. 92 of 2020 Sch 3 item 40(5); Acts Interpretation Act 1901 s 2G, compilation 39 (28 March 2026); the ATO's Deductions for prepaid expenses 2021 (27 May 2021) and 2026 (30 May 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Deductions for prepaid expenses 2021 and 2026",
         "Martin (2021), Tom Pty Ltd, Noel Pty Ltd, the Jacobs Trust, Marion, Jasmin, John and Maree (2026)",
         "2026-05-30",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         taxpayer: "small_business_entity, medium_business_entity (covered by ITAA 1936 s 82KZM(1A): a small business entity at $50 million) or other: the taxpayer's status for the expenditure year, which the operator establishes",
         individual: "boolean: the taxpayer is an individual",
@@ -250,9 +250,6 @@ pub(crate) static PREPAYMENTS: Worksheet = Worksheet {
 };
 pub(crate) static SMALL_BUSINESS_INCOME_OFFSET: Worksheet = Worksheet {
     kind: "small_business_income_offset",
-    // The years whose definitions were read: the 1 July 2024 compilations
-    // define them as the current ones do, and the ATO's 2025 and 2026
-    // return instructions and its current pages apply them.
     // Subdivision 328-F reads the same in compilations 210 (1 July 2020),
     // 223 (1 July 2021) and 268 (1 October 2026) but for the rate.
     periods: Fixed(YEARS_2020_TO_2027),
@@ -260,12 +257,12 @@ pub(crate) static SMALL_BUSINESS_INCOME_OFFSET: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1997 ss 328-110, 328-355 to 328-375, 4-10(3) and 63-10, compilation 268 (1 October 2026), against compilations 210 (1 July 2020; s 328-360(1) at 13%) and 223 (1 July 2021; 16%); the ATO's 'Small business income tax offset' page (last updated 7 May 2025)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Small business income tax offset page and the site's sole trader vectors",
         "the rate table (13% for 2020-21, 16% from 2021-22, $1,000 cap, $5 million turnover) and the offset as the proportion of the basic income tax liability",
         "2025-05-07",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         taxable_income: "AUD, whole dollars: your taxable income for the income year",
         basic_income_tax_liability: "AUD: your basic income tax liability for the year, the tax on your taxable income at your rates before tax offsets and without the Medicare levy (ITAA 1997 s 4-10(3) step 2)",
@@ -309,12 +306,12 @@ pub(crate) static NON_COMMERCIAL_LOSSES: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1997 Division 35 (ss 35-10 to 35-55), compilation 268 (1 October 2026), against compilations 210 (1 July 2020) and 223 (1 July 2021), which read the same but for the defined term real property added by Act No. 86 of 2026 for income years starting on or after 1 October 2026; the ATO's non-commercial loss pages 'Four tests', 'The income requirement', 'Excepted business activities' and 'How to defer your losses' (each last updated 7 April 2025)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO non-commercial loss pages",
         "Slaide's estimate, Nguyen's profits test, Joe's, Fred's and Alex's income requirement and Michael's deferred loss",
         "2025-04-07",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         activity: "other, primary_production or professional_arts: the business activity, or group of similar activities (s 35-10(3)), you carry on as an individual alone or in partnership (s 35-10(1), (4) and (5))",
         assessable_income: "AUD: your assessable income from the activity for the year, or your share as a partner without the parts s 35-25 ignores",
@@ -368,12 +365,12 @@ pub(crate) static ESS_DISCOUNT: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1997 Division 83A (ss 83A-10 to 83A-45, 83A-105 to 83A-125, 83A-305 to 83A-315 and 83A-330), compilation 268 (1 October 2026), against compilations 234 (1 July 2022), the same, and 210 (1 July 2020), with the cessation of employment taxing point; Act No. 8 of 2022 Sch 10 items 3, 6 and 9; Income Tax Assessment (1997 Act) Regulations 2021 ss 83A-315.01 to 83A-315.09 and 1000-1.02, compilation 16 (27 June 2026), the tables checked against the ATO legal database's copy; the ATO's ESS pages on unlisted rights (27 June 2022), the $1,000 reduction and the start-up concession (21 December 2015), deferred taxing points (6 April 2022) and forfeiture (17 September 2020), and question 12 of the 2025 return instructions (27 May 2025)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO employee share scheme pages",
         "Barry's unlisted rights at 120% and 48 months ($4,000), Lester's and Jane's $1,000 reduction ($500; $1,300), Sarah's start-up shares at a 15% discount, the 30-day rule and the forfeiture examples",
         "2022-06-27",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         interests: "list of 1 to 50 objects, each one parcel of identical ESS interests (a stapled security counts as a share, s 83A-335) with kind (share or right), acquired (date, from 2015-07-01), consideration (AUD, total paid to acquire), conditions (booleans for ss 83A-45(1), (2), (3), (4), (6), 83A-35(6), 83A-105(3) and (4) and, for a share, 83A-105(2), for a right, 83A-105(6)), start_up (null or the s 83A-33 company facts), market_value (AUD, total at acquisition) and, for a right, exercise_price, share_market_value, last_exercise_day and valuation (market_value or regulations); a deferred interest adds its dated facts and cost_base; a forfeited one takes kind, acquired and forfeiture only; see the README",
         income_test: "null, or an object of AUD amounts for s 83A-35(2)(b): taxable_income (without the reduction and any assessable FHSS released amount), reportable_fringe_benefits_total, reportable_super_contributions and total_net_investment_loss; required with an upfront discount eligible for the reduction",
@@ -391,17 +388,19 @@ pub(crate) static ESS_DISCOUNT: Worksheet = Worksheet {
 };
 pub(crate) static PSI_TEST: Worksheet = Worksheet {
     kind: "psi_test",
+    // Part 2-42 reads the same in compilations 210 (1 July 2020), 223
+    // (1 July 2021) and 268 (1 October 2026).
     periods: Fixed(YEARS_2020_TO_2027),
     review: (
         "2026-11-22",
         "ITAA 1997 Part 2-42 (ss 84-5, 85-30, 85-35, 87-15 to 87-40, 87-60 and 87-65), compilation 268 (1 October 2026), against compilations 210 (1 July 2020) and 223 (1 July 2021), which read the same; TR 2022/3, examples 20, 29, 30 and 40 and paragraph 118; the site's PSI page and its 19 cases (checked 17 November 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "TR 2022/3",
         "Example 20 (Joe's ducts, the results test), 29 (Tom's 23.07%), 30 (Ian's 18.57%) and 40 (Chris, an agent on 70% commission)",
         "2022-08-10",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         earner: "employee, religious_practitioner, sole_trader or entity: who receives the income: the individual as an employee or office holder (s 85-35(1)), as a religious practitioner paid under s 12-47 of Schedule 1 to the TAA 1953 (s 85-35(2)), or as a contractor, or a company, partnership or trust (a personal services entity)",
         mainly_personal_efforts: "boolean: the income is mainly a reward for the individual's personal efforts or skills (s 84-5(1))",
@@ -416,6 +415,8 @@ pub(crate) static PSI_TEST: Worksheet = Worksheet {
         commission: "AUD, with agent true only, and then required: the part of the principal's payments to you that is commissions or fees based on your performance (s 87-40(2)(c))",
         principal_payments: "AUD, with agent true only, and then required: the principal's payments to you for services to its customers (s 87-40(2)(b))",
     }],
+    // TR 2022/3 example 20: Joe installs ducts to plans with his own tools
+    // and is liable for defects; the amount is the site's.
     examples: fields! {
         year: Text("2025-26"),
         earner: Text("sole_trader"),
@@ -438,12 +439,12 @@ pub(crate) static PAYG_INSTALMENT: Worksheet = Worksheet {
         "2026-11-23",
         "TAA 1953 Sch 1 ss 45-110, 45-112, 45-205, 45-215, 45-410 and 45-420, compilation 227 (C2026C00468, 1 October 2026; ss 45-110, 45-205 and 45-215 read again on 23 November 2026), against compilation 219 (C2025C00404, 1 July 2025), which reads the same for them; the ATO's 'How to vary your PAYG instalments' (last updated 23 June 2026) and 'PAYG instalments: how to complete your activity statement' (last updated 9 January 2023) pages; the site's PAYG instalments page and its 11 cases (checked 15 November 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO PAYG instalment pages",
         "Sophia's T1 x T2 ($341.70, entered as 341), Cari's varied amount (example 1), Harmander's varied rate (example 2, 12.27%) and Bill's credit at 5B",
         "2026-06-23",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         method: "amount, varied_amount, rate or varied_rate: option 1 (the T7 amount, s 45-112), option 1 varied from estimated tax (s 45-410), option 2 (T1 x T2, s 45-110) or option 2 at a varied rate (s 45-205); each takes only its own facts",
     }],
@@ -486,12 +487,12 @@ pub(crate) static PCG_2021_4: Worksheet = Worksheet {
         "2026-11-24",
         "PCG 2021/4 (updated guideline of 19 June 2024) paragraphs 10 to 12, 17, 28, 71 to 73, 76 to 101 and 122, footnotes 6 and 7 and case studies 1 to 12, on the ATO legal database; the ATO's 'Tax rates – Australian resident' (last updated 13 August 2026) and company tax rates for 2020-21 and 2022-23 to 2025-26; Income Tax Rates Act 1986 s 23(2) (Compilation No. 66, 1 July 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "PCG 2021/4",
         "Case studies 1 to 12 with their scores and zones; examples 4, 5 and 6 (paragraphs 87 to 99)",
         "2024-06-19",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         gateway_1: "boolean: the arrangement is commercially driven (Gateway 1, paragraphs 39 to 46); false is refused",
         gateway_2: "boolean: the arrangement has no high-risk features (Gateway 2, paragraphs 47 to 63); false is refused",

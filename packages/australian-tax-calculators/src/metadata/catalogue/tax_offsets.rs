@@ -8,7 +8,7 @@ use super::super::{
     STUDY_LOAN_REPAYMENT_THRESHOLDS, keys,
 };
 use super::Periods::{Fixed, FromTable};
-use super::{Worksheet, YEARS_2017_TO_2027, YEARS_2020_TO_2027, evidence};
+use super::{Worksheet, YEARS_2017_TO_2027, YEARS_2020_TO_2027};
 
 pub(crate) static STUDY_LOAN_REPAYMENT: Worksheet = Worksheet {
     kind: "study_loan_repayment",
@@ -17,12 +17,12 @@ pub(crate) static STUDY_LOAN_REPAYMENT: Worksheet = Worksheet {
         "2026-11-20",
         "Study and training loan repayment thresholds and rates: tables 1 and 2, repayment income, examples 1 and 2; Gazette C2026G00249 for the 2026-27 minimum repayment income and replacement indexable amount",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO study and training loan repayment thresholds and rates",
         "tables 1 and 2, examples 1 and 2",
         "2026-06-30",
         "2026-11-20",
-    ),
+    ],
     required: &[fields! {
         repayment_income: "AUD, whole dollars, established repayment income for the year",
     }],
@@ -40,12 +40,12 @@ pub(crate) static SENIORS_PENSIONERS_TAX_OFFSET: Worksheet = Worksheet {
         "2026-11-14",
         "ITAA 1936 ss 6(1) (rebate income) and 160AAAA, compilation 193 (1 October 2026); Income Tax Assessment (1936 Act) Regulations 2025 ss 4 and 9 to 12 and 23 (F2025L01060), and the Income Tax Assessment (1936 Act) Regulation 2015 ss 4 and 9 to 12, compilation 8; ATO Seniors and pensioners tax offset: income limits, rates and thresholds for 2025-26, tax offset reduction and rounding, examples and transferring unused SAPTO with example 9; Do you need to lodge a tax return? 2025, reason 2",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Seniors and pensioners tax offset",
         "rates and thresholds for 2025-26, the examples (Clare and Roy, Deb and Ivan, Ying and Li Jun, Marko, Simon, José, Keith and Jean, Vanh and Mai) and example 9",
         "2026-10-02",
         "2026-11-14",
-    ),
+    ],
     required: &[fields! {
         rebate_income: "AUD, whole dollars: taxable income (disregarding an assessable FHSS released amount), reportable superannuation contributions, total net investment loss and adjusted fringe benefits total (ITAA 1936 s 6(1))",
         status: "single (not a spouse at any time in the year), illness_separated (a member of an illness-separated couple at any time in the year) or couple (a spouse for the whole year, never illness-separated)",
@@ -74,12 +74,12 @@ pub(crate) static BENEFICIARY_TAX_OFFSET: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1936 s 160AAA(1) to (4), compilation 193 (1 October 2026); Income Tax Assessment (1936 Act) Regulations 2025 ss 4, 13 and 23 (F2025L01060) and Regulation 2015 s 13, compilation 8 (9 December 2022); Income Tax Rates Act 1986 Sch 7 Part I, compilations 61 (20 October 2023) and 66 (1 July 2026); ITAA 1997 s 63-10(1) item 15; ATO Beneficiary tax offset (QC72199, 8 June 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "Income Tax Assessment (1936 Act) Regulations 2025 s 13; ATO Beneficiary tax offset",
         "the formula and its rounding; no worked example is published",
         "2026-06-08",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         rebatable_benefit: "AUD: the rebatable benefit included in assessable income (ITAA 1936 s 160AAA(1)), such as a Social Security Act 1991 Part 2.11, 2.11A, 2.12, 2.15 or 2.23B benefit, as established",
     }],
@@ -97,12 +97,12 @@ pub(crate) static INVALID_CARER_TAX_OFFSET: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1997 Subdivision 61-A, ss 61-10 to 61-45, compilation 268 (1 October 2026); ATO T5 Invalid and invalid carer, supplementary tax return instructions 2021 to 2026 (worksheets 1A to 3C, the amounts, daily rates and FTB Part B limits); Offset for maintaining an invalid or invalid carer (QC72202, 8 June 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO T5 Invalid and invalid carer 2021 to 2026",
         "the amounts, daily rates, FTB Part B limits and worksheets 1A to 3C",
         "2026-05-30",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         dependant: "spouse, or other (a parent or the spouse's parent, or a child, brother or sister of you or your spouse aged 16 or over): the person maintained, who meets ITAA 1997 s 61-10(2), (3) or (4)",
         adjusted_taxable_income: "AUD: your adjusted taxable income for offsets for the year, as income-tests works it out for 2024-25 to 2026-27",
@@ -131,12 +131,12 @@ pub(crate) static ZONE_TAX_OFFSET: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1936 ss 79A and 79B and Schedule 2, compilation 193 (1 October 2026); ITAA 1997 Subdivisions 961-A and 961-B, compilation 268; ATO T4 Zone or overseas forces, supplementary tax return instructions 2021 to 2026 (tables 1 to 3, worksheets 1 to 7, the Garry and Sharon examples); Zone tax offset (QC105018, 8 June 2026, the Narendra example); Australian zone list (1 July 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO T4 Zone or overseas forces 2021 to 2026; Zone tax offset",
         "tables 1 to 3, worksheets 1 to 7, examples (Garry, Sharon, Narendra)",
         "2026-05-30",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         area: "special_area, zone_a or zone_b (the zone of your usual place of residence: ITAA 1936 Schedule 2 and the ATO's Australian zone list), or overseas_forces",
         days: "integer from 0 to the days in the year: days your usual place of residence was in the area, or for overseas_forces days of service as a Defence Force member at overseas localities, counting service in the prescribed area (s 79B(3)) and not service whose income s 23AD or 23AG exempts",
@@ -168,12 +168,12 @@ pub(crate) static NET_MEDICAL_EXPENSES_TAX_OFFSET: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1936 ss 159P and 159Q, compilation 161 (6 April 2019); ATO T5 Total net medical expenses for disability aids, attendant care or aged care, supplementary tax return instructions 2017, 2018 and 2019 (tables 1 and 2); Medical expenses tax offset (16 June 2025)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO T5 Total net medical expenses for disability aids, attendant care or aged care 2017 to 2019",
         "tables 1 and 2: the phase-in limits and thresholds",
         "2019-05-30",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         net_medical_expenses: "AUD: expenses paid in the year for disability aids, attendant care or aged care for you or a resident dependant, less refunds from the NDIS, a private health insurer or another government, public authority, society, association or fund (ITAA 1936 s 159P(1) and (1B))",
         adjusted_taxable_income: "AUD: your adjusted taxable income for rebates for the year",
@@ -204,12 +204,12 @@ pub(crate) static LUMP_SUM_ARREARS_TAX_OFFSET: Worksheet = Worksheet {
         "2026-11-16",
         "ITAA 1936 Part III Division 17 Subdivision AB, ss 159ZR to 159ZRD, compilation 193 (1 October 2026), with the endnotes' amendment history (ss 159ZRA to 159ZRD as added by Act No. 153, 1988; s 159ZR last amended by Act No. 112, 2015); ATO Lump sum payment in arrears: qualifying payments, multiple payments in one income year and the Yan example, the 10% threshold test, the LSPIA tax offset and the Sudeep, Anthony and Heather examples, the Medicare levy exemption and the MLS tax offset; ATO Tax rates – Australian resident, 2012-13 to 2026-27; Income Tax (Transitional Provisions) Act 1997 s 4-11, compilation 104 (1 October 2026), and the Income Tax Rates Amendment (Temporary Budget Repair Levy) Act 2014, as made",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Lump sum payment in arrears",
         "the 10% threshold test and the Sudeep, Anthony, Heather and Yan examples",
         "2026-06-08",
         "2026-11-16",
-    ),
+    ],
     required: &[fields! {
         taxable_income: "AUD, whole dollars: the taxable income of the year of receipt, including the total arrears amount (ITAA 1936 s 159ZRB)",
         net_capital_gain: "AUD, whole dollars: the net capital gain included in that taxable income (ITAA 1997 s 102-5), which normal taxable income leaves out (ITAA 1936 s 159ZR(1)); 0 for none",
@@ -227,17 +227,20 @@ pub(crate) static LUMP_SUM_ARREARS_TAX_OFFSET: Worksheet = Worksheet {
 };
 pub(crate) static WORK_EXPENSES: Worksheet = Worksheet {
     kind: "work_expenses",
+    // Each year's rates were read at the ATO, the Commissioner's
+    // instruments and PCG 2023/1 on 22 November 2026; 2027-28 has no cents
+    // per kilometre rate yet.
     periods: Fixed(YEARS_2020_TO_2027),
     review: (
         "2026-11-24",
         "ITAA 1997 s 25-130 (ATO legal database, and Act No. 49, 2026, Schedule 4 items 3 and 17 as made) with the explanatory memorandum's paras 4.11 to 4.19; ITAA 1997 ss 28-12, 28-25, 28-90, 28-95, 28-100, 28-110, 28-115, 28-120 and 28-125 (ATO legal database); the cents per kilometre instruments of 2020 (F2020L00676), 2022 (F2022L00813), 2023 (F2023L00767), 2024 (F2024L00697) and 2026 (F2026L00785); PCG 2023/1 as updated 16 April 2025, paras 14 to 28, 45 to 89 and Table 1; the ATO's 52 cent fixed rate, shortcut (PCG 2020/3), fixed rate, actual cost, cents per kilometre, log book and self-education pages; the 2022 D4 instructions; TR 98/9 paras 25 to 30 and 119 to 155 on ITAA 1936 s 82A; Act No. 84, 2022, Schedule 3 items 26 and 33",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO working from home, car and self-education pages; PCG 2023/1; TR 98/9",
         "Keisha, Yang and Wanda (fixed rate method), PCG 2023/1 examples 1 (Gerry) and 8 (Piruntha), Johan (cents per kilometre), Lana (log book), Maureen (self-education reduction), TR 98/9 paras 145 to 155 (Con), the explanatory memorandum's examples 4.1 to 4.4 (Nicky) and the ATO's standard deduction examples (Simon and Yui)",
         "2026-08-12",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         method: "home_office, car_cents_per_kilometre, car_log_book or self_education",
         reimbursed: "boolean: any of the expenses was reimbursed or paid for by an employer or anyone else; true is refused, so an unknown reimbursement is too",
@@ -277,6 +280,8 @@ pub(crate) static WORK_EXPENSES: Worksheet = Worksheet {
         hours_diary: "list, for home_office from 2022-23 only, instead of hours: 1 to 3,000 rows {date YYYY-MM-DD inside the year, hours above 0 at most 2 decimal places}, at most 24 hours on any date; their total is the year's hours (PCG 2023/1 paras 26(a) and 58)",
         log_book: "object, for car_log_book only, instead of log_book_weeks and business_kilometres: {period_start, period_end (YYYY-MM-DD, at least 84 days and including part of log_book_year), odometer_start, odometer_end, journeys: 1 to 3,000 rows {start, end, odometer_start, odometer_end, purpose}} (ITAA 1997 ss 28-120 and 28-125); the year's business kilometres are total_kilometres x the log book percentage (s 28-90(5))",
     }],
+    // Keisha, the ATO's fixed rate method example: 843 hours in 2025-26.
+    // Her actual expenses are fabricated.
     examples: fields! {
         year: Text("2025-26"),
         method: Text("home_office"),
@@ -306,12 +311,12 @@ pub(crate) static HELP_INDEXATION: Worksheet = Worksheet {
         "2026-11-22",
         "HESA ss 137-19A, 140-5, 140-10, 140-20, 140-25, 140-26 and 140-30, compilation 105 (17 October 2026); Universities Accord (Student Support and Other Measures) Act 2024 (No. 108, 2024) Sch 1 items 18, 19 and 56; Universities Accord (Cutting Student Debt by 20 Per Cent) Act 2025 (No. 30, 2025) Sch 2 items 33 and 37; the ATO's 'Study and training loan indexation rates' (last updated 17 April 2026), 'View your study loan account online' Examples 1 and 2 (last updated 3 June 2026) and 'Voluntary repayments'",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO View your study loan account online",
         "Examples 1 (Maylin) and 2 (Asha)",
         "2026-06-03",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         location_preferred: "boolean: the Secretary has determined that your indexation or debt is reduced as a location-preferred HELP debtor (HESA ss 140-10(1)(a), 142-10, 142-15, 144-5 and 144-10); true is refused",
     }],
@@ -345,12 +350,12 @@ pub(crate) static SCHOLARSHIP_EXEMPTION: Worksheet = Worksheet {
         "2026-11-24",
         "ITAA 1997 s 51-10 item 2.1A and s 51-35, compilation 268 (1 October 2026), against compilation 170 (1 July 2017), which reads the same; ATO 'Scholarship payments' (last updated 8 June 2026) and 'Is my scholarship taxable?' (last updated 1 July 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Scholarship payments",
         "examples: Jenny, Henry, Kirra, AAA University, Megan and Diego",
         "2026-06-08",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         payment_type: "scholarship, bursary, educational_allowance or educational_assistance (ITAA 1997 s 51-10 item 2.1A)",
         full_time_student: "boolean: you studied a full-time load at a school, college or university (attendance in person is not needed)",

@@ -11,7 +11,6 @@ use super::super::{
 use super::Periods::{Fixed, FromTable};
 use super::{
     GROSS_EARNINGS, PAYG_PERIOD, STANDARD_SCALE, Worksheet, YEARS_2020_TO_2027, YEARS_2024_TO_2027,
-    evidence,
 };
 
 pub(crate) static RESIDENT_TAX: Worksheet = Worksheet {
@@ -29,12 +28,12 @@ pub(crate) static RESIDENT_TAX: Worksheet = Worksheet {
         "2026-11-26",
         "Income Tax Rates Act 1986, Schedule 7 Part I clause 1; ss 3(1), 16, 18 and 20 for a part-year resident's tax-free threshold (compilation 66, compared with the compilations of 1 July 2024 and 28 March 2025); for 2019-20 to 2023-24, compilations 54 (6 July 2019), 57 (15 October 2020) and 62 (1 April 2024), whose s 20(1) and $18,200 threshold read the same, with the ATO's myTax 'Part-year tax-free threshold' pages for 2020 to 2024 ($13,464 plus $4,736 pro-rated by months)",
     ),
-    evidence: evidence(
+    evidence: [
         "tax-examples-individuals",
         "7-010",
         "2025-06-30",
         "2026-09-15",
-    ),
+    ],
     required: &[fields! {
         taxable_income: "AUD, whole dollars",
     }],
@@ -55,12 +54,12 @@ pub(crate) static FOREIGN_RESIDENT_TAX: Worksheet = Worksheet {
         "2026-11-14",
         "Income Tax Rates Act 1986 s 3(1) (prescribed non-resident, second and third resident personal tax rates) and Schedule 7 Parts I and II clause 1, compilations 63, 65 and 66; ATO Tax rates - foreign resident, 2024-25 and 2025-26; ITAA 1936 s 251S(1); ITAA 1997 s 61-110(1)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Tax rates - foreign resident",
         "foreign resident tax rates 2024-25 and 2025-26",
         "2026-06-01",
         "2026-11-14",
-    ),
+    ],
     required: &[fields! {
         taxable_income: "AUD, whole dollars",
     }],
@@ -76,12 +75,12 @@ pub(crate) static STUDY_LOAN_WITHHOLDING: Worksheet = Worksheet {
         "2026-11-14",
         "Schedule 8 (NAT 3539) for payments from 1 July 2026, and Schedule 8 of the Taxation Administration (Withholding Schedules) Instrument (No. 2) 2025 (F2025L01016) for payments from 24 September 2025: study and training support loans component rates, calculating fortnightly, monthly and quarterly amounts, examples 1 to 3, rounding",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Schedule 8 statement of formulas for STSL components, and F2025L01016 Schedule 8 for 2025-26",
         "component rates, examples 1 to 3 in each",
         "2026-06-17",
         "2026-11-14",
-    ),
+    ],
     required: &[fields! {
         earnings: GROSS_EARNINGS,
         pay_period: PAYG_PERIOD,
@@ -104,12 +103,12 @@ pub(crate) static MEDICARE_LEVY: Worksheet = Worksheet {
         "2026-11-24",
         "Medicare Levy Act 1986 ss 3(1) and (3), 6(1), 7(1) and (2) and 8, compilations 52 (2024-25) and 53; Treasury Laws Amendment (More Cost of Living Relief) Act 2025 Sch 2 item 14 (2024-25 and later years); Treasury Laws Amendment (Delivering an Efficient and Trusted Tax System) Act 2026 Sch 5 item 14 (2025-26 and later years); ATO Medicare levy reduction for low-income earners and Medicare levy reduction - family income, with the Ashton example (2025-26); myTax 2025 tables 2 and 3 and worksheet 2 (2024-25); exemptions: Medicare Levy Act 1986 s 9(1), ITAA 1936 ss 251T and 251U(1) to (3), ATO Medical exemption from Medicare levy (the Paul example), Not entitled to Medicare benefits (the Priya example) and M1 Medicare levy reduction or exemption 2026, part B; non-resident days (read 24 November 2026): ITAA 1936 ss 251S(1)(a) and 251U(1)(d), (2) and (3), and M1 2026, category 2",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Medicare levy reduction for low-income earners; Medicare levy reduction - family income; Not entitled to Medicare benefits",
         "table of single thresholds, example (Angie); family taxable income thresholds, example (Ashton); claiming an exemption, example (Priya)",
         "2026-06-30",
         "2026-11-14",
-    ),
+    ],
     required: &[fields! {
         taxable_income: "AUD, whole dollars",
         section_9a_adjustment_applies: "boolean, whether Medicare Levy Act 1986 s 9A removes lump sums in arrears; true is refused",
@@ -138,12 +137,12 @@ pub(crate) static PRIVATE_HEALTH_INSURANCE_REBATE: Worksheet = Worksheet {
         "2026-11-22",
         "Private Health Insurance Act 2007 ss 22-5, 22-15, 22-20, 22-25, 22-30, 22-35, 22-40, 22-45 and 282-18, compilation 42 (19 September 2026); ITAA 1997 ss 61-205, 61-210, 61-215 and 67-23, compilation 268 (1 October 2026); ATO Income thresholds and rates for the private health insurance rebate (22 June 2026) and its 2021 to 2024 pages (14 May 2025), with the Narelle, Peta, Mike and Elle, and Zoe and Charlie examples; Claiming the private health insurance rebate (QC72945), with the Toby and Donna examples; Your private health insurance statement (benefit codes)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Income thresholds and rates for the private health insurance rebate; Claiming the private health insurance rebate",
         "thresholds and rates for 2020-21 to 2026-27, examples (Narelle, Peta, Mike and Elle, Zoe and Charlie); examples (Toby, Donna)",
         "2026-06-22",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         income_for_surcharge_purposes: "AUD, the person's own income for surcharge purposes (ITAA 1997 s 995-1), as income-tests works it out for 2024-25 to 2026-27",
         lines: "list of 1 to 100 lines of the private health insurance statement, each an object with premiums_eligible (AUD decimal string, label J: the person's share of the premiums paid, without lifetime health cover loading), rebate_received (AUD decimal string, label K: the person's share of the premium reduction received, \"0\" for none) and benefit_code (integer, label L: 30, 35 or 40 for premiums paid 1 July to 31 March, 31, 36 or 41 for 1 April to 30 June, with the oldest insured person under 65, 65 to 69 or 70 or over)",
@@ -170,12 +169,12 @@ pub(crate) static MEDICARE_LEVY_SURCHARGE: Worksheet = Worksheet {
         "2026-11-14",
         "Medicare Levy Act 1986 ss 3(1), (3) and (3A), 3A, 8B and 8D, compilations 52 (2024-25) and 53; A New Tax System (Medicare Levy Surcharge - Fringe Benefits) Act 1999 ss 3, 6, 7, 12, 15 and 16, compilations 41 (2024-25) and 42; ATO Medicare levy surcharge income, thresholds and rates, with the Tom example (2026-27); M2 Medicare levy surcharge 2026, with the Josh, Jacinta and Jill and Kevin examples (2025-26)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Medicare levy surcharge income, thresholds and rates; M2 Medicare levy surcharge 2026",
         "thresholds and rates for 2024-25 to 2026-27, example (Tom); examples (Josh, Jacinta, Jill and Kevin)",
         "2026-06-22",
         "2026-11-14",
-    ),
+    ],
     required: &[fields! {
         taxable_income: "AUD, whole dollars, including any amount on which family trust distribution tax was paid (s 3(2A))",
         reportable_fringe_benefits: "AUD, the reportable fringe benefits total",
@@ -202,12 +201,12 @@ pub(crate) static LOW_INCOME_TAX_OFFSET: Worksheet = Worksheet {
         "2026-10-15",
         "ITAA 1997 ss 61-110 and 61-115, compilation 266 (1 July 2026); ATO Low income tax offset page",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO low and middle income earner tax offsets",
         "example: taxable income over $37,000 but under $48,000",
         "2025-06-16",
         "2026-10-15",
-    ),
+    ],
     required: &[fields! {
         taxable_income: "AUD, whole dollars",
     }],
@@ -218,8 +217,6 @@ pub(crate) static LOW_INCOME_TAX_OFFSET: Worksheet = Worksheet {
 };
 pub(crate) static MINORS_INCOME: Worksheet = Worksheet {
     kind: "minors_income",
-    // Part 2-42 reads the same in compilations 210 (1 July 2020), 223
-    // (1 July 2021) and 268 (1 October 2026).
     // Division 6AA and ITRA ss 13 and 15 and Schedule 11 read the same in the
     // 1 July 2020 and current compilations; the ordinary scales it reuses
     // (RESIDENT_TAX_SCALES, FOREIGN_RESIDENT_TAX_SCALES) start at 2024-25.
@@ -228,12 +225,12 @@ pub(crate) static MINORS_INCOME: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1936 Division 6AA (ss 102AA to 102AGA), compilation 193 (1 October 2026), against compilation 169 (1 July 2020), which reads the same; Income Tax Rates Act 1986 ss 3, 13 and 15 and Schedules 7 and 11, compilation 66 (1 July 2026), against compilation 55 (1 July 2020), the same but for editorial changes; ITAA 1997 ss 61-115 and 995-1 (apportionable deductions), compilation 268 (1 October 2026); the ATO's 'Tax rates if you're under 18 years old' (last updated 1 June 2026) and 'A1 Under 18 2026' (30 May 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "ATO Tax rates if you're under 18 years old",
         "tables 1 to 4: nil to $416, then 66% of the excess to $1,307 and 45% of the whole above it for a resident; 30% of the whole to $416, $124.80 plus 66% of the excess to $713 and 45% of the whole above it for a foreign resident",
         "2026-06-01",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         taxable_income: "AUD, whole dollars: your taxable income for the income year, from ordinary taxable income only",
         residency: "resident (an Australian resident for the whole year) or foreign_resident (a foreign resident for the whole year and a prescribed non-resident, as foreign-resident-tax takes)",
@@ -251,8 +248,6 @@ pub(crate) static MINORS_INCOME: Worksheet = Worksheet {
         full_time_occupation: "object of 4 booleans, for excepted_person full_time_occupation only, and then required: engaged_on_last_day (engaged in a full-time occupation on 30 June), three_months_in_year (for periods totalling at least 3 months in the year, ignoring a period followed later in the year by full-time education), intends_full_time_occupation_next_year and intends_full_time_education_next_year (on 30 June, for the next income year): ITAA 1936 s 102AC(6) to (8)",
         dependent_on_relatives: "boolean, for excepted_person double_orphan_pension, double_orphan_pension_s1003 or permanent_disability_certificate only, and then required: wholly or substantially dependent on relatives for support for the whole period, taken to be so whilst living with relatives unless the contrary is established (ITAA 1936 s 102AC(3) to (5)); true means not excepted",
     }],
-    // TR 2022/3 example 20: Joe installs ducts to plans with his own tools
-    // and is liable for defects; the amount is the site's.
     // The ATO's table 1 row 3 (Tax rates if you're under 18 years old):
     // part-time wages of $28,000 and $2,000 of dividends; figures fabricated.
     examples: fields! {
@@ -279,12 +274,12 @@ pub(crate) static RESIDENCY_TESTS: Worksheet = Worksheet {
         "2026-11-22",
         "ITAA 1936 s 6(1), 'resident or resident of Australia' paragraph (a), compilation 193 (1 October 2026), against compilation 169 (1 July 2020), which reads the same; TR 2023/1 paragraphs 3, 55, 63 to 65, 83 to 87 and footnote 51, 96, 105 to 108 and examples 5, 7, 10, 11, 13, 14, 15, 16 and 18",
     ),
-    evidence: evidence(
+    evidence: [
         "TR 2023/1",
         "Examples 5 (Conchita), 7 (Mark), 10 (Brian), 11 (Stuart), 13 (Aiko), 14 (Alani), 15 (Grace), 16 (Megan) and 18 (Ryan); paragraph 86 and footnote 51 for the day count",
         "2023-06-07",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         resides: "boolean, your judgement: you resided in Australia according to the ordinary meaning of the word at some time in the income year (s 6(1), resident (a); TR 2023/1 paragraphs 12 and 17 to 54); never inferred from the dates",
         domicile_in_australia: "boolean, your judgement: your domicile (of origin, dependence or choice, under the common law and the Domicile Act 1982) was in Australia (s 6(1)(a)(i); TR 2023/1 paragraphs 56 to 62)",
@@ -321,12 +316,12 @@ pub(crate) static LODGMENT_REQUIRED: Worksheet = Worksheet {
         "2026-11-22",
         "Notices of Requirement to Lodge a Return for the Income Year Ended 30 June 2021 (F2021L00577), 2022 (F2022L00508) and 2023 (F2023L00533), Tables A, B, J, K and P and sections 3.3 and 4; Taxation Laws (Requirement to Lodge a Return for the 2024 Year) Instrument 2024 (F2024L00550), 2025 Year (F2025L00570) and 2026 Year (F2026L00618), ss 6(2), 6(3), 6(10), 7(1)(f), 7(2), 7(3) and 8(1); the 2024 explanatory statement, paragraph 17",
     ),
-    evidence: evidence(
+    evidence: [
         "Each year's lodgment instrument",
         "The thresholds of s 6(2)(i) and (o), 6(3)(a), 6(10)(b), 7(1)(f)(ii), 7(2)(b) and 7(3)(b), and Tables A, B, J, K and P of the Notices",
         "2026-05-22",
         "2026-11-22",
-    ),
+    ],
     required: &[fields! {
         residency: "object: {status: whole_year}, {status: part_year, months: 1 to 12, counting the months you became and stopped being a resident} or {status: none, taxable_australian_income: boolean, income including capital gains taxable in Australia other than the withholding payments s 6(3)(b) excludes}; residency-tests gives the status",
         taxable_income: "AUD: your taxable income for the year",

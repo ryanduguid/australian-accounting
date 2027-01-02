@@ -4,7 +4,7 @@
 
 use super::super::Example::{Flag, Json, Text, Whole};
 use super::Periods::Fixed;
-use super::{NO_EVIDENCE, Worksheet, YEARS_2020_TO_2027, evidence};
+use super::{NO_EVIDENCE, Worksheet, YEARS_2020_TO_2027};
 
 pub(crate) static WORKERS_COMPENSATION_PREMIUM: Worksheet = Worksheet {
     kind: "workers_compensation_premium",
@@ -15,12 +15,12 @@ pub(crate) static WORKERS_COMPENSATION_PREMIUM: Worksheet = Worksheet {
         "2026-11-24",
         "WorkCover Premiums Order (No. 34) 2026/2027 (Victoria Government Gazette P1, 29 April 2026) cl 5 to 12 and Gazette S 284 (2 June 2026) items 1 to 3; WorkCover Queensland Notice (No. 1) of 2026 (Queensland Government Gazette No. 43, 26 June 2026) ss 3, 4, 5, 8 and 10; Duties Act 2001 (Qld) ss 356, 361 and 362(3) (current as at 22 October 2026) and QRO public ruling DA356.1; icare's small employer premium formula and premium updates for 2026-27 (9 November 2026); ReturnToWorkSA's premium formula, 2026-27 booklet and premium calculator; NT WorkSafe's premium bulletin (SIRA's 2026 Guidelines and the SA Premium Order 2026-27 were not readable)",
     ),
-    evidence: evidence(
+    evidence: [
         "Scheme premium pages: icare premium calculation for small employers; ReturnToWorkSA your premium explained; NT WorkSafe understanding workers compensation premiums",
         "icare's Rob's Restaurant; ReturnToWorkSA examples 1 to 3; NT WorkSafe's builder",
         "2026-11-09",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         jurisdiction: "nsw, vic, qld, wa, sa, tas, act or nt: the scheme that insures the workers",
         wages: "AUD: the wages (remuneration) estimated for the 2026-27 period as the scheme defines them, for the workers it covers",
@@ -58,12 +58,12 @@ pub(crate) static PORTABLE_LSL_LEVY: Worksheet = Worksheet {
         "2026-11-24",
         "Coal Mining Industry (Long Service Leave) Payroll Levy Collection Act 1992 s 3B (C2026C00364) and Payroll Levy Regulations 2018 s 6 (F2023C00557); NSW Long Service Corporation (BCI, CCI and CSI pages); LeavePlus (Vic) and Portable Long Service Authority (Vic); Building and Construction Industry (Portable Long Service Leave) Act 1991 (Qld) s 72 and Regulation 2024 ss 8, 9 and 11, Contract Cleaning Industry (Portable Long Service Leave) Act 2005 (Qld) s 83 and QLeave pages; SA Portable Long Service Leave (Construction and Community Services pages); MyLeave (WA) 2027 Employer Contribution Rate notice (4 November 2026); ACT Disallowable Instruments DI2024-12, DI2024-15, DI2024-16, DI2024-224 and DI2026-228; TasBuild Employers Information FAQ; NT Build Levy Payers guide and Construction Industry Long Service Leave and Benefits Act 2005 (NT) s 33",
     ),
-    evidence: evidence(
+    evidence: [
         "Coal LSL eligible wages parity vectors (duguid.com.au/tools/coal-lsl-levy); NSW LSC, LeavePlus, PLSA, QLeave, SA Portable Long Service Leave, MyLeave, ACT Leave, TasBuild and NT Build levy pages and in-force legislation",
         "Coal LSL D1 to D12 and F1 to F8 vectors; statutory threshold and rounding checks across NSW, Vic, Qld, SA, WA, ACT, Tas and NT",
         "2026-11-24",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         jurisdiction: "cth, nsw, vic, qld, sa, wa, act, tas or nt",
         scheme: "coal, construction, community_services, contract_cleaning or security",
@@ -103,17 +103,19 @@ pub(crate) static PORTABLE_LSL_LEVY: Worksheet = Worksheet {
 };
 pub(crate) static PAYROLL_TAX: Worksheet = Worksheet {
     kind: "payroll_tax",
+    // The 2026-27 rates and thresholds each revenue office published, read
+    // on 19 November 2026.
     periods: Fixed(&["2026-27"]),
     review: (
         "2026-11-19",
         "Payroll Tax Act 2007 (NSW) Sch 1 cl 1 (version current from 10 July 2026) and s 83 (AustLII consolidation as at 22 October 2026, read 27 November 2026); Payroll Tax Act 2007 (Vic) s 3A and Sch 1 cl 1, 1A, 1B and 5 (authorised version 041, 1 May 2026); Payroll Tax Act 1971 (Qld) ss 10, 29 and 43I (reprint current as at 22 October 2026); Pay-roll Tax Assessment Act 2002 (WA) ss 8 and 13 (04-d0-03) and Pay-roll Tax Act 2002 (WA) s 5(4) (00-d0-02); Payroll Tax Act 2009 (SA) Sch 1 cl 1, 4 and 5 (version 31.3.2026); Payroll Tax Act 2008 (Tas) Sch 1 cl 1 and 4; Payroll Tax Act 2011 (ACT) Sch 1 (R20) with DI2026-151 s 5; Payroll Tax Act 2009 (NT) s 7A and Sch 1 cl 1, 3 and 5 (as in force at 1 July 2026); and each revenue office's rates and thresholds page; for the annual reconciliation, read on 26 November 2026, s 83 of the Vic, SA, Tas, ACT and NT Acts, Payroll Tax Act 1971 (Qld) ss 29 to 31, 43H, 43J and 43K and Pay-roll Tax Assessment Act 2002 (WA) s 16",
     ),
-    evidence: evidence(
+    evidence: [
         "Revenue office payroll tax pages: Revenue NSW thresholds and rates; SRO Victoria payroll tax surcharges; QRO payroll tax deductions; RevenueWA employer guide; SRO Tasmania annual adjustment return guideline",
         "Revenue NSW's 2 examples; SRO Victoria example 2; QRO's annual deduction example; RevenueWA's $1,104,000; SRO Tasmania examples 1 and 2",
         "2026-07-01",
         "2026-11-19",
-    ),
+    ],
     required: &[fields! {
         jurisdiction: "nsw, vic, qld, wa, sa, tas, act or nt",
         taxable_wages: "AUD, the employer's taxable wages in the jurisdiction for the financial year, after that jurisdiction's exemptions",
@@ -143,12 +145,12 @@ pub(crate) static PAYROLL_TAX_GROUP: Worksheet = Worksheet {
         "2026-11-24",
         "Payroll Tax Act 2007 (Vic) Pt 5 (ss 67 to 80) and Sch 1 Pts 3 and 4 (authorised version 041, 1 May 2026); Payroll Tax Act 1971 (Qld) ss 32, 33 and 44 to 48 and Pt 4 (ss 67 to 75; current reprint); Pay-roll Tax Assessment Act 2002 (WA) s 17 and Pt 4 (ss 30 to 39; 04-d0-03); Payroll Tax Act 2009 (SA) Pt 5 and Sch 1 Pt 3 (31.3.2026); Payroll Tax Act 2011 (ACT) Pt 5 and Sch 1 Pts 1.3 and 1.4 (current republication); with SRO Victoria's 'Grouping' and QRO's 'Payroll tax deductions'; read on 27 November 2026, Payroll Tax Act 2007 (NSW) Pt 5 (ss 67 to 81) and Sch 1 Pts 3 and 4 (AustLII consolidation as at 22 October 2026, the formulas from its page images), Payroll Tax Act 2008 (Tas) Pt 5 and Sch 1 cl 1 and Pts 3 and 4 (current version, the formulas from its images) and Payroll Tax Act 2009 (NT) Pt 5 and Sch 1 Pts 3 and 4 (as in force at 1 July 2026); read on 30 November 2026, Payroll Tax Act 2007 (Vic) Sch 1 cl 8 (authorised version 041), Payroll Tax Act 2009 (SA) Sch 1 cl 8 (31.3.2026) and Payroll Tax Act 2011 (ACT) Sch 1 s 1.8 (republication R20)",
     ),
-    evidence: evidence(
+    evidence: [
         "Revenue office grouping pages: SRO Victoria 'Grouping'; QRO 'Payroll tax deductions'",
         "The Acts' tracing examples (Payroll Tax Act 2007 (Vic) ss 77(5) and 78(3)); SRO Victoria's Ian and Lucy examples",
         "2026-05-01",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         jurisdiction: "nsw, vic, qld, wa, sa, tas, act or nt",
         employer: "the person id whose group is worked",
@@ -185,12 +187,12 @@ pub(crate) static PAYROLL_TAX_MONTHLY: Worksheet = Worksheet {
         "2026-11-26",
         "Payroll Tax Act 2007 (Vic) Sch 2 Pt 2 cll 1A to 6 (authorised version 041, 1 May 2026); Payroll Tax Act 1971 (Qld) ss 10, 17 to 21 and 43C to 43F (current as at 22 October 2026); Pay-roll Tax Assessment Act 2002 (WA) ss 8, 11, 12 and 15 (04-d0-03) and Pay-roll Tax Act 2002 (WA) s 5 (00-d0-02); Payroll Tax Act 2009 (SA) Sch 2 cll 2, 5 and 6 (version 31.3.2026); Payroll Tax Act 2008 (Tas) Sch 1 cl 4 and Sch 2 cll 2 and 3; Payroll Tax Act 2011 (ACT) Sch 2 Pt 2.1 (R20) with DI2026-151 s 5(b) and (d); Payroll Tax Act 2009 (NT) s 7A and Sch 2 cll 5 to 7 (as in force at 1 July 2026); Payroll Tax Act 2007 (NSW) Sch 1 cll 1, 4 and 5, Sch 2 cll 2, 3 and 3B to 3D and s 83 (AustLII consolidation as at 22 October 2026, read 27 November 2026; legislation.nsw.gov.au served a challenge) with Revenue NSW's 'Payroll tax thresholds and rates' (last updated 1 July 2026) and 'Calculate and pay your monthly payroll tax return' (last updated 26 October 2026)",
     ),
-    evidence: evidence(
+    evidence: [
         "Each Act's monthly provisions at its official legislation site; QRO 'Payroll tax deductions' (its actual and fixed periodic deduction examples)",
         "QRO's actual periodic deduction on $158,521 ($101,163) and fixed periodic deduction on $387,524 of $1,500,000 ($27,373); cases worked by hand from each Act",
         "2026-07-01",
         "2026-11-26",
-    ),
+    ],
     required: &[fields! {
         jurisdiction: "nsw, vic, qld, wa, sa, tas, act or nt; in nsw the actual-wages method of Sch 2 cll 2 and 3 only, as the estimated method of cll 3B to 3D is not worked",
         month: "YYYY-MM, a month of 2026-27 from 2026-07 to 2027-06; 2027-06 is refused in Queensland",
@@ -230,12 +232,12 @@ pub(crate) static QUARTERLY_SG: Worksheet = Worksheet {
         "2026-09-10",
         "Super guarantee, tables 21 and 24, 2025-26 rows",
     ),
-    evidence: evidence(
+    evidence: [
         "superannuation-instant-reference-rates-thresholds-and-checklists",
         "18-600, 18-620",
         "2026-06-30",
         "2026-09-15",
-    ),
+    ],
     required: &[fields! {
         ordinary_time_earnings: "AUD",
         qualifying_contributions: "AUD",
@@ -250,9 +252,6 @@ pub(crate) static QUARTERLY_SG: Worksheet = Worksheet {
 };
 pub(crate) static NOTICE_PERIOD: Worksheet = Worksheet {
     kind: "notice_period",
-    // Each year's rates were read at the ATO, the Commissioner's
-    // instruments and PCG 2023/1 on 22 November 2026; 2027-28 has no cents
-    // per kilometre rate yet.
     // The financial year holding the notice day, from 27 March 2021, when
     // s 117(4) began (Act No. 25, 2021), to 30 June 2027; the Act's text
     // was read on 24 November 2026.
@@ -261,12 +260,12 @@ pub(crate) static NOTICE_PERIOD: Worksheet = Worksheet {
         "2026-11-24",
         "Fair Work Act 2009 ss 18, 22, 117, 118 and 123, compilation 73 (C2026C00355, 7 July 2026), with endnote 4's amendment history; Fair Work Amendment (Supporting Australia's Jobs and Economic Recovery) Act 2021 (No. 25, 2021) s 2 and Schedule 1 item 19, as made, and the transitional Schedule 1 Part 10 clause 46(9) it inserts in the Fair Work Act; Acts Interpretation Act 1901 s 2G",
     ),
-    evidence: evidence(
+    evidence: [
         "Fair Work Ombudsman: 'Dismissal', 'Notice of termination and redundancy pay' and 'Who doesn't get notice'",
         "Gunter (5 months, 1 week from the day after notice) and Joan (5 years and 3 months with unpaid parental leave, 4 weeks)",
         "2026-11-24",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         notice_date: "YYYY-MM-DD in the year given, from 2021-03-27: the day the employer gives the written notice (s 117(1))",
         service_start: "YYYY-MM-DD, on or before notice_date: the first day of continuous service with the employer, earlier service with a first employer included where s 22(5) counts it",
@@ -279,13 +278,6 @@ pub(crate) static NOTICE_PERIOD: Worksheet = Worksheet {
         full_rate_of_pay: "AUD an hour, with weekly_hours or not at all: the employee's full rate of pay (s 18: with incentive payments and bonuses, loadings, monetary allowances, overtime and penalty rates and other separately identifiable amounts) as the operator has worked it out",
         weekly_hours: "hours above 0 to 168, to at most 2 decimal places, with full_rate_of_pay or not at all: the hours the employee would have worked in each week of the notice period, taken as the same each week",
     }],
-    // The ATO's Christina example for repayment income; the split of her
-    // investment loss, fringe benefits and super contributions, her target
-    // foreign income and her assessable income are fabricated.
-    // The Library's Neil Swan (Tax Examples ¶2-280): the days, his
-    // birthday, the turnover 2 years back and the net value are fabricated.
-    // Keisha, the ATO's fixed rate method example: 843 hours in 2025-26.
-    // Her actual expenses are fabricated.
     // The Fair Work Ombudsman's Joan: 5 years and 3 months with unpaid
     // parental leave, 4 weeks.
     examples: fields! {
@@ -306,12 +298,12 @@ pub(crate) static LONG_SERVICE_LEAVE: Worksheet = Worksheet {
         "2026-11-24",
         "Long Service Leave Act 1955 (NSW) s 4(2)(a) and (a3), in force from 25 March 2021 and from 1 July 2025 (legislation.nsw.gov.au's text in the Internet Archive's captures of 1 February 2022 and 16 December 2025), with NSW Industrial Relations' long service leave page and short guide (February 2026); Long Service Leave Act 2018 (Vic), authorised version 006, ss 6, 9 and 10; Industrial Relations Act 2016 (Qld) s 95, as amended by Act No. 19 of 2020 s 134 (assent 22 June 2020); Long Service Leave Act 1958 (WA) s 8, as amended by Act No. 30 of 2021 (from 20 June 2022); Long Service Leave Act 1987 (SA) s 5, version of 1 July 2017; Long Service Leave Act 1976 (Tas) ss 8, 9 and Schedule 3; Long Service Leave Act 1976 (ACT) R29 ss 3, 4, 11A and 11C, against R28, with WorkSafe ACT's calculation guidelines; Long Service Leave Act 1981 (NT) ss 8 and 10, as in force at 14 October 2015",
     ),
-    evidence: evidence(
+    evidence: [
         "Regulator long service leave guides: NSW Industrial Relations, WorkSafe ACT, Business Queensland, WorkSafe Tasmania, SafeWork SA, Wageline WA",
         "NSW Industrial Relations' Dean; WorkSafe ACT's 7 years at $560; Business Queensland's 18 years, 3 months and 16 days; WorkSafe Tasmania's examples 1 and 2; SafeWork SA's Aisha, Ajay and Liam; Wageline's Lee and Anastasia",
         "2026-11-19",
         "2026-11-24",
-    ),
+    ],
     required: &[fields! {
         jurisdiction: "nsw, vic, qld, wa, sa, tas, act or nt: the state or territory whose general long service leave Act applies",
         start: "YYYY-MM-DD from 1990-06-23: the first day of continuous service with the employer",
@@ -325,8 +317,6 @@ pub(crate) static LONG_SERVICE_LEAVE: Worksheet = Worksheet {
         reason: "with status ends only and then required: resign, pressing (illness, incapacity, or a domestic or other pressing necessity), no_notice (resignation without the notice the contract requires), retire (at or after the retiring age), redundancy (or another dismissal not about conduct, capacity or performance), illness_dismissal, performance (dismissal for conduct, capacity or performance short of the misconduct below), unfair_dismissal (a dismissal found unfair: qld only, s 95(4)(c)(iii); elsewhere give the employer's reason), misconduct (serious misconduct; serious and wilful in nsw, sa, tas and act), fixed_term or death",
         hours_per_week: "decimal above 0 to 168, to at most 2 decimal places: the ordinary hours a week as the Act measures them, which gives hours, the weeks left times it rounded half up to 2 places, for a leave-provisions line with leave long_service",
     }],
-    // Fabricated: an annual leave line, and vested and unvested long service
-    // leave lines.
     // NSW Industrial Relations' redundancy after 12 years and 6 months.
     examples: fields! {
         year: Text("2026-27"),
@@ -342,6 +332,13 @@ pub(crate) static LONG_SERVICE_LEAVE: Worksheet = Worksheet {
 };
 pub(crate) static LEAVE_PROVISIONS: Worksheet = Worksheet {
     kind: "leave_provisions",
+    // AASB 119 paras 8, 9, 11, 13, 15, 16, 67, 68, 70, 72, 75 to 87 and 153 to 156
+    // read the same for every reporting period ending in these years: since
+    // 2016 only para 3 (AASB 2021-7, an editorial reference), para 8 (insurance
+    // definitions) and paras 57 and 156 (cross-references to para 122A, AASB
+    // 2018-2, periods from 1 January 2019) changed, and AASB 2022-9 changes
+    // footnote Aus1 alone. AASB 101 para 69(d) changed for periods beginning
+    // from 1 January 2024 (AASB 2020-1); the caller's right to defer follows it.
     periods: Fixed(YEARS_2020_TO_2027),
     review: (
         "2026-11-23",
@@ -354,6 +351,8 @@ pub(crate) static LEAVE_PROVISIONS: Worksheet = Worksheet {
         plan_assets: "boolean: assets fund the long-term benefits or a reimbursement right exists (paras 113 to 119 and 155); true is refused",
     }],
     optional: &[],
+    // Fabricated: an annual leave line, and vested and unvested long service
+    // leave lines.
     examples: fields! {
         year: Text("2025-26"),
         lines: Json(r#"[{"label": "Annual leave", "leave": "annual", "hours": "152.00", "hourly_rate": "45.50", "probability": "1", "settled_within_12_months": true}, {"label": "Long service leave, vested", "leave": "long_service", "hours": "400.00", "hourly_rate": "52.00", "probability": "1", "settled_within_12_months": false, "years_to_settlement": 2, "salary_growth": "0.03", "discount_rate": "0.045", "can_defer_settlement": false}, {"label": "Long service leave, unvested", "leave": "long_service", "hours": "120.00", "hourly_rate": "38.00", "probability": "0.4", "settled_within_12_months": false, "years_to_settlement": 5, "salary_growth": "0.035", "discount_rate": "0.0425", "can_defer_settlement": true}]"#),

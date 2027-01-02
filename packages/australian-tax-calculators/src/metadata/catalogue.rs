@@ -18,7 +18,7 @@ pub(crate) struct Worksheet {
     kind: &'static str,
     periods: Periods,
     review: Pair,
-    evidence: [Pair; 4],
+    evidence: [&'static str; 4],
     required: &'static [Fields],
     optional: &'static [Fields],
     examples: &'static [(&'static str, Example)],
@@ -31,21 +31,7 @@ macro_rules! fields {
     };
 }
 
-const fn evidence(
-    document: &'static str,
-    paragraphs: &'static str,
-    reviewed: &'static str,
-    checked: &'static str,
-) -> [Pair; 4] {
-    [
-        ("document", document),
-        ("paragraphs", paragraphs),
-        ("reviewed", reviewed),
-        ("checked", checked),
-    ]
-}
-
-const NO_EVIDENCE: [Pair; 4] = evidence("", "", "", "");
+const NO_EVIDENCE: [&str; 4] = [""; 4];
 
 const YEARS_2020_TO_2027: &[&str] = &[
     "2020-21", "2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27",
@@ -171,7 +157,14 @@ pub fn source_review(kind: &str) -> Pair {
 
 /// `LIBRARY_EVIDENCE[kind]`: document, paragraphs, reviewed, checked.
 pub fn library_evidence(kind: &str) -> [Pair; 4] {
-    worksheet(kind).map_or(NO_EVIDENCE, |row| row.evidence)
+    let [document, paragraphs, reviewed, checked] =
+        worksheet(kind).map_or(NO_EVIDENCE, |row| row.evidence);
+    [
+        ("document", document),
+        ("paragraphs", paragraphs),
+        ("reviewed", reviewed),
+        ("checked", checked),
+    ]
 }
 
 /// Inputs a worksheet takes but does not require, with their units.
@@ -209,7 +202,15 @@ mod tests {
         let unknown = "not_a_worksheet";
         assert!(supported_periods(unknown).is_empty());
         assert_eq!(source_review(unknown), ("", ""));
-        assert_eq!(library_evidence(unknown), NO_EVIDENCE);
+        assert_eq!(
+            library_evidence(unknown),
+            [
+                ("document", ""),
+                ("paragraphs", ""),
+                ("reviewed", ""),
+                ("checked", "")
+            ]
+        );
         assert!(input_units(unknown).is_empty());
         assert!(optional_inputs(unknown).is_empty());
         assert!(examples(unknown).is_empty());
