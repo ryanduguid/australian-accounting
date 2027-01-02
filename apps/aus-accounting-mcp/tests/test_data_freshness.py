@@ -10,16 +10,15 @@ import asyncio
 import importlib.metadata
 import json
 from datetime import date
-from decimal import Decimal
+from unittest.mock import Mock
 
 import pytest
 from atobenchmark.dataset import available_years, load
 from div7aloan.rates import load_table
 from lodgmentcalendar.due_dates import SOURCE_CHECKED as LODGMENT_SOURCE_CHECKED
-from paydaysuper.rates import GicQuarter, GicTable
 
 from aus_accounting_mcp import freshness, resources
-from aus_accounting_mcp.adapters import tax
+from aus_accounting_mcp.adapters import payday, tax
 from aus_accounting_mcp.errors import InputError
 from aus_accounting_mcp.server import mcp
 from calculators_version import EXPECTED
@@ -144,14 +143,15 @@ def test_local_metadata_is_read_from_the_installed_engines() -> None:
 
 def test_gic_periods_and_dates_follow_the_shipped_table(monkeypatch) -> None:
     # Fabricated tables make a hardcoded period or date fail this check.
-    table = GicTable([GicQuarter(date(2030, 1, 1), date(2030, 3, 31), Decimal("10"))])
-    document = {"quarters": [{"from": "2030-01-01", "to": "2030-03-31",
-                              "verify_at": "https://example.invalid/gic",
-                              "seen": "2030-01-02"}]}
-    monkeypatch.setattr(freshness, "load_gic", lambda: table)
-    monkeypatch.setattr(freshness, "gic_document", lambda: document)
+    source = Mock(wraps=payday.GIC_RATES_FILE)
+    source.read_text.return_value = json.dumps({"quarters": [{
+        "from": "2030-01-01", "to": "2030-03-31", "annual_pct": "10",
+        "verify_at": "https://example.invalid/gic", "seen": "2030-01-02",
+    }]})
+    monkeypatch.setattr(payday, "GIC_RATES_FILE", source)
     gic = _by_name(freshness.data_freshness(as_at="2030-03-31"))["payday_gic_rates"]
 
+    source.read_text.assert_called_once_with(encoding="utf-8")
     assert gic["effective_periods"] == [{"id": "2030-01-01/2030-03-31", "basis": "GIC quarter",
                                          "start": "2030-01-01", "end": "2030-03-31"}]
     assert gic["retrieved"] == ["2030-01-02"]

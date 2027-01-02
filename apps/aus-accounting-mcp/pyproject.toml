@@ -123,6 +123,7 @@ pythonVersion = "3.14"
 include = ["aus_accounting_mcp"]
 typeCheckingMode = "standard"
 strict = [
+    "aus_accounting_mcp/adapters/payday.py",
     "aus_accounting_mcp/as_at.py",
     "aus_accounting_mcp/corpus.py",
     "aus_accounting_mcp/library.py",

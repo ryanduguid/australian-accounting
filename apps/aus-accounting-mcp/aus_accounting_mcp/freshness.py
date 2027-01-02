@@ -40,7 +40,7 @@ from paydaysuper.calendar import DATA_DIR as CALENDAR_DATA_DIR, load_calendar
 from paydaysuper.rates import load_rates
 
 from .adapters import tax
-from .adapters.payday import gic_document, load_gic
+from .adapters.payday import read_gic_table
 from .errors import InputError
 from .resources import SERVER_DISTRIBUTION, _installed
 from .return_labels import DESTINATIONS
@@ -198,8 +198,7 @@ def _div7a() -> dict[str, Any]:
 
 
 def _gic() -> dict[str, Any]:
-    table = load_gic()  # validate the bundled table through the engine's GicTable
-    quarters = gic_document()["quarters"]
+    quarters, table = read_gic_table()
     return _dataset(
         "payday_gic_rates",
         "General interest charge quarters used for Payday Super notional earnings.",
@@ -207,7 +206,7 @@ def _gic() -> dict[str, Any]:
         "payday-super-checker",
         effective_periods=[
             {"id": f"{q['from']}/{q['to']}", "basis": "GIC quarter",
-             "start": q["from"], "end": q["to"]}
+             "start": str(q["from"]), "end": str(q["to"])}
             for q in quarters
         ],
         sources=_urls(q.get("verify_at") for q in quarters),

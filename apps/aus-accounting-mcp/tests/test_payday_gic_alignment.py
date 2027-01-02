@@ -181,6 +181,8 @@ def test_payday_coverage_and_doctor_report_q3_2026_27_gic(capsys, monkeypatch) -
         "[]",
         '{"quarters": "not-a-list"}',
         '{"quarters": [{"from": "2026-04-01", "to": "2026-06-30"}]}',
+        '{"quarters": [{"from": 20300101, "to": "2030-03-31", "annual_pct": "10"}]}',
+        '{"quarters": [{"from": "2030-01-01", "to": 20300331, "annual_pct": "10"}]}',
         '{"quarters": [{"from": "bad-date", "to": "2026-06-30", "annual_pct": "10.0"}]}',
         '{"quarters": [{"from": "2026-04-01", "to": "2026-06-30", "annual_pct": "NaN"}]}',
         '{"quarters": [{"from": "2026-04-01", "to": "2026-06-30", "annual_pct": "-1.0"}]}',
@@ -199,6 +201,14 @@ def test_malformed_bundled_gic_table_fails_as_input_error(
         payday.review_contribution(
             qe_day="2026-08-06", sg_amount="120.00", as_at="2026-08-20"
         )
+
+
+def test_gic_quarters_must_be_objects(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    bad = tmp_path / "gic.json"
+    bad.write_text('{"quarters":[null]}', encoding="utf-8")
+    monkeypatch.setattr(payday, "GIC_RATES_FILE", bad)
+    with pytest.raises(RatesError, match=r"^file:gic\.json: each quarter must be an object$"):
+        payday.load_gic()
 
 
 def test_non_finite_rate_keeps_single_prefix_and_missing_file_raises_rates_error(
