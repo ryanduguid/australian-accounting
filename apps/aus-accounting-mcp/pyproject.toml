@@ -126,6 +126,7 @@ strict = [
     "aus_accounting_mcp/as_at.py",
     "aus_accounting_mcp/corpus.py",
     "aus_accounting_mcp/library.py",
+    "aus_accounting_mcp/outputs.py",
     "aus_accounting_mcp/paging.py",
     "aus_accounting_mcp/rulings.py",
 ]
