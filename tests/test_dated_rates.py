@@ -7,7 +7,7 @@
 tools/ci-tools tests the table expiry warnings (`ci-tools rate-expiry`).
 
 The 2026-27 concessional cap sits in payday-super-checker's rates.json and in
-australian-tax-calculators' metadata.rs, and the maximum contributions base is
+australian-tax-calculators' metadata/thresholds.rs, and the maximum contributions base is
 derived from it. Nothing compared the copies, so an update to one would leave
 the other silently stale. The engines' copies of figures that
 packages/au-tax-rates-data records, with their ATO sources, are held to those
@@ -34,6 +34,8 @@ PAYDAY_CALENDAR = PACKAGES / "payday-super-checker" / "data" / "business_days.js
 LODGMENT_HOLIDAYS = PACKAGES / "lodgment-calendar" / "lodgmentcalendar" / "holidays.py"
 CALCULATOR_SRC = PACKAGES / "australian-tax-calculators" / "src"
 CALCULATOR_METADATA = CALCULATOR_SRC / "metadata.rs"
+THRESHOLDS = CALCULATOR_SRC / "metadata/thresholds.rs"
+HISTORICAL = CALCULATOR_SRC / "metadata/historical.rs"
 CALCULATIONS = CALCULATOR_SRC / "engine.rs"
 ENGINE_DIR = CALCULATOR_SRC / "engine"
 DIV7A_RATES = PACKAGES / "div7a-loan-review" / "data" / "benchmark_rates.csv"
@@ -91,14 +93,9 @@ def _rust_string_const(path: Path, name: str) -> str:
     return match.group(1)
 
 
-def _metadata_literal(name: str):
-    """A `pub const` table in metadata.rs as the dict the Python engine kept."""
-    return dict(_rust_const(CALCULATOR_METADATA, name))
-
-
-def _metadata_string(name: str) -> str:
-    """A `pub const` string in metadata.rs."""
-    return _rust_string_const(CALCULATOR_METADATA, name)
+def _metadata_literal(name: str, source: Path = THRESHOLDS):
+    """Read a calculator table as the dictionary the Python engine kept."""
+    return dict(_rust_const(source, name))
 
 
 def _car_cents_per_km_2026_27() -> Decimal:
@@ -176,7 +173,7 @@ def _dataset_pairs() -> list[tuple[str, Decimal, Decimal | None]]:
     per cent strings ("11.43"), the dataset per cent numbers (8.77).
     """
     pairs: list[tuple[str, Decimal, Decimal | None]] = []
-    scales = _metadata_literal("RESIDENT_TAX_SCALES")
+    scales = _metadata_literal("RESIDENT_TAX_SCALES", CALCULATOR_METADATA)
     for year in ("2025-26", "2026-27"):
         taxed = [row for row in _record(f"resident-tax-rates-{year}")["value"] if row["marginal_rate"]]
         for row, (low, _high, rate) in zip(taxed, scales[year]):
@@ -184,7 +181,7 @@ def _dataset_pairs() -> list[tuple[str, Decimal, Decimal | None]]:
             pairs.append((f"{where} threshold", Decimal(row["from"]) - 1, Decimal(low)))
             pairs.append((f"{where} rate", Decimal(str(row["marginal_rate"])), Decimal(rate) * 100))
     # The foreign resident scale starts at $0, so its brackets compare by their tops.
-    foreign = _metadata_literal("FOREIGN_RESIDENT_TAX_SCALES")["2025-26"]
+    foreign = _metadata_literal("FOREIGN_RESIDENT_TAX_SCALES", CALCULATOR_METADATA)["2025-26"]
     for row, (low, high, rate) in zip(_record("foreign-resident-tax-rates-2025-26")["value"], foreign):
         where = f"2025-26 foreign resident scale over {low} (metadata.rs FOREIGN_RESIDENT_TAX_SCALES)"
         if high is not None:
@@ -197,23 +194,23 @@ def _dataset_pairs() -> list[tuple[str, Decimal, Decimal | None]]:
          _value("super-guarantee-rate-2026-27"), Decimal(payday["charge_percentage"])),
         ("2026-27 concessional cap (paydaysuper rates.json)",
          _value("concessional-cap-2026-27"), Decimal(payday["concessional_cap"])),
-        ("2026-27 transfer balance cap (metadata.rs CONTRIBUTION_CAPS)",
+        ("2026-27 transfer balance cap (thresholds.rs CONTRIBUTION_CAPS)",
          _value("transfer-balance-cap-2026-27"), Decimal(caps["2026-27"][1])),
         ("FBT rate (engine.rs fbt())", _value("fbt-rate"), Decimal(_fbt_working("fbt_rate")) * 100),
         ("FBT type 1 gross-up rate (engine.rs fbt())",
          _value("fbt-type-1-gross-up-rate"), Decimal(_fbt_working("type_one"))),
         ("FBT type 2 gross-up rate (engine.rs fbt())",
          _value("fbt-type-2-gross-up-rate"), Decimal(_fbt_working("type_two"))),
-        ("carry-forward concessional balance limit (metadata.rs CARRY_FORWARD_BALANCE_LIMIT)",
+        ("carry-forward concessional balance limit (historical.rs CARRY_FORWARD_BALANCE_LIMIT)",
          _value("carry-forward-concessional-balance-limit"),
-         Decimal(_metadata_string("CARRY_FORWARD_BALANCE_LIMIT"))),
+         Decimal(_rust_string_const(HISTORICAL, "CARRY_FORWARD_BALANCE_LIMIT"))),
     ]
     for year in ("2025-26", "2026-27"):
         pairs += [
-            (f"{year} concessional cap (metadata.rs CONTRIBUTION_CAPS)",
+            (f"{year} concessional cap (thresholds.rs CONTRIBUTION_CAPS)",
              _value(f"concessional-cap-{year}"), Decimal(caps[year][0])),
             # ITAA 1997 s 292-85(2): four times the concessional cap, as the calculators derive it.
-            (f"{year} non-concessional cap (metadata.rs, 4 x CONTRIBUTION_CAPS)",
+            (f"{year} non-concessional cap (thresholds.rs, 4 x CONTRIBUTION_CAPS)",
              _value(f"non-concessional-cap-{year}"), Decimal(caps[year][0]) * 4),
         ]
     medicare = _metadata_literal("MEDICARE_LOW_INCOME_THRESHOLDS")
@@ -229,8 +226,8 @@ def _dataset_pairs() -> list[tuple[str, Decimal, Decimal | None]]:
         "DIVISION_293": _metadata_literal("DIVISION_293"),
         "DIVISION_296": _metadata_literal("DIVISION_296"),
         "TERMINATION_PAYMENT": _metadata_literal("TERMINATION_PAYMENT"),
-        "FBT_BENCHMARK_INTEREST_RATES": _metadata_literal("FBT_BENCHMARK_INTEREST_RATES"),
-        "FBT_CAR_PARKING_THRESHOLDS": _metadata_literal("FBT_CAR_PARKING_THRESHOLDS"),
+        "FBT_BENCHMARK_INTEREST_RATES": _metadata_literal("FBT_BENCHMARK_INTEREST_RATES", HISTORICAL),
+        "FBT_CAR_PARKING_THRESHOLDS": _metadata_literal("FBT_CAR_PARKING_THRESHOLDS", HISTORICAL),
     }
     for name, table, key in (
         ("study-loan-repayment-threshold-2026-27", "STUDY_LOAN_REPAYMENT_THRESHOLDS 2026-27", "minimum"),
@@ -264,7 +261,7 @@ def _dataset_pairs() -> list[tuple[str, Decimal, Decimal | None]]:
         copy = Decimal(tables[table][key])
         if _record(name)["unit"] == "percent":
             copy *= 100
-        pairs.append((f"{name} (metadata.rs {table} {key})", _value(name), copy))
+        pairs.append((f"{name} (calculator {table} {key})", _value(name), copy))
     lines = DIV7A_RATES.read_text(encoding="utf-8").splitlines()
     benchmark = {row["year_of_income"]: row["rate"]
                  for row in csv.DictReader(line for line in lines if not line.startswith("#"))}
@@ -281,7 +278,7 @@ def _dataset_pairs() -> list[tuple[str, Decimal, Decimal | None]]:
     car_limits = dict(_rust_const(ENGINE_DIR / "trade_in.rs", "CAR_LIMITS"))
     co_contrib = {y: (lo, hi) for y, lo, hi in _rust_const(ENGINE_DIR / "government_super_amounts.rs", "THRESHOLDS")}
     surcharge_26 = _metadata_literal("SURCHARGE_THRESHOLDS")["2026-27"]
-    surcharge_rates = _rust_const(CALCULATOR_METADATA, "SURCHARGE_RATES")
+    surcharge_rates = _rust_const(THRESHOLDS, "SURCHARGE_RATES")
     lct = {y: (eff, other) for y, eff, other in _rust_const(ENGINE_DIR / "luxury_car_tax.rs", "TABLE")}
     help_factors = {y: f for y, f, _, _ in _rust_const(ENGINE_DIR / "help_indexation.rs", "FACTORS")}
     penalty_units = dict(_rust_const(ENGINE_DIR / "ato_interest_penalties" / "rates.rs", "PENALTY_UNITS"))
@@ -300,26 +297,26 @@ def _dataset_pairs() -> list[tuple[str, Decimal, Decimal | None]]:
          _value("co-contribution-lower-threshold-2026-27"), Decimal(co_contrib["2026-27"][0])),
         ("2026-27 co-contribution higher threshold (government_super_amounts.rs THRESHOLDS)",
          _value("co-contribution-higher-threshold-2026-27"), Decimal(co_contrib["2026-27"][1])),
-        ("2026-27 MLS single threshold (metadata.rs SURCHARGE_THRESHOLDS)",
+        ("2026-27 MLS single threshold (thresholds.rs SURCHARGE_THRESHOLDS)",
          _value("mls-single-threshold-2026-27"), Decimal(surcharge_26[0])),
-        ("2026-27 MLS single tier 1 threshold (metadata.rs SURCHARGE_THRESHOLDS)",
+        ("2026-27 MLS single tier 1 threshold (thresholds.rs SURCHARGE_THRESHOLDS)",
          _value("mls-single-tier-1-threshold-2026-27"), Decimal(surcharge_26[1])),
-        ("2026-27 MLS single tier 2 threshold (metadata.rs SURCHARGE_THRESHOLDS)",
+        ("2026-27 MLS single tier 2 threshold (thresholds.rs SURCHARGE_THRESHOLDS)",
          _value("mls-single-tier-2-threshold-2026-27"), Decimal(surcharge_26[2])),
-        ("2026-27 MLS family threshold (metadata.rs 2 x SURCHARGE_THRESHOLDS)",
+        ("2026-27 MLS family threshold (thresholds.rs 2 x SURCHARGE_THRESHOLDS)",
          _value("mls-family-threshold-2026-27"), Decimal(surcharge_26[0]) * 2),
-        ("2026-27 MLS family tier 1 threshold (metadata.rs 2 x SURCHARGE_THRESHOLDS)",
+        ("2026-27 MLS family tier 1 threshold (thresholds.rs 2 x SURCHARGE_THRESHOLDS)",
          _value("mls-family-tier-1-threshold-2026-27"), Decimal(surcharge_26[1]) * 2),
-        ("2026-27 MLS family tier 2 threshold (metadata.rs 2 x SURCHARGE_THRESHOLDS)",
+        ("2026-27 MLS family tier 2 threshold (thresholds.rs 2 x SURCHARGE_THRESHOLDS)",
          _value("mls-family-tier-2-threshold-2026-27"), Decimal(surcharge_26[2]) * 2),
-        ("2026-27 MLS family child increase (metadata.rs SURCHARGE_CHILD_INCREASE)",
+        ("2026-27 MLS family child increase (thresholds.rs SURCHARGE_CHILD_INCREASE)",
          _value("mls-family-threshold-child-increase-2026-27"),
-         Decimal(_metadata_string("SURCHARGE_CHILD_INCREASE"))),
-        ("2026-27 MLS tier 1 rate (metadata.rs SURCHARGE_RATES)",
+         Decimal(_rust_string_const(THRESHOLDS, "SURCHARGE_CHILD_INCREASE"))),
+        ("2026-27 MLS tier 1 rate (thresholds.rs SURCHARGE_RATES)",
          _value("mls-rate-tier-1-2026-27"), Decimal(surcharge_rates[0]) * 100),
-        ("2026-27 MLS tier 2 rate (metadata.rs SURCHARGE_RATES)",
+        ("2026-27 MLS tier 2 rate (thresholds.rs SURCHARGE_RATES)",
          _value("mls-rate-tier-2-2026-27"), Decimal(surcharge_rates[1]) * 100),
-        ("2026-27 MLS tier 3 rate (metadata.rs SURCHARGE_RATES)",
+        ("2026-27 MLS tier 3 rate (thresholds.rs SURCHARGE_RATES)",
          _value("mls-rate-tier-3-2026-27"), Decimal(surcharge_rates[2]) * 100),
         ("2026-27 LCT fuel-efficient threshold (luxury_car_tax.rs TABLE)",
          _value("lct-threshold-fuel-efficient-2026-27"), Decimal(lct["2026-27"][0])),
@@ -350,7 +347,7 @@ def _dataset_pairs() -> list[tuple[str, Decimal, Decimal | None]]:
          Decimal(_rust_int_const(super_proj, "NON_CONCESSIONAL_CAP")) / 100),
         ("2026-27 LCT other threshold (motor_vehicle_duty/scales.rs VIC band - 1)",
          _value("lct-threshold-other-2026-27"), _vic_lct_band_start() - 1),
-        ("2026-27 CGT/untaxed plan cap (metadata.rs SUPER_UNTAXED_PLAN_CAP)",
+        ("2026-27 CGT/untaxed plan cap (thresholds.rs SUPER_UNTAXED_PLAN_CAP)",
          _value("cgt-cap-amount-2026-27"), Decimal(untaxed_plan_cap["2026-27"])),
         ("base rate entity company tax rate (salary_dividend.rs BASE_RATE)",
          _value("company-tax-rate-base-rate-entity"),
@@ -552,13 +549,13 @@ class DatasetAgreementTests(unittest.TestCase):
         # A copy removed from _dataset_pairs(), or a tax bracket added on one side
         # only, changes these counts instead of passing quietly.
         self.assertEqual(len(_dataset_pairs()), DATASET_PAIRS)
-        scales = _metadata_literal("RESIDENT_TAX_SCALES")
+        scales = _metadata_literal("RESIDENT_TAX_SCALES", CALCULATOR_METADATA)
         for year in ("2025-26", "2026-27"):
             taxed = [row for row in _record(f"resident-tax-rates-{year}")["value"] if row["marginal_rate"]]
             with self.subTest(year=year):
                 self.assertEqual(len(taxed), len(scales[year]))
         foreign = _record("foreign-resident-tax-rates-2025-26")["value"]
-        self.assertEqual(len(foreign), len(_metadata_literal("FOREIGN_RESIDENT_TAX_SCALES")["2025-26"]))
+        self.assertEqual(len(foreign), len(_metadata_literal("FOREIGN_RESIDENT_TAX_SCALES", CALCULATOR_METADATA)["2025-26"]))
 
 
 if __name__ == "__main__":
