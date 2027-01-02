@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
+import synthetic_corpus as law
 import synthetic_rulings as fixture
 import test_as_at as sections
 import test_rulings as ruling_cases
@@ -86,3 +87,29 @@ def test_read_stops_at_the_last_requested_neighbour(runs, monkeypatch, neighbour
     ruling_cases._run_removed_after_validation(monkeypatch, runs, shorten)
     result = rulings.read_ruling(f"{fixture.NEWER_RUN}|{fixture.RULING}|2", neighbours)
     assert len(result["before"]) == len(result["after"]) == neighbours
+
+
+@pytest.mark.parametrize("raw", [
+    '{"text": "levy"}', '{"text": "levy", "docid": 4}', '{"text": "levy", "docid": "UNLISTED"}',
+])
+@pytest.mark.parametrize("read", [rulings.census, lambda: rulings.search_rulings("levy", 5, 0)])
+def test_search_and_census_refuse_unlisted_documents(runs, monkeypatch, raw, read):
+    ruling_cases._run_removed_after_validation(
+        monkeypatch, runs, lambda rows: rows.write_text(raw, encoding="utf-8")
+    )
+    with pytest.raises(InputError, match="run changed"):
+        read()
+
+
+def test_repeated_citations_keep_the_first_paragraph_and_each_distinct_label(tmp_path, monkeypatch):
+    monkeypatch.setenv("AUS_ACCOUNTING_CORPUS_ROOT", str(tmp_path))
+    title = "C9999A00001"
+    first = "See section 5-10."
+    text = f"Intro.\n\n{first}\n\n" + (first + " ") * 200 + "subsection 5-10(2) and section 5‑10."
+    law.write(tmp_path / "markdown" / title / "sections.jsonl", [
+        law.section(title, "0002", "5-10", "Target.", act=law.LEVY_ACT),
+        law.section(title, "0003", "5-15", text, act=law.LEVY_ACT),
+    ])
+    (entry,) = corpus.cited_by(f"{title}:0002:5-10", 1)["cited_by"]
+    assert entry["text"] == first
+    assert entry["citations"] == ["section 5-10", "subsection 5-10(2)", "section 5‑10"]

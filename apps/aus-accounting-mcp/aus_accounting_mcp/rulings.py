@@ -460,6 +460,13 @@ def _family_priority(row: Row) -> int:
     return FAMILIES.index(family) if family in FAMILIES else len(FAMILIES)
 
 
+def _document_key(run: _Run, row: Row) -> str:
+    key = _canonical(corpus.string(row, "docid") or "")
+    if key not in run.documents:
+        raise InputError("The rulings run changed during the read. Search again.")
+    return key
+
+
 def search_rulings(
     query: str, limit: int, offset: int, family: str | None = None
 ) -> RulingsSearch:
@@ -489,7 +496,7 @@ def search_rulings(
                         row = corpus.parse_row(raw, prefilter)
                         if row is None:
                             continue
-                        key = _canonical(corpus.string(row, "docid") or "")
+                        key = _document_key(run, row)
                         if catalogue.owner.get(key) != run.name:
                             continue
                         if family_terms and not _in_family(row, family_terms):
@@ -523,8 +530,7 @@ def census() -> Row:
                 row = json.loads(raw)
                 if not is_record(row):
                     raise InputError("a rulings row is not a JSON object.")
-                key = _canonical(corpus.string(row, "docid") or "")
-                rows += catalogue.owner.get(key) == run.name
+                rows += catalogue.owner.get(_document_key(run, row)) == run.name
     return {
         "runs": len(catalogue.runs),
         "documents": len(catalogue.owner),
@@ -534,16 +540,16 @@ def census() -> Row:
 
 
 def _document_rows(
-    lines: Iterable[str], key: str, target: int, neighbours: int,
+    lines: Iterable[str], run: _Run, key: str, target: int, neighbours: int,
 ) -> Iterator[tuple[int, Row]]:
     """Keep the run's line numbers and skip paragraphs from other documents."""
     for line, raw in enumerate(lines, 1):
         if not neighbours and line < target:
             continue
         row: object = json.loads(raw)
-        if not is_record(row) or (docid := corpus.string(row, "docid")) is None:
+        if not is_record(row):
             raise InputError("The rulings run changed during the read. Search again.")
-        if _canonical(docid) == key:
+        if _document_key(run, row) == key:
             yield line, row
         elif line == target:
             raise InputError("The row at that row_ref belongs to another document; search again.")
@@ -574,7 +580,7 @@ def read_ruling(row_ref: str, neighbours: int = 0, start: int = 0) -> RulingExce
         )
     try:
         with run.rows_path.open(encoding="utf-8") as stream:
-            rows = _document_rows(stream, key, target, neighbours)
+            rows = _document_rows(stream, run, key, target, neighbours)
             found, before, after = corpus.neighbours_of(
                 rows, lambda item: item[0] == target, neighbours
             )

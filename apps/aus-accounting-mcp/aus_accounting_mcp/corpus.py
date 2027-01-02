@@ -19,7 +19,7 @@ import os
 import re
 from collections import deque
 from contextlib import closing
-from itertools import islice
+from itertools import chain, islice
 from operator import itemgetter
 from pathlib import Path
 from typing import Callable, Generator, Iterable, Iterator, Literal, TypedDict, TypeGuard
@@ -435,7 +435,8 @@ def _row(
     # prefiltered; the caller confirms the decoded fields either way.
     # The other escapes encode only quotes, backslashes and control
     # characters, none of which a query term or row_id can hold.
-    if "\\u" not in line and "\\/" not in line:
+    # A literal hit avoids a folded copy of the whole line, even for a long provision.
+    if "\\u" not in line and "\\/" not in line and not every(term in line for term in prefilter):
         folded = line.casefold()
         if not every(term in folded for term in prefilter):
             return None
@@ -1295,14 +1296,16 @@ def _cited_labels(text: str, label: str, act: str, internal: bool) -> Iterator[r
             yield found
 
 
-def _citing_entry(row: Row, hits: list[re.Match[str]]) -> CitingProvision:
+def _citing_entry(
+    row: Row, first: re.Match[str], rest: Iterator[re.Match[str]],
+) -> CitingProvision:
     """The citing provision, cut to the paragraph holding its first citation."""
     text = string(row, "text") or ""
-    before = text.rfind("\n\n", 0, hits[0].start())
-    end = text.find("\n\n", hits[0].end())
+    before = text.rfind("\n\n", 0, first.start())
+    end = text.find("\n\n", first.end())
     paragraph = text[0 if before < 0 else before + 2:end if end >= 0 else len(text)].strip()
     entry = _section({**row, "text": paragraph}, CITING_TEXT_CHARS)
-    written = (" ".join(text[hit.start():hit.end()].split()) for hit in hits)
+    written = (" ".join(text[hit.start():hit.end()].split()) for hit in chain((first,), rest))
     return {**entry, "citations": list(dict.fromkeys(written))}
 
 
@@ -1333,9 +1336,9 @@ def cited_by(row_id: str, limit: int, in_force_only: bool = True) -> CitingProvi
             own = (string(citing, "section") or "").translate(CITE_PLAIN).strip()
             if internal and own == label:
                 continue
-            hits = list(_cited_labels(string(citing, "text") or "", label, act, internal))
-            if hits:
-                yield (_priority(citing),), _citing_entry(citing, hits)
+            hits = _cited_labels(string(citing, "text") or "", label, act, internal)
+            if first := next(hits, None):
+                yield (_priority(citing),), _citing_entry(citing, first, hits)
 
     found = best(limit + 1, ranked())
     return {
