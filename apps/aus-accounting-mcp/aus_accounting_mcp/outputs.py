@@ -9,8 +9,10 @@ summary/full and CTR/BAS fields without inserting defaults. Extra fields are
 retained so engine audit information is never discarded during serialisation.
 """
 
+from collections.abc import Mapping
 from datetime import date
-from typing import Annotated, Any, Literal
+from functools import partial
+from typing import Annotated, Literal, NotRequired, TypedDict, TypeGuard
 
 from pydantic import (
     AfterValidator,
@@ -21,7 +23,14 @@ from pydantic import (
     model_validator,
     with_config,
 )
-from typing_extensions import NotRequired, TypedDict
+from pydantic.config import JsonDict
+
+JsonObject = dict[str, object]
+
+
+def _is_dict(value: object) -> TypeGuard[Mapping[object, object]]:
+    return isinstance(value, dict)
+
 
 DecimalText = Annotated[
     str,
@@ -87,7 +96,7 @@ Trace = Annotated[
     list[str], Field(description="Engine statutory citations and audit trace; full only.")
 ]
 Provenance = Annotated[
-    dict[str, Any],
+    JsonObject,
     Field(description="Unmodified engine source metadata and review provenance."),
 ]
 
@@ -209,7 +218,7 @@ class BenchmarkComparison(EngineResult):
     ]
     source: Provenance
     industry_page_source: Annotated[
-        dict[str, Any] | None,
+        JsonObject | None,
         Field(
             description=(
                 "The ATO industry page behind any ato_industry_page range in the selected band "
@@ -262,17 +271,11 @@ QualifiedVerdict = Annotated[
 ]
 
 
-def _without_response_detail() -> ConfigDict:
-    return ConfigDict(
-        extra="allow",
-        strict=True,
-        json_schema_extra={
-            "not": {"required": ["response_detail"]},
-        },
-    )
+def _without(schema: JsonDict) -> ConfigDict:
+    return ConfigDict(extra="allow", strict=True, json_schema_extra={"not": schema})
 
 
-def _required_when(*conditions: dict[str, Any]) -> ConfigDict:
+def _required_when(*conditions: JsonDict) -> ConfigDict:
     """Publish a conditional requirement so a validating client refuses a bare result."""
     return ConfigDict(
         extra="allow",
@@ -511,7 +514,7 @@ class GstCodingReview(EngineResult):
     disclaimer: str
     lines: list[GstCodingLine]
     counts: Annotated[dict[str, int], Field(description="Lines per state, every state listed.")]
-    facts_used: Annotated[dict[str, Any], Field(description="Registrations, window and codes.")]
+    facts_used: Annotated[JsonObject, Field(description="Registrations, window and codes.")]
     not_decided: GstStatements
     sources: list[str]
     source_checked: DateText
@@ -551,7 +554,7 @@ class BasReconciliation(EngineResult):
     no_ledger_lines: Annotated[list[str], Field(description="Lodged periods with no lines.")]
     outside_periods: LineRefs
     unpaid: LineRefs
-    facts_used: Annotated[dict[str, Any], Field(description="Basis, G1 choice, codes, rounding.")]
+    facts_used: Annotated[JsonObject, Field(description="Basis, G1 choice, codes, rounding.")]
     not_decided: GstStatements
     sources: list[str]
     source_checked: DateText
@@ -579,7 +582,7 @@ class LodgmentObligation(ResultObject):
     source_provision: str
     source_checked: DateText
     holiday_roll: Annotated[
-        dict[str, Any] | None, Field(description="Weekend days and holidays passed over.")
+        JsonObject | None, Field(description="Weekend days and holidays passed over.")
     ]
     missing: Annotated[list[str], Field(description="Facts not supplied or questions open.")]
     payment: NotRequired[Annotated[
@@ -592,13 +595,13 @@ class LodgmentCalendar(EngineResult):
     calendar: Literal["lodgment_due_dates"]
     disclaimer: str
     program_year: YearText
-    request: Annotated[dict[str, Any], Field(description="Obligation, entity, year, channel.")]
+    request: Annotated[JsonObject, Field(description="Obligation, entity, year, channel.")]
     facts_used: Annotated[dict[str, bool | None], Field(description="Each fact; null is "
                                                          "not supplied.")]
     obligations: list[LodgmentObligation]
     counts: Annotated[dict[str, int], Field(description="Rows per status.")]
     holiday_calendar: Annotated[
-        dict[str, Any], Field(description="Holiday rule, ATO table source and coverage.")
+        JsonObject, Field(description="Holiday rule, ATO table source and coverage.")
     ]
     not_decided: GstStatements
     warnings: GstStatements
@@ -626,7 +629,7 @@ class LibrarySearch(ResultObject):
 
 
 CorpusProvenance = Annotated[
-    dict[str, Any],
+    JsonObject,
     Field(
         description=(
             "Corpus-level source, retrieval date and licence terms from the operator's "
@@ -821,7 +824,7 @@ class LegislationExcerpt(ResultObject):
 
 
 RulingsProvenance = Annotated[
-    dict[str, Any],
+    JsonObject,
     Field(
         description=(
             "The operator's configured rulings runs: how many are configured and serving, "
@@ -1100,7 +1103,7 @@ class ReviewedRateRecord(ResultObject):
     id: str
     label: str
     value: Annotated[
-        Any, Field(description="A number, an ISO date or a list of tax brackets, per unit.")
+        object, Field(description="A number, an ISO date or a list of tax brackets, per unit.")
     ]
     unit: Annotated[
         str, Field(description="AUD, percent, cents_per_km, factor, date or tax_scale.")
@@ -1207,23 +1210,25 @@ class RateSummary(RateFields, SummaryDetails):
     """Concise rate result with source link."""
 
 
-@with_config(_without_response_detail())
+@with_config(_without({"required": ["response_detail"]}))
 class RateFull(RateFields):
     provenance: Provenance
     manifest: Manifest
     statutory_trace: Trace
 
 
+def _require_summary[T](summary: TypeAdapter[T], value: object) -> object:
+    # A malformed summary could otherwise pass as a full result.
+    if _is_dict(value) and "response_detail" in value:
+        summary.validate_python(value)
+    return value
+
+
 class Div7aRate(RootModel[RateSummary | RateFull]):
     model_config = ConfigDict(json_schema_extra={"type": "object"})
-
-    @model_validator(mode="before")
-    @classmethod
-    def require_summary_source(cls, value: Any) -> Any:
-        if isinstance(value, dict) and "response_detail" in value:
-            # Do not let a malformed summary fall back to the full union branch.
-            TypeAdapter(RateSummary).validate_python(value)
-        return value
+    require_summary_source = model_validator(mode="before")(
+        partial(_require_summary, TypeAdapter(RateSummary))
+    )
 
 
 class Div7aGate(ResultObject):
@@ -1295,7 +1300,7 @@ class ReviewSummary(Div7aResult, SummaryDetails):
     ]
 
 
-@with_config(_without_response_detail())
+@with_config(_without({"required": ["response_detail"]}))
 class ReviewFull(Div7aResult):
     gate: Annotated[GateFull, Field(description="s 109N gate with full audit fields.")]
     minimum_yearly_repayment: Annotated[
@@ -1305,13 +1310,9 @@ class ReviewFull(Div7aResult):
 
 class Div7aReview(RootModel[ReviewSummary | ReviewFull]):
     model_config = ConfigDict(json_schema_extra={"type": "object"})
-
-    @model_validator(mode="before")
-    @classmethod
-    def require_summary_source(cls, value: Any) -> Any:
-        if isinstance(value, dict) and "response_detail" in value:
-            TypeAdapter(ReviewSummary).validate_python(value)
-        return value
+    require_summary_source = model_validator(mode="before")(
+        partial(_require_summary, TypeAdapter(ReviewSummary))
+    )
 
 
 class IdentifierCheck(ResultObject):
@@ -1400,22 +1401,18 @@ class FixtureFields(ResultObject):
         Literal[True], Field(description="Fabricated test data; never real client results.")
     ]
     not_a_lodgment: Annotated[Literal[True], Field(description="Never a lodgment-ready payload.")]
-    entity: Annotated[dict[str, Any], Field(description="Fabricated identity and period fields.")]
+    entity: Annotated[JsonObject, Field(description="Fabricated identity and period fields.")]
 
 
 CTR_SECTIONS = ("income_statement", "reconciliation")
 BAS_SECTIONS = ("gst_labels", "payg_withholding_labels", "summary")
 
 
-@with_config(
-    ConfigDict(
-        extra="allow",
-        strict=True,
-        json_schema_extra={
-            "not": {"anyOf": [{"required": [name]} for name in BAS_SECTIONS]},
-        },
-    )
-)
+def _without_sections(names: tuple[str, ...]) -> ConfigDict:
+    return _without({"anyOf": [{"required": [name]} for name in names]})
+
+
+@with_config(_without_sections(BAS_SECTIONS))
 class CtrFixture(FixtureFields):
     form_type: Literal["CTR_AU_2025"]
     income_statement: Annotated[
@@ -1426,15 +1423,7 @@ class CtrFixture(FixtureFields):
     ]
 
 
-@with_config(
-    ConfigDict(
-        extra="allow",
-        strict=True,
-        json_schema_extra={
-            "not": {"anyOf": [{"required": [name]} for name in CTR_SECTIONS]},
-        },
-    )
-)
+@with_config(_without_sections(CTR_SECTIONS))
 class BasFixture(FixtureFields):
     form_type: Literal["BAS_AU_ACTIVITY_STATEMENT"]
     gst_labels: Annotated[dict[str, DecimalText], Field(description="Synthetic BAS GST labels.")]
@@ -1449,14 +1438,14 @@ class SyntheticFixture(RootModel[CtrFixture | BasFixture]):
 
     @model_validator(mode="before")
     @classmethod
-    def reject_mixed_forms(cls, value: Any) -> Any:
-        if isinstance(value, dict):
+    def reject_mixed_forms(cls, value: object) -> object:
+        if _is_dict(value):
             form = value.get("form_type")
             forbidden = (
                 BAS_SECTIONS
                 if form == "CTR_AU_2025"
                 else (CTR_SECTIONS if form == "BAS_AU_ACTIVITY_STATEMENT" else ())
             )
-            if any(name in value for name in forbidden):
+            if not value.keys().isdisjoint(forbidden):
                 raise ValueError("Fixture contains sections from the other form")
         return value
