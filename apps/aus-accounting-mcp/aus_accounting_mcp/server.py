@@ -607,23 +607,20 @@ def calc_payday_super_deadline(
     Results are experimental reviews, not compliance determinations. Runs locally
     without network access, remitting contributions or changing records.
     """
-    return cast(
-        PaydayReview,
-        review_contribution(
-            qe_day=qe_day,
-            sg_amount=sg_amount,
-            as_at=as_at,
-            remitted=remitted,
-            received=received,
-            employee_id=employee_id,
-            first_to_fund=first_to_fund,
-            out_of_cycle=out_of_cycle,
-            next_standard_qe_day=next_standard_qe_day,
-            db_interest=db_interest,
-            remitted_amount=remitted_amount,
-            matched_amount=matched_amount,
-            returned_by_fund=returned_by_fund,
-        ),
+    return review_contribution(
+        qe_day=qe_day,
+        sg_amount=sg_amount,
+        as_at=as_at,
+        remitted=remitted,
+        received=received,
+        employee_id=employee_id,
+        first_to_fund=first_to_fund,
+        out_of_cycle=out_of_cycle,
+        next_standard_qe_day=next_standard_qe_day,
+        db_interest=db_interest,
+        remitted_amount=remitted_amount,
+        matched_amount=matched_amount,
+        returned_by_fund=returned_by_fund,
     )
 
 
@@ -903,7 +900,7 @@ def review_payday_super_contributions(
     every row's warnings, UNKNOWN outcomes and engine metadata. Local review aid, not
     advice.
     """
-    return cast(PaydayGroupReview, review_contributions(contributions, as_at))
+    return review_contributions(contributions, as_at)
 
 
 @mcp.tool(annotations=LOCAL_READ_ONLY, title="Build a Payday Super evidence pack")

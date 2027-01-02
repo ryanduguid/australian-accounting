@@ -201,6 +201,14 @@ def test_malformed_bundled_gic_table_fails_as_input_error(
         )
 
 
+def test_gic_quarters_must_be_objects(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    bad = tmp_path / "gic.json"
+    bad.write_text('{"quarters":[null]}', encoding="utf-8")
+    monkeypatch.setattr(payday, "GIC_RATES_FILE", bad)
+    with pytest.raises(RatesError, match=r"^file:gic\.json: each quarter must be an object$"):
+        payday.load_gic()
+
+
 def test_non_finite_rate_keeps_single_prefix_and_missing_file_raises_rates_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

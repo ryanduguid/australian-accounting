@@ -14,9 +14,12 @@ import csv
 import io
 import json
 from datetime import date, timedelta
+from unittest.mock import patch
 
 import pytest
 
+from aus_accounting_mcp.adapters import payday as adapter
+from aus_accounting_mcp.errors import InputError
 from aus_accounting_mcp.server import mcp
 
 SINGLE = "calc_payday_super_deadline"
@@ -221,6 +224,22 @@ def test_possible_due_dates_and_the_days_they_turn_on(qe_day, possible, days):
     assert_unresolved(result, *days)
     assert any("the deadline has not passed: nothing to assess yet" in caveat
                for caveat in result["caveats"])
+
+
+@pytest.mark.parametrize(
+    ("qe_day", "checks"), [("2026-08-04", 1), ("2026-09-24", 2), ("2026-12-22", 4)]
+)
+def test_only_consulted_holidays_need_another_assessment(qe_day: str, checks: int) -> None:
+    with patch.object(adapter, "assess", wraps=adapter.assess) as engine:
+        adapter.review_contribution(**payday(qe_day), as_at=AFTER_ALL)
+    assert engine.call_count == checks
+
+
+def test_incomplete_evidence_pack_is_refused() -> None:
+    row = adapter.ContributionInput(**payday("2026-09-24"))
+    with (patch("paydaysuper.evidence_pack.build_evidence_pack", return_value={}),
+          pytest.raises(InputError, match="incomplete evidence pack")):
+        adapter.evidence_pack([row], AFTER_ALL)
 
 
 def test_the_unresolved_days_use_the_native_fields_and_wording():

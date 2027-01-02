@@ -22,7 +22,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any
+from typing import Required, TypedDict, TypeGuard, Unpack
 
 # Result and assess come from the package root, whose __all__ exports them;
 # paydaysuper.report only re-imports them, so Pyright rejects them there
@@ -34,8 +34,9 @@ from paydaysuper.csv_io import CsvError, cents, parse_date_text
 from paydaysuper.deadlines import ITEM4_ALIGNED, ContribLine, Deadline, PreRegimeError
 from paydaysuper.rates import RATE_CEILING, GicQuarter, GicTable, RatesError, TableSource
 from paydaysuper.report import rounded_figures
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
+from aus_accounting_mcp import outputs
 from aus_accounting_mcp.errors import InputError
 from aus_accounting_mcp.money import MONEY_SCHEMA, parse_amount, parse_optional_amount
 
@@ -93,46 +94,22 @@ RETURNED_CONTRIBUTION_REFUSAL = (
 )
 #: Rows repeat up to 200 times and hold the words in their caveats, so only the
 #: pack's response and exceptions.json carry them in the qualification as well.
-RETURNED_CONTRIBUTIONS_QUALIFICATION = {
+RETURNED_CONTRIBUTIONS_QUALIFICATION: outputs.VerdictQualification = {
     "code": "RETURNED_CONTRIBUTIONS_NOT_ASSESSED",
     "returned_contributions_assessed": False,
     "assumes_fund_kept_every_receipt": True,
 }
-PACK_RETURNED_CONTRIBUTIONS_QUALIFICATION = {
+PACK_RETURNED_CONTRIBUTIONS_QUALIFICATION: outputs.VerdictQualification = {
     **RETURNED_CONTRIBUTIONS_QUALIFICATION,
     "statement": RETURNED_CONTRIBUTIONS_CAVEAT,
 }
 
 
 def _read_date(text: str, field: str) -> date:
-    """Read a date the way the engine reads one from a contributions CSV.
+    """Use the checker's CSV parser, which rejects time zones that can shift the date.
 
-    The dates an operator holds come out of a payroll or clearing-house export,
-    and payday-super-checker already accepts the shapes those arrive in: ISO,
-    day-first numeric, "9 Jul 2026", and a zone-less date-time whose time
-    component the law ignores. Parsing is the engine's, through its own public
-    parse_date_text, so this adapter adds no date format of its own and cannot
-    drift from what the CSV path accepts.
-
-    Two refusals sit at this boundary rather than in the engine.
-
-    A stamp carrying Z or a UTC offset is the engine's refusal, raised as a
-    CsvError and re-raised here: its written day belongs to that zone, and a
-    UTC evening is already the next day in Australia, so keeping the written day
-    could pass a receipt that was really a day later.
-
-    A purely numeric date is refused here only where the 2 readings give
-    different days. The engine reads 01/02/2027 day first, as 1 February, which
-    is right for the Australian export it was written for. Through an MCP tool
-    the same text can as easily be a caller writing 2 January, and nothing in
-    the string says which. That is a month-sized error in a date that decides a
-    lateness verdict, so it fails closed and asks for ISO rather than guessing.
-
-    Two things settle the reading and are accepted. A component above 12 can
-    only be the day, so 13/07/2027 is the 13th. And equal components mean both
-    readings land on the same date, so 12/12/2027 is the 12th of December
-    whichever way it is read, and refusing it would be refusing a date nobody
-    could misread.
+    Ask for ISO when a numeric date has 2 distinct readings, such as 01/02/2027.
+    Equal components and days above 12 leave only one reading.
     """
     numeric = NUMERIC_DATE.match(text)
     if numeric:
@@ -165,18 +142,12 @@ def _required_date(value: str, field: str) -> date:
 
 
 def _optional_date(value: str | None, field: str) -> date | None:
-    if value is None:
-        return None
-    text = str(value).strip()
-    if not text:
-        return None
-    return _read_date(text, field)
+    text = "" if value is None else str(value).strip()
+    return _read_date(text, field) if text else None
 
 
-def _money(value: Decimal | None) -> str | None:
-    if value is None:
-        return None
-    return str(value)
+def _text(value: Decimal | date | None) -> str | None:
+    return None if value is None else str(value)
 
 
 def _relies_on_kept_receipts(result: Result) -> bool:
@@ -184,8 +155,7 @@ def _relies_on_kept_receipts(result: Result) -> bool:
     return result.verdict == ON_TIME or ON_TIME in (result.horizon_verdicts or ())
 
 
-def _serialise(result: Result, *, single: bool = True) -> dict[str, Any]:
-    due = result.deadline.due
+def _serialise(result: Result, *, single: bool = True) -> outputs.PaydayAssessment:
     # The checker's own cents, so a review agrees with the evidence pack's
     # report.csv for the same row: the unrounded components carried up to 27
     # places, and rounding their sum could land a cent away from the report.
@@ -196,24 +166,24 @@ def _serialise(result: Result, *, single: bool = True) -> dict[str, Any]:
             name: {k: str(cents(v)) for k, v in scenario.items()}
             for name, scenario in result.uplift.items()
         }
-    serialised: dict[str, Any] = {
+    serialised: outputs.PaydayAssessment = {
         "employee_id": result.line.employee_id,
         "qe_day": result.line.qe_day.isoformat(),
         "sg_amount": str(result.line.sg_amount),
-        "remitted_amount": _money(result.line.remitted_amount),
-        "matched_amount": _money(result.line.matched_amount),
-        "remitted": None if result.line.remitted is None else result.line.remitted.isoformat(),
-        "received": None if result.line.received is None else result.line.received.isoformat(),
-        "due": None if due is None else due.isoformat(),
+        "remitted_amount": _text(result.line.remitted_amount),
+        "matched_amount": _text(result.line.matched_amount),
+        "remitted": _text(result.line.remitted),
+        "received": _text(result.line.received),
+        "due": _text(result.deadline.due),
         "pathway": result.deadline.pathway,
         "verdict": result.verdict,
         "days_late": result.days_late,
         "lateness_basis": result.lateness_basis or None,
-        "base_shortfall": _money(result.base_shortfall),
-        "final_shortfall": _money(result.final_shortfall),
-        "notional_earnings": _money(figures["nec"]),
-        "experimental_sgc_low": _money(figures["low"]),
-        "experimental_sgc_high": _money(figures["high"]),
+        "base_shortfall": _text(result.base_shortfall),
+        "final_shortfall": _text(result.final_shortfall),
+        "notional_earnings": _text(figures["nec"]),
+        "experimental_sgc_low": _text(figures["low"]),
+        "experimental_sgc_high": _text(figures["high"]),
         "uplift": uplift,
         "notes": list(result.notes),
         "caveats": [*result.caveats, *([SINGLE_CONTRIBUTION_CAVEAT] if single else [])],
@@ -222,9 +192,9 @@ def _serialise(result: Result, *, single: bool = True) -> dict[str, Any]:
         ),
     }
     if _relies_on_kept_receipts(result):
-        serialised["verdict_qualification"] = dict(RETURNED_CONTRIBUTIONS_QUALIFICATION)
+        serialised["verdict_qualification"] = RETURNED_CONTRIBUTIONS_QUALIFICATION.copy()
     if isinstance(result.deadline, UnresolvedDeadline):
-        serialised |= {
+        serialised.update({
             "status": "UNRESOLVED",
             "possible_dues": [day.isoformat() for day in result.deadline.possible_dues],
             "due_date_note": result.deadline.due_date_note,
@@ -233,7 +203,7 @@ def _serialise(result: Result, *, single: bool = True) -> dict[str, Any]:
                  "jurisdictions": list(holiday.jurisdictions), "reason": reason}
                 for holiday, reason in result.deadline.unresolved_days
             ],
-        }
+        })
     return serialised
 
 
@@ -288,8 +258,8 @@ def _gic_rate(raw: object, uri: str) -> Decimal:
     return value
 
 
-def _read_gic_table() -> tuple[dict[str, Any], GicTable]:
-    """Load and validate the bundled Payday Super GIC table."""
+def read_gic_table() -> tuple[list[dict[str, JsonValue]], GicTable]:
+    """Return the source rows and validated table from the same file contents."""
     uri = (
         GIC_RATES_URI
         if GIC_RATES_FILE.resolve() == _BUNDLED_GIC_RATES.resolve()
@@ -300,35 +270,33 @@ def _read_gic_table() -> tuple[dict[str, Any], GicTable]:
         source = TableSource(
             uri=uri, sha256=hashlib.sha256(text.encode("utf-8")).hexdigest()
         )
-        doc = json.loads(text)
-        if not isinstance(doc, dict) or not isinstance(doc.get("quarters"), list):
+        doc: JsonValue = json.loads(text)
+        if not isinstance(doc, dict) or not isinstance(entries := doc.get("quarters"), list):
             raise RatesError(f"{uri} must hold a JSON object with a 'quarters' list")
-        quarters = [
-            GicQuarter(
+        rows: list[dict[str, JsonValue]] = []
+        quarters: list[GicQuarter] = []
+        for entry in entries:
+            if not isinstance(entry, dict):
+                raise RatesError(f"{uri}: each quarter must be an object")
+            rows.append(entry)
+            quarters.append(GicQuarter(
                 start=date.fromisoformat(str(entry["from"])),
                 end=date.fromisoformat(str(entry["to"])),
                 annual_pct=_gic_rate(entry["annual_pct"], uri),
                 seen=str(entry.get("seen", "")),
-            )
-            for entry in doc["quarters"]
-        ]
+            ))
     except RatesError:
         raise
     except (
         InvalidOperation, json.JSONDecodeError, KeyError, OSError, TypeError, ValueError,
     ) as exc:
         raise RatesError(f"{uri}: {exc}") from exc
-    return doc, GicTable(quarters, source=source)
+    return rows, GicTable(quarters, source=source)
 
 
 def load_gic() -> GicTable:
     """Return the validated Payday Super GIC table bundled with this server."""
-    return _read_gic_table()[1]
-
-
-def gic_document() -> dict[str, Any]:
-    """Return the validated Payday Super GIC JSON document for freshness metadata."""
-    return _read_gic_table()[0]
+    return read_gic_table()[1]
 
 
 #: Copy of unresolved_days in packages/payday-super-checker/data/business_days.json,
@@ -374,26 +342,46 @@ class UnresolvedDeadline(Deadline):
     # Redeclared so that a linter without the engine installed can read the constructor.
     due: date | None
     pathway: str
-    possible_dues: list[date] = field(default_factory=list)
-    unresolved_days: list[tuple[Holiday, str]] = field(default_factory=list)
+    possible_dues: list[date] = field(default_factory=list[date])
+    unresolved_days: list[tuple[Holiday, str]] = field(default_factory=list[tuple[Holiday, str]])
     due_date_note: str = ""
 
 
-def _calendar_readings(calendar: BusinessCalendar) -> Iterator[BusinessCalendar]:
-    """The calendar on each reading of the unresolved days.
+class _Reading(BusinessCalendar):
+    """Track the unsettled dates the checker actually consults for this group."""
 
-    Bit i of a reading's position says that UNRESOLVED_DAYS[i] is a public holiday, so
-    the first reading has the earliest deadlines and the last has the latest.
-    """
-    for reading in range(1 << len(UNRESOLVED_DAYS)):
-        added = [day for i, (day, _) in enumerate(UNRESOLVED_DAYS) if reading >> i & 1]
-        yield BusinessCalendar(
-            [*calendar._holidays.values(), *added],
-            calendar.verified_from, calendar.verified_until, calendar.coverage_until,
+    def __init__(self, base: BusinessCalendar, mask: int) -> None:
+        added = [day for i, (day, _) in enumerate(UNRESOLVED_DAYS) if mask >> i & 1]
+        super().__init__(
+            [*base._holidays.values(), *added],
+            base.verified_from, base.verified_until, base.coverage_until,
         )
+        # Replacing an existing holiday can also change provisional holiday notes.
+        self.unread = {h.day for h, _ in UNRESOLVED_DAYS}.difference(base._holidays)
+
+    def is_business_day(self, d: date) -> bool:
+        self.unread.discard(d)
+        return super().is_business_day(d)
 
 
-def _deciding_days(values: list[Any]) -> list[tuple[Holiday, str]]:
+def _readings(lines: list[ContribLine], gic: GicTable, as_at: date) -> Iterator[list[Result]]:
+    """Keep the bit order used by _deciding_days, including repeated results."""
+    base = load_calendar()
+    masks = range(1 << len(UNRESOLVED_DAYS))
+    results: dict[int, list[Result]] = {}
+    for mask in masks:
+        if mask not in results:
+            cal = _Reading(base, mask)
+            rows = assess(lines, cal, gic, as_at, transition_allocation_confirmed=False)
+            used = sum(
+                1 << i for i, (day, _) in enumerate(UNRESOLVED_DAYS) if day.day not in cal.unread
+            )
+            # The checker takes the same path when only unread dates differ.
+            results.update((other, rows) for other in masks if other & used == mask & used)
+        yield results[mask]
+
+
+def _deciding_days[T](values: list[T]) -> list[tuple[Holiday, str]]:
     """The unresolved days whose reading changes a value, given one value per reading."""
     return [
         unresolved for i, unresolved in enumerate(UNRESOLVED_DAYS)
@@ -408,11 +396,11 @@ def _merge_texts(readings: list[list[str]]) -> list[str]:
     days = " or ".join(day.day.isoformat() for day, _ in _deciding_days(readings))
     # Splitting on a captured date leaves the wording at even positions, dates at odd.
     split = [[ISO_DATE.split(text) for text in texts] for texts in readings]
-    merged = []
+    merged: list[str] = []
     for parts in split[-1]:
         same = [[other for other in texts if other[::2] == parts[::2]] for texts in split]
         alike = [other for others in same for other in others]
-        spans = [sorted({min(dates), max(dates)}) for dates in zip(*alike)]
+        spans = [sorted({min(dates), max(dates)}) for dates in zip(*alike, strict=False)]
         text = "".join(" to ".join(span) for span in spans)
         text = re.sub(r"(\(due \S+ to [^\s)]+)\)", r"\1, unresolved holiday window)", text)
         merged.append(
@@ -575,10 +563,7 @@ def _review(lines: list[ContribLine], as_at: str) -> tuple[date, list[Result], G
         # what turns a rate table this engine cannot read into the adapter's
         # own error rather than a raw one from the engine's internals.
         gic = load_gic()
-        readings = [
-            assess(lines, calendar, gic, as_at_day, transition_allocation_confirmed=False)
-            for calendar in _calendar_readings(load_calendar())
-        ]
+        readings = list(_readings(lines, gic, as_at_day))
     except OverflowError as exc:
         raise InputError(
             "A date is too far in the future to work with. "
@@ -601,15 +586,32 @@ def _review(lines: list[ContribLine], as_at: str) -> tuple[date, list[Result], G
     return as_at_day, results, gic
 
 
-def review_contribution(*, as_at: str, **facts: Any) -> dict[str, Any]:
+_ENGINE: outputs.EngineResult = {
+    "ok": True, "engine": "payday-super-checker", "engine_version": PAYDAY_VERSION,
+}
+
+
+class _Facts(TypedDict, total=False):
+    qe_day: Required[str]
+    sg_amount: Required[str]
+    row: int
+    remitted: str | None
+    received: str | None
+    employee_id: str
+    first_to_fund: bool
+    out_of_cycle: bool
+    next_standard_qe_day: str | None
+    db_interest: bool
+    remitted_amount: str | None
+    matched_amount: str | None
+    returned_by_fund: bool
+
+
+def review_contribution(*, as_at: str, **facts: Unpack[_Facts]) -> outputs.PaydayReview:
     """Review one contribution against payday-super-checker."""
     as_at_day, results, _gic = _review([_line(**facts)], as_at)
     return {
-        "ok": True,
-        "engine": "payday-super-checker",
-        "engine_version": PAYDAY_VERSION,
-        "law_content_date": LAW_CONTENT_DATE,
-        "as_at": as_at_day.isoformat(),
+        **_ENGINE, "law_content_date": LAW_CONTENT_DATE, "as_at": as_at_day.isoformat(),
         "assessment_scope": "single_contribution",
         "disclaimer": DISCLAIMER,
         "not_covered": list(SINGLE_NOT_COVERED),
@@ -654,13 +656,18 @@ class ContributionInput(BaseModel):
     )
 
 
-def review_contributions(contributions: list[ContributionInput], as_at: str) -> dict[str, Any]:
+class _GroupRow(outputs.PaydayAssessment):
+    input_row: int
+
+
+def review_contributions(
+    contributions: list[ContributionInput], as_at: str
+) -> outputs.PaydayGroupReview:
     """Let the engine assess related rows together, including item 4 alignment."""
     lines = [_line(row=i, **row.model_dump()) for i, row in enumerate(contributions, 1)]
     as_at_day, results, _gic = _review(lines, as_at)
     return {
-        "ok": True, "engine": "payday-super-checker", "engine_version": PAYDAY_VERSION,
-        "law_content_date": LAW_CONTENT_DATE, "as_at": as_at_day.isoformat(),
+        **_ENGINE, "law_content_date": LAW_CONTENT_DATE, "as_at": as_at_day.isoformat(),
         "assessment_scope": "contribution_group", "disclaimer": DISCLAIMER,
         "not_covered": list(GROUP_NOT_COVERED),
         "caveats": [
@@ -669,11 +676,17 @@ def review_contributions(contributions: list[ContributionInput], as_at: str) -> 
             "This tool does not allocate raw payments or calculate SG entitlement.",
             "No ATO assessment is assumed to have issued. Transition allocation is unconfirmed.",
         ],
-        "results": [{"input_row": r.line.row, **_serialise(r, single=False)} for r in results],
+        "results": [
+            _GroupRow(input_row=r.line.row, **_serialise(r, single=False)) for r in results
+        ],
     }
 
 
-def _qualified_pack_files(files: dict[str, str]) -> dict[str, str]:
+def _complete_pack(files: dict[str, str]) -> TypeGuard[outputs.PaydayEvidenceFiles]:
+    return outputs.PaydayEvidenceFiles.__required_keys__ <= files.keys()
+
+
+def _qualified_pack_files(files: outputs.PaydayEvidenceFiles) -> outputs.PaydayEvidenceFiles:
     """State the limit in the files too, since they are saved without the envelope.
 
     The Markdown and exceptions.json may change here because they bind to the
@@ -683,7 +696,7 @@ def _qualified_pack_files(files: dict[str, str]) -> dict[str, str]:
     heading = "**Limit on every ON_TIME verdict or candidate.**"
     notice = f"> {heading} {RETURNED_CONTRIBUTIONS_CAVEAT}\n\n"
     queue = json.loads(files["exceptions.json"])
-    queue["verdict_qualification"] = dict(PACK_RETURNED_CONTRIBUTIONS_QUALIFICATION)
+    queue["verdict_qualification"] = PACK_RETURNED_CONTRIBUTIONS_QUALIFICATION.copy()
     return {
         **files,
         "practitioner-review.md": notice + files["practitioner-review.md"],
@@ -692,7 +705,7 @@ def _qualified_pack_files(files: dict[str, str]) -> dict[str, str]:
     }
 
 
-def evidence_pack(contributions: list[ContributionInput], as_at: str) -> dict[str, Any]:
+def evidence_pack(contributions: list[ContributionInput], as_at: str) -> outputs.PaydayEvidencePack:
     """Delegate the pack to an engine that provides it; never accept local paths."""
     try:
         from paydaysuper.evidence_pack import build_evidence_pack
@@ -712,24 +725,26 @@ def evidence_pack(contributions: list[ContributionInput], as_at: str) -> dict[st
         gic_provenance=gic.provenance(),
         rate_tables=(gic.source,) if gic.source else (),
     )
-    payload: dict[str, Any] = {
-        "ok": True, "engine": "payday-super-checker", "engine_version": PAYDAY_VERSION,
-        "law_content_date": LAW_CONTENT_DATE, "as_at": as_at_day.isoformat(),
+    if not _complete_pack(files):
+        raise InputError("The checker returned an incomplete evidence pack.")
+    caveats = [
+        "Private review artefacts. No files are written. Save returned strings as UTF-8 "
+        "without altering newlines or the CSV's initial BOM, so the report hash matches.",
+        "Source row references are one-based positions in the supplied contribution list.",
+        "Supply all related rows for one employer with established receipt allocation. "
+        "No ATO assessment is assumed to have issued. Transition allocation is unconfirmed.",
+        "Employee identifiers are omitted from the returned pack. The calling host still "
+        "receives the input references; use an approved environment and fabricated demos.",
+    ]
+    payload: outputs.PaydayEvidencePack = {
+        **_ENGINE, "law_content_date": LAW_CONTENT_DATE, "as_at": as_at_day.isoformat(),
         "disclaimer": DISCLAIMER,
         "review_exit_code": 2 if json.loads(files["exceptions.json"])["exceptions"] else 0,
         "files": files,
-        "caveats": [
-            "Private review artefacts. No files are written. Save returned strings as UTF-8 "
-            "without altering newlines or the CSV's initial BOM, so the report hash matches.",
-            "Source row references are one-based positions in the supplied contribution list.",
-            "Supply all related rows for one employer with established receipt allocation. "
-            "No ATO assessment is assumed to have issued. Transition allocation is unconfirmed.",
-            "Employee identifiers are omitted from the returned pack. The calling host still "
-            "receives the input references; use an approved environment and fabricated demos.",
-        ],
+        "caveats": caveats,
     }
     if any(_relies_on_kept_receipts(result) for result in results):
         payload["files"] = _qualified_pack_files(files)
-        payload["caveats"].append(RETURNED_CONTRIBUTIONS_CAVEAT)
-        payload["verdict_qualification"] = dict(PACK_RETURNED_CONTRIBUTIONS_QUALIFICATION)
+        caveats.append(RETURNED_CONTRIBUTIONS_CAVEAT)
+        payload["verdict_qualification"] = PACK_RETURNED_CONTRIBUTIONS_QUALIFICATION.copy()
     return payload
