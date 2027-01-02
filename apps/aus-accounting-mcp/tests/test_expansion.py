@@ -207,6 +207,15 @@ def test_library_ranks_on_the_whole_heading_but_returns_it_truncated(tmp_path, m
     assert result["matches"][1]["heading"] == long_heading[:300]
 
 
+def test_library_counts_newlines_and_keeps_a_whole_line_at_the_limit(tmp_path, monkeypatch):
+    monkeypatch.setenv("AUS_ACCOUNTING_LIBRARY_ROOT", str(tmp_path))
+    excerpt = "é" * 11_998 + "\nα"
+    (tmp_path / "a.md").write_text("title\n" + excerpt + "\n\nlast", encoding="utf-8")
+    result = call("read_accounting_library", path="a.md", start_line=2, line_count=4)
+    assert result["text"] == excerpt
+    assert result["end_line"] == 3
+
+
 def test_library_pagination_does_not_repeat_around_an_oversized_line(tmp_path, monkeypatch):
     """An eligible line too long to excerpt is consumed once, not skipped then repeated."""
     monkeypatch.setenv("AUS_ACCOUNTING_LIBRARY_ROOT", str(tmp_path))
@@ -238,6 +247,18 @@ def test_library_pagination_stops_at_the_offset_bound_instead_of_stranding_the_c
     assert "narrow the query" in page["notice"]
     control = call("search_accounting_library", query="GST", limit=2, offset=1)
     assert control["has_more"] and control["next_offset"] == 3
+
+
+def test_library_limits_a_document_that_grows_during_a_read(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from aus_accounting_mcp import library
+
+    path = tmp_path / "growing.md"
+    path.write_bytes(b"abcdefgh")
+    monkeypatch.setattr(library, "os", SimpleNamespace(fstat=lambda _: SimpleNamespace(st_size=2)))
+    assert library._document(path, 5) == b"abcdef"
+    assert library._document(path, 9) == b"abcdefgh"
 
 
 def test_library_scan_budget_counts_invalid_utf8(tmp_path, monkeypatch):

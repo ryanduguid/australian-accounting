@@ -56,10 +56,10 @@ def _share(part: int, whole: int) -> float:
 
 def _as_written(question: str, rows: list[list[str]], limit: int) -> list[str]:
     """The rows the search returned before stop words were dropped: every word, as typed."""
-    terms = corpus._terms(question, "query")
+    terms = corpus.split_terms(question, "query")
     held = [
         label for label, heading, text in rows
-        if corpus._holds(
+        if corpus.holds(
             {"act": ACT, "heading": heading, "text": text}, ("act", "heading", "text"), terms
         )
     ]

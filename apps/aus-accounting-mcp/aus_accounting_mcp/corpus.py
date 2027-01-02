@@ -18,13 +18,28 @@ import json
 import os
 import re
 from collections import deque
-from dataclasses import dataclass
+from operator import itemgetter
 from pathlib import Path
-from typing import Any, Callable, Iterable, Iterator
+from typing import Callable, Iterable, Iterator, Literal, TypedDict, TypeGuard
 
 from .as_at import AS_AT_NOTICE, CAPTURED, COVERS, REFUSED_NOTICE, STATUSES, checked_date, standing
 from .errors import NOT_CONFIGURED, InputError
-from .paging import page
+from .outputs import (
+    AsAtRefusal,
+    AsAtStanding,
+    CitingProvision,
+    CitingProvisions,
+    CompilationWindow,
+    LegislationExcerpt,
+    LegislationSearch,
+    LegislationSection,
+    RateEntry,
+    RateSearch,
+    RulingParagraph,
+    TermDefinition,
+    TermDefinitions,
+)
+from .paging import Page, page
 
 # A published Commonwealth tax corpus is about 950 titles and 60 MB of index, so these
 # bounds sit above that shape and still refuse an unbounded folder.
@@ -199,32 +214,46 @@ CITED_BY_NOTICE = (
     "that nothing cites the section. Each entry's text is the paragraph holding its first "
     "citation; confirm every citation in the provision before relying on it."
 )
-# Judges one row of the index at a path: its sort key, lower first, and its result, or
-# None to leave it out.
-Assessor = Callable[[Path, dict[str, Any]], tuple[tuple[int, ...], dict[str, Any]] | None]
-# An index's first row's register_id and act, and that row's standing on one date.
-_First = tuple[dict[str, Any], dict[str, Any]]
+
+type Row = dict[str, object]
+type _First = tuple[Row, AsAtStanding]
+type _Build[T] = Callable[[Path, Row], T]
 
 
-def _root() -> Path:
-    configured = os.environ.get("AUS_ACCOUNTING_CORPUS_ROOT")
+class _Partial(TypedDict):
+    match: Literal["partial"]
+    matched_words: list[str]
+    missing_words: list[str]
+
+
+def is_record(value: object) -> TypeGuard[Row]:
+    """A decoded JSON object always has string keys."""
+    return isinstance(value, dict)
+
+
+def is_array(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def _strings(value: object) -> list[str]:
+    return list(map(str, value)) if is_array(value) else []
+
+
+def configured_root(variable: str, kind: str, routes: str = "") -> Path:
+    configured = os.environ.get(variable)
     if not configured:
-        raise InputError(
-            "Set AUS_ACCOUNTING_CORPUS_ROOT to an authorised legislation corpus folder. "
-            + CORPUS_ROUTES
-            + NOT_CONFIGURED
-        )
+        raise InputError(f"Set {variable} to an authorised {kind}. " + routes + NOT_CONFIGURED)
     root = Path(configured).resolve()
     if not root.is_dir():
-        raise InputError(
-            "AUS_ACCOUNTING_CORPUS_ROOT must name an existing folder. "
-            + CORPUS_ROUTES
-            + NOT_CONFIGURED
-        )
+        raise InputError(f"{variable} must name an existing folder. " + routes + NOT_CONFIGURED)
     return root
 
 
-def _linked(path: Path) -> bool:
+def _root() -> Path:
+    return configured_root("AUS_ACCOUNTING_CORPUS_ROOT", "legislation corpus folder", CORPUS_ROUTES)
+
+
+def is_link(path: Path) -> bool:
     """True for a symlink or a Windows junction, which this never follows."""
     return path.is_symlink() or bool(getattr(path.lstat(), "st_file_attributes", 0) & 1024)
 
@@ -238,13 +267,13 @@ def _bound_indexes(count: int) -> None:
 
 def _titles_in(titles: Path) -> list[Path]:
     """Every title index in one markdown directory, in register-id order, links excluded."""
-    files = []
+    files: list[Path] = []
     for name in sorted(os.listdir(titles)):
         directory = titles / name
-        if name.startswith(".") or _linked(directory) or not directory.is_dir():
+        if name.startswith(".") or is_link(directory) or not directory.is_dir():
             continue
         index = directory / "sections.jsonl"
-        if index.is_file() and not _linked(index):
+        if index.is_file() and not is_link(index):
             files.append(index)
     _bound_indexes(len(files))
     return files
@@ -253,7 +282,7 @@ def _titles_in(titles: Path) -> list[Path]:
 def _index_files(root: Path) -> list[Path]:
     """Every title index in the corpus, in register-id order, links excluded."""
     titles = root / "markdown"
-    if not titles.is_dir() or _linked(titles):
+    if not titles.is_dir() or is_link(titles):
         raise InputError("The corpus folder must contain a markdown directory of title indexes.")
     files = _titles_in(titles)
     if not files:
@@ -270,15 +299,15 @@ def _compilation_folders(root: Path) -> list[Path]:
     corpus without the folder answers exactly as one built before it existed.
     """
     folder = root / "compilations"
-    if not folder.is_dir() or _linked(folder):
+    if not folder.is_dir() or is_link(folder):
         return []
-    found = []
+    found: list[Path] = []
     for name in sorted(os.listdir(folder)):
         build = folder / name
-        if name.startswith(".") or _linked(build) or not build.is_dir():
+        if name.startswith(".") or is_link(build) or not build.is_dir():
             continue
         titles = build / "markdown"
-        if not titles.is_dir() or _linked(titles):
+        if not titles.is_dir() or is_link(titles):
             raise InputError(
                 f"compilations/{name:.32} must contain a markdown directory of title indexes."
             )
@@ -300,14 +329,14 @@ def _compilations(root: Path, files: list[Path]) -> list[list[Path]]:
     return list(groups.values())
 
 
-def _terms(query: str, field: str) -> list[str]:
+def split_terms(query: str, field: str) -> list[str]:
     terms = re.findall(r"\w+", query.casefold())
     if not terms:
         raise InputError(f"Supply at least one word in {field}.")
     return terms
 
 
-def _query_words(terms: list[str]) -> list[str]:
+def query_words(terms: list[str]) -> list[str]:
     """The distinct words of terms, which every search compares with its text.
 
     A modal verb and the "not" after it are one word, as "cannot" is, because together
@@ -323,8 +352,8 @@ def _query_words(terms: list[str]) -> list[str]:
 
 
 def _words(terms: list[str]) -> list[str]:
-    """_query_words of a query without its stop words, unless it holds nothing else."""
-    return _query_words([term for term in terms if term not in STOP_WORDS] or terms)
+    """query_words of a query without its stop words, unless it holds nothing else."""
+    return query_words([term for term in terms if term not in STOP_WORDS] or terms)
 
 
 def _pattern(term: str) -> re.Pattern[str]:
@@ -352,13 +381,13 @@ def _has(term: str, pattern: re.Pattern[str], text: str) -> bool:
     return term.split()[0] in text and pattern.search(text) is not None
 
 
-def _matcher(words: list[str]) -> Callable[[str], bool]:
+def matcher(words: list[str]) -> Callable[[str], bool]:
     """The test that casefolded text holds every word of words, as _pattern reads it."""
     patterns = {term: _pattern(term) for term in words}
     return lambda text: all(_has(term, pattern, text) for term, pattern in patterns.items())
 
 
-def _parts(words: list[str]) -> list[str]:
+def word_parts(words: list[str]) -> list[str]:
     """What a raw line holds if its row holds words or their opposites.
 
     The line filter stays sound with these: "cannot" holds "can" and "not".
@@ -373,7 +402,7 @@ def _opposite(term: str) -> str:
 
 def _rows(
     path: Path, prefilter: list[str], every: Callable[[Iterable[bool]], bool] = all
-) -> Iterator[dict[str, Any]]:
+) -> Iterator[Row]:
     """Parse only the lines that could match, so a whole-corpus scan stays subsecond.
 
     Every searchable field is part of the raw line, so a line failing every(), which
@@ -386,14 +415,14 @@ def _rows(
     """
     with path.open(encoding="utf-8") as stream:
         for line in stream:
-            row = _row(line, prefilter, every)
+            row = parse_row(line, prefilter, every)
             if row is not None:
                 yield row
 
 
-def _row(
+def parse_row(
     line: str, prefilter: list[str], every: Callable[[Iterable[bool]], bool] = all
-) -> dict[str, Any] | None:
+) -> Row | None:
     """The parsed row when the raw line could match, else None."""
     # A JSON escape hides the characters it encodes from a raw scan:
     # an index written with ensure_ascii=True spells "e acute" as six
@@ -412,22 +441,22 @@ def _row(
         row = json.loads(line)
     except ValueError:
         return None
-    return row if isinstance(row, dict) else None
+    return row if is_record(row) else None
 
 
-def _joined(row: dict[str, Any], fields: tuple[str, ...]) -> str:
+def joined(row: Row, fields: tuple[str, ...]) -> str:
     values = [row.get(field) for field in fields]
     return " ".join(value for value in values if isinstance(value, str)).casefold()
 
 
-def _holds(row: dict[str, Any], fields: tuple[str, ...], terms: list[str]) -> bool:
-    joined = _joined(row, fields)
-    return all(term in joined for term in terms)
+def holds(row: Row, fields: tuple[str, ...], terms: list[str]) -> bool:
+    text = joined(row, fields)
+    return all(term in text for term in terms)
 
 
-def _priority(row: dict[str, Any]) -> int:
+def _priority(row: Row) -> int:
     """A principal Act's place in PRINCIPAL_ACTS; every other title ranks after them."""
-    act = (_string(row, "act") or "").casefold()
+    act = (string(row, "act") or "").casefold()
     return PRINCIPAL_ACTS.index(act) if act in PRINCIPAL_ACTS else len(PRINCIPAL_ACTS)
 
 
@@ -436,26 +465,26 @@ def _ranking(
     heading: tuple[str, ...],
     body: tuple[str, ...],
     phrase_terms: list[str] | None = None,
-) -> Callable[[dict[str, Any]], tuple[int, int]]:
+) -> Callable[[Row], tuple[int, int]]:
     """The sort key for a matching row, lower first: its tier, then its principal Act.
 
     A "Meaning of small business entity" heading therefore outranks a dictionary
     that only mentions the expression, and within a tier a principal Act comes first.
     """
-    tier = _tier(terms, heading, body, phrase_terms)
+    tier = tier_for(terms, heading, body, phrase_terms)
 
-    def rank(row: dict[str, Any]) -> tuple[int, int]:
+    def rank(row: Row) -> tuple[int, int]:
         return tier(row), _priority(row)
 
     return rank
 
 
-def _tier(
+def tier_for(
     terms: list[str],
     heading: tuple[str, ...],
     body: tuple[str, ...],
     phrase_terms: list[str] | None = None,
-) -> Callable[[dict[str, Any]], int]:
+) -> Callable[[Row], int]:
     """Where the words sit in a matching row, lower first.
 
     Tier 0 holds the words as a phrase in one heading field, tier 1 every word in
@@ -472,10 +501,10 @@ def _tier(
     phrase = re.compile(r"\b" + r"\W+".join(map(re.escape, phrase_terms or terms)) + r"\b")
     words = [_pattern(term) for term in terms]
 
-    def values(row: dict[str, Any], fields: tuple[str, ...]) -> list[str]:
+    def values(row: Row, fields: tuple[str, ...]) -> list[str]:
         return [value.casefold() for field in fields if isinstance(value := row.get(field), str)]
 
-    def tier(row: dict[str, Any]) -> int:
+    def tier(row: Row) -> int:
         titles = values(row, heading)
         if any(phrase.search(title) for title in titles):
             return 0
@@ -488,8 +517,8 @@ def _tier(
     return tier
 
 
-def _text(
-    row: dict[str, Any], field: str, cap: int, caveat: str = TRUNCATED_CAVEAT
+def excerpt(
+    row: Row, field: str, cap: int, caveat: str = TRUNCATED_CAVEAT
 ) -> tuple[str, int, list[str]]:
     value = row.get(field)
     text = value if isinstance(value, str) else ""
@@ -498,79 +527,77 @@ def _text(
     return text[:cap], len(text), [caveat.format(kept=cap, total=len(text))]
 
 
-def _string(row: dict[str, Any], field: str) -> str | None:
+def string(row: Row, field: str) -> str | None:
     value = row.get(field)
     return value if isinstance(value, str) else None
 
 
-def _section(row: dict[str, Any], cap: int) -> dict[str, Any]:
-    text, total, caveats = _text(row, "text", cap)
+def _section(row: Row, cap: int) -> LegislationSection:
+    text, total, caveats = excerpt(row, "text", cap)
     current = row.get("version_is_current")
     if current is False:
         caveats.append(NOT_CURRENT_CAVEAT)
     return {
-        "row_id": _string(row, "row_id"),
-        "register_id": _string(row, "register_id"),
-        "act": _string(row, "act"),
-        "collection": _string(row, "collection"),
-        "section": _string(row, "section"),
-        "heading": _string(row, "heading"),
-        "container": _string(row, "container"),
-        "kind": _string(row, "kind"),
-        "compilation_number": _string(row, "compilation_number"),
-        "compilation_date": _string(row, "compilation_date"),
-        "retrieved": _string(row, "retrieved"),
-        "superseded_from": _string(row, "superseded_from"),
+        "row_id": string(row, "row_id"),
+        "register_id": string(row, "register_id"),
+        "act": string(row, "act"),
+        "collection": string(row, "collection"),
+        "section": string(row, "section"),
+        "heading": string(row, "heading"),
+        "container": string(row, "container"),
+        "kind": string(row, "kind"),
+        "compilation_number": string(row, "compilation_number"),
+        "compilation_date": string(row, "compilation_date"),
+        "retrieved": string(row, "retrieved"),
+        "superseded_from": string(row, "superseded_from"),
         "version_is_current": current if isinstance(current, bool) else None,
-        "register_page": _string(row, "register_page"),
-        "source_url": _string(row, "source_url"),
-        "licence": _string(row, "licence"),
-        "attribution": _string(row, "attribution"),
+        "register_page": string(row, "register_page"),
+        "source_url": string(row, "source_url"),
+        "licence": string(row, "licence"),
+        "attribution": string(row, "attribution"),
         "text": text,
         "total_chars": total,
         "caveats": caveats,
     }
 
 
-def _rate(row: dict[str, Any]) -> dict[str, Any]:
-    content, total, caveats = _text(row, "content", SEARCH_TEXT_CHARS)
+def _rate(row: Row) -> RateEntry:
+    content, total, caveats = excerpt(row, "content", SEARCH_TEXT_CHARS)
     current = row.get("version_is_current")
     if current is False:
         caveats.append(NOT_CURRENT_CAVEAT)
-    amounts = row.get("amounts")
-    years = row.get("years")
     return {
-        "rate_id": _string(row, "rate_id"),
-        "register_id": _string(row, "register_id"),
-        "act": _string(row, "act"),
-        "collection": _string(row, "collection"),
-        "section": _string(row, "section"),
-        "heading": _string(row, "heading"),
-        "topic": _string(row, "topic"),
-        "kind": _string(row, "kind"),
-        "amounts": [str(amount) for amount in amounts] if isinstance(amounts, list) else [],
-        "years": [str(year) for year in years] if isinstance(years, list) else [],
-        "compilation_number": _string(row, "compilation_number"),
-        "compilation_date": _string(row, "compilation_date"),
+        "rate_id": string(row, "rate_id"),
+        "register_id": string(row, "register_id"),
+        "act": string(row, "act"),
+        "collection": string(row, "collection"),
+        "section": string(row, "section"),
+        "heading": string(row, "heading"),
+        "topic": string(row, "topic"),
+        "kind": string(row, "kind"),
+        "amounts": _strings(row.get("amounts")),
+        "years": _strings(row.get("years")),
+        "compilation_number": string(row, "compilation_number"),
+        "compilation_date": string(row, "compilation_date"),
         "version_is_current": current if isinstance(current, bool) else None,
-        "register_page": _string(row, "register_page"),
+        "register_page": string(row, "register_page"),
         "content": content,
         "total_chars": total,
         "caveats": caveats,
     }
 
 
-def _provenance(root: Path) -> dict[str, Any]:
+def _provenance(root: Path) -> Row:
     """Corpus-level licence and retrieval facts from the optional manifest."""
     manifest = root / "sources.json"
-    if not manifest.is_file() or _linked(manifest):
+    if not manifest.is_file() or is_link(manifest):
         return {}
     try:
         with manifest.open(encoding="utf-8") as stream:
             record = json.load(stream)
     except (OSError, ValueError, UnicodeError):
         return {}
-    if not isinstance(record, dict):
+    if not is_record(record):
         return {}
     wanted = ("corpus", "source", "retrieved", "licence", "licence_url", "licence_note")
     provenance = {key: record[key] for key in wanted if isinstance(record.get(key), str)}
@@ -593,172 +620,128 @@ def _within_bounds(files: list[Path]) -> Iterator[Path]:
         yield path
 
 
-def _partial(
-    patterns: dict[str, re.Pattern[str]],
-    opposites: dict[str, re.Pattern[str]],
-    is_match: Callable[[dict[str, Any]], bool],
-    heading: tuple[str, ...],
-    body: tuple[str, ...],
-    scope: Callable[[dict[str, Any]], bool],
-    build: Callable[[Path, dict[str, Any]], dict[str, Any]],
-) -> Assessor:
-    """Judge a row whose heading and body hold at least MIN_PARTIAL_WORDS of patterns.
-
-    A row with a modal word's opposite counts towards that floor but reports the word as
-    missing, so "must not lodge" is offered for "must lodge" and named as lacking "must".
-
-    Only the provision's own wording counts: every row of the Income Tax Assessment Act
-    1997 holds "income" and "tax" in its Act name, which says nothing about the provision.
-    A word holding a digit, such as a year or a section number, must be there as well,
-    because a row for another year or section does not partly answer the question.
-
-    Rows holding more of the words come first, then those holding more of them in a
-    heading, then the principal Acts. The whole-word test keeps "scar" from counting
-    as "car" here, where no other word vouches for the row.
-
-    shortcut: every word counts the same, so a word nearly every row holds, such as
-    "tax", weighs as much as a rare one. Weigh words by rarity, or add vectors, only
-    if a reference question set shows the order needs it.
-    """
-    numbers = {term for term in patterns if re.search(r"\d", term)}
-
-    def assess(path: Path, row: dict[str, Any]) -> tuple[tuple[int, ...], dict[str, Any]] | None:
-        text = _joined(row, heading + body)
-        found = {term for term, pattern in patterns.items() if _has(term, pattern, text)}
-        opposed = sum(
-            term not in found and _has(term, pattern, text)
-            for term, pattern in opposites.items()
-        )
-        if len(found) + opposed < MIN_PARTIAL_WORDS or not numbers <= found:
-            return None
-        if is_match(row) or not scope(row):
-            return None
-        title = _joined(row, heading)
-        titled = sum(_has(term, pattern, title) for term, pattern in patterns.items())
-        return (-len(found), -titled, _priority(row)), {
-            **build(path, row),
-            "match": "partial",
-            "matched_words": [term for term in patterns if term in found],
-            "missing_words": [term for term in patterns if term not in found],
-        }
-
-    return assess
+def best[T](count: int, ranked: Iterable[tuple[tuple[int, ...], T]]) -> list[T]:
+    """Keep only the requested entries. Equal ranks retain their input order."""
+    return [entry for _, entry in heapq.nsmallest(count, ranked, key=itemgetter(0))]
 
 
 def _scan(
-    files: list[Path],
-    prefilter: list[str],
-    every: Callable[[Iterable[bool]], bool],
-    assess: Assessor,
-    count: int,
-) -> list[dict[str, Any]]:
-    """The best count rows assess accepts, best first.
-
-    Ties keep corpus order, so pages stay consistent while the corpus is unchanged.
-    Only the rows asked for are kept, already cut to search length.
-
-    ponytail: ranking reads the whole corpus on every search rather than stopping at
-    the first full page. Measured on the 946-title corpus that takes about 0.5 s, and
-    about 1.6 s for a word nearly every row holds such as "tax". A query that reaches
-    partial hits reads the corpus twice: on a 78 MB fabricated corpus "zebra income tax",
-    whose last 2 words nearly every row holds, took 0.8 s against 0.25 s without them.
-    Add an index only if a measured corpus needs one.
-    """
-
-    def ranked() -> Iterator[tuple[tuple[int, ...], int, dict[str, Any]]]:
-        order = 0
-        for path in _within_bounds(files):
-            try:
-                for row in _rows(path, prefilter, every):
-                    if (assessed := assess(path, row)) is not None:
-                        yield assessed[0], order, assessed[1]
-                        order += 1
-            except (OSError, UnicodeError) as exc:
-                raise InputError(
-                    "Cannot read a UTF-8 JSONL index in the configured corpus."
-                ) from exc
-
-    return [entry for _, _, entry in heapq.nsmallest(count, ranked(), key=lambda item: item[:2])]
+    files: list[Path], parts: list[str], every: Callable[[Iterable[bool]], bool] = all
+) -> Iterator[tuple[Path, Row]]:
+    for path in _within_bounds(files):
+        try:
+            for row in _rows(path, parts, every):
+                yield path, row
+        except (OSError, UnicodeError) as exc:
+            raise InputError("Cannot read a UTF-8 JSONL index in the configured corpus.") from exc
 
 
-@dataclass(frozen=True)
-class _Rows:
-    """How a search reads one kind of row: what it matches, ranks and returns."""
+class _Search:
+    """Use one query for the returned page and every withheld compilation."""
 
-    fields: tuple[str, ...]
-    heading: tuple[str, ...]
-    body: tuple[str, ...]
-    # The result for one row, given the index it came from.
-    build: Callable[[Path, dict[str, Any]], dict[str, Any]]
-
-
-def _search(
-    files: list[Path],
-    query: list[str],
-    scope_terms: list[str],
-    scope: Callable[[dict[str, Any]], bool],
-    rows: _Rows,
-    limit: int,
-    offset: int,
-    corpus: dict[str, Any],
-) -> dict[str, Any]:
-    """One page of the rows holding every word of the query, then of those holding some.
-
-    Stop words leave the query first, so a plain question can match; the phrase tiers
-    still read the whole query. Rows holding every remaining word fill `matches`.
-    Any room left on the page goes to rows holding some of the words, in `partial_hits`,
-    so a partial hit always ranks below every match and is never reported as one. Only
-    the best offset + limit + 1 rows are kept, enough to tell whether more follow, and
-    a page of matches with more behind it never reads the corpus for partial hits.
-    """
-    words = _words(query)
-    patterns = {term: _pattern(term) for term in words}
-    opposites = {
-        term: _pattern(_opposite(term)) for term in words if term.split()[0] in MODALS
-    }
-    parts = _parts(words)
-    rank = _ranking(words, rows.heading, rows.body, query)
-    holds_words = _matcher(words)
-
-    def is_match(row: dict[str, Any]) -> bool:
-        return holds_words(_joined(row, rows.fields))
-
-    def assess(path: Path, row: dict[str, Any]) -> tuple[tuple[int, ...], dict[str, Any]] | None:
-        if scope(row) and is_match(row):
-            return rank(row), rows.build(path, row)
-        return None
-
-    end = offset + limit
-    full = _scan(files, parts + scope_terms, all, assess, end + 1)
-    partial: list[dict[str, Any]] = []
-    # A shorter query has no way to be partly held, unless a row holds a modal word's
-    # opposite, and stop words alone name nothing.
-    if (
-        len(full) <= end
-        and len(words) + bool(opposites) > MIN_PARTIAL_WORDS
-        and words[0] not in STOP_WORDS
-    ):
-        partial = _scan(
-            files,
-            parts,
-            lambda held: sum(held) >= MIN_PARTIAL_WORDS,
-            _partial(patterns, opposites, is_match, rows.heading, rows.body, scope, rows.build),
-            end + 1 - len(full),
+    def __init__(
+        self, query: list[str], scope_terms: list[str], scope: Callable[[Row], bool],
+        fields: tuple[str, ...], heading: tuple[str, ...], body: tuple[str, ...],
+    ) -> None:
+        words = _words(query)
+        self.scope, self.fields, self.heading = scope, fields, heading
+        self.provision = heading + body
+        self.parts = word_parts(words)
+        self.required = self.parts + scope_terms
+        self.holds = matcher(words)
+        self.rank = _ranking(words, heading, body, query)
+        self.dropped = [
+            term for term in dict.fromkeys(query) if term in STOP_WORDS and term not in self.parts
+        ]
+        self.patterns = {term: _pattern(term) for term in words}
+        self.opposites = {
+            term: _pattern(_opposite(term)) for term in words if term.split()[0] in MODALS
+        }
+        self.numbers = {term for term in words if re.search(r"\d", term)}
+        self.allow_partial = (
+            len(words) + bool(self.opposites) > MIN_PARTIAL_WORDS and words[0] not in STOP_WORDS
         )
-    hits = (full + partial)[offset:end]
-    matches = hits[:max(len(full) - offset, 0)]
-    result = page(matches, end, has_more=len(full) + len(partial) > end, notice=NOTICE,
-                  max_offset=MAX_OFFSET, corpus=corpus)
-    result["partial_hits"] = hits[len(matches):]
-    result["dropped_words"] = [
-        term for term in dict.fromkeys(query) if term in STOP_WORDS and term not in parts
-    ]
-    if result["partial_hits"]:
-        result["notice"] += " " + PARTIAL_NOTICE
-    return result
+
+    def matches(self, files: list[Path]) -> Iterator[tuple[Path, Row]]:
+        for path, row in _scan(files, self.required):
+            if self.scope(row) and self.holds(joined(row, self.fields)):
+                yield path, row
+
+    def partials(self, files: list[Path]) -> Iterator[tuple[Path, Row, set[str]]]:
+        """Count only the provision's words. The Act name proves nothing about its text.
+
+        A year or section number must match. An opposite modal counts towards the
+        threshold but remains missing, so 'must not lodge' never satisfies 'must lodge'.
+        """
+        if not self.allow_partial:
+            return
+        for path, row in _scan(files, self.parts, lambda held: sum(held) >= MIN_PARTIAL_WORDS):
+            text = joined(row, self.provision)
+            found = {term for term, regex in self.patterns.items() if _has(term, regex, text)}
+            opposed = sum(term not in found and _has(term, regex, text)
+                          for term, regex in self.opposites.items())
+            if len(found) + opposed < MIN_PARTIAL_WORDS or not self.numbers <= found:
+                continue
+            if self.scope(row) and not self.holds(joined(row, self.fields)):
+                yield path, row, found
+
+    def withheld(self, path: Path, on: str, first: _First) -> tuple[int, int]:
+        """Validate every counted row without ranking or retaining its text."""
+        matching = partial = 0
+        for _, row in self.matches([path]):
+            _agreeing(row, on, first)
+            matching += 1
+        for _, row, _ in self.partials([path]):
+            _agreeing(row, on, first)
+            partial += 1
+        return matching, partial
+
+    def results[T](
+        self, files: list[Path], build: _Build[T], limit: int, offset: int,
+    ) -> tuple[Page[T], list[tuple[T, _Partial]], str, bool]:
+        """Keep one extra result for pagination and whether any page had hits."""
+        end = offset + limit
+        full = best(end + 1, ((self.rank(row), build(path, row))
+                              for path, row in self.matches(files)))
+        partial: list[tuple[T, _Partial]] = []
+        if len(full) <= end:
+            partial = best(end + 1 - len(full), _partial(self, files, build))
+        matches = full[offset:end]
+        skip = max(0, offset - len(full))
+        items, notice = page(matches, end, len(full) + len(partial),
+                             notice=NOTICE, max_offset=MAX_OFFSET)
+        hits = partial[skip:skip + limit - len(matches)]
+        if hits:
+            notice += " " + PARTIAL_NOTICE
+        return items, hits, notice, bool(full or partial)
+
+    def sections(
+        self, files: list[Path], build: _Build[LegislationSection], limit: int, offset: int,
+        corpus: Row,
+    ) -> tuple[LegislationSearch, bool]:
+        items, hits, notice, has_rows = self.results(files, build, limit, offset)
+        return {
+            **items, "corpus": corpus, "notice": notice,
+            "partial_hits": [{**row, **words} for row, words in hits],
+            "dropped_words": self.dropped,
+        }, has_rows
 
 
-def _window_error(row: dict[str, Any]) -> InputError:
+def _partial[T](
+    search: _Search, files: list[Path], build: _Build[T]
+) -> Iterator[tuple[tuple[int, ...], tuple[T, _Partial]]]:
+    """Rank by words present, then heading hits and principal Act."""
+    for path, row, found in search.partials(files):
+        title = joined(row, search.heading)
+        titled = sum(_has(term, regex, title) for term, regex in search.patterns.items())
+        yield (-len(found), -titled, _priority(row)), (build(path, row), {
+            "match": "partial",
+            "matched_words": [term for term in search.patterns if term in found],
+            "missing_words": [term for term in search.patterns if term not in found],
+        })
+
+
+def _window_error(row: Row) -> InputError:
     return InputError(
         f"Rows of {row.get('register_id')!s:.32} disagree about their compilation window; "
         "the title's index is broken: tell the user, and do not retry."
@@ -774,7 +757,7 @@ def _first_row(path: Path, on: str) -> _First | None:
     try:
         with path.open(encoding="utf-8") as stream:
             for line in stream:
-                if (row := _row(line, [])) is not None:
+                if (row := parse_row(line, [])) is not None:
                     title = {key: row.get(key) for key in ("register_id", "act")}
                     return title, standing(row, on)
     except (OSError, UnicodeError) as exc:
@@ -782,7 +765,7 @@ def _first_row(path: Path, on: str) -> _First | None:
     return None
 
 
-def _held(paths: list[Path], on: str) -> tuple[Path, _First, list[dict[str, Any]]] | None:
+def _held(paths: list[Path], on: str) -> tuple[Path, _First, list[CompilationWindow]] | None:
     """The index a title answers from on the date on, its _first_row, and its windows.
 
     paths are one title's compilations. The one captured on on answers; with none, the
@@ -794,9 +777,9 @@ def _held(paths: list[Path], on: str) -> tuple[Path, _First, list[dict[str, Any]
     if not held:
         return None
     held.sort(key=lambda item: item[1][1]["compilation_date"])
-    windows = [
-        {key: found[key] for key in ("compilation_date", "superseded_from", "retrieved")}
-        for _, (_, found) in held
+    windows: list[CompilationWindow] = [
+        {"compilation_date": found["compilation_date"], "superseded_from": found["superseded_from"],
+         "retrieved": found["retrieved"]} for _, (_, found) in held
     ]
     for earlier, later in zip(windows, windows[1:]):
         end = earlier["superseded_from"]
@@ -811,36 +794,35 @@ def _held(paths: list[Path], on: str) -> tuple[Path, _First, list[dict[str, Any]
     return path, first, windows if len(windows) > 1 else []
 
 
-def _agreeing(row: dict[str, Any], on: str, first: _First) -> dict[str, Any]:
+def _agreeing(row: Row, on: str, first: _First | None) -> AsAtStanding:
     """The row's standing on on, refused unless it has first's register_id and standing.
 
     first is from the index the row came from. A row a result returns or counts that
     disagrees with it is a broken index: using it would break the rule that a dated
     result holds only rows its title's classification covers.
     """
-    title, window = first
     found = standing(row, on)
-    if row.get("register_id") != title.get("register_id") or found != window:
+    if first is None or row.get("register_id") != first[0].get("register_id") or found != first[1]:
         raise _window_error(row)
     return found
 
 
 def _refusal(
-    row: dict[str, Any],
-    found: dict[str, Any],
+    row: Row,
+    found: AsAtStanding,
     matching: int,
     partial: int = 0,
-    windows: list[dict[str, Any]] | None = None,
-) -> dict[str, Any]:
+    windows: list[CompilationWindow] | None = None,
+) -> AsAtRefusal:
     """What a date withheld from one title, in the corpus builder's field names.
 
     windows, when the title has more than one compilation, names the dates it does hold;
     found and the row counts are then those of its latest compilation.
     """
-    refusal = {
+    refusal: AsAtRefusal = {
         "refused": True,
-        "register_id": _string(row, "register_id"),
-        "act": _string(row, "act"),
+        "register_id": string(row, "register_id"),
+        "act": string(row, "act"),
         "matching_rows": matching,
         "partial_rows": partial,
         "as_at": found,
@@ -850,50 +832,6 @@ def _refusal(
     return refusal
 
 
-def _withheld_counts(
-    path: Path,
-    terms: list[str],
-    act_terms: list[str],
-    scope: Callable[[dict[str, Any]], bool],
-    on: str,
-    first: _First,
-) -> tuple[int, int]:
-    """Count the same full and partial matches as _search without retaining their rows.
-
-    Each counted row must agree with first, the index's first row, as _agreeing says.
-    """
-    words = _words(terms)
-    holds_words = _matcher(words)
-
-    def is_match(row: dict[str, Any]) -> bool:
-        return holds_words(_joined(row, SECTION_FIELDS))
-
-    patterns = {term: _pattern(term) for term in words}
-    opposites = {
-        term: _pattern(_opposite(term)) for term in words if term.split()[0] in MODALS
-    }
-    parts = _parts(words)
-    try:
-        matching = 0
-        for row in _rows(path, parts + act_terms, all):
-            if scope(row) and is_match(row):
-                _agreeing(row, on, first)
-                matching += 1
-        partial = 0
-        if len(words) + bool(opposites) > MIN_PARTIAL_WORDS and words[0] not in STOP_WORDS:
-            assess = _partial(
-                patterns, opposites, is_match, ("heading",), ("text",), scope,
-                lambda _, row: {"as_at": _agreeing(row, on, first)},
-            )
-            partial = sum(
-                assess(path, row) is not None
-                for row in _rows(path, parts, lambda held: sum(held) >= MIN_PARTIAL_WORDS)
-            )
-    except (OSError, UnicodeError) as exc:
-        raise InputError("Cannot read a UTF-8 JSONL index in the configured corpus.") from exc
-    return matching, partial
-
-
 def _dated_search(
     groups: list[list[Path]],
     on: str,
@@ -901,8 +839,8 @@ def _dated_search(
     act_terms: list[str],
     limit: int,
     offset: int,
-    corpus: dict[str, Any],
-) -> dict[str, Any]:
+    corpus: Row,
+) -> LegislationSearch:
     """One page from titles held for on, and a refusal for each title that holds no answer.
 
     A title is refused when it holds rows the same search would have returned, as matches
@@ -918,17 +856,10 @@ def _dated_search(
     refused-title counts stream without retaining result rows.
     """
 
-    def in_act(row: dict[str, Any]) -> bool:
-        return not act_terms or _holds(row, ("act", "register_id"), act_terms)
+    def in_act(row: Row) -> bool:
+        return not act_terms or holds(row, ("act", "register_id"), act_terms)
 
-    def search(
-        indexes: list[Path],
-        build: Callable[[Path, dict[str, Any]], dict[str, Any]],
-        count: int,
-        start: int,
-    ) -> dict[str, Any]:
-        rows = _Rows(SECTION_FIELDS, ("heading",), ("text",), build)
-        return _search(indexes, terms, act_terms, in_act, rows, count, start, corpus)
+    search = _Search(terms, act_terms, in_act, SECTION_FIELDS, ("heading",), ("text",))
 
     # Refuse an oversized corpus, every compilation counted, before reading any of it.
     list(_within_bounds([path for paths in groups for path in paths]))
@@ -947,26 +878,21 @@ def _dated_search(
     ]
     for path in unchosen:
         if (first := _first_row(path, on)) is not None:
-            _withheld_counts(path, terms, act_terms, in_act, on, first)
+            search.withheld(path, on, first)
     firsts = {
         path: (row, found) for path, row, found, _ in titles if found["status"] == CAPTURED
     }
 
-    def section(path: Path, row: dict[str, Any]) -> dict[str, Any]:
+    def section(path: Path, row: Row) -> LegislationSection:
         return {**_section(row, SEARCH_TEXT_CHARS), "as_at": _agreeing(row, on, firsts[path])}
 
-    held = list(firsts)
-    result = search(held, section, limit, offset)
-    no_rows = not result["matches"] and not result["partial_hits"]
-    if no_rows and offset:
-        first = search(held, lambda *_: {}, 1, 0)
-        no_rows = not first["matches"] and not first["partial_hits"]
-    refusals = []
+    result, has_rows = search.sections(list(firsts), section, limit, offset, corpus)
+    refusals: list[tuple[int, AsAtRefusal]] = []
     for path, row, found, windows in titles:
         if found["status"] == CAPTURED:
             continue
-        rows = _withheld_counts(path, terms, act_terms, in_act, on, (row, found))
-        if any(rows) or (in_act(row) and (no_rows or act_terms)):
+        rows = search.withheld(path, on, (row, found))
+        if any(rows) or (in_act(row) and (not has_rows or act_terms)):
             refusals.append((_priority(row), _refusal(row, found, *rows, windows)))
     refusals.sort(key=lambda item: item[0])
     statuses = [found["status"] for _, _, found, _ in titles]
@@ -974,12 +900,12 @@ def _dated_search(
 
 
 def _dated_page(
-    result: dict[str, Any],
-    refusals: list[dict[str, Any]],
+    result: LegislationSearch,
+    refusals: list[AsAtRefusal],
     statuses: list[str],
     on: str,
     offset: int,
-) -> dict[str, Any]:
+) -> LegislationSearch:
     """A dated search page with its refusals, its summary and the limits of a status."""
     notice = [result["notice"]]
     if refusals:
@@ -1013,65 +939,56 @@ def search_sections(
     act: str | None = None,
     in_force_only: bool = True,
     as_at: str | None = None,
-) -> dict[str, Any]:
+) -> LegislationSearch:
     """Search the configured corpus for sections holding the query's words, best first.
 
-    _search says how a row holding only some of them is reported. A superseded
+    _Search separates partial hits from matches. A superseded
     compilation is left out unless in_force_only is False; a row
     whose currency the corpus did not record is kept either way, with its
     version_is_current reported as null. as_at answers for a date instead:
     _dated_search says how.
     """
     on = None if as_at is None else checked_date(as_at)
-    terms = _terms(query, "query")
-    act_terms = _terms(act, "act") if act else []
+    terms = split_terms(query, "query")
+    act_terms = split_terms(act, "act") if act else []
     root = _root()
     files = _index_files(root)
     if on is not None:
         groups = _compilations(root, files)
         return _dated_search(groups, on, terms, act_terms, limit, offset, _provenance(root))
 
-    def scope(row: dict[str, Any]) -> bool:
+    def scope(row: Row) -> bool:
         if in_force_only and row.get("version_is_current") is False:
             return False
-        return not act_terms or _holds(row, ("act",), act_terms)
+        return not act_terms or holds(row, ("act",), act_terms)
 
-    page = _search(
-        files,
-        terms,
-        act_terms,
-        scope,
-        _Rows(
-            SECTION_FIELDS, ("heading",), ("text",),
-            lambda _, row: _section(row, SEARCH_TEXT_CHARS),
-        ),
-        limit,
-        offset,
-        _provenance(root),
-    )
+    search = _Search(terms, act_terms, scope, SECTION_FIELDS, ("heading",), ("text",))
+    page, _ = search.sections(files, lambda _, row: _section(row, SEARCH_TEXT_CHARS),
+                             limit, offset, _provenance(root))
     if not page["matches"] and not offset:
         page["notice"] += " " + NO_MATCH_HINT
     return page
 
 
-def _part(row: dict[str, Any], start: int) -> tuple[dict[str, Any], int | None]:
-    """The cited provision from character start at read length, and where the next part begins."""
-    whole = _string(row, "text") or ""
-    if start and start >= len(whole):
-        raise InputError(
-            f"start is past the end of this provision, which has {len(whole)} characters."
-        )
-    end = min(start + READ_TEXT_CHARS, len(whole))
-    section = _section({**row, "text": whole[start:end]}, READ_TEXT_CHARS)
-    section["total_chars"] = len(whole)
-    if start or end < len(whole):
-        section["caveats"].insert(0, PART_CAVEAT.format(start=start, end=end, total=len(whole)))
-    return section, end if end < len(whole) else None
+def read_part[T: (LegislationSection, RulingParagraph)](
+    row: Row, start: int, build: Callable[[Row, int], T], *, kind: str, caveat: str,
+) -> tuple[T, int | None]:
+    """Read from a character offset and keep the length of the whole source text."""
+    whole = string(row, "text") or ""
+    total = len(whole)
+    if start and start >= total:
+        raise InputError(f"start is past the end of this {kind}, which has {total} characters.")
+    end = min(start + READ_TEXT_CHARS, total)
+    part = build({**row, "text": whole[start:end]}, READ_TEXT_CHARS)
+    part["total_chars"] = total
+    if start or end < total:
+        part["caveats"].insert(0, caveat.format(start=start, end=end, total=total))
+    return part, end if end < total else None
 
 
 def _around(
     path: Path, row_id: str, neighbours: int
-) -> tuple[dict[str, Any] | None, list[dict[str, Any]], list[dict[str, Any]]]:
+) -> tuple[Row | None, list[Row], list[Row]]:
     """The cited row of a title index, if any, and up to neighbours rows on each side."""
     # A title index is written in document order, so the parsed rows either side of the
     # cited one are the neighbouring provisions, including any container heading. The
@@ -1081,13 +998,13 @@ def _around(
     # A quote or backslash in a row_id is always escaped in the raw line, so such
     # an id cannot be prefiltered; every line of the one title is parsed instead.
     needle = [] if '"' in row_id or "\\" in row_id else [row_id.casefold()]
-    before: deque[dict[str, Any]] = deque(maxlen=neighbours)
-    found: dict[str, Any] | None = None
-    after: list[dict[str, Any]] = []
+    before: deque[Row] = deque(maxlen=neighbours)
+    found: Row | None = None
+    after: list[Row] = []
     try:
         with path.open(encoding="utf-8") as stream:
             for line in stream:
-                row = _row(line, [] if neighbours else needle)
+                row = parse_row(line, [] if neighbours else needle)
                 if row is None:
                     continue
                 if found is None:
@@ -1112,7 +1029,7 @@ def _around(
 def _read_rows(
     row_id: str, neighbours: int, on: str | None = None
 ) -> tuple[
-    Path, dict[str, Any], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]
+    Path, Row, list[Row], list[Row], list[CompilationWindow]
 ]:
     """The corpus root, the cited row, up to neighbours rows on each side of it, and the
     title's compilation windows when it has more than one.
@@ -1135,13 +1052,14 @@ def _read_rows(
         path
         for folder in folders
         if (path := folder / register_id / "sections.jsonl").is_file()
-        and not _linked(path)
-        and not _linked(path.parent)
-        and not _linked(path.parent.parent)
+        and not is_link(path)
+        and not is_link(path.parent)
+        and not is_link(path.parent.parent)
     ]
     if not paths:
         raise InputError("No title index for that row_id in the configured corpus.")
-    path, windows = paths[0], []
+    path = paths[0]
+    windows: list[CompilationWindow] = []
     if on is not None and len(paths) > 1 and (held := _held(paths, on)) is not None:
         path, (_, chosen), windows = held
         if chosen["status"] != CAPTURED:
@@ -1159,7 +1077,7 @@ def _read_rows(
         )
     if on is not None:
         # An index emptied since _around read it has no window, so no row agrees.
-        first = _first_row(path, on) or ({}, {})
+        first = _first_row(path, on)
         for row in (found, *before, *after):
             _agreeing(row, on, first)
     return root, found, before, after, windows
@@ -1174,14 +1092,14 @@ def _held_earlier(root: Path, register_id: str) -> bool:
     """
     folder = root / "compilations"
     try:
-        builds = list(folder.iterdir()) if folder.is_dir() and not _linked(folder) else []
+        builds = list(folder.iterdir()) if folder.is_dir() and not is_link(folder) else []
     except OSError:
         return False
     for build in builds:
         try:
             if (
                 not build.name.startswith(".")
-                and not _linked(build)
+                and not is_link(build)
                 and (build / "markdown" / register_id / "sections.jsonl").is_file()
             ):
                 return True
@@ -1192,15 +1110,15 @@ def _held_earlier(root: Path, register_id: str) -> bool:
 
 def _withheld_read(
     root: Path,
-    row: dict[str, Any],
-    found: dict[str, Any],
+    row: Row,
+    found: AsAtStanding,
     start: int,
     withheld: int,
-    windows: list[dict[str, Any]],
-) -> dict[str, Any]:
+    windows: list[CompilationWindow],
+) -> LegislationExcerpt:
     """A read refused for a date: the cited row's citation and window, without its text."""
     section = _section({**row, "text": ""}, READ_TEXT_CHARS)
-    section["total_chars"] = len(_string(row, "text") or "")
+    section["total_chars"] = len(string(row, "text") or "")
     section["caveats"].insert(
         0, WITHHELD_CAVEAT.format(date=found["date"], status=found["status"])
     )
@@ -1218,7 +1136,7 @@ def _withheld_read(
 
 def read_section(
     row_id: str, neighbours: int = 0, start: int = 0, as_at: str | None = None
-) -> dict[str, Any]:
+) -> LegislationExcerpt:
     """Read one cited section from the title index that owns it.
 
     start is the character to read from, so a provision longer than one read is
@@ -1237,13 +1155,13 @@ def read_section(
     if found is not None and found["status"] != CAPTURED:
         return _withheld_read(root, row, found, start, 1 + len(before) + len(after), windows)
 
-    def near(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        if on is None:
+    def near(rows: list[Row]) -> list[LegislationSection]:
+        if found is None:
             return [_section(item, SEARCH_TEXT_CHARS) for item in rows]
         # _read_rows has checked that each shares the cited row's standing.
         return [{**_section(item, SEARCH_TEXT_CHARS), "as_at": found} for item in rows]
 
-    section, next_start = _part(row, start)
+    section, next_start = read_part(row, start, _section, kind="provision", caveat=PART_CAVEAT)
     if on is None and _held_earlier(root, row_id.split(":", 1)[0]):
         section["caveats"].append(EARLIER_CAVEAT)
     return {
@@ -1290,16 +1208,15 @@ def _definitions(text: str) -> Iterator[tuple[str, str]]:
         yield head, "\n\n".join(body)
 
 
-def _entry(row: dict[str, Any], head: str, body: str, match: str) -> dict[str, Any]:
+def _entry(row: Row, head: str, body: str, match: Literal["exact", "partial"]) -> TermDefinition:
     """The definition with the citation of the dictionary section that holds it."""
-    entry = _section({**row, "text": body}, SEARCH_TEXT_CHARS)
-    entry.update({"head": head, "match": match})
-    return entry
+    section = _section({**row, "text": body}, SEARCH_TEXT_CHARS)
+    return {**section, "head": head, "match": match}
 
 
 def define_term(
     term: str, limit: int, act: str | None = None, in_force_only: bool = True
-) -> dict[str, Any]:
+) -> TermDefinitions:
     """Find the statutory definitions of an expression in the corpus's dictionaries.
 
     An exact match is a definition whose defined expression is the term; a
@@ -1308,52 +1225,40 @@ def define_term(
     Acts come first in PRINCIPAL_ACTS order, then other titles in corpus order.
     At most MAX_DEFINITIONS partial matches are kept, the best ranked first.
     """
-    words = _terms(term, "term")
+    words = split_terms(term, "term")
     wanted = _plain(term)
-    act_terms = _terms(act, "act") if act else []
+    act_terms = split_terms(act, "act") if act else []
     root = _root()
-    exact: list[tuple[int, dict[str, Any]]] = []
-    # One heap entry per partial match, keyed like the final order, so the cap keeps
-    # the best partial matches rather than the first ones the scan meets.
-    partial: list[tuple[int, int, dict[str, Any]]] = []
-    order = 0
-    for path in _within_bounds(_index_files(root)):
-        try:
-            for row in _rows(path, words + act_terms):
-                if not DICTIONARY_HEADING.match(_string(row, "heading") or ""):
-                    continue
-                if in_force_only and row.get("version_is_current") is False:
-                    continue
-                if act_terms and not _holds(row, ("act",), act_terms):
-                    continue
-                priority = _priority(row)
-                for head, body in _definitions(_string(row, "text") or ""):
-                    key = _plain(head)
-                    if key.split(",")[0].strip() == wanted:
-                        exact.append((priority, _entry(row, head, body, "exact")))
-                    elif all(re.search(rf"\b{re.escape(word)}\b", key) for word in words):
-                        # Negated so the heap's smallest item is the worst match kept.
-                        item = (-priority, -order, _entry(row, head, body, "partial"))
-                        order += 1
-                        if len(partial) < MAX_DEFINITIONS + 1:
-                            heapq.heappush(partial, item)
-                        else:
-                            heapq.heappushpop(partial, item)
-        except (OSError, UnicodeError) as exc:
-            raise InputError("Cannot read a UTF-8 JSONL index in the configured corpus.") from exc
-    exact.sort(key=lambda item: item[0])
-    ranked = [entry for *_, entry in sorted(partial, key=lambda item: item[:2], reverse=True)]
-    dropped = len(ranked) > MAX_DEFINITIONS
-    found = [entry for _, entry in exact] + ranked[:MAX_DEFINITIONS]
-    heads = (entry["head"] for entry in ranked[:MAX_DEFINITIONS])
-    nearest = [] if exact else list(dict.fromkeys(heads))
+
+    def ranked() -> Iterator[tuple[tuple[int, int], TermDefinition]]:
+        for _, row in _scan(_index_files(root), words + act_terms):
+            if not DICTIONARY_HEADING.match(string(row, "heading") or ""):
+                continue
+            if in_force_only and row.get("version_is_current") is False:
+                continue
+            if act_terms and not holds(row, ("act",), act_terms):
+                continue
+            priority = _priority(row)
+            for head, body in _definitions(string(row, "text") or ""):
+                key = _plain(head)
+                if key.split(",")[0].strip() == wanted:
+                    yield (0, priority), _entry(row, head, body, "exact")
+                elif all(pattern.search(key) for pattern in patterns):
+                    yield (1, priority), _entry(row, head, body, "partial")
+
+    patterns = [re.compile(rf"\b{re.escape(word)}\b") for word in words]
+    # Nearest terms use the full partial allowance even on a short page.
+    ranked_entries = best(max(limit, MAX_DEFINITIONS) + 1, ranked())
+    exact = sum(entry["match"] == "exact" for entry in ranked_entries)
+    found = ranked_entries[:min(limit, exact + MAX_DEFINITIONS)]
+    heads = (entry["head"] for entry in ranked_entries[:MAX_DEFINITIONS])
     return {
         "term": term,
         "defined": bool(exact),
-        "nearest_terms": nearest,
+        "nearest_terms": [] if exact else list(dict.fromkeys(heads)),
         "defined_note": None if exact else UNDEFINED_NOTE,
-        "definitions": found[:limit],
-        "has_more": dropped or len(found) > limit,
+        "definitions": found,
+        "has_more": len(ranked_entries) > len(found),
         "corpus": _provenance(root),
         "notice": NOTICE + " " + DEFINITION_NOTICE,
     }
@@ -1398,19 +1303,18 @@ def _cited_labels(text: str, label: str, act: str, internal: bool) -> Iterator[r
             yield found
 
 
-def _citing_entry(row: dict[str, Any], hits: list[re.Match[str]]) -> dict[str, Any]:
+def _citing_entry(row: Row, hits: list[re.Match[str]]) -> CitingProvision:
     """The citing provision, cut to the paragraph holding its first citation."""
-    text = _string(row, "text") or ""
+    text = string(row, "text") or ""
     before = text.rfind("\n\n", 0, hits[0].start())
     end = text.find("\n\n", hits[0].end())
     paragraph = text[0 if before < 0 else before + 2:end if end >= 0 else len(text)].strip()
     entry = _section({**row, "text": paragraph}, CITING_TEXT_CHARS)
     written = (" ".join(text[hit.start():hit.end()].split()) for hit in hits)
-    entry["citations"] = list(dict.fromkeys(written))
-    return entry
+    return {**entry, "citations": list(dict.fromkeys(written))}
 
 
-def cited_by(row_id: str, limit: int, in_force_only: bool = True) -> dict[str, Any]:
+def cited_by(row_id: str, limit: int, in_force_only: bool = True) -> CitingProvisions:
     """The provisions whose text cites the section row_id holds, by section number.
 
     A provision of the cited title counts when it names the section with no other
@@ -1419,35 +1323,36 @@ def cited_by(row_id: str, limit: int, in_force_only: bool = True) -> dict[str, A
     titles in corpus order.
     """
     root, row, _, _, _ = _read_rows(row_id, 0)
-    label = (_string(row, "section") or "").translate(CITE_PLAIN).strip()
+    label = (string(row, "section") or "").translate(CITE_PLAIN).strip()
     if not LABEL_ONLY.fullmatch(label):
         raise InputError("That row has no section number that another provision can cite.")
-    register_id, act = row.get("register_id"), _act_name(_string(row, "act") or "")
+    register_id, act = row.get("register_id"), _act_name(string(row, "act") or "")
     # A title may print the label with U+2011; the raw line holds it either way.
     variants = [label.casefold(), label.replace("-", "\u2011").casefold()]
     # A range that spans the section holds its prefix, or at least "to" when it has none.
     prefix = _label_key(label)[0]
     variants += [prefix, prefix.replace("-", "\u2011")] if prefix else ["to"]
-    found: list[tuple[int, int, dict[str, Any]]] = []
-    for path in _within_bounds(_index_files(root)):
-        try:
-            for citing in _rows(path, variants, any):
-                if in_force_only and citing.get("version_is_current") is False:
-                    continue
-                internal = citing.get("register_id") == register_id
-                own = (_string(citing, "section") or "").translate(CITE_PLAIN).strip()
-                if internal and own == label:
-                    continue
-                hits = list(_cited_labels(_string(citing, "text") or "", label, act, internal))
-                if hits:
-                    found.append((_priority(citing), len(found), _citing_entry(citing, hits)))
-        except (OSError, UnicodeError) as exc:
-            raise InputError("Cannot read a UTF-8 JSONL index in the configured corpus.") from exc
-    found.sort(key=lambda item: item[:2])
+
+    def ranked() -> Iterator[tuple[tuple[int], CitingProvision]]:
+        for _, citing in _scan(_index_files(root), variants, any):
+            if in_force_only and citing.get("version_is_current") is False:
+                continue
+            internal = citing.get("register_id") == register_id
+            own = (string(citing, "section") or "").translate(CITE_PLAIN).strip()
+            if internal and own == label:
+                continue
+            hits = list(_cited_labels(string(citing, "text") or "", label, act, internal))
+            if hits:
+                yield (_priority(citing),), _citing_entry(citing, hits)
+
+    found = best(limit + 1, ranked())
     return {
-        "provision": {key: _string(row, key) for key in ("row_id", "register_id", "act",
-                                                          "section", "heading")},
-        "cited_by": [entry for *_, entry in found[:limit]],
+        "provision": {
+            "row_id": string(row, "row_id"), "register_id": string(row, "register_id"),
+            "act": string(row, "act"), "section": string(row, "section"),
+            "heading": string(row, "heading"),
+        },
+        "cited_by": found[:limit],
         "has_more": len(found) > limit,
         "corpus": _provenance(root),
         "notice": NOTICE + " " + CITED_BY_NOTICE,
@@ -1461,7 +1366,7 @@ def search_rates(
     topic: str | None = None,
     year: str | None = None,
     in_force_only: bool = True,
-) -> dict[str, Any]:
+) -> RateSearch:
     """Search the configured corpus for legislated rate, threshold and factor rows, best first.
 
     year keeps only rows whose stated years include it, written the way the
@@ -1469,36 +1374,31 @@ def search_rates(
     A row from a superseded compilation is left out unless in_force_only is False;
     a row whose currency the corpus did not record is kept either way.
     """
-    terms = _terms(query, "query")
-    topic_terms = _terms(topic, "topic") if topic else []
+    terms = split_terms(query, "query")
+    topic_terms = split_terms(topic, "topic") if topic else []
     wanted_year = year.strip().casefold() if year and year.strip() else None
     root = _root()
     path = root / "rates" / "rates.jsonl"
-    if not path.is_file() or _linked(path) or _linked(path.parent):
+    if not path.is_file() or is_link(path) or is_link(path.parent):
         raise InputError("The configured corpus has no rates/rates.jsonl index.")
 
-    def scope(row: dict[str, Any]) -> bool:
+    def scope(row: Row) -> bool:
         if in_force_only and row.get("version_is_current") is False:
             return False
-        if topic_terms and not _holds(row, ("topic",), topic_terms):
+        if topic_terms and not holds(row, ("topic",), topic_terms):
             return False
         if wanted_year is None:
             return True
-        years = row.get("years")
-        return isinstance(years, list) and wanted_year in {
-            str(stated).casefold() for stated in years
-        }
+        return wanted_year in {year.casefold() for year in _strings(row.get("years"))}
 
-    return _search(
-        [path],
-        terms,
-        topic_terms,
-        scope,
-        _Rows(RATE_FIELDS, ("heading", "topic"), ("content",), lambda _, row: _rate(row)),
-        limit,
-        offset,
-        _provenance(root),
-    )
+    search = _Search(terms, topic_terms, scope, RATE_FIELDS, ("heading", "topic"), ("content",))
+    corpus = _provenance(root)
+    items, hits, notice, _ = search.results([path], lambda _, row: _rate(row), limit, offset)
+    return {
+        **items, "corpus": corpus, "notice": notice,
+        "partial_hits": [{**row, **words} for row, words in hits],
+        "dropped_words": search.dropped,
+    }
 
 
 def _count_rows(paths: Iterable[Path], *required: str) -> tuple[int, int]:
@@ -1507,7 +1407,7 @@ def _count_rows(paths: Iterable[Path], *required: str) -> tuple[int, int]:
     for path in paths:
         with path.open(encoding="utf-8") as stream:
             for line in stream:
-                row = _row(line, [])
+                row = parse_row(line, [])
                 if row is not None and all(isinstance(row.get(key), str) for key in required):
                     rows += 1
                 elif line.strip():
@@ -1515,14 +1415,14 @@ def _count_rows(paths: Iterable[Path], *required: str) -> tuple[int, int]:
     return rows, unreadable
 
 
-def census() -> dict[str, Any]:
+def census() -> Row:
     """What the configured corpus holds, for `aus-accounting-mcp doctor`."""
     root = _root()
     files = _index_files(root)
     rows, unreadable = _count_rows(_within_bounds(files), "row_id", "text")
     path = root / "rates" / "rates.jsonl"
     rates = None
-    if path.is_file() and not _linked(path) and not _linked(path.parent):
+    if path.is_file() and not is_link(path) and not is_link(path.parent):
         rates, unreadable_rates = _count_rows([path], "rate_id", "content")
         unreadable += unreadable_rates
     entries = [name for name in os.listdir(root / "markdown") if not name.startswith(".")]

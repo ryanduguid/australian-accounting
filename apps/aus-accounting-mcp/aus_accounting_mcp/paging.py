@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TypedDict
 
 BOUNDARY_NOTICE = (
     "More matches remain, but continuing past 10000 results is not supported: "
@@ -14,27 +14,25 @@ BOUNDARY_NOTICE = (
 )
 
 
-def page(
-    matches: list[dict[str, Any]],
-    seen: int,
-    *,
-    has_more: bool,
-    notice: str,
-    max_offset: int,
-    **extra: Any,
-) -> dict[str, Any]:
+class Page[T](TypedDict):
+    matches: list[T]
+    has_more: bool
+    next_offset: int | None
+
+
+def page[T](
+    matches: list[T], end: int, total: int, *, notice: str, max_offset: int,
+) -> tuple[Page[T], str]:
     """One search page, emitting a continuation offset only when it is accepted back.
 
     Emitting an offset the tool refuses would strand the caller, so past
     ``max_offset`` the page says what to do instead of returning a value that
     cannot be passed back.
     """
-    result: dict[str, Any] = {
-        "matches": matches, "has_more": has_more, "next_offset": None, **extra, "notice": notice,
-    }
-    if has_more:
-        if seen > max_offset:
-            result["notice"] = notice + " " + BOUNDARY_NOTICE
+    result: Page[T] = {"matches": matches, "has_more": total > end, "next_offset": None}
+    if result["has_more"]:
+        if end > max_offset:
+            notice += " " + BOUNDARY_NOTICE
         else:
-            result["next_offset"] = seen
-    return result
+            result["next_offset"] = end
+    return result, notice

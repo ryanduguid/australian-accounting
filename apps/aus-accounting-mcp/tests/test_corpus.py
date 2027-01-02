@@ -623,7 +623,7 @@ def test_a_principal_act_comes_first_within_a_tier(corpus, monkeypatch):
 )
 def test_ranking_tiers(query, row, tier):
     rank = corpus_module._ranking(
-        corpus_module._terms(query, "query"), ("heading",), ("text",)
+        corpus_module.split_terms(query, "query"), ("heading",), ("text",)
     )
 
     assert rank(row)[0] == tier

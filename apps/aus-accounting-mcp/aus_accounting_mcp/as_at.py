@@ -16,9 +16,10 @@ here like any other.
 from __future__ import annotations
 
 from datetime import date
-from typing import Any
+from typing import Literal, TypeGuard
 
 from .errors import InputError
+from .outputs import AsAtStanding
 
 CAPTURED = "captured"
 BEFORE_COMPILATION = "before_compilation"
@@ -58,7 +59,7 @@ UNCLASSIFIABLE = (
 )
 
 
-def is_date(value: object) -> bool:
+def is_date(value: object) -> TypeGuard[str]:
     """Whether value is a canonical YYYY-MM-DD date; other forms Python parses are not."""
     if not isinstance(value, str):
         return False
@@ -75,18 +76,18 @@ def checked_date(value: str) -> str:
     return value
 
 
-def _broken(row: dict[str, Any], problem: str) -> InputError:
+def _broken(row: dict[str, object], problem: str) -> InputError:
     return InputError(f"{row.get('register_id')!s:.32}: {problem}. {UNCLASSIFIABLE}")
 
 
-def _date(row: dict[str, Any], field: str) -> str:
+def _date(row: dict[str, object], field: str) -> str:
     value = row.get(field)
     if not is_date(value):
         raise _broken(row, f"{field} is not a YYYY-MM-DD date")
-    return str(value)
+    return value
 
 
-def _superseded(row: dict[str, Any], start: str, retrieved: str) -> str | None:
+def _superseded(row: dict[str, object], start: str, retrieved: str) -> str | None:
     """The start of the later version, or None for a current version.
 
     A row always records version_is_current. Unlike the builder's manifest, which omits it
@@ -108,7 +109,9 @@ def _superseded(row: dict[str, Any], start: str, retrieved: str) -> str | None:
     return superseded
 
 
-def _status(on: str, start: str, superseded: str | None, retrieved: str) -> str:
+def _status(
+    on: str, start: str, superseded: str | None, retrieved: str,
+) -> Literal["captured", "before_compilation", "superseded", "after_retrieval"]:
     if on < start:
         return BEFORE_COMPILATION
     if superseded is not None:
@@ -116,7 +119,7 @@ def _status(on: str, start: str, superseded: str | None, retrieved: str) -> str:
     return AFTER_RETRIEVAL if on > retrieved else CAPTURED
 
 
-def standing(row: dict[str, Any], on: str) -> dict[str, Any]:
+def standing(row: dict[str, object], on: str) -> AsAtStanding:
     """The row's status against on, its window, what the status covers and the next step.
 
     Canonical dates order as text. A row whose dates cannot all be true is refused rather

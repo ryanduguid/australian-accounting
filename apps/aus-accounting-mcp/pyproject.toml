@@ -122,6 +122,13 @@ known-first-party = ["aus_accounting_mcp", "evaluation"]
 pythonVersion = "3.14"
 include = ["aus_accounting_mcp"]
 typeCheckingMode = "standard"
+strict = [
+    "aus_accounting_mcp/as_at.py",
+    "aus_accounting_mcp/corpus.py",
+    "aus_accounting_mcp/library.py",
+    "aus_accounting_mcp/paging.py",
+    "aus_accounting_mcp/rulings.py",
+]
 reportMissingImports = "none"
 extraPaths = [
     "../../packages/ato-benchmark-compare",

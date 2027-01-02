@@ -30,37 +30,23 @@ a concurrent writer.
 
 from __future__ import annotations
 
-import heapq
 import json
 import os
 import re
 from collections import deque
 from dataclasses import dataclass
-from datetime import date
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Iterator, Literal
 
-from .corpus import (
-    MAX_CORPUS_BYTES,
-    MAX_OFFSET,
-    _holds,
-    _joined,
-    _linked,
-    _matcher,
-    _parts,
-    _query_words,
-    _row,
-    _string,
-    _terms,
-    _text,
-    _tier,
-)
-from .errors import NOT_CONFIGURED, InputError
+from . import corpus
+from .as_at import is_date
+from .corpus import MAX_CORPUS_BYTES, MAX_OFFSET, Row, is_array, is_record
+from .errors import InputError
+from .outputs import RulingExcerpt, RulingParagraph, RulingsSearch
 from .paging import page
 
 ROOT_VARIABLE = "AUS_ACCOUNTING_RULINGS_ROOT"
 SEARCH_TEXT_CHARS = 1200
-READ_TEXT_CHARS = 12000
 MAX_RUNS = 500
 MAX_MANIFEST_BYTES = 4_000_000
 MAX_DOCUMENTS = 1000
@@ -87,19 +73,16 @@ EDITED_FAMILY = "Edited version of private advice"
 # A GST determination's 2 labels name one family, so a family filter reads both.
 GST_DETERMINATION = ("GST determination", "Goods and Services Tax Determination")
 LICENCE_BASES = frozenset({"document-notice", "site-notice-via-dc-rights"})
-WITHDRAWAL_STATUSES = frozenset({"UNKNOWN", "NOTICE_PRESENT"})
 NUMBERING = frozenset({"document", "sequential"})
-ROW_FIELDS = (
-    "docid", "family", "title", "paragraph", "numbering", "heading", "text",
-    "source_url", "source_sha256", "fetched_on", "licence_basis",
-)
+MANIFEST_FIELDS = ("family", "title", "source_url", "licence_basis")
+ROW_FIELDS = (*MANIFEST_FIELDS, "docid", "paragraph", "numbering", "heading", "text",
+              "source_sha256", "fetched_on")
 RUN_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,119}")
 DOCID = re.compile(r"[A-Z0-9][A-Z0-9./-]{0,159}")
 ROW_REF = re.compile(
     r"(?P<run>[A-Za-z0-9][A-Za-z0-9._-]{0,119})\|(?P<docid>[A-Z0-9][A-Z0-9./-]{0,159})"
     r"\|(?P<line>[1-9][0-9]{0,8})"
 )
-ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 
 NOTICE = (
@@ -170,18 +153,6 @@ def _canonical(docid: str) -> str:
     return docid.strip().rstrip("/").upper()
 
 
-def _root() -> Path:
-    configured = os.environ.get(ROOT_VARIABLE)
-    if not configured:
-        raise InputError(
-            f"Set {ROOT_VARIABLE} to an authorised folder of rulings runs. " + NOT_CONFIGURED
-        )
-    root = Path(configured).resolve()
-    if not root.is_dir():
-        raise InputError(f"{ROOT_VARIABLE} must name an existing folder. " + NOT_CONFIGURED)
-    return root
-
-
 def _is_run(directory: Path) -> bool:
     return (directory / "rulings.jsonl").exists() or (directory / "manifest.json").exists()
 
@@ -190,10 +161,10 @@ def _run_directories(root: Path) -> list[Path]:
     """The configured run, or every run one level below the configured folder."""
     if _is_run(root):
         return [root]
-    runs = []
+    runs: list[Path] = []
     for name in sorted(os.listdir(root)):
         directory = root / name
-        if name.startswith(".") or _linked(directory) or not directory.is_dir():
+        if name.startswith(".") or corpus.is_link(directory) or not directory.is_dir():
             continue
         if _is_run(directory):
             runs.append(directory)
@@ -208,7 +179,7 @@ def _run_directories(root: Path) -> list[Path]:
 
 def _member(directory: Path, filename: str, run: str) -> Path:
     path = directory / filename
-    if not path.is_file() or _linked(path):
+    if not path.is_file() or corpus.is_link(path):
         raise InputError(
             f"Rulings run {run} must hold {filename} as a regular file, as the rulings stage "
             "writes it."
@@ -216,8 +187,8 @@ def _member(directory: Path, filename: str, run: str) -> Path:
     return path
 
 
-def _unique_members(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    record: dict[str, Any] = {}
+def _unique_members(pairs: list[tuple[str, object]]) -> Row:
+    record: Row = {}
     for key, value in pairs:
         if key in record:
             raise ValueError(f"duplicate key {key!r}")
@@ -225,15 +196,15 @@ def _unique_members(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return record
 
 
-def _count(value: Any) -> int | None:
+def _count(value: object) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
-def _withdrawal(record: dict[str, Any]) -> tuple[str, str]:
+def _withdrawal(record: Row) -> tuple[Literal["UNKNOWN", "NOTICE_PRESENT"], str]:
     """Observed notice metadata; older captures establish no withdrawal status."""
     status = record.get("withdrawal_status", "UNKNOWN")
     notice = record.get("withdrawal_notice", "")
-    if (not isinstance(status, str) or status not in WITHDRAWAL_STATUSES
+    if (status not in ("UNKNOWN", "NOTICE_PRESENT")
             or not isinstance(notice, str)
             or (status == "NOTICE_PRESENT") != bool(notice.strip())):
         raise InputError("Rulings record has inconsistent withdrawal metadata.")
@@ -242,7 +213,7 @@ def _withdrawal(record: dict[str, Any]) -> tuple[str, str]:
 
 def _manifest(
     path: Path, run: str
-) -> tuple[str, dict[str, dict[str, Any]], frozenset[str], str, str]:
+) -> tuple[str, dict[str, Row], frozenset[str], str, str]:
     """The run date, accepted documents, exclusions and reuse notice a manifest records."""
 
     def invalid(reason: str) -> InputError:
@@ -253,16 +224,11 @@ def _manifest(
             data = json.load(stream, object_pairs_hook=_unique_members)
     except (OSError, ValueError) as exc:
         raise invalid("it is not readable UTF-8 JSON without duplicate keys") from exc
-    if not isinstance(data, dict) or data.get("stage") != "rulings":
+    if not is_record(data) or data.get("stage") != "rulings":
         raise invalid("stage must be 'rulings'")
     fetched_on = data.get("fetched_on")
-    if not isinstance(fetched_on, str) or not ISO_DATE.fullmatch(fetched_on):
+    if not is_date(fetched_on):
         raise invalid("fetched_on must be a YYYY-MM-DD date")
-    try:
-        # The pattern admits 2099-13-01, and the date decides which copy is served.
-        date.fromisoformat(fetched_on)
-    except ValueError:
-        raise invalid("fetched_on must be a YYYY-MM-DD date") from None
     notice, notice_url = data.get("reuse_notice"), data.get("reuse_notice_url")
     if (
         not isinstance(notice, str) or not notice.strip()
@@ -271,19 +237,20 @@ def _manifest(
         raise invalid("the reuse notice and its https address are required")
     documents, excluded = data.get("documents"), data.get("excluded")
     rows = _count(data.get("rows"))
-    if not isinstance(documents, list) or len(documents) > MAX_DOCUMENTS:
+    if not is_array(documents) or len(documents) > MAX_DOCUMENTS:
         raise invalid(f"documents must be a list of at most {MAX_DOCUMENTS}")
-    if not isinstance(excluded, list):
+    if not is_array(excluded):
         raise invalid("excluded must be a list")
     if rows is None or rows < 0:
         raise invalid("rows must be a non-negative integer")
 
-    listed: dict[str, dict[str, Any]] = {}
+    listed: dict[str, Row] = {}
+    total = 0
     for index, document in enumerate(documents, start=1):
-        docid = document.get("docid") if isinstance(document, dict) else None
-        if not isinstance(docid, str) or not DOCID.fullmatch(_canonical(docid)):
+        if not is_record(document) or not DOCID.fullmatch(
+            key := _canonical(corpus.string(document, "docid") or "")
+        ):
             raise invalid(f"document {index} has no supported docid")
-        key = _canonical(docid)
         if key in listed:
             raise invalid(f"document {index} repeats an earlier docid")
         paragraphs = _count(document.get("paragraphs"))
@@ -302,22 +269,24 @@ def _manifest(
             raise invalid(f"document {index} needs a title and a source_url")
         _withdrawal(document)
         listed[key] = document
+        total += paragraphs
 
-    withheld = set()
+    withheld: set[str] = set()
     for index, entry in enumerate(excluded, start=1):
-        docid = entry.get("docid") if isinstance(entry, dict) else None
+        docid = entry.get("docid") if is_record(entry) else None
         if not isinstance(docid, str) or not docid.strip():
             raise invalid(f"excluded entry {index} needs a docid")
-        if _canonical(docid) in listed:
+        key = _canonical(docid)
+        if key in listed:
             raise invalid(f"excluded entry {index} names a document the run also accepted")
-        withheld.add(_canonical(docid))
-    if rows != sum(document["paragraphs"] for document in listed.values()):
+        withheld.add(key)
+    if rows != total:
         raise invalid("rows does not equal the sum of the documents' paragraph counts")
     return fetched_on, listed, frozenset(withheld), notice, notice_url
 
 
 def _validate_rows(
-    path: Path, run: str, fetched_on: str, listed: dict[str, dict[str, Any]]
+    path: Path, run: str, fetched_on: str, listed: dict[str, Row]
 ) -> None:
     """Parse every row once: each must belong to a listed document and repeat its metadata."""
     counts = dict.fromkeys(listed, 0)
@@ -330,11 +299,11 @@ def _validate_rows(
                     raise InputError(
                         f"Rulings run {run} has a malformed row at line {line}."
                     ) from exc
-                if not isinstance(row, dict) or not all(
+                if not is_record(row) or not all(
                     isinstance(row.get(field), str) for field in ROW_FIELDS
                 ):
                     raise InputError(f"Rulings run {run} row {line} lacks a required field.")
-                key = _canonical(row["docid"])
+                key = _canonical(str(row["docid"]))
                 document = listed.get(key)
                 if document is None:
                     raise InputError(
@@ -342,11 +311,8 @@ def _validate_rows(
                         "does not list."
                     )
                 if (
-                    row["family"] != document["family"]
-                    or row["title"] != document["title"]
-                    or row["source_url"] != document["source_url"]
+                    any(row[field] != document[field] for field in MANIFEST_FIELDS)
                     or row["source_sha256"] != document["sha256"]
-                    or row["licence_basis"] != document["licence_basis"]
                     or row["fetched_on"] != fetched_on
                     or row["numbering"] not in NUMBERING
                     or _withdrawal(row) != _withdrawal(document)
@@ -395,7 +361,8 @@ def _load_run(directory: Path, manifest_path: Path, rows_path: Path) -> _Run:
 
 def _catalogue() -> _Catalogue:
     """Every configured run, validated, and which run serves or withholds each document."""
-    members = [(directory, *_members(directory)) for directory in _run_directories(_root())]
+    root = corpus.configured_root(ROOT_VARIABLE, "folder of rulings runs")
+    members = [(directory, *_members(directory)) for directory in _run_directories(root)]
     # File sizes decide the total, so an oversized folder is refused before any
     # manifest or row is parsed.
     if sum(rows.stat().st_size for _, _, rows in members) > MAX_CORPUS_BYTES:
@@ -417,7 +384,7 @@ def _catalogue() -> _Catalogue:
     return _Catalogue({run.name: run for run in ordered}, owner, withheld)
 
 
-def _provenance(catalogue: _Catalogue) -> dict[str, Any]:
+def _provenance(catalogue: _Catalogue) -> Row:
     serving = set(catalogue.owner.values())
     runs = [run for name, run in catalogue.runs.items() if name in serving]
     notices: dict[tuple[str, str], list[str]] = {}
@@ -439,11 +406,11 @@ def _provenance(catalogue: _Catalogue) -> dict[str, Any]:
 
 
 def _paragraph(
-    row: dict[str, Any], run: _Run, key: str, line: int, catalogue: _Catalogue, cap: int
-) -> dict[str, Any]:
-    text, total, caveats = _text(row, "text", cap, TRUNCATED_CAVEAT)
+    row: Row, run: _Run, key: str, line: int, catalogue: _Catalogue, cap: int
+) -> RulingParagraph:
+    text, total, caveats = corpus.excerpt(row, "text", cap, TRUNCATED_CAVEAT)
     withdrawal_status, _ = _withdrawal(row)
-    withdrawal_notice, _, notice_caveats = _text(
+    withdrawal_notice, _, notice_caveats = corpus.excerpt(
         row, "withdrawal_notice", cap,
         "Withdrawal notice is truncated at {kept} of {total} characters. Read source_url.",
     )
@@ -462,18 +429,18 @@ def _paragraph(
         caveats.append(SEQUENTIAL_CAVEAT)
     return {
         "row_ref": f"{run.name}|{key}|{line}",
-        "docid": _string(row, "docid"),
-        "family": _string(row, "family"),
-        "title": _string(row, "title"),
-        "paragraph": _string(row, "paragraph"),
-        "numbering": _string(row, "numbering"),
-        "heading": _string(row, "heading"),
+        "docid": corpus.string(row, "docid"),
+        "family": corpus.string(row, "family"),
+        "title": corpus.string(row, "title"),
+        "paragraph": corpus.string(row, "paragraph"),
+        "numbering": corpus.string(row, "numbering"),
+        "heading": corpus.string(row, "heading"),
         "text": text,
         "total_chars": total,
-        "source_url": _string(row, "source_url"),
-        "source_sha256": _string(row, "source_sha256"),
-        "fetched_on": _string(row, "fetched_on"),
-        "licence_basis": _string(row, "licence_basis"),
+        "source_url": corpus.string(row, "source_url"),
+        "source_sha256": corpus.string(row, "source_sha256"),
+        "fetched_on": corpus.string(row, "fetched_on"),
+        "licence_basis": corpus.string(row, "licence_basis"),
         "withdrawal_status": withdrawal_status,
         "withdrawal_notice": withdrawal_notice,
         "run": run.name,
@@ -482,21 +449,21 @@ def _paragraph(
     }
 
 
-def _in_family(row: dict[str, Any], terms: list[str]) -> bool:
+def _in_family(row: Row, terms: list[str]) -> bool:
     """Whether the row's family holds every term, reading a GST determination's 2 labels."""
     family = row.get("family")
     names = " ".join(GST_DETERMINATION) if family in GST_DETERMINATION else family
-    return _holds({"family": names}, ("family",), terms)
+    return corpus.holds({"family": names}, ("family",), terms)
 
 
-def _family_priority(row: dict[str, Any]) -> int:
-    family = row.get("family")
+def _family_priority(row: Row) -> int:
+    family = corpus.string(row, "family") or ""
     return FAMILIES.index(family) if family in FAMILIES else len(FAMILIES)
 
 
 def search_rulings(
     query: str, limit: int, offset: int, family: str | None = None
-) -> dict[str, Any]:
+) -> RulingsSearch:
     """Search every served paragraph for all of the query words, best first.
 
     A paragraph matches when every word appears whole in its title, heading or text; a
@@ -505,53 +472,49 @@ def search_rulings(
     not lodge". Within a tier a paragraph whose captured page held a withdrawal notice
     follows those without; none is left out.
     """
-    terms = _terms(query, "query")
-    family_terms = _terms(family, "family") if family else []
+    terms = corpus.split_terms(query, "query")
+    family_terms = corpus.split_terms(family, "family") if family else []
     catalogue = _catalogue()
-    words = _query_words(terms)
-    holds_words = _matcher(words)
-    tier = _tier(words, ("title", "heading"), ("text",), terms)
+    words = corpus.query_words(terms)
+    holds_words = corpus.matcher(words)
+    tier = corpus.tier_for(words, ("title", "heading"), ("text",), terms)
     # The family's words stay out of the line filter: a GST determination's line holds
     # only one of its 2 labels.
-    prefilter = _parts(words)
+    prefilter = corpus.word_parts(words)
 
-    def ranked() -> Iterator[tuple[tuple[int, bool, int], int, dict[str, Any]]]:
-        order = 0
+    def ranked() -> Iterator[tuple[tuple[int, bool, int], RulingParagraph]]:
         for run in catalogue.runs.values():
             try:
                 with run.rows_path.open(encoding="utf-8") as stream:
                     for line, raw in enumerate(stream, start=1):
-                        row = _row(raw, prefilter)
+                        row = corpus.parse_row(raw, prefilter)
                         if row is None:
                             continue
-                        key = _canonical(_string(row, "docid") or "")
+                        key = _canonical(corpus.string(row, "docid") or "")
                         if catalogue.owner.get(key) != run.name:
                             continue
                         if family_terms and not _in_family(row, family_terms):
                             continue
-                        if not holds_words(_joined(row, SEARCH_FIELDS)):
+                        if not holds_words(corpus.joined(row, SEARCH_FIELDS)):
                             continue
                         entry = _paragraph(row, run, key, line, catalogue, SEARCH_TEXT_CHARS)
-                        withdrawn = entry["withdrawal_status"] == "NOTICE_PRESENT"
-                        yield (tier(row), withdrawn, _family_priority(row)), order, entry
-                        order += 1
+                        withdrawn = entry.get("withdrawal_status") == "NOTICE_PRESENT"
+                        yield (tier(row), withdrawn, _family_priority(row)), entry
             except (OSError, UnicodeError) as exc:
                 raise InputError(
                     "Cannot read a UTF-8 rulings run in the configured folder."
                 ) from exc
 
-    best = heapq.nsmallest(offset + limit + 1, ranked(), key=lambda item: item[:2])
-    matches = [entry for _, _, entry in best[offset:offset + limit]]
-    result = page(
-        matches, offset + limit, has_more=len(best) > offset + limit, notice=NOTICE,
-        max_offset=MAX_OFFSET, corpus=_provenance(catalogue),
-    )
-    if not result["matches"] and not offset:
-        result["notice"] += " " + NO_MATCH_HINT
-    return result
+    end = offset + limit
+    best = corpus.best(end + 1, ranked())
+    matches = best[offset:end]
+    items, notice = page(matches, end, len(best), notice=NOTICE, max_offset=MAX_OFFSET)
+    if not matches and not offset:
+        notice += " " + NO_MATCH_HINT
+    return {**items, "corpus": _provenance(catalogue), "notice": notice}
 
 
-def census() -> dict[str, Any]:
+def census() -> Row:
     """What the configured runs serve, for `aus-accounting-mcp doctor`."""
     catalogue = _catalogue()
     rows = 0
@@ -559,9 +522,10 @@ def census() -> dict[str, Any]:
         with run.rows_path.open(encoding="utf-8") as stream:
             for raw in stream:
                 row = json.loads(raw)
-                if not isinstance(row, dict):
+                if not is_record(row):
                     raise InputError("a rulings row is not a JSON object.")
-                rows += catalogue.owner.get(_canonical(_string(row, "docid") or "")) == run.name
+                key = _canonical(corpus.string(row, "docid") or "")
+                rows += catalogue.owner.get(key) == run.name
     return {
         "runs": len(catalogue.runs),
         "documents": len(catalogue.owner),
@@ -570,25 +534,7 @@ def census() -> dict[str, Any]:
     }
 
 
-def _part(
-    row: dict[str, Any], run: _Run, key: str, line: int, catalogue: _Catalogue, start: int
-) -> tuple[dict[str, Any], int | None]:
-    """The cited paragraph from character start at read length, and where the next part begins."""
-    whole = _string(row, "text") or ""
-    if start and start >= len(whole):
-        raise InputError(
-            f"start is past the end of this paragraph, which has {len(whole)} characters."
-        )
-    end = min(start + READ_TEXT_CHARS, len(whole))
-    paragraph = _paragraph({**row, "text": whole[start:end]}, run, key, line, catalogue,
-                           READ_TEXT_CHARS)
-    paragraph["total_chars"] = len(whole)
-    if start or end < len(whole):
-        paragraph["caveats"].insert(0, PART_CAVEAT.format(start=start, end=end, total=len(whole)))
-    return paragraph, end if end < len(whole) else None
-
-
-def read_ruling(row_ref: str, neighbours: int = 0, start: int = 0) -> dict[str, Any]:
+def read_ruling(row_ref: str, neighbours: int = 0, start: int = 0) -> RulingExcerpt:
     """Read one cited paragraph from the run its row_ref names.
 
     A row_ref names the run, the document and the paragraph's line in that run, so
@@ -611,9 +557,9 @@ def read_ruling(row_ref: str, neighbours: int = 0, start: int = 0) -> dict[str, 
         raise InputError(
             "A later rulings run excluded that document, so no copy of it can be read."
         )
-    before: deque[tuple[int, dict[str, Any]]] = deque(maxlen=neighbours)
-    found: dict[str, Any] | None = None
-    after: list[tuple[int, dict[str, Any]]] = []
+    before: deque[tuple[int, Row]] = deque(maxlen=neighbours)
+    found: Row | None = None
+    after: list[tuple[int, Row]] = []
     try:
         with run.rows_path.open(encoding="utf-8") as stream:
             for line, raw in enumerate(stream, start=1):
@@ -646,7 +592,10 @@ def read_ruling(row_ref: str, neighbours: int = 0, start: int = 0) -> dict[str, 
         raise InputError(
             "No paragraph at that row_ref in the configured rulings runs; search again."
         )
-    paragraph, next_start = _part(found, run, key, target, catalogue, start)
+    paragraph, next_start = corpus.read_part(
+        found, start, lambda row, cap: _paragraph(row, run, key, target, catalogue, cap),
+        kind="paragraph", caveat=PART_CAVEAT,
+    )
     return {
         "paragraph": paragraph,
         "start": start,
