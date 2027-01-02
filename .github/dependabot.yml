@@ -59,6 +59,9 @@ updates:
       - dependency-name: div7a-loan-review
       - dependency-name: ato-benchmark-compare
       - dependency-name: payday-super-checker
+      # The 1.x wheels hold only a command, with no module for the MCP to import.
+      - dependency-name: gst-review
+      - dependency-name: lodgment-calendar
 
   - package-ecosystem: cargo
     directories:
