@@ -251,6 +251,12 @@ GIC_RATES_FILE = _BUNDLED_GIC_RATES
 GIC_RATES_URI = "aus_accounting_mcp/payday_gic_rates.json"
 
 
+def _gic_date(raw: object) -> date:
+    if not isinstance(raw, str):
+        raise TypeError("GIC quarter dates must be strings")
+    return date.fromisoformat(raw)
+
+
 def _gic_rate(raw: object, uri: str) -> Decimal:
     value = Decimal(str(raw))
     if not value.is_finite() or value < 0 or value > RATE_CEILING:
@@ -280,8 +286,8 @@ def read_gic_table() -> tuple[list[dict[str, JsonValue]], GicTable]:
                 raise RatesError(f"{uri}: each quarter must be an object")
             rows.append(entry)
             quarters.append(GicQuarter(
-                start=date.fromisoformat(str(entry["from"])),
-                end=date.fromisoformat(str(entry["to"])),
+                start=_gic_date(entry["from"]),
+                end=_gic_date(entry["to"]),
                 annual_pct=_gic_rate(entry["annual_pct"], uri),
                 seen=str(entry.get("seen", "")),
             ))

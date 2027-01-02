@@ -181,6 +181,8 @@ def test_payday_coverage_and_doctor_report_q3_2026_27_gic(capsys, monkeypatch) -
         "[]",
         '{"quarters": "not-a-list"}',
         '{"quarters": [{"from": "2026-04-01", "to": "2026-06-30"}]}',
+        '{"quarters": [{"from": 20300101, "to": "2030-03-31", "annual_pct": "10"}]}',
+        '{"quarters": [{"from": "2030-01-01", "to": 20300331, "annual_pct": "10"}]}',
         '{"quarters": [{"from": "bad-date", "to": "2026-06-30", "annual_pct": "10.0"}]}',
         '{"quarters": [{"from": "2026-04-01", "to": "2026-06-30", "annual_pct": "NaN"}]}',
         '{"quarters": [{"from": "2026-04-01", "to": "2026-06-30", "annual_pct": "-1.0"}]}',
