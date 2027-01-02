@@ -19,7 +19,7 @@
     "tests/test_compatibility.py": "cd81bded06d3b970fc66c0a9ff058c55d3bab3a2c4076e4090a8604c904b0d1f",
     "tests/test_conformance_cases.py": "8a89151be734a5d7637588c5db836c99129c6c8c12bfe0121e97d97f575483e4",
     "tests/test_corpus.py": "ca93fb12c9a01550ca05bafd0eb62e2ee95af245fa12cc5f9a43222716d7da2c",
-    "tests/test_data_freshness.py": "893cb5554a1c21d7ee471a9f913be04334ccbdc02f283103dbac2c2ccb634d08",
+    "tests/test_data_freshness.py": "8613bc7539c190ecc56696ebf5cf1c269b45750068626c1bf6d7618307671f81",
     "tests/test_demo.py": "9d49ad69bcf1124d747fef5c71c0df29c9d2f7ac33aeaeecd339e33e98aab8b0",
     "tests/test_demo_media.py": "33273b2d631564e06504b338404050ac1c749072fd8b363ae2626e5975f7c1d3",
     "tests/test_div7a.py": "8c0da493d2e7149adc3594aea089c33b349073a38e98e673cde4c0d372ccc6ad",
@@ -3804,7 +3804,7 @@
     {
       "original": "tests/test_data_freshness.py:48",
       "function": "test_every_tool_that_reads_bundled_data_is_covered",
-      "source_sha256": "893cb5554a1c21d7ee471a9f913be04334ccbdc02f283103dbac2c2ccb634d08",
+      "source_sha256": "8613bc7539c190ecc56696ebf5cf1c269b45750068626c1bf6d7618307671f81",
       "status": "covered",
       "proofs": [
         "FRESH"
@@ -3813,7 +3813,7 @@
     {
       "original": "tests/test_data_freshness.py:58",
       "function": "test_the_report_never_claims_the_data_is_current",
-      "source_sha256": "893cb5554a1c21d7ee471a9f913be04334ccbdc02f283103dbac2c2ccb634d08",
+      "source_sha256": "8613bc7539c190ecc56696ebf5cf1c269b45750068626c1bf6d7618307671f81",
       "status": "covered",
       "proofs": [
         "FRESH"
@@ -3822,7 +3822,7 @@
     {
       "original": "tests/test_data_freshness.py:72",
       "function": "test_versions_come_from_installed_metadata",
-      "source_sha256": "893cb5554a1c21d7ee471a9f913be04334ccbdc02f283103dbac2c2ccb634d08",
+      "source_sha256": "8613bc7539c190ecc56696ebf5cf1c269b45750068626c1bf6d7618307671f81",
       "status": "adapted",
       "proofs": [
         "FRESH",
@@ -3833,7 +3833,7 @@
     {
       "original": "tests/test_data_freshness.py:83",
       "function": "test_a_cached_older_release_reports_its_own_version_and_no_currency",
-      "source_sha256": "893cb5554a1c21d7ee471a9f913be04334ccbdc02f283103dbac2c2ccb634d08",
+      "source_sha256": "8613bc7539c190ecc56696ebf5cf1c269b45750068626c1bf6d7618307671f81",
       "status": "adapted",
       "proofs": [
         "FRESH"
@@ -3843,7 +3843,7 @@
     {
       "original": "tests/test_data_freshness.py:98",
       "function": "test_an_uninstalled_distribution_is_unknown_not_guessed",
-      "source_sha256": "893cb5554a1c21d7ee471a9f913be04334ccbdc02f283103dbac2c2ccb634d08",
+      "source_sha256": "8613bc7539c190ecc56696ebf5cf1c269b45750068626c1bf6d7618307671f81",
       "status": "adapted",
       "proofs": [
         "FRESH"
@@ -3853,7 +3853,7 @@
     {
       "original": "tests/test_data_freshness.py:109",
       "function": "test_local_metadata_is_read_from_the_installed_engines",
-      "source_sha256": "893cb5554a1c21d7ee471a9f913be04334ccbdc02f283103dbac2c2ccb634d08",
+      "source_sha256": "8613bc7539c190ecc56696ebf5cf1c269b45750068626c1bf6d7618307671f81",
       "status": "covered",
       "proofs": [
         "FRESH",
@@ -3863,17 +3863,17 @@
     {
       "original": "tests/test_data_freshness.py:136",
       "function": "test_gic_periods_and_dates_follow_the_shipped_table",
-      "source_sha256": "893cb5554a1c21d7ee471a9f913be04334ccbdc02f283103dbac2c2ccb634d08",
+      "source_sha256": "8613bc7539c190ecc56696ebf5cf1c269b45750068626c1bf6d7618307671f81",
       "status": "adapted",
       "proofs": [
         "FRESH"
       ],
-      "adaptation_or_limit": "Compares the shipped table's complete output; substituting a table at runtime has no native equivalent."
+      "adaptation_or_limit": "The native checker and report use the same compiled GIC_RATES string. Python also tests replacing the file and reading it once. Native code has no runtime file read to count."
     },
     {
       "original": "tests/test_data_freshness.py:153",
       "function": "test_a_fact_the_engine_does_not_record_is_unknown",
-      "source_sha256": "893cb5554a1c21d7ee471a9f913be04334ccbdc02f283103dbac2c2ccb634d08",
+      "source_sha256": "8613bc7539c190ecc56696ebf5cf1c269b45750068626c1bf6d7618307671f81",
       "status": "adapted",
       "proofs": [
         "FRESH"
@@ -3883,7 +3883,7 @@
     {
       "original": "tests/test_data_freshness.py:186",
       "function": "test_as_at_boundaries_of_the_lodgment_program",
-      "source_sha256": "893cb5554a1c21d7ee471a9f913be04334ccbdc02f283103dbac2c2ccb634d08",
+      "source_sha256": "8613bc7539c190ecc56696ebf5cf1c269b45750068626c1bf6d7618307671f81",
       "status": "covered",
       "proofs": [
         "FRESH"
@@ -3892,7 +3892,7 @@
     {
       "original": "tests/test_data_freshness.py:194",
       "function": "test_a_date_in_a_gap_between_recorded_periods_is_outside",
-      "source_sha256": "893cb5554a1c21d7ee471a9f913be04334ccbdc02f283103dbac2c2ccb634d08",
+      "source_sha256": "8613bc7539c190ecc56696ebf5cf1c269b45750068626c1bf6d7618307671f81",
       "status": "covered",
       "proofs": [
         "FRESH"
@@ -3901,7 +3901,7 @@
     {
       "original": "tests/test_data_freshness.py:204",
       "function": "test_without_as_at_no_dataset_carries_a_status",
-      "source_sha256": "893cb5554a1c21d7ee471a9f913be04334ccbdc02f283103dbac2c2ccb634d08",
+      "source_sha256": "8613bc7539c190ecc56696ebf5cf1c269b45750068626c1bf6d7618307671f81",
       "status": "covered",
       "proofs": [
         "FRESH"
@@ -3910,7 +3910,7 @@
     {
       "original": "tests/test_data_freshness.py:212",
       "function": "test_invalid_arguments_are_refused",
-      "source_sha256": "893cb5554a1c21d7ee471a9f913be04334ccbdc02f283103dbac2c2ccb634d08",
+      "source_sha256": "8613bc7539c190ecc56696ebf5cf1c269b45750068626c1bf6d7618307671f81",
       "status": "covered",
       "proofs": [
         "FRESH"
@@ -3919,7 +3919,7 @@
     {
       "original": "tests/test_data_freshness.py:218",
       "function": "test_a_label_that_is_not_one_financial_year_is_refused",
-      "source_sha256": "893cb5554a1c21d7ee471a9f913be04334ccbdc02f283103dbac2c2ccb634d08",
+      "source_sha256": "8613bc7539c190ecc56696ebf5cf1c269b45750068626c1bf6d7618307671f81",
       "status": "covered",
       "proofs": [
         "FRESH"
@@ -3928,7 +3928,7 @@
     {
       "original": "tests/test_data_freshness.py:233",
       "function": "test_only_an_iso_date_is_reported_as_a_date",
-      "source_sha256": "893cb5554a1c21d7ee471a9f913be04334ccbdc02f283103dbac2c2ccb634d08",
+      "source_sha256": "8613bc7539c190ecc56696ebf5cf1c269b45750068626c1bf6d7618307671f81",
       "status": "covered",
       "proofs": [
         "FRESH"
